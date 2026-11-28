@@ -23,6 +23,7 @@ export const KNOWN_ROUTE_PATTERNS: readonly string[] = [
   "/agenda",
   "/agendar",
   "/alfabeto",
+  "/numeros",
   "/ahsd-tea",
   "/ajuda",
   "/aq10",
