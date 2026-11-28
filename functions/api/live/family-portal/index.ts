@@ -68,6 +68,12 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
   const billingError = await requireBillingEntitlement(db, user.id, clinicId, "clinical");
   if (billingError) return billingError;
 
+  if (url.searchParams.get("view") === "eligible-documents") {
+    const configError = requireRemoteIntakeConfiguration(context.env);
+    if (configError) return configError;
+    if (!(await patientBelongsToClinic(db, clinicId, patientId))) return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
+    return listEligibleDocuments(db, context.env, clinicId, patientId, url.searchParams.get("cursor"));
+  }
   const rows = await db
     .prepare(
       `SELECT id, status, expires_at, max_views, view_count, first_consented_at, last_viewed_at, created_at, revoked_at
@@ -103,6 +109,59 @@ interface DocRow {
   content_encrypted: string;
 }
 
+const PORTAL_DOCUMENT_SCAN_LIMIT = 40;
+
+async function listEligibleDocuments(db: D1Database, env: TenantEnv, clinicId: string, patientId: string, cursor: string | null) {
+  let updatedAt: string | null = null;
+  let id: string | null = null;
+  if (cursor !== null) {
+    try {
+      if (cursor.length > 256) throw new Error("cursor longo");
+      const value: unknown = JSON.parse(atob(cursor));
+      if (!Array.isArray(value) || value.length !== 2 || typeof value[0] !== "string" || value[0].length > 40
+        || !Number.isFinite(Date.parse(value[0])) || typeof value[1] !== "string" || !OPAQUE_ID.test(value[1])) throw new Error("cursor inválido");
+      [updatedAt, id] = value as [string, string];
+    } catch {
+      return tenantError("A página de documentos é inválida. Atualize a lista.", "PORTAL_CURSOR_INVALID", 400);
+    }
+  }
+  try {
+    const { results } = await db.prepare(
+      `SELECT d.id, d.document_type, d.origin, d.status, d.family_visibility, d.updated_at,
+              v.id AS version_id, v.issued_at, v.content_encrypted
+         FROM live_documents d JOIN live_document_versions v
+           ON v.document_id = d.id AND v.version = d.current_version
+          AND v.clinic_id = d.clinic_id AND v.patient_id = d.patient_id
+        WHERE d.clinic_id = ? AND d.patient_id = ? AND d.status = 'published' AND d.family_visibility = 1
+          AND d.origin <> 'instrument' AND d.document_type <> 'scale'
+          AND (? IS NULL OR (d.updated_at, d.id) < (?, ?))
+        ORDER BY d.updated_at DESC, d.id DESC LIMIT ?`
+    ).bind(clinicId, patientId, updatedAt, updatedAt, id, PORTAL_DOCUMENT_SCAN_LIMIT + 1).all<DocRow & { updated_at: string }>();
+    const scanned = (results ?? []).slice(0, PORTAL_DOCUMENT_SCAN_LIMIT);
+    const data = (await Promise.all(scanned.map(async (row) => {
+      const content = await decryptClinicalJson<string | Record<string, unknown>>(env, clinicId, `document-version:${row.version_id}`, row.content_encrypted);
+      const doc = extractDocumentForFamily(row.id, row.document_type, row.issued_at, content);
+      return doc && { id: row.id, versionId: row.version_id, title: doc.titulo, documentType: row.document_type, issuedAt: row.issued_at };
+    }))).filter(item => item !== null);
+    const last = scanned.at(-1);
+    const nextCursor = last && (results?.length ?? 0) > scanned.length ? btoa(JSON.stringify([last.updated_at, last.id])) : null;
+    return tenantJson({ data, nextCursor });
+  } catch {
+    return tenantError("Não foi possível carregar os documentos do portal.", "PORTAL_DOCUMENT_LIST_FAILED", 503);
+  }
+}
+
+function reviewedVersions(value: unknown, ids: string[]): Map<string, string> | null {
+  if (!Array.isArray(value) || value.length !== ids.length) return null;
+  const entries = new Map<string, string>();
+  for (const item of value) {
+    if (!item || typeof item.id !== "string" || typeof item.versionId !== "string"
+      || !OPAQUE_ID.test(item.id) || !OPAQUE_ID.test(item.versionId) || entries.has(item.id)) return null;
+    entries.set(item.id, item.versionId);
+  }
+  return ids.every(id => entries.has(id)) ? entries : null;
+}
+
 export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   const db = context.env.DB;
   const user = getContextUser(context);
@@ -132,6 +191,9 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   if (billingError) return billingError;
   if (!(await patientBelongsToClinic(db, clinicId, patientId))) return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
 
+  const chosenVersions = body.documentVersions === undefined ? undefined : reviewedVersions(body.documentVersions, draft.value.documentIds);
+  if (chosenVersions === null) return tenantError("Seleção de documentos inválida. Revise a lista novamente.", "VALIDATION_ERROR", 400);
+
   // Documentos: só os já publicados E liberados à família no prontuário; nunca
   // saída automática de instrumento próprio (origem "instrument") nem escalas.
   const documentos = [];
@@ -141,6 +203,7 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
         `SELECT d.id, d.document_type, d.origin, d.status, d.family_visibility,
                 v.id AS version_id, v.issued_at, v.content_encrypted
            FROM live_documents d JOIN live_document_versions v ON v.document_id = d.id AND v.version = d.current_version
+            AND v.clinic_id = d.clinic_id AND v.patient_id = d.patient_id
           WHERE d.id = ? AND d.clinic_id = ? AND d.patient_id = ? LIMIT 1`,
       )
       .bind(documentId, clinicId, patientId)
@@ -150,6 +213,9 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     }
     if (row.origin === "instrument" || row.document_type === "scale") {
       return tenantError("Resultados de instrumentos/escalas não são enviados pelo portal; o médico os explica na consulta.", "DOCUMENT_NOT_ALLOWED", 400);
+    }
+    if (chosenVersions && chosenVersions.get(documentId) !== row.version_id) {
+      return tenantError("O documento mudou. Atualize a lista e revise a versão atual antes de gerar o link.", "PORTAL_DOCUMENT_VERSION_CHANGED", 409);
     }
     const content = await decryptClinicalJson<string | Record<string, unknown>>(context.env, clinicId, `document-version:${row.version_id}`, row.content_encrypted);
     const doc = extractDocumentForFamily(row.id, row.document_type, row.issued_at, content);

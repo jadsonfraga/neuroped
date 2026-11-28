@@ -10,6 +10,7 @@ import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { startStaticServer } from "../../../scripts/lib/browser-audit-runtime.mjs";
 
+const portalSuite = process.argv[2] === "--portal-picker";
 const examSuite = process.argv[2] === "--exam";
 const c1Suite = process.argv[2] === "--c1-safety";
 const operatorSuite = process.argv[2] === "--agenda-operator";
@@ -19,9 +20,9 @@ assert.ok(!loseAgendaResponse || (agendaSuite && !operatorSuite));
 let agendaCreateCount = 0;
 const doseSuite = process.argv[2] === "--prontuario-dose";
 const prontuarioSuite = process.argv[2] === "--prontuario" || doseSuite;
-assert.ok(process.argv.length === 2 || (process.argv.length === 3 && (agendaSuite || prontuarioSuite || examSuite || c1Suite)));
+assert.ok(process.argv.length === 2 || (process.argv.length === 3 && (agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite)));
 const fault = process.env.SCALE_RETRY_FAULT;
-assert.ok(!(agendaSuite || prontuarioSuite || examSuite || c1Suite) || !fault, "Não combine outros fluxos com falhas de escalas");
+assert.ok(!(agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite) || !fault, "Não combine outros fluxos com falhas de escalas");
 let nextFault = fault;
 const prontuarioFault = process.env.PRONTUARIO_FAULT_LOST_RESPONSE;
 assert.ok([undefined, "create", "correct"].includes(prontuarioFault));
@@ -46,7 +47,7 @@ const dbPath = join(temp, "fixture.sqlite");
 let mf, server;
 try {
   assert.equal(await run(["--import", "tsx", "tests/e2e/fixtures/live-patient-discovery.mts", dbPath], {
-    ...env, LIVE_DISCOVERY_FIXTURE_DATA_KEY: clinicalDataKey,
+    ...env, ...(portalSuite ? { LIVE_PORTAL_PICKER_FIXTURE: "1" } : {}), LIVE_DISCOVERY_FIXTURE_DATA_KEY: clinicalDataKey,
     ...((operatorSuite || examSuite) ? { LIVE_AGENDA_OPERATOR_FIXTURE: "1" } : {}),
     ...(prontuarioSuite ? { LIVE_DISCOVERY_PRONTUARIO_LEGACY: "1" } : {}),
   }), 0);
@@ -58,7 +59,7 @@ try {
     compatibilityDate: "2024-11-01",
     compatibilityFlags: ["nodejs_compat"],
     d1Databases: { DB: "scale-retry-synthetic" },
-    ...((operatorSuite || loseAgendaResponse) ? { outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); } } : {}),
+    ...((operatorSuite || loseAgendaResponse || portalSuite) ? { outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); } } : {}),
     bindings: {
       ENVIRONMENT: "production",
       CLINICAL_LIVE_ENABLED: "true",
@@ -145,7 +146,7 @@ try {
     res.end(Buffer.from(await response.arrayBuffer()));
     return true;
   }});
-  const test = c1Suite ? "tests/e2e/live-c1-unverified-block.mjs" : examSuite ? "tests/e2e/exame-via-assistente.mjs" : operatorSuite ? "tests/e2e/live-agenda-operator-draft.mjs" : agendaSuite ? "tests/e2e/live-agenda.mjs" : doseSuite ? "tests/e2e/live-prontuario-dose-unit.mjs" : prontuarioSuite ? "tests/e2e/live-prontuario-save.mjs" : "tests/e2e/live-scale-save-retry.mjs";
+  const test = portalSuite ? "tests/e2e/live-portal-picker.mjs" : c1Suite ? "tests/e2e/live-c1-unverified-block.mjs" : examSuite ? "tests/e2e/exame-via-assistente.mjs" : operatorSuite ? "tests/e2e/live-agenda-operator-draft.mjs" : agendaSuite ? "tests/e2e/live-agenda.mjs" : doseSuite ? "tests/e2e/live-prontuario-dose-unit.mjs" : prontuarioSuite ? "tests/e2e/live-prontuario-save.mjs" : "tests/e2e/live-scale-save-retry.mjs";
   process.exitCode = await run([test], {
     ...env,
     LIVE_DISCOVERY_URL: server.origin,
@@ -159,6 +160,10 @@ try {
   if (process.exitCode === 0) {
     assert.equal(nextFault, undefined, "a falha solicitada não foi exercitada");
     assert.equal(loseProntuarioResponse, false, "a interrupção planejada deveria ter sido exercitada");
+  }
+  if (process.exitCode === 0 && portalSuite) {
+    assert.equal(outboundAttempted, false);
+    assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM family_portal_shares WHERE status='revoked' AND view_count=1").first("n"), 1);
   }
   if (process.exitCode === 0 && loseAgendaResponse) {
     assert.equal(agendaCreateCount, 1, "não reenvie a mutação automaticamente");

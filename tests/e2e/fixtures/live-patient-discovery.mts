@@ -35,6 +35,21 @@ try {
       VALUES (?,?,'audit-patient-000','prof-a','observation',?,'anamnese:gestacional','documented','clinician',?,'active')`)
       .run(id, ALFA, "2024-01-01T00:00:00.000Z", payload);
   }
+  if (process.env.LIVE_PORTAL_PICKER_FIXTURE === "1") {
+    const insertDoc = f.raw.prepare(`INSERT INTO live_documents
+      (id,clinic_id,patient_id,author_user_id,document_type,origin,status,family_visibility,current_version,created_at,updated_at)
+      VALUES (?,?,'audit-patient-155','owner-a',?,'clinician',?,?,1,?,?)`);
+    const insertVer = f.raw.prepare(`INSERT INTO live_document_versions
+      (id,clinic_id,document_id,patient_id,author_user_id,version,origin,issued_at,content_encrypted)
+      VALUES (?,?,?,'audit-patient-155','owner-a',1,'clinician',?,?)`);
+    for (let i=0;i<201;i++) {
+      const id="audit-portal-doc-"+i, version=id+"-v1";
+      const when=new Date(Date.UTC(2025,0,1,0,i)).toISOString();
+      const title=i===0?"Amostra fictícia liberada":"Nota privada fictícia";
+      insertDoc.run(id,ALFA,i?"clinical_note":"report",i?"draft":"published",i?0:1,when,when);
+      insertVer.run(version,ALFA,id,when,await encryptClinicalJson(fixtureEnv,ALFA,"document-version:"+version,{title,text:"Texto exclusivamente sintético."}));
+    }
+  }
   await backup(f.raw, destination);
 } finally {
   f.raw.close();
