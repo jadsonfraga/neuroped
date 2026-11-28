@@ -1,10 +1,15 @@
 import { useReducer, useRef, useState } from "react";
 import { AssistantScope, ClinicalAssistantCard } from "@/components/ClinicalAssistantCards";
+import { ExamWelcome } from "@/components/ExamWelcome";
+import { ExamTeachingAid } from "@/components/ExamTeachingAid";
+import { medicalTeaching } from "@/data/examTeachingAids";
+import { ExamSessionTrail } from "@/components/ExamSessionTrail";
 import { AssistantAccess } from "@/components/AssistantAccess";
 import { assistantObservationLines, emptyAssistantObservation, type AssistantObservation } from "@/lib/assistantObservation";
 import { ExamResourceChecklist, ExamActivityResources } from "@/components/ExamActivityResources";
 import { assistantExamResources, medicalExamResources } from "@/data/examResources";
 import { examExamples } from "@/data/clinicalAssistantGuide";
+import { useSondaExitGuard as useVolatileExamExitGuard } from "@/hooks/useSondaExitGuard";
 import { examBands } from "@/data/exame-por-idade";
 import { examStatuses, examVisit, initialExam, summarizeExam, type ExamStatus } from "@/lib/examVisitSession";
 
@@ -17,6 +22,8 @@ export default function ExamePorIdade() {
   const [assistantNotes, setAssistantNotes] = useState<Record<string, AssistantObservation>>({});
   const descriptive = Object.entries(assistantNotes).map(([title, note]) => ({ title, lines: assistantObservationLines(note) })).filter(({ lines }) => lines.length);
   const hasRecords = records.length > 0 || descriptive.length > 0;
+  // This hook tracks the mounted route and keeps data in memory only.
+  useVolatileExamExitGuard(hasRecords, "Sair apaga as anotações temporárias deste exame. Cancele para revisar sem perder o registro. Deseja sair mesmo assim?");
 
   function finish() {
     if (hasRecords && !window.confirm("Encerrar e apagar as anotações temporárias deste exame? Confira antes se registrou o necessário no prontuário.")) return;
@@ -43,11 +50,20 @@ export default function ExamePorIdade() {
       </div>
       {hasRecords && <p id="exam-age-locked" className="text-sm text-muted-foreground">Faixa vinculada aos registros. Para iniciar outro exame, revise e encerre este.</p>}
       {band && <div key={band.age} className="space-y-3">
+        {!hasRecords && <ExamWelcome ageLabel={band.age} />}
+        <ExamSessionTrail steps={[
+          { id: "prepare", label: "Preparar", target: "exam-prepare" },
+          { id: "activities", label: "Atividades", target: "exam-simple" },
+          { id: "review", label: "Revisar", target: "exam-review" },
+        ]} />
         <section aria-labelledby="exam-simple" className="space-y-3">
-          <h2 id="exam-simple" className="text-lg font-semibold">Atividades guiadas · {band.age}</h2>
+          <h2 id="exam-simple" tabIndex={-1} className="scroll-mt-24 text-lg font-semibold">Atividades guiadas · {band.age}</h2>
           <AssistantScope />
           <p className="text-sm text-muted-foreground">Escolha uma proposta, sem obrigação de fazer as duas. Aceite gesto, olhar, fala ou o meio de comunicação habitual. Se não der para tentar, anote o contexto, sem concluir que a criança não consegue.</p>
-          <ExamResourceChecklist activities={assistantExamResources[band.age]} title="Conferir materiais das atividades guiadas" />
+          <div className="space-y-2 rounded-xl border bg-card p-3">
+            <h3 id="exam-prepare" tabIndex={-1} className="scroll-mt-24 text-sm font-semibold">Preparar a atividade</h3>
+            <ExamResourceChecklist activities={assistantExamResources[band.age]} title="Conferir materiais das atividades guiadas" />
+          </div>
           <AssistantAccess />
           {examExamples[band.age]?.map((example, index) => <ClinicalAssistantCard key={example.title} example={example} resource={assistantExamResources[band.age][index]}
             canPresent={visit.band !== null && visit.band >= 8} note={assistantNotes[example.title] ?? emptyAssistantObservation}
@@ -61,6 +77,7 @@ export default function ExamePorIdade() {
             <p className="mt-2 text-sm"><strong>Se precisar adaptar. </strong>{band.adapt}</p>
           </div>
           <ExamResourceChecklist activities={medicalExamResources[band.age]} title="Conferir materiais da ficha médica" />
+          <ExamTeachingAid aid={medicalTeaching[band.age]} />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">Conduzir e registrar</h2>
             <button type="button" onClick={() => { review.current?.scrollIntoView({ block: "start" }); review.current?.focus({ preventScroll: true }); }}
@@ -75,19 +92,19 @@ export default function ExamePorIdade() {
                 <span>{item.title}</span>
                 {entry && <span className="ml-2 inline-block text-xs font-medium text-muted-foreground">{entry.status ? examStatuses[entry.status] : "Com anotação"}</span>}
               </summary>
-              <div className="mb-3"><ExamActivityResources resource={medicalExamResources[band.age][index]} alreadyRecorded={Boolean(entry?.status)}
+              <div className="mb-3"><ExamActivityResources resource={medicalExamResources[band.age][index]} alreadyRecorded={Boolean(entry)} allowVisual={entry?.status !== "materialsMissing"}
                 onMissing={() => dispatch({ type: "record", step: index, status: "materialsMissing" })} /></div>
               <p className="mb-2"><strong>Como examinar. </strong>{item.action}</p>
               <p className="mb-3"><strong>O que observar. </strong>{item.observe}</p>
               <label className="mb-3 block text-sm font-medium">Como foi avaliado · {item.title}
-                <select value={entry?.status ?? ""} onChange={event => dispatch({ type: "record", step: index, status: event.target.value as ExamStatus | "" })}
+                <select aria-label={"Como foi avaliado · " + item.title} value={entry?.status ?? ""} onChange={event => dispatch({ type: "record", step: index, status: event.target.value as ExamStatus | "" })}
                   className="mt-1 block min-h-11 w-full rounded-lg border bg-background p-2">
                   <option value="">Sem classificação</option>
                   {Object.entries(examStatuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                 </select>
               </label>
               <label className="mb-4 block text-sm">Observação temporária · {item.title}
-                <textarea className="mt-1 block w-full rounded-lg border bg-background p-2" rows={2} value={entry?.note ?? ""}
+                <textarea className="mt-1 block w-full rounded-lg border bg-background p-2" rows={2} aria-label={"Observação temporária · " + item.title} value={entry?.note ?? ""}
                   placeholder="Descreva a resposta, o apoio usado ou o limite do que pôde observar."
                   onChange={event => dispatch({ type: "record", step: index, note: event.target.value })} />
               </label>
