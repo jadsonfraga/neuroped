@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { clinicalSources } from "../../../../shared/clinical-core";
+import { sha256Hex } from "../../auth/_crypto";
 import { getContextUser } from "../../auth/_authorization";
 import { requireBillingEntitlement } from "../../billing/_guard";
 import {
@@ -21,6 +22,7 @@ import {
 
 const SOURCES = new Set<string>(clinicalSources);
 const OPAQUE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/;
+const SCALE_OPERATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ISO_INSTANT = z.string().datetime({ offset: true });
 const MAX_PAYLOAD_BYTES = 100_000;
 const MAX_RESPONSE_COUNT = 1_000;
@@ -252,6 +254,11 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   const supersedesAssessmentId = cleanOptional(body.supersedesAssessmentId, 120);
   const payload = body.payload;
   const responseRaw = body.responses ?? [];
+  const operationId = body.operationId;
+  if (operationId !== undefined && (typeof operationId !== "string" || !SCALE_OPERATION_ID.test(operationId)
+    || provenanceSource !== "instrument" || supersedesAssessmentId || !cleanText(body.appliedAt, 64))) {
+    return tenantError("Operação de salvamento de escala inválida.", "INVALID_ASSESSMENT_OPERATION", 400);
+  }
 
   if (!clinicId || !OPAQUE_ID.test(patientId) || !instrumentId || !instrumentVersion) {
     return tenantError(
@@ -316,7 +323,42 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     if (previous.status !== "active") return tenantError("Somente avaliação ativa pode ser corrigida.", "ASSESSMENT_NOT_ACTIVE", 409);
   }
 
-  const assessmentId = crypto.randomUUID();
+  // O UUID da tentativa é aleatório, não deriva de conteúdo clínico. O ID
+  // persistido é separado por clínica, paciente e autor, sem nova coluna.
+  const authorId = user.id;
+  const assessmentId = typeof operationId === "string"
+    ? `scale-${await sha256Hex(JSON.stringify(["live-scale-save-v1", clinicId, patientId, authorId, operationId.toLowerCase()]))}`
+    : crypto.randomUUID();
+  async function replayScaleSave(): Promise<Response | null> {
+    if (operationId === undefined) return null;
+    if (!db) return null;
+    const row = await db.prepare(
+      `SELECT id, clinic_id, patient_id, instrument_id, instrument_version,
+              applied_by_user_id, applied_at, provenance_source, payload_encrypted,
+              encryption_version, supersedes_assessment_id, status, created_at, updated_at
+         FROM live_assessments
+        WHERE id = ? AND clinic_id = ? AND patient_id = ? AND applied_by_user_id = ? LIMIT 1`
+    ).bind(assessmentId, clinicId, patientId, authorId).first<LiveAssessmentRow>();
+    if (!row) return null;
+    const original = await decodeAssessment(db, context.env, clinicId, row);
+    const canonicalResponses = (items: AssessmentResponseInput[]) =>
+      [...items].sort((a, b) => a.itemId < b.itemId ? -1 : a.itemId > b.itemId ? 1 : 0);
+    if (row.status !== "active" || row.supersedes_assessment_id || row.instrument_id !== instrumentId
+      || row.instrument_version !== instrumentVersion || row.applied_at !== appliedAt
+      || row.provenance_source !== provenanceSource || JSON.stringify(original.payload) !== JSON.stringify(payload)
+      || JSON.stringify(canonicalResponses(original.responses as AssessmentResponseInput[])) !== JSON.stringify(canonicalResponses(responses))) {
+      return tenantError("A tentativa não corresponde à avaliação já registrada. Confira o prontuário.", "ASSESSMENT_OPERATION_CONFLICT", 409);
+    }
+    return tenantJson(original);
+  }
+  if (operationId !== undefined) {
+    try {
+      const existing = await replayScaleSave();
+      if (existing) return existing;
+    } catch {
+      return tenantError("Não foi possível confirmar a avaliação registrada.", "ASSESSMENT_REPLAY_UNAVAILABLE", 503);
+    }
+  }
   const now = new Date().toISOString();
   const encryptionVersion = currentClinicalEncryptionVersion(context.env);
   const payloadEncrypted = await encryptClinicalJson(
@@ -448,6 +490,17 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
       return tenantError("A avaliação mudou durante a correção. Recarregue o paciente.", "STALE_SUPERSESSION", 409);
     }
   } catch (error) {
+    if (operationId !== undefined) {
+      // Se duas tentativas chegarem juntas, a PK assegura um único lote
+      // atômico. Após a colisão, devolva somente o registro que coincide.
+      try {
+        const existing = await replayScaleSave();
+        if (existing) return existing;
+      } catch {
+        return tenantError("Não foi possível confirmar a avaliação registrada.", "ASSESSMENT_REPLAY_UNAVAILABLE", 503);
+      }
+      return tenantError("Não foi possível registrar a avaliação LIVE.", "DB_ERROR", 500);
+    }
     console.error("[live.assessments.POST] DB error", error);
     return tenantError("Não foi possível registrar a avaliação LIVE.", "DB_ERROR", 500);
   }

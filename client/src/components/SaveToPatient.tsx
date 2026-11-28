@@ -52,12 +52,15 @@ interface SaveToPatientProps {
 
 class LiveScaleDocumentHistoryLimitError extends Error {}
 
-type LiveScaleSaveCheckpoint = {
+type LiveScaleSaveScope = {
   clinicId: string;
   patientId: string;
+  snapshot: string;
+};
+type LiveScaleAssessmentAttempt = LiveScaleSaveScope & { operationId: string };
+type LiveScaleSaveCheckpoint = LiveScaleSaveScope & {
   assessmentId: string;
   issuedAt: string;
-  snapshot: string;
 };
 
 function validApplicationDate(value: string | Date | undefined, fallback: Date): Date {
@@ -67,6 +70,13 @@ function validApplicationDate(value: string | Date | undefined, fallback: Date):
 }
 
 export function SaveToPatient(rawProps: SaveToPatientProps) {
+  const { user, accessMode, isAuthenticated } = useAuth();
+  const { activeClinicId } = useClinic();
+  const scope = JSON.stringify([accessMode, isAuthenticated, user?.id, activeClinicId]);
+  return <ScopedSaveToPatient key={scope} {...rawProps} />;
+}
+
+function ScopedSaveToPatient(rawProps: SaveToPatientProps) {
   const scaleName = rawProps.scaleName ?? rawProps.testName ?? "Teste";
   const instrumentVersion = rawProps.instrumentVersion ?? "client-v1";
   const patientAge = rawProps.patientAge;
@@ -87,8 +97,16 @@ export function SaveToPatient(rawProps: SaveToPatientProps) {
   const [savedPatientId, setSavedPatientId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const liveCheckpoint = useRef<LiveScaleSaveCheckpoint | null>(null);
+  const liveAssessmentAttempt = useRef<LiveScaleAssessmentAttempt | null>(null);
+  const scopeAlive = useRef(true);
+  useEffect(() => {
+    scopeAlive.current = true;
+    return () => { scopeAlive.current = false; };
+  }, []);
   const submitting = useRef(false);
+  const [pendingLiveAssessment, setPendingLiveAssessment] = useState(false);
   const [pendingLiveDocument, setPendingLiveDocument] = useState(false);
+  const pendingLiveSave = pendingLiveAssessment || pendingLiveDocument;
 
   const [patientSearch, setPatientSearch] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -205,6 +223,11 @@ export function SaveToPatient(rawProps: SaveToPatientProps) {
           scaleName, instrumentId, instrumentVersion, patientAge: patientAge || null, appliedAt, responseRows,
         });
         const checkpoint = liveCheckpoint.current;
+        const attempt = liveAssessmentAttempt.current;
+        if (!scopeAlive.current) throw new Error("A sessão mudou. Confira o prontuário antes de continuar.");
+        if (attempt && (attempt.clinicId !== activeClinicId || attempt.patientId !== patientId || attempt.snapshot !== snapshot)) {
+          throw new Error("A tentativa pendente não corresponde ao paciente e às respostas atuais.");
+        }
         if (checkpoint && (checkpoint.clinicId !== activeClinicId ||
             checkpoint.patientId !== patientId || checkpoint.snapshot !== snapshot)) {
           throw new Error("A avaliação pendente não corresponde ao paciente e às respostas atuais.");
@@ -234,7 +257,10 @@ export function SaveToPatient(rawProps: SaveToPatientProps) {
           // ausência; não faça outro POST com estado ainda indeterminado.
           if (payload.data.length >= 200) throw new LiveScaleDocumentHistoryLimitError();
         } else {
+          const operation = attempt ?? { clinicId: activeClinicId, patientId, snapshot, operationId: crypto.randomUUID() };
+          liveAssessmentAttempt.current = operation;
           const response = await apiRequest("POST", "/api/live/assessments", {
+            operationId: operation.operationId,
             clinicId: activeClinicId,
             patientId,
             instrumentId,
@@ -253,10 +279,12 @@ export function SaveToPatient(rawProps: SaveToPatientProps) {
               assessment.clinicId !== activeClinicId || assessment.patientId !== patientId) {
             throw new Error("Não foi possível confirmar a avaliação salva.");
           }
+          if (!scopeAlive.current) throw new Error("A sessão mudou. Confira o prontuário antes de continuar.");
           assessmentId = assessment.id;
           issuedAt = new Date().toISOString();
           liveCheckpoint.current = { clinicId: activeClinicId, patientId, assessmentId, issuedAt, snapshot };
         }
+        if (!scopeAlive.current) throw new Error("A sessão mudou. Confira o prontuário antes de continuar.");
         const documentResponse = await apiRequest(
           "POST",
           "/api/live/documents",
@@ -365,6 +393,9 @@ export function SaveToPatient(rawProps: SaveToPatientProps) {
       return { result, archivedDocumentId, archiveError };
     },
     onSuccess: (data, patientId) => {
+      if (!scopeAlive.current) return;
+      liveAssessmentAttempt.current = null;
+      setPendingLiveAssessment(false);
       liveCheckpoint.current = null;
       setPendingLiveDocument(false);
       setSavedPatientId(patientId);
@@ -397,6 +428,7 @@ export function SaveToPatient(rawProps: SaveToPatientProps) {
       }
     },
     onError: (error) => {
+      if (!scopeAlive.current) return;
       const checkpoint = liveCheckpoint.current;
       if (isRemoteClinical && checkpoint) {
         setPendingLiveDocument(true);
@@ -408,6 +440,11 @@ export function SaveToPatient(rawProps: SaveToPatientProps) {
             ? "Avaliação já salva. O histórico é muito extenso para confirmar o documento sem risco de duplicação. Confira os documentos do paciente antes de iniciar outro salvamento."
             : "Avaliação já salva. Não foi possível confirmar o documento interno. Mantenha esta tela aberta e tente concluir o vínculo.",
         );
+        return;
+      }
+      if (isRemoteClinical && liveAssessmentAttempt.current) {
+        setPendingLiveAssessment(true);
+        setErrorMessage("Não foi possível confirmar o salvamento. Mantenha esta tela aberta e use Repetir a mesma tentativa para continuar com o mesmo paciente.");
         return;
       }
       setErrorMessage(
@@ -426,9 +463,10 @@ export function SaveToPatient(rawProps: SaveToPatientProps) {
     submitting.current = true;
     setErrorMessage(null);
     try {
-      const checkpoint = liveCheckpoint.current;
-      if (!checkpoint && (pickerUnavailable || selectedPatientMissing)) return;
-      let patientId = checkpoint?.patientId ?? selectedPatientId;
+      const pending = liveCheckpoint.current ?? liveAssessmentAttempt.current;
+      if (pending && pending.clinicId !== activeClinicId) return;
+      if (!pending && (pickerUnavailable || selectedPatientMissing)) return;
+      let patientId = pending?.patientId ?? selectedPatientId;
 
       if (patientId === "__new__") {
         if (!newPatientName.trim()) {
@@ -443,6 +481,7 @@ export function SaveToPatient(rawProps: SaveToPatientProps) {
         }
       }
 
+      if (!scopeAlive.current) return;
       if (!patientId) {
         setErrorMessage("Selecione um paciente antes de salvar o resultado.");
         return;
@@ -509,7 +548,7 @@ export function SaveToPatient(rawProps: SaveToPatientProps) {
               data-testid="input-scale-patient-search"
               value={patientSearch}
               autoComplete="off"
-              disabled={isLoading || !activeClinicId || pendingLiveDocument}
+              disabled={isLoading || !activeClinicId || pendingLiveSave}
               onChange={(e) => {
                 setPatientSearch(e.target.value);
                 setSearchPage({ scope: "", cursors: [] });
@@ -529,7 +568,7 @@ export function SaveToPatient(rawProps: SaveToPatientProps) {
           </label>
           <Select
             value={selectedPatientId}
-            disabled={pickerUnavailable || isLoading || pendingLiveDocument}
+            disabled={pickerUnavailable || isLoading || pendingLiveSave}
             onValueChange={(value) => {
               setSelectedPatientId(value);
               setErrorMessage(null);
@@ -567,13 +606,13 @@ export function SaveToPatient(rawProps: SaveToPatientProps) {
         {isRemoteClinical && (cursors.length > 0 || nextCursor) && (
           <div className="flex flex-wrap gap-2">
             {cursors.length > 0 && (
-              <Button type="button" variant="outline" size="sm" disabled={searchPending || isLoading || pendingLiveDocument}
+              <Button type="button" variant="outline" size="sm" disabled={searchPending || isLoading || pendingLiveSave}
                 onClick={() => changeSearchPage(cursors.slice(0, -1))}>
                 Anterior
               </Button>
             )}
             {nextCursor && (
-              <Button type="button" variant="outline" size="sm" disabled={pickerUnavailable || isLoading || pendingLiveDocument}
+              <Button type="button" variant="outline" size="sm" disabled={pickerUnavailable || isLoading || pendingLiveSave}
                 onClick={() => changeSearchPage([...cursors, nextCursor])}>
                 {searchQuery ? "Continuar busca" : "Próxima página"}
               </Button>
@@ -593,7 +632,7 @@ export function SaveToPatient(rawProps: SaveToPatientProps) {
               id={newPatientId}
               placeholder="Nome do paciente"
               value={newPatientName}
-              disabled={pendingLiveDocument}
+              disabled={pendingLiveSave}
               onChange={(e) => setNewPatientName(e.target.value)}
               data-testid="input-new-patient-name"
             />
@@ -627,7 +666,7 @@ export function SaveToPatient(rawProps: SaveToPatientProps) {
           onClick={handleSave}
           disabled={
             isLoading ||
-            (pendingLiveDocument
+            (pendingLiveSave
               ? !activeClinicId
               : pickerUnavailable ||
                 selectedPatientMissing ||
@@ -645,7 +684,7 @@ export function SaveToPatient(rawProps: SaveToPatientProps) {
           )}
           {isLoading
             ? "Salvando com segurança..."
-            : pendingLiveDocument ? "Concluir vínculo" : "Salvar Respostas"}
+            : pendingLiveDocument ? "Concluir vínculo" : pendingLiveAssessment ? "Repetir a mesma tentativa" : "Salvar Respostas"}
         </Button>
       </CardContent>
     </Card>

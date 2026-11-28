@@ -27,7 +27,7 @@ let nextFault = fault;
 const prontuarioFault = process.env.PRONTUARIO_FAULT_LOST_RESPONSE;
 assert.ok([undefined, "create", "correct"].includes(prontuarioFault));
 let loseProntuarioResponse = prontuarioSuite && Boolean(prontuarioFault);
-assert.ok([undefined, "db", "response"].includes(fault));
+assert.ok([undefined, "db", "response", "assessment-response"].includes(fault));
 assert.ok(process.env.SCALE_RETRY_MINIFLARE && process.env.SCALE_RETRY_WORKER, "Informe Miniflare e o Worker local compilado");
 const { Miniflare, convertV4MiniflareOptions } = await import(pathToFileURL(process.env.SCALE_RETRY_MINIFLARE));
 const password = randomBytes(24).toString("base64url");
@@ -59,7 +59,7 @@ try {
     compatibilityDate: "2024-11-01",
     compatibilityFlags: ["nodejs_compat"],
     d1Databases: { DB: "scale-retry-synthetic" },
-    ...((operatorSuite || loseAgendaResponse || portalSuite) ? { outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); } } : {}),
+    ...((operatorSuite || loseAgendaResponse || portalSuite || fault === "assessment-response") ? { outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); } } : {}),
     bindings: {
       ENVIRONMENT: "production",
       CLINICAL_LIVE_ENABLED: "true",
@@ -107,7 +107,10 @@ try {
       method: req.method, headers: req.headers,
       body: /^(GET|HEAD)$/.test(req.method) ? undefined : Buffer.concat(chunks),
     });
-    if (url.pathname === "/api/live/documents" && req.method === "POST" && nextFault) {
+    const isScaleFault = req.method === "POST" && (nextFault === "assessment-response"
+      ? url.pathname === "/api/live/assessments"
+      : url.pathname === "/api/live/documents");
+    if (isScaleFault && nextFault) {
       const event = nextFault;
       nextFault = undefined;
       if (event === "db") {
@@ -160,6 +163,11 @@ try {
   if (process.exitCode === 0) {
     assert.equal(nextFault, undefined, "a falha solicitada não foi exercitada");
     assert.equal(loseProntuarioResponse, false, "a interrupção planejada deveria ter sido exercitada");
+  }
+  if (process.exitCode === 0 && fault === "assessment-response") {
+    assert.equal(outboundAttempted, false);
+    assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM live_assessments WHERE clinic_id=?").bind("clinica-alfa-sintetica").first("n"), 1);
+    assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM live_documents WHERE clinic_id=? AND document_type='scale'").bind("clinica-alfa-sintetica").first("n"), 1);
   }
   if (process.exitCode === 0 && portalSuite) {
     assert.equal(outboundAttempted, false);

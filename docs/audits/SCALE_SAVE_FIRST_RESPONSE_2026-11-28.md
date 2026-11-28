@@ -1,0 +1,11 @@
+# Reenvio da primeira gravação de escala LIVE
+Base: 81c00c405ac6fdffa1b6d3ac7c2f2cf9d95daf26. Escopo: salvamento de escala na ficha, não outras avaliações, correções, nem atividades no modo local.
+
+O primeiro envio gera um UUID de tentativa em memória. No servidor, clínica, paciente, autor e UUID identificam a mesma avaliação. A chave primária já existente e o lote atômico garantem uma gravação de avaliação, respostas e auditoria. Quem repete a mesma tentativa recebe a avaliação original após as validações habituais e a conferência do conteúdo. Conteúdo divergente ou avaliação que deixou de estar ativa não são tratados como sucesso. Aplicações distintas usam UUIDs distintos mesmo com respostas iguais. Chamadas legadas sem UUID preservam o contrato anterior.
+
+Se o aplicativo não receber a primeira confirmação, a tela conserva o paciente e a tentativa somente enquanto o formulário permanece aberto na mesma conta e clínica. Não repete o envio automaticamente. O usuário pode concluir com um clique explícito. A recuperação do documento interno após confirmação da avaliação continua separada; não é geração de PDF, assinatura ou compartilhamento. Reabrir o app, trocar de conta ou clínica não recupera uma tentativa antiga; nessa situação, confira a ficha antes de reaplicar. Nenhum armazenamento novo de dados clínicos no navegador.
+
+## Verificação
+- `npm run test:patient-safety`: inclui `tests/unit/live-scale-first-save-replay.test.ts`. Retorno original, recusa divergente, duas aplicações intencionais, concorrência e negação de outra clínica.
+- Chromium com Pages Worker compilado e D1 descartável: `SCALE_RETRY_FAULT=assessment-response node tests/e2e/fixtures/run-live-scale-save-retry.mjs`. O primeiro 201 perde parte do corpo, o app não faz novo POST sozinho e a mesma tentativa recebe 200; nova sessão confere uma avaliação e um documento interno privado. O harness usa `SCALE_RETRY_WORKER` e `SCALE_RETRY_MINIFLARE` locais. Testar também sem falha e com `db` e `response` para a etapa documental.
+- Rollback: reverter somente este lote, sem remover avaliações ou alterar D1. Atualizar as abas após a publicação ou reversão para que usem o frontend e o backend da mesma versão. Não exige migração, nem atua sobre duplicatas preexistentes.
