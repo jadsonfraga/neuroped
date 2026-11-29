@@ -1,9 +1,9 @@
 // Evolução de escalas: séries, faixas, alertas e pendências. Dados fictícios.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { calcularEvolucao, faixasDe, INSTRUMENTOS_EVOLUCAO, instrumentoDe, AVISO_APOIO } from "../../client/src/lib/evolucaoEscalas";
+import { calcularEvolucao, faixasDe, INSTRUMENTOS_EVOLUCAO, instrumentoDe, trechosComparaveis, AVISO_APOIO } from "../../client/src/lib/evolucaoEscalas";
 
-const r = (scaleName: string, totalScore: number | null, createdAt: string, extra: Record<string, unknown> = {}) => ({ id: `${scaleName}-${createdAt}`, scaleName, totalScore, createdAt, ...extra });
+const r = (scaleName: string, totalScore: number | null, createdAt: string, extra: Record<string, unknown> = {}) => ({ id: `${scaleName}-${createdAt}`, scaleName, totalScore, createdAt, scaleVersion: "sintetica-v1", ...extra });
 
 describe("registro de instrumentos validados", () => {
   it("reconhece instrumentos e deixa fora os licenciados sem aplicação no app", () => {
@@ -53,6 +53,62 @@ describe("calcularEvolucao", () => {
     const { series } = calcularEvolucao([r("PHQ-A", 4, "2026-03-01", { scaleVersion: "1.0" }), r("PHQ-A", 20, "2026-05-01", { scaleVersion: "2.0" })]);
     assert.deepEqual(series[0].alertas.map((a) => a.codigo), ["versao-diferente"]);
     assert.equal(series[0].pontos[1].delta, null);
+  });
+
+  it("bloqueia quando falta versão em qualquer lado e mantém os escores originais", () => {
+    for (const versions of [[null, null], [null, "sintetica-v1"], ["sintetica-v1", "  "]]) {
+      const { pontos, alertas } = calcularEvolucao([
+        r("PHQ-A", 4, "2026-03-01", { scaleVersion: versions[0] }),
+        r("PHQ-A", 22, "2026-03-02", { scaleVersion: versions[1] }),
+      ]).series[0];
+      assert.deepEqual(pontos.map(p => [p.escore, p.delta]), [[4, null], [22, null]]);
+      assert.deepEqual(alertas.map(a => a.codigo), ["versao-ausente"]);
+      assert.match(alertas[0].mensagem, /Comparação bloqueada/);
+    }
+  });
+
+  it("não ignora conflito entre campos ou entre os identificadores explícitos", () => {
+    const conflict = calcularEvolucao([
+      r("PHQ-A", 4, "2026-01-01", { scaleVersion: "sintetica-v1", instrumentVersion: "sintetica-v2" }),
+      r("PHQ-A", 6, "2026-06-01"),
+    ]).series[0];
+    assert.equal(conflict.pontos[1].delta, null);
+    assert.deepEqual(conflict.alertas.map(a => a.codigo), ["versao-conflitante"]);
+
+    const identity = calcularEvolucao([
+      r("PHQ-A", 4, "2026-01-01", { instrumentId: "phq-a-formulario-a" }),
+      r("PHQ-A", 6, "2026-06-01", { instrumentId: "phq-a-formulario-b" }),
+    ]).series[0];
+    assert.equal(identity.pontos[1].delta, null);
+    assert.deepEqual(identity.alertas.map(a => a.codigo), ["instrumento-incompativel"]);
+  });
+
+  it("mantém fontes explícitas distintas e não presume informante", () => {
+    const { pontos, alertas } = calcularEvolucao([
+      r("PHQ-A", 4, "2026-01-01", { provenanceSource: "family" }),
+      r("PHQ-A", 8, "2026-02-01", { provenanceSource: "school" }),
+      r("PHQ-A", 9, "2026-03-01", { provenance_source: "school" }),
+      r("PHQ-A", 10, "2026-04-01", { scaleVersion: "v2" }),
+    ]).series[0];
+    assert.deepEqual(pontos.map(p => [p.escore, p.fonte, p.delta]), [[4, "family", null], [8, "school", null], [9, "school", 1], [10, "", null]]);
+    assert.deepEqual(alertas.map(a => a.codigo), ["fontes-diferentes", "versao-diferente"]);
+    assert.deepEqual(trechosComparaveis(pontos), [[1, 2]]);
+  });
+
+  it("não compara através de versão ausente ou aplicação intermediária sem escore", () => {
+    const documents = [
+      r("PHQ-A", 4, "2026-01-01"),
+      r("PHQ-A", 6, "2026-02-01", { scaleVersion: undefined }),
+      r("PHQ-A", 8, "2026-03-01"),
+      r("PHQ-A", 10, "2026-04-01"),
+      r("PHQ-A", null, "2026-05-01"),
+      r("PHQ-A", 12, "2026-06-01"),
+      r("PHQ-A", 14, "2026-07-01"),
+    ];
+    const { pontos, alertas } = calcularEvolucao(documents).series[0];
+    assert.deepEqual(pontos.map(p => p.delta), [null, null, null, 2, null, 2]);
+    assert.ok(alertas.some(a => a.codigo === "aplicacao-intermediaria"));
+    assert.deepEqual(trechosComparaveis(pontos), [[2, 3], [4, 5]]);
   });
 
   it("escore fora do intervalo é excluído e sinalizado", () => {

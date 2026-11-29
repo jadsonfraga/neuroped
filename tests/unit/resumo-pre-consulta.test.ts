@@ -28,8 +28,8 @@ const base = () => [
   exame("x2", { tipo: "Exame Épsilon", data: "2026-09-01", status: "Normal", resultado: "sem alterações descritas" }, "2026-06-10T12:00:00Z"),
 ];
 const resultados = [
-  { id: "r1", scaleName: "PHQ-A", totalScore: 4, createdAt: "2026-03-01T12:00:00Z" },
-  { id: "r2", scaleName: "PHQ-A", totalScore: 12, createdAt: "2026-09-15T12:00:00Z" },
+  { id: "r1", scaleName: "PHQ-A", scaleVersion: "sintetica-v1", totalScore: 4, createdAt: "2026-03-01T12:00:00Z" },
+  { id: "r2", scaleName: "PHQ-A", scaleVersion: "sintetica-v1", totalScore: 12, createdAt: "2026-09-15T12:00:00Z" },
   { id: "r3", scaleName: "SNAP-IV", totalScore: 30, createdAt: "2026-09-15T12:00:00Z" },
 ];
 const hoje = "2026-10-16T12:00:00Z";
@@ -116,6 +116,15 @@ describe("montarResumo", () => {
     assert.equal(r.evolucao.series[0].instrumento.id, "phqa");
     assert.ok(r.evolucao.series[0].alertas.some((a) => a.codigo === "piora-de-faixa"));
     assert.equal(r.evolucao.pendentes[0].nome, "SNAP-IV");
+  });
+
+  it("não narra mudança de faixa ou diferença clínica quando falta versão", () => {
+    const semVersao = resultados.map((item) => ({ ...item, scaleVersion: undefined }));
+    const r = montarResumo({ paciente: { nome: "P" }, eventos: base(), resultados: semVersao, hoje });
+    assert.deepEqual(r.evolucao.series[0].pontos.map(p => p.delta), [null, null]);
+    assert.ok(r.evolucao.series[0].alertas.some(a => a.codigo === "versao-ausente"));
+    assert.match(r.mudancas.map(m => m.texto).join("\n"), /escore 12/);
+    assert.doesNotMatch(r.texto, /faixa mudou|diferença aritmética|variação expressiva/);
   });
 
   it("perguntas sugeridas vêm de modelos fixos acionados pelos dados", () => {

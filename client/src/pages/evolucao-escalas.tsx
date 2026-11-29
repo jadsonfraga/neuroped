@@ -48,7 +48,7 @@ export default function EvolucaoEscalasPage() {
         <>
           <p className="text-sm" data-testid="evolucao-paciente">Paciente: <strong>{nome || "sem nome"}</strong></p>
           <div className="flex items-center gap-2">
-            <Label htmlFor="evolucao-limiar" className="text-xs">Limiar de variação expressiva (% da amplitude)</Label>
+            <Label htmlFor="evolucao-limiar" className="text-xs">Referência para diferença aritmética (% da amplitude)</Label>
             <input id="evolucao-limiar" data-testid="evolucao-limiar" type="number" min={5} max={100} step={5} value={limiar} onChange={(e) => setLimiar(Math.min(100, Math.max(5, Number(e.target.value) || 20)))} className="w-20 rounded-md border bg-background px-2 py-1 text-sm" />
           </div>
           <EvolucaoEscalasPanel series={series} pendentes={pendentes} />
