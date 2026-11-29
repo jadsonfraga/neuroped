@@ -12,7 +12,15 @@ import { startStaticServer } from "../../../scripts/lib/browser-audit-runtime.mj
 
 const portalSuite = process.argv[2] === "--portal-picker";
 const examSuite = process.argv[2] === "--exam";
-const c1Suite = process.argv[2] === "--c1-safety";
+const archiveSuite = process.argv[2] === "--archive-audit";
+const c1Suite = process.argv[2] === "--c1-safety" || archiveSuite;
+const archivePosts=[];
+let archiveReadbacks=0;
+let archiveVersionUpdates=0;
+const archiveRepeat = process.env.ARCHIVE_AUDIT_REPEAT === "1";
+const archiveSwitch = process.env.ARCHIVE_AUDIT_SWITCH === "1";
+const archiveVersion = process.env.ARCHIVE_AUDIT_VERSION === "1";
+assert.ok(Number(archiveRepeat)+Number(archiveSwitch)+Number(archiveVersion)<=1);
 const operatorSuite = process.argv[2] === "--agenda-operator";
 const agendaSuite = process.argv[2] === "--agenda" || operatorSuite;
 const loseAgendaResponse = process.env.AGENDA_FAULT_LOST_RESPONSE === "1";
@@ -50,6 +58,7 @@ try {
     ...env, ...(portalSuite ? { LIVE_PORTAL_PICKER_FIXTURE: "1" } : {}), LIVE_DISCOVERY_FIXTURE_DATA_KEY: clinicalDataKey,
     ...((operatorSuite || examSuite) ? { LIVE_AGENDA_OPERATOR_FIXTURE: "1" } : {}),
     ...(prontuarioSuite ? { LIVE_DISCOVERY_PRONTUARIO_LEGACY: "1" } : {}),
+    ...(archiveSuite ? { ARCHIVE_AUDIT_SCOPE_FIXTURE: "1" } : {}),
   }), 0);
   const operationsKey = randomBytes(48).toString("base64url");
   let outboundAttempted = false;
@@ -59,7 +68,7 @@ try {
     compatibilityDate: "2024-11-01",
     compatibilityFlags: ["nodejs_compat"],
     d1Databases: { DB: "scale-retry-synthetic" },
-    ...((operatorSuite || loseAgendaResponse || portalSuite || fault === "assessment-response") ? { outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); } } : {}),
+    ...((operatorSuite || loseAgendaResponse || portalSuite || archiveSuite || fault === "assessment-response") ? { outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); } } : {}),
     bindings: {
       ENVIRONMENT: "production",
       CLINICAL_LIVE_ENABLED: "true",
@@ -107,6 +116,41 @@ try {
       method: req.method, headers: req.headers,
       body: /^(GET|HEAD)$/.test(req.method) ? undefined : Buffer.concat(chunks),
     });
+    if (archiveSuite && req.method==="POST" && url.pathname==="/api/live/documents") {
+      const sent=JSON.parse(Buffer.concat(chunks).toString());
+      assert.equal(sent.patientId,"audit-patient-155");
+      assert.equal(sent.status,"draft");
+      assert.equal(sent.familyVisibility,false);
+      assert.equal(sent.content.signature.status,"unsigned");
+      assert.equal(response.status,201);
+      if (sent.documentId) {
+        assert.ok(archiveVersion);
+        assert.equal((await response.clone().json()).currentVersion,2);
+        archiveVersionUpdates++;
+      } else {
+        archivePosts.push(response.status);
+      }
+      const n=await d1.prepare("SELECT COUNT(*) AS n FROM live_documents WHERE patient_id=? AND status='draft' AND family_visibility=0").bind(sent.patientId).first("n");
+      assert.equal(n,archivePosts.length);
+      if(process.env.ARCHIVE_AUDIT_LOST==="1" && (archivePosts.length===1 || archiveRepeat)){
+        const data=Buffer.from(await response.arrayBuffer());
+        res.writeHead(201,{"Content-Type":"application/json","Content-Length":data.length,Connection:"close"});
+        res.end(data.subarray(0,1));
+        return true;
+      }
+    }
+    if(archiveSuite && req.method==="GET" && url.pathname==="/api/live/documents" && url.searchParams.has("draftArchivedAt")) {
+      assert.equal(response.status,200);
+      const read=await response.clone().json();
+      assert.ok(read.data.length<=4);
+      assert.ok(read.data.every(row=>row.status==="draft" && row.version.status==="draft"));
+      archiveReadbacks++;
+      if (process.env.ARCHIVE_AUDIT_READBACK_DOWN==="1" && archiveReadbacks===1) {
+        res.writeHead(503,{"Content-Type":"application/json"});
+        res.end("{}");
+        return true;
+      }
+    }
     const isScaleFault = req.method === "POST" && (nextFault === "assessment-response"
       ? url.pathname === "/api/live/assessments"
       : url.pathname === "/api/live/documents");
@@ -149,7 +193,7 @@ try {
     res.end(Buffer.from(await response.arrayBuffer()));
     return true;
   }});
-  const test = portalSuite ? "tests/e2e/live-portal-picker.mjs" : c1Suite ? "tests/e2e/live-c1-unverified-block.mjs" : examSuite ? "tests/e2e/exame-via-assistente.mjs" : operatorSuite ? "tests/e2e/live-agenda-operator-draft.mjs" : agendaSuite ? "tests/e2e/live-agenda.mjs" : doseSuite ? "tests/e2e/live-prontuario-dose-unit.mjs" : prontuarioSuite ? "tests/e2e/live-prontuario-save.mjs" : "tests/e2e/live-scale-save-retry.mjs";
+  const test = archiveSuite ? "tests/e2e/audit-archive-pdf.mjs" : portalSuite ? "tests/e2e/live-portal-picker.mjs" : c1Suite ? "tests/e2e/live-c1-unverified-block.mjs" : examSuite ? "tests/e2e/exame-via-assistente.mjs" : operatorSuite ? "tests/e2e/live-agenda-operator-draft.mjs" : agendaSuite ? "tests/e2e/live-agenda.mjs" : doseSuite ? "tests/e2e/live-prontuario-dose-unit.mjs" : prontuarioSuite ? "tests/e2e/live-prontuario-save.mjs" : "tests/e2e/live-scale-save-retry.mjs";
   process.exitCode = await run([test], {
     ...env,
     LIVE_DISCOVERY_URL: server.origin,
@@ -168,6 +212,14 @@ try {
     assert.equal(outboundAttempted, false);
     assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM live_assessments WHERE clinic_id=?").bind("clinica-alfa-sintetica").first("n"), 1);
     assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM live_documents WHERE clinic_id=? AND document_type='scale'").bind("clinica-alfa-sintetica").first("n"), 1);
+  }
+  if (process.exitCode === 0 && archiveSuite) {
+    assert.equal(outboundAttempted,false);
+    const versions=await d1.prepare("SELECT COUNT(*) AS n FROM live_document_versions WHERE patient_id=? AND status='draft' AND family_visibility=0").bind("audit-patient-155").first("n");
+    assert.equal(archiveVersionUpdates,archiveVersion?1:0);
+    assert.equal(versions,(archiveRepeat?2:1)+archiveVersionUpdates);
+    assert.equal(archivePosts.length+archiveVersionUpdates,versions);
+    console.log(JSON.stringify({worker:archivePosts,privateDraftVersions:versions,externalTraffic:false}));
   }
   if (process.exitCode === 0 && portalSuite) {
     assert.equal(outboundAttempted, false);
