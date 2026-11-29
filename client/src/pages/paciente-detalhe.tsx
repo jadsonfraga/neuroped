@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useLocation, useRoute, Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, invalidateApiQueries, queryClient } from "@/lib/queryClient";
@@ -51,6 +51,9 @@ import html2canvas from "html2canvas";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
 import { useIssuer } from "@/lib/issuer";
+import { roleHasPermission } from "@shared/permissions";
+
+const FunctionalLab = lazy(() => import("@/features/cognitive-lab/FunctionalLab").then(module => ({ default: module.FunctionalLab })));
 
 function calcAge(birthDate: string | null | undefined): string | null {
   if (!birthDate) return null;
@@ -88,7 +91,7 @@ function isNotFoundError(error: unknown): boolean {
 export default function PacienteDetalhePage() {
   const { toast } = useToast();
   const { accessMode, isAuthenticated } = useAuth();
-  const { activeClinicId } = useClinic();
+  const { activeClinicId, activeClinic } = useClinic();
   const isRemoteClinical = accessMode === "remote" && isAuthenticated;
   const liveContextReady = isRemoteClinical && Boolean(activeClinicId);
   const [, navigate] = useLocation();
@@ -96,6 +99,7 @@ export default function PacienteDetalhePage() {
   const patientId = params?.id || "";
 
   const [editOpen, setEditOpen] = useState(false);
+  const [patientTab, setPatientTab] = useState("avaliacoes");
   const [formName, setFormName] = useState("");
   const [formBirth, setFormBirth] = useState("");
   const [formNotes, setFormNotes] = useState("");
@@ -549,10 +553,11 @@ export default function PacienteDetalhePage() {
         }
       />
 
-      <Tabs defaultValue="avaliacoes">
-        <TabsList className="w-full grid grid-cols-2">
+      <Tabs value={patientTab} onValueChange={setPatientTab}>
+        <TabsList className="flex h-auto w-full flex-wrap">
           <TabsTrigger value="avaliacoes">Respostas</TabsTrigger>
           <TabsTrigger value="relatorio">Registro completo</TabsTrigger>
+          {isRemoteClinical && activeClinicId && roleHasPermission(activeClinic?.role, "clinical.write") && <TabsTrigger value="cognitive">Cognitive Lab</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="avaliacoes" className="space-y-4 mt-4">
@@ -794,6 +799,9 @@ export default function PacienteDetalhePage() {
             </>
           )}
         </TabsContent>
+        {isRemoteClinical && activeClinicId && roleHasPermission(activeClinic?.role, "clinical.write") && <TabsContent forceMount value="cognitive" className="mt-4 data-[state=inactive]:hidden">
+          <Suspense fallback={<p>Carregando laboratório funcional…</p>}><FunctionalLab key={`${activeClinicId}:${patientId}`} clinicId={activeClinicId} patientId={patientId} birthDate={patient.birthDate} canReview={true} active={patientTab === "cognitive"} /></Suspense>
+        </TabsContent>}
       </Tabs>
 
       <ConfirmDialog
