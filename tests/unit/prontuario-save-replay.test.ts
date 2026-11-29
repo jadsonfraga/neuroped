@@ -27,3 +27,39 @@ test("reconhece a mesma tentativa de salvar e não confirma outro conteúdo ou o
     assert.equal((f.raw.prepare("SELECT count(*) AS count FROM live_clinical_events WHERE source_record_hash IS NOT NULL").get() as { count: number }).count, 1);
   } finally { f.raw.close(); }
 });
+
+test("serializa a primeira gravação, respeita o alias legado e não sobrescreve uma versão ativa concorrente", async () => {
+  const f = await fixture();
+  try {
+    const key = "nppr-v1-anamnese-queixaPrincipal";
+    const root = {
+      clinicId: ALFA, patientId: "paciente-alfa", eventType: "observation",
+      occurredAt: "2026-01-12T12:00:00.000Z", encounterId: key,
+      provenanceKind: "documented", provenanceSource: "clinician",
+      sourceRecordReference: "nppr-save-v1-teste-alfa-a",
+      payload: { domain: "other", findingStatus: "present", valueText: "Registro sintético A" },
+    };
+    const save = (data: typeof root & { supersedesEventId?: string }, author = "owner-a") =>
+      f.call(author, onRequestPost as never, "/api/live/events", "POST", data, data.clinicId);
+    const alternative = { ...root, sourceRecordReference: "nppr-save-v1-teste-alfa-b" };
+    const competing = await Promise.all([save(root), save(alternative)]);
+    assert.deepEqual(competing.map(r => r.status).sort(), [201, 409]);
+    const [winner, loser] = competing[0].status === 201 ? competing : competing.toReversed();
+    const { id } = await winner.json() as { id: string };
+    assert.equal((await loser.json() as { code: string }).code, "PRONTUARIO_SLOT_CONFLICT");
+    f.raw.prepare("UPDATE live_clinical_events SET encounter_id=? WHERE id=?").run("anamnese:queixaPrincipal", id);
+    assert.equal((await save({ ...root, sourceRecordReference: "nppr-save-v1-after-legacy" })).status, 409);
+    const wrongSlot = await save({ ...root, encounterId: "nppr-v1-anamnese-gestacional", supersedesEventId: id, sourceRecordReference: "nppr-save-v1-wrong-slot" });
+    assert.equal(wrongSlot.status, 409);
+    const correction = { ...root, supersedesEventId: id, sourceRecordReference: "nppr-save-v1-revise-legacy" };
+    const corrected = await save(correction);
+    assert.equal(corrected.status, 201);
+    const { id: activeId } = await corrected.json() as { id: string };
+    assert.deepEqual(await (await save(correction)).json(), { id: activeId, duplicate: true });
+    assert.equal((await save({ ...correction, sourceRecordReference: "nppr-save-v1-stale-correction" })).status, 409);
+    const neighbor = await save({ ...root, clinicId: BETA, patientId: "paciente-beta", sourceRecordReference: "nppr-save-v1-other-clinic" }, "owner-b");
+    assert.equal(neighbor.status, 201);
+    assert.equal(f.raw.prepare("SELECT COUNT(*) AS count FROM live_clinical_events WHERE clinic_id=? AND patient_id=? AND status='active' AND encounter_id=?").get(ALFA, root.patientId, key)?.count, 1);
+    assert.equal(f.raw.prepare("SELECT COUNT(*) AS count FROM saas_audit_log WHERE clinic_id=? AND action='live_clinical_event_create'").get(ALFA)?.count, 2);
+  } finally { f.raw.close(); }
+});
