@@ -160,6 +160,13 @@ try {
       NEUROPED_ASSISTANT_PASSWORD: password,
     } : {}),
   });
+  if (process.env.PRONTUARIO_CONCURRENT_TABS === "1") {
+    assert.equal(outboundAttempted,false);
+    const count = await d1.prepare("SELECT COUNT(*) AS n FROM live_clinical_events WHERE clinic_id=? AND patient_id=? AND encounter_id=? AND status='active'")
+      .bind("clinica-alfa-sintetica","audit-patient-000","nppr-v1-anamnese-queixaPrincipal").first("n");
+    console.log("D1: versões ativas no mesmo paciente, clínica e campo",count,"rede externa",outboundAttempted);
+    if (process.exitCode === 0) assert.equal(count,1);
+  }
   if (process.exitCode === 0) {
     assert.equal(nextFault, undefined, "a falha solicitada não foi exercitada");
     assert.equal(loseProntuarioResponse, false, "a interrupção planejada deveria ter sido exercitada");
