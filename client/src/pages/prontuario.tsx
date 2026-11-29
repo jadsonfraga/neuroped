@@ -23,6 +23,9 @@ import { softTap, softSuccess, softError, softBell } from "@/lib/softSounds";
 import { haptic } from "@/lib/haptic";
 import { escapeHtml, escapeHtmlWithBreaks } from "@/lib/htmlEscape";
 import { apiRequest } from "@/lib/queryClient";
+import { getAuthSessionEpoch } from "@/lib/authClient";
+import { clearPrevisitFollowupDraft, consumePrevisitFollowupDraft, type PrevisitFollowupDraft } from "@/lib/previsitFollowupHandoff";
+import { roleHasPermission } from "@shared/permissions";
 import { loadProntuarioActiveEvents } from "@/lib/prontuarioActiveEvents";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
@@ -618,7 +621,7 @@ export default function ProntuarioPage() {
   const isRemoteClinical = accessMode === "remote" && isAuthenticated;
   const patientId = patientIdFromQuery();
   const appointmentId = appointmentIdFromQuery();
-  const scope = JSON.stringify([isRemoteClinical, user?.id, activeClinicId, patientId, appointmentId]);
+  const scope = JSON.stringify([isRemoteClinical, user?.id, activeClinicId, patientId, appointmentId, getAuthSessionEpoch()]);
   return <ProntuarioForm key={scope} {...{ isRemoteClinical, activeClinicId, patientId, appointmentId }} />;
 }
 
@@ -631,6 +634,11 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
   const { toast } = useToast();
   const { issuer } = useIssuer();
   const liveContextReady = isRemoteClinical && Boolean(activeClinicId);
+  const { user } = useAuth();
+  const { activeClinic } = useClinic();
+  const followupRequested = readRouteParam("followupDraft") === "1";
+  const userId = user?.id;
+  const sessionEpoch = getAuthSessionEpoch();
 
   const [identificacao, setId] = useState<Identificacao>(defaultId);
   const [anamnese, setAnamnese] = useState<Anamnese>(defaultAnamnese);
@@ -643,6 +651,27 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
   const [recordLoadError, setRecordLoadError] = useState(false);
   const [recordRetry, setRecordRetry] = useState(0);
   const remoteReadBlocked = isRemoteClinical && Boolean(patientId) && (recordLoading || recordLoadError);
+  const [followupDraft, setFollowupDraft] = useState<PrevisitFollowupDraft | null>(null);
+  const followupPanel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!followupRequested || recordLoading) return;
+    if (recordLoadError || !isRemoteClinical || !userId || !activeClinicId || !patientId
+      || activeClinic?.status !== "active" || !roleHasPermission(activeClinic.role, "clinical.write")) {
+      clearPrevisitFollowupDraft();
+      return;
+    }
+    const draft = consumePrevisitFollowupDraft({ userId, clinicId: activeClinicId, patientId, sessionEpoch });
+    if (draft) setFollowupDraft(draft);
+  }, [followupRequested, recordLoading, recordLoadError, isRemoteClinical, userId, activeClinicId, activeClinic, patientId, sessionEpoch]);
+
+  useEffect(() => {
+    if (!followupDraft || !followupPanel.current) return;
+    const summary = followupPanel.current.querySelector("summary");
+    if (summary?.parentElement instanceof HTMLDetailsElement) summary.parentElement.open = true;
+    summary?.focus({ preventScroll: true });
+    followupPanel.current.scrollIntoView({ block: "start" });
+  }, [followupDraft]);
 
   // Pré-preenche o médico responsável com o emissor configurado (issuer.ts),
   // sem sobrescrever um valor já digitado ou carregado do prontuário salvo.
@@ -1907,7 +1936,9 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
         </Tabs>
 
         {isRemoteClinical && !recordLoading && !recordLoadError && activeClinicId && patientId && (
-          <FollowupAgreements clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId} />
+          <div ref={followupPanel}>
+            <FollowupAgreements clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId} draft={followupDraft} />
+          </div>
         )}
 
         {/* ══════════════════════════════════════════════

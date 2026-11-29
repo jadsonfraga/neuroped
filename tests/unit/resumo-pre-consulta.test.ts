@@ -149,3 +149,60 @@ describe("montarResumo", () => {
     assert.equal(idadeEm(undefined, "2026-03-15"), "");
   });
 });
+
+describe("O que ainda preciso descobrir?", () => {
+  function intake(id: string, source: string, formKind: string, responses: Record<string, string>, occurredAt: string, status = "active") {
+    return {
+      id, status, occurredAt, eventType: "document", provenanceKind: "imported", provenanceSource: source,
+      payload: {
+        documentKind: "remote_intake", formKind, formId: `remote-intake:${formKind}:v1`,
+        respondentKind: source, review: { status: "accepted" },
+        content: { respondent: { name: "Pessoa Sintética", relationship: "Vínculo autodeclarado" }, responses },
+      },
+    };
+  }
+  const family = intake("fa", "family", "pre_consulta", { chief_complaint: "Na atividade, parou\n  e pediu ajuda." }, "2026-09-11T12:00:00Z");
+  const school = intake("es", "school", "school_report", { main_difficulties: "Começou após o lembrete; terminou sozinho." }, "2026-09-12T12:00:00Z");
+  const build = (eventos: unknown[], remoto = true) => montarResumo({ paciente: { nome: "P" }, eventos, remoto, resultados: [], hoje });
+
+  it("extrai trechos literais rastreáveis sem fundir as fontes nem concluir divergência", () => {
+    const { descoberta } = build([family, school]);
+    assert.equal(descoberta.ancoras[0].fonte, "family");
+    assert.equal(descoberta.ancoras[0].texto, "Na atividade, parou\n  e pediu ajuda.");
+    assert.equal(descoberta.ancoras[0].eventoId, "fa");
+    assert.match(descoberta.ancoras[0].campo, /Qual é a principal preocupação/);
+    assert.equal(descoberta.ancoras[0].data, "2026-09-11T12:00:00Z");
+    assert.equal(descoberta.ancoras[0].nomeInformado, "Pessoa Sintética");
+    assert.equal(descoberta.ancoras[0].vinculoInformado, "Vínculo autodeclarado");
+    assert.equal(descoberta.ancoras[1].fonte, "school");
+    assert.equal(descoberta.ancoras[1].texto, "Começou após o lembrete; terminou sozinho.");
+    assert.deepEqual(descoberta.faltam, []);
+    assert.match(descoberta.pergunta, /atividade.*casa e na escola.*ajuda/i);
+    assert.doesNotMatch(descoberta.pergunta, /inconsistência|contradição|diagnóstico/i);
+    assert.doesNotMatch(build([family, school]).texto, /Na atividade, parou|Pessoa Sintética|Compare/i);
+  });
+
+  it("sem fonte explícita não promove anamnese escolar ou formulário pendente a relato confirmado", () => {
+    const unverified = { ...school, payload: { ...school.payload, review: { status: "pending" } } };
+    const divergentKind = { ...school, payload: { ...school.payload, respondentKind: "family" } };
+    const unknownVersion = { ...school, payload: { ...school.payload, formId: "remote-intake:school_report:v9" } };
+    const superseded = { ...school, status: "superseded" };
+    const empty = build([unverified, divergentKind, unknownVersion, superseded, ...base()], true).descoberta;
+    assert.deepEqual(empty.ancoras, []);
+    assert.deepEqual(empty.faltam, ["family", "school"]);
+    assert.equal(empty.pergunta, "");
+    const partial = build([family, unverified]).descoberta;
+    assert.deepEqual(partial.faltam, ["school"]);
+    assert.match(partial.pergunta, /família/);
+  });
+
+  it("uma observação com fonte explícita é literalmente registro atribuído, não exame direto", () => {
+    const explicit = { ...obs("anamnese:escolar", "Levou a instrução escrita à mesa."), provenance: { kind: "reported", source: "school", sourceLabel: "Escola Sintética" } };
+    const wronglyInferred = { ...explicit, id: "fake", occurredAt: "2026-09-18T12:00:00Z", provenance: { kind: "inferred", source: "school" } };
+    const { descoberta } = build([explicit, wronglyInferred], false);
+    assert.equal(descoberta.ancoras[0].texto, explicit.data.valueText);
+    assert.equal(descoberta.ancoras[0].tipo, "registro-atribuido");
+    assert.equal(descoberta.ancoras[0].nomeInformado, "Escola Sintética");
+    assert.deepEqual(descoberta.faltam, ["family"]);
+  });
+});
