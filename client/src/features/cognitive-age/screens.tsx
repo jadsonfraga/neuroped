@@ -77,7 +77,7 @@ export function TapBody({
                 softTap();
                 onPick(option);
               }}
-              className={`relative rounded-3xl border-2 p-4 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-default motion-safe:active:scale-95 ${OPTION_TINTS[index % OPTION_TINTS.length]} ${chosen ? "border-primary ring-4 ring-primary/20" : ""} ${dimmed ? "opacity-40" : ""} ${item.big ? "flex min-h-[96px] items-center justify-center break-words text-4xl font-black sm:min-h-[120px] sm:text-6xl" : "min-h-[64px] text-base font-semibold sm:text-lg"}`}
+              className={`np-neutral-press relative rounded-3xl border-2 p-4 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-default ${OPTION_TINTS[index % OPTION_TINTS.length]} ${chosen ? "border-primary ring-4 ring-primary/20" : ""} ${dimmed ? "opacity-40" : ""} ${item.big ? "flex min-h-[96px] items-center justify-center break-words text-4xl font-black sm:min-h-[120px] sm:text-6xl" : "min-h-[64px] text-base font-semibold sm:text-lg"}`}
             >
               <span>{option}</span>
               {chosen && (
@@ -129,7 +129,7 @@ export function BuildBody({ item, onDone, testid = "cognitive-build" }: { item: 
               disabled={used || full}
               aria-label={`Letra ${letter}`}
               onClick={() => put(index)}
-              className={`min-h-16 rounded-2xl border-2 text-3xl font-black transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring motion-safe:active:scale-95 sm:min-h-20 sm:text-4xl ${used ? "border-muted bg-muted text-muted-foreground/40" : `${OPTION_TINTS[index % OPTION_TINTS.length]}`}`}
+              className={`np-neutral-press min-h-16 rounded-2xl border-2 text-3xl font-black transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring sm:min-h-20 sm:text-4xl ${used ? "border-muted bg-muted text-muted-foreground/40" : `${OPTION_TINTS[index % OPTION_TINTS.length]}`}`}
             >
               {letter}
             </button>
