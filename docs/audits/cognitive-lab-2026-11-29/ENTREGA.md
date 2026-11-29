@@ -1,5 +1,7 @@
 # NeuroPed Cognitive Lab — núcleo funcional 0.1.0
 
+Atualização posterior: [aba Cogteste, identidade visual e integração local da main](COGTESTE.md). Este documento preserva o escopo da primeira entrega.
+
 Data: 29/11/2026. Branch local: `feat/cognitive-lab-functional-observation`.
 Base auditada: `dfc406f60d3eccafdfa049f1419368006b734edf` de `jadsonfraga/neuroped`.
 

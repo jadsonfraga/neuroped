@@ -26,3 +26,17 @@ O usuário autorizou merge/deploy nesta etapa. Os workflows oficiais exigem PR/c
 A consulta às contas GitHub do Credential Manager do computador conectado foi **rejeitada pela revisão automática**, que apontou possível exposição de metadados de credenciais e ausência de autorização explícita para essa inspeção. A operação não foi contornada. O plugin GitHub foi novamente localizado, mas continua não instalado; `gh` local continua sem autenticação. É necessária conexão GitHub autorizada com acesso de escrita somente a `jadsonfraga/neuroped`, para enviar branch, abrir/revisar PR, verificar checks e executar os workflows existentes.
 
 Reverter apenas o commit visual retorna o cabeçalho e o nome anterior da aba, mantendo registros e motor. Nenhuma migração nova.
+
+## Fechamento da integração local
+
+A branch incorporou `origin/main` em `fdf485a` (PRs #1433 e #1448) sem conflitos, preservando o painel de diários e a confirmação de arquivo de laudo. Commit de integração local: `b18622a`. Isso **não é merge da feature na main remota**.
+
+Após essa integração, terminaram com saída 0:
+
+- `npm run check && npm run lint`
+- `npm run build`
+- `npm run test:cognitive && npm run test:patient-safety && npm run test:live-diaries && npm run test:quick-wins`
+
+Comparação de diff confirmou que motor, catálogo, contrato de sessão e persistência do laboratório não mudaram desde `0090ab6`. Os avisos preexistentes de tamanho de bundle continuam. O manifesto inicial é histórico de `0090ab6`; o manifesto `COGTESTE.sha256` identifica a revisão atual dos arquivos.
+
+Sem CI remoto, PR remoto, merge em main ou deploy. Para verificar conclusão futura, conferir SHA do PR/checks, workflow Cloudflare bem-sucedido e Vercel com o mesmo SHA; executar a jornada sintética autorizada de produção prevista pelo repositório. Não substituir esses gates por um deploy direto.
