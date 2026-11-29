@@ -604,7 +604,7 @@ const QUICK_STARTS: {
   {
     emoji: "💭",
     label: "Ansiedade",
-    sub: "12–18 anos",
+    sub: "12–17 anos",
     age: "12-18a",
     queixas: ["ansiedade"],
   },

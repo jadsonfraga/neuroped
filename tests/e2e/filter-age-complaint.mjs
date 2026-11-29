@@ -71,6 +71,14 @@ try {
       await years.fill("5"); await months.fill("6");
       await assertAge(66);
       assert.equal(await page.getByRole("button",{name:"Faixa etária 2–4 anos",exact:true}).getAttribute("aria-pressed"),"false");
+      await page.getByTestId("input-search").fill("");
+      await years.fill("19"); await months.fill("11");
+      await page.waitForFunction(()=>document.getElementById("filter-age-status")?.textContent?.includes("19 anos e 11 meses"));
+      assert.equal(await years.getAttribute("aria-invalid"), "false", "19 anos completos são aceitos pelo filtro");
+      assert.equal(await cards.count(), 0, "o catálogo atual não ganha faixa etária artificial aos 19 anos");
+      await years.fill("20"); await months.fill("0");
+      await page.waitForFunction(()=>document.getElementById("filter-age-years")?.getAttribute("aria-invalid")==="true");
+      assert.equal(await cards.count(), 0, "20 anos permanecem fora do filtro");
       // A triagem do desenvolvimento não pode ser apresentada como escala de
       // primeira linha para a queixa em um perfil sem instrumento específico.
       await clear();

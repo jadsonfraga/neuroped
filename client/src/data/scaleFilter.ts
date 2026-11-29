@@ -204,7 +204,8 @@ export const faixasEtarias = [
   { id: "2-4a", label: "2–4 anos", min: 24, max: 47.99, appRoute: "/generic-scale/2-4a"},
   { id: "4-6a", label: "4–6 anos", min: 48, max: 71.99, appRoute: "/generic-scale/4-6a"},
   { id: "6-12a", label: "6–12 anos", min: 72, max: 143.99, appRoute: "/generic-scale/6-12a"},
-  { id: "12-18a", label: "12–18 anos", min: 144, max: 215.99, appRoute: "/generic-scale/12-18a"},
+  { id: "12-18a", label: "12–17 anos", min: 144, max: 215.99, appRoute: "/generic-scale/12-18a"},
+  { id: "18-19a", label: "18–19 anos", min: 216, max: 239.99, appRoute: "/generic-scale/18-19a"},
 ];
 
 export const scales: ScaleEntry[] = [

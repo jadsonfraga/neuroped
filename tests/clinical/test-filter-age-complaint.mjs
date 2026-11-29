@@ -18,26 +18,27 @@ const equal = (actual, expected, label) => { assert.deepEqual(actual, expected, 
 equal(resolve().status, "unspecified", "ausência não vira zero");
 equal(parseExactFilterAge({ years: "0", months: "" }).ageMonths, 0, "recém-nascido explícito");
 equal(parseExactFilterAge({ years: "", months: "6" }).ageMonths, 6, "lactente em meses");
-for (let month = 0; month <= 216; month++) {
+equal(resolve(blank, "18-19a").ageBand, { min: 216, max: 239.99 }, "faixa de 18 a 19 anos disponível");
+for (let month = 0; month <= 239; month++) {
   const input = { years: String(Math.floor(month / 12)), months: String(month % 12) };
   equal(resolve(input).ageMonths, month, `idade exata ${month} meses`);
 }
 for (const input of [{ years: "-1", months: "0" }, { years: "5", months: "12" },
-  { years: "18", months: "1" }, { years: "1,5", months: "0" }, { years: "NaN", months: "0" },
+  { years: "20", months: "0" }, { years: "1,5", months: "0" }, { years: "NaN", months: "0" },
   { years: "Infinity", months: "0" }, { years: "1e1", months: "0" }, { years: "", months: "-1" }]) {
   equal(resolve(input, "6-12a", "7 anos").status, "invalid", "entrada inválida não usa faixa/texto como substituto");
 }
 for (const [query, months] of [["5 anos e 6 meses",66], ["5a6m",66], ["5a 6m",66],
   ["aos 12 meses",12], ["aos 6 anos",72], ["aos 5 anos e 6 meses",66],
   ["1 ano e 1 mês",13], ["24 meses, fala pouco",24], ["216 meses",216], ["7 anos",84],
-  ["1,5 anos",18], ["12.5 anos",150], ["0 meses",0], ["cefaleia aos 17 anos e 11 meses",215]]) {
+  ["1,5 anos",18], ["12.5 anos",150], ["0 meses",0], ["cefaleia aos 17 anos e 11 meses",215], ["19 anos e 11 meses",239]]) {
   equal(parseFilterSearchAge(query).ageMonths, months, query);
 }
 for (const query of ["5-6 anos", "5–6 anos", "5 a 6 anos", "5 ou 6 anos", "entre 5 e 6 anos",
   "dos 5 aos 12 meses", "5 aos 12 meses", "dos 0 aos 11 meses", "dos 5 aos 6 anos",
   "5 aos 12m", "1,5 aos 6 meses", "dos 5 aos 6a", "5 aos12meses",
   "5 a 6 meses", "de 5 a 6 meses", "0 a 11 meses", "12 a 18 meses", "5 a6m", "5 a 6m", "3 a 4 m", "1,5 a 6 meses",
-  "6 meses; irmão 5 anos", "5 anos e 12 meses", "-5 anos", "5.5 meses", "19 anos", "999 meses"]) {
+  "6 meses; irmão 5 anos", "5 anos e 12 meses", "-5 anos", "5.5 meses", "20 anos", "999 meses"]) {
   equal(parseFilterSearchAge(query).status, "invalid", query);
 }
 equal(parseFilterSearchAge("medicação 10 mg, consulta 12/09/2026").status, "unspecified", "doses/datas não são idade");
@@ -61,6 +62,9 @@ equal(filterComplaintOptions(queixas, "cefal", ["sono"]).map(q => q.id), ["sono"
 const base = { queixas: ["tea"], ageMonths: 24, respondente: "pais" };
 const mchat = allScales.find(s => s.id === "na-sinais-precoces-tea-pais"); // substitui o M-CHAT-R/F (retirado em 17/10/2026)
 assert.ok(mchat);
+const limitedTo18 = allScales.find(s => s.ageMax === 216);
+assert.ok(limitedTo18);
+assert.ok(clinicalHardBlock(limitedTo18, { queixas: limitedTo18.queixas, ageMonths: 228, respondente: limitedTo18.respondente[0] }), "entrada de 19 anos não amplia instrumento limitado a 216 meses");
 equal(clinicalHardBlock(mchat, base), null);
 for (const age of [15,37,66]) assert.ok(clinicalHardBlock(mchat,{...base,ageMonths:age}));
 const denver = allScales.find(s => s.id === "swyc-marcos-24m"); // substitui o Denver II (retirado)
@@ -73,7 +77,7 @@ for (const extra of [{ageInputInvalid:true}, {ageMonths:NaN}, {ageMonths:Infinit
   equal(getBroadbandFallback([mchat,denver],ctx),[], "fallback não contorna idade inválida");
 }
 for (const ageMeta of [{ageMin:NaN}, {ageMin:-1}, {ageMin:50,ageMax:20}]) assert.ok(clinicalHardBlock({...mchat,...ageMeta},base));
-for (const months of [0,15,16,23,24,30,31,47,48,59,60,66,71,72,95,96,143,144,204,215,216]) {
+for (const months of [0,15,16,23,24,30,31,47,48,59,60,66,71,72,95,96,143,144,204,215,216,217,228,239]) {
   const results = filterScalesWithClinicalRescue(allScales,{queixas:["tea","sono"],ageMonths:months,respondente:"pais"});
   for (const result of results) {
     assert.ok(result.scale.ageMin <= months && months <= result.scale.ageMax, `${result.scale.id}: vazamento etário em ${months}`);

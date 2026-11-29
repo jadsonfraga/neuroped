@@ -14,6 +14,8 @@
  *  - Valores inválidos são ignorados um a um (fail-closed por campo).
  */
 
+import { MAX_CLINICAL_FILTER_MONTHS } from "@/lib/scaleFilterAgeLimit";
+
 export const FILTER_URL_KEYS = ["q", "queixas", "faixa", "idade", "resp", "com", "alf", "tipo", "sinais", "tempo"] as const;
 export type FilterUrlKey = (typeof FILTER_URL_KEYS)[number];
 
@@ -53,7 +55,7 @@ function listParam(value: string | null, validate: (id: string) => boolean): str
   return ids.length ? [...new Set(ids)].slice(0, 12) : undefined;
 }
 
-/** "5a6m" | "5a" | "18m" → { years, months } válidos (0–18 anos, 0–11 meses). */
+/** "5a6m" | "5a" | "18m" → { years, months } válidos até 19a11m. */
 export function parseUrlExactAge(value: string | null): { years: string; months: string } | undefined {
   if (!value) return undefined;
   const match = value.trim().toLowerCase().match(/^(?:(\d{1,2})a)?(?:(\d{1,2})m)?$/);
@@ -65,14 +67,14 @@ export function parseUrlExactAge(value: string | null): { years: string; months:
     years = Math.floor(months / 12);
     months %= 12;
   }
-  if (months > 11 || years * 12 + months > 216) return undefined;
+  if (months > 11 || years * 12 + months > MAX_CLINICAL_FILTER_MONTHS) return undefined;
   const hasYears = match[1] !== undefined || years > 0;
   return { years: hasYears ? String(years) : "", months: match[2] !== undefined ? String(months) : "" };
 }
 
 /**
  * Só escreve idade VÁLIDA pelos mesmos limites do formulário
- * (parseExactFilterAge: meses 0–11, total ≤ 18 anos). Uma entrada inválida na
+ * (parseExactFilterAge: meses 0–11, total ≤ 19 anos e 11 meses). Uma entrada inválida na
  * tela ("18" em meses) é erro visível ali e nunca vira `idade=18m` na URL —
  * senão, ao recarregar, o leitor a normalizaria para 1a6m e o filtro passaria
  * a recomendar sobre uma idade que a pessoa não confirmou.
@@ -85,7 +87,7 @@ export function formatUrlExactAge(age: { years: string; months: string } | undef
   if (!/^\d{1,3}$/.test(years || "0") || !/^\d{1,3}$/.test(months || "0")) return undefined;
   const y = Number(years || 0);
   const m = Number(months || 0);
-  if (m > 11 || y * 12 + m > 216) return undefined;
+  if (m > 11 || y * 12 + m > MAX_CLINICAL_FILTER_MONTHS) return undefined;
   return `${years ? `${y}a` : ""}${months ? `${m}m` : ""}`;
 }
 
