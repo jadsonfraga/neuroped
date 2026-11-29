@@ -10,7 +10,12 @@ import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { startStaticServer } from "../../../scripts/lib/browser-audit-runtime.mjs";
 
-const portalSuite = process.argv[2] === "--portal-picker";
+const portalOpeningSuite = process.argv[2] === "--portal-opening";
+const portalSuite = process.argv[2] === "--portal-picker" || portalOpeningSuite;
+const openingMode = process.env.PORTAL_OPENING_SCENARIO ?? "concurrent";
+assert.ok(portalOpeningSuite ? ["concurrent", "exhausted", "remaining", "unknown"].includes(openingMode) : !process.env.PORTAL_OPENING_SCENARIO);
+const dropOpening = portalOpeningSuite && openingMode !== "concurrent";
+const opens = [];
 const examSuite = process.argv[2] === "--exam";
 const archiveSuite = process.argv[2] === "--archive-audit";
 const c1Suite = process.argv[2] === "--c1-safety" || archiveSuite;
@@ -116,6 +121,24 @@ try {
       method: req.method, headers: req.headers,
       body: /^(GET|HEAD)$/.test(req.method) ? undefined : Buffer.concat(chunks),
     });
+    if (portalOpeningSuite && req.method === "POST" && url.pathname === "/api/public-family-portal") {
+      opens.push(response.status);
+      if (dropOpening && opens.length === 1) {
+        assert.equal(response.status, 200);
+        assert.equal(await d1.prepare("SELECT view_count FROM family_portal_shares").first("view_count"), 1);
+        const bytes = Buffer.from(await response.arrayBuffer());
+        assert.ok(bytes.length > 1);
+        res.writeHead(200, {"Content-Type": "application/json", "Content-Length": bytes.length, Connection: "close"});
+        res.end(bytes.subarray(0, 1));
+        return true;
+      }
+    }
+    if (portalOpeningSuite && openingMode === "unknown" && opens.length === 1 && req.method === "GET" && url.pathname === "/api/public-family-portal") {
+      // The worker is unchanged. Simulate a gateway outage on the metadata response.
+      res.writeHead(503, { "Content-Type": "application/json" });
+      res.end("{}");
+      return true;
+    }
     if (archiveSuite && req.method==="POST" && url.pathname==="/api/live/documents") {
       const sent=JSON.parse(Buffer.concat(chunks).toString());
       assert.equal(sent.patientId,"audit-patient-155");
@@ -193,7 +216,7 @@ try {
     res.end(Buffer.from(await response.arrayBuffer()));
     return true;
   }});
-  const test = archiveSuite ? "tests/e2e/audit-archive-pdf.mjs" : portalSuite ? "tests/e2e/live-portal-picker.mjs" : c1Suite ? "tests/e2e/live-c1-unverified-block.mjs" : examSuite ? "tests/e2e/exame-via-assistente.mjs" : operatorSuite ? "tests/e2e/live-agenda-operator-draft.mjs" : agendaSuite ? "tests/e2e/live-agenda.mjs" : doseSuite ? "tests/e2e/live-prontuario-dose-unit.mjs" : prontuarioSuite ? "tests/e2e/live-prontuario-save.mjs" : "tests/e2e/live-scale-save-retry.mjs";
+  const test = archiveSuite ? "tests/e2e/audit-archive-pdf.mjs" : portalOpeningSuite ? "tests/e2e/live-portal-opening.mjs" : portalSuite ? "tests/e2e/live-portal-picker.mjs" : c1Suite ? "tests/e2e/live-c1-unverified-block.mjs" : examSuite ? "tests/e2e/exame-via-assistente.mjs" : operatorSuite ? "tests/e2e/live-agenda-operator-draft.mjs" : agendaSuite ? "tests/e2e/live-agenda.mjs" : doseSuite ? "tests/e2e/live-prontuario-dose-unit.mjs" : prontuarioSuite ? "tests/e2e/live-prontuario-save.mjs" : "tests/e2e/live-scale-save-retry.mjs";
   process.exitCode = await run([test], {
     ...env,
     LIVE_DISCOVERY_URL: server.origin,
@@ -221,7 +244,19 @@ try {
     assert.equal(archivePosts.length+archiveVersionUpdates,versions);
     console.log(JSON.stringify({worker:archivePosts,privateDraftVersions:versions,externalTraffic:false}));
   }
-  if (process.exitCode === 0 && portalSuite) {
+  if (process.exitCode === 0 && portalOpeningSuite) {
+    assert.equal(outboundAttempted, false);
+    assert.deepEqual(opens, !dropOpening ? [200, 429] : openingMode === "remaining" ? [200, 200] : [200]);
+    const count = openingMode === "remaining" ? 2 : 1;
+    assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM family_portal_shares WHERE status='active' AND view_count=? AND max_views=?").bind(count,count).first("n"), 1);
+    const audit = {};
+    for (const action of ["consent_accepted", "content_viewed", "denied_exhausted"]) {
+      audit[action] = await d1.prepare("SELECT COUNT(*) AS n FROM family_portal_audit_log WHERE action=?").bind(action).first("n");
+      assert.equal(audit[action], action === "denied_exhausted" ? Number(openingMode !== "remaining") : count);
+    }
+    console.log(JSON.stringify({ worker: opens, persisted: count, audit, droppedAfterCommit: dropOpening, externalTraffic: false }));
+  }
+  if (process.exitCode === 0 && portalSuite && !portalOpeningSuite) {
     assert.equal(outboundAttempted, false);
     assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM family_portal_shares WHERE status='revoked' AND view_count=1").first("n"), 1);
   }
