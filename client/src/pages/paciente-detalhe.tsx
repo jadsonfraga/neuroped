@@ -557,7 +557,7 @@ export default function PacienteDetalhePage() {
         <TabsList className="flex h-auto w-full flex-wrap">
           <TabsTrigger value="avaliacoes">Respostas</TabsTrigger>
           <TabsTrigger value="relatorio">Registro completo</TabsTrigger>
-          {isRemoteClinical && activeClinicId && roleHasPermission(activeClinic?.role, "clinical.write") && <TabsTrigger value="cognitive">Cognitive Lab</TabsTrigger>}
+          {isRemoteClinical && activeClinicId && roleHasPermission(activeClinic?.role, "clinical.write") && <TabsTrigger value="cognitive">Cogteste</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="avaliacoes" className="space-y-4 mt-4">

@@ -1,0 +1,223 @@
+/* Scoped to Cogteste: no global theme, stimulus or protocol changes. */
+.cogteste {
+  --cogteste-ink: hsl(var(--foreground));
+}
+.cogteste .cogteste-identity {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-top: 4px solid hsl(var(--primary));
+  border-radius: 1.75rem;
+  background: hsl(var(--card));
+  box-shadow: 0 8px 28px hsl(var(--foreground) / 0.04);
+}
+.cogteste-identity__content {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  max-width: 46rem;
+}
+.cogteste-identity__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.cogteste-logo {
+  width: 4rem;
+  height: 4rem;
+  flex-shrink: 0;
+  border-radius: 1.1rem;
+  object-fit: contain;
+}
+.cogteste-eyebrow {
+  font-size: 0.7rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: hsl(var(--muted-foreground));
+}
+.cogteste .cogteste-title {
+  margin-top: 0.15rem;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--cogteste-ink);
+}
+.cogteste-intro {
+  margin-top: 1.1rem;
+  font-size: 1.1rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.cogteste-description {
+  margin-top: 0.45rem;
+  max-width: 36rem;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: hsl(var(--muted-foreground));
+}
+.cogteste-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: hsl(var(--muted-foreground));
+}
+.cogteste-status svg {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+.cogteste-guide {
+  flex: 0 0 9rem;
+  position: relative;
+  align-self: center;
+}
+.cogteste-guide img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.cogteste-guide__halo {
+  position: absolute;
+  inset: 20% 0 0;
+  border-radius: 48% 48% 42% 42%;
+  background: #f7e9dc;
+}
+.cogteste-guide__spark {
+  position: absolute;
+  right: 0;
+  top: 6%;
+  color: #8c6030;
+}
+.cogteste-selection-heading {
+  margin: 0.4rem 0 1rem;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.cogteste-card-grid {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cogteste .cogteste-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.25rem;
+  min-height: 9rem;
+  min-width: 0;
+  border: 1px solid hsl(var(--border));
+  border-radius: 1.5rem;
+  text-align: left;
+  background: hsl(var(--card));
+  color: var(--cogteste-ink);
+}
+.cogteste .cogteste-card[aria-pressed="true"] {
+  border-color: hsl(var(--primary));
+  box-shadow: 0 0 0 1px hsl(var(--primary));
+}
+.cogteste .cogteste-card:focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 4px;
+}
+.cogteste-card-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 3rem;
+  height: 3rem;
+  border-radius: 1.1rem;
+  color: #26394c;
+  background: #f6e5d8;
+}
+.cogteste-card-icon[data-color="mint"] {
+  background: #dff0e7;
+}
+.cogteste-card-icon[data-color="lavender"] {
+  background: #e9e4f5;
+}
+.cogteste-card-icon[data-color="sky"] {
+  background: #e0edf6;
+}
+.cogteste-card-icon[data-color="rose"] {
+  background: #f6e3e8;
+}
+.cogteste-card-copy {
+  min-width: 0;
+}
+.cogteste-card-kicker {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: hsl(var(--muted-foreground));
+  margin-bottom: 0.25rem;
+}
+.cogteste-card-title {
+  display: block;
+  font-size: 1rem;
+  font-weight: 750;
+  line-height: 1.4;
+}
+.cogteste-card-detail {
+  margin-top: 0.45rem;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: hsl(var(--muted-foreground));
+}
+.cogteste-card-selected {
+  display: inline-block;
+  margin-top: 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: hsl(var(--primary));
+}
+.cogteste .cogteste-identity--focused {
+  padding: 1rem 1.25rem;
+  border-top-width: 1px;
+  box-shadow: none;
+}
+.cogteste-identity--focused .cogteste-logo {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.cogteste .cogteste-identity--focused .cogteste-title {
+  font-size: 1.6rem;
+}
+.dark .cogteste-guide__halo {
+  background: #36313d;
+}
+.dark .cogteste-guide__spark {
+  color: #e6bb77;
+}
+@media (max-width: 640px) {
+  .cogteste-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cogteste-guide {
+    display: none;
+  }
+  .cogteste .cogteste-card {
+    min-height: 0;
+    padding: 1rem;
+  }
+  .cogteste .cogteste-identity {
+    border-radius: 1.35rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cogteste *,
+  .cogteste *::before,
+  .cogteste *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,19 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { differenceInMonths, parseISO } from "date-fns";
-import {
-  Activity,
-  Hand,
-  Layers,
-  Pause,
-  Play,
-  Save,
-  ShieldCheck,
-} from "lucide-react";
+import { Hand, Layers, Pause, Play, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { apiRequest, invalidateApiQueries } from "@/lib/queryClient";
 import {
-  LAB_STATUS,
   appendLabTrial,
   labAtCapacity,
   labReferenceKey,
@@ -35,6 +26,7 @@ import {
   validPlanningMove,
 } from "./functionalCatalog";
 import { labWriteBody, loadLabSessions } from "./functionalPersistence";
+import { CogtesteIdentity, cogtestePresentation } from "./CogtesteIdentity";
 
 const field =
   "mt-1 min-h-12 w-full rounded-xl border border-border bg-background px-3 py-2 text-base";
@@ -120,7 +112,10 @@ export function FunctionalLab({
   const settled = useRef(false);
   const mounted = useRef(true);
   const dirty = !!session && savedRevision !== session.revision;
-  useSondaExitGuard(dirty || !!pending);
+  useSondaExitGuard(
+    dirty || !!pending,
+    "Há alterações do Cogteste sem gravação confirmada. Sair pode perder este rascunho. Deseja sair mesmo assim?",
+  );
   const task = session ? functionalTrial(session) : null;
   const catalog = functionalCatalog[session?.task ?? selected];
   const frozen = saving || !!pending;
@@ -415,24 +410,14 @@ export function FunctionalLab({
 
   return (
     <section
-      aria-label="NeuroPed Cognitive Lab"
-      className="space-y-5"
+      aria-label="Cogteste — NeuroPed Cognitive Lab"
+      className="cogteste space-y-5"
       data-testid="functional-lab"
     >
-      <header className={`${panel} border-t-4 border-t-primary`}>
-        <div className="flex items-center gap-3">
-          <Activity className="h-7 w-7 text-primary" />
-          <h2 className="text-2xl font-bold">NeuroPed Cognitive Lab</h2>
-        </div>
-        <p className="mt-2 text-base">
-          Aplicar, observar e acompanhar — uma experiência de cada vez.
-        </p>
-        <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground">
-          <ShieldCheck className="h-5 w-5 shrink-0" />
-          {LAB_STATUS}. Não substitui avaliação padronizada ou julgamento
-          médico.
-        </p>
-      </header>
+      <CogtesteIdentity
+        applying={!!session}
+        ageMonths={session?.config.ageMonths ?? config.ageMonths}
+      />
       {error && (
         <p role="alert" className="rounded-xl border border-destructive p-4">
           {error}
@@ -445,26 +430,52 @@ export function FunctionalLab({
       )}
       {!session ? (
         <>
-          <div
-            className="grid gap-3 sm:grid-cols-2"
-            aria-label="Experiências disponíveis"
-          >
-            {labTasks.map((id) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={selected === id}
-                onClick={() => setSelected(id)}
-                className={`${panel} text-left ${selected === id ? "ring-2 ring-primary" : ""}`}
-              >
-                <span className="font-semibold">
-                  {functionalCatalog[id].title}
-                </span>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {functionalCatalog[id].construct}
-                </p>
-              </button>
-            ))}
+          <div>
+            <h3 className="cogteste-selection-heading">
+              Qual habilidade vamos observar?
+            </h3>
+            <div
+              className="cogteste-card-grid"
+              aria-label="Experiências disponíveis"
+            >
+              {labTasks.map((id) => {
+                const presentation = cogtestePresentation[id];
+                const Icon = presentation.icon;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={selected === id}
+                    onClick={() => setSelected(id)}
+                    className="cogteste-card"
+                  >
+                    <span
+                      className="cogteste-card-icon"
+                      data-color={presentation.color}
+                      aria-hidden="true"
+                    >
+                      <Icon size={25} strokeWidth={1.7} />
+                    </span>
+                    <span className="cogteste-card-copy">
+                      <span className="cogteste-card-kicker">
+                        {presentation.label}
+                      </span>
+                      <span className="cogteste-card-title">
+                        {functionalCatalog[id].title}
+                      </span>
+                      <span className="cogteste-card-detail block">
+                        {functionalCatalog[id].construct}
+                      </span>
+                      {selected === id && (
+                        <span className="cogteste-card-selected">
+                          Selecionada para preparar
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div className={`${panel} grid gap-4 sm:grid-cols-2`}>
             <label>
