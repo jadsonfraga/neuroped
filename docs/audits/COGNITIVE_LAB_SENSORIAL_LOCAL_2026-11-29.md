@@ -37,3 +37,11 @@ Base equivalente à main publicada `dfc406f60d3eccafdfa049f1419368006b734edf`, w
 - **Contratos:** `node --import tsx --test tests/unit/cognitive-sensorial.test.ts`. Contrato de unidade cobre 239 meses (19a11m) fora da faixa infantil; a UI de 19 anos continua por anos inteiros, sem coletar meses exatos. Passaram `npm run test:cognitive`, lint dos arquivos modificados e TypeScript do aplicativo e das Functions. `npm run verify` integral não foi executado. Nenhuma verificação técnica certifica validade clínica.
 
 **Rollback:** reverter o commit desta frente. Sem migração ou alteração de dado para desfazer. Sem Safari nativo, teste presencial, novos endpoints, dados reais, push, merge ou deploy.
+
+## Regressão no gate compartilhado do Modo Fácil
+
+Os workflows [Verify](https://github.com/jadsonfraga/neuroped/actions/runs/46319717876) e [Test, Lint & Build](https://github.com/jadsonfraga/neuroped/actions/runs/46319717898) no head original do PR #1449 ainda esperavam “Começar o jogo” no perfil de 1 ano. O teste compartilhado agora verifica o guia real aos 12 e 23 meses, ausência de estímulo digital, pulo e interrupção, descarte ao reiniciar e retorno ao motor digital real aos 24 meses. Mantém o limite de 19 anos e todos os passos de 6 e 8 anos, incluindo respostas, ditado, troca de idade, checagens de acessibilidade e screenshots.
+
+O gate de rolagem do Filtro ([run 46319717949](https://github.com/jadsonfraga/neuroped/actions/runs/46319717949)) não foi modificado. O teste reside em `tests/e2e/scroll-continuity.mjs`; a falha na classe órfã do aviso legal exige diagnóstico independente, sem enfraquecer a asserção.
+
+No candidato recomposto sobre a árvore atual de main, passaram build remoto, `tests/e2e/cognitive-sensorial.mjs` e a subseção Cognitivo inteira do gate compartilhado, executada sem alterar as asserções em um Chromium fresco (incluindo 6/8 anos, screenshots, axe e troca atômica de idade). As tentativas monolíticas locais não são contadas como aprovadas: o Chromium 138 deste ambiente encerrou durante etapas de captura/interação. A CI usa a revisão própria do Playwright; deve executar novamente os workflows completos antes de merge.
