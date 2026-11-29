@@ -303,10 +303,10 @@ function Inventario1() {
                     >
                       {inv1Labels.map((label, j) => (
                         <div key={j} className="flex items-center">
-                          <RadioGroupItem value={j.toString()} id={`inv1-${key}-${j}`} className="sr-only" />
+                          <RadioGroupItem value={j.toString()} id={`inv1-${key}-${j}`} className="peer sr-only" />
                           <Label
                             htmlFor={`inv1-${key}-${j}`}
-                            className={`text-xs px-3 py-1.5 rounded-full border cursor-pointer transition-colors ${
+                            className={`np-neutral-press peer-focus-visible:ring-2 peer-focus-visible:ring-ring text-xs px-3 py-1.5 rounded-full border cursor-pointer transition-colors ${
                               answers[key] === j
                                 ? "bg-primary text-primary-foreground border-primary"
                                 : "bg-card text-foreground border-border hover:bg-muted"
@@ -388,7 +388,7 @@ function Inventario2() {
               >
                 {["sim", "nao"].map((opt) => (
                   <div key={opt} className="flex items-center">
-                    <RadioGroupItem value={opt} id={`inv2-${i}-${opt}`} className="sr-only" />
+                    <RadioGroupItem value={opt} id={`inv2-${i}-${opt}`} className="peer sr-only" />
                     <Label
                       htmlFor={`inv2-${i}-${opt}`}
                       className={`text-xs px-4 py-1.5 rounded-full border cursor-pointer transition-colors font-medium ${
@@ -472,10 +472,10 @@ function Inventario3() {
               >
                 {inv3Labels.map((label, j) => (
                   <div key={j} className="flex items-center">
-                    <RadioGroupItem value={j.toString()} id={`inv3-${i}-${j}`} className="sr-only" />
+                    <RadioGroupItem value={j.toString()} id={`inv3-${i}-${j}`} className="peer sr-only" />
                     <Label
                       htmlFor={`inv3-${i}-${j}`}
-                      className={`text-xs px-3 py-1.5 rounded-full border cursor-pointer transition-colors ${
+                      className={`np-neutral-press peer-focus-visible:ring-2 peer-focus-visible:ring-ring text-xs px-3 py-1.5 rounded-full border cursor-pointer transition-colors ${
                         answers[i] === j
                           ? j === 0
                             ? "bg-red-500 text-white border-red-500"
@@ -558,10 +558,10 @@ function Inventario4() {
               >
                 {inv4Labels.map((label, j) => (
                   <div key={j} className="flex items-center">
-                    <RadioGroupItem value={j.toString()} id={`inv4-${i}-${j}`} className="sr-only" />
+                    <RadioGroupItem value={j.toString()} id={`inv4-${i}-${j}`} className="peer sr-only" />
                     <Label
                       htmlFor={`inv4-${i}-${j}`}
-                      className={`text-xs px-3 py-1.5 rounded-full border cursor-pointer transition-colors ${
+                      className={`np-neutral-press peer-focus-visible:ring-2 peer-focus-visible:ring-ring text-xs px-3 py-1.5 rounded-full border cursor-pointer transition-colors ${
                         answers[i] === j
                           ? "bg-primary text-primary-foreground border-primary"
                           : "bg-card text-foreground border-border hover:bg-muted"
