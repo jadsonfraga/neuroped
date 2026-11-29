@@ -176,3 +176,27 @@ test("p\u00e1gina wired de ponta a ponta: exporta\u00e7\u00e3o, salvar e anti-re
   assert.doesNotMatch(page, /sessionStorage/);
   assert.match(page, /N\u00e3o foi poss\u00edvel gerar o PDF/);
 });
+
+test("ICED-8 interrompido preserva os dados brutos, sem extrapolar no PDF ou prontuário", () => {
+  const state = stateFor({ flu: { lidas: 40, erros: 3, tempo: 30 } });
+  const input = icedInputOf(state);
+  assert.equal(input.pcpm, null);
+  const result = describeIced(input);
+  const flu = result.dominios.find((d) => d.id === "fluencia");
+  assert.ok(flu?.examinado);
+  assert.match(flu.medida, /40 palavras lidas.*3 erros.*30 s.*sem cálculo/i);
+  const date = "01/01/2026 10:00";
+  const pdf = buildIcedDocSpec(state, result, { doctorName: "Dra. Teste", specialty: "", credentials: "", clinicName: "", motto: "" }, date);
+  const artifacts = [buildIcedFullRecord(state, result, date), buildIcedSummary(state, result, date),
+    pdf.sections.map((s) => s.body).join("\n"), icedResponseItems(state, result).find((r) => r.question === "Fluência")?.answer ?? ""];
+  for (const text of artifacts) {
+    assert.match(text, /sem cálculo/i);
+    assert.doesNotMatch(text, /palavras corretas por minuto\s*:?\s*266/i);
+  }
+});
+
+test("ICED-8 conserva as duas janelas válidas e não pontua cronômetro zerado", () => {
+  assert.equal(icedInputOf(stateFor({ flu: { lidas: 40, erros: 3, tempo: 60 } })).pcpm, 37);
+  assert.equal(icedInputOf(stateFor({ flu: { lidas: 136, erros: 3, tempo: 30 } })).pcpm, 266);
+  assert.equal(icedInputOf(stateFor({ flu: { lidas: 136, erros: 0, tempo: 0 } })).pcpm, null);
+});
