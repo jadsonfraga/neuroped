@@ -282,3 +282,41 @@ test("diários LIVE: o hook nunca mostra nem anula registros de outro paciente",
   assert.match(hook, /voidLiveDiaryEntry\(clinicId, id, patientId\)/);
   assert.match(readFileSync("client/src/components/DiarioClinico.tsx", "utf8"), /voidLiveDiaryEntry\(activeClinicId, id, livePatientId\)/);
 });
+
+test("retorno: recorte de escola/aderência, autoria separada, limite e ausência de observação sem inferência", async () => {
+  const f = await fixture();
+  const school = (label: string) => entry({ diaryId: "diario-escola", fields: { notes: label, privateUnrelated: "não projetar" }, reportedBy: "school" });
+  try {
+    const post = async (input: unknown) => {
+      const response = await f.call("prof-a", diaryPost as never, PATH, "POST", input, ALFA);
+      assert.equal(response.status, 201, await response.clone().text());
+      return (await response.json() as { id: string }).id;
+    };
+    for (let i = 1; i <= 8; i++) await post({ ...school("Relato escolar " + i), entryDate: "2026-10-0" + i });
+    await post(entry({ diaryId: "diario-aderencia", entryDate: "2026-11-03", fields: { combinado: "Testar rotina visual", cumprimento: "não observado" } }));
+    await post(entry({ diaryId: "diario-aderencia", entryDate: "2026-11-02", fields: { combinado: "Nova tentativa", cumprimento: "valor desconhecido" } }));
+    await post(entry({ diaryId: "diario-sono", entryDate: "2026-11-04", fields: { notes: "Conteúdo fora do recorte" } }));
+    const voided = await post({ ...school("Relato anulado"), entryDate: "2026-11-04" });
+    assert.equal((await f.call("prof-a", diaryPatch as never, PATH, "PATCH", { clinicId: ALFA, id: voided, action: "void" }, ALFA)).status, 200);
+    const url = `${PATH}?clinicId=${ALFA}&patientId=paciente-alfa&view=return-evidence`;
+    const result = await f.call("prof-a", diaryGet as never, url, "GET", undefined, ALFA);
+    assert.equal(result.status, 200);
+    assert.match(result.headers.get("Cache-Control") ?? "", /no-store/);
+    const body = await result.json() as { data: Array<{ status: string; source: string; authorUserId: string; observedOn: string }>; hasMore: boolean };
+    assert.equal(body.data.length, 8);
+    assert.equal(body.hasMore, true);
+    assert.equal(body.data[0].status, "not-observed");
+    assert.equal(body.data[0].source, "family");
+    assert.equal(body.data[1].status, "outcome-missing");
+    assert.equal(body.data[2].source, "school");
+    assert.equal(body.data[2].authorUserId, "prof-a");
+    assert.equal(body.data[2].observedOn, "2026-10-08");
+    assert.doesNotMatch(JSON.stringify(body), /não projetar|fora do recorte|Relato anulado|valor desconhecido|payload_encrypted/);
+    assert.equal((await f.call("prof-a", diaryGet as never, url + "&history=1", "GET", undefined, ALFA)).status, 400);
+    assert.equal((await f.call("prof-a", diaryGet as never, url + "&view=other", "GET", undefined, ALFA)).status, 400);
+    assert.equal((await f.call("sec-a", diaryGet as never, url, "GET", undefined, ALFA)).status, 403);
+    assert.equal((await f.call("prof-b", diaryGet as never, url, "GET", undefined, BETA)).status, 403);
+    const legacy = await f.call("prof-a", diaryGet as never, `${PATH}?clinicId=${ALFA}&patientId=paciente-alfa`, "GET", undefined, ALFA);
+    assert.equal((await legacy.json() as Listed).data.length, 11);
+  } finally { f.raw.close(); }
+});
