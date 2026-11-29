@@ -27,6 +27,7 @@ import {
   useSecureTypedScaleDraft,
 } from "@/hooks/useSecureScaleDraft";
 import { hasRecordEntries } from "@/lib/scaleDraftCore";
+import { sentinelGuidance, type ScaleSentinelRiskType } from "@/lib/scaleSentinelGuidance";
 
 const LazyClinicalReport = lazy(() =>
   import("@/components/ClinicalReport").then(
@@ -63,6 +64,7 @@ interface ScaleChoiceItem extends ScaleItemBase {
   sentinel?: {
     positiveOptionIndexes: number[];
     label: string;
+    riskType: ScaleSentinelRiskType;
   };
   /**
    * Item com polaridade invertida em relação às demais da mesma escala: o
@@ -457,11 +459,9 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
                 Alerta de segurança — interrompa a aplicação
               </h1>
               <p className="text-sm leading-relaxed text-red-900 dark:text-red-100">
-                Uma ou mais respostas indicam possível ideação suicida ou
-                autolesão. Não trate esta tela como conclusão rotineira: faça
-                avaliação clínica imediata, mantenha a pessoa acompanhada e
-                acione a rede de cuidado ou o serviço de emergência local
-                conforme o risco atual.
+                Uma ou mais respostas indicam possível risco clínico. Esta
+                aplicação não é monitorada em tempo real. Leia cada orientação
+                abaixo e procure atendimento de urgência quando houver risco atual.
               </p>
             </div>
           </div>
@@ -473,6 +473,7 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
               >
                 <span className="font-bold">{item.sentinel?.label}:</span>{" "}
                 {item.text}
+                {item.sentinel && <p className="mt-2">{sentinelGuidance(item.sentinel.riskType)}</p>}
               </li>
             ))}
           </ul>
@@ -581,10 +582,14 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
                   Alerta sentinela positivo
                 </p>
                 <p className="mt-1 text-sm text-red-900 dark:text-red-100">
-                  O registro contém resposta de ideação suicida e/ou autolesão.
-                  A avaliação de segurança é imediata e independe da
-                  interpretação global deste instrumento.
+                  O registro contém uma ou mais respostas sentinela. A avaliação
+                  de cada risco independe da interpretação global deste instrumento.
                 </p>
+                <ul className="mt-2 space-y-2 text-sm text-red-900 dark:text-red-100">
+                  {triggeredSafetyItems.map((item) => item.sentinel && (
+                    <li key={item.key}><strong>{item.sentinel.label}:</strong> {sentinelGuidance(item.sentinel.riskType)}</li>
+                  ))}
+                </ul>
               </div>
             </CardContent>
           </Card>

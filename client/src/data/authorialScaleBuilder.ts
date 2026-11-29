@@ -4,6 +4,7 @@ import { DOMAIN_LABELS } from "./authorialDomainMeta";
 import { AUTHORIAL_DOMAIN_BANK_1 } from "./authorialDomainBank1";
 import { AUTHORIAL_DOMAIN_BANK_2 } from "./authorialDomainBank2";
 import { AUTHORIAL_DOMAIN_BANK_3 } from "./authorialDomainBank3";
+import type { ScaleSentinelRiskType } from "@/lib/scaleSentinelGuidance";
 
 const DOMAIN_BANK: Record<DomainKey, readonly string[]> = {
   ...AUTHORIAL_DOMAIN_BANK_1,
@@ -11,17 +12,17 @@ const DOMAIN_BANK: Record<DomainKey, readonly string[]> = {
   ...AUTHORIAL_DOMAIN_BANK_3,
 };
 
-const SENTINEL_ITEMS = [
-  "Há perda de habilidades previamente adquiridas.",
-  "Há fala de morte, desejo de desaparecer ou ideação autolesiva.",
-  "Há automutilação, tentativa de suicídio ou risco imediato.",
-  "Há crise convulsiva prolongada, repetida ou com dificuldade respiratória.",
-  "Há alteração aguda de consciência, força, marcha ou linguagem.",
-  "Há agressividade grave com risco para si ou terceiros.",
-  "Há suspeita de abuso, violência, negligência ou ambiente inseguro.",
-  "Há relato de vozes, visões ou pensamento muito desorganizado.",
-  "Há ronco com pausas respiratórias e sonolência importante.",
-  "Há recusa alimentar grave, desidratação ou perda de peso relevante."
+const SENTINEL_ITEMS: ReadonlyArray<{ text: string; riskType: ScaleSentinelRiskType }> = [
+  { text: "Há perda de habilidades previamente adquiridas.", riskType: "developmental_regression" },
+  { text: "Há fala de morte, desejo de desaparecer ou ideação autolesiva.", riskType: "self_harm" },
+  { text: "Há automutilação, tentativa de suicídio ou risco imediato.", riskType: "self_harm" },
+  { text: "Há crise convulsiva prolongada, repetida ou com dificuldade respiratória.", riskType: "seizure" },
+  { text: "Há alteração aguda de consciência, força, marcha ou linguagem.", riskType: "acute_neurological" },
+  { text: "Há agressividade grave com risco para si ou terceiros.", riskType: "severe_aggression" },
+  { text: "Há suspeita de abuso, violência, negligência ou ambiente inseguro.", riskType: "suspected_abuse" },
+  { text: "Há relato de vozes, visões ou pensamento muito desorganizado.", riskType: "psychotic_symptoms" },
+  { text: "Há ronco com pausas respiratórias e sonolência importante.", riskType: "respiratory" },
+  { text: "Há recusa alimentar grave, desidratação ou perda de peso relevante.", riskType: "nutritional" },
 ];
 
 export const AUTHORIAL_BANDS: InteractiveScaleDef["bands"] = [
@@ -50,12 +51,10 @@ export function buildWithSentinels(id: string, core: DomainKey[], coreItems: num
   const def = buildScale(id, core, coreItems);
   def.domains.push({
     name: "Itens sentinela de gravidade",
-    items: SENTINEL_ITEMS.slice(0, sentinelCount).map((text, index) => ({
+    items: SENTINEL_ITEMS.slice(0, sentinelCount).map(({ text, riskType }) => ({
       text,
       emoji: "⚠️",
-      ...(index === 1 || index === 2
-        ? { sentinel: { positiveOptionIndexes: [1, 2, 3], label: text } }
-        : {}),
+      sentinel: { positiveOptionIndexes: [1, 2, 3], label: text, riskType },
     })),
   });
   const n = core.length * coreItems + sentinelCount;
