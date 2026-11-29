@@ -1,4 +1,4 @@
-import { AlertTriangle, Info, TrendingDown, TrendingUp } from "lucide-react";
+import { AlertTriangle, Info, LineChart as LineChartIcon } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AVISO_APOIO, type PendenteEvolucao, type SerieEvolucao } from "@/lib/evolucaoEscalas";
 import { formatIsoDateBr } from "@/lib/clinicalDate";
@@ -17,19 +17,19 @@ export function EvolucaoEscalasPanel({ series, pendentes }: { series: SerieEvolu
 
       {series.map((s) => {
         const dados = s.pontos.map((p) => ({ data: br(p.data), escore: p.escore, faixa: p.faixa }));
-        const piora = s.alertas.some((a) => a.codigo === "piora-de-faixa");
+        const graficoComparavel = s.pontos.length >= 2 && s.pontos.slice(1).every((p) => p.delta !== null);
         return (
           <section key={s.instrumento.id} className="space-y-3 rounded-2xl border border-border/70 bg-card/80 p-4" data-testid={`evolucao-serie-${s.instrumento.id}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-sm font-bold">
-                {piora ? <TrendingUp className="h-4 w-4 text-red-600" /> : <TrendingDown className="h-4 w-4 text-emerald-600" />}
+                <LineChartIcon className="h-4 w-4 text-muted-foreground" />
                 {s.instrumento.nome}
               </h3>
               <span className="text-xs text-muted-foreground">{s.pontos.length} aplicação(ões) · fonte: {s.instrumento.fonte}</span>
             </div>
             {s.instrumento.nota && <p className="text-xs text-muted-foreground">{s.instrumento.nota}</p>}
 
-            {s.pontos.length >= 2 ? (
+            {graficoComparavel ? (
               <div className="h-56 w-full" data-testid={`evolucao-grafico-${s.instrumento.id}`} role="img" aria-label={`Evolução do escore de ${s.instrumento.nome}: ${s.pontos.map((p) => `${br(p.data)} ${p.escore}`).join("; ")}`}>
                 <ResponsiveContainer width="100%" height="100%" minWidth={200} minHeight={200}>
                   <LineChart data={dados} margin={{ top: 8, right: 16, left: -12, bottom: 0 }}>
@@ -45,15 +45,17 @@ export function EvolucaoEscalasPanel({ series, pendentes }: { series: SerieEvolu
                 </ResponsiveContainer>
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground" data-testid={`evolucao-sem-grafico-${s.instrumento.id}`}>Uma única aplicação: o gráfico aparece a partir da segunda.</p>
+              <p className="text-xs text-muted-foreground" data-testid={`evolucao-sem-grafico-${s.instrumento.id}`}>
+                {s.pontos.length < 2 ? "Uma única aplicação: o gráfico aparece a partir da segunda." : "Gráfico indisponível: há aplicações sem versão identificada ou com versões diferentes."}
+              </p>
             )}
 
             <table className="w-full text-xs" data-testid={`evolucao-tabela-${s.instrumento.id}`}>
               <caption className="sr-only">Aplicações de {s.instrumento.nome}</caption>
-              <thead><tr className="text-left text-muted-foreground"><th scope="col">Data</th><th scope="col">Escore</th><th scope="col">Faixa</th><th scope="col">Variação</th></tr></thead>
+              <thead><tr className="text-left text-muted-foreground"><th scope="col">Data</th><th scope="col">Escore</th><th scope="col">Faixa</th><th scope="col">Variação</th><th scope="col">Versão</th></tr></thead>
               <tbody>
                 {s.pontos.map((p) => (
-                  <tr key={p.id}><td>{br(p.data)}</td><td>{p.escore}</td><td>{p.faixa}</td><td>{p.delta === null ? "—" : `${p.delta > 0 ? "+" : ""}${p.delta}`}</td></tr>
+                  <tr key={p.id}><td>{br(p.data)}</td><td>{p.escore}</td><td>{p.faixa}</td><td>{p.delta === null ? "—" : `${p.delta > 0 ? "+" : ""}${p.delta}`}</td><td>{p.versao || "não registrada"}</td></tr>
                 ))}
               </tbody>
             </table>

@@ -140,7 +140,7 @@ export function montarResumo(e: EntradaResumo): ResumoPreConsulta {
         }
       }
       for (const a of s.alertas) {
-        if (new Date(a.data).getTime() > corte && (a.codigo === "piora-de-faixa" || a.codigo === "melhora-de-faixa" || a.codigo === "variacao-expressiva")) {
+        if (new Date(a.data).getTime() > corte && (a.codigo === "piora-de-faixa" || a.codigo === "melhora-de-faixa")) {
           mudancas.push({ tipo: "escala", data: a.data, texto: a.mensagem });
         }
       }

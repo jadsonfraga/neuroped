@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { calcularEvolucao, faixasDe, INSTRUMENTOS_EVOLUCAO, instrumentoDe, AVISO_APOIO } from "../../client/src/lib/evolucaoEscalas";
 
-const r = (scaleName: string, totalScore: number | null, createdAt: string, extra: Record<string, unknown> = {}) => ({ id: `${scaleName}-${createdAt}`, scaleName, totalScore, createdAt, ...extra });
+const r = (scaleName: string, totalScore: number | null, createdAt: string, extra: Record<string, unknown> = {}) => ({ id: `${scaleName}-${createdAt}`, scaleName, totalScore, createdAt, instrumentVersion: "client-v1", ...extra });
 
 describe("registro de instrumentos validados", () => {
   it("reconhece instrumentos e deixa fora os licenciados sem aplicação no app", () => {
@@ -43,16 +43,30 @@ describe("calcularEvolucao", () => {
     assert.deepEqual(series[0].alertas, []);
   });
 
-  it("variação expressiva usa o limiar configurável e só com amplitude documentada", () => {
-    const base = [r("PHQ-A", 5, "2026-03-01"), r("PHQ-A", 9, "2026-05-01")]; // +4 de 27 = 14,8%
-    assert.ok(!calcularEvolucao(base).series[0].alertas.some((a) => a.codigo === "variacao-expressiva"));
-    assert.ok(calcularEvolucao(base, { limiarAmplitude: 0.1 }).series[0].alertas.some((a) => a.codigo === "variacao-expressiva"));
-  });
-
   it("versões diferentes não são comparadas", () => {
     const { series } = calcularEvolucao([r("PHQ-A", 4, "2026-03-01", { scaleVersion: "1.0" }), r("PHQ-A", 20, "2026-05-01", { scaleVersion: "2.0" })]);
     assert.deepEqual(series[0].alertas.map((a) => a.codigo), ["versao-diferente"]);
     assert.equal(series[0].pontos[1].delta, null);
+  });
+
+  it("não compara aplicações quando uma versão está ausente", () => {
+    const { series } = calcularEvolucao([
+      r("PHQ-A", 4, "2026-03-01", { instrumentVersion: "client-v1" }),
+      r("PHQ-A", 20, "2026-05-01", { instrumentVersion: "" }),
+    ]);
+    assert.equal(series[0].pontos[1].delta, null);
+    assert.equal(series[0].pontos[1].faixa, "Versão não registrada");
+    assert.ok(series[0].alertas.some((alerta) => alerta.codigo === "versao-diferente"));
+    assert.ok(!series[0].alertas.some((alerta) => alerta.codigo === "piora-de-faixa"));
+  });
+
+  it("não transforma variação de 20% da amplitude em alerta clínico", () => {
+    const { series } = calcularEvolucao([
+      r("PHQ-A", 2, "2026-03-01", { instrumentVersion: "client-v1" }),
+      r("PHQ-A", 12, "2026-05-01", { instrumentVersion: "client-v1" }),
+    ]);
+    assert.equal(series[0].pontos[1].delta, 10);
+    assert.deepEqual(series[0].alertas.map((alerta) => alerta.codigo), ["piora-de-faixa"]);
   });
 
   it("escore fora do intervalo é excluído e sinalizado", () => {

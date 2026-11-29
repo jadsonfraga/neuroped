@@ -28,8 +28,8 @@ const base = () => [
   exame("x2", { tipo: "Exame Épsilon", data: "2026-09-01", status: "Normal", resultado: "sem alterações descritas" }, "2026-06-10T12:00:00Z"),
 ];
 const resultados = [
-  { id: "r1", scaleName: "PHQ-A", totalScore: 4, createdAt: "2026-03-01T12:00:00Z" },
-  { id: "r2", scaleName: "PHQ-A", totalScore: 12, createdAt: "2026-09-15T12:00:00Z" },
+  { id: "r1", scaleName: "PHQ-A", totalScore: 4, instrumentVersion: "client-v1", createdAt: "2026-03-01T12:00:00Z" },
+  { id: "r2", scaleName: "PHQ-A", totalScore: 12, instrumentVersion: "client-v1", createdAt: "2026-09-15T12:00:00Z" },
   { id: "r3", scaleName: "SNAP-IV", totalScore: 30, createdAt: "2026-09-15T12:00:00Z" },
 ];
 const hoje = "2026-10-16T12:00:00Z";

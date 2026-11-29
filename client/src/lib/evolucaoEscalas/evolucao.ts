@@ -5,9 +5,7 @@
 // pontos ordenados no tempo, faixa do classificador do app e alertas.
 // Regras (todas rotuladas como apoio, nunca decisão):
 //  • mudança de faixa entre aplicações consecutivas (piora/melhora);
-//  • variação expressiva ≥ limiar da amplitude do instrumento (padrão 20%,
-//    LIMIAR DE TRIAGEM DO APP, NÃO validado psicometricamente; ajustável);
-//  • versões diferentes do instrumento → sem comparação;
+//  • versão ausente ou diferente do instrumento → sem comparação;
 //  • escore fora do intervalo documentado → excluído e sinalizado;
 //  • intervalo < 14 dias entre aplicações → aviso de comparabilidade.
 // Instrumentos fora do registro ficam "pendentes": só listagem, sem alerta.
@@ -18,7 +16,7 @@ import { faixasDe, instrumentoDe, rankDaFaixa, type InstrumentoEvolucao } from "
 export type NivelAlerta = "atencao" | "informativo";
 
 export interface AlertaEvolucao {
-  codigo: "piora-de-faixa" | "melhora-de-faixa" | "variacao-expressiva" | "versao-diferente" | "escore-fora-do-intervalo" | "intervalo-curto";
+  codigo: "piora-de-faixa" | "melhora-de-faixa" | "versao-diferente" | "escore-fora-do-intervalo" | "intervalo-curto";
   nivel: NivelAlerta;
   mensagem: string;
   /** Data (ISO) da aplicação a que o alerta se refere. */
@@ -49,15 +47,8 @@ export interface PendenteEvolucao {
   motivo: string;
 }
 
-export interface OpcoesEvolucao {
-  /** Fração da amplitude (0–1) para "variação expressiva". Padrão 0,2. */
-  limiarAmplitude?: number;
-}
-
 export const AVISO_APOIO =
-  "Alertas são apoio à leitura clínica: comparam escores salvos com as faixas já adotadas no app. Não substituem o julgamento do médico, não indicam causa nem conduta.";
-
-export const LIMIAR_PADRAO = 0.2;
+  "Alertas são apoio à leitura clínica: comparam somente aplicações com versão identificada e compatível, usando as faixas já adotadas no app. Não substituem o julgamento do médico, não indicam causa nem conduta.";
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return Boolean(v) && typeof v === "object" && !Array.isArray(v);
@@ -81,8 +72,7 @@ function fmt(iso: string): string {
 }
 const DIA = 86_400_000;
 
-export function calcularEvolucao(resultados: unknown[], opcoes: OpcoesEvolucao = {}): { series: SerieEvolucao[]; pendentes: PendenteEvolucao[] } {
-  const limiar = opcoes.limiarAmplitude ?? LIMIAR_PADRAO;
+export function calcularEvolucao(resultados: unknown[]): { series: SerieEvolucao[]; pendentes: PendenteEvolucao[] } {
   const linhas = (Array.isArray(resultados) ? resultados : []).filter(isRecord);
   const grupos = new Map<string, { inst: InstrumentoEvolucao | null; nome: string; linhas: Record<string, unknown>[] }>();
   for (const r of linhas) {
@@ -123,11 +113,11 @@ export function calcularEvolucao(resultados: unknown[], opcoes: OpcoesEvolucao =
         continue;
       }
       const versao = s(r.scaleVersion) || s(r.instrumentVersion);
-      const ponto: PontoEvolucao = { id: s(r.id) || `${inst.id}-${pontos.length + 1}`, data, escore, faixa: inst.faixa(escore), versao, delta: null };
+      const ponto: PontoEvolucao = { id: s(r.id) || `${inst.id}-${pontos.length + 1}`, data, escore, faixa: versao ? inst.faixa(escore) : "Versão não registrada", versao, delta: null };
 
       if (anterior) {
-        if (anterior.versao && versao && anterior.versao !== versao) {
-          alertas.push({ codigo: "versao-diferente", nivel: "informativo", data, mensagem: `Versões diferentes do instrumento (${anterior.versao} → ${versao}) em ${fmt(data)}: comparação direta não é confiável.` });
+        if (!anterior.versao || !versao || anterior.versao !== versao) {
+          alertas.push({ codigo: "versao-diferente", nivel: "informativo", data, mensagem: `Versão ausente ou diferente do instrumento (${anterior.versao || "não registrada"} → ${versao || "não registrada"}) em ${fmt(data)}: comparação direta bloqueada.` });
         } else {
           ponto.delta = escore - anterior.escore;
           const dias = (new Date(data).getTime() - new Date(anterior.data).getTime()) / DIA;
@@ -144,17 +134,6 @@ export function calcularEvolucao(resultados: unknown[], opcoes: OpcoesEvolucao =
               data,
               mensagem: `${inst.nome}: faixa mudou de "${anterior.faixa}" (${anterior.escore}) para "${ponto.faixa}" (${escore}) entre ${fmt(anterior.data)} e ${fmt(data)}.`,
             });
-          }
-          if (inst.minimo !== undefined && inst.maximo !== undefined) {
-            const amp = inst.maximo - inst.minimo;
-            if (amp > 0 && Math.abs(escore - anterior.escore) / amp >= limiar) {
-              alertas.push({
-                codigo: "variacao-expressiva",
-                nivel: "atencao",
-                data,
-                mensagem: `${inst.nome}: variação de ${escore - anterior.escore > 0 ? "+" : ""}${escore - anterior.escore} pontos (≥ ${Math.round(limiar * 100)}% da amplitude ${inst.minimo}–${inst.maximo}) entre ${fmt(anterior.data)} e ${fmt(data)}. Limiar de triagem do app, não validado psicometricamente.`,
-              });
-            }
           }
         }
       }
