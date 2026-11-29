@@ -320,3 +320,23 @@ test("retorno: recorte de escola/aderência, autoria separada, limite e ausênci
     assert.equal((await legacy.json() as Listed).data.length, 11);
   } finally { f.raw.close(); }
 });
+
+test("atalho do diário: destino só é consumido uma vez no escopo clínico exato", async () => {
+  const { prepareDiaryOrigin, takeDiaryOrigin } = await import("../../client/src/lib/diaryOriginHandoff");
+  const origin = { userId: "prof-a", epoch: 4, clinicId: ALFA, diaryId: "diario-escola", patientId: "paciente-alfa", entryId: "entry-ficticio-1" };
+  prepareDiaryOrigin(origin, 1000);
+  assert.deepEqual(takeDiaryOrigin(origin, "", 1100), origin);
+  assert.equal(takeDiaryOrigin(origin, "", 1200), null, "uma vez por clique");
+  for (const scope of [
+    { ...origin, epoch: 5 }, { ...origin, userId: "prof-b" },
+    { ...origin, clinicId: BETA }, { ...origin, diaryId: "diario-aderencia" },
+  ]) {
+    prepareDiaryOrigin(origin, 1000);
+    assert.equal(takeDiaryOrigin(scope, "", 1100), null);
+    assert.equal(takeDiaryOrigin(origin, "", 1200), null, "outro contexto descarta o destino transitório");
+  }
+  prepareDiaryOrigin(origin, 1000);
+  assert.equal(takeDiaryOrigin(origin, "paciente-outro", 1100), null);
+  prepareDiaryOrigin(origin, 1000);
+  assert.equal(takeDiaryOrigin(origin, "paciente-alfa", 16_000), null, "destino expirado");
+});

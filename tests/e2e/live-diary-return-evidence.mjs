@@ -18,9 +18,10 @@ const password = randomBytes(24).toString("base64url");
 const dataKey = randomBytes(48).toString("base64url");
 const syntheticDb = join(dir, "fixture.sqlite");
 const clinicId = "clinica-alfa-sintetica";
-const patientA = "audit-patient-000";
-const patientB = "audit-patient-001";
+const patientA = "audit-patient-155";
+const patientB = "audit-patient-154";
 const marker = "Pediu uma pausa antes de sair da sala (registro sintético).";
+const sameDay = "Retomou a atividade após um lembrete (registro sintético).";
 let mf;
 let server;
 let browser;
@@ -126,10 +127,21 @@ try {
   await page.getByLabel("Data").fill("2026-09-20");
   await page.getByLabel("Ocorrências").fill(marker);
   await page.getByLabel("Intervenção da escola").fill("A professora ofereceu o cartão de pausa.");
+  console.log("[diários-retorno] registro no Diário Escolar");
   const saved = page.waitForResponse(res => new URL(res.url()).pathname === "/api/live/diaries" && res.request().method() === "POST");
   await page.getByRole("button", { name: "Salvar no prontuário" }).click();
-  assert.equal((await saved).status(), 201);
+  const firstEntry = await saved;
+  assert.equal(firstEntry.status(), 201);
+  const firstEntryId = await d1.prepare("SELECT id FROM live_diary_entries WHERE clinic_id = ? AND patient_id = ? AND diary_id = 'diario-escola'")
+    .bind(clinicId, patientA).first("id");
+  assert.ok(firstEntryId);
   await page.getByText(marker, { exact: true }).waitFor();
+  const sibling = await context.request.post(new URL("/api/live/diaries", base).href, {
+    headers, data: { clinicId, patientId: patientA, diaryId: "diario-escola",
+      entryDate: "2026-09-20", reportedBy: "school", fields: { ocorrencias: sameDay } },
+  });
+  assert.equal(sibling.status(), 201, await sibling.text());
+  const siblingId = (await sibling.json()).id;
 
   for (const [day, fields] of [
     ["21", { combinado: "Testar rotina visual", cumprimento: "não observado" }],
@@ -158,7 +170,7 @@ try {
   await region.getByText(marker, { exact: true }).waitFor();
   await region.getByText(/Desfecho não informado/).waitFor();
   await region.getByText(/Marcado como não observado/).waitFor();
-  await region.getByText(/Diário Escolar · Observação registrada/).waitFor();
+  assert.equal(await region.getByText(/Diário Escolar · Observação registrada/).count(), 2);
   const school = region.getByTestId("diary-return-entry").filter({ hasText: marker });
   assert.match(await school.textContent(), /20\/09\/2026.*Lançado em:.*Escola.*cartão de pausa/);
   await school.locator("summary").click();
@@ -167,16 +179,59 @@ try {
   assert.equal((await context.request.get(diaryUrl("patient-missing"), { headers })).status(), 404);
   assert.equal((await context.request.get(diaryUrl(patientA))).status(), 401);
   assert.deepEqual(use, ["GET"], "o painel tem uma única leitura e não escreve");
+  console.log("[diários-retorno] ficha apresenta os três estados e o escopo da fonte");
 
-  // Real source link keeps the patient selected and shows the original report.
-  await school.getByRole("link", { name: "Abrir diário de origem" }).click();
+  // The exact journal entry is focused, even when two entries share the date.
+  const focused = page.getByTestId("diary-origin-entry");
+  const openSchool = async (description) => {
+    await region.getByTestId("diary-return-entry").filter({ hasText: description })
+      .getByRole("link", { name: "Abrir diário de origem" }).click();
+    await page.getByRole("heading", { name: "Diário Escolar" }).waitFor();
+    assert.equal(await page.getByTestId("diario-live-paciente").inputValue(), patientA);
+    assert.ok(!page.url().includes(firstEntryId) && !page.url().includes(siblingId) && !page.url().includes(patientA));
+    assert.equal(await page.evaluate(ids => ids.some(id => JSON.stringify(history.state ?? "").includes(id)), [firstEntryId, siblingId, patientA]), false);
+  };
+  await openSchool(marker);
+  await focused.getByText(marker, { exact: true }).waitFor();
+  assert.equal(await focused.getByText(sameDay, { exact: true }).count(), 0, "mesma data não é identidade");
+  await page.waitForFunction(() => document.activeElement?.getAttribute("data-testid") === "diary-origin-entry");
+  await page.reload();
   await page.getByRole("heading", { name: "Diário Escolar" }).waitFor();
-  assert.equal(await page.getByTestId("diario-live-paciente").inputValue(), patientA);
+  assert.equal(await focused.count(), 0, "recarregar não reusa o destino transitório");
+  assert.equal(await page.getByTestId("diario-live-paciente").inputValue(), "");
+  await page.getByTestId("diario-live-paciente").selectOption(patientA);
   await page.getByRole("button", { name: "Histórico" }).click();
   await page.getByText(marker, { exact: true }).waitFor();
+
   await page.goto(routeTo(patientA));
   await region.waitFor();
+  await open();
+  await openSchool(sameDay);
+  await focused.getByText(sameDay, { exact: true }).waitFor();
+  await page.getByTestId("diario-live-paciente").selectOption(patientB);
+  await page.getByText("Nenhum registro neste diário para o paciente. Clique em “Novo registro”.").waitFor();
+  assert.equal(await focused.count(), 0);
+  await page.getByTestId("diario-live-paciente").selectOption(patientA);
+  await page.getByText(sameDay, { exact: true }).waitFor();
+  assert.equal(await focused.count(), 0, "voltar ao paciente não reativa o destino antigo");
 
+  // If the card became stale after reading, never highlight another entry.
+  await page.goto(routeTo(patientA));
+  await region.waitFor();
+  await open();
+  await region.getByText(sameDay, { exact: true }).waitFor();
+  const voided = await context.request.patch(new URL("/api/live/diaries", base).href, {
+    headers, data: { clinicId, patientId: patientA, id: siblingId, action: "void" },
+  });
+  assert.equal(voided.status(), 200);
+  await openSchool(sameDay);
+  await page.getByText("O registro indicado não está disponível entre os registros ativos carregados.").waitFor();
+  await page.getByText(marker, { exact: true }).waitFor();
+  assert.equal(await focused.count(), 0);
+
+  console.log("[diários-retorno] atalho exato, recarga, troca e registro indisponível");
+  await page.goto(routeTo(patientA));
+  await region.waitFor();
   // A verified old GET in transit must not populate a different chart.
   const oldRoute = "**/api/live/diaries?*view=return-evidence*";
   let release, started, completed;
@@ -218,9 +273,12 @@ try {
   await region.getByText(marker, { exact: true }).waitFor();
   assert.equal(await page.evaluate(needle => [localStorage, sessionStorage].some(store => Object.values(store).some(v => v.includes(needle))), marker), false);
   const count = await d1.prepare("SELECT COUNT(*) AS total FROM live_diary_entries").first("total");
-  assert.equal(count, 3, "o cockpit não adicionou registros ao banco");
+  assert.equal(count, 4, "o cockpit não adicionou registros ao banco");
   assert.equal(networkAttempt, false);
   console.log("[diários-retorno] Chromium → Pages → D1: registro pela tela original, retorno em outra sessão de página, três estados, abertura da fonte, leitura perdida, escopo, sem escrita clínica.");
+} catch (error) {
+  console.error(error);
+  throw error;
 } finally {
   await browser?.close();
   await server?.close();

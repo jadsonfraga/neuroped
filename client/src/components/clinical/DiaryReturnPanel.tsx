@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
 import { authFetch, getAuthSessionEpoch } from "@/lib/authClient";
+import { prepareDiaryOrigin } from "@/lib/diaryOriginHandoff";
 import { formatIsoDateBr } from "@/lib/clinicalDate";
 import { REPORTER_LABELS } from "@/lib/liveDiaryClient";
 import {
@@ -94,7 +95,14 @@ function DiaryReturnResults({ clinicId, patientId, authorId, authEpoch }: { clin
                     <summary className="min-h-9 cursor-pointer py-2 font-medium">Quem lançou o registro?</summary>
                     <p>{row.authorUserId === authorId ? "Sua conta clínica." : row.authorUserId ? "Identificador da conta: " + row.authorUserId : "Conta não identificada."} A conta que lançou não identifica quem relatou.</p>
                   </details>
-                  <Link className="inline-flex min-h-11 items-center text-sm text-primary underline" href={`/${row.diaryId}?patientId=${encodeURIComponent(patientId)}`}>Abrir diário de origem</Link>
+                  <Link className="inline-flex min-h-11 items-center text-sm text-primary underline" href={`/${row.diaryId}`}
+                    onClick={(event) => {
+                      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey ||
+                        getAuthSessionEpoch() !== authEpoch) return;
+                      prepareDiaryOrigin({ epoch: authEpoch, userId: authorId, clinicId, patientId, diaryId: row.diaryId, entryId: row.id });
+                    }}>
+                    Abrir diário de origem
+                  </Link>
                 </li>
               );
             })}
