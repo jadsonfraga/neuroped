@@ -817,8 +817,9 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
     }
 
     setRecordSaving(true);
+    let confirmedSections = 0;
     try {
-      await apiRequest(
+      const updatePatient = () => apiRequest(
         "PATCH",
         isRemoteClinical ? `/api/live/patients/${encodeURIComponent(patientId)}` : `/api/patients/${encodeURIComponent(patientId)}`,
         isRemoteClinical
@@ -835,6 +836,9 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
             },
       );
 
+      // Em LIVE, uma edição antiga recusada nos eventos não deve sobrescrever
+      // antes os dados de identificação cadastrados no paciente.
+      if (!isRemoteClinical) await updatePatient();
       const occurredAt = new Date(`${identificacao.dataConsulta || localISODate()}T12:00:00`).toISOString();
       const nextIds = { ...eventIds };
       const postEvent = async (key: string, payload: Record<string, unknown>) => {
@@ -886,6 +890,7 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
         }
         if (typeof created.id !== "string" || !created.id.trim()) throw new Error("O servidor não confirmou a gravação da seção.");
         pendingClinicalWrites.current.delete(key);
+        confirmedSections += 1;
         nextIds[key] = created.id;
         // Comita o progresso no estado a cada evento salvo (não só ao final):
         // se uma falha no meio do loop interromper o save, um retry precisa
@@ -993,6 +998,7 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
         });
       }
 
+      if (isRemoteClinical) await updatePatient();
       setEventIds(nextIds);
       setRecordSaving(false);
       softSuccess();
@@ -1002,7 +1008,16 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
       setRecordSaving(false);
       softError();
       haptic.error();
-      toast({ title: "Não foi possível salvar o prontuário", description: String(error), variant: "destructive" });
+      const conflict = isRemoteClinical && typeof error === "object" && error !== null
+        && "status" in error && error.status === 409;
+      const confirmed = confirmedSections > 0 ? "Parte das seções já foi salva. " : "";
+      toast({
+        title: "Não foi possível salvar o prontuário",
+        description: conflict
+          ? confirmed + "Há conflito com a versão salva. Sua edição continua nesta tela; confira a versão salva antes de tentar de novo."
+          : confirmed + String(error),
+        variant: "destructive",
+      });
     }
   };
 
