@@ -149,10 +149,11 @@ function roleFailure(request: Request, user: PublicUser): Response | null {
   // /api/operations resolve o vínculo com o profissional e filtra as ações;
   // nenhuma rota clínica herda esta exceção.
   const isDelegatedOperationalWrite =
-    method === "POST" && (
-      (user.role === "operator" && path === "/api/operations") ||
-      ((user.role === "operator" || user.role === "reader") && path === "/api/operations/followup-receipts")
-    );
+    user.role === "operator" && path === "/api/operations" && method === "POST";
+  // A recepção apenas acusa recebimento; esta rota tem seu próprio gate de vínculo e escopo.
+  const isFollowupReceiptWrite =
+    (user.role === "operator" || user.role === "reader") &&
+    path === "/api/operations/followup-receipts" && method === "POST";
 
   if (
     isWrite &&
@@ -161,6 +162,7 @@ function roleFailure(request: Request, user: PublicUser): Response | null {
     !isOwnInvitationAccept &&
     !isOwnProfileWrite &&
     !isDelegatedOperationalWrite &&
+    !isFollowupReceiptWrite &&
     !canWriteClinicalData(user)
   ) {
     return apiError("Perfil sem permissão para alterar dados clínicos.", "FORBIDDEN", 403);
