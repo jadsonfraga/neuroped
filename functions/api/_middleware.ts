@@ -81,6 +81,7 @@ const PUBLIC_API_PATHS = new Set([
   "/api/public-intake",
   "/api/public-scale",
   "/api/public-family-portal",
+  "/api/public-followup",
   // O webhook do provedor de cobrança se autentica sozinho por
   // `asaas-access-token` (comparação em tempo constante, ≥32 caracteres,
   // functions/api/billing/_provider.ts validateAsaasWebhook) e falha fechado
@@ -148,7 +149,10 @@ function roleFailure(request: Request, user: PublicUser): Response | null {
   // /api/operations resolve o vínculo com o profissional e filtra as ações;
   // nenhuma rota clínica herda esta exceção.
   const isDelegatedOperationalWrite =
-    user.role === "operator" && path === "/api/operations" && method === "POST";
+    method === "POST" && (
+      (user.role === "operator" && path === "/api/operations") ||
+      ((user.role === "operator" || user.role === "reader") && path === "/api/operations/followup-receipts")
+    );
 
   if (
     isWrite &&

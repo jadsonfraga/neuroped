@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PremiumVisualPanel } from "@/components/PremiumVisualPanel";
 import { brandAssets } from "@/components/BrandAssets";
+import { FollowupReceiptPanel } from "@/components/followup/FollowupReceiptPanel";
+import { useClinic } from "@/contexts/ClinicContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { canRenderNavigationItem } from "@/security/routeGuardPolicy";
 import { useToast } from "@/hooks/use-toast";
@@ -34,6 +36,7 @@ export default function RecepcaoPage() {
     path: "/exame-via-assistente", accessMode, isAuthenticated, isLoading: authLoading, userRole: user?.role,
   });
   const { toast } = useToast();
+  const { activeClinicId } = useClinic();
   const localPersistenceEnabled = !(accessMode === "remote" && isAuthenticated);
   const [items, setItems] = useState<PreConsultaRecord[]>([]);
   const [selected, setSelected] = useState<PreConsultaRecord | null>(null);
@@ -227,11 +230,16 @@ export default function RecepcaoPage() {
           </Card>
         </section>
       ) : (
-        <Card data-testid="recepcao-live-tenant-source-required">
-          <CardContent className="p-5 text-sm text-muted-foreground">
-            Nenhuma fila clínica local é exibida no LIVE. A próxima evolução funcional deve consumir uma fonte tenant-aware vinculada à clínica antes de reativar esta área operacional.
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+          {user?.role === "operator" && activeClinicId && (
+            <FollowupReceiptPanel key={JSON.stringify([user.id, activeClinicId])} clinicId={activeClinicId} />
+          )}
+          <Card data-testid="recepcao-live-tenant-source-required">
+            <CardContent className="p-5 text-sm text-muted-foreground">
+              Nenhuma fila local de pré-consultas é exibida no LIVE.
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   );
