@@ -461,7 +461,8 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
               <p className="text-sm leading-relaxed text-red-900 dark:text-red-100">
                 Uma ou mais respostas indicam possível risco clínico. Esta
                 aplicação não é monitorada em tempo real. Leia cada orientação
-                abaixo e procure atendimento de urgência quando houver risco atual.
+                abaixo. Se houver risco atual, procure avaliação clínica imediata
+                ou o serviço de emergência local, conforme a situação.
               </p>
             </div>
           </div>

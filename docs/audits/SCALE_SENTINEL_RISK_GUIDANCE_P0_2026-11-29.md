@@ -17,11 +17,13 @@ Os itens de regressão, crise prolongada, alteração neurológica aguda, agress
 
 O teste `test-authorial-drive-sentinels` foi ampliado e falhou na base antes da implementação. Após a correção: `npm run test:interactive`, `npm run test:clinical`, `npm run check`, `npm run lint` e `npm run test:e2e:authorial-scale-safety` passaram. O teste de navegador usa respostas sintéticas e confirma que regressão e autolesão geram bloqueios com orientações diferentes.
 
+Em worktree descartável, o código foi combinado sem conflito textual com o PR #1450. `npm run check`, `npm run test:e2e:authorial-scale-safety` e `npm run test:e2e:scale-safety-partial` passaram na combinação. O último teste usa D1 descartável, sem acesso a pacientes reais. A primeira execução falhou por uma asserção de frase legada do PR #1450; a mensagem geral foi ajustada para preservar essa orientação condicional antes da repetição aprovada. A integração permanece pendente dos controles de revisão e merge.
+
 ## Pendências
 
 - Os vários outros itens rotulados visualmente como sentinela fora desses dois instrumentos ainda exigem revisão individual de categoria, resposta positiva e percurso clínico.
 - Textos de risco, incluindo orientações deste lote, exigem revisão médica e da rede de proteção local antes da homologação clínica.
-- Aplicação remota, salvamento, prontuário, exportação e recuperação histórica ainda requerem teste de integração desta categoria. A aplicação interrompida incompleta está em tratamento no PR #1450.
+- O fluxo de aplicação incompleta do PR #1450 passou na combinação sintética, mas aplicação remota, salvamento, prontuário, exportação e recuperação histórica ainda requerem testes das novas categorias de risco, com revisão dos contratos persistidos.
 - As alternativas autorais ainda combinam frequência, intensidade e prejuízo, o que limita sua interpretação.
 
 ## Reversão
