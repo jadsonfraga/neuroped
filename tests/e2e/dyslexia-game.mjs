@@ -217,6 +217,23 @@ async function play(age) {
   });
   if (overlap != null) assert.ok(overlap <= 0, `dock cobre ${overlap}px do fim da aba`);
   await shot("11-iced8-fim-sem-dock");
+  if (age === 5) {
+    await page.getByRole("button", { name: /Corrida do Parque/ }).click();
+    assert.ok(await btn("Parar").isDisabled(), "sem iniciar não há tempo registrado");
+    await btn("Iniciar 60 s").click();
+    await page.locator(".drx-word").nth(39).click();
+    await page.getByRole("button", { name: /^[1-9]\d* s$/ }).waitFor();
+    await btn("Parar").click();
+    await page.getByRole("status").filter({ hasText: "Amostra incompleta, sem cálculo de fluência" }).waitFor();
+    assert.match(await page.getByText(/^Palavras corretas\/min/).innerText(), /Palavras corretas\/min —/);
+    assert.equal(await page.locator(".drx-word.read").count(), 40, "marcações da amostra parcial permanecem");
+    await btn("Iniciar 60 s").click();
+    assert.equal(await page.locator(".drx-word.read").count(), 0, "nova tentativa não herda marcas anteriores");
+    await page.locator(".drx-word").last().click();
+    await page.getByRole("button", { name: /^[1-9]\d* s$/ }).waitFor();
+    await btn("Parar").click();
+    assert.match(await page.getByText(/^Palavras corretas\/min/).innerText(), /Palavras corretas\/min \d+/);
+  }
   await btn("🎮 Jogo 5–18 anos").click();
   await context.close();
 }
