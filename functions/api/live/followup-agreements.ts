@@ -1,3 +1,4 @@
+import { changeActions, followupToday, validFollowupDay, type ChangeAction, type ChangeDetails } from "../../../shared/followup-timeline";
 import { getContextUser } from "../auth/_authorization";
 import { requireBillingEntitlement } from "../billing/_guard";
 import { decryptClinicalJson, encryptClinicalJson } from "../tenant/_crypto";
@@ -45,11 +46,57 @@ export const onRequestGet: PagesFunction<FollowupEnv> = async ctx => {
       review:row.review_encrypted ? await decryptClinicalJson<{orientation:string}>(ctx.env,s.clinicId,`followup-review:${row.id}`,row.review_encrypted) : null, reviewedAt:row.reviewed_at,
       noticeVersion:row.answer_encrypted?notice:null,
     })));
-    return tenantJson({data});
+    if(ctx.env.FOLLOWUP_TIMELINE_ENABLED!=="true") return tenantJson({data});
+    try {
+      const timeline=s.db.prepare(`SELECT id,change_encrypted,recorded_at FROM live_followup_timeline_changes
+        WHERE clinic_id=? AND patient_id=? AND physician_id=? ORDER BY recorded_at DESC,id DESC LIMIT 61`);
+      const changes=await timeline.bind(s.clinicId,s.patientId,s.user.id).all<{id:string;change_encrypted:string;recorded_at:string}>();
+      const result=changes.results??[];
+      const timelineChanges=await Promise.all(result.slice(0,60).map(async row=>({
+        ...await decryptClinicalJson<ChangeDetails>(ctx.env,s.clinicId,`followup-change:${s.patientId}:${s.user.id}:${row.id}`,row.change_encrypted),
+        id:row.id,recordedAt:row.recorded_at,
+      })));
+      return tenantJson({data,timelineChanges,timelineLimited:result.length>60 || data.length===60});
+    } catch {
+      return tenantJson({data,timelineUnavailable:true});
+    }
   } catch { return unavailable(); }
 };
+async function recordChange(ctx:Context,b:Record<string,unknown>) {
+  if(ctx.env.FOLLOWUP_TIMELINE_ENABLED!=="true") return unavailable();
+  if(typeof b.id!=="string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(b.id) ||
+    !validFollowupDay(b.day) || b.day>followupToday() || !text(b.medication,160) ||
+    !text(b.source,120) || !text(b.note,1000,true) || typeof b.changeAction!=="string" ||
+    !Object.hasOwn(changeActions,b.changeAction)) return invalid();
+  try {
+    const s=await scope(ctx,b.clinicId,b.patientId);
+    if(s instanceof Response) return s;
+    const id=b.id;
+    const details:ChangeDetails={day:b.day,medication:b.medication.trim(),source:b.source.trim(),
+      note:b.note.trim(),action:b.changeAction as ChangeAction};
+    const context=`followup-change:${s.patientId}:${s.user.id}:${id}`;
+    const encrypted=await encryptClinicalJson(ctx.env,s.clinicId,context,details);
+    const write=await s.db.prepare(`INSERT INTO live_followup_timeline_changes
+      (clinic_id,patient_id,physician_id,id,change_encrypted,recorded_at)
+      SELECT clinic_id,id,?,?,?,? FROM live_patients WHERE clinic_id=? AND id=? AND status='active'
+      ON CONFLICT(clinic_id,patient_id,physician_id,id) DO NOTHING`)
+      .bind(s.user.id,id,encrypted,new Date().toISOString(),s.clinicId,s.patientId).run();
+    if(write.meta.changes===1) return tenantJson({saved:true},201);
+    const prior=await s.db.prepare(`SELECT e.change_encrypted FROM live_followup_timeline_changes e
+      JOIN live_patients p ON p.id=e.patient_id AND p.clinic_id=e.clinic_id AND p.status='active'
+      WHERE e.id=? AND e.clinic_id=? AND e.patient_id=? AND e.physician_id=?`)
+      .bind(id,s.clinicId,s.patientId,s.user.id).first<{change_encrypted:string}>();
+    if(!prior) return absent();
+    const stored=await decryptClinicalJson<ChangeDetails>(ctx.env,s.clinicId,context,prior.change_encrypted);
+    if(stored.day!==details.day || stored.medication!==details.medication || stored.action!==details.action ||
+       stored.source!==details.source || stored.note!==details.note)
+      return tenantError("Há outro registro com essa referência. Atualize antes de prosseguir.","FOLLOWUP_CHANGE_CONFLICT",409);
+    return tenantJson({saved:true,replayed:true});
+  } catch { return unavailable(); }
+}
 export const onRequestPost: PagesFunction<FollowupEnv> = async ctx => {
   const b=await body(ctx.request);
+  if (b?.action==="record_change") return recordChange(ctx,b);
   if (!b || !text(b.question,600) || (b.respondent!=="teacher"&&b.respondent!=="family") ||
       b.authorized!==true || (b.appointmentId!=null && !isId(b.appointmentId)) || typeof b.dueAt!=="string") return invalid();
   const due=new Date(b.dueAt), now=new Date();

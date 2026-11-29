@@ -2,13 +2,15 @@ import { useId, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { FollowupTimeline } from "./FollowupTimeline";
+import type { TimelineChange } from "@shared/followup-timeline";
 import { apiRequest } from "@/lib/queryClient";
 
 export type FollowupDraft = { question: string; respondent: "family" | "teacher"; dueDate: string };
 type Entry = {
   id:string; appointmentId:string|null; question:string; respondent:"family"|"teacher"; dueAt:string; createdAt:string;
   workflowStatus:string; deliveryStatus:string; deliveryAt:string|null; receivedAt:string|null; answeredAt:string|null;
-  answer:{outcome:string;sourceLabel:string;note:string}|null;
+  answer:{outcome:string;sourceLabel:string;note:string;observedOn?:string}|null;
   review:{orientation:string}|null; reviewedAt:string|null;
 };
 type Grant = { id:string; url:string; code:string };
@@ -31,6 +33,8 @@ export function FollowupAgreements({ clinicId,patientId,appointmentId,draft }: {
   const [due,setDue]=useState(draft?.dueDate??"");
   const [authorized,setAuthorized]=useState(false);
   const [rows,setRows]=useState<Entry[]|null>(null);
+  const [timeline,setTimeline]=useState<{changes:TimelineChange[];limited:boolean}|null>(null);
+  const [timelineUnavailable,setTimelineUnavailable]=useState(false);
   const [grant,setGrant]=useState<Grant|null>(null);
   const [review,setReview]=useState<{id:string;orientation:string}|null>(null);
   const [busy,setBusy]=useState(false);
@@ -48,11 +52,15 @@ export function FollowupAgreements({ clinicId,patientId,appointmentId,draft }: {
   async function refresh() {
     const seq=++loadRef.current;
     try {
-      const {data}=await (await apiRequest("GET",path+"?"+query)).json();
-      if(alive.current&&seq===loadRef.current) setRows(data);
+      const {data,timelineChanges,timelineLimited,timelineUnavailable}=await (await apiRequest("GET",path+"?"+query)).json();
+      if(alive.current&&seq===loadRef.current) {
+        setRows(data);
+        setTimeline(Array.isArray(timelineChanges)?{changes:timelineChanges,limited:!!timelineLimited}:null);
+        setTimelineUnavailable(timelineUnavailable===true);
+      }
     } catch {
       if(alive.current&&seq===loadRef.current) {
-        setRows(null);
+        setRows(null); setTimeline(null); setTimelineUnavailable(false);
         setStatus("Não foi possível consultar os combinados. Confira a conexão e tente novamente.");
       }
     }
@@ -101,6 +109,11 @@ export function FollowupAgreements({ clinicId,patientId,appointmentId,draft }: {
     catch { if(alive.current) setStatus("Link copiado, mas o registro falhou. Nenhum envio foi realizado."); return; }
     if(alive.current) setStatus("Link copiado; não enviado. Confirme o destinatário antes de compartilhar.");
   }
+  const saveTimeline:Parameters<typeof FollowupTimeline>[0]["onSave"]=async draft=>{
+    const {action,...input}=draft;
+    await apiRequest("POST",path,{...scope,...input,action:"record_change",changeAction:action});
+    await refresh();
+  };
   const dueDate=Date.parse(due);
   const canCreate=question.trim() && authorized && Number.isFinite(dueDate) && dueDate>Date.now() && dueDate<=Date.now()+30*86400000;
   return <section aria-labelledby={uid} data-testid="followup-agreements" className="mt-8 rounded-xl border bg-card p-5 space-y-4">
@@ -137,6 +150,8 @@ export function FollowupAgreements({ clinicId,patientId,appointmentId,draft }: {
     </div>}
     <Button type="button" variant="outline" disabled={busy} onClick={()=>void act(refresh)}>Consultar combinados</Button>
     {status&&<p role="status" className="text-sm">{status}</p>}
+    {timelineUnavailable&&<p className="text-sm">A linha do tempo está indisponível. Os combinados continuam acessíveis.</p>}
+    {timeline&&rows&&<FollowupTimeline changes={timeline.changes} replies={rows} limited={timeline.limited} busy={busy} onSave={saveTimeline}/>}
     {rows?.length===0&&<p className="text-sm text-muted-foreground">Nenhum combinado registrado nesta ficha.</p>}
     {rows?.map(row=><article className="space-y-2 rounded-lg border p-3 text-sm" key={row.id} data-testid="followup-entry">
       <h3 className="font-medium whitespace-pre-wrap">{row.question}</h3>

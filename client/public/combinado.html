@@ -36,6 +36,11 @@
         <option value="observed">Sim, vou descrever o que aconteceu</option>
         <option value="no_opportunity">Não houve oportunidade</option>
       </select>
+      <div id="followup-day-fields" hidden>
+        <label for="followup-day">Em que dia aconteceu? (se lembrar)</label>
+        <input id="followup-day" type="date" />
+        <p class="muted">Deixe em branco se não souber o dia. Não use a data de envio no lugar dela.</p>
+      </div>
       <label for="followup-note">O que observou? (opcional se não houve oportunidade)</label>
       <textarea id="followup-note" rows="4" maxlength="2000"></textarea>
       <label class="consent-row"><input type="checkbox" id="followup-consent" required /> Concordo em enviar esta resposta para revisão pela equipe clínica.</label>

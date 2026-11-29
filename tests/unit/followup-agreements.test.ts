@@ -51,5 +51,27 @@ try {
   const rs = JSON.stringify(f.raw.prepare("SELECT * FROM live_followup_agreements").all());
   for (const value of [invite.token.split(".")[1],invite.code,input.question,answer.sourceLabel,final.data[0].review.orientation]) assert.ok(!rs.includes(value));
   assert.equal((await f.call("prof-a",read,path+"?"+new URLSearchParams({clinicId:BETA,patientId:"paciente-beta"}))).status,403);
+  const timelineInput={...scope,action:"record_change",changeAction:"decrease",id:"ab50f77e-c3ee-46af-a933-8c85501c9d37",
+    day:"2021-11-15",medication:"Produto sintético A",source:"Cuidador sintético",note:"Mudança já relatada"};
+  assert.equal((await f.call("prof-a",create,path,"POST",timelineInput)).status,503);
+  Object.assign(env,{FOLLOWUP_TIMELINE_ENABLED:"true"});
+  for(const day of ["2021-02-29","9999-01-01"]) assert.equal((await f.call("prof-a",create,path,"POST",{...timelineInput,day})).status,400);
+  assert.equal((await f.call("sec-a",create,path,"POST",timelineInput)).status,403);
+  assert.equal((await f.call("prof-a",create,path,"POST",{...timelineInput,patientId:"paciente-beta"})).status,404);
+  assert.equal((await f.call("prof-a",create,path,"POST",timelineInput)).status,201);
+  assert.equal((await f.call("prof-a",create,path,"POST",timelineInput)).status,200);
+  assert.equal((await f.call("prof-a",create,path,"POST",{...timelineInput,medication:"Outra"})).status,409);
+  const timeline=await (await f.call("prof-a",read,clinicianPath)).json();
+  assert.equal(timeline.timelineChanges.length,1);
+  assert.equal(timeline.timelineChanges[0].medication,timelineInput.medication);
+  assert.equal((await (await f.call("owner-a",read,clinicianPath)).json()).timelineChanges.length,0);
+  const encrypted=f.raw.prepare("SELECT change_encrypted FROM live_followup_timeline_changes").get();
+  assert.doesNotMatch(JSON.stringify(encrypted),/Produto sintético A|2021-11-15|Cuidador sintético/);
+  const missing=await (async()=>{
+    f.raw.exec("DROP TABLE live_followup_timeline_changes");
+    return f.call("prof-a",read,clinicianPath);
+  })();
+  assert.equal(missing.status,200);
+  assert.equal((await missing.json()).timelineUnavailable,true);
   console.log("Combinados: escopo, autoria, autorização, resposta única, recepção mínima e revisão clínica.");
 } finally { f.raw.close(); }
