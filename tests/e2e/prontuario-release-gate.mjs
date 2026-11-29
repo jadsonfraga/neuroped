@@ -9,7 +9,9 @@ import { fileURLToPath } from "node:url";
 import { ensureClientBuild } from "../../scripts/lib/browser-audit-runtime.mjs";
 
 const [mode, ...otherArgs] = process.argv.slice(2);
-assert.ok(!otherArgs.length && [undefined, "--with-archive", "--with-all-archive"].includes(mode), "Modo inválido para o gate clínico.");
+assert.ok(!otherArgs.length && [undefined, "--with-archive", "--with-all-archive", "--scale-safety-partial"].includes(mode), "Modo inválido para o gate clínico.");
+const onlyScaleSafety = mode === "--scale-safety-partial";
+const withArchive = mode === "--with-archive" || mode === "--with-all-archive";
 const wranglerVersion = "4.168.0";
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), "neuroped-prontuario-release-"));
@@ -52,12 +54,12 @@ try {
   run(process.execPath, [wrangler, "pages", "functions", "build", "functions", "--outdir", bundle]);
 
   // Each process recreates the synthetic D1 fixture. No case reuses a session or DB.
-  const cases = [
+  const cases = onlyScaleSafety ? [] : [
     { title: "Prontuário LIVE · criação gravada antes de perder a resposta", suite: "--prontuario", fault: { PRONTUARIO_FAULT_LOST_RESPONSE: "create" } },
     { title: "Prontuário LIVE · correção gravada antes de perder a resposta", suite: "--prontuario", fault: { PRONTUARIO_FAULT_LOST_RESPONSE: "correct" } },
   ];
   const lost = { ARCHIVE_AUDIT_LOST: "1" };
-  if (mode) cases.push(
+  if (withArchive) cases.push(
     { title: "Laudo privado · gravação confirmada por releitura, sem nova gravação", suite: "--archive-audit", fault: { ...lost } },
     { title: "Laudo privado · releitura 503 mantém arquivamento a conferir", suite: "--archive-audit", fault: { ...lost, ARCHIVE_AUDIT_READBACK_DOWN: "1" } },
   );
@@ -66,6 +68,9 @@ try {
     { title: "Laudo privado · dois cliques deliberados, duas tentativas distintas", suite: "--archive-audit", fault: { ...lost, ARCHIVE_AUDIT_REPEAT: "1" } },
     { title: "Laudo privado · troca de clínica durante releitura", suite: "--archive-audit", fault: { ...lost, ARCHIVE_AUDIT_SWITCH: "1" } },
     { title: "Laudo privado · versão mais recente excluída da recuperação inicial", suite: "--archive-audit", fault: { ARCHIVE_AUDIT_VERSION: "1" } },
+  );
+  if (onlyScaleSafety) cases.push(
+    { title: "Escalas LIVE · alerta imediato sem gravação de aplicação incompleta", suite: "--scale-safety-partial", fault: {} },
   );
   for (const [index, scenario] of cases.entries()) {
     const tag = `[clinical-persistence ${index + 1}/${cases.length}]`;
