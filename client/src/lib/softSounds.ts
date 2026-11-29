@@ -152,14 +152,21 @@ function play(spec: {
   }
 }
 
-/** Toque suave em botão primário / clique de CTA. */
+let lastTapTime = -Infinity;
+
+/** Um único toque macio mesmo quando ações encadeadas pedem o mesmo feedback. */
 export function softTap(): void {
+  if (!isSoundEnabled() || getSoundVolume() === 0) return;
+  const ctx = getCtx();
+  if (!ctx || ctx.currentTime - lastTapTime < 0.07) return;
+  lastTapTime = ctx.currentTime;
   play({
     type: "sine",
-    freq: 587.33,
-    duration: 0.08,
-    volume: 0.035,
-    attack: 0.006,
+    freq: [545, 475],
+    duration: 0.062,
+    volume: 0.027,
+    attack: 0.008,
+    filterFreq: 1700,
   });
 }
 
