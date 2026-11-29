@@ -23,10 +23,16 @@ assert.match(booking, /import \{ errorStatus, userFacingErrorMessage \} from "@\
 const toasts = booking.match(/variant: "destructive"/g) ?? [];
 const viaHelper = booking.match(/description: userFacingErrorMessage\(err, /g) ?? [];
 assert.ok(toasts.length >= 8, "a página tem os toasts de erro esperados");
+const fixedGuidance = [
+  /title: "Reserva não encontrada\.", description: "Confira o código da reserva e tente de novo\."/,
+  /title: "Não foi possível confirmar a solicitação\.", description: "Recupere o código abaixo antes de solicitar de novo\."/,
+  /title: "Ainda não foi possível recuperar o código\.",\s*description: "Tente recuperar novamente ou consulte a clínica antes de solicitar outro horário\."/,
+];
+for (const message of fixedGuidance) assert.match(booking, message);
 assert.equal(
-  viaHelper.length,
-  toasts.length - 1,
-  "todo toast de erro usa o auxiliar, exceto o de reserva não encontrada (texto fixo)",
+  viaHelper.length + fixedGuidance.length,
+  toasts.length,
+  "todo toast destrutivo usa o auxiliar ou orientação fixa explicitamente verificada",
 );
 
 // "Reserva não encontrada" só com 404: falha de rede ou 5xx não pode sugerir que a reserva sumiu.

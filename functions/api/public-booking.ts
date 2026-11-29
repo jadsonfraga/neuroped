@@ -21,6 +21,7 @@ import {
   sha256,
   slotLockStatements,
   slotLockStatementsForAppointmentState,
+  OperationalDecryptError,
   type OperationsEnv,
   type ProviderRow,
   type ServiceRow,
@@ -59,6 +60,40 @@ async function clinicBookingUnavailable(
     "CLINIC_BOOKING_UNAVAILABLE",
     409,
   );
+}
+
+// Short-lived, authenticated envelope. The booking code stays secret until
+// D1 confirms the reservation. Use a separate AAD domain from all PII fields.
+const BOOKING_ATTEMPT_FIELD = "public_booking_attempt_v1";
+const BOOKING_ATTEMPT_TTL = 30 * 60 * 1000;
+const BOOKING_ATTEMPT_FORMAT = /^v2\.[A-Za-z0-9_-]{1,32}\.[A-Za-z0-9+/]{16}\.[A-Za-z0-9+/=]{1,980}$/;
+type BookingAttempt = {
+  clinicId: string;
+  providerId: string;
+  serviceId: string;
+  startsAtLocal: string;
+  expiresAt: number;
+  token: string;
+};
+
+async function readBookingAttempt(env: OperationsEnv, value: unknown): Promise<BookingAttempt | null> {
+  if (typeof value !== "string" || value.length > 1024 || !BOOKING_ATTEMPT_FORMAT.test(value)) return null;
+  try {
+    const plain = await decryptText(env, value, BOOKING_ATTEMPT_FIELD);
+    if (!plain) return null;
+    const attempt = JSON.parse(plain) as BookingAttempt;
+    return attempt.expiresAt > Date.now() && /^[A-Za-z0-9_-]{43}$/.test(attempt.token)
+      ? attempt : null;
+  } catch (error) {
+    if (error instanceof OperationalDecryptError) return null;
+    throw error;
+  }
+}
+
+function attemptResponse(body: object, status = 200): Response {
+  const response = jsonResponse(body, status);
+  response.headers.set("Cache-Control", "no-store");
+  return response;
 }
 
 function emailValid(value: string): boolean {
@@ -268,6 +303,45 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
       });
     }
 
+    if (action === "prepare_booking" || action === "recover_booking") {
+      const provider = await getProviderBySlug(env.DB, cleanText(body.provider, 60));
+      const clinicSlug = cleanOptionalText(body.clinic, 80);
+      const clinicId = provider ? await resolveClinicId(env.DB, provider.user_id, clinicSlug) : null;
+      const noReservation = () => errorResponse(
+        "Não foi possível confirmar esta reserva. Consulte a clínica antes de solicitar de novo.",
+        "BOOKING_RECOVERY_UNCONFIRMED", 404,
+      );
+      if (!provider || !clinicId) return noReservation();
+      if (action === "recover_booking") {
+        const attempt = await readBookingAttempt(env, body.attemptProof);
+        if (!attempt || attempt.providerId !== provider.user_id || attempt.clinicId !== clinicId) {
+          return noReservation();
+        }
+        const match = await env.DB.prepare(
+          `SELECT id FROM appointments
+            WHERE booking_token_hash = ? AND provider_user_id = ? AND clinic_id = ? AND source = 'public'`,
+        ).bind(await sha256(attempt.token), provider.user_id, clinicId).first<{ id: string }>();
+        if (!match) return noReservation();
+        return attemptResponse({ appointmentId: match.id, bookingToken: attempt.token });
+      }
+
+      if (!provider.booking_enabled) return errorResponse("Agendamento online não está ativo.", "BOOKING_DISABLED", 409);
+      const denied = await clinicBookingUnavailable(env.DB, provider.user_id, clinicId);
+      if (denied) return denied;
+      const serviceId = cleanText(body.serviceId, 80);
+      const startsAtLocal = cleanText(body.startsAtLocal, 16);
+      const service = await getService(env.DB, provider.user_id, serviceId, true, clinicId);
+      if (!service || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(startsAtLocal) ||
+          !isValidLocalDate(startsAtLocal.slice(0, 10))) {
+        return errorResponse("Serviço ou data inválidos.", "VALIDATION_ERROR", 400);
+      }
+      const attempt: BookingAttempt = {
+        clinicId, providerId: provider.user_id, serviceId, startsAtLocal,
+        expiresAt: Date.now() + BOOKING_ATTEMPT_TTL, token: randomAccessToken(),
+      };
+      return attemptResponse({ attemptProof: await encryptText(env, JSON.stringify(attempt), BOOKING_ATTEMPT_FIELD) });
+    }
+
     if (action === "book") {
       if (body.privacyAccepted !== true) {
         return errorResponse("É necessário aceitar o aviso de privacidade do agendamento.", "CONSENT_REQUIRED", 400);
@@ -306,7 +380,15 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
         return errorResponse("E-mail inválido.", "VALIDATION_ERROR", 400);
       }
 
-      const token = randomAccessToken();
+      // Existing published clients can still book without a proof. An explicitly
+      // supplied invalid proof never falls back to a fresh code.
+      const attempt = body.attemptProof === undefined ? null : await readBookingAttempt(env, body.attemptProof);
+      if (body.attemptProof !== undefined && (!attempt || attempt.clinicId !== clinicId ||
+          attempt.providerId !== provider.user_id || attempt.serviceId !== service.id ||
+          attempt.startsAtLocal !== chosen.startsAtLocal)) {
+        return errorResponse("A tentativa de agendamento não pôde ser verificada.", "BOOKING_ATTEMPT_INVALID", 400);
+      }
+      const token = attempt?.token ?? randomAccessToken();
       const appointmentId = `apt-${crypto.randomUUID()}`;
       try {
         const insertAppointment = env.DB.prepare(
