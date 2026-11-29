@@ -923,6 +923,8 @@ export async function enqueueNotification(
   if (options.email) {
     await dispatchNotificationEmail(db, env, {
       id,
+      providerUserId: options.providerUserId,
+      clinicId: options.clinicId,
       email: options.email,
       message: options.message,
       context: options.context ?? (await loadNotificationContext(db, options.providerUserId, options.clinicId)),

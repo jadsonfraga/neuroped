@@ -26,7 +26,7 @@ const DIST = "dist/public";
 const SLUG = "dra-sintetica";
 const DAY = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
 const OTHER_DAY = new Date(Date.now() + 4 * 86400000).toISOString().slice(0, 10);
-const TOKEN = "token-sintetico-de-reserva";
+const TOKEN = "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT";
 
 const profile = {
   slug: SLUG, displayName: "Dra. Sintética", specialty: "Neuropediatria", locationLabel: "Consultório sintético",
@@ -62,6 +62,7 @@ const server = createServer((req, res) => {
     req.on("end", () => {
       const body = raw ? JSON.parse(raw) : {};
       calls.push({ method: "POST", action: body.action });
+      if (body.action === "prepare_booking") return send(res, 200, { attemptProof: "synthetic-proof" });
       if (body.action === "book") return send(res, 201, { appointmentId: "apt-1", bookingToken: TOKEN, status: "requested", startsAtLocal: body.startsAtLocal, endsAtLocal: body.startsAtLocal, timezone: "America/Recife", message: "Solicitação registrada. Guarde o código para consultar ou cancelar a reserva." });
       if (body.action === "manage") {
         if (world.manage === "ok") return send(res, 200, { appointment: appointment() });
