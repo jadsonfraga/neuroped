@@ -9,10 +9,11 @@
  *     `pending_provider`, sem tentativa registrada, exatamente como antes.
  *   - Só confirmações, cancelamentos e remarcações vão por e-mail. Os demais
  *     templates (check-in, atendimento, falta, conclusão) seguem manuais.
- *   - Cada envio conta uma tentativa (`attempts`, migração 0031). Falha deixa a
+ *   - Cada envio conta uma tentativa (`attempts`, migração 0031). Recusa deixa a
  *     linha pendente até `MAX_EMAIL_ATTEMPTS`; na última vira `failed`. Não há
  *     reenvio automático em laço: um novo envio só acontece por ação explícita
- *     da equipe (`notification_retry_email`).
+ *     da equipe (`notification_retry_email`). Resultado incerto não autoriza
+ *     reenvio: a trava persiste mesmo sem resposta ou após reinício.
  *   - O destinatário nunca vai para log. `last_error` guarda só um código.
  *   - Teto por destinatário (`EMAIL_RECIPIENT_MAX_PER_HOUR` / `_PER_DAY`): o
  *     endereço do responsável é digitado num formulário público, então sem
@@ -25,11 +26,19 @@
 import {
   mailTransportConfigured,
   publicAppBaseUrl,
-  sendTransactionalEmail,
+  sendTransactionalEmailWithOutcome,
   type MailTransportEnv,
 } from "../auth/_mailTransport";
 
 export const MAX_EMAIL_ATTEMPTS = 3;
+export const EMAIL_OUTCOME_UNKNOWN = "provider_outcome_unknown";
+// A versão anterior usava provider_error tanto para recusa quanto para
+// timeout ou erro de rede. Não existe evidência segura para liberar reenvio.
+export const LEGACY_EMAIL_PROVIDER_ERROR = "provider_error";
+export function requiresEmailReview(status: string, lastError: string | null): boolean {
+  return (status === "pending_provider" || status === "failed") &&
+    (lastError === EMAIL_OUTCOME_UNKNOWN || lastError === LEGACY_EMAIL_PROVIDER_ERROR);
+}
 /** Folgado para uma família legítima (vários filhos, remarcações) e curto para disparo em massa. */
 export const EMAIL_RECIPIENT_MAX_PER_HOUR = 10;
 export const EMAIL_RECIPIENT_MAX_PER_DAY = 30;
@@ -332,6 +341,7 @@ function emailBody(message: string, context: NotificationContext): string {
 
 export type EmailDispatchResult =
   | "sent"
+  | "outcome_unknown"
   | "retry_pending"
   | "failed"
   | "not_configured"
@@ -355,32 +365,39 @@ interface OutboxDeliveryRow {
 export async function dispatchNotificationEmail(
   db: D1Database,
   env: DeliveryEnv,
-  input: { id: string; email: string | null | undefined; message: string; context: NotificationContext },
+  input: { id: string; providerUserId: string; clinicId: string | null; email: string | null | undefined; message: string; context: NotificationContext },
 ): Promise<EmailDispatchResult> {
   if (!mailTransportConfigured(env)) return "not_configured";
+  const scope = [input.id, input.providerUserId, input.clinicId] as const;
+  let dispatchMayHaveStarted = false;
   try {
     const row = await db
-      .prepare(`SELECT status, template, attempts, last_attempt_at, last_error FROM notification_outbox WHERE id = ? LIMIT 1`)
-      .bind(input.id)
+      .prepare(`SELECT status, template, attempts, last_attempt_at, last_error FROM notification_outbox
+                WHERE id = ? AND provider_user_id = ? AND clinic_id IS ? LIMIT 1`)
+      .bind(...scope)
       .first<OutboxDeliveryRow>();
-    if (!row || row.status !== "pending_provider" || !EMAIL_NOTIFICATION_TEMPLATES.has(row.template)) {
-      return "not_eligible";
-    }
+    if (!row || !EMAIL_NOTIFICATION_TEMPLATES.has(row.template)) return "not_eligible";
+    if (requiresEmailReview(row.status, row.last_error)) return "outcome_unknown";
+    if (row.status !== "pending_provider") return "not_eligible";
     const attempts = Number(row.attempts ?? 0);
     if (attempts >= MAX_EMAIL_ATTEMPTS) return "not_eligible";
     if (!looksLikeEmail(input.email)) return "no_email";
 
     const now = new Date();
     const cooldownEdge = new Date(now.getTime() - RETRY_COOLDOWN_MS).toISOString();
-    // Reserva a tentativa de forma otimista: só um chamador vence por rodada.
+    const claimedAt = now.toISOString();
+    // Persiste a incerteza antes da chamada externa: se o Worker encerrar
+    // ou não conseguir gravar a resposta, outro pedido não poderá reenviar.
     const claim = await db
       .prepare(
         `UPDATE notification_outbox
-            SET attempts = ?, last_attempt_at = ?, updated_at = ?
-          WHERE id = ? AND status = 'pending_provider' AND COALESCE(attempts, 0) = ?
+            SET attempts = ?, last_attempt_at = ?, last_error = ?, updated_at = ?
+          WHERE id = ? AND provider_user_id = ? AND clinic_id IS ?
+            AND status = 'pending_provider' AND last_error IS NOT ? AND last_error IS NOT ?
+            AND COALESCE(attempts, 0) = ?
             AND (last_attempt_at IS NULL OR last_attempt_at < ?)`,
       )
-      .bind(attempts + 1, now.toISOString(), now.toISOString(), input.id, attempts, cooldownEdge)
+      .bind(attempts + 1, claimedAt, EMAIL_OUTCOME_UNKNOWN, claimedAt, ...scope, EMAIL_OUTCOME_UNKNOWN, LEGACY_EMAIL_PROVIDER_ERROR, attempts, cooldownEdge)
       .run();
     if ((claim.meta?.changes ?? 0) !== 1) return "not_eligible";
 
@@ -393,50 +410,46 @@ export async function dispatchNotificationEmail(
         .prepare(
           `UPDATE notification_outbox
               SET attempts = ?, last_attempt_at = ?, last_error = ?, updated_at = ?
-            WHERE id = ? AND status = 'pending_provider' AND COALESCE(attempts, 0) = ?`,
+            WHERE id = ? AND provider_user_id = ? AND clinic_id IS ?
+              AND status = 'pending_provider' AND last_error = ? AND attempts = ? AND last_attempt_at = ?`,
         )
         .bind(
           attempts,
           row.last_attempt_at,
           quota === "limited" ? "rate_limited" : row.last_error,
           new Date().toISOString(),
-          input.id,
-          attempts + 1,
+          ...scope, EMAIL_OUTCOME_UNKNOWN, attempts + 1, claimedAt,
         )
         .run();
       return quota === "limited" ? "rate_limited" : "error";
     }
 
-    const delivered = await sendTransactionalEmail(env, {
+    dispatchMayHaveStarted = true;
+    const outcome = await sendTransactionalEmailWithOutcome(env, {
       to: input.email.trim(),
       subject: patientEmailSubject(row.template, input.context),
       text: emailBody(input.message, input.context),
     });
-    const finishedAt = new Date().toISOString();
-    if (delivered) {
-      await db
-        .prepare(
-          `UPDATE notification_outbox
-              SET status = 'delivered', channel = 'email', last_error = NULL, updated_at = ?
-            WHERE id = ? AND status = 'pending_provider'`,
-        )
-        .bind(finishedAt, input.id)
-        .run();
-      return "sent";
-    }
+    if (outcome === "unknown") return "outcome_unknown";
+
+    const accepted = outcome === "accepted";
     const exhausted = attempts + 1 >= MAX_EMAIL_ATTEMPTS;
-    await db
+    const finalized = await db
       .prepare(
         `UPDATE notification_outbox
-            SET status = ?, last_error = 'provider_error', updated_at = ?
-          WHERE id = ? AND status = 'pending_provider'`,
+            SET status = ?, channel = ?, last_error = ?, updated_at = ?
+          WHERE id = ? AND provider_user_id = ? AND clinic_id IS ?
+            AND status = 'pending_provider' AND last_error = ? AND attempts = ? AND last_attempt_at = ?`,
       )
-      .bind(exhausted ? "failed" : "pending_provider", finishedAt, input.id)
+      .bind(accepted ? "delivered" : exhausted ? "failed" : "pending_provider",
+        accepted ? "email" : "manual", accepted ? null : "provider_rejected", new Date().toISOString(),
+        ...scope, EMAIL_OUTCOME_UNKNOWN, attempts + 1, claimedAt)
       .run();
-    return exhausted ? "failed" : "retry_pending";
+    if ((finalized.meta?.changes ?? 0) !== 1) return "outcome_unknown";
+    return accepted ? "sent" : exhausted ? "failed" : "retry_pending";
   } catch (error) {
     // Ex.: migração 0031 ainda não aplicada. A linha permanece manual/pendente.
     console.error("[operations.notification-email]", error instanceof Error ? error.name : "unknown");
-    return "error";
+    return dispatchMayHaveStarted ? "outcome_unknown" : "error";
   }
 }
