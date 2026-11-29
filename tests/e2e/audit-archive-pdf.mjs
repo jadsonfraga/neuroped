@@ -40,9 +40,7 @@ try{
  p.on("request",r=>{const u=new URL(r.url());if(r.method()==="GET"&&u.pathname==="/api/live/documents"&&u.searchParams.has("draftArchivedAt"))readbacks++;});
  p.on("request",r=>{if(r.method()==="POST"&&new URL(r.url()).pathname==="/api/live/documents")posts++;});
  async function clickAndReadFile(){
-   const pending=p.waitForEvent("download");
-   await save.click();
-   const dl=await pending;
+   const [dl] = await Promise.all([p.waitForEvent("download"), save.click()]);
    const bytes=await readFile(await dl.path());
    await dl.delete();
    assert.match(bytes.subarray(0,5).toString(),/^%PDF-/);

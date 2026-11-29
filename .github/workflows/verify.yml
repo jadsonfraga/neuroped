@@ -55,6 +55,10 @@ jobs:
       - name: Run hard release verification gate
         run: npm run verify
 
+      - name: Require clinical persistence recovery in Chromium, Pages and D1
+        timeout-minutes: 12
+        run: npm run test:e2e:clinical-persistence
+
       - name: Build application
         run: npm run build
 

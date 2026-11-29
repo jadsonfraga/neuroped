@@ -51,8 +51,8 @@ const RESEND_DOMAINS_ENDPOINT = "https://api.resend.com/domains";
  * esperam o envio dentro da própria requisição (a reserva já foi gravada); sem
  * limite, um provedor lento prendia a família numa tela de carregamento e
  * ocupava a requisição até a plataforma encerrá-la. Estourar o tempo conta como
- * falha de entrega (`false`), igual a qualquer outra, e a mensagem segue na
- * caixa de saída para envio manual ou nova tentativa da equipe.
+ * resultado incerto: o servidor pode ter aceitado antes do timeout. Fluxos
+ * de autenticação mantêm o retorno booleano; a Agenda distingue a incerteza.
  */
 export const MAIL_REQUEST_TIMEOUT_MS = 8_000;
 
@@ -160,7 +160,17 @@ export async function sendTransactionalEmail(
   message: TransactionalEmail,
   options: { timeoutMs?: number } = {},
 ): Promise<boolean> {
-  if (!mailTransportConfigured(env)) return false;
+  return (await sendTransactionalEmailWithOutcome(env, message, options)) === "accepted";
+}
+
+export type MailOutcome = "accepted" | "rejected" | "unknown";
+
+export async function sendTransactionalEmailWithOutcome(
+  env: MailTransportEnv,
+  message: TransactionalEmail,
+  options: { timeoutMs?: number } = {},
+): Promise<MailOutcome> {
+  if (!mailTransportConfigured(env)) return "rejected";
   const apiKey = env.AUTH_RESEND_API_KEY!.trim();
   const from = env.AUTH_EMAIL_FROM!.trim();
   const timeoutMs =
@@ -192,10 +202,13 @@ export async function sendTransactionalEmail(
       // provedor pode ecoar o destinatário.
       console.error("[mail] delivery failed", { status: response.status });
     }
-    return response.ok;
+    if (response.ok) return "accepted";
+    // Só liberar reenvio após recusa inequívoca. Timeout, conflito,
+    // falha de servidor e respostas não classificadas não provam recusa.
+    return [400, 401, 403, 422, 429].includes(response.status) ? "rejected" : "unknown";
   } catch (error) {
     console.error("[mail] delivery error", error instanceof Error ? error.name : "unknown");
-    return false;
+    return "unknown";
   } finally {
     clearTimeout(timer);
   }
