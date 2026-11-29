@@ -55,6 +55,10 @@ jobs:
       - name: Run hard release verification gate
         run: npm run verify
 
+      - name: Rehearse Prontuário retries in isolated Chromium, Pages and D1
+        timeout-minutes: 8
+        run: npm run test:e2e:prontuario-live
+
       - name: Build application
         run: npm run build
 

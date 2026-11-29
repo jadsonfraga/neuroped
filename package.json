@@ -37,6 +37,7 @@
     "test:daily-inventory": "node --import tsx tests/unit/daily-inventory-regressions.test.ts",
     "test:daily-communication": "node --test tests/unit/daily-communication-contingency.test.mjs",
     "test:e2e:scales": "node tests/e2e/scale-smoke.mjs",
+    "test:e2e:prontuario-live": "node tests/e2e/prontuario-release-gate.mjs",
     "test:e2e:neuroped-acompanhamento": "node tests/e2e/neuroped-acompanhamento.mjs",
     "test:e2e:agenda-multi-provider": "node tests/e2e/agenda-multi-provider.mjs",
     "test:e2e:public-booking-page": "node tests/e2e/public-booking-page.mjs",

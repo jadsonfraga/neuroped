@@ -64,7 +64,7 @@ try {
     compatibilityDate: "2024-11-01",
     compatibilityFlags: ["nodejs_compat"],
     d1Databases: { DB: "scale-retry-synthetic" },
-    ...((operatorSuite || loseAgendaResponse || portalSuite || fault === "assessment-response") ? { outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); } } : {}),
+    ...((prontuarioSuite || operatorSuite || loseAgendaResponse || portalSuite || fault === "assessment-response") ? { outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); } } : {}),
     bindings: {
       ENVIRONMENT: "production",
       CLINICAL_LIVE_ENABLED: "true",
@@ -183,6 +183,7 @@ try {
       NEUROPED_ASSISTANT_PASSWORD: password,
     } : {}),
   });
+  if (prontuarioSuite) assert.equal(outboundAttempted, false, "o Worker de prontuário não pode tentar tráfego externo no ensaio");
   if (process.exitCode === 0) {
     assert.equal(nextFault, undefined, "a falha solicitada não foi exercitada");
     assert.equal(loseProntuarioResponse, false, "a interrupção planejada deveria ter sido exercitada");
