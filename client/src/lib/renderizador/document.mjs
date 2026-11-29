@@ -146,6 +146,7 @@ export function layoutRuns(doc, runs, maxWidth, size = 12.5) {
   const lines = [];
   let line = { words: [], width: 0, hardBreak: false };
   let pendingSpace = 0;
+  let graphemes;
   const push = (hardBreak) => {
     line.hardBreak = hardBreak;
     lines.push(line);
@@ -166,9 +167,41 @@ export function layoutRuns(doc, runs, maxWidth, size = 12.5) {
       }
       const width = doc.getTextWidth(piece);
       if (line.words.length && line.width + pendingSpace + width > maxWidth) push(false);
-      const gap = line.words.length ? pendingSpace : 0;
-      line.words.push({ text: piece, run, width, gap });
-      line.width += gap + width;
+      if (width > maxWidth) {
+        // Emergency breaks never add a hyphen or split a Unicode grapheme.
+        // Common words keep their original layout and never instantiate this segmenter.
+        if (typeof Intl.Segmenter !== "function") {
+          throw Error("Este navegador não consegue paginar um trecho longo sem espaços. Atualize o navegador.");
+        }
+        graphemes ??= new Intl.Segmenter("pt-BR", { granularity: "grapheme" });
+        let chunk = "";
+        let chunkWidth = 0;
+        for (const { segment } of graphemes.segment(piece)) {
+          const next = chunk + segment;
+          const nextWidth = doc.getTextWidth(next);
+          if (nextWidth > maxWidth) {
+            if (chunk) {
+              line.words.push({ text: chunk, run, width: chunkWidth, gap: 0 });
+              line.width = chunkWidth;
+              push(false);
+            }
+            chunk = segment;
+            chunkWidth = doc.getTextWidth(segment);
+            if (chunkWidth > maxWidth) {
+              throw Error("Um caractere excede a largura disponível. Ajuste a largura da coluna.");
+            }
+          } else {
+            chunk = next;
+            chunkWidth = nextWidth;
+          }
+        }
+        line.words.push({ text: chunk, run, width: chunkWidth, gap: 0 });
+        line.width = chunkWidth;
+      } else {
+        const gap = line.words.length ? pendingSpace : 0;
+        line.words.push({ text: piece, run, width, gap });
+        line.width += gap + width;
+      }
       pendingSpace = 0;
     }
   }
@@ -495,6 +528,11 @@ function renderPantPdf(jsPDF, md, meta, assets, tail) {
         const availableLines = Math.floor((bottom - reserve - y - 12) / lineHeight);
         const count = Math.min(total - offset, availableLines);
         if (count < 1 || y + rowHeight(count) > bottom) {
+          // Repeated header + reserved closing must leave space for real content.
+          // Another page with the same geometry cannot solve a zero-capacity row.
+          if (CONTENT_TOP + headerHeight + rowHeight(1) + reserve > bottom) {
+            throw Error("O cabeçalho da tabela não deixa espaço para a última linha e o fecho. Encurte o cabeçalho ou mova a descrição para o corpo do laudo.");
+          }
           newContentPage();
           drawHeader();
           continue;
