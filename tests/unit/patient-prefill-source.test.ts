@@ -34,10 +34,12 @@ describe("patientPrefillSource", () => {
 
   it("avaliações LIVE viram resultados sem escore nem classificação inventados", () => {
     const [result] = liveAssessmentsToResults({
-      data: [{ id: "a-1", instrumentId: "snap-iv", instrumentVersion: "1", appliedAt: "2026-11-01T10:00:00.000Z", payload: { title: "SNAP-IV" }, status: "active" }],
+      data: [{ id: "a-1", instrumentId: "snap-iv", instrumentVersion: "1", provenanceSource: "school", appliedAt: "2026-11-01T10:00:00.000Z", payload: { title: "SNAP-IV" }, status: "active" }],
     }) as Array<Record<string, unknown>>;
     assert.equal(result.scaleName, "SNAP-IV");
     assert.equal(result.totalScore, null);
+    assert.equal(result.scaleVersion, "1");
+    assert.equal(result.provenanceSource, "school");
     assert.equal(result.classification, "");
     assert.equal(result.createdAt, "2026-11-01T10:00:00.000Z");
     assert.deepEqual(liveAssessmentsToResults(null), []);

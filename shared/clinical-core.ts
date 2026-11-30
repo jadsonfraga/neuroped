@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { labSessionSchema } from "./cognitive-lab";
 
 /**
  * NeuroPed Clinical Core
@@ -235,6 +236,7 @@ const observationDataSchema = z
     valueNumber: z.number().finite().optional(),
     unit: optionalText(40),
     valueText: optionalText(1_000),
+    cognitiveLab: labSessionSchema.optional(),
     redFlag: z.boolean().optional(),
   })
   .strict();

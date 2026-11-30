@@ -161,6 +161,13 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
     return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
   }
 
+  // Scoped readback for an interrupted unsigned report archive. The ordinary
+  // list remains unchanged; the exact time only bounds which records to decode.
+  const readbackRequested = url.searchParams.has("draftArchivedAt");
+  const draftArchivedAt = readbackRequested ? normalizedInstant(url.searchParams.get("draftArchivedAt")) : null;
+  if (readbackRequested && !draftArchivedAt) {
+    return tenantError("Data de arquivamento inválida.", "VALIDATION_ERROR", 400);
+  }
   const rows = await db
     .prepare(
       `SELECT d.id, d.clinic_id, d.patient_id, d.author_user_id, d.document_type,
@@ -176,10 +183,14 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
            ON v.document_id = d.id AND v.version = d.current_version
         WHERE d.clinic_id = ? AND d.patient_id = ?
           AND d.status <> 'voided'
+          ${draftArchivedAt ? `AND d.document_type = 'report' AND d.origin = 'clinician'
+            AND d.status = 'draft' AND d.family_visibility = 0 AND d.author_user_id = ?
+            AND d.current_version = 1 AND v.author_user_id = ? AND v.status = 'draft'
+            AND v.family_visibility = 0 AND v.issued_at = ?` : ""}
         ORDER BY d.updated_at DESC
-        LIMIT 200`,
+        LIMIT ${draftArchivedAt ? 4 : 200}`,
     )
-    .bind(clinicId, patientId)
+    .bind(clinicId, patientId, ...(draftArchivedAt ? [user.id, user.id, draftArchivedAt] : []))
     .all<LiveDocumentRow & {
       version_id: string;
       version_author_user_id: string;

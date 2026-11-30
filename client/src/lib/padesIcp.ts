@@ -170,7 +170,10 @@ export function assertCadesDetachedIntegrity(content: Uint8Array, cmsHex: string
       header += n;
     }
     const end = header + size;
-    if (end > raw.length || /[^\x00]/.test(raw.slice(end))) return fail();
+    if (end > raw.length) return fail();
+    for (let index = end; index < raw.length; index++) {
+      if (raw.charCodeAt(index) !== 0) return fail();
+    }
     const info = children(asn1.fromDer(raw.slice(0, end)));
     if (info.length !== 2 || oid(info[0]) !== OID.signedData) return fail();
     const data = children(children(info[1])[0]);

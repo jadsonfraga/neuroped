@@ -1,0 +1,16 @@
+✔ 12–239 meses, todas as faixas existentes e níveis funcionais, incluindo adaptação independente (259.458057ms)
+✔ adaptação determinística usa independência, consistência, compreensão e ajuda; referências permanecem fixas (4.527626ms)
+✔ referência longitudinal recusa níveis, ajuda, modalidade e interrupções diferentes (0.479087ms)
+✔ fonte familiar e mediação nunca recebem latência digital atribuída à criança (0.633714ms)
+✔ banco muda substancialmente: associação, padrão, sequência, transformação, sequência inversa e percurso (1.766865ms)
+✔ prontuário LIVE real: migrations, cifragem, recuperação, replay exato e isolamento paciente/tenant (102.107852ms)
+✔ falha de conexão e registros inválidos nunca viram histórico vazio ou sucesso (1.009889ms)
+✔ aplicação extensa encerra com margem para notas dentro do limite real de 100 KB (65.796375ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 898.70049
