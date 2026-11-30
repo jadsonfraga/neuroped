@@ -4,6 +4,7 @@ import { DOMAIN_LABELS } from "./authorialDomainMeta";
 import { AUTHORIAL_DOMAIN_BANK_1 } from "./authorialDomainBank1";
 import { AUTHORIAL_DOMAIN_BANK_2 } from "./authorialDomainBank2";
 import { AUTHORIAL_DOMAIN_BANK_3 } from "./authorialDomainBank3";
+import type { ScaleSentinelRiskType } from "@/lib/scaleSentinelGuidance";
 
 const DOMAIN_BANK: Record<DomainKey, readonly string[]> = {
   ...AUTHORIAL_DOMAIN_BANK_1,
@@ -11,25 +12,21 @@ const DOMAIN_BANK: Record<DomainKey, readonly string[]> = {
   ...AUTHORIAL_DOMAIN_BANK_3,
 };
 
-const SENTINEL_ITEMS = [
-  "Há perda de habilidades previamente adquiridas.",
-  "Há fala de morte, desejo de desaparecer ou ideação autolesiva.",
-  "Há automutilação, tentativa de suicídio ou risco imediato.",
-  "Há crise convulsiva prolongada, repetida ou com dificuldade respiratória.",
-  "Há alteração aguda de consciência, força, marcha ou linguagem.",
-  "Há agressividade grave com risco para si ou terceiros.",
-  "Há suspeita de abuso, violência, negligência ou ambiente inseguro.",
-  "Há relato de vozes, visões ou pensamento muito desorganizado.",
-  "Há ronco com pausas respiratórias e sonolência importante.",
-  "Há recusa alimentar grave, desidratação ou perda de peso relevante."
+const SENTINEL_ITEMS: ReadonlyArray<{ text: string; riskType: ScaleSentinelRiskType }> = [
+  { text: "Há perda de habilidades previamente adquiridas.", riskType: "developmental_regression" },
+  { text: "Há fala de morte, desejo de desaparecer ou ideação autolesiva.", riskType: "self_harm" },
+  { text: "Há automutilação, tentativa de suicídio ou risco imediato.", riskType: "self_harm" },
+  { text: "Há crise convulsiva prolongada, repetida ou com dificuldade respiratória.", riskType: "seizure" },
+  { text: "Há alteração aguda de consciência, força, marcha ou linguagem.", riskType: "acute_neurological" },
+  { text: "Há agressividade grave com risco para si ou terceiros.", riskType: "severe_aggression" },
+  { text: "Há suspeita de abuso, violência, negligência ou ambiente inseguro.", riskType: "suspected_abuse" },
+  { text: "Há relato de vozes, visões ou pensamento muito desorganizado.", riskType: "psychotic_symptoms" },
+  { text: "Há ronco com pausas respiratórias e sonolência importante.", riskType: "respiratory" },
+  { text: "Há recusa alimentar grave, desidratação ou perda de peso relevante.", riskType: "nutritional" },
 ];
 
 export const AUTHORIAL_BANDS: InteractiveScaleDef["bands"] = [
-  { minPct: 80, classification: "Impacto muito elevado", color: "red", description: "Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária." },
-  { minPct: 60, classification: "Impacto importante", color: "red", description: "Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado." },
-  { minPct: 40, classification: "Impacto moderado", color: "orange", description: "Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção." },
-  { minPct: 20, classification: "Impacto leve", color: "amber", description: "Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução." },
-  { minPct: 0, classification: "Baixa carga no registro", color: "emerald", description: "Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags." },
+  { minPct: 0, classification: "Registro descritivo", color: "amber", description: "Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico." },
 ];
 
 const LABELS = ["0 — ausente/esperado", "1 — leve/ocasional", "2 — moderado/frequente", "3 — intenso ou com prejuízo importante"];
@@ -42,7 +39,9 @@ export function buildScale(id: string, domains: DomainKey[], itemsPerDomain: num
     labels: LABELS,
     optionPoints: [0, 1, 2, 3],
     scoreDirection: "higher_worse",
-    totalLabel: `${id} — escore total (0–${totalItems * 3})`,
+    instrumentVersion: "authorial-descriptive-v2",
+    descriptiveDomainSummary: true,
+    totalLabel: `${id} — registro descritivo (0–${totalItems * 3})`,
     bands: [...AUTHORIAL_BANDS],
     domains: domains.map((key) => ({ name: DOMAIN_LABELS[key], items: DOMAIN_BANK[key].slice(0, itemsPerDomain).map((text) => ({ text })) })),
   };
@@ -50,8 +49,15 @@ export function buildScale(id: string, domains: DomainKey[], itemsPerDomain: num
 
 export function buildWithSentinels(id: string, core: DomainKey[], coreItems: number, sentinelCount: number): InteractiveScaleDef {
   const def = buildScale(id, core, coreItems);
-  def.domains.push({ name: "Itens sentinela de gravidade", items: SENTINEL_ITEMS.slice(0, sentinelCount).map((text) => ({ text, emoji: "⚠️" })) });
+  def.domains.push({
+    name: "Itens sentinela de gravidade",
+    items: SENTINEL_ITEMS.slice(0, sentinelCount).map(({ text, riskType }) => ({
+      text,
+      emoji: "⚠️",
+      sentinel: { positiveOptionIndexes: [1, 2, 3], label: text, riskType },
+    })),
+  });
   const n = core.length * coreItems + sentinelCount;
-  def.totalLabel = `${id} — escore total (0–${n * 3}); sentinelas têm leitura independente`;
+  def.totalLabel = `${id} — registro descritivo (0–${n * 3}); sentinelas exigem leitura independente`;
   return def;
 }

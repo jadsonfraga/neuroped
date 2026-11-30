@@ -100,7 +100,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   if (!url.startsWith("https://api.resend.com/")) return realFetch(input as never, init);
   sent.push({ url, headers: Object.fromEntries(new Headers(init?.headers).entries()), body: JSON.parse(String(init?.body)) });
   if (resendMode === "throw") throw new TypeError("network down");
-  if (resendMode === "fail") return new Response(JSON.stringify({ message: "rejeitado" }), { status: 500 });
+  if (resendMode === "fail") return new Response(JSON.stringify({ message: "rejeitado" }), { status: 422 });
   return new Response(JSON.stringify({ id: "re_msg_1" }), { status: 200 });
 }) as typeof fetch;
 
@@ -322,7 +322,7 @@ let sentApptId: string;
   assert.equal(created.status, 200, "falha de e-mail não derruba o agendamento");
   const id = outboxFor(appointmentAt(`${D}T13:00`))[0].id as string;
   const state = () => raw.prepare(`SELECT status, channel, attempts, last_error FROM notification_outbox WHERE id = ?`).get(id) as Row;
-  assert.deepEqual({ ...state() }, { status: "pending_provider", channel: "manual", attempts: 1, last_error: "provider_error" });
+  assert.deepEqual({ ...state() }, { status: "pending_provider", channel: "manual", attempts: 1, last_error: "provider_rejected" });
   assert.equal(sent.length, before + 1);
 
   const tooSoon = await sec({ action: "notification_retry_email", id });
@@ -331,21 +331,20 @@ let sentApptId: string;
   assert.equal(sent.length, before + 1);
 
   const age = () => raw.prepare(`UPDATE notification_outbox SET last_attempt_at = ? WHERE id = ?`).run(new Date(Date.now() - 120_000).toISOString(), id);
-  resendMode = "throw";
   age();
   const second = await sec({ action: "notification_retry_email", id });
   assert.equal(second.status, 200);
-  assert.deepEqual({ ...state() }, { status: "pending_provider", channel: "manual", attempts: 2, last_error: "provider_error" }, "erro de rede também conta tentativa");
+  assert.deepEqual({ ...state() }, { status: "pending_provider", channel: "manual", attempts: 2, last_error: "provider_rejected" }, "recusa confirmada também conta tentativa");
   const note = second.body.notifications.find((item: any) => item.id === id);
   assert.equal(note.attempts, 2);
-  assert.equal(note.lastError, "provider_error");
+  assert.equal(note.lastError, "provider_rejected");
 
   resendMode = "fail";
   age();
   const third = await sec({ action: "notification_retry_email", id });
   assert.equal(third.status, 200);
   assert.equal(MAX_EMAIL_ATTEMPTS, 3);
-  assert.deepEqual({ ...state() }, { status: "failed", channel: "manual", attempts: 3, last_error: "provider_error" }, "na última tentativa vira failed");
+  assert.deepEqual({ ...state() }, { status: "failed", channel: "manual", attempts: 3, last_error: "provider_rejected" }, "na última tentativa vira failed");
 
   age();
   const fourth = await sec({ action: "notification_retry_email", id });
@@ -391,6 +390,57 @@ let sentApptId: string;
   assert.equal(state().status, "manual_sent");
   const unknown = await sec({ action: "notification_status", id: "ntf-inexistente", status: "manual_sent" });
   assert.equal(unknown.status, 404, "id inexistente continua 404");
+}
+
+// Se o provedor aceitou mas o recibo não foi gravado, a trava continua em D1.
+for (const [mode, time, failReceipt] of [
+  ["throw", "18:00", false],
+  ["ok", "19:00", true],
+] as const) {
+  resendMode = mode;
+  if (failReceipt) raw.exec(`CREATE TRIGGER fixture_fail_email_receipt BEFORE UPDATE OF status ON notification_outbox
+    WHEN new.status = 'delivered' BEGIN SELECT RAISE(ABORT, 'synthetic receipt failure'); END;`);
+  const before = sent.length;
+  try {
+    const created = await sec({
+      action: "create_appointment", serviceId, startsAtLocal: `${D}T${time}`,
+      guardianName: "Responsável sintético", guardianEmail: `incerto-${mode}@example.test`, patientName: "Criança teste de recibo",
+    });
+    assert.equal(created.status, 200);
+    const id = outboxFor(appointmentAt(`${D}T${time}`))[0].id as string;
+    const state = () => raw.prepare(`SELECT status, attempts, last_error FROM notification_outbox WHERE id = ?`).get(id) as Row;
+    assert.deepEqual({ ...state() }, { status: "pending_provider", attempts: 1, last_error: "provider_outcome_unknown" });
+    raw.prepare(`UPDATE notification_outbox SET last_attempt_at = ? WHERE id = ?`).run(new Date(Date.now() - 120_000).toISOString(), id);
+    const attempts = await Promise.all([
+      sec({ action: "notification_retry_email", id }),
+      sec({ action: "notification_retry_email", id }),
+      sec({ action: "notification_status", id, status: "manual_sent" }),
+    ]);
+    for (const retry of attempts) {
+      assert.equal(retry.status, 409);
+      assert.equal(retry.body.code, "EMAIL_OUTCOME_UNKNOWN");
+    }
+    assert.equal(sent.length, before + 1);
+    // O código legado não distingue recusa de timeout: não deve voltar
+    // a enviar só porque foi produzido por uma versão anterior.
+    raw.prepare(`UPDATE notification_outbox SET last_error = 'provider_error' WHERE id = ?`).run(id);
+    const legacy = await sec({ action: "notification_retry_email", id });
+    assert.equal(legacy.status, 409);
+    assert.equal(legacy.body.code, "EMAIL_OUTCOME_UNKNOWN");
+    const configuredMail = mailEnv;
+    mailEnv = {};
+    try {
+      const disabled = await sec({ action: "notification_retry_email", id });
+      assert.equal(disabled.status, 409);
+      assert.equal(disabled.body.code, "EMAIL_OUTCOME_UNKNOWN", "desativar o provedor não autoriza envio manual da mensagem incerta");
+    } finally {
+      mailEnv = configuredMail;
+    }
+    assert.equal(sent.length, before + 1);
+  } finally {
+    if (failReceipt) raw.exec("DROP TRIGGER fixture_fail_email_receipt");
+    resendMode = "ok";
+  }
 }
 
 // ── 5b. Teto por destinatário: o e-mail não sai, a reserva e a mensagem ficam ─

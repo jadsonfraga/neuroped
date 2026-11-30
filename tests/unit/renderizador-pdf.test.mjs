@@ -294,3 +294,36 @@ console.log("Justificação preserva números e palavras com formatação intern
   assert.equal(parsed[0].header.length, 4);
   console.log("Prescrição de terapias e medicações exige tabela preenchida pelo médico: OK");
 }
+
+// Um identificador longo não pode sair da coluna nem ganhar caracteres.
+const narrowDoc = new jsPDF({ unit: "pt" });
+narrowDoc.addFileToVFS("regular.ttf", assets.fonts.normal);
+narrowDoc.addFont("regular.ttf", "Cormorant", "normal");
+const identifier = "TESTEÁ7".repeat(38);
+const identifierLines = layoutRuns(narrowDoc, [{ text: identifier }], 99, 12.5);
+assert.ok(identifierLines.every((line) => line.width <= 99), "identificador não pode extravasar a coluna");
+assert.equal(identifierLines.flatMap((line) => line.words.map((word) => word.text)).join(""), identifier);
+
+// Cada repaginação precisa acomodar ao menos uma linha; um cabeçalho
+// grande demais para ficar com o fecho deve gerar erro, nunca páginas infinitas.
+narrowDoc.addFileToVFS("bold.ttf", assets.fonts.bold);
+narrowDoc.addFont("bold.ttf", "Cormorant", "bold");
+const col = (595.28 - 158) / 2 - 13;
+let largeHeader = "";
+while (layoutRuns(narrowDoc, [{ text: largeHeader, bold: true }], col, 10.5).length < 45) {
+  largeHeader += " Palavra sintética";
+}
+let extraPages = 0;
+function BoundedPdf(...args) {
+  const instance = new jsPDF(...args);
+  const realAdd = instance.addPage.bind(instance);
+  instance.addPage = (...pageArgs) => {
+    if (++extraPages > 6) throw Error("SENTINELA: o paginador não progrediu");
+    return realAdd(...pageArgs);
+  };
+  return instance;
+}
+const tallHeaderDoc = `| ${largeHeader.trim()} | Campo |\n| --- | --- |\n| Dado | Valor |`;
+assert.throws(() => createPantPdf(BoundedPdf, tallHeaderDoc, meta, assets),
+  /cabeçalho da tabela.*fecho/i, "um cabeçalho incompatível com o fecho precisa de erro acionável");
+console.log("Identificador extenso preservado e repaginação sem progresso recusada: OK");

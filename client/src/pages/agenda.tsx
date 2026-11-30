@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FocusEvent, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -63,6 +63,10 @@ const scheduleRows = Array.from({ length: 14 }, (_, index) => {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 });
 
+function makeManualDraft(serviceId = "") {
+  return { serviceId, startsAtLocal: "", patientId: "", guardianName: "", patientName: "", phone: "", email: "" };
+}
+
 function localDateInput(): string {
   const now = new Date();
   const offset = now.getTimezoneOffset() * 60000;
@@ -117,7 +121,7 @@ function auditDate(value: string): string {
 const NOTIFICATION_STATUS_LABELS: Record<string, string> = {
   pending_provider: "pendente",
   manual_sent: "enviada manualmente",
-  delivered: "enviada por e-mail",
+  delivered: "aceita pelo provedor de e-mail",
   failed: "falhou",
 };
 
@@ -240,7 +244,7 @@ export default function AgendaPage() {
   const [block, setBlock] = useState({ start: "", end: "", reason: "" });
   const [dayBlock, setDayBlock] = useState({ date: "", reason: "Feriado" });
   const [rescheduling, setRescheduling] = useState<{ id: string; startsAtLocal: string } | null>(null);
-  const [manual, setManual] = useState({ serviceId: "", startsAtLocal: "", patientId: "", guardianName: "", patientName: "", phone: "", email: "" });
+  const [manual, setManual] = useState(() => makeManualDraft());
   const activeProviderId = data?.access.providerUserId ?? null;
   useEffect(() => {
     // Trocar de profissional descarta o que estava sendo digitado: serviço,
@@ -251,13 +255,37 @@ export default function AgendaPage() {
     setPatientSearch("");
   }, [activeProviderId]);
 
+  async function reconcileUnconfirmedBooking() {
+    // A resposta não chegou: o POST pode ter sido gravado. Só releia a
+    // agenda; não reenvie nem trate a atualização como prova de sucesso.
+    const refreshed = await dashboard.refetch().catch(() => undefined);
+    const sameAgenda = refreshed && !refreshed.isError && data
+      && refreshed.data?.access.clinicId === data.access.clinicId
+      && refreshed.data?.access.providerUserId === data.access.providerUserId;
+    toast({
+      title: "Não foi possível confirmar a gravação.",
+      description: sameAgenda
+        ? "Agenda atualizada. Confira o horário antes de tentar novamente."
+        : "Atualize a agenda e confira o horário antes de tentar novamente.",
+      variant: "destructive",
+    });
+  }
+
   async function mutate(payload: Record<string, unknown>, success: string): Promise<boolean> {
     setBusy(true);
     try {
       await apiRequest("POST", operationsUrlFor(providerId), payload);
     } catch (error) {
-      toast({ title: "Não foi possível concluir.", description: String(error), variant: "destructive" });
-      setBusy(false);
+      try {
+        if (payload.action === "create_appointment" && error instanceof TypeError) {
+          await reconcileUnconfirmedBooking();
+        } else {
+          if (payload.action === "notification_retry_email") await dashboard.refetch().catch(() => undefined);
+          toast({ title: "Não foi possível concluir.", description: String(error), variant: "destructive" });
+        }
+      } finally {
+        setBusy(false);
+      }
       return false;
     }
 
@@ -352,6 +380,28 @@ export default function AgendaPage() {
   // clínica>`, então um profissional em mais de uma clínica nunca cai na
   // ambiguidade que faz o backend recusar o agendamento público (ver
   // resolveProviderClinicBySlug em functions/api/operations/_core.ts).
+  async function addManualAppointment() {
+    if (busy || !manual.serviceId || !manual.startsAtLocal) return;
+    const submitted = manual;
+    const submittedSearch = patientSearch;
+    const saved = await mutate({
+      action: "create_appointment",
+      serviceId: submitted.serviceId,
+      startsAtLocal: submitted.startsAtLocal,
+      patientId: canConfigure ? submitted.patientId || undefined : undefined,
+      guardianName: submitted.guardianName,
+      patientName: submitted.patientName,
+      guardianPhone: submitted.phone,
+      guardianEmail: submitted.email,
+    }, "Consulta adicionada à agenda.");
+    if (!saved) return;
+    // O sucesso confirma a gravação, mesmo se a atualização posterior da tela
+    // falhar. Manter só o serviço não pessoal evita herdar o contato anterior.
+    // Uma troca de profissional pode ter descartado o rascunho em paralelo.
+    setManual((current) => current === submitted ? makeManualDraft(submitted.serviceId) : current);
+    setPatientSearch((current) => current === submittedSearch ? "" : current);
+  }
+
   const publicHref = activeClinic
     ? `/agendar?provider=${encodeURIComponent(data.profile.slug)}&clinic=${encodeURIComponent(activeClinic.slug)}`
     : `/agendar?provider=${encodeURIComponent(data.profile.slug)}`;
@@ -428,7 +478,11 @@ export default function AgendaPage() {
       </section>
 
       <Tabs value={activeTab} onValueChange={setTab} className="space-y-4">
-        <TabsList className="h-auto w-full justify-start overflow-x-auto rounded-2xl p-1">
+        <TabsList
+          aria-label="Seções da agenda"
+          className="h-auto w-full justify-start overflow-x-auto rounded-2xl p-1 [&>[role=tab]]:flex-none"
+          onFocus={revealFocusedAgendaTab}
+        >
           <TabsTrigger value="agenda">Agenda</TabsTrigger>
           <TabsTrigger value="recepcao" data-testid="tab-reception-day">Recepção do dia</TabsTrigger>
           {unifiedAvailable && <TabsTrigger value="dia">Dia de todos</TabsTrigger>}
@@ -446,15 +500,17 @@ export default function AgendaPage() {
         <TabsContent value="agenda" className="space-y-4">
           <Card>
             <CardHeader><CardTitle className="text-base">Novo agendamento manual</CardTitle></CardHeader>
-            <CardContent className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              <Field label="Serviço"><select className="min-h-11 w-full rounded-xl border bg-background px-3 text-sm" value={manual.serviceId} onChange={(e) => setManual((p) => ({ ...p, serviceId: e.target.value }))}><option value="">Selecione</option>{data.services.filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
-              <Field label="Data e horário"><Input type="datetime-local" value={manual.startsAtLocal} onChange={(e) => setManual((p) => ({ ...p, startsAtLocal: e.target.value }))} /></Field>
-              {canConfigure && <Field label="Vincular paciente ao prontuário"><div className="space-y-2"><Input value={patientSearch} onChange={(e) => setPatientSearch(e.target.value)} placeholder="Buscar paciente por nome" aria-label="Buscar paciente para vínculo clínico" /><select aria-label="Selecionar paciente para vínculo clínico" className="min-h-11 w-full rounded-xl border bg-background px-3 text-sm" value={manual.patientId} onChange={(e) => { const patientId = e.target.value; const selected = patientOptions.find((item) => item.id === patientId); setManual((p) => ({ ...p, patientId, patientName: selected?.name ?? p.patientName })); }}><option value="">Sem vínculo clínico</option>{patientsQuery.isFetching && <option disabled>Buscando pacientes…</option>}{patientOptions.map((patient) => <option key={patient.id} value={patient.id}>{patient.name}</option>)}</select><p className="text-[11px] text-muted-foreground">{patientOptions.length} paciente(s) LIVE encontrado(s) nesta clínica.</p></div></Field>}
-              <Field label="Criança"><Input value={manual.patientName} onChange={(e) => setManual((p) => ({ ...p, patientName: e.target.value }))} placeholder="Nome" /></Field>
-              <Field label="Responsável"><Input value={manual.guardianName} onChange={(e) => setManual((p) => ({ ...p, guardianName: e.target.value }))} /></Field>
-              <Field label="Telefone"><Input value={manual.phone} onChange={(e) => setManual((p) => ({ ...p, phone: e.target.value }))} /></Field>
-              <Field label="E-mail"><Input type="email" value={manual.email} onChange={(e) => setManual((p) => ({ ...p, email: e.target.value }))} /></Field>
-              <div className="md:col-span-2 xl:col-span-3"><Button disabled={busy || !manual.serviceId || !manual.startsAtLocal} onClick={() => mutate({ action: "create_appointment", serviceId: manual.serviceId, startsAtLocal: manual.startsAtLocal, patientId: canConfigure ? manual.patientId || undefined : undefined, guardianName: manual.guardianName, patientName: manual.patientName, guardianPhone: manual.phone, guardianEmail: manual.email }, "Consulta adicionada à agenda.")} className="gap-2"><Plus className="h-4 w-4" />Adicionar</Button></div>
+            <CardContent>
+              <fieldset disabled={busy} aria-label="Dados do agendamento manual" className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                <Field label="Serviço"><select className="min-h-11 w-full rounded-xl border bg-background px-3 text-sm" value={manual.serviceId} onChange={(e) => setManual((p) => ({ ...p, serviceId: e.target.value }))}><option value="">Selecione</option>{data.services.filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
+                <Field label="Data e horário"><Input type="datetime-local" value={manual.startsAtLocal} onChange={(e) => setManual((p) => ({ ...p, startsAtLocal: e.target.value }))} /></Field>
+                {canConfigure && <Field label="Vincular paciente ao prontuário"><div className="space-y-2"><Input value={patientSearch} onChange={(e) => setPatientSearch(e.target.value)} placeholder="Buscar paciente por nome" aria-label="Buscar paciente para vínculo clínico" /><select aria-label="Selecionar paciente para vínculo clínico" className="min-h-11 w-full rounded-xl border bg-background px-3 text-sm" value={manual.patientId} onChange={(e) => { const patientId = e.target.value; const selected = patientOptions.find((item) => item.id === patientId); setManual((p) => ({ ...p, patientId, patientName: selected?.name ?? p.patientName })); }}><option value="">Sem vínculo clínico</option>{patientsQuery.isFetching && <option disabled>Buscando pacientes…</option>}{patientOptions.map((patient) => <option key={patient.id} value={patient.id}>{patient.name}</option>)}</select><p className="text-[11px] text-muted-foreground">{patientOptions.length} paciente(s) LIVE encontrado(s) nesta clínica.</p></div></Field>}
+                <Field label="Criança"><Input value={manual.patientName} onChange={(e) => setManual((p) => ({ ...p, patientName: e.target.value }))} placeholder="Nome" /></Field>
+                <Field label="Responsável"><Input value={manual.guardianName} onChange={(e) => setManual((p) => ({ ...p, guardianName: e.target.value }))} /></Field>
+                <Field label="Telefone"><Input value={manual.phone} onChange={(e) => setManual((p) => ({ ...p, phone: e.target.value }))} /></Field>
+                <Field label="E-mail"><Input type="email" value={manual.email} onChange={(e) => setManual((p) => ({ ...p, email: e.target.value }))} /></Field>
+                <div className="md:col-span-2 xl:col-span-3"><Button disabled={busy || !manual.serviceId || !manual.startsAtLocal} onClick={() => void addManualAppointment()} className="gap-2"><Plus className="h-4 w-4" />Adicionar</Button></div>
+              </fieldset>
             </CardContent>
           </Card>
 
@@ -636,7 +692,7 @@ export default function AgendaPage() {
                   <Mail className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
                   <div className="text-xs">
                     <p className="flex flex-wrap items-center gap-2 font-semibold text-foreground">Envio por e-mail ativo <Badge variant="outline" className="border-emerald-500/40 text-emerald-700 dark:text-emerald-300">automático</Badge></p>
-                    <p className="mt-1 text-muted-foreground">Confirmações, remarcações e cancelamentos saem automaticamente para o e-mail do responsável. Sem e-mail cadastrado, a mensagem fica pendente para envio manual. Falhas podem ser reenviadas até {maxEmailAttempts} tentativas. WhatsApp e SMS não são enviados.</p>
+                    <p className="mt-1 text-muted-foreground">Confirmações, remarcações e cancelamentos saem automaticamente para o e-mail do responsável. Sem e-mail cadastrado, a mensagem fica pendente para envio manual. Se o provedor recusar, o envio pode ser tentado até {maxEmailAttempts} vezes. Quando o resultado for incerto, confira antes de reenviar. WhatsApp e SMS não são enviados.</p>
                   </div>
                 </div>
               ) : (
@@ -650,28 +706,30 @@ export default function AgendaPage() {
               )}
               {data.notifications.length === 0 ? <Empty text="Nenhuma mensagem pendente." /> : data.notifications.map((item) => {
                 const attempts = item.attempts ?? 0;
-                const canEmail = emailActive && item.status === "pending_provider" && item.emailEligible === true && attempts < maxEmailAttempts;
+                const outcomeUnknown = item.lastError === "provider_outcome_unknown";
+                const canEmail = !outcomeUnknown && emailActive && item.status === "pending_provider" && item.emailEligible === true && attempts < maxEmailAttempts;
                 return (
                   <div key={item.id} data-testid="notification-item" className="rounded-2xl border p-4">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="outline">{notificationStatusLabel(item.status)}</Badge>
+                      <Badge variant="outline">{outcomeUnknown ? "Envio a conferir" : notificationStatusLabel(item.status)}</Badge>
                       {item.channel === "email" && <Badge variant="secondary"><Mail className="mr-1 h-3 w-3" aria-hidden="true" />e-mail</Badge>}
                       <span className="text-xs text-muted-foreground">{notificationTemplateLabel(item.template)}</span>
                     </div>
                     <p className="mt-2 whitespace-pre-line text-sm">{item.message}</p>
                     <p className="mt-1 text-xs text-muted-foreground">Destino: {item.channel === "email" ? "e-mail do responsável" : item.recipient || "não informado"}</p>
-                    {(attempts > 0 || item.lastError === "rate_limited") && item.status !== "delivered" && (
+                    {outcomeUnknown && <p className="mt-1 text-xs text-muted-foreground">O provedor pode ter aceitado o e-mail. Confira o envio antes de contatar a família novamente.</p>}
+                    {!outcomeUnknown && (attempts > 0 || item.lastError === "rate_limited") && item.status !== "delivered" && (
                       <p className="mt-1 text-xs text-muted-foreground" data-testid="notification-attempts">
                         Tentativas de e-mail: {attempts}/{maxEmailAttempts}
                         {item.lastError === "rate_limited"
                           ? " · limite de e-mails para este endereço; use o envio manual"
-                          : item.lastError ? " · o provedor recusou ou não respondeu" : ""}
+                          : item.lastError ? " · o provedor recusou o envio" : ""}
                       </p>
                     )}
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(item.message)}><Copy className="mr-2 h-3.5 w-3.5" />Copiar</Button>
+                      {!outcomeUnknown && <Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(item.message)}><Copy className="mr-2 h-3.5 w-3.5" />Copiar</Button>}
                       {canEmail && <Button size="sm" variant="outline" disabled={busy} onClick={() => mutate({ action: "notification_retry_email", id: item.id }, "Envio por e-mail solicitado.")}><Mail className="mr-2 h-3.5 w-3.5" />{attempts > 0 ? "Tentar e-mail novamente" : "Enviar por e-mail"}</Button>}
-                      {(item.status === "pending_provider" || item.status === "failed") && <Button size="sm" onClick={() => mutate({ action: "notification_status", id: item.id, status: "manual_sent" }, "Marcada como enviada manualmente.")}>Marcar enviada</Button>}
+                      {!outcomeUnknown && (item.status === "pending_provider" || item.status === "failed") && <Button size="sm" onClick={() => mutate({ action: "notification_status", id: item.id, status: "manual_sent" }, "Marcada como enviada manualmente.")}>Marcar enviada</Button>}
                     </div>
                   </div>
                 );
@@ -788,6 +846,22 @@ export default function AgendaPage() {
       </Tabs>
     </div>
   );
+}
+
+// A rolagem nativa de foco pode manter parte do botão cortada quando a
+// lista excede por poucos pixels (largura útil reduzida pela barra lateral).
+function revealFocusedAgendaTab(event: FocusEvent<HTMLDivElement>) {
+  const { currentTarget: list, target: tab } = event;
+  if (!(tab instanceof HTMLElement) || tab.getAttribute("role") !== "tab") return;
+  if (list.scrollWidth <= list.clientWidth) return;
+  const listBounds = list.getBoundingClientRect();
+  const tabBounds = tab.getBoundingClientRect();
+  const gutter = 4;
+  if (tabBounds.left < listBounds.left + gutter) {
+    list.scrollLeft += tabBounds.left - listBounds.left - gutter;
+  } else if (tabBounds.right > listBounds.right - gutter) {
+    list.scrollLeft += tabBounds.right - listBounds.right + gutter;
+  }
 }
 
 function Metric({ icon: Icon, label, value, detail }: { icon: typeof CalendarClock; label: string; value: string; detail?: string }) {

@@ -9,6 +9,7 @@ export interface LongitudinalEvent {
   eventType: ClinicalEventType | "document" | "scale_result";
   occurredAt: string;
   createdAt: string;
+  encounterId?: string | null;
   provenanceKind: ClinicalProvenanceKind | "imported";
   provenanceSource: ClinicalSource;
   payload: Record<string, unknown>;
@@ -69,12 +70,14 @@ function comparable(event: LongitudinalEvent): boolean {
   // Raw questionnaires, interpretations and generic observations cannot enter numeric comparisons.
   return event.eventType === "outcome" && ["reported", "observed", "measured"].includes(event.provenanceKind)
     && text(data.goalId) && text(data.domain) && text(data.measure) && text(data.unit)
-    && text(data.context) && finite(data.valueNumber);
+    && text(data.context) && finite(data.valueNumber)
+    && (data.comparisonWindowDays === undefined || (finite(data.comparisonWindowDays)
+      && Number.isInteger(data.comparisonWindowDays) && data.comparisonWindowDays >= 1 && data.comparisonWindowDays <= 3650));
 }
 
 function measureKey(event: LongitudinalEvent): string {
   const data = event.payload;
-  return JSON.stringify([data.goalId, data.domain, data.measure, data.unit, data.context]);
+  return JSON.stringify([data.goalId, data.domain, data.measure, data.unit, data.context, data.comparisonWindowDays ?? null]);
 }
 
 export function buildClinicalIntelligence(
@@ -186,3 +189,57 @@ export function buildClinicalIntelligence(
       finalDocument: false, autonomousDiagnosis: false, autonomousPrescription: false },
   };
 }
+
+/** Minimal, read-only comparison view. Do not send the full timeline or free notes to this consumer. */
+export function projectIntelligenceComparisons(summary: ReturnType<typeof buildClinicalIntelligence>) {
+  const events = new Map(summary.timeline.map(event => [event.id, event]));
+  const get = (id: string) => {
+    const event = events.get(id);
+    if (!event || !comparable(event)) throw new Error("INTELLIGENCE_COMPARISON_SOURCE_MISSING");
+    return event;
+  };
+  const source = (event: LongitudinalEvent) => ({
+    eventId: event.id,
+    encounterId: text(event.encounterId) ? event.encounterId : null,
+    source: event.provenanceSource,
+    type: event.provenanceKind,
+    observedAt: event.occurredAt,
+    recordedAt: event.createdAt,
+    recordedBy: event.authorUserId,
+    reviewStatus: "not_recorded" as const,
+    value: Number(event.payload.valueNumber),
+  });
+  const comparison = (ids: [string, string]) => {
+    const a = get(ids[0]);
+    const b = get(ids[1]);
+    return {
+      goalId: String(b.payload.goalId),
+      domain: String(b.payload.domain),
+      measure: String(b.payload.measure),
+      context: String(b.payload.context),
+      comparisonWindowDays: finite(b.payload.comparisonWindowDays) ? b.payload.comparisonWindowDays : null,
+      unit: String(b.payload.unit),
+      sources: [source(a), source(b)] as const,
+      requiresReview: true as const,
+    };
+  };
+  return {
+    version: "neuroped-intelligence-comparisons-v1" as const,
+    scope: summary.scope,
+    asOf: summary.asOf,
+    coverage: summary.coverage,
+    comparisons: [
+      ...summary.numericDeltas.map(delta => ({
+        ...comparison(delta.eventIds),
+        kind: "numeric_change" as const,
+        difference: delta.change,
+      })),
+      ...summary.potentialDivergences.map(pair => ({
+        ...comparison(pair.eventIds),
+        kind: "different_sources" as const,
+      })),
+    ],
+    divergencePairsTruncated: summary.limitations.includes("DIVERGENCES_TRUNCATED"),
+  };
+}
+export type IntelligenceComparisons = ReturnType<typeof projectIntelligenceComparisons>;
