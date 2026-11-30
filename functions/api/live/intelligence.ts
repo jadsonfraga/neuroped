@@ -2,6 +2,20 @@ import { buildClinicalIntelligence, projectIntelligenceComparisons } from "../..
 import { onRequestGet as readLiveEvents } from "./events/index";
 import { tenantError, tenantJson, type TenantEnv } from "../tenant/_core";
 
+// The encrypted event store remains the authority for the full Cogteste
+// session. The derived intelligence model uses the summary and provenance,
+// not trial traces, companion notes or the separate clinical interpretation.
+function minimizeIntelligenceRecord(input: unknown): unknown {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return input;
+  const event = input as Record<string, unknown>;
+  const payload = event.payload;
+  if (event.eventType !== "observation" || !payload || typeof payload !== "object"
+    || Array.isArray(payload) || !Object.hasOwn(payload, "cognitiveLab")) return input;
+  const summaryPayload = { ...payload } as Record<string, unknown>;
+  delete summaryPayload.cognitiveLab;
+  return { ...event, payload: summaryPayload };
+}
+
 /**
  * Same persisted source, authentication, membership, billing, encryption and patient
  * ownership checks as LIVE events. The parent LIVE middleware also audits this read.
@@ -21,7 +35,7 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
     if (!response.ok) return response;
     const body = await response.json() as { data?: unknown };
     if (!Array.isArray(body.data)) throw new Error("SOURCE_INVALID");
-    const summary = buildClinicalIntelligence(body.data, { clinicId, patientId }, {
+    const summary = buildClinicalIntelligence(body.data.map(minimizeIntelligenceRecord), { clinicId, patientId }, {
       now: new Date().toISOString(),
       // The canonical reader currently caps its result at 500, without a cursor.
       // At the cap, completeness MUST NOT be inferred from the successful HTTP response.

@@ -238,10 +238,14 @@ try {
   await page.goto(new URL("/?next=" + encodeURIComponent("/paciente/" + patientA) + "#/login", base).href);
   await logIn();
   await region.waitFor();
+  // The route guard shows the login before logout finishes clearing local
+  // state. Wait for the final document reload before starting the new login.
+  const logoutReload = page.waitForEvent("domcontentloaded");
   await changeWithReplyInFlight(async () => {
     await page.getByTestId("button-session-exit").click();
     await page.locator("#login-email").waitFor();
   });
+  await logoutReload;
   await page.goto(new URL("/?next=" + encodeURIComponent("/paciente/" + patientA) + "#/login", base).href);
   await logIn();
   await region.waitFor();

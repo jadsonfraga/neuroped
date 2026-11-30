@@ -55,4 +55,29 @@ try{
     assert.equal(await page.evaluate(()=>sessionStorage.getItem("neuroped:booking-token")),token);
     console.log("Chromium: controle positivo; código exibido e preservado após recarga.");
   }
+  if (process.env.NOTIFICATION_AMBIGUITY === "1") {
+    const staff = await browser.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:"block"});
+    await staff.addInitScript(s=>Object.entries(s).forEach(([k,v])=>localStorage.setItem(k,v)),ACCEPTED_FIRST_VISIT_STORAGE);
+    await staff.route("**/*",r=>new URL(r.request().url()).origin===base.origin?r.continue():r.abort());
+    const agenda=await staff.newPage();
+    agenda.setDefaultTimeout(12_000);
+    await agenda.goto(new URL("/?next=%2Fagenda#/login",base).href);
+    await agenda.locator("#login-email").fill(process.env.LIVE_DISCOVERY_EMAIL);
+    await agenda.locator("#login-password").fill(process.env.LIVE_DISCOVERY_PASSWORD);
+    const login=agenda.waitForResponse(r=>new URL(r.url()).pathname==="/api/auth/login" && r.request().method()==="POST");
+    await agenda.getByTestId("login-form").locator('button[type="submit"]').click();
+    assert.equal((await login).status(),200);
+    await agenda.waitForURL(u=>u.hash==="#/agenda");
+    async function checkPending() {
+      await agenda.getByRole("tab",{name:"Comunicação",exact:true}).click();
+      const item=agenda.getByTestId("notification-item").filter({hasText:"Envio a conferir"});
+      await item.getByText(/O provedor pode ter aceitado o e-mail/).waitFor();
+      assert.equal(await item.count(),1);
+      assert.equal(await item.getByRole("button",{name:/enviar|novamente|marcar enviada|copiar/i}).count(),0);
+    }
+    await checkPending();
+    await agenda.reload();
+    await checkPending();
+    console.log("Chromium: sessão autenticada e recarga mostram envio a conferir, sem opções de duplicação.");
+  }
 }finally{await browser.close();}

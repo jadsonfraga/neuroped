@@ -17,6 +17,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
 import { useQuery } from "@tanstack/react-query";
+import { getAuthSessionEpoch } from "@/lib/authClient";
+import { takeDiaryOrigin } from "@/lib/diaryOriginHandoff";
 import { readRouteParam } from "@/lib/routeQuery";
 import {
   createLiveDiaryEntry,
@@ -73,6 +75,7 @@ export interface DiarioEntry {
   [key: string]: string | number;
 }
 
+const EMPTY_ENTRIES: DiarioEntry[] = [];
 const MAX_DIARY_ENTRIES = 250;
 const MAX_DIARY_FIELD_LENGTH = 2_000;
 const MAX_DIARY_BYTES = Math.min(1_500_000, MAX_SECURE_PLAINTEXT_BYTES);
@@ -137,7 +140,7 @@ function fmtDate(entry: DiarioEntry): string {
 
 export function DiarioClinico({ config }: { config: DiarioConfig }) {
   const { toast } = useToast();
-  const { accessMode, isAuthenticated } = useAuth();
+  const { accessMode, isAuthenticated, user } = useAuth();
   const localDraftEnabled = !(accessMode === "remote" && isAuthenticated);
   // Sessão LIVE: o diário vive no prontuário da clínica (/api/live/diaries),
   // cifrado e vinculado ao paciente. Nada é lido ou gravado no navegador.
@@ -158,25 +161,54 @@ export function DiarioClinico({ config }: { config: DiarioConfig }) {
   }));
   const [entries, setEntries] = useState<DiarioEntry[]>([]);
   const [entriesReady, setEntriesReady] = useState(false);
+  const [entriesScope, setEntriesScope] = useState<string | null>(null);
   const [storageError, setStorageError] = useState(false);
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
   const [tab, setTab] = useState<"add" | "history" | "trend">("add");
   const [form, setForm] = useState<Record<string, string>>(() => emptyForm(config.fields));
+  const [origin, setOrigin] = useState<ReturnType<typeof takeDiaryOrigin>>(null);
+  const originRef = useRef<HTMLDivElement | null>(null);
+  const epoch = getAuthSessionEpoch();
+  const userId = user?.id;
+  const requestedPatientId = readRouteParam("patientId");
+  const liveScope = live && activeClinicId && livePatientId && userId
+    ? JSON.stringify([epoch, userId, activeClinicId, livePatientId, config.id]) : null;
+  const visibleEntries = live && (!liveScope || entriesScope !== liveScope) ? EMPTY_ENTRIES : entries;
+
+  useEffect(() => {
+    if (!live || !activeClinicId || !userId) return;
+    const target = takeDiaryOrigin({ userId, epoch, clinicId: activeClinicId, diaryId: config.id }, requestedPatientId);
+    if (target) {
+      setOrigin(target);
+      setLivePatientId(target.patientId);
+      setTab("history");
+    }
+  }, [live, activeClinicId, userId, epoch, config.id, requestedPatientId]);
+
+  // The test of identity is independent of date and only runs against records
+  // from an active response of the existing LIVE diary, under the same scope.
+  const originCurrent = live && origin && origin.userId === userId && origin.epoch === epoch &&
+    origin.clinicId === activeClinicId && origin.patientId === livePatientId && origin.diaryId === config.id;
+  const originId = originCurrent && origin ? origin.entryId : null;
 
   useEffect(() => {
     let active = true;
     if (!localDraftEnabled) {
       setEntries([]);
+      setEntriesScope(null);
       setStorageError(false);
       setLiveError(null);
-      if (!live || !activeClinicId || !livePatientId) {
+      if (!liveScope || !activeClinicId) {
         setEntriesReady(true);
         return () => { active = false; };
       }
       setEntriesReady(false);
       void listLiveDiaryEntries(activeClinicId, livePatientId, config.id)
         .then((rows) => {
-          if (active) setEntries(rows as DiarioEntry[]);
+          if (active) {
+            setEntries(rows as DiarioEntry[]);
+            setEntriesScope(liveScope);
+          }
         })
         .catch((error: unknown) => {
           if (active) setLiveError(error instanceof Error ? error.message : "Não foi possível carregar o diário.");
@@ -218,7 +250,7 @@ export function DiarioClinico({ config }: { config: DiarioConfig }) {
       setEntriesReady(true);
     })();
     return () => { active = false; };
-  }, [config.fields, config.id, config.storageKey, localDraftEnabled, live, activeClinicId, livePatientId, liveReload]);
+  }, [config.fields, config.id, config.storageKey, localDraftEnabled, liveScope, activeClinicId, livePatientId, liveReload]);
 
   useEffect(() => {
     if (!entriesReady || !localDraftEnabled) return;
@@ -236,16 +268,22 @@ export function DiarioClinico({ config }: { config: DiarioConfig }) {
   const trendField = config.fields.find((f) => f.trend);
 
   // Ordem da data do evento, não do cadastro: registro retroativo entra no lugar certo.
-  const sorted = useMemo(() => sortClinicalDesc(entries), [entries]);
+  const sorted = useMemo(() => sortClinicalDesc(visibleEntries), [visibleEntries]);
+  const originFound = Boolean(originId && entriesReady && !liveError && visibleEntries.some(entry => entry.id === originId));
+
+  useEffect(() => {
+    if (tab !== "history" || !originFound) return;
+    originRef.current?.focus();
+  }, [originId, originFound, tab]);
 
   const trendData = useMemo(() => {
     if (!trendField) return [];
-    return sortClinicalAsc(entries)
+    return sortClinicalAsc(visibleEntries)
       // Campo deixado em branco não é 0: Number("") entrava no gráfico abaixo da escala.
       .filter((e) => e[trendField.key] !== undefined && String(e[trendField.key]).trim() !== "")
       .map((e) => ({ data: fmtDate(e), valor: Number(e[trendField.key]) }))
       .filter((d) => Number.isFinite(d.valor));
-  }, [entries, trendField]);
+  }, [visibleEntries, trendField]);
 
   function setField(key: string, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -258,6 +296,7 @@ export function DiarioClinico({ config }: { config: DiarioConfig }) {
     const pristine = emptyForm(config.fields);
     const dirty = config.fields.some((field) => (form[field.key] ?? "") !== (pristine[field.key] ?? ""));
     if (dirty && !confirm("Trocar de paciente descarta o registro em preenchimento. Continuar?")) return;
+    setOrigin(null);
     setForm(pristine);
     setReportedBy("family");
     setLivePatientId(nextPatientId);
@@ -469,7 +508,7 @@ export function DiarioClinico({ config }: { config: DiarioConfig }) {
           <p className="text-xs text-muted-foreground">{config.subtitle}</p>
         </div>
         <Badge variant="secondary" className="ml-auto">
-          {entries.length} registro{entries.length === 1 ? "" : "s"}
+          {visibleEntries.length} registro{visibleEntries.length === 1 ? "" : "s"}
         </Badge>
       </div>
 
@@ -541,6 +580,10 @@ export function DiarioClinico({ config }: { config: DiarioConfig }) {
       {/* History */}
       {tab === "history" && (
         <div className="space-y-3">
+          {originId && liveScope === entriesScope && !liveError && !originFound &&
+            <p role="status" className="rounded-lg border p-3 text-sm text-muted-foreground">
+              O registro indicado não está disponível entre os registros ativos carregados.
+            </p>}
           {sorted.length > 0 && (
             <div className="flex justify-end gap-2">
               <Button size="sm" variant="outline" onClick={exportCSV}>
@@ -566,7 +609,12 @@ export function DiarioClinico({ config }: { config: DiarioConfig }) {
           ) : (
             sorted.map((entry) => (
               <Card key={entry.id}>
-                <CardContent className="p-4">
+                <CardContent className={originFound && entry.id === originId ? "p-4 ring-2 ring-inset ring-primary" : "p-4"}
+                  ref={originFound && entry.id === originId ? originRef : undefined}
+                  tabIndex={originFound && entry.id === originId ? -1 : undefined}
+                  data-testid={originFound && entry.id === originId ? "diary-origin-entry" : undefined}
+                  aria-label={originFound && entry.id === originId ? "Registro selecionado na ficha" : undefined}>
+                  {originFound && entry.id === originId && <p className="mb-2 text-xs font-semibold text-primary">Registro selecionado na ficha</p>}
                   <div className="flex items-center justify-between mb-2">
                     <strong className="text-sm text-primary">{fmtDate(entry)}</strong>
                     <button
