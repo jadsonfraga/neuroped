@@ -127,6 +127,7 @@
     "test:e2e:laudo-um-clique": "node tests/e2e/laudo-um-clique.mjs",
     "test:escalas-evolucao": "node --import tsx --test tests/unit/escalas-evolucao.test.ts",
     "test:e2e:escalas-evolucao": "node tests/e2e/escalas-evolucao.mjs",
+    "test:e2e:authorial-scale-safety": "node tests/e2e/authorial-scale-safety.mjs",
     "test:resumo-pre-consulta": "node --import tsx --test tests/unit/resumo-pre-consulta.test.ts",
     "test:e2e:resumo-pre-consulta": "node tests/e2e/resumo-pre-consulta.mjs",
     "test:checagem-dose": "node --import tsx --test tests/unit/checagem-dose.test.ts",
