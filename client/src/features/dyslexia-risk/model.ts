@@ -55,6 +55,17 @@ export const CF = [
 export const RAN = ["circulo", "estrela", "quadrado", "triangulo", "estrela", "circulo", "triangulo", "quadrado", "quadrado", "triangulo", "circulo", "estrela", "circulo", "quadrado", "estrela", "triangulo", "estrela", "quadrado", "triangulo", "circulo", "triangulo", "estrela", "quadrado", "circulo", "triangulo", "circulo", "estrela", "quadrado", "quadrado", "estrela", "circulo", "triangulo", "circulo", "triangulo", "quadrado", "estrela", "estrela", "quadrado", "triangulo", "circulo"] as const;
 
 export const FLUENCY_TEXT = "No fim da aula, Pedro e Ana foram ao parque com a avó. O dia estava quente e o céu azul. Eles levaram uma bola vermelha e um lanche simples. Pedro chutou a bola para longe e Ana correu para buscar. Perto do lago havia patos e uma ponte de madeira. A avó sentou no banco e abriu o suco. Uma menina pediu para brincar junto. Os três fizeram uma fila e contaram até três antes de correr. Pedro chegou primeiro, mas esperou os amigos. Depois comeram pão e fruta à sombra da árvore. Quando o sol baixou, a avó chamou. Era hora de voltar para casa, lavar as mãos e guardar a bola. Pedro ainda queria mais uma partida, mas obedeceu. No caminho, Ana contou que o parque era o seu lugar favorito da semana.";
+export const ICED_FLUENCY_WORD_COUNT = FLUENCY_TEXT.trim().split(/\s+/).length;
+
+/** Uma leitura interrompida é registrável, mas não produz taxa. */
+export function icedFluencyRate(lidas: number, erros: number, tempo: number): number | null {
+  if (!Number.isFinite(tempo) || tempo <= 0 || !Number.isInteger(lidas) ||
+      lidas < 0 || lidas > ICED_FLUENCY_WORD_COUNT || !Number.isInteger(erros) || erros < 0) return null;
+  if (tempo >= 60) return Math.max(0, lidas - erros);
+  if (lidas !== ICED_FLUENCY_WORD_COUNT) return null;
+  return Math.round((Math.max(0, lidas - erros) * 60) / tempo);
+}
+
 
 export const CONTROL = [
   ["esc", "≥ 2 anos de escolarização formal"],
@@ -126,11 +137,16 @@ export function describeIced(input: IcedInput): IcedRecord {
     .map(([, rotulo]) => rotulo);
 
   const dominios: DomainRecord[] = [];
-  const fluExam = input.pcpm != null;
+  const fluExam = input.pcpm != null || (input.fluTempo != null && input.fluTempo > 0);
+  const fluRaw = [
+    input.fluLidas != null ? `${input.fluLidas} palavras lidas` : "",
+    input.fluErros != null ? `${input.fluErros} erros` : "",
+    input.fluTempo != null ? `${input.fluTempo} s` : "",
+  ].filter(Boolean);
   dominios.push({
     id: "fluencia", nome: "Fluência", examinado: fluExam,
     medida: fluExam
-      ? `${input.fluLidas != null ? `${input.fluLidas} palavras lidas · ` : ""}${input.fluErros != null ? `${input.fluErros} erros · ` : ""}${input.fluTempo != null ? `${input.fluTempo} s · ` : ""}palavras corretas por minuto: ${input.pcpm} · ano escolar informado: ${input.ano || "não informado"}`
+      ? [...fluRaw, input.pcpm == null ? "amostra incompleta, sem cálculo de fluência" : `palavras corretas por minuto: ${input.pcpm}`, `ano escolar informado: ${input.ano || "não informado"}`].join(" · ")
       : "não examinado",
   });
   const ortExam = input.ditadoF != null || input.ditadoPseudoCertas != null;

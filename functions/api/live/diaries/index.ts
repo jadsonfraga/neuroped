@@ -7,6 +7,7 @@
  * metadata-only (nunca o texto relatado).
  *
  * GET   ?clinicId&patientId[&diaryId][&history=1] → registros ativos (ou todos com history=1)
+ * GET   ?clinicId&patientId&view=return-evidence → recorte descritivo recente da Escola e Aderência
  * POST  { clinicId, patientId, diaryId, entryDate, reportedBy, fields, supersedesEntryId? }
  * PATCH { clinicId, id, action: "void" } → anula um registro ativo (não apaga)
  *
@@ -32,6 +33,8 @@ import {
   encryptClinicalJson,
 } from "../../tenant/_crypto";
 import { isLiveDiaryId, LIVE_DIARY_LIMITS, validateLiveDiaryEntry } from "../../../../shared/live-diaries";
+
+import { DIARY_RETURN_LIMIT, DIARY_RETURN_VIEW, projectDiaryReturn } from "../../../../shared/diary-return";
 
 const OPAQUE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/;
 const TABLE = "live_diary_entries";
@@ -118,6 +121,11 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
   const patientId = (url.searchParams.get("patientId") ?? "").trim();
   const diaryId = (url.searchParams.get("diaryId") ?? "").trim();
   const history = url.searchParams.get("history") === "1";
+  const views = url.searchParams.getAll("view");
+  const returnEvidence = views[0] === DIARY_RETURN_VIEW;
+  if (views.length && (!returnEvidence || views.length > 1 || url.searchParams.has("history") || url.searchParams.has("diaryId"))) {
+    return tenantError("Filtros incompatíveis com o recorte para retorno.", "VALIDATION_ERROR", 400);
+  }
   if (!clinicId || !OPAQUE_ID.test(patientId)) return tenantError("clinicId e patientId são obrigatórios.", "VALIDATION_ERROR", 400);
   if (diaryId && !isLiveDiaryId(diaryId)) return tenantError("Diário desconhecido.", "VALIDATION_ERROR", 400);
 
@@ -131,14 +139,18 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
   try {
     const result = await db
       .prepare(
-        `SELECT ${COLUMNS} FROM ${TABLE}
+        returnEvidence ? `SELECT ${COLUMNS} FROM ${TABLE}
+          WHERE clinic_id = ? AND patient_id = ? AND status = 'active'
+            AND diary_id IN ('diario-escola', 'diario-aderencia')
+          ORDER BY entry_date DESC, created_at DESC, id DESC
+          LIMIT ${DIARY_RETURN_LIMIT + 1}` : `SELECT ${COLUMNS} FROM ${TABLE}
           WHERE clinic_id = ? AND patient_id = ?
             AND (? = '' OR diary_id = ?)
             AND (? = 1 OR status = 'active')
           ORDER BY entry_date DESC, created_at DESC
           LIMIT ${LIVE_DIARY_LIMITS.maxListed}`,
       )
-      .bind(clinicId, patientId, diaryId, diaryId, history ? 1 : 0)
+      .bind(...(returnEvidence ? [clinicId, patientId] : [clinicId, patientId, diaryId, diaryId, history ? 1 : 0]))
       .all<DiaryRow>();
     rows = result.results ?? [];
   } catch (error) {
@@ -147,6 +159,11 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
     return tenantError("Não foi possível listar o diário.", "DB_ERROR", 500);
   }
   try {
+    if (returnEvidence) {
+      const data = await Promise.all(rows.slice(0, DIARY_RETURN_LIMIT)
+        .map(async (row) => projectDiaryReturn(await present(context.env, row))));
+      return tenantJson({ view: DIARY_RETURN_VIEW, clinicId, patientId, data, hasMore: rows.length > DIARY_RETURN_LIMIT });
+    }
     const data = await Promise.all(rows.map((row) => present(context.env, row)));
     return tenantJson({ data });
   } catch (error) {

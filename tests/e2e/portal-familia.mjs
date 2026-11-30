@@ -139,6 +139,12 @@ try {
   const created = [];
   await doc.route(/\/api\/live\/family-portal(\?|$)/, async (route) => {
     const req = route.request();
+    if (new URL(req.url()).searchParams.get("view") === "eligible-documents") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: [], nextCursor: null }) });
+    }
+    if (req.method() === "PATCH") {
+      return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Falha sintética no cancelamento" }) });
+    }
     if (req.method() === "POST") {
       created.push(JSON.parse(req.postData() || "{}"));
       const body = created.at(-1);
@@ -150,6 +156,11 @@ try {
   await doc.reload();
   await doc.getByTestId("family-portal-panel").waitFor();
   await doc.getByTestId("portal-historico").getByText(/1\/3 aberturas/).waitFor();
+
+  await doc.getByTestId("portal-historico").getByRole("button", { name: "Cancelar", exact: true }).click();
+  await doc.getByRole("alert").filter({ hasText: /Não foi possível confirmar o cancelamento/ }).waitFor();
+  await doc.getByRole("button", { name: "Atualizar histórico" }).click();
+  await doc.getByTestId("portal-historico").getByText("Ativo", { exact: true }).waitFor();
 
   // botão bloqueado até revisar
   assert.equal(await doc.getByTestId("portal-gerar").isDisabled(), true);
