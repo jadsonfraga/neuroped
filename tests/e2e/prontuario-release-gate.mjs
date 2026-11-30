@@ -9,8 +9,9 @@ import { fileURLToPath } from "node:url";
 import { ensureClientBuild } from "../../scripts/lib/browser-audit-runtime.mjs";
 
 const [mode, ...otherArgs] = process.argv.slice(2);
-assert.ok(!otherArgs.length && [undefined, "--with-archive", "--with-all-archive", "--scale-safety-partial"].includes(mode), "Modo inválido para o gate clínico.");
+assert.ok(!otherArgs.length && [undefined, "--with-archive", "--with-all-archive", "--scale-safety-partial", "--scale-remote-confirmation"].includes(mode), "Modo inválido para o gate clínico.");
 const onlyScaleSafety = mode === "--scale-safety-partial";
+const onlyRemoteConfirmation = mode === "--scale-remote-confirmation";
 const withArchive = mode === "--with-archive" || mode === "--with-all-archive";
 const wranglerVersion = "4.168.0";
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
@@ -54,7 +55,7 @@ try {
   run(process.execPath, [wrangler, "pages", "functions", "build", "functions", "--outdir", bundle]);
 
   // Each process recreates the synthetic D1 fixture. No case reuses a session or DB.
-  const cases = onlyScaleSafety ? [] : [
+  const cases = onlyScaleSafety || onlyRemoteConfirmation ? [] : [
     { title: "Prontuário LIVE · criação gravada antes de perder a resposta", suite: "--prontuario", fault: { PRONTUARIO_FAULT_LOST_RESPONSE: "create" } },
     { title: "Prontuário LIVE · correção gravada antes de perder a resposta", suite: "--prontuario", fault: { PRONTUARIO_FAULT_LOST_RESPONSE: "correct" } },
   ];
@@ -72,11 +73,14 @@ try {
   if (onlyScaleSafety) cases.push(
     { title: "Escalas LIVE · alerta imediato sem gravação de aplicação incompleta", suite: "--scale-safety-partial", fault: {} },
   );
+  if (onlyRemoteConfirmation) cases.push(
+    { title: "Escalas remotas · estado correto após perda de confirmação e reenvio", suite: "--remote-confirmation", fault: {}, runner: "tests/e2e/fixtures/run-remote-scales-local.mjs" },
+  );
   for (const [index, scenario] of cases.entries()) {
     const tag = `[clinical-persistence ${index + 1}/${cases.length}]`;
     const started = performance.now();
     console.log(tag, "INÍCIO", scenario.title);
-    run(process.execPath, ["tests/e2e/fixtures/run-live-scale-save-retry.mjs", scenario.suite], {
+    run(process.execPath, [scenario.runner ?? "tests/e2e/fixtures/run-live-scale-save-retry.mjs", scenario.suite], {
       env: {
         ...env,
         SCALE_RETRY_MINIFLARE: miniflare,
