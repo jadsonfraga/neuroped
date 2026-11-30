@@ -136,11 +136,11 @@ export function montarResumo(e: EntradaResumo): ResumoPreConsulta {
     for (const s of evolucao.series) {
       for (const pt of s.pontos) {
         if (new Date(pt.data).getTime() > corte) {
-          mudancas.push({ tipo: "escala", data: pt.data, texto: `${s.instrumento.nome} aplicada em ${br(pt.data)}: escore ${pt.escore} (${pt.faixa}).` });
+          mudancas.push({ tipo: "escala", data: pt.data, texto: `${s.instrumento.nome} aplicada em ${br(pt.data)}: escore ${pt.escore}${pt.faixa === null ? "" : ` (faixa de referência do app: ${pt.faixa})`}.` });
         }
       }
       for (const a of s.alertas) {
-        if (new Date(a.data).getTime() > corte && (a.codigo === "piora-de-faixa" || a.codigo === "melhora-de-faixa" || a.codigo === "variacao-expressiva")) {
+        if (new Date(a.data).getTime() > corte && (a.codigo === "piora-de-faixa" || a.codigo === "melhora-de-faixa")) {
           mudancas.push({ tipo: "escala", data: a.data, texto: a.mensagem });
         }
       }
@@ -169,7 +169,7 @@ export function montarResumo(e: EntradaResumo): ResumoPreConsulta {
     if (!t(m.dose)) pendencias.push({ tipo: "medicacao", texto: `Medicação "${t(m.nome)}" sem dose registrada.` });
   }
   for (const x of p.terapias) if (!t(x.evolucao)) pendencias.push({ tipo: "terapia", texto: `Terapia "${t(x.tipo)}" sem evolução registrada.` });
-  for (const pend of evolucao.pendentes) pendencias.push({ tipo: "escala", texto: `${pend.nome}: sem regra de evolução validada no app (escores listados, sem gráfico).` });
+  for (const pend of evolucao.pendentes) pendencias.push({ tipo: "escala", texto: `${pend.nome}: ${pend.motivo}` });
   for (const s of evolucao.series) for (const a of s.alertas) if (a.codigo === "escore-fora-do-intervalo") pendencias.push({ tipo: "escala", texto: a.mensagem });
 
   // ── perguntas sugeridas (modelos fixos, acionados por regras) ──
@@ -233,8 +233,14 @@ export function resumoParaTexto(r: ResumoPreConsulta): string {
   L.push("", "PENDÊNCIAS");
   L.push(...(r.pendencias.length ? r.pendencias.map((m) => `- ${m.texto}`) : ["- Nenhuma pendência identificada nos dados salvos."]));
   L.push("", "EVOLUÇÃO DAS ESCALAS");
-  if (!r.evolucao.series.length) L.push("- Sem escalas com regra de evolução validada.");
-  for (const s of r.evolucao.series) L.push(`- ${s.instrumento.nome}: ${s.pontos.map((p) => `${br(p.data)} ${p.escore} (${p.faixa})`).join(" → ")}`);
+  if (!r.evolucao.series.length) L.push("- Sem série de escores para exibir.");
+  for (const s of r.evolucao.series) {
+    for (const p of s.pontos) {
+      const versao = p.versaoConflitante ? "versões conflitantes" : p.versao ? `versão ${p.versao}` : "versão não registrada";
+      const faixa = p.faixa === null ? "" : `, faixa de referência do app: ${p.faixa}`;
+      L.push(`- ${s.instrumento.nome}, ${br(p.data)}: escore salvo ${p.escore} (${versao}${faixa}).`);
+    }
+  }
   L.push("", `PERGUNTAS SUGERIDAS (${ROTULO_SUGESTAO})`, ...r.perguntas.map((q) => `- ${q}`));
   return L.join("\n");
 }

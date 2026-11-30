@@ -11,8 +11,11 @@
  *  - Texto livre pode conter dados de paciente: `q` é somente de entrada,
  *    por compatibilidade; nunca é serializado e é removido na próxima escrita.
  *    A URL gerada contém apenas os filtros estruturados do aplicativo.
- *  - Valores inválidos são ignorados um a um (fail-closed por campo).
+ *  - Outros valores inválidos são ignorados por campo. A idade explícita
+ *    inválida bloqueia recomendações em vez de usar idade ausente/anterior.
  */
+
+import { parseExactFilterAge, type ExactFilterAge } from "./filterClinicalInput";
 
 export const FILTER_URL_KEYS = ["q", "queixas", "faixa", "idade", "resp", "com", "alf", "tipo", "sinais", "tempo"] as const;
 export type FilterUrlKey = (typeof FILTER_URL_KEYS)[number];
@@ -26,7 +29,7 @@ export interface FilterUrlState {
   search?: string;
   queixas?: string[];
   ageBand?: string;
-  exactAge?: { years: string; months: string };
+  exactAge?: ExactFilterAge;
   respondente?: FilterUrlRespondent;
   communication?: "verbal" | "nonverbal";
   literacy?: "literate" | "preliterate";
@@ -53,40 +56,34 @@ function listParam(value: string | null, validate: (id: string) => boolean): str
   return ids.length ? [...new Set(ids)].slice(0, 12) : undefined;
 }
 
-/** "5a6m" | "5a" | "18m" → { years, months } válidos (0–18 anos, 0–11 meses). */
-export function parseUrlExactAge(value: string | null): { years: string; months: string } | undefined {
+/** "5a6m" | "5a" | "239m" → campos normalizados, dentro do domínio do filtro. */
+export function parseUrlExactAge(value: string | null): ExactFilterAge | undefined {
   if (!value) return undefined;
-  const match = value.trim().toLowerCase().match(/^(?:(\d{1,2})a)?(?:(\d{1,2})m)?$/);
-  if (!match || (match[1] === undefined && match[2] === undefined)) return undefined;
-  let years = match[1] !== undefined ? Number(match[1]) : 0;
-  let months = match[2] !== undefined ? Number(match[2]) : 0;
-  // "18m" (só meses) é normalizado para os campos do app (meses 0–11).
-  if (match[1] === undefined && months > 11) {
-    years = Math.floor(months / 12);
-    months %= 12;
-  }
-  if (months > 11 || years * 12 + months > 216) return undefined;
-  const hasYears = match[1] !== undefined || years > 0;
-  return { years: hasYears ? String(years) : "", months: match[2] !== undefined ? String(months) : "" };
+  const match = value.trim().toLowerCase().match(/^(?:(\d{1,2})a(?:(\d{1,2})m)?|(\d{1,3})m)$/);
+  if (!match) return undefined;
+  const monthPart = match[2] ?? match[3];
+  const rawMonths = Number(monthPart ?? 0);
+  // Somente links sem anos expressam meses totais (inclui a forma legada "18m").
+  const totalMonthsOnly = match[1] === undefined;
+  const years = totalMonthsOnly ? Math.floor(rawMonths / 12) : Number(match[1]);
+  const months = totalMonthsOnly ? rawMonths % 12 : rawMonths;
+  const fields = {
+    years: !totalMonthsOnly || years > 0 ? String(years) : "",
+    months: monthPart !== undefined ? String(months) : "",
+  };
+  return parseExactFilterAge(fields).status === "exact" ? fields : undefined;
 }
 
 /**
- * Só escreve idade VÁLIDA pelos mesmos limites do formulário
- * (parseExactFilterAge: meses 0–11, total ≤ 18 anos). Uma entrada inválida na
- * tela ("18" em meses) é erro visível ali e nunca vira `idade=18m` na URL —
- * senão, ao recarregar, o leitor a normalizaria para 1a6m e o filtro passaria
- * a recomendar sobre uma idade que a pessoa não confirmou.
+ * Só escreve idade VÁLIDA pelos mesmos limites do formulário. Uma entrada
+ * inválida na tela ("18" em meses adicionais) é erro visível ali e nunca
+ * vira `idade=18m` na URL, pois no link meses isolados representam o total.
  */
-export function formatUrlExactAge(age: { years: string; months: string } | undefined): string | undefined {
-  if (!age) return undefined;
+export function formatUrlExactAge(age: ExactFilterAge | undefined): string | undefined {
+  if (!age || parseExactFilterAge(age).status !== "exact") return undefined;
   const years = age.years.trim();
   const months = age.months.trim();
-  if (!years && !months) return undefined;
-  if (!/^\d{1,3}$/.test(years || "0") || !/^\d{1,3}$/.test(months || "0")) return undefined;
-  const y = Number(years || 0);
-  const m = Number(months || 0);
-  if (m > 11 || y * 12 + m > 216) return undefined;
-  return `${years ? `${y}a` : ""}${months ? `${m}m` : ""}`;
+  return `${years ? `${Number(years)}a` : ""}${months ? `${Number(months)}m` : ""}`;
 }
 
 export function parseFilterUrlParams(params: URLSearchParams, validators: FilterUrlValidators): FilterUrlState {
@@ -106,9 +103,10 @@ export function parseFilterUrlParams(params: URLSearchParams, validators: Filter
     state.ageBand = faixa;
     state.present = true;
   }
-  const exactAge = params.get("idade") === INVALID_FILTER_URL_AGE
-    ? { years: "?", months: "?" }
-    : parseUrlExactAge(params.get("idade"));
+  const rawAge = params.get("idade");
+  const exactAge = rawAge === null
+    ? undefined
+    : (parseUrlExactAge(rawAge) ?? { years: "?", months: "?" });
   if (exactAge) {
     state.exactAge = exactAge;
     // Idade exata tem prioridade sobre faixa (mesma regra de resolveFilterAge).

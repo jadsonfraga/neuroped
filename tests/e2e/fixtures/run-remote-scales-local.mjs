@@ -10,6 +10,8 @@ import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { startStaticServer } from "../../../scripts/lib/browser-audit-runtime.mjs";
 
+const confirmationSuite = process.argv[2] === "--remote-confirmation";
+const remoteOutcomes = [];
 const portalSuite = process.argv[2] === "--portal-picker";
 const examSuite = process.argv[2] === "--exam";
 const c1Suite = process.argv[2] === "--c1-safety";
@@ -20,9 +22,9 @@ assert.ok(!loseAgendaResponse || (agendaSuite && !operatorSuite));
 let agendaCreateCount = 0;
 const doseSuite = process.argv[2] === "--prontuario-dose";
 const prontuarioSuite = process.argv[2] === "--prontuario" || doseSuite;
-assert.ok(process.argv.length === 2 || (process.argv.length === 3 && (agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite)));
+assert.ok(process.argv.length === 2 || (process.argv.length === 3 && (agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || confirmationSuite)));
 const fault = process.env.SCALE_RETRY_FAULT;
-assert.ok(!(agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite) || !fault, "Não combine outros fluxos com falhas de escalas");
+assert.ok(!(agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || confirmationSuite) || !fault, "Não combine outros fluxos com falhas de escalas");
 let nextFault = fault;
 const prontuarioFault = process.env.PRONTUARIO_FAULT_LOST_RESPONSE;
 assert.ok([undefined, "create", "correct"].includes(prontuarioFault));
@@ -59,7 +61,7 @@ try {
     compatibilityDate: "2024-11-01",
     compatibilityFlags: ["nodejs_compat"],
     d1Databases: { DB: "scale-retry-synthetic" },
-    ...((operatorSuite || loseAgendaResponse || portalSuite || fault === "assessment-response") ? { outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); } } : {}),
+    ...((operatorSuite || loseAgendaResponse || portalSuite || confirmationSuite || fault === "assessment-response") ? { outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); } } : {}),
     bindings: {
       ENVIRONMENT: "production",
       CLINICAL_LIVE_ENABLED: "true",
@@ -103,10 +105,12 @@ try {
     const url = new URL(req.url, server.origin);
     if (loseAgendaResponse && req.method === "POST" && url.pathname === "/api/operations"
       && JSON.parse(Buffer.concat(chunks).toString()).action === "create_appointment") agendaCreateCount += 1;
+    const remoteAttempt = confirmationSuite && req.method === "POST" && url.pathname === "/api/public-scale";
     const response = await mf.dispatchFetch(url.href, {
       method: req.method, headers: req.headers,
       body: /^(GET|HEAD)$/.test(req.method) ? undefined : Buffer.concat(chunks),
     });
+    if (remoteAttempt) remoteOutcomes.push(response.status);
     const isScaleFault = req.method === "POST" && (nextFault === "assessment-response"
       ? url.pathname === "/api/live/assessments"
       : url.pathname === "/api/live/documents");
@@ -149,7 +153,7 @@ try {
     res.end(Buffer.from(await response.arrayBuffer()));
     return true;
   }});
-  const test = portalSuite ? "tests/e2e/live-portal-picker.mjs" : c1Suite ? "tests/e2e/live-c1-unverified-block.mjs" : examSuite ? "tests/e2e/exame-via-assistente.mjs" : operatorSuite ? "tests/e2e/live-agenda-operator-draft.mjs" : agendaSuite ? "tests/e2e/live-agenda.mjs" : doseSuite ? "tests/e2e/live-prontuario-dose-unit.mjs" : prontuarioSuite ? "tests/e2e/live-prontuario-save.mjs" : "tests/e2e/remote-scales-family.mjs";
+  const test = confirmationSuite ? "tests/e2e/remote-scales-confirmation.mjs" : portalSuite ? "tests/e2e/live-portal-picker.mjs" : c1Suite ? "tests/e2e/live-c1-unverified-block.mjs" : examSuite ? "tests/e2e/exame-via-assistente.mjs" : operatorSuite ? "tests/e2e/live-agenda-operator-draft.mjs" : agendaSuite ? "tests/e2e/live-agenda.mjs" : doseSuite ? "tests/e2e/live-prontuario-dose-unit.mjs" : prontuarioSuite ? "tests/e2e/live-prontuario-save.mjs" : "tests/e2e/remote-scales-family.mjs";
   process.exitCode = await run([test], {
     ...env,
     LIVE_DISCOVERY_URL: server.origin,
@@ -163,6 +167,14 @@ try {
   if (process.exitCode === 0) {
     assert.equal(nextFault, undefined, "a falha solicitada não foi exercitada");
     assert.equal(loseProntuarioResponse, false, "a interrupção planejada deveria ter sido exercitada");
+  }
+  if (confirmationSuite) assert.equal(outboundAttempted, false, "Worker sem tráfego externo");
+  if (process.exitCode === 0 && confirmationSuite) {
+    assert.deepEqual(remoteOutcomes, [201, 201, 409], "só tentativas manuais, sem duplicação");
+    assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM live_scale_invitations WHERE status='submitted'").first("n"), 2);
+    assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM live_scale_responses WHERE review_status='pending'").first("n"), 2);
+    assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM public_submission_audit_log WHERE surface='public_scale' AND action='submitted'").first("n"), 2);
+    console.log("[remote-scales-confirmation] ✓ D1: duas respostas únicas pendentes e duas trilhas; nenhuma tentativa externa");
   }
   if (process.exitCode === 0 && fault === "assessment-response") {
     assert.equal(outboundAttempted, false);
