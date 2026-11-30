@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { childOpeningSchema } from "./child-encounter-opening";
 import { labSessionSchema } from "./cognitive-lab";
 
 /**
@@ -238,8 +239,15 @@ const observationDataSchema = z
     valueText: optionalText(1_000),
     cognitiveLab: labSessionSchema.optional(),
     redFlag: z.boolean().optional(),
+    childOpening: childOpeningSchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (data) => !data.childOpening || (data.domain === "other" && data.findingStatus === "not_assessed"
+      && data.valueNumber === undefined && data.unit === undefined && data.valueText === undefined
+      && data.redFlag === undefined && data.cognitiveLab === undefined),
+    "A voz da criança é um registro descritivo, sem escore ou achado clínico automático.",
+  );
 
 const planDataSchema = z
   .object({

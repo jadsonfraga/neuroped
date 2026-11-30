@@ -147,6 +147,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return json({ error: "Evento clínico inválido.", code: "VALIDATION_ERROR", details: parsed.error.issues }, 400);
   }
   const input = parsed.data;
+  if (input.eventType === "observation" && input.data.childOpening) {
+    return json({ error: "A voz da criança deve ser registrada no atendimento LIVE vinculado.", code: "CHILD_OPENING_LIVE_ONLY" }, 400);
+  }
   const access = await getPatientAccess(env.DB, input.patientId, user);
   // Anti-enumeração (AUTHZ-P2-11/LEG-10, ciclo 4, 2026-09-26): paciente
   // inexistente e paciente de outro owner respondem exatamente igual.
