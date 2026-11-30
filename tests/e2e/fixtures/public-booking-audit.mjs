@@ -11,6 +11,7 @@ import { pathToFileURL } from "node:url";
 import { decryptText, encryptText } from "../../../functions/api/operations/_core.ts";
 import { startStaticServer } from "../../../scripts/lib/browser-audit-runtime.mjs";
 
+const notificationAmbiguity = process.env.NOTIFICATION_AMBIGUITY === "1";
 const portalSuite = process.argv[2] === "--portal-picker";
 const examSuite = process.argv[2] === "--exam";
 const c1Suite = process.argv[2] === "--c1-safety";
@@ -54,15 +55,36 @@ try {
   }), 0);
   const operationsKey = randomBytes(48).toString("base64url");
   let outboundAttempted = false;
+  let providerRequests = 0;
   const options = {
     modules: true,
     script: readFileSync(process.env.SCALE_RETRY_WORKER, "utf8"),
     compatibilityDate: "2024-11-01",
     compatibilityFlags: ["nodejs_compat"],
     d1Databases: { DB: "scale-retry-synthetic" },
-    outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); },
+    outboundService: async request => {
+      outboundAttempted = true;
+      if (!notificationAmbiguity) return new Response(null, { status: 418 });
+      assert.equal(request.url, "https://api.resend.com/emails");
+      assert.equal(request.method, "POST");
+      const data = await request.json();
+      assert.ok([data.to].flat().every(address => address.endsWith("@example.test")));
+      providerRequests++;
+      // The first request was observed at the provider boundary, but no
+      // conclusive receipt came back. Do not treat this as a rejection.
+      return providerRequests === 1
+        ? new Response(JSON.stringify({message:"simulated ambiguous upstream"}), {status:503})
+        : new Response(JSON.stringify({id:"synthetic-second-request"}), {
+          status:200, headers:{"content-type":"application/json"}
+        });
+    },
     bindings: {
       ENVIRONMENT: "production",
+      ...(notificationAmbiguity ? {
+        AUTH_RESEND_API_KEY:"re_fixture_no_network",
+        AUTH_PUBLIC_APP_URL:"https://app.example.test",
+        AUTH_EMAIL_FROM:"NeuroPed <agenda@example.test>",
+      } : {}),
       CLINICAL_LIVE_ENABLED: "true",
       OPERATIONAL_DATA_KEY: operationsKey,
       NEUROPED_JWT_SECRET: randomBytes(48).toString("base64url"),
@@ -156,6 +178,25 @@ try {
     assert.equal(recovered.bookingToken,captured.bookingToken,"devolva o mesmo código, não um segundo");
     assert.equal(recovered.appointmentId,captured.appointmentId,"mesma reserva");
   }
+  if (notificationAmbiguity) {
+    assert.equal(providerRequests,1,"o pedido público chegou uma vez à fronteira do provedor simulado");
+    const row = await d1.prepare("SELECT id, status, attempts, last_error FROM notification_outbox WHERE clinic_id=? AND appointment_id=? AND template='booking_requested'")
+      .bind(clinic, appointment[0].id).first();
+    assert.ok(row,"a emissão da notificação deve estar vinculada à reserva");
+    // Age only the synthetic retry cooldown; use the unmodified API for retry.
+    await d1.prepare("UPDATE notification_outbox SET last_attempt_at=? WHERE clinic_id=? AND id=?")
+      .bind(new Date(Date.now()-120000).toISOString(),clinic,row.id).run();
+    const retry = await post("/api/operations",{action:"notification_retry_email",id:row.id},headers);
+    console.log("Borda e-mail sintética: estado anterior",row.status,"HTTP do retry",retry.status,"requisições",providerRequests);
+    assert.equal(providerRequests,1,"resultado ambíguo no provedor não pode gerar um segundo envio");
+    assert.equal(row.attempts,1);
+    assert.equal(row.last_error,"provider_outcome_unknown");
+    assert.equal(retry.status,409);
+    assert.equal((await retry.json()).code,"EMAIL_OUTCOME_UNKNOWN");
+    const manual = await post("/api/operations",{action:"notification_status",id:row.id,status:"manual_sent"},headers);
+    assert.equal(manual.status,409);
+    assert.equal((await manual.json()).code,"EMAIL_OUTCOME_UNKNOWN");
+  } else {
   const scope = {provider:slug, clinic};
   const recover = async (attemptProof, clinicOverride=clinic) => post("/api/public-booking", {
     action:"recover_booking", provider:slug, clinic:clinicOverride, attemptProof,
@@ -212,6 +253,7 @@ try {
   console.log("D1: validade vencida recusada e duas solicitações concorrentes produziram uma única reserva.");
   assert.equal(outboundAttempted,false);
   console.log("Pages/D1: reservas no painel =",appointment.length,"HTTPs =",bookStatuses.join(","),"rede externa =",outboundAttempted);
+  }
 } finally {
   if (server) await server.close();
   if (mf) await mf.dispose();

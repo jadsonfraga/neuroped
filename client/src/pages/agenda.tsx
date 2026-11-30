@@ -121,7 +121,7 @@ function auditDate(value: string): string {
 const NOTIFICATION_STATUS_LABELS: Record<string, string> = {
   pending_provider: "pendente",
   manual_sent: "enviada manualmente",
-  delivered: "enviada por e-mail",
+  delivered: "aceita pelo provedor de e-mail",
   failed: "falhou",
 };
 
@@ -280,6 +280,7 @@ export default function AgendaPage() {
         if (payload.action === "create_appointment" && error instanceof TypeError) {
           await reconcileUnconfirmedBooking();
         } else {
+          if (payload.action === "notification_retry_email") await dashboard.refetch().catch(() => undefined);
           toast({ title: "Não foi possível concluir.", description: String(error), variant: "destructive" });
         }
       } finally {
@@ -691,7 +692,7 @@ export default function AgendaPage() {
                   <Mail className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
                   <div className="text-xs">
                     <p className="flex flex-wrap items-center gap-2 font-semibold text-foreground">Envio por e-mail ativo <Badge variant="outline" className="border-emerald-500/40 text-emerald-700 dark:text-emerald-300">automático</Badge></p>
-                    <p className="mt-1 text-muted-foreground">Confirmações, remarcações e cancelamentos saem automaticamente para o e-mail do responsável. Sem e-mail cadastrado, a mensagem fica pendente para envio manual. Falhas podem ser reenviadas até {maxEmailAttempts} tentativas. WhatsApp e SMS não são enviados.</p>
+                    <p className="mt-1 text-muted-foreground">Confirmações, remarcações e cancelamentos saem automaticamente para o e-mail do responsável. Sem e-mail cadastrado, a mensagem fica pendente para envio manual. Se o provedor recusar, o envio pode ser tentado até {maxEmailAttempts} vezes. Quando o resultado for incerto, confira antes de reenviar. WhatsApp e SMS não são enviados.</p>
                   </div>
                 </div>
               ) : (
@@ -705,28 +706,30 @@ export default function AgendaPage() {
               )}
               {data.notifications.length === 0 ? <Empty text="Nenhuma mensagem pendente." /> : data.notifications.map((item) => {
                 const attempts = item.attempts ?? 0;
-                const canEmail = emailActive && item.status === "pending_provider" && item.emailEligible === true && attempts < maxEmailAttempts;
+                const outcomeUnknown = item.lastError === "provider_outcome_unknown";
+                const canEmail = !outcomeUnknown && emailActive && item.status === "pending_provider" && item.emailEligible === true && attempts < maxEmailAttempts;
                 return (
                   <div key={item.id} data-testid="notification-item" className="rounded-2xl border p-4">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="outline">{notificationStatusLabel(item.status)}</Badge>
+                      <Badge variant="outline">{outcomeUnknown ? "Envio a conferir" : notificationStatusLabel(item.status)}</Badge>
                       {item.channel === "email" && <Badge variant="secondary"><Mail className="mr-1 h-3 w-3" aria-hidden="true" />e-mail</Badge>}
                       <span className="text-xs text-muted-foreground">{notificationTemplateLabel(item.template)}</span>
                     </div>
                     <p className="mt-2 whitespace-pre-line text-sm">{item.message}</p>
                     <p className="mt-1 text-xs text-muted-foreground">Destino: {item.channel === "email" ? "e-mail do responsável" : item.recipient || "não informado"}</p>
-                    {(attempts > 0 || item.lastError === "rate_limited") && item.status !== "delivered" && (
+                    {outcomeUnknown && <p className="mt-1 text-xs text-muted-foreground">O provedor pode ter aceitado o e-mail. Confira o envio antes de contatar a família novamente.</p>}
+                    {!outcomeUnknown && (attempts > 0 || item.lastError === "rate_limited") && item.status !== "delivered" && (
                       <p className="mt-1 text-xs text-muted-foreground" data-testid="notification-attempts">
                         Tentativas de e-mail: {attempts}/{maxEmailAttempts}
                         {item.lastError === "rate_limited"
                           ? " · limite de e-mails para este endereço; use o envio manual"
-                          : item.lastError ? " · o provedor recusou ou não respondeu" : ""}
+                          : item.lastError ? " · o provedor recusou o envio" : ""}
                       </p>
                     )}
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(item.message)}><Copy className="mr-2 h-3.5 w-3.5" />Copiar</Button>
+                      {!outcomeUnknown && <Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(item.message)}><Copy className="mr-2 h-3.5 w-3.5" />Copiar</Button>}
                       {canEmail && <Button size="sm" variant="outline" disabled={busy} onClick={() => mutate({ action: "notification_retry_email", id: item.id }, "Envio por e-mail solicitado.")}><Mail className="mr-2 h-3.5 w-3.5" />{attempts > 0 ? "Tentar e-mail novamente" : "Enviar por e-mail"}</Button>}
-                      {(item.status === "pending_provider" || item.status === "failed") && <Button size="sm" onClick={() => mutate({ action: "notification_status", id: item.id, status: "manual_sent" }, "Marcada como enviada manualmente.")}>Marcar enviada</Button>}
+                      {!outcomeUnknown && (item.status === "pending_provider" || item.status === "failed") && <Button size="sm" onClick={() => mutate({ action: "notification_status", id: item.id, status: "manual_sent" }, "Marcada como enviada manualmente.")}>Marcar enviada</Button>}
                     </div>
                   </div>
                 );

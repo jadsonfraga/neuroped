@@ -49,15 +49,15 @@ const events = [
   itemEv("plan", "terapia:t1", { id: "t1", tipo: "Terapia Gama", profissional: "Prof. Fictício", frequencia: "2x/semana", evolucao: "" }),
   itemEv("plan", "exame:x1", { id: "x1", tipo: "Exame Delta", data: "2026-06-01", status: "Pendente", resultado: "" }),
 ];
-const liveAssessments = [
-  { id: "r1", instrumentId: "phq-a", instrumentVersion: "1.0", appliedAt: "2026-03-01T12:00:00.000Z", payload: { title: "PHQ-A", totalScore: 4 } },
-  { id: "r2", instrumentId: "phq-a", instrumentVersion: "1.0", appliedAt: "2026-09-15T12:00:00.000Z", payload: { title: "PHQ-A", totalScore: 12 } },
+let liveAssessments = [
+  { id: "r1", instrumentId: "phq-a", instrumentVersion: "1.0", provenanceSource: "patient", appliedAt: "2026-03-01T12:00:00.000Z", payload: { title: "PHQ-A", totalScore: 4 } },
+  { id: "r2", instrumentId: "phq-a", instrumentVersion: "1.0", provenanceSource: "patient", appliedAt: "2026-09-15T12:00:00.000Z", payload: { title: "PHQ-A", totalScore: 12 } },
   { id: "r3", instrumentId: "snap-iv", instrumentVersion: "1.0", appliedAt: "2026-09-15T12:00:00.000Z", payload: { title: "SNAP-IV", totalScore: 30 } },
 ];
 await page.route(/\/api\/live\/assessments/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: liveAssessments }) }));
-const results = [
-  { id: "r1", scaleName: "PHQ-A", totalScore: 4, createdAt: "2026-03-01T12:00:00.000Z" },
-  { id: "r2", scaleName: "PHQ-A", totalScore: 12, createdAt: "2026-09-15T12:00:00.000Z" },
+let results = [
+  { id: "r1", scaleName: "PHQ-A", scaleVersion: "1.0", provenanceSource: "patient", totalScore: 4, createdAt: "2026-03-01T12:00:00.000Z" },
+  { id: "r2", scaleName: "PHQ-A", scaleVersion: "1.0", provenanceSource: "patient", totalScore: 12, createdAt: "2026-09-15T12:00:00.000Z" },
   { id: "r3", scaleName: "SNAP-IV", totalScore: 30, createdAt: "2026-09-15T12:00:00.000Z" },
 ];
 await page.route(/\/api\/(?:live\/events|clinical-core\/events)/, async (route) => {
@@ -76,6 +76,10 @@ await page.route(/\/api\/(?:live\/events|clinical-core\/events)/, async (route) 
     : { data };
   return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
 });
+await page.route(`**/api/patients/${PATIENT}`, (route) => route.fulfill({
+  status: 200, contentType: "application/json",
+  body: JSON.stringify({ patient: { id: PATIENT, name: "Paciente Sintético Alfa" } }),
+}));
 await page.route(`**/api/patients/${PATIENT}/results**`, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: results, total: 3, page: 1, limit: 200, hasMore: false }) }));
 
 try {
@@ -105,7 +109,8 @@ try {
   // Evolução reaproveita o módulo do item 2.
   await page.getByTestId("evolucao-grafico-phqa").waitFor();
   assert.ok(await page.locator('[data-testid="resumo-evolucao"] svg.recharts-surface').count() > 0);
-  assert.match(await page.getByTestId("resumo-evolucao").innerText(), /Pendentes de regra validada/);
+  const semRegra = page.getByTestId("resumo-evolucao").getByTestId("evolucao-pendente").filter({ hasText: "SNAP-IV" });
+  assert.match(await semRegra.innerText(), /Sem regra de evolução validada no app[\s\S]*sem gráfico nem alerta/);
   assert.match(await page.getByTestId("evolucao-aviso-apoio").innerText(), /Não substituem o julgamento do médico/);
 
   // Perguntas sempre rotuladas como sugestão.
@@ -132,6 +137,16 @@ try {
   await descobrir.getByRole("button", { name: "Restaurar sugestão" }).click();
   assert.match(await pergunta.inputValue(), /casa e na escola/);
   await page.screenshot({ path: `${dir}/resumo.png`, fullPage: true });
+
+  liveAssessments = liveAssessments.map(a => ({ ...a, provenanceSource: "instrument" }));
+  results = results.map(a => ({ ...a, provenanceSource: "instrument" }));
+  await page.reload();
+  const tabela = page.getByTestId("evolucao-tabela-phqa");
+  await tabela.waitFor();
+  assert.equal(await tabela.locator("tbody tr").count(), 2);
+  assert.equal(await page.getByTestId("evolucao-grafico-phqa").count(), 0);
+  assert.equal(await page.locator('[data-codigo="fonte-indeterminada"]').count(), 1);
+  assert.equal(await page.locator('[data-codigo="piora-de-faixa"]').count(), 0);
 
   await pergunta.fill("Rascunho do paciente Alfa.");
   const secondRequest = page.waitForRequest((request) => /(?:live\/events|clinical-core\/events)/.test(request.url()) && request.url().includes(OTHER_PATIENT));

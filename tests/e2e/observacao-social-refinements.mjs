@@ -12,7 +12,7 @@ import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts
 
 const videoFile = fileURLToPath(new URL("../fixtures/observacao-video-sintetico.webm", import.meta.url));
 const server = await startStaticServer(ensureClientBuild(process.cwd(), "authenticated"), {
-  port: 0, apiHandler: createSyntheticClinicalApi({ patients: "empty" }),
+  port: 0, apiHandler: createSyntheticClinicalApi({ patients: "empty", multiTenant: true }),
 });
 let browser;
 try {
@@ -123,7 +123,103 @@ try {
   await page.getByText(/Oportunidade insuficiente/).waitFor();
   await page.getByText(/Participante preferiu parar/).waitFor();
   assert.equal(await page.getByText(/Observação direta:/).count(), 0);
-  console.log("Observação Social: Chromium tablet, Blob revogado ao recolher/substituir/alternar, nota preservada e registro explícito sem simular resposta.");
+  const bracket = '[data-synthetic-adaptive]';
+  const selection = "Figuras, símbolos ou prancha (CAA)";
+  const startAdaptiveRecord = async () => {
+    page.once("dialog", dialog => dialog.accept());
+    await button("Encerrar e limpar").click();
+    await age.selectOption({ label: "8 anos" });
+    await page.getByRole("button", { name: /Dica para o colega/ }).click();
+  };
+  const activateOptionalForm = () =>
+    page.locator("summary").filter({ hasText: /^Modalidade, apoio e limites/ }).click();
+  const writes = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname.startsWith("/api/") && !["GET", "HEAD"].includes(request.method())) {
+      writes.push(request.method());
+    }
+  });
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: server.origin });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startAdaptiveRecord();
+  await button("Apresentar no tablet").tap();
+  await stimulus.getByRole("button", { pressed: false }).filter({ hasText: /./ }).first().tap();
+  await page.keyboard.press("Escape");
+  await activateOptionalForm();
+  assert.equal(await page.getByRole("checkbox", { name: selection }).count(), 0, "toque da criança no cartão não lança uma observação");
+  await page.getByRole("radio", { name: "Interação após apoio" }).check();
+  const modality = page.getByRole("checkbox", { name: selection });
+  assert.equal(await modality.isChecked(), false);
+  await modality.check();
+  await page.getByRole("textbox", { name: "Que apoio foi oferecido?" }).fill(bracket + " Modelei uma vez e aguardei.");
+  await page.getByRole("textbox", { name: "Contexto e limites" }).fill("Resposta individual; sem oportunidade em grupo.");
+  await page.getByRole("textbox", { name: "O que você observou presencialmente?" }).fill("Indicou a figura da bola.");
+  await button("Revisar sessão (1 registro)").tap();
+  await button("Copiar síntese").click();
+  const adaptive = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(adaptive, /Interação após apoio/);
+  assert.match(adaptive, /Observação direta: Indicou a figura da bola/);
+  assert.ok(adaptive.includes("Modalidade observada: " + selection));
+  assert.ok(adaptive.includes("Apoio oferecido: " + bracket + " Modelei uma vez e aguardei."));
+  assert.match(adaptive, /Contexto e limites: Resposta individual; sem oportunidade em grupo/);
+  assert.doesNotMatch(adaptive, /falta de habilidade|escore|pontuação/i);
+
+  await startAdaptiveRecord();
+  await button("Participante preferiu parar").tap();
+  assert.equal(await button("Reapresentar situação").count(), 0, "não sugere reapresentar depois da parada");
+  await activateOptionalForm();
+  assert.equal(await modality.count(), 0);
+  await button("Revisar sessão (1 registro)").click();
+  await button("Copiar síntese").click();
+  const stoppedSummary = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(stoppedSummary, /Participante preferiu parar/);
+  assert.match(stoppedSummary, /não permite concluir ausência de habilidade/);
+  assert.doesNotMatch(stoppedSummary, /Modalidade observada|Observação direta|Modelei/);
+
+  await startAdaptiveRecord();
+  await button("Oportunidade insuficiente").tap();
+  await activateOptionalForm();
+  assert.equal(await modality.count(), 0);
+  await button("Revisar sessão (1 registro)").click();
+  await button("Copiar síntese").click();
+  const limited = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(limited, /Oportunidade insuficiente/);
+  assert.match(limited, /não permite concluir ausência de habilidade/);
+  assert.doesNotMatch(limited, /Modalidade observada|Observação direta|Modelei/);
+  assert.deepEqual(writes, [], "o exame não escreve automaticamente no prontuário");
+  assert.equal(await page.evaluate((marker) => Object.values(localStorage).concat(Object.values(sessionStorage)).some(v => v.includes(marker)), bracket), false);
+  await page.reload();
+  await button("Observação social").click();
+  assert.equal(await button("Revisar sessão (1 registro)").count(), 0);
+  // Outra clínica usa o switcher real, que reinicia o shell e descarta a sessão em memória.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await age.selectOption({ label: "8 anos" });
+  await page.getByRole("button", { name: /Dica para o colega/ }).click();
+  await button("Registrar sem usar a tela").click();
+  await page.getByRole("textbox", { name: "O que você observou presencialmente?" }).fill(bracket);
+  await button("Revisar sessão (1 registro)").waitFor();
+  const clinic = page.getByTestId("select-active-clinic");
+  const reload = page.waitForEvent("load");
+  await clinic.selectOption("clinic-sintetica-beta");
+  await reload;
+  await button("Observação social").click();
+  await age.waitFor();
+  assert.equal(await clinic.inputValue(), "clinic-sintetica-beta");
+  assert.equal(await button("Revisar sessão (1 registro)").count(), 0);
+
+  await age.selectOption({ label: "8 anos" });
+  await page.getByRole("button", { name: /Dica para o colega/ }).click();
+  await button("Registrar sem usar a tela").click();
+  await page.getByRole("textbox", { name: "O que você observou presencialmente?" }).fill(bracket);
+  await page.getByTestId("button-session-exit").click();
+  await page.locator("#login-email").fill(SYNTHETIC_CREDENTIALS.email);
+  await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
+  await page.locator('[data-testid="login-form"] button[type="submit"]').click();
+  await page.getByTestId("button-session-exit").waitFor();
+  await page.goto(server.origin + "/#/testes-diretos?modo=observacao-social");
+  await age.waitFor();
+  assert.equal(await button("Revisar sessão (1 registro)").count(), 0);
+  console.log("Observação Social: 3/3 cenários (símbolos após modelagem, parada e sem oportunidade); cópia fiel, sem escrita clínica; novo contexto e novo login não reabrem o rascunho; vídeo local e fluxo original preservados.");
 } finally {
   await browser?.close();
   await server.close();

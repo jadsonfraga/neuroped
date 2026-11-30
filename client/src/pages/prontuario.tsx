@@ -33,6 +33,8 @@ import { issuerCredentials, useIssuer, type DocumentIssuer } from "@/lib/issuer"
 import { readRouteParam } from "@/lib/routeQuery";
 import { FollowupAgreements } from "@/components/followup/FollowupAgreements";
 import { LiveDocumentsPanel } from "@/components/LiveDocumentsPanel";
+import { OpenChildEncounterPanel } from "@/components/clinical/OpenChildEncounterPanel";
+import { childOpeningEventKeys, childOpeningSchema, type ChildEncounterOpening } from "@shared/child-encounter-opening";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -622,14 +624,16 @@ export default function ProntuarioPage() {
   const patientId = patientIdFromQuery();
   const appointmentId = appointmentIdFromQuery();
   const scope = JSON.stringify([isRemoteClinical, user?.id, activeClinicId, patientId, appointmentId, getAuthSessionEpoch()]);
-  return <ProntuarioForm key={scope} {...{ isRemoteClinical, activeClinicId, patientId, appointmentId }} />;
+  const canReviewChildOpening = user?.role === "admin" || user?.role === "professional";
+  return <ProntuarioForm key={scope} {...{ isRemoteClinical, activeClinicId, patientId, appointmentId, canReviewChildOpening }} />;
 }
 
-function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointmentId }: {
+function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointmentId, canReviewChildOpening }: {
   isRemoteClinical: boolean;
   activeClinicId: string | null;
   patientId: string;
   appointmentId: string;
+  canReviewChildOpening: boolean;
 }) {
   const { toast } = useToast();
   const { issuer } = useIssuer();
@@ -650,6 +654,7 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
   const [recordLoading, setRecordLoading] = useState(Boolean(patientId));
   const [recordLoadError, setRecordLoadError] = useState(false);
   const [recordRetry, setRecordRetry] = useState(0);
+  const [childOpening, setChildOpening] = useState<ChildEncounterOpening | null>(null);
   const remoteReadBlocked = isRemoteClinical && Boolean(patientId) && (recordLoading || recordLoadError);
   const [followupDraft, setFollowupDraft] = useState<PrevisitFollowupDraft | null>(null);
   const followupPanel = useRef<HTMLDivElement>(null);
@@ -707,6 +712,13 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
           : event as StoredClinicalEvent)
         : [];
       const activeEvents = events.filter((event) => event.status === "active");
+      const openingKey = childOpeningEventKeys(appointmentId)?.encounterId;
+      const openingEvents = isRemoteClinical && openingKey
+        ? activeEvents.filter((event) => event.eventType === "observation" && event.note === openingKey)
+        : [];
+      if (openingEvents.length > 1) throw new Error("Há mais de um registro de abertura nesta consulta.");
+      const opening = openingEvents.length ? childOpeningSchema.parse(openingEvents[0].data?.childOpening) : null;
+      setChildOpening(opening);
       const nextIds: Record<string, string> = {};
       const nextPayloads: Record<string, string | undefined> = {};
       const nextAnamnese = defaultAnamnese();
@@ -787,7 +799,7 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
       }
     });
     return () => { cancelled = true; };
-  }, [activeClinicId, isRemoteClinical, liveContextReady, patientId, recordRetry, toast]);
+  }, [activeClinicId, appointmentId, isRemoteClinical, liveContextReady, patientId, recordRetry, toast]);
 
   // ── updaters ──
   const updId = useCallback((field: keyof Identificacao, val: string) =>
@@ -1127,6 +1139,10 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
         ) : (
           <p role="status" className="rounded-xl border bg-background p-4">Carregando prontuário…</p>
         ) : <>
+        {isRemoteClinical && activeClinicId && patientId && (
+          <OpenChildEncounterPanel clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId}
+            existing={childOpening} canReview={canReviewChildOpening} />
+        )}
         <Tabs defaultValue="identificacao" className="space-y-5 sm:space-y-6">
           <div className="flex items-center justify-between px-1 sm:hidden" aria-hidden="true">
             <span className="text-[9px] font-bold uppercase tracking-[0.1em] text-muted-foreground">Etapas do prontuário</span>

@@ -156,6 +156,93 @@ class DeliveryTest(unittest.TestCase):
             self.assertEqual(total, 1)
             self.assertEqual(len(files), 2)
             self.assertTrue(all(p.read_bytes().startswith(b"%PDF-") for p in files))
+    def test_uncertain_receipt_preserves_fresh_pdfs_but_blocks_all_transport(self):
+        uncertain, fresh = copy.deepcopy(self.rows[:2])
+        uncertain["id"], fresh["id"] = "fixture-recibo-incerto", "fixture-novo-pdf"
+        receipts = {delivery.fingerprint(uncertain): {"status": "pending"}}
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.object(delivery, "load_records", return_value=[uncertain, fresh]),
+            patch.object(delivery, "ReceiptStore") as store,
+            patch.object(delivery, "smtp_settings") as config,
+            patch.object(delivery, "send_records") as send,
+            patch("sys.argv", ["authorial_scale_delivery.py", "--send", "--output", temp]),
+        ):
+            store.return_value.data = {"receipts": receipts}
+            with self.assertRaisesRegex(RuntimeError, "resultado incerto"):
+                delivery.main()
+            outputs = list(Path(temp).glob("*.pdf"))
+            self.assertEqual(len(outputs), 2)
+            self.assertTrue(any(p.name.startswith("fixture-novo-pdf-") for p in outputs))
+            self.assertTrue(all(p.read_bytes().startswith(b"%PDF-") for p in outputs))
+            self.assertFalse(any("incerto" in p.name for p in outputs))
+            config.assert_not_called()
+            send.assert_not_called()
+            store.return_value.save.assert_not_called()
+
+    def test_empty_receipt_fails_closed_in_both_modes(self):
+        row = self.rows[0]
+        receipts = {delivery.fingerprint(row): {}}
+        with self.assertRaisesRegex(ValueError, "Estado de recibo desconhecido"):
+            delivery.select_pending([row], receipts)
+        with tempfile.TemporaryDirectory() as temp, self.assertRaisesRegex(ValueError, "Estado de recibo desconhecido"):
+            delivery.render_pending_artifacts([row], receipts, Path(temp))
+
+    def test_only_uncertain_receipt_is_not_reported_as_empty_success(self):
+        row = self.rows[0]
+        receipts = {delivery.fingerprint(row): {"status": "pending"}}
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.object(delivery, "load_records", return_value=[row]),
+            patch.object(delivery, "ReceiptStore") as store,
+            patch.object(delivery, "smtp_settings") as config,
+            patch("sys.argv", ["authorial_scale_delivery.py", "--send", "--output", temp]),
+        ):
+            store.return_value.data = {"receipts": receipts}
+            with self.assertRaisesRegex(RuntimeError, "resultado incerto"):
+                delivery.main()
+            self.assertEqual(list(Path(temp).glob("*.pdf")), [])
+            config.assert_not_called()
+
+    def test_smtp_acceptance_with_failed_receipt_cannot_trigger_blind_retry(self):
+        class Store:
+            def __init__(self):
+                self.data = {"receipts": {}}
+                self.durable = {"receipts": {}}
+                self.calls = 0
+
+            def save(self):
+                self.calls += 1
+                if self.calls == 2:
+                    raise RuntimeError("synthetic receipt write failure")
+                self.durable = copy.deepcopy(self.data)
+
+        class SMTP:
+            def __init__(self):
+                self.calls = 0
+
+            def ehlo(self): pass
+            def login(self, *_): pass
+            def close(self): pass
+            def send_message(self, _msg):
+                self.calls += 1
+                return {}
+
+        store, smtp = Store(), SMTP()
+        config = {"SMTP_HOST": "smtp.invalid", "SMTP_PORT": "465", "SMTP_USERNAME": "fixture", "SMTP_PASSWORD": "fixture", "SMTP_FROM": "sender@example.invalid"}
+        row = self.rows[0]
+        with tempfile.TemporaryDirectory() as temp, patch.object(delivery.smtplib, "SMTP_SSL", return_value=smtp) as connect:
+            with self.assertRaisesRegex(RuntimeError, "synthetic receipt write failure"):
+                delivery.send_records([row], store, Path(temp), config)
+            self.assertEqual(smtp.calls, 1)
+            self.assertEqual(store.durable["receipts"][delivery.fingerprint(row)]["status"], "pending")
+            recovered = Store()
+            recovered.data = copy.deepcopy(store.durable)
+            with self.assertRaisesRegex(RuntimeError, "resultado incerto"):
+                delivery.send_records([row], recovered, Path(temp), config)
+            self.assertEqual(smtp.calls, 1)
+            connect.assert_called_once()
+
     def test_tls_mime_and_receipt_order(self):
         class Store:
             data = {"receipts": {}}
