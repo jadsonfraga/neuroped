@@ -10,12 +10,42 @@ import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { startStaticServer } from "../../../scripts/lib/browser-audit-runtime.mjs";
 
-const agendaSuite = process.argv[2] === "--agenda";
-assert.ok(process.argv.length === 2 || (process.argv.length === 3 && agendaSuite));
+const portalOpeningSuite = process.argv[2] === "--portal-opening";
+const portalSuite = process.argv[2] === "--portal-picker" || portalOpeningSuite;
+const openingMode = process.env.PORTAL_OPENING_SCENARIO ?? "concurrent";
+assert.ok(portalOpeningSuite ? ["concurrent", "exhausted", "remaining", "unknown"].includes(openingMode) : !process.env.PORTAL_OPENING_SCENARIO);
+const dropOpening = portalOpeningSuite && openingMode !== "concurrent";
+const opens = [];
+const examSuite = process.argv[2] === "--exam";
+const scaleSafetySuite = process.argv[2] === "--scale-safety-partial";
+const archiveSuite = process.argv[2] === "--archive-audit";
+const c1Suite = process.argv[2] === "--c1-safety" || archiveSuite;
+const archivePosts=[];
+let archiveReadbacks=0;
+let archiveLostResponses=0;
+let archiveReadbackOutages=0;
+const archiveLost = process.env.ARCHIVE_AUDIT_LOST === "1";
+const archiveReadbackDown = process.env.ARCHIVE_AUDIT_READBACK_DOWN === "1";
+let archiveVersionUpdates=0;
+const archiveRepeat = process.env.ARCHIVE_AUDIT_REPEAT === "1";
+const archiveSwitch = process.env.ARCHIVE_AUDIT_SWITCH === "1";
+const archiveVersion = process.env.ARCHIVE_AUDIT_VERSION === "1";
+assert.ok(Number(archiveRepeat)+Number(archiveSwitch)+Number(archiveVersion)<=1);
+const operatorSuite = process.argv[2] === "--agenda-operator";
+const agendaSuite = process.argv[2] === "--agenda" || operatorSuite;
+const loseAgendaResponse = process.env.AGENDA_FAULT_LOST_RESPONSE === "1";
+assert.ok(!loseAgendaResponse || (agendaSuite && !operatorSuite));
+let agendaCreateCount = 0;
+const doseSuite = process.argv[2] === "--prontuario-dose";
+const prontuarioSuite = process.argv[2] === "--prontuario" || doseSuite;
+assert.ok(process.argv.length === 2 || (process.argv.length === 3 && (agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || scaleSafetySuite)));
 const fault = process.env.SCALE_RETRY_FAULT;
-assert.ok(!agendaSuite || !fault, "Não combine a agenda com falhas de escalas");
+assert.ok(!(agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || scaleSafetySuite) || !fault, "Não combine outros fluxos com falhas de escalas");
 let nextFault = fault;
-assert.ok([undefined, "db", "response"].includes(fault));
+const prontuarioFault = process.env.PRONTUARIO_FAULT_LOST_RESPONSE;
+assert.ok([undefined, "create", "correct"].includes(prontuarioFault));
+let loseProntuarioResponse = prontuarioSuite && Boolean(prontuarioFault);
+assert.ok([undefined, "db", "response", "assessment-response"].includes(fault));
 assert.ok(process.env.SCALE_RETRY_MINIFLARE && process.env.SCALE_RETRY_WORKER, "Informe Miniflare e o Worker local compilado");
 const { Miniflare, convertV4MiniflareOptions } = await import(pathToFileURL(process.env.SCALE_RETRY_MINIFLARE));
 const password = randomBytes(24).toString("base64url");
@@ -35,18 +65,24 @@ const dbPath = join(temp, "fixture.sqlite");
 let mf, server;
 try {
   assert.equal(await run(["--import", "tsx", "tests/e2e/fixtures/live-patient-discovery.mts", dbPath], {
-    ...env, LIVE_DISCOVERY_FIXTURE_DATA_KEY: clinicalDataKey,
+    ...env, ...(portalSuite ? { LIVE_PORTAL_PICKER_FIXTURE: "1" } : {}), LIVE_DISCOVERY_FIXTURE_DATA_KEY: clinicalDataKey,
+    ...((operatorSuite || examSuite) ? { LIVE_AGENDA_OPERATOR_FIXTURE: "1" } : {}),
+    ...(prontuarioSuite ? { LIVE_DISCOVERY_PRONTUARIO_LEGACY: "1" } : {}),
+    ...(archiveSuite ? { ARCHIVE_AUDIT_SCOPE_FIXTURE: "1" } : {}),
   }), 0);
+  const operationsKey = randomBytes(48).toString("base64url");
+  let outboundAttempted = false;
   const options = {
     modules: true,
     script: readFileSync(process.env.SCALE_RETRY_WORKER, "utf8"),
     compatibilityDate: "2024-11-01",
     compatibilityFlags: ["nodejs_compat"],
     d1Databases: { DB: "scale-retry-synthetic" },
+    ...((prontuarioSuite || operatorSuite || loseAgendaResponse || portalSuite || archiveSuite || scaleSafetySuite || fault === "assessment-response") ? { outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); } } : {}),
     bindings: {
       ENVIRONMENT: "production",
       CLINICAL_LIVE_ENABLED: "true",
-      ...(agendaSuite ? { OPERATIONAL_DATA_KEY: randomBytes(48).toString("base64url") } : {}),
+      ...((agendaSuite || prontuarioSuite) ? { OPERATIONAL_DATA_KEY: operationsKey } : {}),
       NEUROPED_JWT_SECRET: randomBytes(48).toString("base64url"),
       CLINICAL_DATA_KEY: clinicalDataKey,
       CLINICAL_DATA_KEY_ID: "k-mc-1",
@@ -84,11 +120,72 @@ try {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const url = new URL(req.url, server.origin);
+    if (loseAgendaResponse && req.method === "POST" && url.pathname === "/api/operations"
+      && JSON.parse(Buffer.concat(chunks).toString()).action === "create_appointment") agendaCreateCount += 1;
     const response = await mf.dispatchFetch(url.href, {
       method: req.method, headers: req.headers,
       body: /^(GET|HEAD)$/.test(req.method) ? undefined : Buffer.concat(chunks),
     });
-    if (url.pathname === "/api/live/documents" && req.method === "POST" && nextFault) {
+    if (portalOpeningSuite && req.method === "POST" && url.pathname === "/api/public-family-portal") {
+      opens.push(response.status);
+      if (dropOpening && opens.length === 1) {
+        assert.equal(response.status, 200);
+        assert.equal(await d1.prepare("SELECT view_count FROM family_portal_shares").first("view_count"), 1);
+        const bytes = Buffer.from(await response.arrayBuffer());
+        assert.ok(bytes.length > 1);
+        res.writeHead(200, {"Content-Type": "application/json", "Content-Length": bytes.length, Connection: "close"});
+        res.end(bytes.subarray(0, 1));
+        return true;
+      }
+    }
+    if (portalOpeningSuite && openingMode === "unknown" && opens.length === 1 && req.method === "GET" && url.pathname === "/api/public-family-portal") {
+      // The worker is unchanged. Simulate a gateway outage on the metadata response.
+      res.writeHead(503, { "Content-Type": "application/json" });
+      res.end("{}");
+      return true;
+    }
+    if (archiveSuite && req.method==="POST" && url.pathname==="/api/live/documents") {
+      const sent=JSON.parse(Buffer.concat(chunks).toString());
+      assert.equal(sent.patientId,"audit-patient-155");
+      assert.equal(sent.status,"draft");
+      assert.equal(sent.familyVisibility,false);
+      assert.equal(sent.content.signature.status,"unsigned");
+      assert.equal(response.status,201);
+      if (sent.documentId) {
+        assert.ok(archiveVersion);
+        assert.equal((await response.clone().json()).currentVersion,2);
+        archiveVersionUpdates++;
+      } else {
+        archivePosts.push(response.status);
+      }
+      const n=await d1.prepare("SELECT COUNT(*) AS n FROM live_documents WHERE patient_id=? AND status='draft' AND family_visibility=0").bind(sent.patientId).first("n");
+      assert.equal(n,archivePosts.length);
+      if (archiveLost && (archivePosts.length === 1 || archiveRepeat)) {
+        const data = Buffer.from(await response.arrayBuffer());
+        assert.ok(data.length > 1, "a resposta deve ser efetivamente truncada depois de o Worker aprovar");
+        archiveLostResponses++;
+        res.writeHead(201,{"Content-Type":"application/json","Content-Length":data.length,Connection:"close"});
+        res.end(data.subarray(0,1));
+        return true;
+      }
+    }
+    if(archiveSuite && req.method==="GET" && url.pathname==="/api/live/documents" && url.searchParams.has("draftArchivedAt")) {
+      assert.equal(response.status,200);
+      const read=await response.clone().json();
+      assert.ok(read.data.length<=4);
+      assert.ok(read.data.every(row=>row.status==="draft" && row.version.status==="draft"));
+      archiveReadbacks++;
+      if (archiveReadbackDown && archiveReadbacks === 1) {
+        archiveReadbackOutages++;
+        res.writeHead(503,{"Content-Type":"application/json"});
+        res.end("{}");
+        return true;
+      }
+    }
+    const isScaleFault = req.method === "POST" && (nextFault === "assessment-response"
+      ? url.pathname === "/api/live/assessments"
+      : url.pathname === "/api/live/documents");
+    if (isScaleFault && nextFault) {
       const event = nextFault;
       nextFault = undefined;
       if (event === "db") {
@@ -109,6 +206,17 @@ try {
         return true;
       }
     }
+    const posted = loseProntuarioResponse && url.pathname === "/api/live/events" && req.method === "POST"
+      ? JSON.parse(Buffer.concat(chunks).toString()) : null;
+    if (posted?.encounterId === "nppr-v1-anamnese-queixaPrincipal"
+      && Boolean(posted.supersedesEventId) === (prontuarioFault === "correct")) {
+      assert.equal(response.status, 201, "evento já foi gravado no D1");
+      loseProntuarioResponse = false;
+      const body = Buffer.from(await response.arrayBuffer());
+      res.writeHead(response.status, { "Content-Type": "application/json", "Content-Length": body.length, Connection: "close" });
+      res.end(body.subarray(0, 1));
+      return true;
+    }
     const headers = Object.fromEntries(response.headers);
     delete headers["content-length"];
     delete headers["content-encoding"];
@@ -116,9 +224,86 @@ try {
     res.end(Buffer.from(await response.arrayBuffer()));
     return true;
   }});
-  const test = agendaSuite ? "tests/e2e/live-agenda.mjs" : "tests/e2e/live-scale-save-retry.mjs";
-  process.exitCode = await run([test], { ...env, LIVE_DISCOVERY_URL: server.origin });
-  if (process.exitCode === 0) assert.equal(nextFault, undefined, "a falha solicitada não foi exercitada");
+  const test = scaleSafetySuite ? "tests/e2e/live-scale-safety-partial.mjs" : archiveSuite ? "tests/e2e/audit-archive-pdf.mjs" : portalOpeningSuite ? "tests/e2e/live-portal-opening.mjs" : portalSuite ? "tests/e2e/live-portal-picker.mjs" : c1Suite ? "tests/e2e/live-c1-unverified-block.mjs" : examSuite ? "tests/e2e/exame-via-assistente.mjs" : operatorSuite ? "tests/e2e/live-agenda-operator-draft.mjs" : agendaSuite ? "tests/e2e/live-agenda.mjs" : doseSuite ? "tests/e2e/live-prontuario-dose-unit.mjs" : prontuarioSuite ? "tests/e2e/live-prontuario-save.mjs" : "tests/e2e/live-scale-save-retry.mjs";
+  process.exitCode = await run([test], {
+    ...env,
+    LIVE_DISCOVERY_URL: server.origin,
+    ...(examSuite ? {
+      NEUROPED_ASSISTANT_D1_URL: server.origin,
+      NEUROPED_ASSISTANT_OPERATOR_EMAIL: "sec-a@example.test",
+      NEUROPED_ASSISTANT_PROFESSIONAL_EMAIL: env.LIVE_DISCOVERY_EMAIL,
+      NEUROPED_ASSISTANT_PASSWORD: password,
+    } : {}),
+  });
+  if (prontuarioSuite) assert.equal(outboundAttempted, false, "o Worker de prontuário não pode tentar tráfego externo no ensaio");
+  if (scaleSafetySuite) assert.equal(outboundAttempted, false, "o Worker de escalas não pode tentar tráfego externo no ensaio");
+  if (process.exitCode === 0) {
+    assert.equal(nextFault, undefined, "a falha solicitada não foi exercitada");
+    assert.equal(loseProntuarioResponse, false, "a interrupção planejada deveria ter sido exercitada");
+  }
+  if (process.exitCode === 0 && fault === "assessment-response") {
+    assert.equal(outboundAttempted, false);
+    assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM live_assessments WHERE clinic_id=?").bind("clinica-alfa-sintetica").first("n"), 1);
+    assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM live_documents WHERE clinic_id=? AND document_type='scale'").bind("clinica-alfa-sintetica").first("n"), 1);
+  }
+  if (process.exitCode === 0 && archiveSuite) {
+    assert.equal(outboundAttempted, false);
+    assert.equal(archiveLostResponses, archiveLost ? (archiveRepeat ? 2 : 1) : 0, "a perda prevista precisa ser exercitada");
+    assert.equal(archiveReadbackOutages, archiveReadbackDown ? 1 : 0, "o 503 previsto precisa ser exercitado");
+    const versions=await d1.prepare("SELECT COUNT(*) AS n FROM live_document_versions WHERE patient_id=? AND status='draft' AND family_visibility=0").bind("audit-patient-155").first("n");
+    assert.equal(archiveVersionUpdates,archiveVersion?1:0);
+    assert.equal(versions,(archiveRepeat?2:1)+archiveVersionUpdates);
+    assert.equal(archivePosts.length+archiveVersionUpdates,versions);
+    console.log(JSON.stringify({ worker: archivePosts, privateDraftVersions: versions, archiveLostResponses, archiveReadbackOutages, externalTraffic: false }));
+  }
+  if (process.exitCode === 0 && portalOpeningSuite) {
+    assert.equal(outboundAttempted, false);
+    assert.deepEqual(opens, !dropOpening ? [200, 429] : openingMode === "remaining" ? [200, 200] : [200]);
+    const count = openingMode === "remaining" ? 2 : 1;
+    assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM family_portal_shares WHERE status='active' AND view_count=? AND max_views=?").bind(count,count).first("n"), 1);
+    const audit = {};
+    for (const action of ["consent_accepted", "content_viewed", "denied_exhausted"]) {
+      audit[action] = await d1.prepare("SELECT COUNT(*) AS n FROM family_portal_audit_log WHERE action=?").bind(action).first("n");
+      assert.equal(audit[action], action === "denied_exhausted" ? Number(openingMode !== "remaining") : count);
+    }
+    console.log(JSON.stringify({ worker: opens, persisted: count, audit, droppedAfterCommit: dropOpening, externalTraffic: false }));
+  }
+  if (process.exitCode === 0 && portalSuite && !portalOpeningSuite) {
+    assert.equal(outboundAttempted, false);
+    assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM family_portal_shares WHERE status='revoked' AND view_count=1").first("n"), 1);
+  }
+  if (process.exitCode === 0 && loseAgendaResponse) {
+    assert.equal(agendaCreateCount, 1, "não reenvie a mutação automaticamente");
+    assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM appointments").first("n"), 1);
+    assert.equal(outboundAttempted, false, "nenhuma entrega a provedor externo");
+  }
+  if (process.exitCode === 0 && operatorSuite) {
+    assert.equal(outboundAttempted, false, "nenhuma tentativa de rede para provedor externo");
+    const { decryptText } = await import("../../../functions/api/operations/_core.ts");
+    const keys = { OPERATIONAL_DATA_KEY: operationsKey, ENVIRONMENT: "production" };
+    const results = await d1.prepare(
+      `SELECT a.patient_id, a.guardian_email_encrypted, a.guardian_phone_encrypted,
+              n.recipient_encrypted, n.status, n.attempts
+         FROM appointments a
+         JOIN notification_outbox n ON n.appointment_id = a.id AND n.clinic_id = a.clinic_id
+        WHERE a.clinic_id = ? AND a.provider_user_id = ? AND n.template = 'appointment_created'
+        ORDER BY a.starts_at_local`,
+    ).bind("clinica-alfa-sintetica", "owner-a").all();
+    assert.equal(results.results.length, 2);
+    const [first, second] = results.results;
+    assert.equal(await decryptText(keys, first.guardian_email_encrypted, "guardian_email"), "primeiro@example.test");
+    assert.equal(await decryptText(keys, first.guardian_phone_encrypted, "guardian_phone"), "87999990031");
+    assert.equal(await decryptText(keys, first.recipient_encrypted, "recipient"), "87999990031");
+    assert.equal(await decryptText(keys, second.guardian_email_encrypted, "guardian_email"), "segundo@example.test");
+    assert.equal(second.guardian_phone_encrypted, null);
+    assert.equal(await decryptText(keys, second.recipient_encrypted, "recipient"), "segundo@example.test");
+    for (const row of [first, second]) {
+      assert.equal(row.patient_id, null, "papel operador não vincula prontuário");
+      assert.equal(row.status, "pending_provider");
+      assert.equal(row.attempts, 0);
+    }
+    console.log("D1 local: contatos segregados e destinatários corretos na fila sem entrega.");
+  }
 } finally {
   await server?.close();
   await mf?.dispose();

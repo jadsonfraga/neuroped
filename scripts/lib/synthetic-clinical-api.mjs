@@ -678,6 +678,11 @@ export function createSyntheticClinicalApi(scenario = {}) {
       return true;
     }
 
+    if (pathname === "/api/me/pdf-facsimile" && request.method === "GET") {
+      response.writeHead(204, { "Cache-Control": "no-store" });
+      response.end();
+      return true;
+    }
     if (pathname === "/api/me/profile") {
       if (request.method === "PUT") {
         send(response, 200, { ok: true });
@@ -883,6 +888,14 @@ export function createSyntheticClinicalApi(scenario = {}) {
       const patientId = searchParams.get("patientId") ?? searchParams.get("patient_id");
       const source = core ? state.coreEvents : state.liveEvents;
       const rows = patientId ? source.filter((row) => row.patientId === patientId) : source;
+      if (pathname === "/api/live/events" && searchParams.get("status") === "active") {
+        const clinicId = searchParams.get("clinicId");
+        send(response, 200, {
+          data: state.liveEvents.filter((row) => row.patientId === patientId && row.clinicId === clinicId && row.status === "active"),
+          nextCursor: null,
+        });
+        return true;
+      }
       send(response, 200, { data: rows });
       return true;
     }

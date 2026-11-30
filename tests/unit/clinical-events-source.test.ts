@@ -12,6 +12,7 @@ import {
   clinicalEventsFromResponse,
   clinicalEventsQueryKey,
   clinicalEventsReady,
+  recentClinicalEvents,
 } from "../../client/src/lib/clinicalEventsSource";
 
 const LIVE = { live: true, clinicId: "clinic-sintetica" };
@@ -136,4 +137,26 @@ describe("metas terapêuticas não descartam nota em LIVE", () => {
     assert.match(panel, /source\.live \? \([\s\S]{0,400}goal-measure-note-live-unavailable/);
     assert.match(panel, /!source\.live && measureNote\.trim\(\)/);
   });
+});
+
+it("uma sessão do Cogteste não ocupa todos os espaços da linha clínica recente", () => {
+  const base = { patientId: "pac-1", provenanceKind: "documented", provenanceSource: "clinician", status: "active" };
+  const observation = (id: string, revision: number, day: number, session = "sessao-a", redFlag = false) => ({
+    ...base, id, eventType: "observation", occurredAt: `2026-11-${day}T10:00:00.000Z`,
+    encounterId: `cognitive-lab-${session}`,
+    payload: { domain: "development", findingStatus: "not_assessed", cognitiveLab: { id: session, revision }, redFlag },
+  });
+  const revisions = Array.from({ length: 7 }, (_, i) => observation(`rev-${i}`, i, 15 + i));
+  const rows = [
+    ...revisions,
+    observation("segunda-sessao", 0, 19, "sessao-b"),
+    observation("alerta-preservado", 4, 18, "sessao-a", true),
+    { ...observation("inativo", 8, 23), status: "voided" },
+    { ...base, id: "consulta", eventType: "encounter", occurredAt: "2026-11-17T10:00:00.000Z", payload: { encounterType: "followup" } },
+    { ...base, id: "medicacao", eventType: "medication", occurredAt: "2026-11-16T10:00:00.000Z", payload: { genericName: "Medicamento sintético" } },
+  ];
+  const normalized = clinicalEventsFromResponse({ data: rows }, LIVE);
+  assert.deepEqual(recentClinicalEvents(normalized).map(event => event.id),
+    ["rev-6", "segunda-sessao", "alerta-preservado", "consulta", "medicacao"]);
+  assert.equal(normalized.length, rows.length, "a projeção não altera a fonte");
 });
