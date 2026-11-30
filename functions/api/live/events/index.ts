@@ -5,7 +5,13 @@ import {
   clinicalEventTypes,
   clinicalSources,
 } from "../../../../shared/clinical-core";
-import { getContextUser } from "../../auth/_authorization";
+import { canWriteClinicalData, getContextUser } from "../../auth/_authorization";
+import {
+  childOpeningAppointmentId,
+  childOpeningEventKeys,
+  isChildOpeningEncounterId,
+  isChildOpeningSourceReference,
+} from "../../../../shared/child-encounter-opening";
 import { requireBillingEntitlement } from "../../billing/_guard";
 import {
   clinicalLiveEnabled,
@@ -333,6 +339,28 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   if (billingWriteError) return billingWriteError;
   if (!(await patientBelongsToClinic(db, clinicId, patientId))) {
     return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
+  }
+
+  if (Object.hasOwn(payload, "childOpening") || isChildOpeningEncounterId(encounterId)
+    || isChildOpeningSourceReference(sourceRecordReference)) {
+    const appointmentId = childOpeningAppointmentId(encounterId);
+    const expected = appointmentId ? childOpeningEventKeys(appointmentId) : null;
+    if (!expected || !Object.hasOwn(payload, "childOpening") || eventType !== "observation"
+      || provenanceKind !== "documented" || provenanceSource !== "clinician"
+      || sourceRecordReference !== expected.sourceRecordReference || supersedesEventId) {
+      return tenantError("Registro da voz da criança inválido para esta consulta.", "CHILD_OPENING_INVALID", 400);
+    }
+    if (!canWriteClinicalData(user)) {
+      return tenantError("Apenas o profissional responsável pode incorporar este registro.", "CHILD_OPENING_CLINICIAN_REQUIRED", 403);
+    }
+    const appointment = await db.prepare(
+      `SELECT id FROM appointments
+        WHERE id = ? AND clinic_id = ? AND patient_id = ? AND provider_user_id = ?
+          AND status NOT IN ('cancelled', 'no_show') LIMIT 1`,
+    ).bind(appointmentId, clinicId, patientId, user.id).first<{ id: string }>();
+    if (!appointment) {
+      return tenantError("Consulta vinculada não encontrada.", "CHILD_OPENING_APPOINTMENT_REQUIRED", 404);
+    }
   }
 
   // Lab snapshots use the existing encrypted clinical event store. A retry

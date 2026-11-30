@@ -229,11 +229,47 @@ try {
   await page.getByRole("heading", { name: "Testes Cognitivos por Faixa Etária" }).waitFor({ timeout: 20000 });
   assert.equal(await tab("^Guiado").getAttribute("aria-selected"), "true", "guiado continua padrão");
   await page.getByTestId("cognitive-easy-tab").click();
-  for (const age of ["1", "19"]) {
-    await page.getByLabel("Idade da criança (anos)").fill(age);
-    assert.equal(await button("Começar o jogo").isDisabled(), false, `idade ${age} aceita`);
-  }
-  await page.getByLabel("Idade da criança (anos)").fill("6");
+  const cognitiveAge = page.getByLabel("Idade da criança (anos)");
+  const physicalGuide = page.getByRole("region", { name: "Exploração sensório-motora mediada" });
+  await cognitiveAge.fill("1");
+  assert.equal(await button("Começar o jogo").count(), 0, "até 23 meses não oferece jogo digital mesmo com Modo Fácil selecionado");
+  const months = page.getByLabel("Meses adicionais");
+  const beginPhysical = button("Iniciar observação sem tela");
+  assert.equal(await beginPhysical.isDisabled(), true, "um ano sem mês adicional não basta");
+  await months.fill("0");
+  await beginPhysical.click();
+  await physicalGuide.getByText("Idade registrada: 12 meses", { exact: true }).waitFor();
+  assert.equal(await page.getByTestId("cognitive-easy-step").count(), 0);
+  assert.equal(await page.getByTestId("cognitive-easy-child").count(), 0);
+  await physicalGuide.getByRole("button", { name: "Pular atividade", exact: true }).click();
+  await physicalGuide.getByRole("button", { name: "Interromper aplicação", exact: true }).click();
+  const physicalReview = physicalGuide.getByRole("region", { name: "Revisão descritiva" });
+  await physicalReview.getByText("Pulado pelo adulto", { exact: true }).waitFor();
+  await physicalReview.getByText("Interrompida pelo adulto", { exact: true }).waitFor();
+
+  await button("Reiniciar observação").click();
+  await months.fill("11");
+  await beginPhysical.click();
+  await physicalGuide.getByText("Idade registrada: 23 meses", { exact: true }).waitFor();
+  assert.equal(await button("Começar o jogo").count(), 0);
+  assert.equal(await page.getByTestId("cognitive-easy-child").count(), 0);
+  assert.equal(await physicalReview.count(), 0, "reiniciar o guia descarta a revisão anterior");
+
+  await cognitiveAge.fill("2"); // 24 meses: a transição volta ao motor digital.
+  assert.equal(await physicalGuide.count(), 0);
+  assert.equal(await months.count(), 0);
+  assert.equal(await button("Começar o jogo").isEnabled(), true);
+  await button("Começar o jogo").click();
+  await page.getByTestId("cognitive-easy-step").waitFor();
+  await manualTap("cognitive-easy-show");
+  await page.getByTestId("cognitive-easy-child").waitFor();
+  await pace(); // A mesma guarda antitoque duplo também protege a volta.
+  await page.getByRole("button", { name: /Voltar ao aplicador|Concluir observação|Voltar ao registro|Concluir e voltar|Pausar e voltar/ }).first().click();
+  await page.getByTestId("cognitive-easy-child").waitFor({ state: "detached" });
+  await button("Reiniciar jogo").click();
+  await cognitiveAge.fill("19");
+  assert.equal(await button("Começar o jogo").isEnabled(), true, "limite de 19 anos ainda aceita o jogo");
+  await cognitiveAge.fill("6");
   await button("Começar o jogo").click();
   await page.getByTestId("cognitive-easy-step").waitFor();
   assert.equal(await page.getByText("Escolha seu herói").count(), 0, "sem escolha de herói");
@@ -318,7 +354,7 @@ try {
   page.off("dialog", acceptAgeChange);
   page.on("dialog", acceptDialog);
   assert.deepEqual(errors, [], "sem erros de página");
-  console.log(`Modo Fácil: quatro joguinhos jogados até o resultado (Sonda ${sonda.steps} passos, OBS-10 ${obs.steps} passos, Reconhecimento com toque automático, Cognitivo 16 passos com toque e montagem automáticos).`);
+  console.log(`Modo Fácil: guia físico 12/23m, transição digital aos 24m e quatro jogos verificados até o resultado (Sonda ${sonda.steps} passos, OBS-10 ${obs.steps} passos, Reconhecimento com toque automático, Cognitivo 16 passos com toque e montagem automáticos).`);
 } finally {
   await browser.close();
   await server.close();

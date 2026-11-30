@@ -36,14 +36,16 @@ const agendaSuite = process.argv[2] === "--agenda" || operatorSuite;
 const loseAgendaResponse = process.env.AGENDA_FAULT_LOST_RESPONSE === "1";
 assert.ok(!loseAgendaResponse || (agendaSuite && !operatorSuite));
 let agendaCreateCount = 0;
+const childOpeningSuite = process.argv[2] === "--child-opening";
 const doseSuite = process.argv[2] === "--prontuario-dose";
-const prontuarioSuite = process.argv[2] === "--prontuario" || doseSuite;
+const prontuarioSuite = process.argv[2] === "--prontuario" || doseSuite || childOpeningSuite;
 assert.ok(process.argv.length === 2 || (process.argv.length === 3 && (agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || scaleSafetySuite)));
 const fault = process.env.SCALE_RETRY_FAULT;
 assert.ok(!(agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || scaleSafetySuite) || !fault, "Não combine outros fluxos com falhas de escalas");
 let nextFault = fault;
 const prontuarioFault = process.env.PRONTUARIO_FAULT_LOST_RESPONSE;
 assert.ok([undefined, "create", "correct"].includes(prontuarioFault));
+let loseChildOpeningResponse = childOpeningSuite;
 let loseProntuarioResponse = prontuarioSuite && Boolean(prontuarioFault);
 assert.ok([undefined, "db", "response", "assessment-response"].includes(fault));
 assert.ok(process.env.SCALE_RETRY_MINIFLARE && process.env.SCALE_RETRY_WORKER, "Informe Miniflare e o Worker local compilado");
@@ -66,7 +68,7 @@ let mf, server;
 try {
   assert.equal(await run(["--import", "tsx", "tests/e2e/fixtures/live-patient-discovery.mts", dbPath], {
     ...env, ...(portalSuite ? { LIVE_PORTAL_PICKER_FIXTURE: "1" } : {}), LIVE_DISCOVERY_FIXTURE_DATA_KEY: clinicalDataKey,
-    ...((operatorSuite || examSuite) ? { LIVE_AGENDA_OPERATOR_FIXTURE: "1" } : {}),
+    ...((operatorSuite || examSuite || childOpeningSuite) ? { LIVE_AGENDA_OPERATOR_FIXTURE: "1" } : {}),
     ...(prontuarioSuite ? { LIVE_DISCOVERY_PRONTUARIO_LEGACY: "1" } : {}),
     ...(archiveSuite ? { ARCHIVE_AUDIT_SCOPE_FIXTURE: "1" } : {}),
   }), 0);
@@ -206,6 +208,15 @@ try {
         return true;
       }
     }
+    if (loseChildOpeningResponse && req.method === "POST" && url.pathname === "/api/live/events"
+      && JSON.parse(Buffer.concat(chunks).toString()).payload?.childOpening) {
+      assert.equal(response.status, 201, "a abertura já foi gravada no D1");
+      loseChildOpeningResponse = false;
+      const body = Buffer.from(await response.arrayBuffer());
+      res.writeHead(response.status, { "Content-Type": "application/json", "Content-Length": body.length, Connection: "close" });
+      res.end(body.subarray(0, 1));
+      return true;
+    }
     const posted = loseProntuarioResponse && url.pathname === "/api/live/events" && req.method === "POST"
       ? JSON.parse(Buffer.concat(chunks).toString()) : null;
     if (posted?.encounterId === "nppr-v1-anamnese-queixaPrincipal"
@@ -224,7 +235,7 @@ try {
     res.end(Buffer.from(await response.arrayBuffer()));
     return true;
   }});
-  const test = scaleSafetySuite ? "tests/e2e/live-scale-safety-partial.mjs" : archiveSuite ? "tests/e2e/audit-archive-pdf.mjs" : portalOpeningSuite ? "tests/e2e/live-portal-opening.mjs" : portalSuite ? "tests/e2e/live-portal-picker.mjs" : c1Suite ? "tests/e2e/live-c1-unverified-block.mjs" : examSuite ? "tests/e2e/exame-via-assistente.mjs" : operatorSuite ? "tests/e2e/live-agenda-operator-draft.mjs" : agendaSuite ? "tests/e2e/live-agenda.mjs" : doseSuite ? "tests/e2e/live-prontuario-dose-unit.mjs" : prontuarioSuite ? "tests/e2e/live-prontuario-save.mjs" : "tests/e2e/live-scale-save-retry.mjs";
+  const test = childOpeningSuite ? "tests/e2e/live-child-encounter-opening.mjs" : scaleSafetySuite ? "tests/e2e/live-scale-safety-partial.mjs" : archiveSuite ? "tests/e2e/audit-archive-pdf.mjs" : portalOpeningSuite ? "tests/e2e/live-portal-opening.mjs" : portalSuite ? "tests/e2e/live-portal-picker.mjs" : c1Suite ? "tests/e2e/live-c1-unverified-block.mjs" : examSuite ? "tests/e2e/exame-via-assistente.mjs" : operatorSuite ? "tests/e2e/live-agenda-operator-draft.mjs" : agendaSuite ? "tests/e2e/live-agenda.mjs" : doseSuite ? "tests/e2e/live-prontuario-dose-unit.mjs" : prontuarioSuite ? "tests/e2e/live-prontuario-save.mjs" : "tests/e2e/live-scale-save-retry.mjs";
   process.exitCode = await run([test], {
     ...env,
     LIVE_DISCOVERY_URL: server.origin,
@@ -245,8 +256,16 @@ try {
   if (prontuarioSuite) assert.equal(outboundAttempted, false, "o Worker de prontuário não pode tentar tráfego externo no ensaio");
   if (scaleSafetySuite) assert.equal(outboundAttempted, false, "o Worker de escalas não pode tentar tráfego externo no ensaio");
   if (process.exitCode === 0) {
+    assert.equal(loseChildOpeningResponse, false, "a falha local da abertura deve ser exercitada");
     assert.equal(nextFault, undefined, "a falha solicitada não foi exercitada");
     assert.equal(loseProntuarioResponse, false, "a interrupção planejada deveria ter sido exercitada");
+  }
+  if (process.exitCode === 0 && childOpeningSuite) {
+    const events = await d1.prepare("SELECT payload_encrypted, source_record_hash FROM live_clinical_events WHERE encounter_id LIKE 'np-voz-crianca-v1-%'").all();
+    assert.equal(events.results.length, 1);
+    assert.ok(events.results[0].source_record_hash);
+    assert.ok(!events.results[0].payload_encrypted.includes("recreio"));
+    assert.ok(!events.results[0].payload_encrypted.includes("Menos barulho"));
   }
   if (process.exitCode === 0 && fault === "assessment-response") {
     assert.equal(outboundAttempted, false);

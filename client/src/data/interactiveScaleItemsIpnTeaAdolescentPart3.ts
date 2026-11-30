@@ -70,13 +70,14 @@ export const ipnTeaAdolescentDomainsPart3: Array<{
         sentinel: {
           positiveOptionIndexes: [1, 2, 3],
           label: "Ideação suicida",
+          riskType: "self_harm",
         },
       },
       {
         text: "⚠️ ALERTA SENTINELA — Já me machuquei de propósito ou pensei em me machucar.",
         example:
           "Não ficar sozinho em situação de risco; acionar rede de cuidado.",
-        sentinel: { positiveOptionIndexes: [1, 2, 3], label: "Autolesão" },
+        sentinel: { positiveOptionIndexes: [1, 2, 3], label: "Autolesão", riskType: "self_harm" },
       },
       {
         text: "Faltas, recusa escolar ou queda de rendimento aumentaram.",
