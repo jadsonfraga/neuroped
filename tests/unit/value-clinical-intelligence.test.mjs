@@ -49,7 +49,7 @@ test('tenant and patient contamination fail closed, even in corrected events', (
 test('one observation, absent goal, unit mismatch and same instant do not establish delta', () => {
   assert.equal(build([outcome('one', 4)]).numericDeltas.length, 0);
   const before = outcome('before', 4, { occurredAt: '2026-09-19T12:00:00Z' });
-  for (const patch of [{ goalId: undefined }, { unit: 'hours' }, { context: 'school' }, { measure: 'different-questionnaire' }]) {
+  for (const patch of [{ goalId: undefined }, { unit: 'hours' }, { context: 'school' }, { measure: 'different-questionnaire' }, { comparisonWindowDays: 14 }]) {
     const after = outcome('after', 2); Object.assign(after.payload, patch);
     assert.equal(build([before, after]).numericDeltas.length, 0);
   }
@@ -98,4 +98,38 @@ test('stable ordering and no input mutation', () => {
 });
 test('non-finite measurements are rejected instead of silently converted to missing', () => {
   assert.throws(() => build([outcome('invalid-number', Infinity)]), /NON_FINITE_VALUE/);
+});
+
+test('review projection returns exactly two structured sources, not unrelated notes or hashes', async () => {
+  const { projectIntelligenceComparisons } = await import('../../shared/clinical-intelligence.ts');
+  const data = fixture();
+  data.find(x => x.id === 'sleep-before').encounterId = 'synthetic-visit-a';
+  data.find(x => x.id === 'sleep-before').payload.internalNote = 'synthetic private note';
+  const view = projectIntelligenceComparisons(build(data, { sourceWindowComplete: true }));
+  assert.deepEqual(view.scope, scope);
+  assert.equal(view.comparisons.length, 1);
+  const comparison = view.comparisons[0];
+  assert.equal(comparison.kind, 'numeric_change');
+  assert.equal(comparison.difference, -2);
+  assert.equal(comparison.context, 'home');
+  assert.equal(comparison.sources[0].encounterId, 'synthetic-visit-a');
+  assert.equal(comparison.sources[0].recordedBy, 'synthetic-professional');
+  assert.equal(comparison.sources[0].recordedAt, '2026-09-20T12:01:00Z');
+  assert.equal(comparison.sources[1].observedAt, '2026-09-20T12:00:00Z');
+  assert.equal(comparison.sources[1].reviewStatus, 'not_recorded');
+  assert.deepEqual(comparison.sources.map(x => x.eventId), ['sleep-before','sleep-after']);
+  assert.doesNotMatch(JSON.stringify(view), /private note|school report|laboratory report|instrumentId|draft|safetyAlerts/);
+});
+test('review projection retains different sources without delta or claim of a contradiction', async () => {
+  const { projectIntelligenceComparisons } = await import('../../shared/clinical-intelligence.ts');
+  const view = projectIntelligenceComparisons(build([
+    outcome('school', 4, { provenanceSource: 'school', provenanceKind: 'reported' }),
+    outcome('family', 2, { provenanceSource: 'family', provenanceKind: 'reported' }),
+  ]));
+  assert.equal(view.coverage.sourceWindowComplete, false);
+  assert.equal(view.comparisons.length, 1);
+  assert.equal(view.comparisons[0].kind, 'different_sources');
+  assert.ok(!Object.hasOwn(view.comparisons[0], 'difference'));
+  assert.deepEqual(view.comparisons[0].sources.map(x => x.source), ['family','school']);
+  assert.ok(view.comparisons.every(x => x.requiresReview));
 });
