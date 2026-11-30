@@ -8,7 +8,9 @@ export function mariaClara(): InteractiveScaleDef {
     labels: ["Nunca", "Alguns dias", "Muitos dias", "Quase todos os dias"],
     optionPoints: [0, 1, 2, 3],
     scoreDirection: "higher_worse",
-    totalLabel: "Escala Maria Clara — ansiedade total (0–75)",
+    instrumentVersion: "authorial-descriptive-v2",
+    descriptiveDomainSummary: true,
+    totalLabel: "Escala Maria Clara — registro descritivo (0–75)",
     bands: [...AUTHORIAL_BANDS],
     domains: [
       {
