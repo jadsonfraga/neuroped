@@ -16,6 +16,7 @@ import {
   clinicalEventsFromResponse,
   clinicalEventsQueryKey,
   clinicalEventsReady,
+  recentClinicalEvents,
   type ClinicalEventsSource,
 } from "@/lib/clinicalEventsSource";
 
@@ -107,7 +108,7 @@ function eventHeadline(event: ClinicalEvent): string {
     case "medication":
       return `${event.data.genericName} · ${medicationActionLabel[event.data.action]}`;
     case "observation":
-      return `${event.data.domain} · ${event.data.findingStatus}`;
+      return event.data.cognitiveLab ? event.data.valueText || "Cognitive Lab · observação exploratória" : `${event.data.domain} · ${event.data.findingStatus}`;
     case "plan":
       return event.data.target;
     case "outcome":
@@ -185,14 +186,7 @@ export function PatientCockpit({ patientId, scaleCount }: PatientCockpitProps) {
     [events],
   );
 
-  const recentEvents = useMemo(
-    () =>
-      [...events]
-        .filter((event) => event.status === "active")
-        .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime())
-        .slice(0, 6),
-    [events],
-  );
+  const recentEvents = useMemo(() => recentClinicalEvents(events), [events]);
 
   const consultations: ConsultationRecord[] = live
     ? events

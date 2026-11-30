@@ -98,6 +98,14 @@ export async function fixture() {
     };
     return globalMiddleware(context as never);
   }
-  return { raw, call, env };
+  // Long-running local UI harnesses can renew their synthetic session without
+  // extending production token lifetimes or bypassing the real middleware.
+  async function renewSession(user: string) {
+    assert.ok(Object.hasOwn(users, user));
+    const row = await getUserById(db, user);
+    assert.ok(row);
+    tokens[user] = (await createSessionTokens(db, row, SECRET)).accessToken;
+  }
+  return { raw, call, env, renewSession };
 }
 
