@@ -102,3 +102,27 @@ export function clinicalEventFromWriteResponse(body: unknown, source: ClinicalEv
     ? normalizeLiveClinicalEvent(body as LiveClinicalEventRow)
     : (body as ClinicalEvent);
 }
+
+/** Compacta apenas revisões do mesmo Cogteste nesta prévia, não na fonte. */
+export function recentClinicalEvents(events: readonly ClinicalEvent[]): ClinicalEvent[] {
+  const active = events.filter((event) => event.status === "active")
+    .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime());
+  const latest = new Map<string, { index: number; revision: number }>();
+  const sessionKeys = new Map<number, string>();
+  for (const [index, event] of active.entries()) {
+    if (event.eventType !== "observation" || event.data.redFlag === true) continue;
+    const session = event.data.cognitiveLab;
+    if (!session || typeof session.id !== "string" || !session.id ||
+        !Number.isInteger(session.revision) || session.revision < 0 ||
+        event.encounterId !== `cognitive-lab-${session.id}`) continue;
+    const key = JSON.stringify([event.patientId, session.id]);
+    sessionKeys.set(index, key);
+    const previous = latest.get(key);
+    if (!previous || session.revision > previous.revision)
+      latest.set(key, { index, revision: session.revision });
+  }
+  return active.filter((_event, index) => {
+    const key = sessionKeys.get(index);
+    return key === undefined || latest.get(key)?.index === index;
+  }).slice(0, 6);
+}

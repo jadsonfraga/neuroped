@@ -203,6 +203,7 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
   const [showResult, setShowResult] = useState(false);
   const [applicationDate, setApplicationDate] = useState<string | null>(null);
   const [showSafetyGate, setShowSafetyGate] = useState(false);
+  const [showPartialSafetyRecord, setShowPartialSafetyRecord] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const itemRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -387,6 +388,7 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
   }
 
   function finishApplication() {
+    if (!allAnswered) return;
     setApplicationDate(new Date().toISOString());
     setShowResult(true);
   }
@@ -412,12 +414,26 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
     finishApplication();
   }
 
+  function closeSafetyGate() {
+    setShowPartialSafetyRecord(false);
+    setShowSafetyGate(false);
+  }
+
+  function openSafetyRecord() {
+    if (!allAnswered) {
+      setShowPartialSafetyRecord((current) => !current);
+      return;
+    }
+    closeSafetyGate();
+    finishApplication();
+  }
+
   function handleReset() {
     softTap();
     haptic.tap();
     setShowResult(false);
     setApplicationDate(null);
-    setShowSafetyGate(false);
+    closeSafetyGate();
     setSubmitAttempted(false);
     void Promise.all([clearDraft(), clearTextDraft()]);
   }
@@ -478,22 +494,51 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
               </li>
             ))}
           </ul>
+          {!allAnswered && showPartialSafetyRecord && (
+            <section
+              id="scale-safety-partial-record"
+              aria-labelledby="scale-safety-partial-title"
+              className="space-y-2 rounded-xl border border-red-300 bg-white/70 p-3 text-sm text-red-950 dark:border-red-800 dark:bg-red-950/50 dark:text-red-100"
+            >
+              <h2 id="scale-safety-partial-title" className="font-bold">
+                Registro parcial para avaliação imediata
+              </h2>
+              <p>
+                {missingCount === 1
+                  ? "1 resposta obrigatória ainda não registrada."
+                  : `${missingCount} respostas obrigatórias ainda não registradas.`}{" "}
+                Esta prévia é só para leitura e não foi salva. A orientação
+                de segurança acima independe da conclusão da escala.
+              </p>
+              <dl className="space-y-2">
+                {triggeredSafetyItems.map((item) => (
+                  <div key={item.key}>
+                    <dt>{item.text}</dt>
+                    <dd className="font-semibold">
+                      Resposta selecionada: {item.options[answers[item.key] ?? -1]}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
           <div className="grid gap-2 sm:grid-cols-2">
             <Button
               variant="outline"
-              onClick={() => setShowSafetyGate(false)}
+              onClick={closeSafetyGate}
               className="border-red-400 text-red-800 hover:bg-red-100 dark:text-red-200"
             >
               Voltar e revisar respostas
             </Button>
             <Button
-              onClick={() => {
-                setShowSafetyGate(false);
-                finishApplication();
-              }}
+              onClick={openSafetyRecord}
+              aria-expanded={allAnswered ? undefined : showPartialSafetyRecord}
+              aria-controls={!allAnswered && showPartialSafetyRecord ? "scale-safety-partial-record" : undefined}
               className="bg-red-700 text-white hover:bg-red-800"
             >
-              Abrir registro para avaliação imediata
+              {!allAnswered && showPartialSafetyRecord
+                ? "Ocultar registro parcial"
+                : "Abrir registro para avaliação imediata"}
             </Button>
           </div>
         </CardContent>
