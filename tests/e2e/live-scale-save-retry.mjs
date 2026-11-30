@@ -12,7 +12,7 @@ const createNew = process.env.SCALE_RETRY_NEW_PATIENT === "1";
 const name = createNew ? "Paciente novo fictício para recuperação" : "Paciente fictício 155";
 let patientId = createNew ? undefined : "audit-patient-155";
 const fault = process.env.SCALE_RETRY_FAULT;
-assert.ok(["db", "response", undefined].includes(fault));
+assert.ok(["db", "response", "assessment-response", undefined].includes(fault));
 const browser = await chromium.launch(auditBrowserLaunchOptions());
 const hasPath = (response, path, method) => new URL(response.url()).pathname === path && response.request().method() === method;
 
@@ -21,6 +21,9 @@ async function signIn() {
   await context.addInitScript(items => {
     for (const [key, value] of Object.entries(items)) localStorage.setItem(key, value);
   }, ACCEPTED_FIRST_VISIT_STORAGE);
+  if (fault === "assessment-response") {
+    await context.route("**/*", route => new URL(route.request().url()).origin === base.origin ? route.continue() : route.abort());
+  }
   const page = await context.newPage();
   await page.goto(new URL("/?next=%2Fpacientes#/login", base).href);
   await page.locator("#login-email").fill(email);
@@ -70,13 +73,30 @@ try {
   }
   const assessmentResponse = await assessmentWrite;
   assert.equal(assessmentResponse.status(), 201);
-  const assessment = await assessmentResponse.json();
+  let assessment;
+  if (fault === "assessment-response") {
+    const operationId = assessmentResponse.request().postDataJSON().operationId;
+    assert.ok(operationId);
+    await assert.rejects(assessmentResponse.json());
+    await page.getByRole("alert").filter({ hasText: /não foi possível confirmar o salvamento/i }).waitFor();
+    assert.equal(calls.assessments, 1);
+    assert.equal(calls.documents, 0);
+    assert.equal(await picker.isDisabled(), true);
+    const confirmation = page.waitForResponse(r => hasPath(r, "/api/live/assessments", "POST"));
+    await page.getByRole("button", { name: "Repetir a mesma tentativa", exact: true }).click();
+    const retried = await confirmation;
+    assert.equal(retried.status(), 200);
+    assert.equal(retried.request().postDataJSON().operationId, operationId);
+    assessment = await retried.json();
+  } else {
+    assessment = await assessmentResponse.json();
+  }
   const { clinicId } = assessment;
   assert.equal(assessment.patientId, patientId);
   const firstAttempt = await documentAttempt;
   assert.equal(firstAttempt.status(), fault === "db" ? 500 : 201);
   if (fault === "response") await assert.rejects(firstAttempt.json());
-  if (fault) {
+  if (fault === "db" || fault === "response") {
     // Either the server rejected the second write, or the transport lost its
     // response after the server successfully committed. Neither should repeat
     // the assessment. The error must be visible before the second click.
@@ -85,7 +105,7 @@ try {
   }
   await page.getByText("Respostas salvas com sucesso!", { exact: true }).waitFor();
   assert.equal(calls.patients, createNew ? 1 : 0, "recuperação não recria o cadastro");
-  assert.equal(calls.assessments, 1, "repetir o salvamento não pode recriar a avaliação já confirmada");
+  assert.equal(calls.assessments, fault === "assessment-response" ? 2 : 1, "só a etapa incerta pode pedir confirmação");
   assert.equal(calls.documents, fault === "db" ? 2 : 1, "um documento já confirmado não é escrito novamente");
   await context.close();
 
@@ -118,7 +138,7 @@ try {
       assert.deepEqual(row.responses, assessment.responses);
     }
   }
-  console.log("GAD-7 LIVE: avaliação única e documento vinculado, conferidos em nova sessão.");
+  console.log(`GAD-7 LIVE (${fault ?? "controle"}): avaliação única e documento vinculado, conferidos em nova sessão.`);
 } finally {
   await browser.close();
 }

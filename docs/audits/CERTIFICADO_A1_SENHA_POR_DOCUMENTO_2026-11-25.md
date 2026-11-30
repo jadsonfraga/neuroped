@@ -9,3 +9,5 @@ Cada verificação ou assinatura consome a senha digitada. O campo é limpo ante
 QA local: testes do cofre cifrado (carga útil, senha errada/ausente, troca de conta/sessão), suíte clínica com validação criptográfica de artefatos sintéticos, lint, TypeScript e Chromium com o painel real e backend simulado. No Chromium, o PFX foi gerado para a prova: cadastrou, restabeleceu em um novo contexto, zerou o campo após erro e depois de assinar, não assinou com Enter e baixou um PDF cuja integridade foi verificada. Não foi usado certificado real ou dado clínico.
 
 O teste não prova cadeia ICP-Brasil, identidade do prescritor nem aceitação pela farmácia. Após o eventual release, a conferência depende de conferência externa da assinatura do titular e de homologação específica da modalidade de receita. Não registrar a senha em chat, repositório ou logs.
+
+Reconciliação com `f3c39c02`: o C1 Expresso mantém o fluxo de preparo e impressão de duas vias. A validação local do certificado também descarta senha e buffer temporário. A assinatura eletrônica continua bloqueada. `npm run check`, lint focal e `npm run test:clinical-documents` passaram com dados sintéticos.

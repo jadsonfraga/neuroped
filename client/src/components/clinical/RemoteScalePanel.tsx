@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Check, Clipboard, Link2, Send, ShieldCheck } from "lucide-react";
+import { Check, Clipboard, Link2, RefreshCw, Send, Share2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -88,14 +88,28 @@ function publicScaleOrigin(): string {
 }
 
 export function RemoteScalePanel({ patientId }: { patientId: string }) {
-  const { toast } = useToast();
-  const { accessMode, isAuthenticated } = useAuth();
+  const { accessMode, isAuthenticated, user } = useAuth();
   const { activeClinicId } = useClinic();
-  const enabled = accessMode === "remote" && isAuthenticated && Boolean(activeClinicId) && Boolean(patientId);
+  if (accessMode !== "remote" || !isAuthenticated || !user?.id || !activeClinicId || !patientId) return null;
+  return <RemoteScaleWorkspace
+    key={JSON.stringify([user.id, activeClinicId, patientId])}
+    userId={user.id}
+    activeClinicId={activeClinicId}
+    patientId={patientId}
+  />;
+}
+
+function RemoteScaleWorkspace({ userId, activeClinicId, patientId }: {
+  userId: string;
+  activeClinicId: string;
+  patientId: string;
+}) {
+  const { toast } = useToast();
   const [respondentKind, setRespondentKind] = useState<RemoteScaleRespondentKind>("family");
   const [scaleId, setScaleId] = useState<RemoteScaleId>(REMOTE_SCALE_SUMMARIES[0].id);
   const [shareLink, setShareLink] = useState("");
 
+  const queryKey = ["remote-scale-invitations", userId, activeClinicId, patientId] as const;
   const queryUrl = `/api/live/scale-invitations?clinicId=${encodeURIComponent(activeClinicId ?? "")}&patientId=${encodeURIComponent(patientId)}`;
 
   async function scaleRequest<T>(method: "GET" | "POST" | "PATCH", url: string, body?: unknown): Promise<T> {
@@ -111,9 +125,11 @@ export function RemoteScalePanel({ patientId }: { patientId: string }) {
   }
 
   const listQuery = useQuery<ScaleListResponse>({
-    queryKey: [queryUrl],
+    queryKey,
     queryFn: () => scaleRequest<ScaleListResponse>("GET", queryUrl),
-    enabled,
+    // No background polling. While waiting on a reply, keep the visible panel current.
+    refetchInterval: (query) => query.state.data?.data.some((item) => item.invitationStatus === "pending") ? 30_000 : false,
+    refetchIntervalInBackground: false,
   });
   const items = useMemo(() => listQuery.data?.data ?? [], [listQuery.data]);
 
@@ -142,7 +158,7 @@ export function RemoteScalePanel({ patientId }: { patientId: string }) {
       });
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: [queryUrl] });
+      void queryClient.invalidateQueries({ queryKey });
     },
   });
 
@@ -165,7 +181,7 @@ export function RemoteScalePanel({ patientId }: { patientId: string }) {
       });
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: [queryUrl] });
+      void queryClient.invalidateQueries({ queryKey });
     },
   });
 
@@ -183,7 +199,17 @@ export function RemoteScalePanel({ patientId }: { patientId: string }) {
     }
   }
 
-  if (!enabled) return null;
+  async function shareLinkWithDevice() {
+    if (!shareLink || typeof navigator.share !== "function") return;
+    try {
+      await navigator.share({ title: "Questionário da clínica", url: shareLink });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      toast({ title: "Compartilhamento indisponível", description: "Copie o link e envie pelo canal da clínica." });
+    }
+  }
+
+  const pendingReviews = items.filter((item) => item.response?.reviewStatus === "pending").length;
 
   return (
     <Card className="border-card-border" data-testid="remote-scale-panel">
@@ -255,6 +281,11 @@ export function RemoteScalePanel({ patientId }: { patientId: string }) {
               <Button type="button" variant="outline" onClick={copyShareLink} className="gap-2">
                 <Clipboard className="h-4 w-4" /> Copiar
               </Button>
+              {typeof navigator.share === "function" && (
+                <Button type="button" variant="outline" onClick={() => void shareLinkWithDevice()} className="gap-2">
+                  <Share2 className="h-4 w-4" aria-hidden="true" /> Compartilhar
+                </Button>
+              )}
               <Button type="button" variant="ghost" onClick={() => setShareLink("")}>Ocultar</Button>
             </div>
             <p className="mt-2 text-[11px] text-muted-foreground">
@@ -264,9 +295,18 @@ export function RemoteScalePanel({ patientId }: { patientId: string }) {
         )}
 
         <div className="space-y-3 border-t border-border pt-4">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Convites recentes</p>
-            <span className="text-xs text-muted-foreground">{items.length} registro{items.length === 1 ? "" : "s"}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Convites recentes</p>
+              <p className="mt-1 text-xs text-muted-foreground" role="status">
+                {pendingReviews} resposta{pendingReviews === 1 ? "" : "s"} para revisar
+              </p>
+            </div>
+            <Button type="button" size="sm" variant="outline"
+              onClick={() => void listQuery.refetch()} disabled={listQuery.isFetching} className="gap-2">
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              {listQuery.isFetching ? "Atualizando…" : "Atualizar respostas"}
+            </Button>
           </div>
 
           {listQuery.isLoading ? (

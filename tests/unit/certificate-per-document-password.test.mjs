@@ -3,8 +3,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 for (const path of ["client/src/components/AssinaturaIcpPanel.tsx", "client/src/pages/receita-c1-express.tsx"]) {
   const source = readFileSync(path, "utf8");
-  test(path + " exige uma entrada nova e não reaproveita a senha após verificar ou assinar", () => {
-    for (const operation of ["verificar", "gerarEAssinar"]) {
+  const canSign = path.endsWith("AssinaturaIcpPanel.tsx");
+  test(path + " descarta a senha e o PFX temporário após cada operação autorizada", () => {
+    for (const operation of canSign ? ["verificar", "gerarEAssinar"] : ["verificar"]) {
       const start = source.indexOf("async function " + operation);
       assert.notEqual(start, -1);
       const operationSource = source.slice(start, source.indexOf("\n  }", start));
@@ -16,7 +17,16 @@ for (const path of ["client/src/components/AssinaturaIcpPanel.tsx", "client/src/
     assert.doesNotMatch(source, /onKeyDown=[^\n]+gerarEAssinar/);
     const remoteLoad = source.slice(source.indexOf("    if (remoteCertificateVault) {"), source.indexOf("    } else {\n      void loadCertificate"));
     assert.doesNotMatch(remoteLoad, /loadCertificate\(user\)/);
-    assert.match(source, /disabled=\{[^\n]+\(!p12 && !accountCertificate\)[^\n]+!senha/);
-    assert.match(source, /if \(epoch !== getAuthSessionEpoch\(\)\) return;\s+downloadBytes\(signed/);
   });
+  if (canSign) {
+    test("o painel de assinatura exige senha nova e confere a sessão antes do download", () => {
+      assert.match(source, /disabled=\{[^\n]+\(!p12 && !accountCertificate\)[^\n]+!senha/);
+      assert.match(source, /if \(epoch !== getAuthSessionEpoch\(\)\) return;\s+downloadBytes\(signed/);
+    });
+  } else {
+    test("o preparo expresso C1 continua sem caminho de assinatura eletrônica", () => {
+      assert.match(source, /C1_UNVERIFIED_BLOCK_REASON/);
+      assert.doesNotMatch(source, /signPdfWithP12|gerarEAssinar|Assinar e baixar C1/);
+    });
+  }
 }
