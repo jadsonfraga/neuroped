@@ -249,17 +249,28 @@ def receipt_for_record(record: dict, receipts: dict) -> dict | None:
     return matches[0]
 
 
-def select_pending(records: list[dict], receipts: dict) -> list[dict]:
-    selected = []
-    for r in records:
-        receipt = receipt_for_record(r, receipts)
-        if receipt and receipt.get("status") == "pending":
-            raise RuntimeError("Envio anterior com resultado incerto; reconciliar recibo antes de reenviar")
-        if receipt and receipt.get("status") not in {"smtp_accepted", "sent_via_gmail", "pending"}:
-            raise ValueError("Estado de recibo desconhecido")
+def partition_delivery(records: list[dict], receipts: dict) -> tuple[list[dict], bool]:
+    """Isolate fresh templates from existing receipts, without authorizing transport."""
+    fresh = []
+    has_uncertain = False
+    for record in records:
+        receipt = receipt_for_record(record, receipts)
         if receipt is None:
-            selected.append(r)
-    return selected
+            fresh.append(record)
+            continue
+        status = receipt.get("status")
+        if status == "pending":
+            has_uncertain = True
+        elif status not in {"smtp_accepted", "sent_via_gmail"}:
+            raise ValueError("Estado de recibo desconhecido")
+    return fresh, has_uncertain
+
+
+def select_pending(records: list[dict], receipts: dict) -> list[dict]:
+    fresh, has_uncertain = partition_delivery(records, receipts)
+    if has_uncertain:
+        raise RuntimeError("Envio anterior com resultado incerto; reconciliar recibo antes de reenviar")
+    return fresh
 
 
 def smtp_settings() -> dict:
@@ -274,7 +285,9 @@ def smtp_settings() -> dict:
 
 
 def render_pending_artifacts(records: list[dict], receipts: dict, output: Path) -> int:
-    todo = select_pending(records, receipts)
+    # Recoverable evidence for fresh models must survive a transport blockade.
+    # Uncertain models themselves stay out of these packages.
+    todo, _has_uncertain = partition_delivery(records, receipts)
     for start in range(0, len(todo), 5):
         batch = todo[start:start + 5]
         keys = [fingerprint(r) for r in batch]
@@ -343,8 +356,10 @@ def main():
     if args.send:
         store = ReceiptStore()
         rendered = render_pending_artifacts(records, store.data["receipts"], args.output)
-        print(f"{rendered} modelo(s) pendente(s) renderizado(s) antes da tentativa de transporte.")
-        if rendered == 0:
+        print(f"{rendered} modelo(s) novo(s) renderizado(s) para conferência. Renderização não comprova envio.")
+        # A valid PDF is not authorization to send or proof of delivery. Even
+        # an empty fresh set must surface a known uncertain receipt.
+        if not select_pending(records, store.data["receipts"]):
             print("Nenhum modelo pendente; transporte não é necessário nesta execução.")
             return
         cfg = smtp_settings()
