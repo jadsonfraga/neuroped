@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { labSessionSchema } from "../../../../shared/cognitive-lab";
 import {
   clinicalEventInputSchema,
   clinicalEventTypes,
@@ -42,6 +43,20 @@ const PROVENANCE_KINDS = new Set([
 const PROVENANCE_SOURCES = new Set<string>(clinicalSources);
 const OPAQUE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/;
 const ISO_INSTANT = z.string().datetime({ offset: true });
+const ACTIVE_PAGE_SIZE = 100;
+const eventCursorSchema = z.tuple([
+  z.string().min(1).max(64), z.string().min(1).max(64), z.string().regex(OPAQUE_ID),
+]);
+
+function decodeEventCursor(value: string | null) {
+  if (value === null || value.length > 1024) return null;
+  try {
+    const cursor = eventCursorSchema.safeParse(JSON.parse(decodeURIComponent(value)));
+    return cursor.success ? cursor.data : null;
+  } catch {
+    return null;
+  }
+}
 
 interface LiveEventRow {
   id: string;
@@ -167,6 +182,15 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
     return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
   }
 
+  // O histórico conserva o formato e o limite existentes; só o prontuário
+  // solicita paginação explícita das entradas ativas.
+  const status = url.searchParams.get("status");
+  const activeOnly = status === "active";
+  const rawCursor = url.searchParams.get("cursor");
+  const cursor = decodeEventCursor(rawCursor);
+  if ((status !== null && !activeOnly) || (rawCursor !== null && (!activeOnly || !cursor))) {
+    return tenantError("Filtro ou página de eventos inválidos.", "VALIDATION_ERROR", 400);
+  }
   const rows = await db
     .prepare(
       `SELECT id, clinic_id, patient_id, author_user_id, event_type, occurred_at,
@@ -174,15 +198,19 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
               encryption_version, source_record_hash, supersedes_event_id, status, created_at
          FROM live_clinical_events
         WHERE clinic_id = ? AND patient_id = ?
-        ORDER BY occurred_at DESC, created_at DESC
-        LIMIT 500`,
+          ${activeOnly ? "AND status = 'active'" : ""}
+          ${cursor ? "AND (occurred_at, created_at, id) < (?, ?, ?)" : ""}
+        ORDER BY occurred_at DESC, created_at DESC${activeOnly ? ", id DESC" : ""}
+        LIMIT ?`,
     )
-    .bind(clinicId, patientId)
+    .bind(clinicId, patientId, ...(cursor ?? []), activeOnly ? ACTIVE_PAGE_SIZE + 1 : 500)
     .all<LiveEventRow>();
 
   try {
+    const records = rows.results ?? [];
+    const page = activeOnly ? records.slice(0, ACTIVE_PAGE_SIZE) : records;
     const data = await Promise.all(
-      (rows.results ?? []).map(async (row) => ({
+      page.map(async (row) => ({
         id: row.id,
         clinicId: row.clinic_id,
         patientId: row.patient_id,
@@ -204,7 +232,11 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
         createdAt: row.created_at,
       })),
     );
-    return tenantJson({ data });
+    const last = page.at(-1);
+    const nextCursor = last && records.length > page.length
+      ? encodeURIComponent(JSON.stringify([last.occurred_at, last.created_at, last.id]))
+      : null;
+    return tenantJson(activeOnly ? { data, nextCursor } : { data });
   } catch (error) {
     console.error("[live.events.GET] decrypt failure", error);
     return tenantError("Eventos clínicos indisponíveis.", "CLINICAL_DECRYPT_FAILED", 500);
@@ -296,6 +328,52 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
   }
 
+  // Lab snapshots use the existing encrypted clinical event store. A retry
+  // must match patient, author and exact payload, never just a caller's key.
+  if (payload.cognitiveLab !== undefined) {
+    const lab = labSessionSchema.safeParse(payload.cognitiveLab);
+    if (!lab.success || lab.data.phase === "running"
+      || eventType !== "observation" || provenanceKind !== "documented" || provenanceSource !== "clinician"
+      || sourceRecordReference !== `npcl-save-v1-${lab.data.id}-${lab.data.revision}`) {
+      return tenantError("Registro do laboratório inválido.", "LAB_VALIDATION_ERROR", 400);
+    }
+  }
+
+  const sourceRecordHash = sourceRecordReference
+    ? await clinicalBlindIndex(
+        context.env,
+        clinicId,
+        `source-record:${provenanceSource}`,
+        sourceRecordReference,
+      )
+    : null;
+
+  const isProntuarioRetry = sourceRecordReference?.startsWith("nppr-save-v1-") === true
+    || sourceRecordReference?.startsWith("npcl-save-v1-") === true;
+  const acknowledgeProntuarioReplay = async (): Promise<Response | null> => {
+    if (!isProntuarioRetry || !sourceRecordHash) return null;
+    const row = await db.prepare(
+      `SELECT id, author_user_id, event_type, occurred_at, encounter_id, provenance_kind,
+              supersedes_event_id, status, payload_encrypted
+         FROM live_clinical_events
+        WHERE clinic_id = ? AND patient_id = ? AND provenance_source = ? AND source_record_hash = ? LIMIT 1`,
+    ).bind(clinicId, patientId, provenanceSource, sourceRecordHash).first<LiveEventRow>();
+    if (!row) return null;
+    if (row.status !== "active" || row.author_user_id !== user.id || row.event_type !== eventType
+      || row.occurred_at !== occurredAt || row.encounter_id !== encounterId || row.provenance_kind !== provenanceKind
+      || row.supersedes_event_id !== supersedesEventId) {
+      return tenantError("A gravação anterior não corresponde à versão ativa desta seção.", "PRONTUARIO_REPLAY_CONFLICT", 409);
+    }
+    const saved = await decryptClinicalJson<unknown>(context.env, clinicId, `clinical-event:${row.id}`, row.payload_encrypted);
+    if (JSON.stringify(saved) !== JSON.stringify(payload)) {
+      return tenantError("A gravação anterior tem outro conteúdo.", "PRONTUARIO_REPLAY_CONFLICT", 409);
+    }
+    return tenantJson({ id: row.id, duplicate: true }, 200);
+  };
+
+  const replay = await acknowledgeProntuarioReplay();
+  if (replay) return replay;
+
   if (supersedesEventId) {
     const superseded = await db
       .prepare(
@@ -310,20 +388,13 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
       return tenantError("Evento supersedido não pertence ao mesmo paciente/tenant.", "INVALID_SUPERSESSION", 409);
     }
     if (superseded.status !== "active") {
+      const completed = await acknowledgeProntuarioReplay();
+      if (completed) return completed;
       return tenantError("Somente evento ativo pode ser supersedido.", "EVENT_NOT_ACTIVE", 409);
     }
   }
 
-  const sourceRecordHash = sourceRecordReference
-    ? await clinicalBlindIndex(
-        context.env,
-        clinicId,
-        `source-record:${provenanceSource}`,
-        sourceRecordReference,
-      )
-    : null;
-
-  if (sourceRecordHash) {
+  if (sourceRecordHash && !isProntuarioRetry) {
     const existing = await db
       .prepare(
         `SELECT id FROM live_clinical_events
@@ -401,6 +472,8 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
         (results[1]?.meta?.changes ?? 0) !== 1 ||
         (results[2]?.meta?.changes ?? 0) !== 1
       ) {
+        const completed = await acknowledgeProntuarioReplay();
+        if (completed) return completed;
         return tenantError("O evento mudou durante a correção. Recarregue a linha clínica.", "STALE_SUPERSESSION", 409);
       }
     } else {
@@ -422,7 +495,9 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     }
   } catch (error) {
     // Corridas de deduplicação devem continuar idempotentes, não virar falso 500.
-    if (sourceRecordHash) {
+    const completed = await acknowledgeProntuarioReplay();
+    if (completed) return completed;
+    if (sourceRecordHash && !isProntuarioRetry) {
       const duplicate = await db
         .prepare(
           `SELECT id FROM live_clinical_events
