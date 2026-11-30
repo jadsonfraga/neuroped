@@ -24,9 +24,10 @@ function fatal(title, message) {
   $("error-message").textContent = message;
   show($("error"));
 }
-async function api(method, body) {
+async function api(method, body, signal) {
   const response = await fetch("/api/public-family-portal", {
     method,
+    signal,
     headers: { Authorization: `Portal ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
@@ -132,6 +133,35 @@ async function init() {
   show($("consent-card"));
 }
 
+async function checkOpeningAfterConnectionLoss() {
+  const err = $("consent-error");
+  err.textContent = "O conteúdo não apareceu. Conferindo o link sem usar outra abertura…";
+  show(err);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  let state;
+  try { state = await api("GET", undefined, controller.signal); }
+  catch { /* The link's state is still unconfirmed. */ }
+  finally { clearTimeout(timeout); }
+  if (state?.status === 429 && state.payload?.code === "PORTAL_EXHAUSTED") {
+    fatal("Link sem aberturas disponíveis.", "O limite foi atingido sem mostrar o conteúdo nesta tentativa. Peça um novo link à clínica.");
+    return;
+  }
+  if (state?.status === 410 || state?.status === 404) {
+    fatal("Link indisponível.", state.payload?.error || "Peça um novo link à clínica.");
+    return;
+  }
+  if (state?.ok && Number.isInteger(state.payload?.remainingViews) && state.payload.remainingViews > 0 && state.payload.consent?.version) {
+    meta = state.payload;
+    $("views-info").textContent = `Este link pode ser aberto mais ${meta.remainingViews} vez(es) e vale até ${fmtDateTime(meta.expiresAt)} (Brasília). Cada abertura conta.`;
+    $("consent-notice").textContent = meta.consent.notice || "";
+    $("consent").checked = false;
+    err.textContent = "O conteúdo não apareceu, mas o link ainda permite abrir. Para tentar de novo, confirme a autorização. Uma nova abertura pode ser contabilizada.";
+    return;
+  }
+  fatal("Não foi possível conferir o link.", "Não deu para confirmar se esta tentativa contou como abertura. Se não conseguir acessar, fale com a clínica.");
+}
+
 $("open-button").addEventListener("click", async () => {
   const err = $("consent-error");
   hide(err);
@@ -140,8 +170,9 @@ $("open-button").addEventListener("click", async () => {
   try {
     const res = await api("POST", { consentAccepted: true, consentVersion: meta?.consent?.version || CONSENT_VERSION_FALLBACK });
     if (!res.ok) { fatal("Não foi possível abrir.", res.payload?.error || "Tente novamente ou peça um novo link."); return; }
+    if (!res.payload?.content) { await checkOpeningAfterConnectionLoss(); return; }
     render(res.payload);
-  } catch { err.textContent = "Sem conexão. Tente novamente."; show(err); }
+  } catch { await checkOpeningAfterConnectionLoss(); }
   finally { $("open-button").disabled = false; }
 });
 

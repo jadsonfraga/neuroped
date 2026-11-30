@@ -51,7 +51,7 @@ export const onda1Items2026: Record<string, InteractiveScaleDef> = {
       {
         text: "Pensar que seria melhor estar morto(a) ou pensar em se ferir de alguma maneira",
         example: "Se a resposta não for \"Nenhuma vez\", fale hoje com a equipe ou procure ajuda (CVV 188, SAMU 192).",
-        sentinel: { positiveOptionIndexes: [1, 2, 3], label: "Pensamentos de morte ou de se ferir (cuidador)" },
+        sentinel: { positiveOptionIndexes: [1, 2, 3], label: "Pensamentos de morte ou de se ferir (cuidador)", riskType: "self_harm" },
       },
     ] }],
   },
@@ -302,7 +302,7 @@ export const onda1Items2026: Record<string, InteractiveScaleDef> = {
         text: "Tenho pensado em fazer mal a mim mesma(o)",
         options: ["Nunca", "Quase nunca", "Às vezes", "Sim, muitas vezes"],
         example: "Se a resposta não for \"Nunca\", fale hoje com a equipe ou procure ajuda (CVV 188, SAMU 192).",
-        sentinel: { positiveOptionIndexes: [1, 2, 3], label: "Pensamento de se ferir (mãe/cuidador)" },
+        sentinel: { positiveOptionIndexes: [1, 2, 3], label: "Pensamento de se ferir (mãe/cuidador)", riskType: "self_harm" },
       },
     ] }],
   },

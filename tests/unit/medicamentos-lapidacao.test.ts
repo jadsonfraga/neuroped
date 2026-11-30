@@ -152,7 +152,21 @@ for (const m of medications) {
 
   const diario = readFileSync("client/src/components/DiarioClinico.tsx", "utf8");
   assert.match(diario, /String\(e\[trendField\.key\]\)\.trim\(\) !== ""/, "campo vazio fica fora da tendência");
-  assert.match(diario, /sortClinicalDesc\(entries\)/);
+  assert.match(
+    diario,
+    /const visibleEntries = live && \(!liveScope \|\| entriesScope !== liveScope\) \? EMPTY_ENTRIES : entries;/,
+    "entradas LIVE só chegam ao histórico e à tendência sob o escopo carregado",
+  );
+  assert.match(
+    diario,
+    /const sorted = useMemo\(\(\) => sortClinicalDesc\(visibleEntries\), \[visibleEntries\]\);/,
+    "o histórico ordena somente os registros visíveis do escopo atual",
+  );
+  assert.match(
+    diario,
+    /return sortClinicalAsc\(visibleEntries\)/,
+    "a tendência ordena somente os registros visíveis do escopo atual",
+  );
 
   for (const file of ["client/src/pages/epilepsy-diary.tsx", "client/src/pages/headache-calendar.tsx"]) {
     const source = readFileSync(file, "utf8");
