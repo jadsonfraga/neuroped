@@ -3,6 +3,8 @@ import { useLocation, useRoute, Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, invalidateApiQueries, queryClient } from "@/lib/queryClient";
 import { PatientCockpit } from "@/components/clinical/PatientCockpit";
+import { IntelligenceComparisonsPanel } from "@/components/clinical/IntelligenceComparisonsPanel";
+import { getAuthSessionEpoch } from "@/lib/authClient";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { loadAllPatientResults } from "@/lib/patientResultsPagination";
 import {
@@ -90,7 +92,7 @@ function isNotFoundError(error: unknown): boolean {
 
 export default function PacienteDetalhePage() {
   const { toast } = useToast();
-  const { accessMode, isAuthenticated } = useAuth();
+  const { accessMode, isAuthenticated, user } = useAuth();
   const { activeClinicId, activeClinic } = useClinic();
   const isRemoteClinical = accessMode === "remote" && isAuthenticated;
   const liveContextReady = isRemoteClinical && Boolean(activeClinicId);
@@ -552,6 +554,14 @@ export default function PacienteDetalhePage() {
           resultsLoading || resultsUnavailable ? null : results.length
         }
       />
+
+      {isRemoteClinical && user && activeClinicId && (
+        <IntelligenceComparisonsPanel
+          key={JSON.stringify([getAuthSessionEpoch(), user.id, activeClinicId, patientId])}
+          clinicId={activeClinicId}
+          patientId={patientId}
+        />
+      )}
 
       <Tabs value={patientTab} onValueChange={setPatientTab}>
         <TabsList className="flex h-auto w-full flex-wrap">
