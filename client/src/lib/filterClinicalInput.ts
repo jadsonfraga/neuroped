@@ -10,12 +10,13 @@ export interface ResolvedFilterAge {
   message: string;
 }
 interface Complaint { id: string; label: string; parentHint?: string }
-const MAX_FILTER_MONTHS = 216;
+// Domínio de entrada do filtro, não é norma nem faixa de elegibilidade.
+export const MAX_FILTER_MONTHS = 239;
 const EMPTY: ResolvedFilterAge = {
   status: "unspecified", ageMonths: null, ageBand: null,
   label: "idade não especificada", message: "Informe a idade exata ou escolha uma faixa etária.",
 };
-const invalidAge = (message = "Confira a idade: use anos completos e meses de 0 a 11, até 18 anos."): ResolvedFilterAge => ({
+const invalidAge = (message = `Confira a idade: use anos completos e meses de 0 a 11, até ${FILTER_AGE_MAX_LABEL}.`): ResolvedFilterAge => ({
   ...EMPTY, status: "invalid", label: "idade a conferir", message,
 });
 export function formatFilterAge(months: number): string {
@@ -24,6 +25,7 @@ export function formatFilterAge(months: number): string {
   const m = `${rest} ${rest === 1 ? "mês" : "meses"}`;
   return !years ? m : !rest ? y : `${y} e ${m}`;
 }
+export const FILTER_AGE_MAX_LABEL = formatFilterAge(MAX_FILTER_MONTHS);
 const exactAge = (months: number): ResolvedFilterAge => ({
   status: "exact", ageMonths: months, ageBand: null,
   label: formatFilterAge(months), message: "Idade exata aplicada a todos os resultados.",

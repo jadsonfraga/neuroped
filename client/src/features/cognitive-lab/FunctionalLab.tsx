@@ -356,7 +356,8 @@ export function FunctionalLab({
       if (!mounted.current) return;
       setPending(null);
       setSavedRevision(body.payload.cognitiveLab.revision);
-      setMessage("Gravação confirmada no prontuário. Histórico atualizado.");
+      setMessage("Gravação confirmada no prontuário.");
+      setHistoryLoading(true);
       invalidateApiQueries("/api/live/events");
       setReload((v) => v + 1);
     } catch (cause) {
@@ -1222,7 +1223,10 @@ export function FunctionalLab({
             {historyError}{" "}
             <button
               className="underline"
-              onClick={() => setReload((v) => v + 1)}
+              onClick={() => {
+                setHistoryLoading(true);
+                setReload((v) => v + 1);
+              }}
             >
               Recarregar histórico
             </button>
@@ -1270,14 +1274,16 @@ export function FunctionalLab({
         )}
         <p className="text-sm text-muted-foreground">
           {historyLoading || historyError
-            ? "Cobertura ainda não verificável. "
-            : ""}
-          Domínios sem sessão recuperada:{" "}
-          {labTasks
-            .filter((id) => !history.some((s) => s.task === id))
-            .map((id) => functionalCatalog[id].title)
-            .join("; ") || "todos os cinco possuem registro"}
-          . A integração de linguagem, cognição social, práxias específicas,
+            ? "Cobertura ainda não verificável."
+            : `Domínios sem sessão recuperada: ${
+                labTasks
+                  .filter((id) => !history.some((s) => s.task === id))
+                  .map((id) => functionalCatalog[id].title)
+                  .join("; ") || "todos os cinco possuem registro"
+              }.`}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          A integração de linguagem, cognição social, práxias específicas,
           competências pedagógicas e criatividade a este painel ainda está
           pendente.
         </p>
