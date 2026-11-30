@@ -269,7 +269,7 @@ const quotaCount = () => (raw.prepare(`SELECT COUNT(*) AS n FROM notification_em
   // Direto no despacho: sem chave, falha fechada e a tentativa é devolvida.
   raw.prepare(`INSERT INTO notification_outbox (id, provider_user_id, clinic_id, channel, template, payload_encrypted, status, created_at, updated_at, attempts) VALUES ('ntf-sem-chave', 'prof-q', 'clinic-q', 'manual', 'booking_requested', 'payload-sintetico', 'pending_provider', ?, ?, 0)`).run(new Date().toISOString(), new Date().toISOString());
   const result = await dispatchNotificationEmail(db, env(null) as never, {
-    id: "ntf-sem-chave",
+    id: "ntf-sem-chave", providerUserId: "prof-q", clinicId: "clinic-q",
     email: "semchave@example.test",
     message: "m",
     context: { professionalName: null, clinicName: null, providerSlug: null, clinicSlug: null },
