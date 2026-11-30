@@ -16,6 +16,7 @@ import {
   clinicalEventsFromResponse,
   clinicalEventsQueryKey,
   clinicalEventsReady,
+  recentClinicalEvents,
   type ClinicalEventsSource,
 } from "@/lib/clinicalEventsSource";
 
@@ -185,14 +186,7 @@ export function PatientCockpit({ patientId, scaleCount }: PatientCockpitProps) {
     [events],
   );
 
-  const recentEvents = useMemo(
-    () =>
-      [...events]
-        .filter((event) => event.status === "active")
-        .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime())
-        .slice(0, 6),
-    [events],
-  );
+  const recentEvents = useMemo(() => recentClinicalEvents(events), [events]);
 
   const consultations: ConsultationRecord[] = live
     ? events
