@@ -117,7 +117,7 @@ export const onda2Items2026: Record<string, InteractiveScaleDef> = {
       {
         text: "Ideias de morte ou suicídio",
         example: "1 = acha que a vida não vale a pena · 2 = deseja estar morto · 3 = ideias ou gestos suicidas · 4 = tentativa.",
-        sentinel: { positiveOptionIndexes: [1, 2, 3, 4], label: "Ideação ou comportamento suicida" },
+        sentinel: { positiveOptionIndexes: [1, 2, 3, 4], label: "Ideação ou comportamento suicida", riskType: "self_harm" },
       },
       { text: "Insônia inicial", options: SEV_0_2, example: "Demora para pegar no sono." },
       { text: "Insônia intermediária", options: SEV_0_2, example: "Acorda durante a noite." },

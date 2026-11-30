@@ -52,7 +52,7 @@ const escalasAutoraisDrive2026Lote2Base: ScaleEntry[] = [
     licencaUso: "autoral",
     validacaoBrasil: "Autoral — experimental, sem validação psicométrica publicada",
     scoringCutoff:
-      "60 itens, cada 0–3 (NA quando não se aplica). Escore por domínio convertido em percentual: 0–20% sem prejuízo relevante; 21–40% leve; 41–60% moderado; 61–80% importante; 81–100% crítico. Índice Global = média percentual dos domínios aplicáveis, sempre lido junto aos domínios críticos.",
+      "Sem ponto de corte validado. Registro descritivo por item e domínio; interpretar com história, informante, contexto e avaliação clínica.",
     assessmentUse: "triagem",
     applicationMode: "questionario_pais",
     implementationStatus: "metadata_only",
@@ -74,7 +74,7 @@ const escalasAutoraisDrive2026Lote2Base: ScaleEntry[] = [
     licencaUso: "autoral",
     validacaoBrasil: "Autoral — experimental, sem validação psicométrica publicada",
     scoringCutoff:
-      "40 itens (0–3). Escore bruto por domínio: 0–2 sem sinal; 3–5 leve; 6–8 moderado; 9–12 alto. Total: 0–20 baixa carga; 21–40 vulnerabilidade leve/moderada; 41–70 moderado; 71–100 importante; >100 alta complexidade. Índices auxiliares (Escola, Neurodesenvolvimento, Risco Clínico).",
+      "Sem ponto de corte validado. Registro descritivo por item e domínio; interpretar com história, informante, contexto e avaliação clínica.",
     assessmentUse: "triagem",
     applicationMode: "questionario_pais",
     implementationStatus: "metadata_only",
@@ -96,7 +96,7 @@ const escalasAutoraisDrive2026Lote2Base: ScaleEntry[] = [
     licencaUso: "autoral",
     validacaoBrasil: "Autoral — experimental, sem validação psicométrica publicada",
     scoringCutoff:
-      "45 itens, 0–3, total 0–135. Domínio (0–15): 0–2 adequado; 3–5 leve; 6–9 moderado; 10–12 importante; 13–15 grave. Global: 0–15 baixo; 16–35 leve/moderado; 36–60 relevante; 61–90 amplo; 91–135 grave multissistêmico. Itens marcados R = red flag.",
+      "Sem ponto de corte validado. Registro descritivo por item e domínio; interpretar com história, informante, contexto e avaliação clínica.",
     assessmentUse: "triagem",
     applicationMode: "questionario_pais",
     implementationStatus: "metadata_only",
@@ -118,7 +118,7 @@ const escalasAutoraisDrive2026Lote2Base: ScaleEntry[] = [
     licencaUso: "autoral",
     validacaoBrasil: "Autoral — experimental, sem validação psicométrica publicada",
     scoringCutoff:
-      "60 itens, 0–3, máximo 180. Domínio (0–15): 0–2 funcional; 3–5 leve; 6–9 moderado; 10–15 grave. Percentual ajustado = obtido/máximo respondido ×100: 0–14% preservado; 15–29% leve; 30–49% moderado; 50–69% alto; ≥70% muito alto. Faixa 3–17a (adaptável 2–3a).",
+      "Sem ponto de corte validado. Registro descritivo por item e domínio; interpretar com história, informante, contexto e avaliação clínica.",
     assessmentUse: "triagem",
     applicationMode: "questionario_pais",
     implementationStatus: "metadata_only",
@@ -140,7 +140,7 @@ const escalasAutoraisDrive2026Lote2Base: ScaleEntry[] = [
     licencaUso: "autoral",
     validacaoBrasil: "Autoral — experimental, sem validação psicométrica publicada",
     scoringCutoff:
-      "10 domínios × 5 itens (0–3), total 0–150. Domínio (0–15): 0–2 sem sinal; 3–5 leve; 6–9 moderado; 10–15 importante. Total: 0–19 baixa; 20–39 leve; 40–69 moderado; 70–99 importante; 100–150 grave/multifatorial. Interpretar por padrão de domínios, não só pelo total.",
+      "Sem ponto de corte validado. Registro descritivo por item e domínio; interpretar com história, informante, contexto e avaliação clínica.",
     assessmentUse: "triagem",
     applicationMode: "questionario_pais",
     implementationStatus: "metadata_only",
@@ -162,7 +162,7 @@ const escalasAutoraisDrive2026Lote2Base: ScaleEntry[] = [
     licencaUso: "autoral",
     validacaoBrasil: "Autoral — experimental, sem validação psicométrica publicada",
     scoringCutoff:
-      "9 domínios × 10 itens (0–3), total 0–270. Por domínio em percentual do máximo: 0–20% sem prejuízo; 21–40% atenção leve; 41–60% moderado; 61–80% importante; 81–100% grave. O total nunca é usado isoladamente; a leitura por domínio prevalece. Alerta vermelho para red flags.",
+      "Sem ponto de corte validado. Registro descritivo por item e domínio; interpretar com história, informante, contexto e avaliação clínica.",
     assessmentUse: "triagem",
     applicationMode: "questionario_pais",
     implementationStatus: "metadata_only",
@@ -184,7 +184,7 @@ const escalasAutoraisDrive2026Lote2Base: ScaleEntry[] = [
     licencaUso: "autoral",
     validacaoBrasil: "Autoral — experimental, sem validação psicométrica publicada",
     scoringCutoff:
-      "12 domínios × 4 itens (0–3), máximo 144. Global: 0–25 baixo impacto; 26–55 leve; 56–85 moderado; 86–115 grave; 116–144 muito grave. Índices derivados: Neurodesenvolvimental (A+B+C), Atencional-executivo (D+E+F), Neurobiológico (G+H), Regulação-comportamento (I+K), Emocional-funcional (J+L).",
+      "Sem ponto de corte validado. Registro descritivo por item e domínio; interpretar com história, informante, contexto e avaliação clínica.",
     assessmentUse: "triagem",
     applicationMode: "questionario_pais",
     implementationStatus: "metadata_only",
@@ -206,7 +206,7 @@ const escalasAutoraisDrive2026Lote2Base: ScaleEntry[] = [
     licencaUso: "autoral",
     validacaoBrasil: "Autoral — experimental, sem validação psicométrica publicada",
     scoringCutoff:
-      "12 domínios × 6 itens (0–3), máximo 216. Domínio: 0–4 mínimo; 5–8 leve; 9–13 moderado; 14–18 grave. Global: 0–35 baixo; 36–75 leve; 76–120 moderado; 121–165 grave; 166–216 muito grave. Índices derivados por agrupamento de domínios.",
+      "Sem ponto de corte validado. Registro descritivo por item e domínio; interpretar com história, informante, contexto e avaliação clínica.",
     assessmentUse: "triagem",
     applicationMode: "questionario_pais",
     implementationStatus: "metadata_only",
@@ -228,7 +228,7 @@ const escalasAutoraisDrive2026Lote2Base: ScaleEntry[] = [
     licencaUso: "autoral",
     validacaoBrasil: "Autoral — experimental, sem validação psicométrica publicada",
     scoringCutoff:
-      "12 domínios × 5 itens (0–3), máximo 180. Domínio: 0–4 mínimo; 5–8 leve; 9–11 moderado; 12–15 grave. Global: 0–40 baixo; 41–80 leve; 81–120 moderado; 121–155 grave; 156–180 muito grave. Índices derivados (Neurodesenvolvimental, Atencional-executivo, etc.).",
+      "Sem ponto de corte validado. Registro descritivo por item e domínio; interpretar com história, informante, contexto e avaliação clínica.",
     assessmentUse: "triagem",
     applicationMode: "questionario_pais",
     implementationStatus: "metadata_only",
@@ -250,7 +250,7 @@ const escalasAutoraisDrive2026Lote2Base: ScaleEntry[] = [
     licencaUso: "autoral",
     validacaoBrasil: "Autoral — experimental, sem validação psicométrica publicada",
     scoringCutoff:
-      "13 domínios × 4 itens (0–3), máximo 156. Domínio: 0–3 mínimo; 4–6 leve; 7–9 moderado; 10–12 grave. Global: 0–30 baixo; 31–65 leve; 66–100 moderado; 101–130 grave; 131–156 muito grave.",
+      "Sem ponto de corte validado. Registro descritivo por item e domínio; interpretar com história, informante, contexto e avaliação clínica.",
     assessmentUse: "triagem",
     applicationMode: "questionario_pais",
     implementationStatus: "metadata_only",
@@ -272,7 +272,7 @@ const escalasAutoraisDrive2026Lote2Base: ScaleEntry[] = [
     licencaUso: "autoral",
     validacaoBrasil: "Autoral — experimental, sem validação psicométrica publicada",
     scoringCutoff:
-      "12 domínios × 8 itens (0–3), máximo 288. Domínio (0–24): 0–4 baixa; 5–8 leve; 9–14 moderado; 15–19 importante; 20–24 grave. Global: 0–32 baixo; 33–72 leve/moderado; 73–120 moderado; 121–180 importante; ≥181 grave. Marcações E/C/A por ambiente.",
+      "Sem ponto de corte validado. Registro descritivo por item e domínio; interpretar com história, informante, contexto e avaliação clínica.",
     assessmentUse: "triagem",
     applicationMode: "questionario_pais",
     implementationStatus: "metadata_only",
@@ -294,7 +294,7 @@ const escalasAutoraisDrive2026Lote2Base: ScaleEntry[] = [
     licencaUso: "autoral",
     validacaoBrasil: "Autoral — experimental, sem validação psicométrica publicada",
     scoringCutoff:
-      "9 domínios, 52 itens (0–3) + 8 itens sentinela. Média por domínio e Índice Global (média dos domínios): 0,00–0,49 sem alteração; 0,50–1,24 leve; 1,25–2,09 moderado; 2,10–3,00 elevado. Sentinelas: 1 = risco aumentado; ≥2 = risco alto; ideação/regressão/crise = prioridade máxima.",
+      "Sem ponto de corte validado. Registro descritivo por item e domínio; interpretar com história, informante, contexto e avaliação clínica.",
     assessmentUse: "triagem",
     applicationMode: "questionario_pais",
     implementationStatus: "metadata_only",
@@ -316,7 +316,7 @@ const escalasAutoraisDrive2026Lote2Base: ScaleEntry[] = [
     licencaUso: "autoral",
     validacaoBrasil: "Autoral — experimental, sem validação psicométrica publicada",
     scoringCutoff:
-      "10 domínios × 5 itens (0–3), máximo 150. Domínio (0–15): 0–2 mínimo; 3–5 leve; 6–9 moderado; 10–12 importante; 13–15 grave. Índice Global EIDAF = obtido/máximo aplicável ×100: 0–14% baixo; 15–29% leve; 30–49% moderado; 50–69% importante; ≥70% grave.",
+      "Sem ponto de corte validado. Registro descritivo por item e domínio; interpretar com história, informante, contexto e avaliação clínica.",
     assessmentUse: "triagem",
     applicationMode: "questionario_pais",
     implementationStatus: "metadata_only",
@@ -338,7 +338,7 @@ const escalasAutoraisDrive2026Lote2Base: ScaleEntry[] = [
     licencaUso: "autoral",
     validacaoBrasil: "Autoral — experimental, sem validação psicométrica publicada",
     scoringCutoff:
-      "9 domínios (0–3 por item, NA possível). Escore total bruto, médio por domínio e médio global: 0,0–0,49 sem evidência; 0,5–1,19 leve/situacional; 1,2–1,99 moderado; 2,0–3,0 importante. Domínios com média ≥2 são prioritários. Item F6 rastreia experiências psicóticas (vozes/visões/pensamento desorganizado).",
+      "Sem ponto de corte validado. Registro descritivo por item e domínio; interpretar com história, informante, contexto e avaliação clínica.",
     assessmentUse: "triagem",
     applicationMode: "questionario_pais",
     implementationStatus: "metadata_only",
@@ -360,7 +360,7 @@ const escalasAutoraisDrive2026Lote2Base: ScaleEntry[] = [
     licencaUso: "autoral",
     validacaoBrasil: "Autoral — experimental, sem validação psicométrica publicada",
     scoringCutoff:
-      "14 domínios × 6 itens (0–3), máximo 252. Domínio (0–18): 0–4 mínimo; 5–8 leve; 9–13 moderado; 14–18 grave. Global: 0–40 baixo; 41–85 leve; 86–135 moderado; 136–195 grave; 196–252 muito grave. Índices derivados e alertas vermelho/amarelo.",
+      "Sem ponto de corte validado. Registro descritivo por item e domínio; interpretar com história, informante, contexto e avaliação clínica.",
     assessmentUse: "triagem",
     applicationMode: "questionario_pais",
     implementationStatus: "metadata_only",
@@ -377,12 +377,12 @@ const escalasAutoraisDrive2026Lote2Base: ScaleEntry[] = [
     prioridade: "monitorizacao",
     tempo: "10–15 min",
     description:
-      "Instrumento autoral do Dr. Jadson Fraga para avaliar a ansiedade infantojuvenil nas últimas 2 semanas em três dimensões — ansiedade global e somática, ansiedade generalizada cognitiva e ansiedade de desempenho/avaliação —, classificando gravidade e impacto funcional. 25 itens (0–3). Ficha técnica — sem validação psicométrica publicada.",
+      "Instrumento autoral do Dr. Jadson Fraga para registrar relatos de ansiedade infantojuvenil nas últimas 2 semanas em três dimensões — ansiedade global e somática, preocupação e desempenho/avaliação. Os itens incluem impacto funcional relatado. 25 itens (0–3). Ficha técnica — sem validação psicométrica publicada.",
     fonte: "Escala Autoral Maria Clara (PDF) — instrumento autoral Dr. Jadson Fraga (Google Drive) · Documento original: https://drive.google.com/file/d/1i7LPeeg1CsJX7qnmtCxMAHheOrQ1m6sB/view",
     licencaUso: "autoral",
     validacaoBrasil: "Autoral — inspirada em SCARED/GAD-7/RCADS; sem validação psicométrica própria publicada",
     scoringCutoff:
-      "25 itens (0 = nunca a 3 = quase sempre). Dimensão A/SCARED (0–40), B/GAD-7 adaptado (0–21), C/RCADS desempenho (0–24). Total máximo 85: 0–24 leve/subclínica; 25–44 leve; 45–64 moderada; ≥65 grave (alto impacto, risco de cronificação). Interpretação qualitativa obrigatória pelo médico.",
+      "Sem ponto de corte validado. Registro descritivo por item e domínio; interpretar com história, informante, contexto e avaliação clínica.",
     assessmentUse: "monitorizacao",
     applicationMode: "autoquestionario_crianca_adolescente",
     literacyRequirement: "alfabetizado",

@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { DESCRIPTIVE_NOTICE } from "@/lib/descriptiveNotice";
-import { CONTROL, DITADO, DITADO_PSEUDO, CF, FLUENCY_TEXT, ICED_VERSION, PSEUDO, RAN, WORDS, describeIced, type IcedInput, type Tri } from "@/features/dyslexia-risk/model";
+import { CONTROL, DITADO, DITADO_PSEUDO, CF, FLUENCY_TEXT, ICED_FLUENCY_WORD_COUNT, ICED_VERSION, icedFluencyRate, PSEUDO, RAN, WORDS, describeIced, type IcedInput, type Tri } from "@/features/dyslexia-risk/model";
 import { buildIcedDocSpec, buildIcedFullRecord, buildIcedSummary, icedInputOf, icedResponseItems, ICED_OBSERVATIONS_MAX } from "@/features/dyslexia-risk/report";
 import { useToast } from "@/hooks/use-toast";
 import { useIssuer } from "@/lib/issuer";
@@ -48,7 +48,7 @@ function blank() {
     controle: Object.fromEntries(CONTROL.map(([k]) => [k, "" as Tri])),
     palavras: WORDS.map(() => ({ ok: false, err: false, prod: "" })),
     pseudo: PSEUDO.map(() => ({ ok: false, err: false, lex: false, prod: "" })),
-    flu: { tempo: 60, lidas: 0, erros: 0 },
+    flu: { tempo: 0, lidas: 0, erros: 0 },
     ditado: DITADO.map(() => ({ grafia: "", f: false, o: false })),
     ditadoP: DITADO_PSEUDO.map(() => ({ grafia: "", ok: false })),
     cf: CF.map(() => ({ ok: false, err: false })),
@@ -59,12 +59,6 @@ function blank() {
     done: {} as Record<string, boolean>,
   };
 }
-function pcpmOf(lidas: number, erros: number, tempo: number) {
-  if (!tempo) return null;
-  if (tempo >= 60) return Math.max(0, lidas - erros);
-  return Math.round(((136 - erros) * 60) / tempo);
-}
-
 export default function DyslexiaRiskPage() {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [s, setS] = useState(blank);
@@ -99,6 +93,7 @@ export default function DyslexiaRiskPage() {
   const input: IcedInput = useMemo(() => icedInputOf(s), [s]);
   const result = describeIced(input);
   const words = FLUENCY_TEXT.split(/\s+/);
+  const fluencyRate = running ? null : icedFluencyRate(s.flu.lidas, s.flu.erros, s.flu.tempo);
 
   function stamp(id: string, next: Phase) {
     setS((prev) => ({ ...prev, done: { ...prev.done, [id]: true } }));
@@ -274,16 +269,23 @@ export default function DyslexiaRiskPage() {
 
       {phase === "fluencia" && (
         <section className="snp-panel p-4">
-          <h2 className="snp-pixel text-base">O passeio · 136</h2>
+          <h2 className="snp-pixel text-base">O passeio · {ICED_FLUENCY_WORD_COUNT}</h2>
           <p className="text-sm font-semibold">{child ? "Leia em voz alta, do começo, no seu ritmo." : "Toque a última palavra lida. Palavras corretas por minuto = lidas − erros em 60 s."}</p>
           <p className="mt-2 leading-7">{words.map((w, i) => <button type="button" key={i} className={`drx-word ${i < s.flu.lidas ? "read" : ""}`} onClick={() => setS({ ...s, flu: { ...s.flu, lidas: i + 1 } })}>{w} </button>)}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className="snp-btn snp-btn--sun px-3 py-2" onClick={() => { setSecs(0); setRunning(true); }}>{running ? `${secs} s` : "Iniciar 60 s"}</button>
-            <button type="button" className="snp-btn snp-btn--paper px-3 py-2" onClick={() => { setRunning(false); setS({ ...s, flu: { ...s.flu, tempo: secs || 60 } }); }}>Parar</button>
+            <button type="button" className="snp-btn snp-btn--sun px-3 py-2" disabled={running} onClick={() => {
+              setSecs(0);
+              setS((prev) => ({ ...prev, flu: { tempo: 0, lidas: 0, erros: 0 }, done: { ...prev.done, fluencia: false } }));
+              setRunning(true);
+            }}>{running ? `${secs} s` : "Iniciar 60 s"}</button>
+            <button type="button" className="snp-btn snp-btn--paper px-3 py-2" disabled={!running} onClick={() => { setRunning(false); setS((prev) => ({ ...prev, flu: { ...prev.flu, tempo: Math.min(secs, 60) } })); }}>Parar</button>
           </div>
           <label className="mt-2 grid text-sm font-bold">Erros<input type="number" min={0} className="rounded-xl border-[3px] border-[var(--snp-ink-fixed)] px-2 py-1" value={s.flu.erros} onChange={(e) => setS({ ...s, flu: { ...s.flu, erros: Math.max(0, Number(e.target.value) || 0) } })} /></label>
-          <p className="text-sm font-black">Palavras corretas/min {pcpmOf(s.flu.lidas, s.flu.erros, s.flu.tempo || 60) ?? "—"} · ano {s.ano || "não escolhido"}</p>
-          <button type="button" className="snp-btn snp-btn--sun mt-2 px-4 py-2" onClick={() => stamp("fluencia", "ditado")}>Caverna do ditado</button>
+          <p className="text-sm font-black">Palavras corretas/min {fluencyRate ?? "—"} · ano {s.ano || "não escolhido"}</p>
+          {!running && s.flu.tempo > 0 && fluencyRate == null && (
+            <p role="status" className="text-sm font-semibold">Amostra incompleta, sem cálculo de fluência. Tempo e marcações mantidos.</p>
+          )}
+          <button type="button" disabled={running} className="snp-btn snp-btn--sun mt-2 px-4 py-2" onClick={() => stamp("fluencia", "ditado")}>Caverna do ditado</button>
         </section>
       )}
 

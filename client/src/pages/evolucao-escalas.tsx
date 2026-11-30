@@ -3,8 +3,7 @@ import { LineChart as LineChartIcon } from "lucide-react";
 import { Link } from "wouter";
 import { PageHero } from "@/components/PageHero";
 import { EvolucaoEscalasPanel } from "@/components/EvolucaoEscalasPanel";
-import { Label } from "@/components/ui/label";
-import { calcularEvolucao, LIMIAR_PADRAO } from "@/lib/evolucaoEscalas";
+import { calcularEvolucao } from "@/lib/evolucaoEscalas";
 import { loadPatientPrefill, loadPatientScaleResults } from "@/lib/patientPrefillSource";
 import { usePatientDataSource } from "@/hooks/usePatientDataSource";
 import { readRouteParam } from "@/lib/routeQuery";
@@ -15,7 +14,6 @@ export default function EvolucaoEscalasPage() {
   const [nome, setNome] = useState("");
   const [resultados, setResultados] = useState<unknown[]>([]);
   const [estado, setEstado] = useState<"idle" | "carregando" | "ok" | "erro">("idle");
-  const [limiar, setLimiar] = useState(Math.round(LIMIAR_PADRAO * 100));
 
   useEffect(() => {
     if (!patientId || !patientSourceReady) return;
@@ -36,7 +34,7 @@ export default function EvolucaoEscalasPage() {
     return () => { cancelado = true; };
   }, [patientId, patientSource, patientSourceReady]);
 
-  const { series, pendentes } = useMemo(() => calcularEvolucao(resultados, { limiarAmplitude: limiar / 100 }), [resultados, limiar]);
+  const { series, pendentes } = useMemo(() => calcularEvolucao(resultados), [resultados]);
 
   return (
     <div className="space-y-5 pb-8" data-testid="page-evolucao-escalas">
@@ -47,10 +45,6 @@ export default function EvolucaoEscalasPage() {
       {estado === "ok" && (
         <>
           <p className="text-sm" data-testid="evolucao-paciente">Paciente: <strong>{nome || "sem nome"}</strong></p>
-          <div className="flex items-center gap-2">
-            <Label htmlFor="evolucao-limiar" className="text-xs">Limiar de variação expressiva (% da amplitude)</Label>
-            <input id="evolucao-limiar" data-testid="evolucao-limiar" type="number" min={5} max={100} step={5} value={limiar} onChange={(e) => setLimiar(Math.min(100, Math.max(5, Number(e.target.value) || 20)))} className="w-20 rounded-md border bg-background px-2 py-1 text-sm" />
-          </div>
           <EvolucaoEscalasPanel series={series} pendentes={pendentes} />
         </>
       )}

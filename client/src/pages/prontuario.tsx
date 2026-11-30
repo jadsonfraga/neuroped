@@ -1,4 +1,7 @@
-import { cloneElement, isValidElement, useState, useCallback, useEffect, type ReactElement, type ReactNode } from "react";
+import { printAppHtmlWithOwnerFacsimile } from "@/lib/printDocument";
+import { decodeProntuarioEncounterId, encodeProntuarioEncounterId, prontuarioPayloadFingerprint } from "@/lib/prontuarioEncounterId";
+import { cloneElement, isValidElement, useState, useCallback, useEffect, useRef, type ReactElement, type ReactNode } from "react";
+import { calcProntuarioMgKg, formatProntuarioWeight, parseProntuarioDoseMg } from "@/lib/prontuarioDose";
 import {
   User, Users, Baby, Stethoscope, FileText, PlusCircle, Trash2,
   Activity, MessageSquare, Pill, Dumbbell, FlaskConical,
@@ -20,11 +23,14 @@ import { softTap, softSuccess, softError, softBell } from "@/lib/softSounds";
 import { haptic } from "@/lib/haptic";
 import { escapeHtml, escapeHtmlWithBreaks } from "@/lib/htmlEscape";
 import { apiRequest } from "@/lib/queryClient";
+import { loadProntuarioActiveEvents } from "@/lib/prontuarioActiveEvents";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
 import { issuerCredentials, useIssuer, type DocumentIssuer } from "@/lib/issuer";
 import { readRouteParam } from "@/lib/routeQuery";
 import { LiveDocumentsPanel } from "@/components/LiveDocumentsPanel";
+import { OpenChildEncounterPanel } from "@/components/clinical/OpenChildEncounterPanel";
+import { childOpeningEventKeys, childOpeningSchema, type ChildEncounterOpening } from "@shared/child-encounter-opening";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -366,7 +372,10 @@ function buildReport(
     r += `${linha}\n`;
     medicacoes.forEach((m, i) => {
       r += `\n${i + 1}. ${m.nome} ${m.dose} — ${m.posologia}\n`;
-      if (m.peso)        r += `   Peso: ${m.peso} kg${m.nome && m.dose ? ` | mg/kg: ${calcMgKg(m.dose, m.peso)}` : ""}\n`;
+      if (m.peso) {
+        const ratio = calcProntuarioMgKg(m.dose, m.peso);
+        r += `   Peso: ${formatProntuarioWeight(m.peso)}${ratio === "—" ? "" : ` | mg/kg: ${ratio}`}\n`;
+      }
       if (m.dataInicio)  r += `   Início: ${m.dataInicio}\n`;
       if (m.objetivo)    r += `   Objetivo: ${m.objetivo}\n`;
       if (m.resposta)    r += `   Resposta: ${m.resposta}\n`;
@@ -406,13 +415,6 @@ function buildReport(
   return r;
 }
 
-function calcMgKg(dose: string, peso: string): string {
-  const d = parseFloat(dose.replace(",", "."));
-  const p = parseFloat(peso.replace(",", "."));
-  if (isNaN(d) || isNaN(p) || p === 0) return "—";
-  return (d / p).toFixed(3);
-}
-
 // ─── PRINT WINDOW ─────────────────────────────────────────────────────────────
 
 function printReport(
@@ -445,16 +447,19 @@ function printReport(
     </tr>`;
   }).filter(Boolean).join("");
 
-  const medRows = medicacoes.map((m, i) => `
+  const medRows = medicacoes.map((m, i) => {
+    const ratio = calcProntuarioMgKg(m.dose, m.peso);
+    return `
     <div class="med-card">
       <b>${i + 1}. ${escapeHtml(m.nome)} ${escapeHtml(m.dose)}</b> &nbsp;—&nbsp; ${escapeHtml(m.posologia)}<br>
-      ${m.peso ? `<span class="sub">Peso: ${escapeHtml(m.peso)} kg | mg/kg: ${escapeHtml(calcMgKg(m.dose, m.peso))}</span><br>` : ""}
+      ${m.peso ? `<span class="sub">Peso: ${escapeHtml(formatProntuarioWeight(m.peso))}${ratio === "—" ? "" : ` | mg/kg: ${escapeHtml(ratio)}`}</span><br>` : ""}
       ${m.dataInicio ? `<span class="sub">Início: ${escapeHtml(m.dataInicio)}</span><br>` : ""}
       ${m.objetivo ? `<span class="sub">Objetivo: ${escapeHtmlWithBreaks(m.objetivo)}</span><br>` : ""}
       ${m.resposta ? `<span class="sub">Resposta: ${escapeHtmlWithBreaks(m.resposta)}</span><br>` : ""}
       ${m.efeitosAdversos ? `<span class="sub">Efeitos adversos: ${escapeHtmlWithBreaks(m.efeitosAdversos)}</span>` : ""}
     </div>
-  `).join("");
+  `;
+  }).join("");
 
   const terRows = terapias.map((t, i) => `
     <div class="med-card">
@@ -572,9 +577,7 @@ ${examRows ? `<div class="section"><h2>Exames</h2>${examRows}</div>` : ""}
 </body>
 </html>`;
 
-  w.document.write(html);
-  w.document.close();
-  w.onload = () => w.print();
+  printAppHtmlWithOwnerFacsimile(w, html);
   return true;
 }
 
@@ -594,7 +597,7 @@ function defaultMarcos(): Marcos {
     sustentouCabeca: "", sentouSemApoio: "", engatinhou: "", ficouEmPe: "", andouSozinho: "",
     balbucio: "", primeiraspalavras: "", frasesDuasPalavras: "", linguagemFluente: "",
     sorrisoSocial: "", apontar: "", esfincteriDiurno: "", esfincteriNoturno: "",
-    regressao: "Não", regressaoDesc: "", crises: "Não", crisesDesc: "",
+    regressao: "", regressaoDesc: "", crises: "", crisesDesc: "",
   };
 }
 function defaultId(): Identificacao {
@@ -611,14 +614,26 @@ function defaultAnamnese(): Anamnese {
 // ─── MAIN PAGE ─────────────────────────────────────────────────────────────────
 
 export default function ProntuarioPage() {
-  const { toast } = useToast();
-  const { accessMode, isAuthenticated } = useAuth();
+  const { accessMode, isAuthenticated, user } = useAuth();
   const { activeClinicId } = useClinic();
-  const { issuer } = useIssuer();
   const isRemoteClinical = accessMode === "remote" && isAuthenticated;
-  const liveContextReady = isRemoteClinical && Boolean(activeClinicId);
   const patientId = patientIdFromQuery();
   const appointmentId = appointmentIdFromQuery();
+  const scope = JSON.stringify([isRemoteClinical, user?.id, activeClinicId, patientId, appointmentId]);
+  const canReviewChildOpening = user?.role === "admin" || user?.role === "professional";
+  return <ProntuarioForm key={scope} {...{ isRemoteClinical, activeClinicId, patientId, appointmentId, canReviewChildOpening }} />;
+}
+
+function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointmentId, canReviewChildOpening }: {
+  isRemoteClinical: boolean;
+  activeClinicId: string | null;
+  patientId: string;
+  appointmentId: string;
+  canReviewChildOpening: boolean;
+}) {
+  const { toast } = useToast();
+  const { issuer } = useIssuer();
+  const liveContextReady = isRemoteClinical && Boolean(activeClinicId);
 
   const [identificacao, setId] = useState<Identificacao>(defaultId);
   const [anamnese, setAnamnese] = useState<Anamnese>(defaultAnamnese);
@@ -628,6 +643,10 @@ export default function ProntuarioPage() {
   const [exames, setExames] = useState<Exame[]>([]);
   const [copied, setCopied] = useState(false);
   const [recordLoading, setRecordLoading] = useState(Boolean(patientId));
+  const [recordLoadError, setRecordLoadError] = useState(false);
+  const [recordRetry, setRecordRetry] = useState(0);
+  const [childOpening, setChildOpening] = useState<ChildEncounterOpening | null>(null);
+  const remoteReadBlocked = isRemoteClinical && Boolean(patientId) && (recordLoading || recordLoadError);
 
   // Pré-preenche o médico responsável com o emissor configurado (issuer.ts),
   // sem sobrescrever um valor já digitado ou carregado do prontuário salvo.
@@ -637,20 +656,23 @@ export default function ProntuarioPage() {
   }, [issuer.doctorName]);
   const [recordSaving, setRecordSaving] = useState(false);
   const [eventIds, setEventIds] = useState<Record<string, string>>({});
+  const pendingClinicalWrites = useRef(new Map<string, { reference: string; intent: string }>());
+  const [savedPayloads, setSavedPayloads] = useState<Record<string, string | undefined>>({});
 
   useEffect(() => {
     if (!patientId || (isRemoteClinical && !liveContextReady)) return;
     let cancelled = false;
     setRecordLoading(true);
+    setRecordLoadError(false);
     const patientUrl = isRemoteClinical
       ? `/api/live/patients/${encodeURIComponent(patientId)}?clinicId=${encodeURIComponent(activeClinicId ?? "")}`
       : `/api/patients/${encodeURIComponent(patientId)}`;
-    const eventsUrl = isRemoteClinical
-      ? `/api/live/events?clinicId=${encodeURIComponent(activeClinicId ?? "")}&patientId=${encodeURIComponent(patientId)}`
-      : `/api/clinical-core/events?patient_id=${encodeURIComponent(patientId)}&days=3650`;
+    const fetchJson = (url: string) => apiRequest("GET", url).then((response) => response.json());
     Promise.all([
-      apiRequest("GET", patientUrl).then((response) => response.json()),
-      apiRequest("GET", eventsUrl).then((response) => response.json()),
+      fetchJson(patientUrl),
+      isRemoteClinical && activeClinicId
+        ? loadProntuarioActiveEvents(activeClinicId, patientId, fetchJson, () => cancelled)
+        : fetchJson(`/api/clinical-core/events?patient_id=${encodeURIComponent(patientId)}&days=3650`),
     ]).then(([patientPayload, eventPayload]) => {
       if (cancelled) return;
       const patient = isRemoteClinical ? { ...(patientPayload?.profile ?? {}), ...patientPayload } : patientPayload;
@@ -660,7 +682,15 @@ export default function ProntuarioPage() {
           : event as StoredClinicalEvent)
         : [];
       const activeEvents = events.filter((event) => event.status === "active");
+      const openingKey = childOpeningEventKeys(appointmentId)?.encounterId;
+      const openingEvents = isRemoteClinical && openingKey
+        ? activeEvents.filter((event) => event.eventType === "observation" && event.note === openingKey)
+        : [];
+      if (openingEvents.length > 1) throw new Error("Há mais de um registro de abertura nesta consulta.");
+      const opening = openingEvents.length ? childOpeningSchema.parse(openingEvents[0].data?.childOpening) : null;
+      setChildOpening(opening);
       const nextIds: Record<string, string> = {};
+      const nextPayloads: Record<string, string | undefined> = {};
       const nextAnamnese = defaultAnamnese();
       const nextMarcos = defaultMarcos();
       const nextMedications: Medicacao[] = [];
@@ -675,11 +705,14 @@ export default function ProntuarioPage() {
 
       for (const event of activeEvents) {
         const meta = isRemoteClinical
-          ? { key: event.note ?? "" }
+          ? { key: decodeProntuarioEncounterId(event.note ?? "") }
           : parseClinicalNote(event.note);
         const eventKey = typeof meta.key === "string" ? meta.key : "";
-        if (eventKey) nextIds[eventKey] = event.id;
         const data = event.data ?? {};
+        if (eventKey) {
+          nextIds[eventKey] = event.id;
+          if (isRemoteClinical) nextPayloads[eventKey] = prontuarioPayloadFingerprint(data);
+        }
         if (event.eventType === "encounter") {
           let savedIdentification = meta.identificacao;
           if (isRemoteClinical && typeof data.subjective === "string") {
@@ -723,14 +756,20 @@ export default function ProntuarioPage() {
       setTerapias(nextTerapias);
       setExames(nextExames);
       setEventIds(nextIds);
+      pendingClinicalWrites.current.clear();
+      setSavedPayloads(nextPayloads);
       setRecordLoading(false);
     }).catch((error) => {
       if (cancelled) return;
+      cancelled = true;
       setRecordLoading(false);
-      toast({ title: "Não foi possível carregar o prontuário persistente.", description: String(error), variant: "destructive" });
+      setRecordLoadError(true);
+      if (!isRemoteClinical) {
+        toast({ title: "Não foi possível carregar o prontuário persistente.", description: String(error), variant: "destructive" });
+      }
     });
     return () => { cancelled = true; };
-  }, [activeClinicId, isRemoteClinical, liveContextReady, patientId, toast]);
+  }, [activeClinicId, appointmentId, isRemoteClinical, liveContextReady, patientId, recordRetry, toast]);
 
   // ── updaters ──
   const updId = useCallback((field: keyof Identificacao, val: string) =>
@@ -775,6 +814,7 @@ export default function ProntuarioPage() {
   };
 
   const handleSave = async () => {
+    if (remoteReadBlocked) return;
     if (isRemoteClinical && !activeClinicId) {
       toast({ title: "Selecione uma clínica ativa", description: "O prontuário LIVE não pode ser salvo sem um tenant explícito.", variant: "destructive" });
       return;
@@ -811,16 +851,26 @@ export default function ProntuarioPage() {
       const nextIds = { ...eventIds };
       const postEvent = async (key: string, payload: Record<string, unknown>) => {
         const previousId = nextIds[key];
+        const fingerprint = isRemoteClinical ? prontuarioPayloadFingerprint(payload.data) : undefined;
+        const pending = pendingClinicalWrites.current.get(key);
+        const intent = JSON.stringify([previousId ?? null, occurredAt, payload.eventType, fingerprint]);
+        if (pending && pending.intent !== intent) {
+          throw new Error("A última resposta de gravação não foi confirmada. Confira a versão salva antes de mudar esta seção.");
+        }
+        if (!pending && previousId && isRemoteClinical && savedPayloads[key] === fingerprint) return;
+        const reference = isRemoteClinical ? pending?.reference ?? "nppr-save-v1-" + crypto.randomUUID() : undefined;
+        if (reference) pendingClinicalWrites.current.set(key, { reference, intent });
         const requestBody = isRemoteClinical
           ? {
               clinicId: activeClinicId,
               patientId,
               eventType: payload.eventType,
               occurredAt,
-              encounterId: key,
+              encounterId: encodeProntuarioEncounterId(key),
               ...(previousId ? { supersedesEventId: previousId } : {}),
               provenanceKind: "documented",
               provenanceSource: "clinician",
+              sourceRecordReference: reference,
               payload: payload.data,
             }
           : {
@@ -831,17 +881,29 @@ export default function ProntuarioPage() {
               provenance: { kind: "documented", source: "clinician", sourceLabel: "Prontuário NeuroPed" },
               ...payload,
             };
-        const response = await apiRequest(
-          "POST",
-          isRemoteClinical ? "/api/live/events" : "/api/clinical-core/events",
-          requestBody,
-        );
-        const created = await response.json() as StoredClinicalEvent;
+        let created: StoredClinicalEvent;
+        try {
+          const response = await apiRequest(
+            "POST",
+            isRemoteClinical ? "/api/live/events" : "/api/clinical-core/events",
+            requestBody,
+          );
+          created = await response.json() as StoredClinicalEvent;
+        } catch (error) {
+          const status = typeof error === "object" && error !== null && "status" in error ? error.status : null;
+          if (!pending && typeof status === "number" && [400, 401, 403, 404, 413, 429].includes(status)) {
+            pendingClinicalWrites.current.delete(key);
+          }
+          throw error;
+        }
+        if (typeof created.id !== "string" || !created.id.trim()) throw new Error("O servidor não confirmou a gravação da seção.");
+        pendingClinicalWrites.current.delete(key);
         nextIds[key] = created.id;
         // Comita o progresso no estado a cada evento salvo (não só ao final):
         // se uma falha no meio do loop interromper o save, um retry precisa
         // ver os ids já criados para superseder em vez de duplicar eventos.
         setEventIds((prev) => ({ ...prev, [key]: created.id }));
+        if (isRemoteClinical) setSavedPayloads((prev) => ({ ...prev, [key]: fingerprint }));
       };
 
       await postEvent("encounter", {
@@ -858,6 +920,7 @@ export default function ProntuarioPage() {
 
       for (const field of anamneseKeys) {
         const value = anamnese[field].trim();
+        if (isRemoteClinical && !value && !nextIds[`anamnese:${field}`]) continue;
         await postEvent(`anamnese:${field}`, {
           eventType: "observation",
           data: { domain: "other", findingStatus: value ? "present" : "not_assessed", valueText: value },
@@ -867,6 +930,7 @@ export default function ProntuarioPage() {
 
       for (const field of marcoKeys) {
         const value = marcos[field].trim();
+        if (isRemoteClinical && !value && !nextIds[`marcos:${field}`]) continue;
         const isRedFlag = (field === "regressao" || field === "crises") && value === "Sim";
         await postEvent(`marcos:${field}`, {
           eventType: "observation",
@@ -880,13 +944,13 @@ export default function ProntuarioPage() {
         if (!item.nome.trim()) continue;
         const key = `medicacao:${item.id}`;
         activeMedicationKeys.add(key);
-        const doseMg = Number.parseFloat(item.dose.replace(",", ".").replace(/[^0-9.]/g, ""));
+        const doseMg = parseProntuarioDoseMg(item.dose);
         await postEvent(key, {
           eventType: "medication",
           data: {
             action: "reported_use",
             genericName: item.nome.trim(),
-            ...(Number.isFinite(doseMg) ? { doseMg } : {}),
+            ...(doseMg === undefined ? {} : { doseMg }),
             frequency: item.posologia.trim() || undefined,
             indication: item.objetivo.trim() || undefined,
             reason: JSON.stringify({ item }),
@@ -1017,6 +1081,7 @@ export default function ProntuarioPage() {
             </Badge>
             <Button
               size="sm"
+              disabled={remoteReadBlocked}
               aria-label="Gerar relatório em PDF"
               data-testid="prontuario-print"
               onClick={() => { softTap(); haptic.tap(); handlePrint(); }}
@@ -1032,6 +1097,22 @@ export default function ProntuarioPage() {
 
       {/* ── main content ── */}
       <div className="mx-auto max-w-4xl px-3 pt-4 sm:px-4 sm:pt-6">
+        {remoteReadBlocked ? recordLoadError ? (
+          <div className="space-y-3 rounded-xl border bg-background p-4" data-testid="prontuario-load-error">
+            <p role="alert">Não foi possível carregar o prontuário completo. A edição e a geração de relatórios estão indisponíveis até que todos os dados sejam carregados.</p>
+            <Button variant="outline" onClick={() => {
+              setRecordLoading(true);
+              setRecordLoadError(false);
+              setRecordRetry((attempt) => attempt + 1);
+            }}>Tentar novamente</Button>
+          </div>
+        ) : (
+          <p role="status" className="rounded-xl border bg-background p-4">Carregando prontuário…</p>
+        ) : <>
+        {isRemoteClinical && activeClinicId && patientId && (
+          <OpenChildEncounterPanel clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId}
+            existing={childOpening} canReview={canReviewChildOpening} />
+        )}
         <Tabs defaultValue="identificacao" className="space-y-5 sm:space-y-6">
           <div className="flex items-center justify-between px-1 sm:hidden" aria-hidden="true">
             <span className="text-[9px] font-bold uppercase tracking-[0.1em] text-muted-foreground">Etapas do prontuário</span>
@@ -1360,11 +1441,12 @@ export default function ProntuarioPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Field label="Regressão de marcos?">
-                      <Select value={marcos.regressao} onValueChange={v => updMarco("regressao", v)}>
+                      <Select value={marcos.regressao || "nao-informado"} onValueChange={v => updMarco("regressao", v === "nao-informado" ? "" : v)}>
                         <SelectTrigger className="border-amber-200 dark:border-amber-800">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
+                          <SelectItem value="nao-informado">Não informado</SelectItem>
                           <SelectItem value="Não">Não</SelectItem>
                           <SelectItem value="Sim">Sim</SelectItem>
                         </SelectContent>
@@ -1382,11 +1464,12 @@ export default function ProntuarioPage() {
                   </div>
                   <div className="space-y-2">
                     <Field label="Crises convulsivas?">
-                      <Select value={marcos.crises} onValueChange={v => updMarco("crises", v)}>
+                      <Select value={marcos.crises || "nao-informado"} onValueChange={v => updMarco("crises", v === "nao-informado" ? "" : v)}>
                         <SelectTrigger className="border-amber-200 dark:border-amber-800">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
+                          <SelectItem value="nao-informado">Não informado</SelectItem>
                           <SelectItem value="Não">Não</SelectItem>
                           <SelectItem value="Sim">Sim</SelectItem>
                         </SelectContent>
@@ -1491,7 +1574,7 @@ export default function ProntuarioPage() {
             )}
 
             {medicacoes.map((med, idx) => {
-              const mgkg = calcMgKg(med.dose, med.peso);
+              const mgkg = calcProntuarioMgKg(med.dose, med.peso);
               return (
                 <Card key={med.id} className="border-violet-200/60 dark:border-violet-800/40">
                   <CardContent className="p-5">
@@ -1898,6 +1981,7 @@ export default function ProntuarioPage() {
             </CardContent>
           </Card>
         </div>
+        </>}
       </div>
     </div>
   );

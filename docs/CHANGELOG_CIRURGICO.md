@@ -3,6 +3,14 @@
 
 ---
 
+## [2026-11-29] — Cognitive Lab: núcleo funcional em bancada
+
+Cinco experiências originais de observação funcional passam a ter aplicação, registro e recuperação no prontuário LIVE, com revisão clínica manual, fontes separadas, adaptação determinística e referência fixa. Reutiliza contexto do paciente, permissões, cifragem e eventos existentes; nenhuma migração nova ou alteração de protocolo autoral.
+
+Validação e limites: [entrega de engenharia](audits/cognitive-lab-2026-11-29/ENTREGA.md). Sem merge/deploy; portal domiciliar, integração automática com PRÉ/PANT/PANTY e demais domínios ainda pendentes.
+
+---
+
 ## [2026-05-08] — Auditoria Inicial e Correções Críticas de Segurança
 
 ### fix: remover PIN hardcoded do código-fonte frontend

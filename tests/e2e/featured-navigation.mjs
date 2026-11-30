@@ -182,8 +182,18 @@ try {
   }, null, 2));
   console.log("✓ navegação: hierarquia Super NeuroPad/Sonda/OBS, Conexões, Nesplora, desktop/celular/recolhido e auto-scroll OBS");
 } catch (error) {
-  await page.screenshot({ path: `${artifactDir}/failure.png`, fullPage: true });
-  await writeFile(`${artifactDir}/failure.txt`, String(error.stack || error));
+  const original = error instanceof Error ? error.stack || error.message : String(error);
+  console.error(original);
+  try {
+    await writeFile(`${artifactDir}/failure.txt`, original);
+  } catch (diagnosticError) {
+    console.warn("Não foi possível gravar a falha:", diagnosticError);
+  }
+  try {
+    await page.screenshot({ path: `${artifactDir}/failure.png`, fullPage: true, timeout: 5000 });
+  } catch (diagnosticError) {
+    console.warn("Não foi possível capturar a tela da falha:", diagnosticError);
+  }
   throw error;
 } finally {
   await context.close();

@@ -1,5 +1,5 @@
 import { DESCRIPTIVE_NOTICE } from "@/lib/descriptiveNotice";
-import { CF, DITADO, DITADO_PSEUDO, ICED_VERSION, PSEUDO, WORDS, describeIced, type IcedInput, type IcedRecord } from "./model";
+import { CF, DITADO, DITADO_PSEUDO, ICED_VERSION, PSEUDO, WORDS, describeIced, icedFluencyRate, type IcedInput, type IcedRecord } from "./model";
 import type { DocLine, DocSpec } from "@/lib/documentPdf";
 import type { IssuerLines } from "@/features/super-neuropad/pdf";
 
@@ -37,12 +37,6 @@ export const ICED_FAMILY_DISCLAIMER = `Este resumo descreve como a aplicação f
 
 const TRI_LABEL: Record<string, string> = { sim: "sim", nao: "não", nv: "não verificado", "": "não informado" };
 
-function pcpmOf(lidas: number, erros: number, tempo: number) {
-  if (!tempo) return null;
-  if (tempo >= 60) return Math.max(0, lidas - erros);
-  return Math.round(((136 - erros) * 60) / tempo);
-}
-
 /** Constrói o IcedInput a partir do estado persistido, com os mesmos gates da página. */
 export function icedInputOf(s: IcedState): IcedInput {
   const famSim = [s.fam.pai, s.fam.mae, s.fam.irmao].includes("sim");
@@ -56,7 +50,7 @@ export function icedInputOf(s: IcedState): IcedInput {
     palavrasF: s.done.palavras ? s.palavras.filter((x) => x.err).length : null,
     pseudoAcertos: s.done.pseudo ? s.pseudo.filter((x) => x.ok).length : null,
     pseudoLex: s.done.pseudo ? s.pseudo.filter((x) => x.lex).length : null,
-    pcpm: s.done.fluencia ? pcpmOf(s.flu.lidas, s.flu.erros, s.flu.tempo) : null,
+    pcpm: s.done.fluencia ? icedFluencyRate(s.flu.lidas, s.flu.erros, s.flu.tempo) : null,
     fluLidas: s.done.fluencia ? s.flu.lidas : null,
     fluErros: s.done.fluencia ? s.flu.erros : null,
     fluTempo: s.done.fluencia ? s.flu.tempo : null,
@@ -101,7 +95,7 @@ export function buildIcedFullRecord(s: IcedState, result: IcedRecord, appliedAt:
     "Floresta Inventada — pseudopalavras (16):",
     ...PSEUDO.map((alvo, i) => `- ${alvo}: ${s.done.pseudo ? (s.pseudo[i].ok ? "certo" : s.pseudo[i].err ? `erro${s.pseudo[i].lex ? " com lexicalização" : ""}` : "sem registro") : "fase não aplicada"}`),
     "",
-    `Corrida do Parque — fluência: ${s.done.fluencia ? `${s.flu.lidas} lidas · ${s.flu.erros} erros · ${s.flu.tempo} s · palavras corretas por minuto ${pcpmOf(s.flu.lidas, s.flu.erros, s.flu.tempo) ?? "—"}` : "fase não aplicada"}`,
+    `Corrida do Parque — fluência: ${s.done.fluencia ? (result.dominios.find((item) => item.id === "fluencia")?.medida ?? "sem cálculo de fluência") : "fase não aplicada"}`,
     "",
     `Caverna do Ditado (12 + ${s.ditadoP.length}):`,
     ...DITADO.map(([alvo, frase], i) => `- ${alvo}: grafia "${s.ditado[i].grafia || "—"}" · ${s.ditado[i].f ? "erro fonológico" : s.ditado[i].o ? "erro de regra" : "sem marcação"} · frase: ${frase}`),
