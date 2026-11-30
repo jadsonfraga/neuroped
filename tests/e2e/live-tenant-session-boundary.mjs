@@ -258,23 +258,25 @@ async function syntheticDiagnostics(page, phase) {
   };
 }
 
+// Mudanças de hash (inclusive o redirecionamento para o login no mesmo
+// documento) podem chegar antes de location.reload(). A troca de timeOrigin
+// prova que o documento mudou; waitForFunction volta a avaliar no novo contexto.
+async function waitForNewDocument(page, previousTimeOrigin) {
+  await page.waitForFunction(
+    (previous) => performance.timeOrigin !== previous && document.readyState !== "loading",
+    previousTimeOrigin,
+    { timeout: 15_000 },
+  );
+}
+
 async function switchClinic(page, clinicId, expectedSentinel, phase) {
   const select = page.getByTestId("select-active-clinic");
   await select.waitFor({ state: "visible", timeout: 15_000 });
   const previousTimeOrigin = await page.evaluate(() => performance.timeOrigin);
-  const navigation = page.waitForEvent("framenavigated", {
-    predicate: (frame) => frame === page.mainFrame(),
-    timeout: 15_000,
-  });
 
   try {
     await select.selectOption(clinicId);
-    await navigation;
-    await page.waitForLoadState("domcontentloaded");
-    const nextTimeOrigin = await page.evaluate(() => performance.timeOrigin);
-    if (nextTimeOrigin === previousTimeOrigin) {
-      throw new Error(`${phase}: navegação ocorreu sem recriar o documento`);
-    }
+    await waitForNewDocument(page, previousTimeOrigin);
   } catch (error) {
     console.error(
       `[live-tenant-session-boundary] ${phase} sem hard reload válido:`,
@@ -393,7 +395,9 @@ async function main() {
     // 2) Logout RED e login BLUE no MESMO BrowserContext. O botão executa
     // logout, clear do React Query/secure store e reload. Depois do relogin, RED
     // não pode existir em DOM, Storage, IndexedDB ou Cache API.
+    const preLogoutTimeOrigin = await page.evaluate(() => performance.timeOrigin);
     await page.getByTestId("button-session-exit").click();
+    await waitForNewDocument(page, preLogoutTimeOrigin);
     await page.getByRole("heading", { name: "Entrar na área profissional" }).waitFor({ state: "visible", timeout: 15_000 });
     requireNoHits(await scanForNeedle(page, RED_SENTINEL), "post-logout RED");
 
@@ -419,6 +423,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error("[live-tenant-session-boundary] FALHOU:", error.message);
+  console.error("[live-tenant-session-boundary] FALHOU:", error.stack || error.message);
   process.exit(1);
 });

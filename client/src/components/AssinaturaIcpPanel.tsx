@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ClinicalArchiveUnconfirmed, type ArchivedClinicalDocument } from "@/lib/clinicalDocumentsClient";
 import { purgeLegacyCertificateCache } from "@/lib/certificateSession";
 import {
   canUseCertificateVault,
@@ -47,7 +48,7 @@ interface Props {
   widgetRect?: number[];
   widgetPageIndex?: number;
   /** Persiste somente os bytes finais e metadados públicos; nunca recebe o .p12. */
-  archivePdf?: (bytes: Uint8Array, meta: ArchivePdfMeta) => Promise<void>;
+  archivePdf?: (bytes: Uint8Array, meta: ArchivePdfMeta) => Promise<void | ArchivedClinicalDocument>;
   /** Documento de saúde: grava os OIDs do VALIDAR/ITI (tipo + CRM/UF) antes de assinar. */
   healthDocument?: HealthDocumentMeta;
   /** Quando presente, a assinatura eletrônica fica bloqueada com este motivo (ex.: regra SNCR). */
@@ -236,15 +237,15 @@ export function AssinaturaIcpPanel({ buildPdf, filename, signerName, location, r
       downloadBytes(bytes, `${filename}.pdf`);
       if (archivePdf) {
         try {
-          await archivePdf(bytes, {
+          const archived = await archivePdf(bytes, {
             signatureStatus: "unsigned",
             signatureType: null,
             signatureAlgorithm: null,
             signerName: null,
           });
-          setOkMsg("PDF gerado, baixado e arquivado com retenção permanente.");
+          setOkMsg(archived?.reconciled ? "PDF baixado e arquivamento confirmado no Prontuário." : "PDF gerado, baixado e arquivado com retenção permanente.");
         } catch (archiveError) {
-          setOkMsg("PDF gerado e baixado; o arquivamento não foi concluído.");
+          setOkMsg(archiveError instanceof ClinicalArchiveUnconfirmed ? "PDF gerado e baixado; arquivamento a conferir." : "PDF gerado e baixado; o arquivamento não foi concluído.");
           setErro(archiveError instanceof Error ? archiveError.message : "Storage indisponível para arquivar o PDF.");
         }
       } else {
