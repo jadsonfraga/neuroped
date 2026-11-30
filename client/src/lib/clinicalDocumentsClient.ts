@@ -1,4 +1,4 @@
-import { authFetch } from "./authClient";
+import { authFetch, getAuthSessionEpoch, getStoredUser } from "./authClient";
 import { uploadFile, type FileMetadata } from "./filesClient";
 
 export type ClinicalPdfDocumentType = "laudo" | "receita" | "escala";
@@ -22,7 +22,12 @@ export interface ArchiveClinicalPdfParams {
   metadata?: Record<string, unknown>;
 }
 
+export class ClinicalArchiveUnconfirmed extends Error {
+  constructor() { super("Não foi possível confirmar se o PDF foi arquivado. Confira os documentos do paciente no Prontuário antes de tentar novamente."); }
+}
+
 export interface ArchivedClinicalDocument {
+  reconciled?: true;
   storageMode?: "live-encrypted-d1" | "object-storage";
   document: {
     id: string;
@@ -73,6 +78,11 @@ async function archiveInClinicalLive(
   clinicId: string,
 ): Promise<ArchivedClinicalDocument> {
   if (!params.patientId) throw new Error("Paciente LIVE é obrigatório para arquivar PDF clínico.");
+  const reconcile = params.documentType === "laudo" && params.signatureStatus === "unsigned";
+  const epoch = getAuthSessionEpoch();
+  const author = getStoredUser()?.id;
+  const attemptId = reconcile && author ? crypto.randomUUID() : null;
+  const exactScope = () => getAuthSessionEpoch() === epoch && getStoredUser()?.id === author && activeClinicId() === clinicId;
   const filename = params.filename.endsWith(".pdf") ? params.filename : `${params.filename}.pdf`;
   const bytes = new Uint8Array(params.bytes);
   const [sha256, base64] = await Promise.all([
@@ -100,7 +110,7 @@ async function archiveInClinicalLive(
       certificateSerial: params.certificateSerial ?? null,
       certificateValidUntil: params.certificateValidUntil ?? null,
     },
-    metadata: params.metadata ?? {},
+    metadata: { ...params.metadata, ...(attemptId ? { archiveAttemptId: attemptId } : {}) },
   };
   const encodedSize = new TextEncoder().encode(JSON.stringify(content)).byteLength;
   if (encodedSize > 240_000) {
@@ -109,7 +119,8 @@ async function archiveInClinicalLive(
     );
   }
 
-  const response = await authFetch("/api/live/documents", {
+  type Receipt = { id: string; createdAt?: string; updatedAt?: string };
+  const request = {
     method: "POST",
     body: JSON.stringify({
       clinicId,
@@ -121,12 +132,49 @@ async function archiveInClinicalLive(
       issuedAt,
       content,
     }),
-  });
-  if (!response.ok) {
-    const payload = await response.json().catch(() => ({}));
-    throw new Error(payload.error || `Falha ao arquivar no Clinical Core LIVE (${response.status})`);
+  };
+  async function reconcileReadback(): Promise<Receipt> {
+    if (!attemptId || !exactScope()) throw new ClinicalArchiveUnconfirmed();
+    const query = new URLSearchParams({ clinicId, patientId: params.patientId!, draftArchivedAt: issuedAt });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await authFetch(`/api/live/documents?${query}`, { method: "GET", cache: "no-store", signal: controller.signal });
+      if (!response.ok || !exactScope()) throw new ClinicalArchiveUnconfirmed();
+      const { data } = await response.json();
+      if (!exactScope() || !Array.isArray(data)) throw new ClinicalArchiveUnconfirmed();
+      const matches = data.filter(d =>
+        d?.clinicId === clinicId && d?.patientId === params.patientId && d?.authorUserId === author
+        && d?.documentType === "report" && d?.origin === "clinician" && d?.status === "draft"
+        && d?.familyVisibility === false && d?.currentVersion === 1
+        && d?.version?.status === "draft" && d?.version?.familyVisibility === false
+        && d?.version?.issuedAt === issuedAt && d?.version?.content?.schema === content.schema
+        && d?.version?.content?.metadata?.archiveAttemptId === attemptId
+        && d?.version?.content?.signature?.status === "unsigned"
+        && d?.version?.content?.sha256 === sha256 && d?.version?.content?.pdfBase64 === base64
+        && typeof d.id === "string" && d.id.length > 0);
+      if (matches.length !== 1) throw new ClinicalArchiveUnconfirmed();
+      return matches[0] as Receipt;
+    } catch { throw new ClinicalArchiveUnconfirmed(); }
+    finally { clearTimeout(timeout); }
   }
-  const payload = await response.json() as { id: string; createdAt?: string; updatedAt?: string };
+  if (reconcile && !exactScope()) throw new ClinicalArchiveUnconfirmed();
+  let response: Response | undefined;
+  try { response = await authFetch("/api/live/documents", request); }
+  catch (error) { if (!reconcile) throw error; }
+  let payload: Receipt | undefined;
+  let reconciled = false;
+  if (response?.ok) {
+    if (!reconcile) payload = await response.json() as Receipt;
+    else {
+      const record = await response.json().catch(() => null);
+      if (exactScope() && typeof record?.id === "string" && record.id) payload = record as Receipt;
+    }
+  } else if (response && (!reconcile || response.status < 500)) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || `Falha ao arquivar no Clinical Core LIVE (${response.status})`);
+  }
+  if (!payload) { payload = await reconcileReadback(); reconciled = true; }
   const createdAt = payload.createdAt ?? payload.updatedAt ?? issuedAt;
   const syntheticFile: FileMetadata = {
     id: `live-document:${payload.id}`,
@@ -140,6 +188,7 @@ async function archiveInClinicalLive(
   };
   return {
     storageMode: "live-encrypted-d1",
+    ...(reconciled ? { reconciled: true } : {}),
     document: {
       id: payload.id,
       fileId: syntheticFile.id,

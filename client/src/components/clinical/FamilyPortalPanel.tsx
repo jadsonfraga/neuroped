@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { Clipboard, HeartHandshake, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -33,11 +33,14 @@ interface ShareItem {
 }
 interface DocItem {
   id: string;
+  versionId: string;
+  title: string;
   documentType: string;
-  origin: string;
-  status: string;
-  familyVisibility: boolean;
-  version?: { content?: unknown };
+  issuedAt: string;
+}
+interface DocPage {
+  data: DocItem[];
+  nextCursor: string | null;
 }
 
 const statusLabel: Record<ShareItem["status"], string> = { active: "Ativo", revoked: "Cancelado", expired: "Expirado", exhausted: "Aberturas esgotadas" };
@@ -48,15 +51,13 @@ function fmt(value: string | null | undefined): string {
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? "—" : new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(d);
 }
-function docTitle(doc: DocItem): string {
-  const c = doc.version?.content;
-  if (c && typeof c === "object" && typeof (c as { title?: unknown }).title === "string") return (c as { title: string }).title;
-  return `Documento (${doc.documentType})`;
+class PortalRequestError extends Error {
+  constructor(message: string, readonly code?: string) { super(message); }
 }
 async function readJson<T>(response: Response): Promise<T> {
-  const payload = (await response.json().catch(() => null)) as ({ error?: string } & T) | null;
-  if (!response.ok) throw new Error(payload?.error || `Falha na API (${response.status}).`);
-  return payload as T;
+  const payload = (await response.json().catch(() => null)) as ({ error?: string; code?: string } & T) | null;
+  if (!response.ok || payload === null) throw new PortalRequestError(payload?.error || `Falha na API (${response.status}).`, payload?.code);
+  return payload;
 }
 function origin(): string {
   const configured = (import.meta.env?.VITE_API_URL ?? "").replace(/\/$/, "");
@@ -65,11 +66,15 @@ function origin(): string {
 }
 
 export function FamilyPortalPanel({ patientId }: { patientId: string }) {
-  const { toast } = useToast();
-  const { accessMode, isAuthenticated } = useAuth();
-  const { activeClinicId, activeClinic } = useClinic() as { activeClinicId: string | null; activeClinic?: { name?: string } | null };
-  const enabled = accessMode === "remote" && isAuthenticated && Boolean(activeClinicId) && Boolean(patientId);
+  const { user, accessMode, isAuthenticated } = useAuth();
+  const { activeClinicId, activeClinic } = useClinic();
+  if (!user?.id || accessMode !== "remote" || !isAuthenticated || !activeClinicId || !patientId) return null;
+  const scope = JSON.stringify([user.id, activeClinicId, patientId]);
+  return <ScopedPortal key={scope} scope={scope} activeClinicId={activeClinicId} clinicName={activeClinic?.name} patientId={patientId} />;
+}
 
+function ScopedPortal({ scope, activeClinicId, clinicName, patientId }: { scope: string; activeClinicId: string; clinicName?: string; patientId: string }) {
+  const { toast } = useToast();
   const [templates, setTemplates] = useState<string[]>([]);
   const [customTitle, setCustomTitle] = useState("");
   const [customText, setCustomText] = useState("");
@@ -85,32 +90,45 @@ export function FamilyPortalPanel({ patientId }: { patientId: string }) {
   const [ownId, setOwnId] = useState<OwnTestId>("super-neuropad-game");
   const [ownDate, setOwnDate] = useState("");
   const [ownText, setOwnText] = useState("");
-  const [documentIds, setDocumentIds] = useState<string[]>([]);
+  const [selectedDocs, setSelectedDocs] = useState<DocItem[]>([]);
   const [hours, setHours] = useState<number>(FAMILY_PORTAL_LIMITS.defaultExpiresHours);
   const [maxViews, setMaxViews] = useState<number>(FAMILY_PORTAL_LIMITS.defaultMaxViews);
   const [reviewed, setReviewed] = useState(false);
-  const [draft, setDraft] = useState<{ link: string; message: string } | null>(null);
+  const [draft, setDraft] = useState<{ id: string; link: string; message: string } | null>(null);
   const [formError, setFormError] = useState("");
 
+  const [uncertainRevoke, setUncertainRevoke] = useState<string | null>(null);
   const base = `clinicId=${encodeURIComponent(activeClinicId ?? "")}&patientId=${encodeURIComponent(patientId)}`;
   const listUrl = `/api/live/family-portal?${base}`;
-  const docsUrl = `/api/live/documents?${base}`;
+  const docsUrl = `${listUrl}&view=eligible-documents`;
   const headers = (json: boolean) => ({ ...(json ? { "Content-Type": "application/json" } : {}), ...(activeClinicId ? { "X-Tenant-Id": activeClinicId } : {}) });
 
+  const sharesKey = [listUrl, scope];
+  const docsKey = [docsUrl, scope];
   const sharesQuery = useQuery<{ data: ShareItem[] }>({
-    queryKey: [listUrl],
-    queryFn: async () => readJson(await authFetch(listUrl, { headers: headers(false) })),
-    enabled,
+    queryKey: sharesKey,
+    queryFn: async ({ signal }) => readJson(await authFetch(listUrl, { headers: headers(false), signal })),
   });
-  const docsQuery = useQuery<{ data: DocItem[] }>({
-    queryKey: [docsUrl],
-    queryFn: async () => readJson(await authFetch(docsUrl, { headers: headers(false) })),
-    enabled,
+  const docsQuery = useInfiniteQuery({
+    queryKey: docsKey,
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam, signal }): Promise<DocPage> => {
+      const url = pageParam ? `${docsUrl}&cursor=${encodeURIComponent(pageParam)}` : docsUrl;
+      const page = await readJson<DocPage>(await authFetch(url, { headers: headers(false), signal }));
+      if (!Array.isArray(page.data) || !("nextCursor" in page)) throw new PortalRequestError("Servidor ainda não oferece a seleção de documentos do portal.");
+      return page;
+    },
+    getNextPageParam: (page) => page.nextCursor,
   });
   const releasedDocs = useMemo(
-    () => (docsQuery.data?.data ?? []).filter((d) => d.status === "published" && d.familyVisibility && d.origin !== "instrument" && d.documentType !== "scale"),
+    () => Array.from(new Map((docsQuery.data?.pages.flatMap((page) => page.data) ?? []).map(doc => [doc.id, doc])).values()),
     [docsQuery.data],
   );
+  const selectionStale = selectedDocs.some(selected => !releasedDocs.some(doc => doc.id === selected.id && doc.versionId === selected.versionId));
+  const changeDocument = (document: DocItem) => {
+    setSelectedDocs(current => current.some(doc => doc.id === document.id) ? current.filter(doc => doc.id !== document.id) : [...current, document]);
+    setReviewed(false);
+  };
 
   const createMutation = useMutation({
     mutationFn: async () => {
@@ -128,7 +146,8 @@ export function FamilyPortalPanel({ patientId }: { patientId: string }) {
             expiresInHours: hours,
             maxViews,
             doctorReviewed: reviewed,
-            content: { orientacoes, lembretes: reminders, questionarios: questionnaires, avaliacoesProprias: ownTests, documentIds },
+            documentVersions: selectedDocs.map(({ id, versionId }) => ({ id, versionId })),
+            content: { orientacoes, lembretes: reminders, questionarios: questionnaires, avaliacoesProprias: ownTests, documentIds: selectedDocs.map(doc => doc.id) },
           }),
         }),
       );
@@ -136,24 +155,37 @@ export function FamilyPortalPanel({ patientId }: { patientId: string }) {
     onSuccess: (data) => {
       const link = `${origin()}/portal.html#token=${encodeURIComponent(data.token)}`;
       setDraft({
+        id: data.id,
         link,
-        message: buildFamilyMessageDraft({ link, clinicName: activeClinic?.name, expiresAt: data.expiresAt, maxViews: data.maxViews, hasQuestionnaire: questionnaires.length > 0 }),
+        message: buildFamilyMessageDraft({ link, clinicName, expiresAt: data.expiresAt, maxViews: data.maxViews, hasQuestionnaire: questionnaires.length > 0 }),
       });
       setFormError("");
       toast({ title: "Link seguro criado", description: "Nada foi enviado. Copie a mensagem e envie você mesmo." });
     },
-    onError: (error: unknown) => setFormError(error instanceof Error ? error.message : "Falha inesperada."),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: [listUrl] }),
+    onError: (error: unknown) => {
+      setReviewed(false);
+      setFormError(error instanceof Error ? error.message : "Falha inesperada.");
+      if (error instanceof PortalRequestError && ["PORTAL_DOCUMENT_VERSION_CHANGED", "DOCUMENT_NOT_RELEASED", "DOCUMENT_EMPTY", "DOCUMENT_NOT_ALLOWED"].includes(error.code ?? "")) {
+        setSelectedDocs([]);
+        void queryClient.resetQueries({ queryKey: docsKey, exact: true });
+      }
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: sharesKey }),
   });
 
   const revokeMutation = useMutation({
     mutationFn: async (shareId: string) =>
       readJson(await authFetch("/api/live/family-portal", { method: "PATCH", headers: headers(true), body: JSON.stringify({ clinicId: activeClinicId, patientId, shareId, action: "revoke" }) })),
+    onMutate: (shareId) => {
+      setUncertainRevoke(null);
+      setDraft(current => current?.id === shareId ? null : current);
+    },
     onSuccess: () => toast({ title: "Link cancelado" }),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: [listUrl] }),
+    onError: (_error, shareId) => setUncertainRevoke(shareId),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: sharesKey }),
   });
 
-  if (!enabled) return null;
+  const cancellationUnconfirmed = Boolean(uncertainRevoke && (sharesQuery.isError || !sharesQuery.data?.data.some(share => share.id === uncertainRevoke && share.status === "revoked")));
   const toggle = (list: string[], set: (v: string[]) => void, id: string) => set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
   const input = "h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground";
 
@@ -226,13 +258,26 @@ export function FamilyPortalPanel({ patientId }: { patientId: string }) {
 
         <fieldset className="space-y-1" data-testid="portal-documentos">
           <legend className="text-xs font-bold">Documentos já liberados à família no prontuário ({releasedDocs.length})</legend>
-          {releasedDocs.length === 0 && <p className="text-[11px] text-muted-foreground">Nenhum documento publicado e liberado à família. Resultados de escalas e testes não são enviados por aqui.</p>}
-          {releasedDocs.map((d) => (
-            <label key={d.id} className="flex items-center gap-2 text-xs">
-              <input type="checkbox" checked={documentIds.includes(d.id)} onChange={() => toggle(documentIds, setDocumentIds, d.id)} data-testid={`portal-doc-${d.id}`} />
-              {docTitle(d)}
+          {docsQuery.isPending && <p role="status">Carregando documentos…</p>}
+          {docsQuery.isError && (
+            <div role="alert">
+              Não foi possível carregar todos os documentos.
+              <Button type="button" variant="outline" size="sm" onClick={() => void (docsQuery.isFetchNextPageError ? docsQuery.fetchNextPage() : docsQuery.refetch())}>Tentar novamente</Button>
+            </div>
+          )}
+          {!docsQuery.isPending && !docsQuery.isError && releasedDocs.length === 0 && (
+            <p className="text-[11px] text-muted-foreground">
+              {docsQuery.hasNextPage ? "Nenhum documento compatível nesta página. Ainda há registros para consultar." : "Nenhum documento publicado e liberado à família com texto compartilhável. Resultados de escalas e testes não são enviados por aqui."}
+            </p>
+          )}
+          {releasedDocs.map((doc) => (
+            <label key={doc.id} className="flex items-center gap-2 text-xs">
+              <input type="checkbox" checked={selectedDocs.some(item => item.id === doc.id && item.versionId === doc.versionId)} onChange={() => changeDocument(doc)} disabled={createMutation.isPending} data-testid={`portal-doc-${doc.id}`} />
+              {doc.title}
             </label>
           ))}
+          {docsQuery.hasNextPage && !docsQuery.isError && <Button type="button" variant="outline" size="sm" disabled={docsQuery.isFetching} onClick={() => void docsQuery.fetchNextPage()}>Buscar mais documentos</Button>}
+          {selectionStale && <p role="alert">A seleção mudou. <Button type="button" variant="outline" size="sm" onClick={() => { setSelectedDocs([]); setReviewed(false); }}>Limpar seleção e revisar</Button></p>}
         </fieldset>
 
         <div className="grid gap-3 md:grid-cols-2">
@@ -247,7 +292,7 @@ export function FamilyPortalPanel({ patientId }: { patientId: string }) {
           <span>Revisei todo o conteúdo acima. Confirmo que não há diagnóstico, nível ou classificação de testes próprios do NeuroPad e que a família receberá apenas o que está listado.</span>
         </label>
         {formError && <p role="alert" className="text-xs text-red-700" data-testid="portal-erro">{formError}</p>}
-        <Button type="button" className="gap-2" disabled={createMutation.isPending || !reviewed} onClick={() => createMutation.mutate()} data-testid="portal-gerar">
+        <Button type="button" className="gap-2" disabled={createMutation.isPending || !reviewed || selectionStale || (selectedDocs.length > 0 && docsQuery.isError)} onClick={() => createMutation.mutate()} data-testid="portal-gerar">
           <ShieldCheck className="h-4 w-4" />{createMutation.isPending ? "Gerando…" : "Gerar link e mensagem (rascunho)"}
         </Button>
 
@@ -264,12 +309,15 @@ export function FamilyPortalPanel({ patientId }: { patientId: string }) {
 
         <div data-testid="portal-historico" className="space-y-1">
           <p className="text-xs font-bold">Links gerados</p>
-          {(sharesQuery.data?.data ?? []).length === 0 && <p className="text-[11px] text-muted-foreground">Nenhum link gerado.</p>}
+          {cancellationUnconfirmed && <p role="alert">Não foi possível confirmar o cancelamento. Atualize o histórico e confira se aparece Cancelado.</p>}
+          {(cancellationUnconfirmed || sharesQuery.isError) && <Button type="button" variant="outline" size="sm" disabled={sharesQuery.isFetching} onClick={() => void sharesQuery.refetch()}>Atualizar histórico</Button>}
+          {sharesQuery.isError && <p role="alert">Não foi possível consultar o histórico.</p>}
+          {sharesQuery.isSuccess && (sharesQuery.data?.data ?? []).length === 0 && <p className="text-[11px] text-muted-foreground">Nenhum link gerado.</p>}
           {(sharesQuery.data?.data ?? []).map((s) => (
             <div key={s.id} className="flex flex-wrap items-center gap-2 text-xs">
               <Badge variant="outline">{statusLabel[s.status]}</Badge>
               <span>criado {fmt(s.createdAt)} · vale até {fmt(s.expiresAt)} · {s.viewCount}/{s.maxViews} aberturas · consentimento {s.consentedAt ? fmt(s.consentedAt) : "pendente"}</span>
-              {s.status === "active" && <Button type="button" size="sm" variant="ghost" onClick={() => revokeMutation.mutate(s.id)}>Cancelar</Button>}
+              {s.status === "active" && <Button type="button" size="sm" variant="ghost" disabled={revokeMutation.isPending} onClick={() => revokeMutation.mutate(s.id)}>Cancelar</Button>}
             </div>
           ))}
         </div>

@@ -1,7 +1,8 @@
 /**
  * Testes Cognitivos por Faixa Etária — bateria autoral enxuta (reconhecimento
  * visual, fala/leitura, letras/escrita e números/aritmética), um perfil por
- * idade de 1 a 19 anos, apresentada como uma aventura em quatro mundos.
+ * idade de 2 a 19 anos, apresentada como uma aventura em quatro mundos.
+ * Entre 12 e 23 meses, a tela é apenas guia para observação física pelo adulto.
  * Superfície própria, separada da Sonda Dez, com rota /testes-cognitivos.
  *
  * O banco de itens vive em features/cognitive-age/bank.ts: tudo o que o item
@@ -26,6 +27,10 @@ import { softSuccess, softWhoosh } from "@/lib/softSounds";
 import { DEFAULT_HERO, HeroGrid, NEUTRAL_CHEERS, type Hero } from "@/components/aventura";
 import EasyGame, { type EasyStep } from "@/components/jogo-facil/EasyGame";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
+import { useAuth } from "@/contexts/AuthContext";
+import { useClinic } from "@/contexts/ClinicContext";
+import { SensorialObservationPanel } from "@/features/cognitive-age/SensorialObservationPanel";
+import { SENSORIAL_EXIT, isSensorialObservationAge, sensorialAgeMonths } from "@/features/cognitive-age/sensorialObservation";
 import {
   COGNITIVE_MAX_AGE,
   COGNITIVE_MIN_AGE,
@@ -704,7 +709,13 @@ function easyStepsFor(age: number): EasyStep[] {
 
 // ─────────────────────────────── MAIN PAGE ───────────────────────────────
 export default function TestesCognitivosFaixaEtariaPage() {
+  const { accessMode, user } = useAuth();
+  const { activeClinicId } = useClinic();
+  const sensorialScope = JSON.stringify([accessMode, user?.id, activeClinicId]);
   const [ageStr, setAgeStr] = useState("");
+  const [extraMonths, setExtraMonths] = useState("");
+  const [sensorialDirty, setSensorialDirty] = useState(false);
+  useEffect(() => setSensorialDirty(false), [sensorialScope]);
   const [confirmed, setConfirmed] = useState(false);
   const [hero, setHero] = useState<Hero | null>(null);
   const [screen, setScreen] = useState<"hero" | "map" | "world">("hero");
@@ -719,9 +730,14 @@ export default function TestesCognitivosFaixaEtariaPage() {
   // Modo Fácil: passos já registrados só existem na memória desta tela.
   const [easyProgress, setEasyProgress] = useState(0);
   useSondaExitGuard(easyProgress > 0, EASY_EXIT_PROMPT);
+  useSondaExitGuard(sensorialDirty, SENSORIAL_EXIT);
 
   const age = parseInt(ageStr, 10);
-  const validAge = isCognitiveAge(age);
+  const usesPhysicalGuide = age === 1;
+  const ageMonths = sensorialAgeMonths(ageStr, extraMonths);
+  const eligibleGuide = isSensorialObservationAge(ageMonths);
+  const validAge = isCognitiveAge(age) && (!usesPhysicalGuide || eligibleGuide);
+  const validDigitalAge = validAge && !usesPhysicalGuide;
 
   const handleResult = useCallback((r: DomainResult) => {
     setResults((prev) => {
@@ -738,12 +754,12 @@ export default function TestesCognitivosFaixaEtariaPage() {
   const allDone = completedDomains.length === WORLD_ORDER.length;
 
   useEffect(() => {
-    if (allDone && !celebratedRef.current) {
+    if (validDigitalAge && allDone && !celebratedRef.current) {
       celebratedRef.current = true;
       celebrate();
     }
-    if (!allDone) celebratedRef.current = false;
-  }, [allDone]);
+    if (!validDigitalAge || !allDone) celebratedRef.current = false;
+  }, [allDone, validDigitalAge]);
 
   const reportItems = completedDomains.flatMap((result) =>
     result.answers.map((answer) => ({
@@ -753,16 +769,18 @@ export default function TestesCognitivosFaixaEtariaPage() {
   );
 
   function resetAdventure() {
+    if (sensorialDirty && !window.confirm(SENSORIAL_EXIT)) return false;
     if (easyProgress > 0 && !window.confirm(EASY_EXIT_PROMPT)) return false;
     setEasyProgress(0);
     setConfirmed(false);
+    setSensorialDirty(false);
     setResults({});
     setStars(0);
     setScreen("hero");
     return true;
   }
 
-  const easySteps = easy && confirmed && validAge ? easyStepsFor(age) : [];
+  const easySteps = easy && confirmed && validDigitalAge ? easyStepsFor(age) : [];
 
   return (
     <div className="space-y-5 pb-8">
@@ -779,7 +797,9 @@ export default function TestesCognitivosFaixaEtariaPage() {
             </Badge>
             <h1 className="text-2xl font-bold tracking-tight text-foreground">Testes Cognitivos por Faixa Etária</h1>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-              Aventura em quatro mundos — reconhecimento visual, fala/leitura, letras/escrita e números/aritmética — com 4 fases por mundo e um perfil para cada idade de 1 a 19 anos. Tudo o que a fase precisa está na tela: a criança toca na resposta, monta a palavra com as letras ou fala, e o adulto compara com a resposta esperada. Estrelas por participar, medalhas por concluir; nada na tela mostra acerto ou erro à criança. O profissional recebe o registro pergunta a pergunta. Triagem educativa — não substitui avaliação psicométrica formal.
+              Entre 12 e 23 meses, o adulto usa a tela só como guia para brincar e observar com objetos reais. A partir de
+              2 anos, ficam disponíveis os quatro mundos de reconhecimento visual, fala/leitura, letras/escrita e números/aritmética.
+              O registro é descritivo e não substitui avaliação psicométrica formal.
             </p>
           </div>
         </div>
@@ -797,12 +817,26 @@ export default function TestesCognitivosFaixaEtariaPage() {
                 if (!resetAdventure()) return;
                 // Só os dígitos iniciais: "1.5", "1,5" ou "-3" não viram 15 nem 3.
                 setAgeStr(e.target.value.match(/^\d{0,2}/)?.[0] ?? "");
+                setExtraMonths("");
               }}
               placeholder="ex.: 7"
               className="h-9 w-24"
             />
           </div>
-          <div role="tablist" aria-label="Modo de aplicação" data-testid="cognitive-track-tabs" className="flex gap-1.5 rounded-2xl border border-border/60 bg-background/70 p-1">
+          {usesPhysicalGuide && (
+            <div>
+              <label htmlFor="idade-av-meses" className="mb-1 block text-xs font-semibold text-muted-foreground">
+                Meses adicionais
+              </label>
+              <Input id="idade-av-meses" inputMode="numeric" value={extraMonths} placeholder="0–11"
+                aria-invalid={Boolean(extraMonths) && !eligibleGuide} className="h-9 w-24"
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (/^\d{0,2}$/.test(value) && resetAdventure()) setExtraMonths(value);
+                }} />
+            </div>
+          )}
+          {!usesPhysicalGuide && <div role="tablist" aria-label="Modo de aplicação" data-testid="cognitive-track-tabs" className="flex gap-1.5 rounded-2xl border border-border/60 bg-background/70 p-1">
             <button
               type="button"
               role="tab"
@@ -835,7 +869,7 @@ export default function TestesCognitivosFaixaEtariaPage() {
             >
               Direto ao teste
             </button>
-          </div>
+          </div>}
           {!confirmed ? (
             <Button
               size="sm"
@@ -843,6 +877,7 @@ export default function TestesCognitivosFaixaEtariaPage() {
               className="gap-1.5"
               onClick={() => {
                 setConfirmed(true);
+                if (usesPhysicalGuide) return;
                 if (easy) {
                   setHero((current) => current ?? DEFAULT_HERO);
                 } else if (direct) {
@@ -853,25 +888,32 @@ export default function TestesCognitivosFaixaEtariaPage() {
                 }
               }}
             >
-              <Play className="h-4 w-4" /> {easy ? "Começar o jogo" : "Iniciar aventura"}
+              <Play className="h-4 w-4" /> {usesPhysicalGuide ? "Iniciar observação sem tela" : easy ? "Começar o jogo" : "Iniciar aventura"}
             </Button>
           ) : (
             <Button size="sm" variant="outline" className="gap-1.5" onClick={resetAdventure}>
-              <RotateCcw className="h-4 w-4" /> {easy ? "Reiniciar jogo" : "Reiniciar aventura"}
+              <RotateCcw className="h-4 w-4" /> {usesPhysicalGuide ? "Reiniciar observação" : easy ? "Reiniciar jogo" : "Reiniciar aventura"}
             </Button>
           )}
-          {validAge && confirmed && <Badge className="bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300">{ageProfileLabel(age)}</Badge>}
+          {validDigitalAge && confirmed && <Badge className="bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300">{ageProfileLabel(age)}</Badge>}
         </div>
-        {direct && <p className="relative mt-2 text-xs leading-relaxed text-muted-foreground">Modo direto: pula a escolha de herói. Você entra direto no mapa e escolhe o mundo.</p>}
-        {easy && (
+        {usesPhysicalGuide && !extraMonths && <p className="mt-2 text-sm text-muted-foreground">Informe os meses adicionais. Use 0 se acabou de completar 1 ano.</p>}
+        {usesPhysicalGuide && extraMonths && !eligibleGuide && <p role="alert" className="mt-2 text-sm text-destructive">Use de 0 a 11 meses adicionais.</p>}
+        {!usesPhysicalGuide && direct && <p className="relative mt-2 text-xs leading-relaxed text-muted-foreground">Modo direto: pula a escolha de herói. Você entra direto no mapa e escolhe o mundo.</p>}
+        {!usesPhysicalGuide && easy && (
           <p className="relative mt-2 text-xs leading-relaxed text-muted-foreground">
             Modo Fácil: informe a idade e toque em Começar. Um passo por vez, nos quatro mundos em sequência: leia a fala, toque em Mostrar, a criança toca, monta ou fala. Toque e montagem conferem sozinhos; na fala, você marca Acertou ou Não acertou. Resultado no fim.
           </p>
         )}
       </header>
 
+      {confirmed && eligibleGuide && ageMonths !== null && (
+        <SensorialObservationPanel key={JSON.stringify([sensorialScope, ageMonths])} ageMonths={ageMonths}
+          onDirty={() => setSensorialDirty(true)} />
+      )}
+
       {/* Modo Fácil: motor compartilhado com Sonda Dez, OBS-10 e Reconhecimento Visual */}
-      {confirmed && validAge && easy && (
+      {confirmed && validDigitalAge && easy && (
         <EasyGame
           key={`easy-${age}`}
           testid="cognitive-easy"
@@ -885,7 +927,7 @@ export default function TestesCognitivosFaixaEtariaPage() {
       )}
 
       {/* Aventura (guiado e direto) */}
-      {confirmed && validAge && !easy && (
+      {confirmed && validDigitalAge && !easy && (
         <>
           {hero && screen !== "hero" && <AdventureHud hero={hero} stars={stars} badges={badges} onChangeHero={() => setScreen("hero")} />}
 
@@ -970,7 +1012,7 @@ export default function TestesCognitivosFaixaEtariaPage() {
         </>
       )}
 
-      {!confirmed && (
+      {!confirmed && !usesPhysicalGuide && (
         <div className="space-y-2 rounded-3xl border border-dashed border-border p-8 text-center">
           <div className="text-4xl" aria-hidden="true">
             🗺️

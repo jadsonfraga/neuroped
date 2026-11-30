@@ -1,3 +1,4 @@
+import { printCurrentPageWithOwnerFacsimile } from "@/lib/printDocument";
 import { useEffect, useMemo, useState } from "react";
 import { copyText } from "@/lib/shareText";
 import { Link } from "wouter";
@@ -8,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PremiumVisualPanel } from "@/components/PremiumVisualPanel";
 import { brandAssets } from "@/components/BrandAssets";
 import { useAuth } from "@/contexts/AuthContext";
+import { canRenderNavigationItem } from "@/security/routeGuardPolicy";
 import { useToast } from "@/hooks/use-toast";
 import { buildPreConsultaSummary, loadPreConsultas, savePreConsultas, type PreConsultaRecord, type PreConsultaStatus } from "@/lib/preConsultaCore";
 
@@ -27,7 +29,10 @@ function idade(record: PreConsultaRecord) {
 }
 
 export default function RecepcaoPage() {
-  const { accessMode, isAuthenticated } = useAuth();
+  const { accessMode, isAuthenticated, isLoading: authLoading, user } = useAuth();
+  const assistantGuideAvailable = canRenderNavigationItem({
+    path: "/exame-via-assistente", accessMode, isAuthenticated, isLoading: authLoading, userRole: user?.role,
+  });
   const { toast } = useToast();
   const localPersistenceEnabled = !(accessMode === "remote" && isAuthenticated);
   const [items, setItems] = useState<PreConsultaRecord[]>([]);
@@ -118,6 +123,15 @@ export default function RecepcaoPage() {
         </div>
       </header>
 
+      {assistantGuideAvailable && <Card className="border-primary/20">
+        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground">Atividades por idade e observações temporárias, sem abrir a ficha médica.</p>
+          <Button asChild className="shrink-0 gap-2">
+            <Link href="/exame-via-assistente" data-testid="assistant-exam-reception-link"><ClipboardCheck className="h-4 w-4" aria-hidden="true" />Exame via assistente</Link>
+          </Button>
+        </CardContent>
+      </Card>}
+
       {!localPersistenceEnabled && (
         <Card
           className="border-amber-300 bg-amber-50/80 dark:border-amber-900/60 dark:bg-amber-950/20"
@@ -205,7 +219,7 @@ export default function RecepcaoPage() {
                 <div className="flex items-center gap-2 text-sm font-semibold text-foreground"><ClipboardCheck className="h-4 w-4 text-primary" /> Resumo para o médico</div>
                 <div className="flex gap-2">
                   <Button variant="outline" size="sm" onClick={copiarResumo} className="gap-2"><Copy className="h-4 w-4" />Copiar</Button>
-                  <Button variant="outline" size="sm" onClick={() => window.print()} className="gap-2"><Printer className="h-4 w-4" />Imprimir</Button>
+                  <Button variant="outline" size="sm" onClick={() => void printCurrentPageWithOwnerFacsimile()} className="gap-2"><Printer className="h-4 w-4" />Imprimir</Button>
                 </div>
               </div>
               <pre className="max-h-[560px] overflow-auto whitespace-pre-wrap rounded-2xl bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">{resumo}</pre>
