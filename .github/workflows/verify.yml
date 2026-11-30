@@ -59,6 +59,14 @@ jobs:
         timeout-minutes: 12
         run: npm run test:e2e:clinical-persistence
 
+      - name: Require immediate alert without completing a partial scale
+        timeout-minutes: 8
+        run: npm run test:e2e:scale-safety-partial
+
+      - name: Require truthful confirmation of remote-scale submissions
+        timeout-minutes: 8
+        run: npm run test:e2e:scale-remote-confirmation
+
       - name: Build application
         run: npm run build
 
