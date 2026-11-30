@@ -21,3 +21,7 @@ Nenhuma mudança em itens, opções, pontuação, categorias, orientação clín
 Base publicada: `fdf485a8dd5f538e508c5a8662eb87aff2102474`. O comando focal torna-se uma etapa separada e bloqueante de Verify NeuroPed, com timeout de oito minutos. A etapa anterior de recuperação de Prontuário e Laudo permanece com os mesmos cenários, comandos e asserções. A etapa nova executa apenas em ambiente sintético e não altera publicação, alertas clínicos, migrações ou dados de produção.
 
 No checkout composto, o comando focal passou 1/1, com o cenário em 14,0 s, Chromium 138, Wrangler 4.168.0, Pages e D1 isolado. Confirmou alerta imediato e zero gravações no caso incompleto, seleção preservada ao voltar, resultado positivo completo sem alteração de regra e releitura em nova sessão do controle completo sem alerta. A execução integral do novo workflow deve ser conferida no GitHub no SHA da branch; este ensaio não é prova de produção.
+
+## Revalidação pós-#1458
+
+A base do repositório avançou para `d0642af3b3d69a1326bd2290216b26e02136f264` durante a verificação anterior. O delta de Escalas foi reaplicado isoladamente e sem alterações funcionais adicionais. O E2E em Chromium, Pages e D1 sintético passou 1/1 após compilar a árvore combinada (cenário em 14,6 s). Os checks remotos da árvore anterior não autorizam deploy deste novo SHA. A publicação deste PR não substitui a verificação das dependências e dos riscos de integrar a nova base.

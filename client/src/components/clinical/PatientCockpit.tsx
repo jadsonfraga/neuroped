@@ -107,7 +107,7 @@ function eventHeadline(event: ClinicalEvent): string {
     case "medication":
       return `${event.data.genericName} · ${medicationActionLabel[event.data.action]}`;
     case "observation":
-      return `${event.data.domain} · ${event.data.findingStatus}`;
+      return event.data.cognitiveLab ? event.data.valueText || "Cognitive Lab · observação exploratória" : `${event.data.domain} · ${event.data.findingStatus}`;
     case "plan":
       return event.data.target;
     case "outcome":
