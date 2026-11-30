@@ -57,6 +57,24 @@ function renderFatal(title, message) {
   show(errorBox);
 }
 
+function clearInviteSession() {
+  scaleToken = "";
+  invite = null;
+  selectedAnswers.length = 0;
+  form.reset();
+  itemsRoot.replaceChildren();
+}
+
+function renderIfAlreadySubmitted(response, payload) {
+  if (response.status !== 409 || payload?.code !== "SCALE_ALREADY_SUBMITTED") return false;
+  clearInviteSession();
+  renderFatal(
+    "Este convite já recebeu respostas",
+    "O sistema registrou uma resposta para revisão, mas não confirma que tenha sido desta tentativa. Este formulário não é monitorado em tempo real. Se precisar conferir o envio, fale com a equipe assistencial.",
+  );
+  return true;
+}
+
 function updateProgress() {
   const total = invite?.scale?.items?.length ?? 0;
   const answered = selectedAnswers.filter((value) => value !== undefined).length;
@@ -145,6 +163,7 @@ async function loadInvite() {
     });
     const payload = await response.json().catch(() => null);
     if (!response.ok) {
+      if (renderIfAlreadySubmitted(response, payload)) return;
       renderFatal("Convite indisponível", apiMessage(payload, "O convite é inválido, expirou ou já foi utilizado."));
       return;
     }
@@ -197,6 +216,7 @@ form.addEventListener("submit", async (event) => {
     });
     const payload = await response.json().catch(() => null);
     if (!response.ok) {
+      if (renderIfAlreadySubmitted(response, payload)) return;
       submitError.textContent = apiMessage(payload, "Não foi possível concluir o envio.");
       show(submitError);
       submitButton.disabled = false;
@@ -204,11 +224,7 @@ form.addEventListener("submit", async (event) => {
       return;
     }
 
-    scaleToken = "";
-    invite = null;
-    selectedAnswers.length = 0;
-    form.reset();
-    itemsRoot.replaceChildren();
+    clearInviteSession();
     hide(form);
     successMessage.textContent = payload?.message || "As respostas foram enviadas para revisão da equipe.";
     show(success);

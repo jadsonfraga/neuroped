@@ -5,21 +5,21 @@ import { socialTeaching } from "@/data/examTeachingAids";
 import { ExamWelcome } from "@/components/ExamWelcome";
 import { ExamSessionTrail } from "@/components/ExamSessionTrail";
 import { AssistantAccess, ParticipantPace } from "@/components/AssistantAccess";
-import { assistantObservationLines } from "@/lib/assistantObservation";
 import { AssistantScope } from "@/components/ClinicalAssistantCards";
 import { socialAlternatives } from "@/data/clinicalAssistantGuide";
 import { bands, domains } from "@/data/observacaoSocial";
 import VideoReview from "./VideoReview";
-import { alternativeScene, blank, canInterpretSocialObservation, canPresentSocialCards, describeSocialScene, fresh, session, socialReviewLabel } from "./session";
+import {
+  alternativeScene, blank, canInterpretSocialObservation, canPresentSocialCards, describeSocialScene, fresh,
+  hasSocialResponse, session, socialConditions, socialModalities, socialNoOpportunity as noOpportunity,
+  socialObservationLines, socialReviewLabel, socialStopped as stopped,
+} from "./session";
 
-const stopped = "Participante preferiu parar";
-const noOpportunity = "Oportunidade insuficiente";
-const conditions = ["Interação espontânea", "Interação após apoio", "Resposta não observada nesta oportunidade", stopped, noOpportunity];
 const input = "mt-1 block min-h-12 w-full rounded-lg border bg-background p-3";
 const button = "min-h-12 rounded-lg border bg-background px-4 py-2 font-medium";
 const primary = "min-h-12 rounded-lg bg-primary px-5 py-2 font-semibold text-primary-foreground";
 const panel = "space-y-4 rounded-xl border bg-card p-5";
-const version = "Observação social presencial · NeuroPed v1.8 · Roteiro autoral sem validação psicométrica";
+const version = "Observação social presencial · NeuroPed v1.9 · Roteiro autoral sem validação psicométrica";
 
 export default function ObservacaoSocial({ active = true }: { active?: boolean }) {
   const [{ band, scene, stage, records }, dispatch] = useReducer(session, fresh);
@@ -51,8 +51,7 @@ export default function ObservacaoSocial({ active = true }: { active?: boolean }
   const count = entries.length;
   const summary = entries.map(([key, entry]) => {
     const [b, s] = key.split("/").map(Number);
-    return [describeSocialScene(b, s), entry.condition,
-      ...assistantObservationLines({ invitation: entry.invitation, reaction: entry.reaction, support: entry.context }),
+    return [describeSocialScene(b, s), ...socialObservationLines(entry),
       entry.video && "Observação em vídeo: " + entry.video,
       canInterpret && entry.interpretation && "Hipótese do profissional: " + entry.interpretation].filter(Boolean).join("\n");
   }).join("\n\n");
@@ -83,7 +82,7 @@ export default function ObservacaoSocial({ active = true }: { active?: boolean }
   }
   return <article className="mx-auto max-w-3xl space-y-4 pb-8">
     <header>
-      <p className="text-sm text-muted-foreground">Observação social presencial · v1.8</p>
+      <p className="text-sm text-muted-foreground">Observação social presencial · v1.9</p>
       <h1 tabIndex={-1} ref={heading} className="my-2 text-2xl font-bold">{title}</h1>
       {stage !== "choose" && selected && <p>{selected[0]}{stage !== "review" && sceneTitle && " · " + sceneTitle}</p>}
     </header>
@@ -158,21 +157,38 @@ export default function ObservacaoSocial({ active = true }: { active?: boolean }
     </dialog>}
     {stage === "record" && <section id="social-record" className={panel}>
       <fieldset><legend className="mb-2 font-semibold">Como ocorreu a interação?</legend>
-        <div className="grid gap-2 sm:grid-cols-2">{conditions.map(c => <label key={c} className={button + " flex cursor-pointer items-center gap-2"}>
+        <div className="grid gap-2 sm:grid-cols-2">{socialConditions.map(c => <label key={c} className={button + " flex cursor-pointer items-center gap-2"}>
           <input type="radio" name="social-condition" checked={note.condition === c} onChange={() => dispatch({ type: "edit", field: "condition", value: c })}/>{c}</label>)}</div>
         {note.condition && <button className="min-h-12 underline" onClick={() => dispatch({ type: "edit", field: "condition", value: "" })}>Desmarcar opção</button>}
       </fieldset>
-      <label className="block">O que você observou presencialmente?<textarea className={input} rows={3} placeholder="Descreva o que aconteceu, o meio de resposta e o apoio usado, se houve." value={note.reaction} onChange={e => dispatch({ type: "edit", field: "reaction", value: e.target.value })}/></label>
+      <label className="block">O que você observou presencialmente?<textarea className={input} rows={3} placeholder="Ex.: indicou a figura da bola e entregou o cartão ao colega." value={note.reaction} onChange={e => dispatch({ type: "edit", field: "reaction", value: e.target.value })}/></label>
+      <details className="rounded-lg border px-3">
+        <summary className="flex min-h-12 cursor-pointer items-center font-semibold">Modalidade, apoio e limites (opcional)</summary>
+        <div className="space-y-3 pb-3">
+          {hasSocialResponse(note.condition) && <fieldset>
+            <legend className="mb-1 font-medium">Como a criança respondeu?</legend>
+            <p className="mb-2 text-sm text-muted-foreground">Marque somente o que você observou. Pode escolher mais de uma forma.</p>
+            <div className="grid gap-2 sm:grid-cols-2">{socialModalities.map(([id, label]) =>
+              <label key={id} className={button + " flex cursor-pointer items-center gap-2"}>
+                <input type="checkbox" checked={note.modalities.includes(id)} onChange={() => dispatch({ type: "toggle-modality", modality: id })}/>{label}
+              </label>,
+            )}</div>
+          </fieldset>}
+          {!hasSocialResponse(note.condition) && note.modalities.length > 0 &&
+            <p className="text-sm text-muted-foreground">A modalidade anotada não aparece na síntese com a opção atual. Ela é preservada se você corrigir o registro para interação observada.</p>}
+          <label className="block">Que apoio foi oferecido?<textarea className={input} rows={2} placeholder="Ex.: mostrei uma vez como usar a prancha e dei tempo para responder." value={note.accessSupport} onChange={e => dispatch({ type: "edit", field: "accessSupport", value: e.target.value })}/></label>
+          <label className="block">Contexto e limites<textarea className={input} rows={2} placeholder="Ex.: a sala ficou barulhenta; não houve oportunidade de observar em grupo." value={note.context} onChange={e => dispatch({ type: "edit", field: "context", value: e.target.value })}/></label>
+        </div>
+      </details>
       <details className="rounded-lg border px-3">
         <summary className="flex min-h-12 cursor-pointer items-center font-semibold">Acrescentar o que foi oferecido</summary>
         <label className="mb-3 block">O que foi oferecido?<textarea className={input} rows={2} value={note.invitation} onChange={e => dispatch({ type: "edit", field: "invitation", value: e.target.value })}/></label>
       </details>
       {active && <VideoReview nextClip={() => ++clipSequence.current} value={note.video} onChange={value => dispatch({ type: "edit", field: "video", value })}/>}
-      <label className="block">Contexto, apoios e limites de interpretação (opcional)<textarea className={input} rows={2} value={note.context} onChange={e => dispatch({ type: "edit", field: "context", value: e.target.value })}/></label>
       {canInterpret && <details className="rounded-lg border p-3"><summary className="cursor-pointer font-medium">Somente para revisão do profissional</summary>
       <label className="mt-2 block">Hipótese interpretativa do profissional (opcional)<textarea className={input} rows={2} value={note.interpretation} onChange={e => dispatch({ type: "edit", field: "interpretation", value: e.target.value })}/></label></details>}
       <div className="flex flex-wrap gap-2"><button className={primary} onClick={() => dispatch({ type: "stage", stage: "choose" })}>Voltar às atividades</button>
-        {canPresentCards && activity && <button className={button} onClick={present}>Reapresentar situação</button>}</div>
+        {canPresentCards && activity && note.condition !== stopped && <button className={button} onClick={present}>Reapresentar situação</button>}</div>
     </section>}
     {stage !== "review" && <nav aria-label="Navegação da sessão" className="flex flex-wrap gap-2">
       {stage === "prepare" && <button className={button} onClick={() => dispatch({ type: "stage", stage: "choose" })}>Voltar às atividades</button>}

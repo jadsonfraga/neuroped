@@ -1,5 +1,5 @@
 ﻿import { Input } from "@/components/ui/input";
-import type { ExactFilterAge, ResolvedFilterAge } from "@/lib/filterClinicalInput";
+import { FILTER_AGE_MAX_LABEL, type ExactFilterAge, type ResolvedFilterAge } from "@/lib/filterClinicalInput";
 interface Props { value: ExactFilterAge; onChange: (value: ExactFilterAge) => void; resolved: ResolvedFilterAge }
 export function FilterAgeInputs({ value, onChange, resolved }: Props) {
   const invalid = resolved.status === "invalid";
@@ -24,7 +24,7 @@ export function FilterAgeInputs({ value, onChange, resolved }: Props) {
       </div>
       <p id="filter-age-help" className="text-xs text-muted-foreground">
         Ao preencher um campo, o outro vazio vale zero. Ambos vazios: idade não informada nestes campos.
-        A idade dos campos tem prioridade sobre a busca.
+        Limite do filtro: {FILTER_AGE_MAX_LABEL}. A idade dos campos tem prioridade sobre a busca.
       </p>
       <p id="filter-age-status" data-testid="filter-age-status" role="status" aria-live="polite" aria-atomic="true"
         className={`text-xs leading-relaxed ${invalid ? "font-semibold text-destructive" : "text-muted-foreground"}`}>

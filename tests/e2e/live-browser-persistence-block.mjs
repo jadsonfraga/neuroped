@@ -333,6 +333,35 @@ async function exerciseCaa(page, base) {
   await page.getByRole("button", { name: "Limpar", exact: true }).click();
   assert.equal(await speakPhrase.isDisabled(), true);
 
+  // A child must be able to undo a middle-card deletion without changing what they said.
+  for (const index of [0, 1, 2]) await core.nth(index).click();
+  await speakPhrase.click();
+  const original = await page.evaluate(() => window.__caaSpeechRequests.at(-1).text);
+  await page.locator('button[title="Toque para remover"]').nth(1).click();
+  await page.getByRole("button", { name: "Desfazer", exact: true }).click();
+  await speakPhrase.click();
+  assert.equal(await page.evaluate(() => window.__caaSpeechRequests.at(-1).text), original,
+    "desfazer deve restaurar o cartão na posição original da fala");
+  await page.getByRole("button", { name: "Limpar", exact: true }).click();
+  await page.getByRole("button", { name: "Desfazer", exact: true }).click();
+  await speakPhrase.click();
+  assert.equal(await page.evaluate(() => window.__caaSpeechRequests.at(-1).text), original,
+    "desfazer limpeza deve restaurar a frase integral");
+  await page.getByRole("button", { name: "Limpar", exact: true }).click();
+
+  const speechMode = page.getByLabel("Fala dos cartões", { exact: true });
+  await speechMode.selectOption("frase", { timeout: 3000 });
+  const beforeQuietComposition = await page.evaluate(() => window.__caaSpeechRequests.length);
+  await core.first().click();
+  await core.nth(1).click();
+  assert.equal(await page.evaluate(() => window.__caaSpeechRequests.length), beforeQuietComposition,
+    "modo só frase não fala cada toque");
+  await speakPhrase.click();
+  assert.equal(await page.evaluate(() => window.__caaSpeechRequests.length), beforeQuietComposition + 1,
+    "a frase completa continua falando por ação explícita");
+  await speechMode.selectOption("cartoes");
+  await page.getByRole("button", { name: "Limpar", exact: true }).click();
+
   for (const mode of ["Criança", "Família", "Terapeuta"]) {
     const button = page.getByRole("group", { name: "Selecionar modo de uso da CAA" })
       .getByRole("button", { name: mode, exact: true });

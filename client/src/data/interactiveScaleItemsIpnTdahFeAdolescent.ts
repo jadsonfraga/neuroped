@@ -87,7 +87,8 @@ export const ipnTdahFeAdolescentDomains: InteractiveDomainDef[] = [
             2,
             3
           ],
-          "label": "Ideação de morte ou suicídio"
+          "label": "Ideação de morte ou suicídio",
+          "riskType": "self_harm"
         }
       },
       {
@@ -99,7 +100,8 @@ export const ipnTdahFeAdolescentDomains: InteractiveDomainDef[] = [
             2,
             3
           ],
-          "label": "Autolesão"
+          "label": "Autolesão",
+          "riskType": "self_harm"
         }
       },
       {
