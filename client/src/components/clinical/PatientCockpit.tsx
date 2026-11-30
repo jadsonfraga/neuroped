@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Activity, AlertTriangle, Pill, Stethoscope } from "lucide-react";
 import type { ClinicalEvent } from "@shared/clinical-core";
 import { TherapyGoalsPanel } from "@/components/clinical/TherapyGoalsPanel";
+import { DiaryReturnPanel } from "@/components/clinical/DiaryReturnPanel";
 import { FamilyPortalPanel } from "@/components/clinical/FamilyPortalPanel";
 import { AiUseRegistryPanel } from "@/components/clinical/AiUseRegistryPanel";
 import { RemoteIntakePanel } from "@/components/clinical/RemoteIntakePanel";
@@ -106,7 +107,7 @@ function eventHeadline(event: ClinicalEvent): string {
     case "medication":
       return `${event.data.genericName} · ${medicationActionLabel[event.data.action]}`;
     case "observation":
-      return `${event.data.domain} · ${event.data.findingStatus}`;
+      return event.data.cognitiveLab ? event.data.valueText || "Cognitive Lab · observação exploratória" : `${event.data.domain} · ${event.data.findingStatus}`;
     case "plan":
       return event.data.target;
     case "outcome":
@@ -247,6 +248,7 @@ export function PatientCockpit({ patientId, scaleCount }: PatientCockpitProps) {
       <RemoteIntakePanel patientId={patientId} />
       <RemoteScalePanel patientId={patientId} />
       <FamilyPortalPanel patientId={patientId} />
+      <DiaryReturnPanel patientId={patientId} />
       <AiUseRegistryPanel patientId={patientId} />
 
       <div className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">

@@ -25,3 +25,9 @@ O harness gera apenas credenciais e convites fictícios em loopback, bloqueia tr
 ## Limites e rollback
 
 O ensaio não testa pacientes reais, monitoramento de equipe, adequação do informante para cada idade ou instrumento, nem validação clínica. Nenhum link foi criado fora do D1 descartável. Reverter o commit restaura a página anterior, sem banco, segredo, migração ou permissão para desfazer.
+
+## Revalidação na sequência de publicação
+
+Na base reconciliada com #1448 e o conjunto de #1450, execute `npm run test:e2e:scale-remote-confirmation`. O lançador reutiliza o build autenticado e o Worker/D1 sintético da prova clínica, mas não modifica os cenários de prontuário, laudo ou alerta parcial. A prova independente passou 1/1 em 11,7 s após build e compilação, com zero tentativas de comunicação externa. O comando não testa produção, não muda o catálogo e não confirma revisão médica.
+
+O workflow Verify NeuroPed executa este cenário como etapa própria e bloqueante. A etapa anterior de alerta parcial continua chamando o mesmo comando e as mesmas asserções.

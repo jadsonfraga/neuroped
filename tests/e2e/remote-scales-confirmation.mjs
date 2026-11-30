@@ -109,7 +109,10 @@ try {
     assert.match(await page.locator("#safety-notice").innerText(), /não é canal de urgência nem é monitorado em tempo real/i);
     assert.equal(new URL(page.url()).hash, "");
     assert.equal(await page.locator("#submit-button").isDisabled(), true);
-    opened[scaleId] = { id, link, page, descriptor };
+    // Two forms only need the descriptor and DOM checks above. Keep the
+    // browser lean for the three subsequent submission scenarios.
+    if (scaleId === "q-chat-10" || scaleId === "smfq") await page.close();
+    else opened[scaleId] = { id, link, page, descriptor };
   }
   assert.equal((await rowsFor(staff)).length, 5);
   console.log("[remote-scales-confirmation] ✓ cinco rotas autorizadas; sem sentinela, escore ou interpretação; nove IDs recusados sem convite");
