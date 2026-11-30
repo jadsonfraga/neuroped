@@ -28,8 +28,8 @@ const base = () => [
   exame("x2", { tipo: "Exame Épsilon", data: "2026-09-01", status: "Normal", resultado: "sem alterações descritas" }, "2026-06-10T12:00:00Z"),
 ];
 const resultados = [
-  { id: "r1", scaleName: "PHQ-A", scaleVersion: "sintetica-v1", totalScore: 4, createdAt: "2026-03-01T12:00:00Z" },
-  { id: "r2", scaleName: "PHQ-A", scaleVersion: "sintetica-v1", totalScore: 12, createdAt: "2026-09-15T12:00:00Z" },
+  { id: "r1", scaleName: "PHQ-A", scaleVersion: "sintetica-v1", provenanceSource: "patient", totalScore: 4, createdAt: "2026-03-01T12:00:00Z" },
+  { id: "r2", scaleName: "PHQ-A", scaleVersion: "sintetica-v1", provenanceSource: "patient", totalScore: 12, createdAt: "2026-09-15T12:00:00Z" },
   { id: "r3", scaleName: "SNAP-IV", totalScore: 30, createdAt: "2026-09-15T12:00:00Z" },
 ];
 const hoje = "2026-10-16T12:00:00Z";
@@ -128,10 +128,19 @@ describe("montarResumo", () => {
     assert.match(r.texto, /escore salvo 12.*versão não registrada/);
   });
 
+  it("preserva os escores na pré-consulta sem narrar evolução com origem técnica genérica", () => {
+    const origemTecnica = resultados.map((item) => ({ ...item, provenanceSource: "instrument" }));
+    const r = montarResumo({ paciente: { nome: "P" }, eventos: base(), resultados: origemTecnica, hoje });
+    assert.deepEqual(r.evolucao.series[0].pontos.map(p => p.delta), [null, null]);
+    assert.deepEqual(r.evolucao.series[0].alertas.map(a => a.codigo), ["fonte-indeterminada"]);
+    assert.match(r.texto, /escore salvo 12/);
+    assert.doesNotMatch(r.texto, /faixa mudou|diferença aritmética| → /);
+  });
+
   it("não cria mudança na pré-consulta pela amplitude do delta dentro da mesma faixa", () => {
     const resultados = [
-      { id: "r1", scaleName: "PHQ-A", totalScore: 20, scaleVersion: "sintetica-v1", createdAt: "2026-03-01T12:00:00Z" },
-      { id: "r2", scaleName: "PHQ-A", totalScore: 26, scaleVersion: "sintetica-v1", createdAt: "2026-09-15T12:00:00Z" },
+      { id: "r1", scaleName: "PHQ-A", totalScore: 20, scaleVersion: "sintetica-v1", provenanceSource: "patient", createdAt: "2026-03-01T12:00:00Z" },
+      { id: "r2", scaleName: "PHQ-A", totalScore: 26, scaleVersion: "sintetica-v1", provenanceSource: "patient", createdAt: "2026-09-15T12:00:00Z" },
     ];
     const r = montarResumo({ paciente: { nome: "P" }, eventos: base(), resultados, hoje });
     assert.deepEqual(r.mudancas.filter(m => m.tipo === "escala").map(m => /escore 26/.test(m.texto)), [true]);

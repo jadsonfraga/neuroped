@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { calcularEvolucao, faixasDe, INSTRUMENTOS_EVOLUCAO, instrumentoDe, trechosComparaveis, AVISO_APOIO } from "../../client/src/lib/evolucaoEscalas";
 
-const r = (scaleName: string, totalScore: number | null, createdAt: string, extra: Record<string, unknown> = {}) => ({ id: `${scaleName}-${createdAt}`, scaleName, totalScore, createdAt, scaleVersion: "sintetica-v1", ...extra });
+const r = (scaleName: string, totalScore: number | null, createdAt: string, extra: Record<string, unknown> = {}) => ({ id: `${scaleName}-${createdAt}`, scaleName, totalScore, createdAt, scaleVersion: "sintetica-v1", provenanceSource: "family", ...extra });
 
 describe("registro de instrumentos validados", () => {
   it("reconhece instrumentos e deixa fora os licenciados sem aplicação no app", () => {
@@ -94,12 +94,24 @@ describe("calcularEvolucao", () => {
     const { pontos, alertas } = calcularEvolucao([
       r("PHQ-A", 4, "2026-01-01", { provenanceSource: "family" }),
       r("PHQ-A", 8, "2026-02-01", { provenanceSource: "school" }),
-      r("PHQ-A", 9, "2026-03-01", { provenance_source: "school" }),
-      r("PHQ-A", 10, "2026-04-01", { scaleVersion: "v2" }),
+      r("PHQ-A", 9, "2026-03-01", { provenanceSource: undefined, provenance_source: "school" }),
+      r("PHQ-A", 10, "2026-04-01", { scaleVersion: "v2", provenanceSource: "" }),
     ]).series[0];
     assert.deepEqual(pontos.map(p => [p.escore, p.fonte, p.delta]), [[4, "family", null], [8, "school", null], [9, "school", 1], [10, "", null]]);
     assert.deepEqual(alertas.map(a => a.codigo), ["fontes-diferentes", "versao-diferente"]);
     assert.deepEqual(trechosComparaveis(pontos), [[1, 2]]);
+  });
+
+  it("preserva escores sem inferir evolução quando a fonte não identifica o informante", () => {
+    for (const [first, last] of [["", ""], ["family", ""], ["instrument", "instrument"], ["instrument", "family"], ["document", "document"], ["system", "system"]]) {
+      const { pontos, alertas } = calcularEvolucao([
+        r("PHQ-A", 4, "2026-01-01", { provenanceSource: first }),
+        r("PHQ-A", 12, "2026-03-01", { provenanceSource: last }),
+      ]).series[0];
+      assert.deepEqual(pontos.map(p => [p.escore, p.delta]), [[4, null], [12, null]], JSON.stringify([first, last]));
+      assert.deepEqual(alertas.map(a => a.codigo), ["fonte-indeterminada"]);
+      assert.deepEqual(trechosComparaveis(pontos), []);
+    }
   });
 
   it("não compara através de versão ausente ou aplicação intermediária sem escore", () => {

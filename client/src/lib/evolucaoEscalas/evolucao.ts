@@ -6,7 +6,7 @@
 // Regras (todas rotuladas como apoio, nunca decisão):
 //  • mudança de faixa entre aplicações consecutivas (piora/melhora);
 //  • versão ausente, divergente ou contraditória → sem comparação;
-//  • identificadores ou fontes explícitas diferentes → sem comparação;
+//  • identificadores divergentes ou fonte informante indeterminada/distinta → sem comparação;
 //  • escore fora do intervalo documentado → excluído e sinalizado;
 //  • intervalo < 14 dias entre aplicações → aviso de comparabilidade.
 // Instrumentos fora do registro ficam "pendentes": só listagem, sem alerta.
@@ -18,7 +18,7 @@ export type NivelAlerta = "atencao" | "informativo";
 
 export type MotivoComparacaoBloqueada =
   | "versao-ausente" | "versao-diferente" | "versao-conflitante"
-  | "instrumento-incompativel" | "fontes-diferentes" | "aplicacao-intermediaria";
+  | "instrumento-incompativel" | "fonte-indeterminada" | "fontes-diferentes" | "aplicacao-intermediaria";
 
 export interface AlertaEvolucao {
   codigo: MotivoComparacaoBloqueada | "piora-de-faixa" | "melhora-de-faixa" | "escore-fora-do-intervalo" | "intervalo-curto";
@@ -85,11 +85,14 @@ function metadadosDe(r: Record<string, unknown>) {
 }
 
 type MetadadosComparacao = ReturnType<typeof metadadosDe>;
+// Categoria de procedência humana não certifica a identidade de quem respondeu.
+const FONTES_INFORMANTES = new Set(["patient", "family", "school", "therapist", "clinician"]);
 const MOTIVOS: Record<MotivoComparacaoBloqueada, string> = {
   "versao-ausente": "a versão não foi registrada em uma ou ambas as aplicações",
   "versao-diferente": "as versões registradas são diferentes",
   "versao-conflitante": "há versões conflitantes nos metadados da aplicação",
   "instrumento-incompativel": "os identificadores registrados não coincidem",
+  "fonte-indeterminada": "uma ou ambas as aplicações não registram uma categoria de informante",
   "fontes-diferentes": "as fontes registradas são diferentes",
   "aplicacao-intermediaria": "há aplicação intermediária sem escore aproveitável",
 };
@@ -99,7 +102,8 @@ function bloqueio(antes: MetadadosComparacao, depois: MetadadosComparacao): Moti
   if (!antes.versao || !depois.versao) return "versao-ausente";
   if (antes.versao !== depois.versao) return "versao-diferente";
   if (antes.instrumentoId && depois.instrumentoId && antes.instrumentoId !== depois.instrumentoId) return "instrumento-incompativel";
-  if (antes.fonte && depois.fonte && antes.fonte !== depois.fonte) return "fontes-diferentes";
+  if (!FONTES_INFORMANTES.has(antes.fonte) || !FONTES_INFORMANTES.has(depois.fonte)) return "fonte-indeterminada";
+  if (antes.fonte !== depois.fonte) return "fontes-diferentes";
   return null;
 }
 

@@ -87,7 +87,18 @@ try {
     assert.equal(await page.locator('[data-codigo="piora-de-faixa"], [data-codigo="variacao-expressiva"]').count(), 0);
     assert.match(await page.getByTestId("evolucao-sem-grafico-phqa").innerText(), /nenhum par comparável/i);
 
-    resultados = resultados.map(row => row.scaleName === "PHQ-A" ? { ...row, scaleVersion: "sintetica-v1" } : row).concat([
+    resultados = resultados.map(row => row.scaleName === "PHQ-A"
+      ? { ...row, scaleVersion: "sintetica-v1", ...(row.id === "a1" ? {} : { provenanceSource: "instrument" }) }
+      : row);
+    await page.reload();
+    await tabela.waitFor();
+    assert.equal(await grafico.count(), 0, "um instrumento técnico não identifica a categoria de quem respondeu");
+    assert.equal(await tabela.locator("tbody tr").count(), 3);
+    assert.deepEqual(await tabela.locator("tbody tr td:last-child").allTextContents(), ["—", "—", "—"]);
+    assert.equal(await page.locator('[data-codigo="fonte-indeterminada"]').count(), 2);
+    assert.equal(await page.locator('[data-codigo="piora-de-faixa"]').count(), 0);
+
+    resultados = resultados.map(row => row.scaleName === "PHQ-A" ? { ...row, provenanceSource: "patient" } : row).concat([
       { id: "a4", scaleName: "PHQ-A", totalScore: 5, scaleVersion: "sintetica-v2", provenanceSource: "family", createdAt: "2026-08-01T12:00:00.000Z" },
       { id: "a5", scaleName: "PHQ-A", totalScore: 6, scaleVersion: "sintetica-v2", provenanceSource: "family", createdAt: "2026-09-01T12:00:00.000Z" },
       { id: "a6", scaleName: "PHQ-A", totalScore: 12, scaleVersion: "sintetica-v2", provenanceSource: "school", createdAt: "2026-10-01T12:00:00.000Z" },
@@ -101,7 +112,7 @@ try {
     assert.ok(await page.locator('[data-testid="evolucao-grafico-phqa"] svg.recharts-surface').count() > 0, "gráfico renderizado");
     const linhas = page.getByTestId("evolucao-tabela-phqa").locator("tbody tr");
     assert.equal(await linhas.count(), 6);
-    assert.deepEqual(await linhas.nth(2).locator("td").allTextContents(), ["01/07/2026", "16", "Moderada-Grave", "sintetica-v1", "Não informada", "+8"]);
+    assert.deepEqual(await linhas.nth(2).locator("td").allTextContents(), ["01/07/2026", "16", "Moderada-Grave", "sintetica-v1", "Paciente", "+8"]);
     assert.deepEqual(await linhas.nth(3).locator("td").allTextContents(), ["01/08/2026", "5", "Leve", "sintetica-v2", "Família", "—"]);
     assert.equal(await grafico.locator(".recharts-line-curve").count(), 2, "não ligar as duas versões");
     assert.match(await grafico.getAttribute("aria-label"), /2 trechos sem ligação/);
@@ -131,13 +142,13 @@ try {
 
     // +6 em amplitude 0–27 (mais de 20%) entre dois escores da mesma faixa.
     resultados = [
-      { id: "a7", scaleName: "PHQ-A", totalScore: 20, scaleVersion: "sintetica-v1", createdAt: "2026-05-01T12:00:00.000Z" },
-      { id: "a8", scaleName: "PHQ-A", totalScore: 26, scaleVersion: "sintetica-v1", createdAt: "2026-06-01T12:00:00.000Z" },
+      { id: "a7", scaleName: "PHQ-A", totalScore: 20, scaleVersion: "sintetica-v1", provenanceSource: "family", createdAt: "2026-05-01T12:00:00.000Z" },
+      { id: "a8", scaleName: "PHQ-A", totalScore: 26, scaleVersion: "sintetica-v1", provenanceSource: "family", createdAt: "2026-06-01T12:00:00.000Z" },
     ];
     await page.reload();
     await grafico.waitFor();
     assert.deepEqual(await linhas.nth(1).locator("td").allTextContents(),
-      ["01/06/2026", "26", "Grave", "sintetica-v1", "Não informada", "+6"]);
+      ["01/06/2026", "26", "Grave", "sintetica-v1", "Família", "+6"]);
     assert.equal(await alertas.count(), 0, "diferença aritmética não gera alerta na mesma faixa");
 
     assert.deepEqual(outbound, [], "nenhuma chamada externa");
