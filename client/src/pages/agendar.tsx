@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CalendarClock, CheckCircle2, Clock3, MapPin, ShieldCheck, Star, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -78,6 +78,11 @@ export default function AgendarPage() {
   const [manageToken, setManageToken] = useState(bookingToken);
   const [review, setReview] = useState({ rating: "5", comment: "" });
   const [busy, setBusy] = useState(false);
+  const attemptKey = `neuroped:booking-attempt:${JSON.stringify([providerSlug, clinicSlug])}`;
+  const [pendingAttempts, setPendingAttempts] = useState<Record<string, string>>({});
+  const submitting = useRef(false);
+  let pendingProof = pendingAttempts[attemptKey] ?? "";
+  try { pendingProof ||= sessionStorage.getItem(attemptKey) || ""; } catch { /* no recoverable attempt */ }
   const clinicQuery = clinicSlug ? `&clinic=${encodeURIComponent(clinicSlug)}` : "";
 
   useEffect(() => {
@@ -143,16 +148,39 @@ export default function AgendarPage() {
     }
   }
 
+  function clearAttempt() {
+    // If removal fails, keep the recoverable proof rather than claiming it cleared.
+    try { sessionStorage.removeItem(attemptKey); } catch { return; }
+    setPendingAttempts((all) => ({ ...all, [attemptKey]: "" }));
+  }
+
+  function rememberBooking(token: string) {
+    setBookingToken(token);
+    setManageToken(token);
+    try { sessionStorage.setItem("neuroped:booking-token", token); } catch { return; }
+    clearAttempt();
+  }
+
   async function submitBooking() {
-    if (!slot || !selectedService) return;
+    if (!slot || !selectedService || pendingProof || submitting.current) return;
+    submitting.current = true;
     setBusy(true);
+    let sent = false;
     try {
+      const target = {
+        provider: providerSlug, clinic: clinicSlug, serviceId: selectedService.id, startsAtLocal: slot.startsAtLocal,
+      };
+      const preparation = await apiRequest("POST", "/api/public-booking", { action: "prepare_booking", ...target });
+      const { attemptProof } = await preparation.json() as { attemptProof?: string };
+      if (typeof attemptProof !== "string" || !attemptProof || attemptProof.length > 1024) {
+        throw new Error("BOOKING_PREPARE_UNCONFIRMED");
+      }
+      // Write only the opaque proof, before sending any mutation or patient data.
+      sessionStorage.setItem(attemptKey, attemptProof);
+      setPendingAttempts((all) => ({ ...all, [attemptKey]: attemptProof }));
+      sent = true;
       const response = await apiRequest("POST", "/api/public-booking", {
-        action: "book",
-        provider: providerSlug,
-        clinic: clinicSlug,
-        serviceId: selectedService.id,
-        startsAtLocal: slot.startsAtLocal,
+        action: "book", ...target, attemptProof,
         guardianName: booking.guardianName,
         guardianPhone: booking.guardianPhone,
         guardianEmail: booking.guardianEmail,
@@ -160,18 +188,52 @@ export default function AgendarPage() {
         privacyAccepted: booking.privacy,
       });
       const data = await response.json() as { bookingToken: string; message: string };
-      setBookingToken(data.bookingToken);
-      setManageToken(data.bookingToken);
-      try { sessionStorage.setItem("neuroped:booking-token", data.bookingToken); } catch { /* token segue visível */ }
+      if (!/^[A-Za-z0-9_-]{43}$/.test(data.bookingToken)) throw new Error("BOOKING_RESPONSE_UNCONFIRMED");
+      rememberBooking(data.bookingToken);
       toast({ title: "Solicitação registrada ✓", description: data.message });
-      // O horário foi ocupado por esta reserva: sai da lista e da seleção, senão
-      // continuaria oferecido e um segundo clique acabaria em conflito.
       setSlots((current) => current.filter((item) => item.startsAtLocal !== slot.startsAtLocal));
       setSlot(null);
       await manageBooking(data.bookingToken);
     } catch (err) {
-      toast({ title: "Não foi possível solicitar o horário.", description: userFacingErrorMessage(err, "Tente novamente em instantes."), variant: "destructive" });
+      // Only known pre-write rejections establish that it is safe to try again.
+      const status = errorStatus(err);
+      const raw = err instanceof Error ? err.message : "";
+      const rejected = (status === 400 || status === 409) &&
+        /"code"\s*:\s*"(CONSENT_REQUIRED|VALIDATION_ERROR|BOOKING_ATTEMPT_INVALID|BOOKING_DISABLED|CLINIC_BOOKING_UNAVAILABLE|SLOT_UNAVAILABLE)"/.test(raw);
+      if (!sent || rejected) {
+        if (sent) clearAttempt();
+        toast({ title: "Não foi possível solicitar o horário.", description: userFacingErrorMessage(err, "Tente novamente em instantes."), variant: "destructive" });
+      } else {
+        toast({ title: "Não foi possível confirmar a solicitação.", description: "Recupere o código abaixo antes de solicitar de novo.", variant: "destructive" });
+      }
     } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function recoverBooking() {
+    if (!pendingProof || submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    try {
+      const response = await apiRequest("POST", "/api/public-booking", {
+        action: "recover_booking", provider: providerSlug, clinic: clinicSlug, attemptProof: pendingProof,
+      });
+      const data = await response.json() as { bookingToken: string; appointmentId: string };
+      if (!data.appointmentId || !/^[A-Za-z0-9_-]{43}$/.test(data.bookingToken)) throw new Error("BOOKING_RESPONSE_UNCONFIRMED");
+      rememberBooking(data.bookingToken);
+      setSlots([]);
+      setSlot(null);
+      await manageBooking(data.bookingToken);
+    } catch {
+      toast({
+        title: "Ainda não foi possível recuperar o código.",
+        description: "Tente recuperar novamente ou consulte a clínica antes de solicitar outro horário.",
+        variant: "destructive",
+      });
+    } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -302,9 +364,16 @@ export default function AgendarPage() {
 
           <div className="grid gap-4 sm:grid-cols-2"><Field label="Nome da criança"><Input maxLength={120} value={booking.patientName} onChange={(e) => setBooking((p) => ({ ...p, patientName: e.target.value }))} autoComplete="off" /></Field><Field label="Responsável"><Input maxLength={120} value={booking.guardianName} onChange={(e) => setBooking((p) => ({ ...p, guardianName: e.target.value }))} autoComplete="name" /></Field><Field label="Telefone"><Input maxLength={40} value={booking.guardianPhone} onChange={(e) => setBooking((p) => ({ ...p, guardianPhone: e.target.value }))} inputMode="tel" autoComplete="tel" /></Field><Field label="E-mail"><Input maxLength={180} value={booking.guardianEmail} onChange={(e) => setBooking((p) => ({ ...p, guardianEmail: e.target.value }))} type="email" autoComplete="email" /></Field></div>
           <label className="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 text-sm"><input type="checkbox" checked={booking.privacy} onChange={(e) => setBooking((p) => ({ ...p, privacy: e.target.checked }))} className="mt-1 h-4 w-4" /><span><strong>Aviso de privacidade do agendamento.</strong><span className="mt-1 block text-xs leading-relaxed text-muted-foreground">Concordo com o uso destes dados mínimos para solicitar, confirmar, remarcar ou cancelar a consulta. Não informe diagnóstico, medicação ou detalhes clínicos nesta etapa.</span></span></label>
-          <div className="flex flex-wrap gap-2"><Button disabled={busy || !slot || !booking.privacy || !booking.guardianName || !booking.patientName} onClick={submitBooking}>Solicitar este horário</Button><Button variant="outline" disabled={busy || !booking.privacy || !booking.guardianName || !booking.patientName} onClick={joinWaitlist}>Entrar na lista de espera</Button></div>
+          <div className="flex flex-wrap gap-2"><Button disabled={busy || !!pendingProof || !slot || !booking.privacy || !booking.guardianName || !booking.patientName} onClick={submitBooking}>Solicitar este horário</Button><Button variant="outline" disabled={busy || !booking.privacy || !booking.guardianName || !booking.patientName} onClick={joinWaitlist}>Entrar na lista de espera</Button></div>
         </CardContent></Card>
       )}
+
+      {pendingProof && <Card><CardContent className="space-y-3 p-5">
+        <div role="status"><h2 className="font-bold">Confirmação da solicitação pendente</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Se a reserva já foi gravada, você pode recuperar o código nesta aba por até 30 minutos. Se não conseguir, confirme com a clínica antes de solicitar outro horário.</p>
+        </div>
+        <Button variant="outline" onClick={recoverBooking} disabled={busy}>Recuperar código da reserva</Button>
+      </CardContent></Card>}
 
       {bookingToken && <Card className="border-emerald-500/25 bg-emerald-500/5"><CardContent className="p-5"><div className="flex gap-3"><CheckCircle2 className="mt-0.5 h-5 w-5 text-emerald-600" /><div className="min-w-0"><p className="font-bold">Código da reserva</p><p className="mt-1 break-all font-mono text-xs">{bookingToken}</p><p className="mt-2 text-xs text-muted-foreground">Guarde este código. Ele é a chave para consultar ou cancelar a reserva; não compartilhe em público.</p></div></div></CardContent></Card>}
 

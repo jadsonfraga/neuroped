@@ -44,6 +44,40 @@ export default function FamiliaPage() {
         </div>
       </header>
 
+      <section aria-labelledby="family-welcome-video" className="overflow-hidden rounded-3xl border border-primary/20 bg-card p-4 shadow-sm sm:p-6">
+        <div className="grid items-center gap-5 md:grid-cols-[1fr_1.15fr]">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Boas-vindas em 30 segundos</p>
+            <h2 id="family-welcome-video" className="mt-1.5 text-2xl font-bold text-foreground">Que bom ter você aqui!</h2>
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+              Conheça o Espaço das Famílias com o mascote do NeuroPed. O vídeo tem legendas e só começa quando você decidir assistir.
+            </p>
+            <details className="mt-3 text-sm text-muted-foreground">
+              <summary className="cursor-pointer font-semibold text-primary">Ler a mensagem de boas-vindas</summary>
+              <p className="mt-2 leading-relaxed">
+                Oi, família! Que bom ter vocês aqui. Eu sou o mascote do doutor Jadson Fraga. Bem-vindos ao NeuroPed!
+                No espaço da família, vocês encontram orientações e recursos para explorar com calma.
+                Cada criança tem seu jeito de aprender, brincar e se comunicar. Por aqui, não tem pressa.
+                Descubram um recurso de cada vez. Vamos começar juntos?
+              </p>
+            </details>
+          </div>
+          <video
+            controls
+            playsInline
+            preload="none"
+            aria-labelledby="family-welcome-video"
+            poster="/acolhimento/boas-vindas-v1.jpg"
+            width={1280}
+            height={720}
+            className="aspect-video w-full rounded-2xl bg-slate-950"
+          >
+            <source src="/acolhimento/boas-vindas-v1.mp4" type="video/mp4" />
+            Seu navegador não consegue reproduzir este vídeo.
+          </video>
+        </div>
+      </section>
+
       {/* Assinatura autoral: reconhecimento sem transformar o espaço em publicidade invasiva. */}
       <section aria-labelledby="author-story" className="rounded-3xl border border-primary/20 bg-card/80 p-5 shadow-sm sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">

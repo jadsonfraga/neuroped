@@ -35,7 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FilterAgeInputs } from "@/components/FilterAgeInputs";
-import { resolveFilterAge, inferComplaintIds, filterComplaintOptions, parseFilterQueryIntent, type ExactFilterAge, type FilterQueryRespondent } from "@/lib/filterClinicalInput";
+import { resolveFilterAge, parseExactFilterAge, inferComplaintIds, filterComplaintOptions, parseFilterQueryIntent, type ExactFilterAge, type FilterQueryRespondent } from "@/lib/filterClinicalInput";
 import {
   searchScaleCatalog,
   suggestSearchCorrections,
@@ -90,7 +90,7 @@ import {
   type RefinedScaleMatch,
 } from "@/data/advancedFilterLogic";
 import { haptic } from "@/lib/haptic";
-import { softHover, softTap, softTick } from "@/lib/softSounds";
+import { softTap, softTick } from "@/lib/softSounds";
 import {
   buildFilterCsv,
   buildFilterPdf,
@@ -638,16 +638,18 @@ function rec(
       (slot === "Ouro"
         ? "Sem instrumento padrão-ouro para este perfil"
         : "Refine idade, queixa ou respondente"),
-    reason,
+    reason: match?.isBroadbandFallback
+      ? "Opção ampla de apoio. Não responde, por si só, à queixa selecionada."
+      : reason,
     state,
     source: scale?.fonte,
     tone,
     hasScale: Boolean(scale),
     // Saída do motor de filtragem avançada (advancedFilterLogic)
     clinicalTier: match
-      ? (SLOT_CLINICAL_LABEL[slot] ?? slot.toLowerCase())
+      ? match.isBroadbandFallback ? "Triagem ampla" : (SLOT_CLINICAL_LABEL[slot] ?? slot.toLowerCase())
       : null,
-    confidence: match?.confidenceLevel ?? null,
+    confidence: match?.isBroadbandFallback ? null : (match?.confidenceLevel ?? null),
     warnings: match?.warningFlags ?? [],
     clinicalReason: match?.clinicalReason ?? null,
     implementationStatus: match?.implementationStatus ?? null,
@@ -886,7 +888,7 @@ function itemCoverageLabel(
   item: RecommendationItem,
   selectedQueixas: string[],
 ): string {
-  if (!item.scale || selectedQueixas.length === 0) return "";
+  if (!item.scale || item.isBroadbandFallback || selectedQueixas.length === 0) return "";
   const covered = selectedQueixas
     .filter((queixaId) => item.scale?.queixas.includes(queixaId))
     .map(
@@ -970,12 +972,12 @@ function buildQualitativeFilterReport(args: {
     );
     if (broadbandComplements.length > 0) {
       paragraphs.push(
-        `Para manter três escolhas clinicamente utilizáveis sem forçar escala inadequada, o pódio foi completado com ${joinNatural(broadbandComplements.map((item) => item.title))}, usado aqui como complemento de banda larga apropriado à idade. Esse complemento ajuda a medir impacto global, funcionamento e carga emocional/comportamental enquanto a escala principal responde à queixa central.`,
+        `Como apoio complementar, o filtro também encontrou ${joinNatural(broadbandComplements.map((item) => item.title))}. Essas opções são amplas e não equivalem a instrumentos específicos para a queixa central.`,
       );
     }
   }
 
-  if (ouro?.scale) {
+  if (ouro?.scale && !ouro.isBroadbandFallback) {
     const coverage = itemCoverageLabel(ouro, selectedQueixas);
     const reason = tidySentence(
       ouro.reason || ouro.clinicalReason || ouro.scale.description,
@@ -999,7 +1001,7 @@ function buildQualitativeFilterReport(args: {
       })
       .join(" ");
     paragraphs.push(
-      `Como composição qualitativa, ${complementText} Essas escolhas evitam uma leitura estreita do caso: uma escala ancora a prioridade principal e as demais acrescentam perspectiva funcional, comportamental, escolar ou de acompanhamento.`,
+      `Como composição qualitativa, ${complementText} Confira o que cada opção acrescenta antes de aplicá-la; não é necessário usar todas as posições.`,
     );
   }
 
@@ -1106,6 +1108,38 @@ export default function FiltroPage() {
   const sessionSignalIds = (sessionFilters?.selectedSignalIds ?? []).filter(
     (id) => validSessionSignalIds.has(id),
   );
+  // Deep-link: `#/filtro?idade=5a6m&queixas=tea&resp=pais` reproduz a busca.
+  // Lido uma vez na montagem; aplicado abaixo (prefill de navegação prevalece).
+  const [urlState] = useState(() =>
+    readFilterUrlState({
+      queixaIds: validQueixaIds,
+      ageBandIds: new Set(faixasEtarias.map((item) => item.id)),
+    }),
+  );
+  // A URL é só o espelho que esta aba escreveu? Então a sessão prevalece
+  // (ela preserva até a idade inválida digitada, que a URL não carrega). Um
+  // link DIFERENTE colado na aba é estado completo e substitui a sessão.
+  const urlMirrorsSession =
+    !flashMode &&
+    sessionFilters !== null &&
+    sameFilterUrlState(
+      {
+        search: sessionFilters.search,
+        queixas: sessionQueixas,
+        ageBand: sessionAge ?? undefined,
+        exactAge: sessionFilters.exactAge,
+        respondente:
+          sessionFilters.selectedRespondente && sessionFilters.selectedRespondente !== "crianca"
+            ? sessionFilters.selectedRespondente
+            : undefined,
+        communication: sessionFilters.selectedCommunication ?? undefined,
+        literacy: sessionFilters.selectedLiteracy ?? undefined,
+        assessmentType: sessionFilters.selectedAssessmentType ?? undefined,
+        signals: sessionSignalIds,
+      },
+      urlState,
+    );
+  const applyUrlState = urlState.present && !useNavigationPrefill && !urlMirrorsSession;
   const [search, setSearch] = useState<string>(
     flashMode || useNavigationPrefill ? "" : (sessionFilters?.search ?? ""),
   );
@@ -1123,11 +1157,15 @@ export default function FiltroPage() {
         ? navigationPrefill.age
         : sessionAge,
   );
-  const [exactAge, setExactAge] = useState<ExactFilterAge>(
-    flashMode || useNavigationPrefill
-      ? { years: "", months: "" }
-      : (sessionFilters?.exactAge ?? { years: "", months: "" }),
-  );
+  const [exactAge, setExactAge] = useState<ExactFilterAge>(() => {
+    if (flashMode || useNavigationPrefill) return { years: "", months: "" };
+    // Idade inválida explícita já bloqueia no primeiro render. Aplicá-la só
+    // no efeito do link exibiria por um frame as escalas da sessão anterior.
+    if (applyUrlState && urlState.exactAge && parseExactFilterAge(urlState.exactAge).status === "invalid") {
+      return urlState.exactAge;
+    }
+    return sessionFilters?.exactAge ?? { years: "", months: "" };
+  });
   const [complaintSearch, setComplaintSearch] = useState("");
   const [selectedRespondente, setSelectedRespondente] = useState<
     ScaleEntry["respondente"][number] | null
@@ -1164,38 +1202,6 @@ export default function FiltroPage() {
   const availabilityMode: AvailabilityMode = "complete";
   const [copiedRec, setCopiedRec] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
-  // Deep-link: `#/filtro?idade=5a6m&queixas=tea&resp=pais` reproduz a busca.
-  // Lido uma vez na montagem; aplicado abaixo (prefill de navegação prevalece).
-  const [urlState] = useState(() =>
-    readFilterUrlState({
-      queixaIds: validQueixaIds,
-      ageBandIds: new Set(faixasEtarias.map((item) => item.id)),
-    }),
-  );
-  // A URL é só o espelho que esta aba escreveu? Então a sessão prevalece
-  // (ela preserva até a idade inválida digitada, que a URL não carrega). Um
-  // link DIFERENTE colado na aba é estado completo e substitui a sessão.
-  const urlMirrorsSession =
-    !flashMode &&
-    sessionFilters !== null &&
-    sameFilterUrlState(
-      {
-        search: sessionFilters.search,
-        queixas: sessionQueixas,
-        ageBand: sessionAge ?? undefined,
-        exactAge: sessionFilters.exactAge,
-        respondente:
-          sessionFilters.selectedRespondente && sessionFilters.selectedRespondente !== "crianca"
-            ? sessionFilters.selectedRespondente
-            : undefined,
-        communication: sessionFilters.selectedCommunication ?? undefined,
-        literacy: sessionFilters.selectedLiteracy ?? undefined,
-        assessmentType: sessionFilters.selectedAssessmentType ?? undefined,
-        signals: sessionSignalIds,
-      },
-      urlState,
-    );
-  const applyUrlState = urlState.present && !useNavigationPrefill && !urlMirrorsSession;
   const [timeBudget, setTimeBudget] = useState<number | null>(applyUrlState ? (urlState.timeBudget ?? null) : null);
   // Escalas que a pessoa trocou no pódio. O pódio é recalculado SOBRE o conjunto
   // já seguro (bloqueios, idade, respondente e risco não são contornados).
@@ -2294,7 +2300,6 @@ export default function FiltroPage() {
                     <button
                       key={q.label}
                       type="button"
-                      onMouseEnter={() => softHover()}
                       onClick={() => {
                         softTap();
                         haptic.tap();
@@ -2338,7 +2343,6 @@ export default function FiltroPage() {
                     type="button"
                     aria-pressed={selectedAge === age.id}
                     aria-label={`Faixa etária ${age.label}`}
-                    onMouseEnter={() => softHover()}
                     onClick={() => {
                       setExactAge({ years: "", months: "" });
                       setSelectedAge((v) => (v === age.id ? null : age.id));
@@ -2399,7 +2403,6 @@ export default function FiltroPage() {
                       key={q.id}
                       type="button"
                       aria-pressed={sel}
-                      onMouseEnter={() => softHover()}
                       onClick={() => toggleQueixa(q.id)}
                       className={`rounded-xl sm:rounded-2xl border px-2 sm:px-3 py-1.5 sm:py-2 text-left text-xs font-bold transition flex items-center gap-1.5 sm:gap-2 min-h-9 sm:min-h-auto ${sel ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-border bg-background hover:border-primary/40 hover:bg-muted/60"}`}
                     >
@@ -2442,7 +2445,6 @@ export default function FiltroPage() {
                       key={q.id}
                       type="button"
                       onClick={() => toggleQueixa(q.id)}
-                      onMouseEnter={() => softHover()}
                       aria-label={`Adicionar também a queixa ${q.label}`}
                       className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary transition hover:-translate-y-0.5 hover:bg-primary/20"
                     >
@@ -2467,7 +2469,6 @@ export default function FiltroPage() {
                   type="button"
                   aria-pressed={selectedRespondente === "teste_direto_crianca"}
                   aria-label="Direto — respondente: criança (teste direto preenchível)"
-                  onMouseEnter={() => softHover()}
                   onClick={() =>
                     setSelectedRespondente((v) =>
                       v === "teste_direto_crianca"
@@ -2486,7 +2487,6 @@ export default function FiltroPage() {
                   type="button"
                   aria-pressed={selectedRespondente === "pais"}
                   aria-label="Respondente: pais ou cuidador"
-                  onMouseEnter={() => softHover()}
                   onClick={() =>
                     setSelectedRespondente((v) =>
                       v === "pais" ? null : "pais",
@@ -2503,7 +2503,6 @@ export default function FiltroPage() {
                   type="button"
                   aria-pressed={selectedRespondente === "professor"}
                   aria-label="Respondente: professor ou escola"
-                  onMouseEnter={() => softHover()}
                   onClick={() =>
                     setSelectedRespondente((v) =>
                       v === "professor" ? null : "professor",
@@ -2520,7 +2519,6 @@ export default function FiltroPage() {
                   type="button"
                   aria-pressed={selectedRespondente === "clinico"}
                   aria-label="Respondente: clínico (observação direta)"
-                  onMouseEnter={() => softHover()}
                   onClick={() =>
                     setSelectedRespondente((v) =>
                       v === "clinico" ? null : "clinico",
@@ -2545,7 +2543,6 @@ export default function FiltroPage() {
                   type="button"
                   aria-pressed={selectedCommunication === "verbal"}
                   aria-label="Fala — comunicação: criança verbal"
-                  onMouseEnter={() => softHover()}
                   onClick={() =>
                     setSelectedCommunication((v) =>
                       v === "verbal" ? null : "verbal",
@@ -2562,7 +2559,6 @@ export default function FiltroPage() {
                   type="button"
                   aria-pressed={selectedCommunication === "nonverbal"}
                   aria-label="Comunicação: criança não-verbal"
-                  onMouseEnter={() => softHover()}
                   onClick={() =>
                     setSelectedCommunication((v) =>
                       v === "nonverbal" ? null : "nonverbal",
@@ -2587,7 +2583,6 @@ export default function FiltroPage() {
                   type="button"
                   aria-pressed={selectedLiteracy === "literate"}
                   aria-label="Alfabetização: criança alfabetizada"
-                  onMouseEnter={() => softHover()}
                   onClick={() =>
                     setSelectedLiteracy((v) =>
                       v === "literate" ? null : "literate",
@@ -2604,7 +2599,6 @@ export default function FiltroPage() {
                   type="button"
                   aria-pressed={selectedLiteracy === "preliterate"}
                   aria-label="Pré-Alfab. — alfabetização: criança pré-alfabetizada"
-                  onMouseEnter={() => softHover()}
                   onClick={() =>
                     setSelectedLiteracy((v) =>
                       v === "preliterate" ? null : "preliterate",
@@ -2629,7 +2623,6 @@ export default function FiltroPage() {
                   type="button"
                   aria-pressed={selectedAssessmentType === "diagnostic"}
                   aria-label="Tipo de avaliação: diagnóstico"
-                  onMouseEnter={() => softHover()}
                   onClick={() =>
                     setSelectedAssessmentType((v) =>
                       v === "diagnostic" ? null : "diagnostic",
@@ -2646,7 +2639,6 @@ export default function FiltroPage() {
                   type="button"
                   aria-pressed={selectedAssessmentType === "monitoring"}
                   aria-label="Tipo de avaliação: monitorização"
-                  onMouseEnter={() => softHover()}
                   onClick={() =>
                     setSelectedAssessmentType((v) =>
                       v === "monitoring" ? null : "monitoring",
@@ -2677,7 +2669,6 @@ export default function FiltroPage() {
                     type="button"
                     aria-pressed={timeBudget === bucket.minutes}
                     aria-label={`Tempo disponível: ${bucket.label}`}
-                    onMouseEnter={() => softHover()}
                     onClick={() => {
                       softTick();
                       setTimeBudget((v) => (v === bucket.minutes ? null : bucket.minutes));
@@ -2737,7 +2728,6 @@ export default function FiltroPage() {
                   haptic.tap();
                   setSelectedSignalIds([]);
                 }}
-                onHover={() => softHover()}
               />
             </div>
           )}
@@ -3388,7 +3378,6 @@ export default function FiltroPage() {
                         onClick={() => toggleCompare(s.id)}
                         disabled={disabled}
                         aria-pressed={on}
-                        onMouseEnter={() => softHover()}
                         className={`rounded-2xl border px-2.5 py-1.5 text-xs font-bold transition ${on ? "border-primary bg-primary text-primary-foreground shadow-sm" : disabled ? "cursor-not-allowed border-border bg-muted/40 text-muted-foreground/60" : "border-border bg-background hover:border-primary/40 hover:bg-muted/60"}`}
                       >
                         {on ? "✓ " : ""}
