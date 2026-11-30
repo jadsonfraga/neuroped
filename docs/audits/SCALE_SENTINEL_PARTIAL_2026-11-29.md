@@ -15,3 +15,9 @@ O cenário primeiro seleciona só a sentinela, confirma o alerta antes de comple
 ## Limites e reversão
 
 Nenhuma mudança em itens, opções, pontuação, categorias, orientação clínica, registros passados, acesso remoto por link ou compatibilidade de instrumentos. Texto ou emoji de alerta sem metadado estruturado não ganhou regra automática. Não se avaliou a interpretação clínica dos itens. Reverter a correção da interface não exige migração, mas reintroduz o falso estado de conclusão. Para retirar somente o modo de execução independente, reverta o commit do lançador: a correção da interface e as provas anteriores de Prontuário e Laudo permanecem.
+
+## Revalidação pós-#1448
+
+Base publicada: `fdf485a8dd5f538e508c5a8662eb87aff2102474`. O comando focal torna-se uma etapa separada e bloqueante de Verify NeuroPed, com timeout de oito minutos. A etapa anterior de recuperação de Prontuário e Laudo permanece com os mesmos cenários, comandos e asserções. A etapa nova executa apenas em ambiente sintético e não altera publicação, alertas clínicos, migrações ou dados de produção.
+
+No checkout composto, o comando focal passou 1/1, com o cenário em 14,0 s, Chromium 138, Wrangler 4.168.0, Pages e D1 isolado. Confirmou alerta imediato e zero gravações no caso incompleto, seleção preservada ao voltar, resultado positivo completo sem alteração de regra e releitura em nova sessão do controle completo sem alerta. A execução integral do novo workflow deve ser conferida no GitHub no SHA da branch; este ensaio não é prova de produção.
