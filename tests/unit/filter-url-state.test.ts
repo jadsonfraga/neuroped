@@ -40,22 +40,40 @@ assert.equal(parse("faixa=2-4a").ageBand, "2-4a");
 assert.equal(parse("faixa=2-4a&idade=18m").ageBand, undefined);
 assert.deepEqual(parse("faixa=2-4a&idade=18m").exactAge, { years: "1", months: "6" }, "18m normalizado para os campos do app");
 assert.deepEqual(parseUrlExactAge("6m"), { years: "", months: "6" });
-assert.equal(parseUrlExactAge("300m"), undefined, "acima de 18 anos");
+assert.equal(parseUrlExactAge("300m"), undefined, "fora do domínio do filtro");
 assert.equal(serializeFilterUrlParams({ ageBand: "2-4a", exactAge: { years: "3", months: "" } }).get("faixa"), null);
 
-// Valores inválidos caem um a um, sem derrubar os válidos.
-const dirty = parse("queixas=tea,INVALIDA,<script>&faixa=99&idade=19a&resp=hacker&com=x&alf=y&tipo=z&tempo=999&q=snap");
-assert.deepEqual(dirty, { present: true, queixas: ["tea"], search: "snap" });
-assert.equal(parse("idade=5a12m").exactAge, undefined, "12 meses não existe");
+// Outros valores inválidos caem um a um; uma idade explícita inválida bloqueia a recomendação.
+const dirty = parse("queixas=tea,INVALIDA,<script>&faixa=99&idade=20a&resp=hacker&com=x&alf=y&tipo=z&tempo=999&q=snap");
+const invalidAge = { years: "?", months: "?" };
+assert.deepEqual(parse("idade=240m"), { present: true, exactAge: invalidAge }, "idade explícita fora do domínio não restaura a sessão");
+assert.deepEqual(parse("idade=240m&queixas=sono&resp=pais&faixa=2-4a"), {
+  present: true, exactAge: invalidAge, queixas: ["sono"], respondente: "pais",
+}, "idade explícita inválida não cai em uma faixa ou recomenda sem idade, mas preserva filtros válidos");
+assert.deepEqual(parse("idade="), { present: true, exactAge: invalidAge });
+assert.deepEqual(dirty, { present: true, exactAge: invalidAge, queixas: ["tea"], search: "snap" });
+assert.deepEqual(parse("idade=5a12m").exactAge, invalidAge, "12 meses não existe");
+assert.equal(serializeFilterUrlParams(parse("idade=240m&queixas=sono")).get("idade"), "invalid");
+assert.equal(parse("queixas=sono").exactAge, undefined, "idade ausente não vira erro");
 assert.deepEqual(parseUrlExactAge("5a6m"), { years: "5", months: "6" });
 assert.deepEqual(parseUrlExactAge("0a"), { years: "0", months: "" });
 assert.equal(parseUrlExactAge("abc"), undefined);
+for (const [total, years, months] of [[12, "1", "0"], [216, "18", "0"], [217, "18", "1"], [228, "19", "0"], [239, "19", "11"]] as const) {
+  const exactAge = { years, months };
+  assert.deepEqual(parseUrlExactAge(`${total}m`), exactAge, `link em meses totais: ${total}`);
+  const reloaded = buildFilterUrl("https://app.test/#/filtro", { exactAge });
+  assert.deepEqual(parseFilterUrlParams(currentFilterUrlParams(reloaded), validators).exactAge, exactAge);
+}
+assert.equal(parseUrlExactAge("240m"), undefined);
+assert.equal(parseUrlExactAge("20a"), undefined);
+assert.equal(parseUrlExactAge("5a001m"), undefined, "somente meses totais isolados aceitam três dígitos");
+
 assert.equal(formatUrlExactAge({ years: "5", months: "6" }), "5a6m");
 assert.equal(formatUrlExactAge({ years: "", months: "" }), undefined);
 // Mesmos limites do formulário: entrada inválida na tela nunca vira idade na URL.
 assert.equal(formatUrlExactAge({ years: "", months: "18" }), undefined, "18 meses no campo de meses é inválido, não 1a6m");
 assert.equal(formatUrlExactAge({ years: "5", months: "12" }), undefined);
-assert.equal(formatUrlExactAge({ years: "19", months: "0" }), undefined);
+assert.equal(formatUrlExactAge({ years: "20", months: "0" }), undefined);
 assert.equal(formatUrlExactAge({ years: "18", months: "0" }), "18a0m");
 assert.equal(serializeFilterUrlParams({ exactAge: { years: "", months: "18" }, ageBand: "2-4a" }).get("idade"), "invalid", "marcador mantém o bloqueio sem expor entrada inválida");
 assert.equal(serializeFilterUrlParams({ exactAge: { years: "", months: "18" }, ageBand: "2-4a" }).get("faixa"), null, "idade inválida não cai na faixa por engano");
@@ -129,7 +147,7 @@ for (let years = 0; years <= 20; years += 1) {
     const fields = { years: String(years), months: String(months) };
     const encoded = serializeFilterUrlParams({ exactAge: fields, ageBand: "6-12a", queixas: ["tea"] });
     const restored = parse(encoded.toString());
-    if (months <= 11 && years * 12 + months <= 216) {
+    if (months <= 11 && years * 12 + months <= 239) {
       assert.deepEqual(restored.exactAge, fields);
     } else {
       assert.equal(formatUrlExactAge(fields), undefined);

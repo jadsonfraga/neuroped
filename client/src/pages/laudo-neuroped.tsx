@@ -393,7 +393,7 @@ export default function LaudoNeuropedPage() {
           reason="Laudo Neuropediatrico"
           healthDocument={{ kind: "relatorio", credentialsLine: issuer.credentialsLine }}
           archivePdf={async (bytes, meta) => {
-            await archiveClinicalPdf({
+            return archiveClinicalPdf({
               bytes,
               filename,
               documentType: "laudo",

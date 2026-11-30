@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { childOpeningSchema } from "./child-encounter-opening";
+import { labSessionSchema } from "./cognitive-lab";
 
 /**
  * NeuroPed Clinical Core
@@ -236,6 +237,7 @@ const observationDataSchema = z
     valueNumber: z.number().finite().optional(),
     unit: optionalText(40),
     valueText: optionalText(1_000),
+    cognitiveLab: labSessionSchema.optional(),
     redFlag: z.boolean().optional(),
     childOpening: childOpeningSchema.optional(),
   })
@@ -243,7 +245,7 @@ const observationDataSchema = z
   .refine(
     (data) => !data.childOpening || (data.domain === "other" && data.findingStatus === "not_assessed"
       && data.valueNumber === undefined && data.unit === undefined && data.valueText === undefined
-      && data.redFlag === undefined),
+      && data.redFlag === undefined && data.cognitiveLab === undefined),
     "A voz da criança é um registro descritivo, sem escore ou achado clínico automático.",
   );
 
