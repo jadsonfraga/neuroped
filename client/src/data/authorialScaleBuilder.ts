@@ -50,7 +50,16 @@ export function buildScale(id: string, domains: DomainKey[], itemsPerDomain: num
 
 export function buildWithSentinels(id: string, core: DomainKey[], coreItems: number, sentinelCount: number): InteractiveScaleDef {
   const def = buildScale(id, core, coreItems);
-  def.domains.push({ name: "Itens sentinela de gravidade", items: SENTINEL_ITEMS.slice(0, sentinelCount).map((text) => ({ text, emoji: "⚠️" })) });
+  def.domains.push({
+    name: "Itens sentinela de gravidade",
+    items: SENTINEL_ITEMS.slice(0, sentinelCount).map((text, index) => ({
+      text,
+      emoji: "⚠️",
+      ...(index === 1 || index === 2
+        ? { sentinel: { positiveOptionIndexes: [1, 2, 3], label: text } }
+        : {}),
+    })),
+  });
   const n = core.length * coreItems + sentinelCount;
   def.totalLabel = `${id} — escore total (0–${n * 3}); sentinelas têm leitura independente`;
   return def;
