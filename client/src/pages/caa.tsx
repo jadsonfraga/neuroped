@@ -196,11 +196,14 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
   const [usageMode, setUsageMode] = useState<UsageMode>("crianca");
   const [density, setDensity] = useState<Density>("grande");
   const [search, setSearch] = useState("");
-  const [phrase, setPhrase] = useState<Token[]>([]);
-  const [lastRemoved, setLastRemoved] = useState<Token | null>(null);
+  const [{ phrase, previousPhrase }, setComposition] = useState<{
+    phrase: Token[];
+    previousPhrase: Token[] | null;
+  }>({ phrase: [], previousPhrase: null });
   const [plannerMode, setPlannerMode] = useState(false);
   const [firstThen, setFirstThen] = useState<FirstThen>({ first: null, then: null });
   const [rate, setRate] = useState(0.84);
+  const [speechMode, setSpeechMode] = useState<"cartoes" | "frase">("cartoes");
   const [custom, setCustom] = useState("");
   const [customIcon, setCustomIcon] = useState("🔹");
   const importRef = useRef<HTMLInputElement>(null);
@@ -357,10 +360,13 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
         return { first: token, then: null };
       });
     } else {
-      setPhrase((current) => [...current, token].slice(-24));
+      setComposition((current) => ({
+        phrase: [...current.phrase, token].slice(-24),
+        previousPhrase: null,
+      }));
     }
 
-    speak(item[2], rate);
+    if (speechMode === "cartoes") speak(item[2], rate);
   }
 
   function toggleFav(item: CaaSymbol) {
@@ -389,31 +395,35 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
   }
 
   function removePhraseToken(index: number) {
-    setPhrase((current) => {
-      const removed = current[index];
-      if (removed) setLastRemoved(removed);
-      return current.filter((_, itemIndex) => itemIndex !== index);
+    setComposition((current) => {
+      if (index < 0 || index >= current.phrase.length) return current;
+      return {
+        phrase: current.phrase.filter((_, itemIndex) => itemIndex !== index),
+        previousPhrase: current.phrase,
+      };
     });
   }
 
   function removeLast() {
-    setPhrase((current) => {
-      const removed = current.at(-1) ?? null;
-      if (removed) setLastRemoved(removed);
-      return current.slice(0, -1);
-    });
+    removePhraseToken(phrase.length - 1);
+  }
+
+  function clearPhrase() {
+    setComposition((current) => current.phrase.length
+      ? { phrase: [], previousPhrase: current.phrase }
+      : current);
   }
 
   function undoRemove() {
-    if (!lastRemoved) return;
-    setPhrase((current) => [...current, lastRemoved].slice(-24));
-    setLastRemoved(null);
+    setComposition((current) => current.previousPhrase
+      ? { phrase: current.previousPhrase, previousPhrase: null }
+      : current);
   }
 
   function playQuick(emoji: string, phraseText: string) {
     const message = clean(phraseText, 280);
     const token = { icon: emoji, label: message, text: message };
-    setPhrase([token]);
+    setComposition({ phrase: [token], previousPhrase: null });
     rememberMessage(message);
     speak(message, rate);
   }
@@ -694,7 +704,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
               <p className="text-xs font-bold uppercase tracking-[0.15em] text-primary">Barra de mensagem</p>
               <h2 className="text-lg font-bold">Minha frase</h2>
             </div>
-            <span className="text-xs text-muted-foreground">{activeUsage.hint}</span>
+            <span className="text-xs text-muted-foreground">{speechMode === "frase" ? "Toque nos cartões e use Falar frase quando quiser ouvir." : activeUsage.hint}</span>
           </div>
 
           <div className="mt-3 min-h-[86px] rounded-2xl border-2 border-dashed border-amber-400/55 bg-muted/30 p-3">
@@ -726,7 +736,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
             <Button type="button" size="sm" variant="outline" onClick={removeLast} disabled={!phrase.length}>
               <Eraser className="mr-1 h-4 w-4" aria-hidden="true" /> Apagar último
             </Button>
-            <Button type="button" size="sm" variant="outline" onClick={undoRemove} disabled={!lastRemoved}>
+            <Button type="button" size="sm" variant="outline" onClick={undoRemove} disabled={!previousPhrase}>
               <Undo2 className="mr-1 h-4 w-4" aria-hidden="true" /> Desfazer
             </Button>
             <Button
@@ -743,7 +753,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
               size="sm"
               variant="ghost"
               className="text-destructive"
-              onClick={() => setPhrase([])}
+              onClick={clearPhrase}
               disabled={!phrase.length}
             >
               <Trash2 className="mr-1 h-4 w-4" aria-hidden="true" /> Limpar
@@ -845,6 +855,18 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
                 <span className="text-xs font-bold">Ajustes de acesso</span>
               </div>
               <div className="space-y-2">
+                <div>
+                  <Label htmlFor="caa-speech-mode" className="text-[11px]">Fala dos cartões</Label>
+                  <select
+                    id="caa-speech-mode"
+                    value={speechMode}
+                    onChange={(event) => setSpeechMode(event.target.value === "frase" ? "frase" : "cartoes")}
+                    className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                  >
+                    <option value="cartoes">Falar ao tocar</option>
+                    <option value="frase">Só ao falar a frase</option>
+                  </select>
+                </div>
                 <div>
                   <Label htmlFor="caa-rate" className="text-[11px]">Velocidade da voz</Label>
                   <select
@@ -958,7 +980,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
               <p className="text-xs font-bold uppercase tracking-[0.15em] text-primary">Prancha ativa</p>
               <h2 className="text-xl font-bold">{title}</h2>
             </div>
-            <span className="text-xs text-muted-foreground">{visibleItems.length} cartões · toque para ouvir</span>
+            <span className="text-xs text-muted-foreground">{visibleItems.length} cartões · {speechMode === "frase" ? "toque para incluir" : "toque para ouvir"}</span>
           </div>
 
           {visibleItems.length === 0 ? (
@@ -984,7 +1006,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
                     >
                       <span className={`${emojiSize} leading-none transition-transform group-hover:scale-105`} aria-hidden="true">{item[0]}</span>
                       <strong className="text-sm leading-tight text-foreground">{item[1]}</strong>
-                      <small className="text-[10px] text-muted-foreground">toque para ouvir</small>
+                      <small className="text-[10px] text-muted-foreground">{speechMode === "frase" ? "toque para incluir" : "toque para ouvir"}</small>
                     </button>
                     <button
                       type="button"

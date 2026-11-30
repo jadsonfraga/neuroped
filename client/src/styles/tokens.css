@@ -707,3 +707,17 @@
   --nv-bubble-lilac: rgba(196, 181, 253, 0.5);
   --nv-bubble-shadow: rgba(59, 130, 246, 0.25);
 }
+
+/* Paleta da seleção de atividades do Cogteste. */
+.cogteste {
+  --cogteste-guide-halo: #f7e9dc;
+  --cogteste-guide-spark: #8c6030;
+  --cogteste-guide-halo-dark: #36313d;
+  --cogteste-guide-spark-dark: #e6bb77;
+  --cogteste-card-icon-ink: #26394c;
+  --cogteste-card-icon-peach: #f6e5d8;
+  --cogteste-card-icon-mint: #dff0e7;
+  --cogteste-card-icon-lavender: #e9e4f5;
+  --cogteste-card-icon-sky: #e0edf6;
+  --cogteste-card-icon-rose: #f6e3e8;
+}

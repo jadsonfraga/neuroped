@@ -44,7 +44,7 @@ export default function ResumoPreConsultaPage() {
           if (remoto) {
             const r = await (await apiRequest("GET", `/api/live/assessments?clinicId=${clinic}&patientId=${pid}`)).json();
             // Hoje o salvamento LIVE grava só título/respostas (sem escore): sem escore, a escala fica pendente.
-            resultados = (Array.isArray(r?.data) ? r.data : []).map((a: any) => ({ id: a.id, payload: a.payload, scaleName: a.payload?.title ?? a.instrumentId, instrumentId: a.instrumentId, scaleVersion: a.instrumentVersion, appliedAt: a.appliedAt, totalScore: typeof a.totalScore === "number" ? a.totalScore : typeof a.payload?.totalScore === "number" ? a.payload.totalScore : null }));
+            resultados = (Array.isArray(r?.data) ? r.data : []).map((a: any) => ({ id: a.id, payload: a.payload, scaleName: a.payload?.title ?? a.instrumentId, instrumentId: a.instrumentId, scaleVersion: a.instrumentVersion, provenanceSource: a.provenanceSource, appliedAt: a.appliedAt, totalScore: typeof a.totalScore === "number" ? a.totalScore : typeof a.payload?.totalScore === "number" ? a.payload.totalScore : null }));
           } else {
             resultados = await loadAllPatientResults(patientId);
           }

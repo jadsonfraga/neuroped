@@ -678,6 +678,11 @@ export function createSyntheticClinicalApi(scenario = {}) {
       return true;
     }
 
+    if (pathname === "/api/me/pdf-facsimile" && request.method === "GET") {
+      response.writeHead(204, { "Cache-Control": "no-store" });
+      response.end();
+      return true;
+    }
     if (pathname === "/api/me/profile") {
       if (request.method === "PUT") {
         send(response, 200, { ok: true });
@@ -760,6 +765,24 @@ export function createSyntheticClinicalApi(scenario = {}) {
         total: rows.length,
         pagination: { total: rows.length, page: 1, limit: Math.max(rows.length, 1), hasMore: false },
       });
+      return true;
+    }
+
+    if (pathname === "/api/live/patients/search" && request.method === "POST") {
+      const body = await readBody(request);
+      const clinicId = typeof body?.clinicId === "string" ? body.clinicId.trim() : "";
+      if (!clinicId) {
+        send(response, 400, { error: "clinicId é obrigatório.", code: "VALIDATION_ERROR" });
+        return true;
+      }
+      if (!clinicDetails.has(clinicId)) {
+        send(response, 403, { error: "Acesso clínico negado para esta clínica.", code: "TENANT_FORBIDDEN" });
+        return true;
+      }
+      const q = typeof body?.q === "string" ? body.q.trim().slice(0, 80).toLocaleLowerCase("pt-BR") : "";
+      const rows = state.patients.filter((patient) => patient.clinicId === clinicId
+        && patient.profile.name.toLocaleLowerCase("pt-BR").includes(q));
+      send(response, 200, { data: rows, total: rows.length, filtered: Boolean(q), nextCursor: null });
       return true;
     }
 
@@ -865,6 +888,14 @@ export function createSyntheticClinicalApi(scenario = {}) {
       const patientId = searchParams.get("patientId") ?? searchParams.get("patient_id");
       const source = core ? state.coreEvents : state.liveEvents;
       const rows = patientId ? source.filter((row) => row.patientId === patientId) : source;
+      if (pathname === "/api/live/events" && searchParams.get("status") === "active") {
+        const clinicId = searchParams.get("clinicId");
+        send(response, 200, {
+          data: state.liveEvents.filter((row) => row.patientId === patientId && row.clinicId === clinicId && row.status === "active"),
+          nextCursor: null,
+        });
+        return true;
+      }
       send(response, 200, { data: rows });
       return true;
     }

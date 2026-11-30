@@ -34,6 +34,9 @@ import {
   MAX_EMAIL_ATTEMPTS,
   buildPatientMessage,
   dispatchNotificationEmail,
+  EMAIL_OUTCOME_UNKNOWN,
+  LEGACY_EMAIL_PROVIDER_ERROR,
+  requiresEmailReview,
   emailDeliveryActive,
   loadNotificationContext,
 } from "./_notificationDelivery";
@@ -322,6 +325,7 @@ async function getDashboard(
       `SELECT n.*, (a.guardian_email_encrypted IS NOT NULL) AS has_guardian_email
          FROM notification_outbox n
          LEFT JOIN appointments a ON a.id = n.appointment_id
+           AND a.clinic_id = n.clinic_id AND a.provider_user_id = n.provider_user_id
         WHERE n.provider_user_id = ? AND n.clinic_id = ?
         ORDER BY n.created_at DESC
         LIMIT 120`,
@@ -373,7 +377,7 @@ async function getDashboard(
       status: row.status,
       // Colunas da 0031; ausentes (migração pendente) viram 0/null.
       attempts: Number(row.attempts ?? 0),
-      lastError: row.last_error ?? null,
+      lastError: requiresEmailReview(row.status, row.last_error ?? null) ? EMAIL_OUTCOME_UNKNOWN : row.last_error ?? null,
       lastAttemptAt: row.last_attempt_at ?? null,
       emailEligible: EMAIL_NOTIFICATION_TEMPLATES.has(String(row.template)) && Boolean(row.has_guardian_email),
       createdAt: row.created_at,
@@ -1036,25 +1040,33 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       // tentativa por minuto por mensagem; sem laço automático.
       const id = cleanText(body.id, 80);
       if (!id) return errorResponse("Notificação inválida.", "VALIDATION_ERROR", 400);
-      if (!emailDeliveryActive(env)) {
-        return errorResponse("Envio por e-mail não configurado. Use o envio manual.", "EMAIL_NOT_CONFIGURED", 409);
-      }
       const row = await env.DB.prepare(
-        `SELECT n.id, n.template, n.payload_encrypted, a.guardian_email_encrypted
+        `SELECT n.id, n.payload_encrypted, n.status, n.last_error, a.guardian_email_encrypted
            FROM notification_outbox n
            LEFT JOIN appointments a ON a.id = n.appointment_id
+            AND a.clinic_id = n.clinic_id AND a.provider_user_id = n.provider_user_id
           WHERE n.id = ? AND n.provider_user_id = ? AND n.clinic_id = ?
           LIMIT 1`,
       ).bind(id, user.id, clinicId).first<{
-        id: string; template: string; payload_encrypted: string; guardian_email_encrypted: string | null;
+        id: string; payload_encrypted: string; status: string; last_error: string | null; guardian_email_encrypted: string | null;
       }>();
       if (!row) return errorResponse("Notificação não encontrada.", "NOT_FOUND", 404);
+      const uncertain = () => errorResponse(
+        "O provedor pode ter aceitado o e-mail. Confira o envio antes de contatar a família novamente.",
+        "EMAIL_OUTCOME_UNKNOWN",
+        409,
+      );
+      if (requiresEmailReview(row.status, row.last_error)) return uncertain();
+      if (!emailDeliveryActive(env)) {
+        return errorResponse("Envio por e-mail não configurado. Use o envio manual.", "EMAIL_NOT_CONFIGURED", 409);
+      }
       const delivery = await dispatchNotificationEmail(env.DB, env, {
-        id,
+        id, providerUserId: user.id, clinicId,
         email: await decryptText(env, row.guardian_email_encrypted, "guardian_email"),
         message: (await decryptText(env, row.payload_encrypted, "payload")) ?? "",
         context: await loadNotificationContext(env.DB, user.id, clinicId),
       });
+      if (delivery === "outcome_unknown") return uncertain();
       if (delivery === "no_email") {
         return errorResponse("O responsável não tem e-mail cadastrado. Use o envio manual.", "NO_EMAIL", 409);
       }
@@ -1086,12 +1098,15 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       const result = await env.DB.prepare(
         `UPDATE notification_outbox SET status = ?, updated_at = ?
           WHERE id = ? AND provider_user_id = ? AND clinic_id = ?
-            AND status IN ('pending_provider', 'failed')`,
-      ).bind(status, now, id, user.id, clinicId).run();
+            AND status IN ('pending_provider', 'failed') AND last_error IS NOT ? AND last_error IS NOT ?`,
+      ).bind(status, now, id, user.id, clinicId, EMAIL_OUTCOME_UNKNOWN, LEGACY_EMAIL_PROVIDER_ERROR).run();
       if ((result.meta?.changes ?? 0) !== 1) {
         const existing = await env.DB.prepare(
-          `SELECT 1 AS found FROM notification_outbox WHERE id = ? AND provider_user_id = ? AND clinic_id = ? LIMIT 1`,
-        ).bind(id, user.id, clinicId).first();
+          `SELECT status, last_error FROM notification_outbox WHERE id = ? AND provider_user_id = ? AND clinic_id = ? LIMIT 1`,
+        ).bind(id, user.id, clinicId).first<{ status: string; last_error: string | null }>();
+        if (existing && requiresEmailReview(existing.status, existing.last_error)) {
+          return errorResponse("O envio ainda precisa ser conferido.", "EMAIL_OUTCOME_UNKNOWN", 409);
+        }
         if (existing) return errorResponse("Esta mensagem já foi concluída e não pode mudar de status.", "INVALID_TRANSITION", 409);
         return errorResponse("Notificação não encontrada.", "NOT_FOUND", 404);
       }
