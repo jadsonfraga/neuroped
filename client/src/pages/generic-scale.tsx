@@ -36,6 +36,7 @@ import {
   verifyMasterPin,
 } from "@/lib/masterPin";
 import { formatScaleAgeRange } from "@/lib/scaleAgeRange";
+import { getScaleScoringDisplay } from "@/lib/scaleScoringDisplay";
 import { AUTHORIAL_ALTERNATIVES } from "@/data/authorialScalesSubstitutos";
 
 const APPLICATION_MODE_LABEL: Record<string, string> = {
@@ -660,13 +661,13 @@ export default function GenericScalePage() {
             )}
 
             {/* Informações Clínicas */}
-            {scale.scoringCutoff && (
+            {getScaleScoringDisplay(scale) && (
               <div>
                 <h3 className="text-lg font-semibold text-foreground mb-3">
                   Escore / Interpretação
                 </h3>
                 <div className="bg-muted/40 p-4 rounded text-muted-foreground">
-                  {scale.scoringCutoff}
+                  {getScaleScoringDisplay(scale)}
                 </div>
               </div>
             )}
@@ -713,7 +714,7 @@ export default function GenericScalePage() {
 
             {/* Transparência honesta: o que esta base NÃO documenta para este
                 instrumento. Em vez de omitir silenciosamente, deixa explícito. */}
-            {(!scale.scoringCutoff ||
+            {(!getScaleScoringDisplay(scale) ||
               !scale.validacaoBrasil ||
               !scale.fonte) && (
               <div className="border-t border-border pt-6">
@@ -722,7 +723,7 @@ export default function GenericScalePage() {
                     Não documentado nesta base:
                   </span>{" "}
                   {[
-                    !scale.scoringCutoff && "pontos de corte/interpretação",
+                    !getScaleScoringDisplay(scale) && "pontos de corte/interpretação",
                     !scale.validacaoBrasil && "validação brasileira",
                     !scale.fonte && "fonte/referência",
                   ]

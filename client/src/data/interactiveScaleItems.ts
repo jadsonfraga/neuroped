@@ -16,7 +16,7 @@ import {
   ClipboardList, ShieldAlert, Moon, Pill, type LucideIcon,
 } from "lucide-react";
 import type { ScaleEntry } from "./scaleFilter";
-import { itemReversed, type ScaleConfig, type ScaleItem } from "@/components/GenericScale";
+import { itemOptions, itemReversed, type ScaleConfig, type ScaleItem } from "@/components/GenericScale";
 import { j26Bloco1Items } from "./interactiveScaleItemsJ26Bloco1";
 import { j26Bloco2Items } from "./interactiveScaleItemsJ26Bloco2";
 import { j26Bloco3Items } from "./interactiveScaleItemsJ26Bloco3";
@@ -156,6 +156,17 @@ export function makeInteractiveConfig(scale: ScaleEntry, def: InteractiveScaleDe
   const maxTotal = def.domains.reduce((s, d) => s + d.items.reduce((m, item) => m + maxOf(item), 0), 0) || maxPerItem * nItems;
   // Título limpo: remove o código "(NEXUS-xxx)" do fim, se houver.
   const cleanTitle = scale.name.replace(/\s*\(NEXUS-\d+\)\s*$/i, "").trim() || scale.name;
+  // A autoria não comprova normas psicométricas. Enquanto o catálogo não
+  // registrar evidência para cada corte, faixas percentuais de instrumentos
+  // autorais servem apenas como dado legado e não entram na interpretação de
+  // novas aplicações. O contrato novo recebe versão própria para não misturar
+  // resultados históricos com a leitura descritiva.
+  const unverifiedAuthorialBands = scale.licencaUso === "autoral" &&
+    !def.descriptiveDomainSummary && def.bands.some((band) => band.minPct > 0);
+  const isUnscorableOption = (label: string) =>
+    /^\s*(?:N\s*\/\s*[OA]|não sei|nao sei|desconhecid|sem oportunidade|não aplicável|nao aplicavel)\b/i.test(label);
+  const maxOfScorable = (item: ScaleItem) => Math.max(0, ...pointsOf(item).filter((_, index) =>
+    !isUnscorableOption(itemOptions(item, labels)[index] ?? "")));
 
   if (def.domainCutoff && !def.descriptiveDomainSummary) {
     const rule = def.domainCutoff;
@@ -198,9 +209,15 @@ export function makeInteractiveConfig(scale: ScaleEntry, def: InteractiveScaleDe
     };
   }
 
-  if (def.descriptiveDomainSummary) {
+  if (def.descriptiveDomainSummary || unverifiedAuthorialBands) {
     const isChoice = (item: ScaleItem) => typeof item === "string" || item.responseType !== "text";
-    const band = pickBand(def.bands, 0);
+    const band = unverifiedAuthorialBands
+      ? {
+          classification: "Registro descritivo — sem ponto de corte",
+          color: "teal",
+          description: "Instrumento autoral sem validação registrada para estas faixas. A soma bruta não estabelece normalidade, gravidade, diagnóstico ou mudança clinicamente significativa. Examine itens e contexto; sentinelas exigem avaliação independente.",
+        }
+      : pickBand(def.bands, 0);
     const fmt = (n: number) => n.toFixed(1).replace(".", ",");
     return {
       title: cleanTitle,
@@ -211,7 +228,7 @@ export function makeInteractiveConfig(scale: ScaleEntry, def: InteractiveScaleDe
       labels,
       infoBox: def.infoBox,
       scaleId: scale.id,
-      instrumentVersion: def.instrumentVersion,
+      instrumentVersion: unverifiedAuthorialBands ? "authorial-descriptive-v2" : def.instrumentVersion,
       domains: def.domains.map((d) => ({ name: d.name, color: d.color ?? "text-primary", items: d.items })),
       onCalculate: (answers) => {
         let total = 0;
@@ -220,28 +237,41 @@ export function makeInteractiveConfig(scale: ScaleEntry, def: InteractiveScaleDe
           let dscore = 0;
           let answered = 0;
           let dmax = 0;
+          let answeredMax = 0;
           d.items.forEach((item, ii) => {
             if (!isChoice(item)) return;
-            dmax += maxOf(item);
+            if (unverifiedAuthorialBands && typeof item !== "string" && item.responseType !== "text" && item.sentinel) return;
+            dmax += unverifiedAuthorialBands ? maxOfScorable(item) : maxOf(item);
             const ans = answers[`${di}-${ii}`];
+            if (unverifiedAuthorialBands && ans !== undefined &&
+              isUnscorableOption(itemOptions(item, labels)[ans] ?? "")) return;
             if (ans !== undefined) {
               dscore += pointsOf(item)[ans] ?? 0;
               answered += 1;
+              answeredMax += unverifiedAuthorialBands ? maxOfScorable(item) : maxOf(item);
             }
           });
           total += dscore;
-          totalMax += dmax;
+          totalMax += unverifiedAuthorialBands ? answeredMax : dmax;
           const mean = answered ? dscore / answered : 0;
           return {
             domain: d.name,
             score: dscore,
-            classification: `Soma ${dscore} de ${dmax} · média ${fmt(mean)} (descritivo)`,
+            classification: unverifiedAuthorialBands
+              ? dmax === 0
+                ? "Sentinelas avaliadas separadamente do escore"
+                : answered === 0
+                  ? "Sem respostas pontuáveis (descritivo)"
+                  : `Soma ${dscore} de ${answeredMax} nos itens respondidos · média ${fmt(mean)} (descritivo)`
+              : `Soma ${dscore} de ${dmax} · média ${fmt(mean)} (descritivo)`,
             color: band.color,
           };
         });
         return {
           total,
-          totalLabel: `${def.totalLabel ?? "Perfil descritivo"} — ${total} de ${totalMax}`,
+          totalLabel: unverifiedAuthorialBands
+            ? `Soma bruta descritiva ${total} de ${totalMax} — sem ponto de corte`
+            : `${def.totalLabel ?? "Perfil descritivo"} — ${total} de ${totalMax}`,
           classification: band.classification,
           color: band.color,
           description: band.description,
