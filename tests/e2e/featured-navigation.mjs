@@ -65,13 +65,19 @@ async function assertExpandedNavigation() {
   assert.equal((await sonda().textContent())?.includes("Sonda Dez · Avaliação Direta"), true);
   assert.equal((await obs().textContent())?.includes("OBS-10 · Pré-Consulta"), true);
   assert.deepEqual(await hrefs(sidebar.locator(".np-side-connection:visible")), [
-    "/marcacao", "/conecta", "/eletroencefalograma", "/nesplora/",
-  ], "os quatro destinos aparecem exclusivamente no bloco Conexões");
+    "/marcacao", "/conecta",
+  ], "Secretaria e Conecta aparecem exclusivamente no bloco Conexões");
   assert.equal(await sidebar.getByText("Conexões", { exact: true }).count(), 1);
+  await assertRetiredLinksNotInSidebar();
   const clinicalHrefs = await hrefs(sidebar.locator(".np-side-hero:visible, .np-side-tile:visible"));
   for (const href of ["/marcacao", "/conecta", "/eletroencefalograma", "/nesplora/"]) {
     assert.equal(clinicalHrefs.includes(href), false, `${href} não ocupa cartão clínico`);
   }
+}
+
+async function assertRetiredLinksNotInSidebar() {
+  assert.equal(await sidebar.locator('a:is([href="/eletroencefalograma"], [href^="/nesplora"])').count(), 0,
+    "EEG e Nesplora não ficam disponíveis na navegação");
 }
 
 async function waitForObsAutoScroll() {
@@ -142,7 +148,9 @@ try {
   assert.deepEqual((await hrefs(rail)).slice(0, 3), [
     "/super-neuropad-game", "/testes-diretos", "/avaliacao-pre-consulta-faixa-etaria",
   ], "menu recolhido preserva Super NeuroPad Game, Sonda e OBS no topo");
-  assert.equal((await hrefs(rail)).at(-1), "/nesplora/", "Nesplora mantém link real no menu recolhido");
+  assert.deepEqual((await hrefs(rail)).slice(-2), ["/marcacao", "/conecta"],
+    "menu recolhido preserva Secretaria e Conecta");
+  await assertRetiredLinksNotInSidebar();
   await rail.first().scrollIntoViewIfNeeded();
   await screenshot("04-desktop-recolhido");
   await rail.first().click();
@@ -180,7 +188,7 @@ try {
     passed: true, screens, exceptions: errors, clinicalWrites,
     scope: "Built React UI, synthetic authenticated login, desktop/mobile/collapsed links and OBS section auto-scroll.",
   }, null, 2));
-  console.log("✓ navegação: hierarquia Super NeuroPad/Sonda/OBS, Conexões, Nesplora, desktop/celular/recolhido e auto-scroll OBS");
+  console.log("✓ navegação: hierarquia Super NeuroPad/Sonda/OBS, Conexões, serviços descontinuados removidos, desktop/celular/recolhido e auto-scroll OBS");
 } catch (error) {
   const original = error instanceof Error ? error.stack || error.message : String(error);
   console.error(original);

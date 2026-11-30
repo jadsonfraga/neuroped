@@ -7,7 +7,7 @@
 // mantém os mesmos destinos e o alvo de 44px, mas custa pouco mais da metade
 // disso — no celular a tela pertence ao conteúdo clínico.
 //
-// Nesplora migrou para os Destaques da sidebar (client/src/data/navigation.ts) — o dock prioriza os
+// O dock prioriza os
 // fluxos de maior frequência do dia a dia clínico (pacientes, prontuário, agenda).
 import { useEffect, useState } from "react";
 import {
