@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { labSessionSchema } from "../../../../shared/cognitive-lab";
 import {
   clinicalEventInputSchema,
   clinicalEventTypes,
@@ -334,6 +335,17 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
   }
 
+  // Lab snapshots use the existing encrypted clinical event store. A retry
+  // must match patient, author and exact payload, never just a caller's key.
+  if (payload.cognitiveLab !== undefined) {
+    const lab = labSessionSchema.safeParse(payload.cognitiveLab);
+    if (!lab.success || lab.data.phase === "running"
+      || eventType !== "observation" || provenanceKind !== "documented" || provenanceSource !== "clinician"
+      || sourceRecordReference !== `npcl-save-v1-${lab.data.id}-${lab.data.revision}`) {
+      return tenantError("Registro do laboratório inválido.", "LAB_VALIDATION_ERROR", 400);
+    }
+  }
+
   const sourceRecordHash = sourceRecordReference
     ? await clinicalBlindIndex(
         context.env,
@@ -343,8 +355,9 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
       )
     : null;
 
-  const isProntuarioRetry = sourceRecordReference?.startsWith("nppr-save-v1-") === true;
-  const slotAliases = isProntuarioRetry && provenanceKind === "documented" && provenanceSource === "clinician"
+  const isProntuarioSave = sourceRecordReference?.startsWith("nppr-save-v1-") === true;
+  const isProntuarioRetry = isProntuarioSave || sourceRecordReference?.startsWith("npcl-save-v1-") === true;
+  const slotAliases = isProntuarioSave && provenanceKind === "documented" && provenanceSource === "clinician"
     ? prontuarioSlotAliases(encounterId) : null;
   const slotConflict = () => tenantError(
     "Esta seção mudou em outra sessão ou possui versões ativas concorrentes. Confira a versão salva antes de continuar.",

@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 
 // Ambiente mínimo de navegador: conta quantos AudioContext foram criados.
 let created = 0;
+let audioTime = 0;
 let notesStarted = 0;
 let storageBlocked = false;
 class FakeParam { setValueAtTime() {} linearRampToValueAtTime() {} exponentialRampToValueAtTime() {} }
 class FakeNode { connect() { return this; } disconnect() {} addEventListener() {} start() { notesStarted += 1; } stop() {} frequency = new FakeParam(); gain = new FakeParam(); Q = new FakeParam(); type = ""; }
 class FakeAudioContext {
-  state = "running"; currentTime = 0; destination = {};
+  state = "running"; get currentTime() { return audioTime; } destination = {};
   constructor() { created += 1; }
   resume() { return Promise.resolve(); }
   createOscillator() { return new FakeNode(); }
@@ -59,4 +60,12 @@ setSoundEnabled(false);
 effects();
 assert.equal(notesStarted, 2, "desligar silencia imediatamente as próximas ações");
 
+setSoundEnabled(true);
+audioTime = 1;
+softTap();
+softTap();
+assert.equal(notesStarted, 3, "dois disparos simultâneos precisam soar uma vez só");
+audioTime = 1.08;
+softTap();
+assert.equal(notesStarted, 4, "um novo gesto posterior mantém retorno");
 console.log("✓ sons clínicos: opt-in, gesto, amostra, mute e silêncio ao navegar");
