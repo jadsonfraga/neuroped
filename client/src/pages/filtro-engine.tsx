@@ -35,7 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FilterAgeInputs } from "@/components/FilterAgeInputs";
-import { resolveFilterAge, inferComplaintIds, filterComplaintOptions, parseFilterQueryIntent, type ExactFilterAge, type FilterQueryRespondent } from "@/lib/filterClinicalInput";
+import { resolveFilterAge, parseExactFilterAge, inferComplaintIds, filterComplaintOptions, parseFilterQueryIntent, type ExactFilterAge, type FilterQueryRespondent } from "@/lib/filterClinicalInput";
 import {
   searchScaleCatalog,
   suggestSearchCorrections,
@@ -604,7 +604,7 @@ const QUICK_STARTS: {
   {
     emoji: "💭",
     label: "Ansiedade",
-    sub: "12–17 anos",
+    sub: "12–18 anos",
     age: "12-18a",
     queixas: ["ansiedade"],
   },
@@ -1108,6 +1108,38 @@ export default function FiltroPage() {
   const sessionSignalIds = (sessionFilters?.selectedSignalIds ?? []).filter(
     (id) => validSessionSignalIds.has(id),
   );
+  // Deep-link: `#/filtro?idade=5a6m&queixas=tea&resp=pais` reproduz a busca.
+  // Lido uma vez na montagem; aplicado abaixo (prefill de navegação prevalece).
+  const [urlState] = useState(() =>
+    readFilterUrlState({
+      queixaIds: validQueixaIds,
+      ageBandIds: new Set(faixasEtarias.map((item) => item.id)),
+    }),
+  );
+  // A URL é só o espelho que esta aba escreveu? Então a sessão prevalece
+  // (ela preserva até a idade inválida digitada, que a URL não carrega). Um
+  // link DIFERENTE colado na aba é estado completo e substitui a sessão.
+  const urlMirrorsSession =
+    !flashMode &&
+    sessionFilters !== null &&
+    sameFilterUrlState(
+      {
+        search: sessionFilters.search,
+        queixas: sessionQueixas,
+        ageBand: sessionAge ?? undefined,
+        exactAge: sessionFilters.exactAge,
+        respondente:
+          sessionFilters.selectedRespondente && sessionFilters.selectedRespondente !== "crianca"
+            ? sessionFilters.selectedRespondente
+            : undefined,
+        communication: sessionFilters.selectedCommunication ?? undefined,
+        literacy: sessionFilters.selectedLiteracy ?? undefined,
+        assessmentType: sessionFilters.selectedAssessmentType ?? undefined,
+        signals: sessionSignalIds,
+      },
+      urlState,
+    );
+  const applyUrlState = urlState.present && !useNavigationPrefill && !urlMirrorsSession;
   const [search, setSearch] = useState<string>(
     flashMode || useNavigationPrefill ? "" : (sessionFilters?.search ?? ""),
   );
@@ -1125,11 +1157,15 @@ export default function FiltroPage() {
         ? navigationPrefill.age
         : sessionAge,
   );
-  const [exactAge, setExactAge] = useState<ExactFilterAge>(
-    flashMode || useNavigationPrefill
-      ? { years: "", months: "" }
-      : (sessionFilters?.exactAge ?? { years: "", months: "" }),
-  );
+  const [exactAge, setExactAge] = useState<ExactFilterAge>(() => {
+    if (flashMode || useNavigationPrefill) return { years: "", months: "" };
+    // Idade inválida explícita já bloqueia no primeiro render. Aplicá-la só
+    // no efeito do link exibiria por um frame as escalas da sessão anterior.
+    if (applyUrlState && urlState.exactAge && parseExactFilterAge(urlState.exactAge).status === "invalid") {
+      return urlState.exactAge;
+    }
+    return sessionFilters?.exactAge ?? { years: "", months: "" };
+  });
   const [complaintSearch, setComplaintSearch] = useState("");
   const [selectedRespondente, setSelectedRespondente] = useState<
     ScaleEntry["respondente"][number] | null
@@ -1166,38 +1202,6 @@ export default function FiltroPage() {
   const availabilityMode: AvailabilityMode = "complete";
   const [copiedRec, setCopiedRec] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
-  // Deep-link: `#/filtro?idade=5a6m&queixas=tea&resp=pais` reproduz a busca.
-  // Lido uma vez na montagem; aplicado abaixo (prefill de navegação prevalece).
-  const [urlState] = useState(() =>
-    readFilterUrlState({
-      queixaIds: validQueixaIds,
-      ageBandIds: new Set(faixasEtarias.map((item) => item.id)),
-    }),
-  );
-  // A URL é só o espelho que esta aba escreveu? Então a sessão prevalece
-  // (ela preserva até a idade inválida digitada, que a URL não carrega). Um
-  // link DIFERENTE colado na aba é estado completo e substitui a sessão.
-  const urlMirrorsSession =
-    !flashMode &&
-    sessionFilters !== null &&
-    sameFilterUrlState(
-      {
-        search: sessionFilters.search,
-        queixas: sessionQueixas,
-        ageBand: sessionAge ?? undefined,
-        exactAge: sessionFilters.exactAge,
-        respondente:
-          sessionFilters.selectedRespondente && sessionFilters.selectedRespondente !== "crianca"
-            ? sessionFilters.selectedRespondente
-            : undefined,
-        communication: sessionFilters.selectedCommunication ?? undefined,
-        literacy: sessionFilters.selectedLiteracy ?? undefined,
-        assessmentType: sessionFilters.selectedAssessmentType ?? undefined,
-        signals: sessionSignalIds,
-      },
-      urlState,
-    );
-  const applyUrlState = urlState.present && !useNavigationPrefill && !urlMirrorsSession;
   const [timeBudget, setTimeBudget] = useState<number | null>(applyUrlState ? (urlState.timeBudget ?? null) : null);
   // Escalas que a pessoa trocou no pódio. O pódio é recalculado SOBRE o conjunto
   // já seguro (bloqueios, idade, respondente e risco não são contornados).

@@ -1,6 +1,5 @@
 ﻿/** Entrada de navegação; não define normas nem diagnósticos. */
 import { searchSynonymGroups } from "@/data/scaleSearchAliases";
-import { MAX_CLINICAL_FILTER_MONTHS } from "@/lib/scaleFilterAgeLimit";
 export interface ExactFilterAge { years: string; months: string }
 export interface FilterAgeBand { id: string; label: string; min: number; max: number }
 export interface ResolvedFilterAge {
@@ -11,11 +10,13 @@ export interface ResolvedFilterAge {
   message: string;
 }
 interface Complaint { id: string; label: string; parentHint?: string }
+// Domínio de entrada do filtro, não é norma nem faixa de elegibilidade.
+export const MAX_FILTER_MONTHS = 239;
 const EMPTY: ResolvedFilterAge = {
   status: "unspecified", ageMonths: null, ageBand: null,
   label: "idade não especificada", message: "Informe a idade exata ou escolha uma faixa etária.",
 };
-const invalidAge = (message = "Confira a idade: use anos completos e meses de 0 a 11, até 19 anos e 11 meses."): ResolvedFilterAge => ({
+const invalidAge = (message = `Confira a idade: use anos completos e meses de 0 a 11, até ${FILTER_AGE_MAX_LABEL}.`): ResolvedFilterAge => ({
   ...EMPTY, status: "invalid", label: "idade a conferir", message,
 });
 export function formatFilterAge(months: number): string {
@@ -24,6 +25,7 @@ export function formatFilterAge(months: number): string {
   const m = `${rest} ${rest === 1 ? "mês" : "meses"}`;
   return !years ? m : !rest ? y : `${y} e ${m}`;
 }
+export const FILTER_AGE_MAX_LABEL = formatFilterAge(MAX_FILTER_MONTHS);
 const exactAge = (months: number): ResolvedFilterAge => ({
   status: "exact", ageMonths: months, ageBand: null,
   label: formatFilterAge(months), message: "Idade exata aplicada a todos os resultados.",
@@ -34,7 +36,7 @@ export function parseExactFilterAge(input?: ExactFilterAge): ResolvedFilterAge {
   const years = input.years.trim(), months = input.months.trim();
   if (![years, months].every((part) => part === "" || /^\d{1,3}$/.test(part))) return invalidAge();
   const total = Number(years || 0) * 12 + Number(months || 0);
-  if (Number(months || 0) > 11 || total > MAX_CLINICAL_FILTER_MONTHS) return invalidAge();
+  if (Number(months || 0) > 11 || total > MAX_FILTER_MONTHS) return invalidAge();
   return exactAge(total);
 }
 /** Idades compostas são somadas, não truncadas para a parcela de meses. */
@@ -58,7 +60,7 @@ export function parseFilterSearchAge(query: string): ResolvedFilterAge {
   const total = years * 12 + months;
   if ([yearText, monthText].some((part) => part?.startsWith("-") || part?.startsWith("+")) ||
       !Number.isInteger(months) || (match[3] !== undefined && (months > 11 || !Number.isInteger(years))) ||
-      !Number.isInteger(total) || total < 0 || total > MAX_CLINICAL_FILTER_MONTHS) return invalidAge();
+      !Number.isInteger(total) || total < 0 || total > MAX_FILTER_MONTHS) return invalidAge();
   return exactAge(total);
 }
 /** Autoridade única de idade para motor, pódio, complementos e exportações. */

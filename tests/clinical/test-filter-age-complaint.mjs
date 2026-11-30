@@ -15,10 +15,11 @@ const blank = { years: "", months: "" };
 const resolve = (fields = blank, band = null, query = "") => resolveFilterAge(fields, band, query, faixasEtarias);
 let checks = 0;
 const equal = (actual, expected, label) => { assert.deepEqual(actual, expected, label); checks++; };
+equal(resolve(blank, "18-19a").ageBand, { min: 216, max: 239.99 }, "atalho de 18 e 19 anos seleciona a faixa esperada");
+equal(resolve(blank, "12-18a").ageBand, { min: 144, max: 215.99 }, "link legado preserva os limites existentes");
 equal(resolve().status, "unspecified", "ausência não vira zero");
 equal(parseExactFilterAge({ years: "0", months: "" }).ageMonths, 0, "recém-nascido explícito");
 equal(parseExactFilterAge({ years: "", months: "6" }).ageMonths, 6, "lactente em meses");
-equal(resolve(blank, "18-19a").ageBand, { min: 216, max: 239.99 }, "faixa de 18 a 19 anos disponível");
 for (let month = 0; month <= 239; month++) {
   const input = { years: String(Math.floor(month / 12)), months: String(month % 12) };
   equal(resolve(input).ageMonths, month, `idade exata ${month} meses`);
@@ -30,15 +31,16 @@ for (const input of [{ years: "-1", months: "0" }, { years: "5", months: "12" },
 }
 for (const [query, months] of [["5 anos e 6 meses",66], ["5a6m",66], ["5a 6m",66],
   ["aos 12 meses",12], ["aos 6 anos",72], ["aos 5 anos e 6 meses",66],
-  ["1 ano e 1 mês",13], ["24 meses, fala pouco",24], ["216 meses",216], ["7 anos",84],
-  ["1,5 anos",18], ["12.5 anos",150], ["0 meses",0], ["cefaleia aos 17 anos e 11 meses",215], ["19 anos e 11 meses",239]]) {
+  ["1 ano e 1 mês",13], ["24 meses, fala pouco",24], ["216 meses",216], ["18 anos e 1 mês",217], ["217 meses",217], ["19 anos",228],
+  ["19a11m",239], ["239 meses",239], ["7 anos",84],
+  ["1,5 anos",18], ["12.5 anos",150], ["0 meses",0], ["cefaleia aos 17 anos e 11 meses",215]]) {
   equal(parseFilterSearchAge(query).ageMonths, months, query);
 }
 for (const query of ["5-6 anos", "5–6 anos", "5 a 6 anos", "5 ou 6 anos", "entre 5 e 6 anos",
   "dos 5 aos 12 meses", "5 aos 12 meses", "dos 0 aos 11 meses", "dos 5 aos 6 anos",
   "5 aos 12m", "1,5 aos 6 meses", "dos 5 aos 6a", "5 aos12meses",
   "5 a 6 meses", "de 5 a 6 meses", "0 a 11 meses", "12 a 18 meses", "5 a6m", "5 a 6m", "3 a 4 m", "1,5 a 6 meses",
-  "6 meses; irmão 5 anos", "5 anos e 12 meses", "-5 anos", "5.5 meses", "20 anos", "999 meses"]) {
+  "6 meses; irmão 5 anos", "5 anos e 12 meses", "-5 anos", "5.5 meses", "20 anos", "240 meses", "999 meses"]) {
   equal(parseFilterSearchAge(query).status, "invalid", query);
 }
 equal(parseFilterSearchAge("medicação 10 mg, consulta 12/09/2026").status, "unspecified", "doses/datas não são idade");
@@ -62,11 +64,8 @@ equal(filterComplaintOptions(queixas, "cefal", ["sono"]).map(q => q.id), ["sono"
 const base = { queixas: ["tea"], ageMonths: 24, respondente: "pais" };
 const mchat = allScales.find(s => s.id === "na-sinais-precoces-tea-pais"); // substitui o M-CHAT-R/F (retirado em 17/10/2026)
 assert.ok(mchat);
-const limitedTo18 = allScales.find(s => s.ageMax === 216);
-assert.ok(limitedTo18);
-assert.ok(clinicalHardBlock(limitedTo18, { queixas: limitedTo18.queixas, ageMonths: 228, respondente: limitedTo18.respondente[0] }), "entrada de 19 anos não amplia instrumento limitado a 216 meses");
 equal(clinicalHardBlock(mchat, base), null);
-for (const age of [15,37,66]) assert.ok(clinicalHardBlock(mchat,{...base,ageMonths:age}));
+for (const age of [15,37,66,216,217,228,239]) assert.ok(clinicalHardBlock(mchat,{...base,ageMonths:age}));
 const denver = allScales.find(s => s.id === "swyc-marcos-24m"); // substitui o Denver II (retirado)
 assert.ok(denver);
 for (const extra of [{ageInputInvalid:true}, {ageMonths:NaN}, {ageMonths:Infinity}, {ageMonths:-1},
@@ -86,6 +85,22 @@ for (const months of [0,15,16,23,24,30,31,47,48,59,60,66,71,72,95,96,143,144,204
   for (const catalog of [testesDiretosRecommendations,testesPaisRecommendations]) {
     const results = rankRecommendationsForAgeBand(catalog,["linguagem","tdah"],{min:months,max:months},()=>0);
     for (const result of results) equal(result.ageFit,"full",`complemento pontual ${result.recommendation.id}`);
+  }
+}
+// Compare the existing BEARS ceiling against a beyond-ceiling valid age
+// entered by a professional. No safety fallback may complete the podium here.
+const bears = allScales.find((scale) => scale.id === "bears");
+assert.ok(bears, "controle positivo existe no catálogo");
+equal(bears.ageMax, 216, "faixa própria do BEARS não acompanha o teto da entrada");
+for (const months of [216, 217, 228, 239]) {
+  const entered = resolve({ years:String(Math.floor(months / 12)), months:String(months % 12) });
+  const sleep = { queixas:["sono"], ageMonths:entered.ageMonths, respondente:"pais" };
+  const primary = filterScalesWithClinicalRescue(allScales, sleep);
+  equal(entered.status, "exact");
+  equal(primary.some(({scale}) => scale.id === "bears"), months === 216, `BEARS respeita seu teto aos ${months} meses`);
+  if (months > 216) {
+    equal(primary, [], "sem recomendações fora da oferta segura");
+    equal(getBroadbandFallback(allScales, sleep), [], "sem completar o pódio com triagem ampla incompatível");
   }
 }
 const storeMap = new Map();

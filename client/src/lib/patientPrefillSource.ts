@@ -65,6 +65,7 @@ export function liveAssessmentsToResults(payload: unknown): unknown[] {
     scaleName: assessment?.payload?.title ?? assessment?.instrumentId ?? "",
     instrumentId: assessment?.instrumentId,
     scaleVersion: assessment?.instrumentVersion,
+    provenanceSource: assessment?.provenanceSource,
     totalScore: null,
     classification: "",
     appliedAt: assessment?.appliedAt,
