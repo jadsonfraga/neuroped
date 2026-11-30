@@ -305,6 +305,40 @@ jobs:
           grep -qw "owner_pdf_facsimile" /tmp/owner-pdf-facsimile-tables.txt
           grep -qw "owner_pdf_facsimile_segment" /tmp/owner-pdf-facsimile-tables.txt
 
+      # Migração aditiva (somente CREATE ... IF NOT EXISTS; não lê nem altera
+      # dado existente). Roda antes do deploy para que o código dos Combinados
+      # nunca seja publicado sem a tabela; qualquer divergência interrompe a
+      # publicação (fail-closed).
+      - name: Migrar D1 — Combinados da consulta (0046)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx wrangler@4 d1 execute neuroped-db --remote \
+            --command "SELECT COUNT(*) AS prerequisitos FROM sqlite_master WHERE type='table' AND name IN ('clinics','users','appointments','live_patients');" \
+            > /tmp/followup-agreements-prereq.txt 2>&1
+          cat /tmp/followup-agreements-prereq.txt
+          if ! grep -qE '(prerequisitos[^0-9]*4[^0-9]|"prerequisitos":\s*4)' /tmp/followup-agreements-prereq.txt; then
+            echo "::error::clinics, users, appointments e live_patients precisam existir antes da 0046."
+            exit 1
+          fi
+          npx wrangler@4 d1 execute neuroped-db --remote --yes \
+            --file=./db/migrations/0046_followup_agreements.sql
+          npx wrangler@4 d1 execute neuroped-db --remote \
+            --command "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='live_followup_agreements') AS tabela, (SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name IN ('ux_live_patients_clinic_patient_scope','idx_live_followup_patient','idx_live_followup_receipts')) AS indices;" \
+            > /tmp/followup-agreements-verify.txt 2>&1
+          cat /tmp/followup-agreements-verify.txt
+          if ! grep -qE '(tabela[^0-9]*1[^0-9]|"tabela":\s*1)' /tmp/followup-agreements-verify.txt; then
+            echo "::error::live_followup_agreements ausente após a 0046."
+            exit 1
+          fi
+          if ! grep -qE '(indices[^0-9]*3[^0-9]|"indices":\s*3)' /tmp/followup-agreements-verify.txt; then
+            echo "::error::esperados 3 índices da 0046."
+            exit 1
+          fi
+          echo "✅ 0046 verificada: tabela de Combinados e 3 índices presentes."
+
       - name: Configurar secrets/vars de auth no Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
