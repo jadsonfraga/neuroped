@@ -1,6 +1,6 @@
 # Idade até 19 anos completos no filtro de escalas
 
-O #1455 já entregou a idade exata de 0 a 239 meses no formulário, na busca e nos links. Este PR foi reconciliado com `f3c39c02` para acrescentar a faixa de navegação `18-19a` ao filtro clínico.
+O #1455 já entregou a idade exata de 0 a 239 meses no formulário, na busca e nos links. Este PR foi reconciliado com `af8e899e` para acrescentar a faixa de navegação `18-19a` ao filtro clínico.
 
 ## Falha reproduzida
 
