@@ -27,6 +27,7 @@ import {
   useSecureTypedScaleDraft,
 } from "@/hooks/useSecureScaleDraft";
 import { hasRecordEntries } from "@/lib/scaleDraftCore";
+import { sentinelGuidance, type ScaleSentinelRiskType } from "@/lib/scaleSentinelGuidance";
 
 const LazyClinicalReport = lazy(() =>
   import("@/components/ClinicalReport").then(
@@ -63,6 +64,7 @@ interface ScaleChoiceItem extends ScaleItemBase {
   sentinel?: {
     positiveOptionIndexes: number[];
     label: string;
+    riskType: ScaleSentinelRiskType;
   };
   /**
    * Item com polaridade invertida em relação às demais da mesma escala: o
@@ -201,6 +203,7 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
   const [showResult, setShowResult] = useState(false);
   const [applicationDate, setApplicationDate] = useState<string | null>(null);
   const [showSafetyGate, setShowSafetyGate] = useState(false);
+  const [showPartialSafetyRecord, setShowPartialSafetyRecord] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const itemRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -385,6 +388,7 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
   }
 
   function finishApplication() {
+    if (!allAnswered) return;
     setApplicationDate(new Date().toISOString());
     setShowResult(true);
   }
@@ -410,12 +414,26 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
     finishApplication();
   }
 
+  function closeSafetyGate() {
+    setShowPartialSafetyRecord(false);
+    setShowSafetyGate(false);
+  }
+
+  function openSafetyRecord() {
+    if (!allAnswered) {
+      setShowPartialSafetyRecord((current) => !current);
+      return;
+    }
+    closeSafetyGate();
+    finishApplication();
+  }
+
   function handleReset() {
     softTap();
     haptic.tap();
     setShowResult(false);
     setApplicationDate(null);
-    setShowSafetyGate(false);
+    closeSafetyGate();
     setSubmitAttempted(false);
     void Promise.all([clearDraft(), clearTextDraft()]);
   }
@@ -457,11 +475,10 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
                 Alerta de segurança — interrompa a aplicação
               </h1>
               <p className="text-sm leading-relaxed text-red-900 dark:text-red-100">
-                Uma ou mais respostas indicam possível ideação suicida ou
-                autolesão. Não trate esta tela como conclusão rotineira: faça
-                avaliação clínica imediata, mantenha a pessoa acompanhada e
-                acione a rede de cuidado ou o serviço de emergência local
-                conforme o risco atual.
+                Uma ou mais respostas indicam possível risco clínico. Esta
+                aplicação não é monitorada em tempo real. Leia cada orientação
+                abaixo. Se houver risco atual, procure avaliação clínica imediata
+                ou o serviço de emergência local, conforme a situação.
               </p>
             </div>
           </div>
@@ -473,25 +490,55 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
               >
                 <span className="font-bold">{item.sentinel?.label}:</span>{" "}
                 {item.text}
+                {item.sentinel && <p className="mt-2">{sentinelGuidance(item.sentinel.riskType)}</p>}
               </li>
             ))}
           </ul>
+          {!allAnswered && showPartialSafetyRecord && (
+            <section
+              id="scale-safety-partial-record"
+              aria-labelledby="scale-safety-partial-title"
+              className="space-y-2 rounded-xl border border-red-300 bg-white/70 p-3 text-sm text-red-950 dark:border-red-800 dark:bg-red-950/50 dark:text-red-100"
+            >
+              <h2 id="scale-safety-partial-title" className="font-bold">
+                Registro parcial para avaliação imediata
+              </h2>
+              <p>
+                {missingCount === 1
+                  ? "1 resposta obrigatória ainda não registrada."
+                  : `${missingCount} respostas obrigatórias ainda não registradas.`}{" "}
+                Esta prévia é só para leitura e não foi salva. A orientação
+                de segurança acima independe da conclusão da escala.
+              </p>
+              <dl className="space-y-2">
+                {triggeredSafetyItems.map((item) => (
+                  <div key={item.key}>
+                    <dt>{item.text}</dt>
+                    <dd className="font-semibold">
+                      Resposta selecionada: {item.options[answers[item.key] ?? -1]}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
           <div className="grid gap-2 sm:grid-cols-2">
             <Button
               variant="outline"
-              onClick={() => setShowSafetyGate(false)}
+              onClick={closeSafetyGate}
               className="border-red-400 text-red-800 hover:bg-red-100 dark:text-red-200"
             >
               Voltar e revisar respostas
             </Button>
             <Button
-              onClick={() => {
-                setShowSafetyGate(false);
-                finishApplication();
-              }}
+              onClick={openSafetyRecord}
+              aria-expanded={allAnswered ? undefined : showPartialSafetyRecord}
+              aria-controls={!allAnswered && showPartialSafetyRecord ? "scale-safety-partial-record" : undefined}
               className="bg-red-700 text-white hover:bg-red-800"
             >
-              Abrir registro para avaliação imediata
+              {!allAnswered && showPartialSafetyRecord
+                ? "Ocultar registro parcial"
+                : "Abrir registro para avaliação imediata"}
             </Button>
           </div>
         </CardContent>
@@ -581,10 +628,14 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
                   Alerta sentinela positivo
                 </p>
                 <p className="mt-1 text-sm text-red-900 dark:text-red-100">
-                  O registro contém resposta de ideação suicida e/ou autolesão.
-                  A avaliação de segurança é imediata e independe da
-                  interpretação global deste instrumento.
+                  O registro contém uma ou mais respostas sentinela. A avaliação
+                  de cada risco independe da interpretação global deste instrumento.
                 </p>
+                <ul className="mt-2 space-y-2 text-sm text-red-900 dark:text-red-100">
+                  {triggeredSafetyItems.map((item) => item.sentinel && (
+                    <li key={item.key}><strong>{item.sentinel.label}:</strong> {sentinelGuidance(item.sentinel.riskType)}</li>
+                  ))}
+                </ul>
               </div>
             </CardContent>
           </Card>

@@ -20,6 +20,10 @@ try {
   if (process.env.LIVE_AGENDA_OPERATOR_FIXTURE === "1") {
     f.raw.prepare("UPDATE users SET password_hash=? WHERE id='sec-a'").run(await hashPassword(password));
   }
+  if (process.env.ARCHIVE_AUDIT_SCOPE_FIXTURE === "1") {
+    f.raw.prepare("UPDATE users SET password_hash=? WHERE id='prof-a'").run(await hashPassword(password));
+    f.raw.prepare("INSERT INTO clinic_memberships (clinic_id,user_id,role) VALUES ('clinica-beta-sintetica','owner-a','professional')").run();
+  }
   const insert = f.raw.prepare("INSERT INTO live_patients(id,clinic_id,created_by_user_id,profile_encrypted,created_at) VALUES(?,?,'owner-a',?,?)");
   for (let i = 0; i < 156; i++) {
     const id = "audit-patient-" + String(i).padStart(3, "0");

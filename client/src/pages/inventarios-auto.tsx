@@ -428,11 +428,11 @@ function InventoryQuestions({
                       <RadioGroupItem
                         value={String(opt.value)}
                         id={`${inv.id}-q${i}-v${opt.value}`}
-                        className="sr-only"
+                        className="peer sr-only"
                       />
                       <Label
                         htmlFor={`${inv.id}-q${i}-v${opt.value}`}
-                        className={`cursor-pointer px-3 py-1.5 rounded-lg border text-xs font-medium transition-all select-none
+                        className={`np-neutral-press peer-focus-visible:ring-2 peer-focus-visible:ring-ring cursor-pointer px-3 py-1.5 rounded-lg border text-xs font-medium transition-all select-none
                           ${
                             val === opt.value
                               ? "bg-primary text-primary-foreground border-primary shadow-sm"
@@ -609,7 +609,7 @@ export default function InventariosAutoPage() {
                 <button
                   key={inv.id}
                   onClick={() => setActiveTab(inv.id)}
-                  className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full border transition-all
+                  className={`np-neutral-press flex items-center gap-1 text-xs px-2 py-1 rounded-full border transition-all
                     ${
                       done
                         ? "border-emerald-400 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-300"

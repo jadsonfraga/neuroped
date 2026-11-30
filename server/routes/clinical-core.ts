@@ -177,6 +177,9 @@ export function registerClinicalCoreRoutes(app: Express): void {
         });
       }
       const input = parsed.data;
+      if (input.eventType === "observation" && input.data.childOpening) {
+        return res.status(400).json({ error: "A voz da criança deve ser registrada no atendimento LIVE vinculado.", code: "CHILD_OPENING_LIVE_ONLY" });
+      }
       const access = patientFor(req.user!, input.patientId);
       if (!access.patient) {
         return res.status(access.status).json({
