@@ -40,7 +40,8 @@ const DISCLAIMER =
   "Recomendacao gerada pelo Filtro Clinico Inteligente da plataforma NeuroPed. " +
   "Instrumentos de triagem/apoio: organizam e priorizam escalas por idade, queixa e respondente, " +
   "mas nao substituem o julgamento clinico nem fecham diagnostico isoladamente. " +
-  "Validacao no Brasil, tempo e ponto de corte refletem os metadados do catalogo; confira sempre a fonte oficial.";
+  "Validacao no Brasil e tempo refletem metadados do catalogo; confira sempre a fonte oficial. " +
+  "Instrumentos autorais sem norma registrada exibem apenas leitura descritiva.";
 
 // pdf-lib (Helvetica/WinAnsi) quebra em caracteres fora do Latin-1. Normaliza
 // pontuação tipográfica e remove qualquer coisa fora da faixa segura (emoji…).
@@ -137,7 +138,7 @@ export async function buildFilterPdf(
         `Respondente: ${r.respondente}`,
         r.validacaoBrasil ? `Validacao no Brasil: ${r.validacaoBrasil}` : "",
         r.tempo ? `Tempo de aplicacao: ${r.tempo}` : "",
-        r.scoringCutoff ? `Ponto de corte: ${r.scoringCutoff}` : "",
+        r.scoringCutoff ? `Interpretacao / corte: ${r.scoringCutoff}` : "",
         r.fonte ? `Fonte: ${r.fonte}` : "",
         r.papel ? `Papel no trio: ${r.papel}` : "",
         r.compatibilidadeEtaria ? `Encaixe etario: ${r.compatibilidadeEtaria}` : "",

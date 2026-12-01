@@ -480,7 +480,23 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler@4 pages deploy dist/public --project-name neuroped --branch main
+        run: |
+          set -euo pipefail
+          result_file="$(mktemp)"
+          trap 'rm -f -- "$result_file"' EXIT
+          query="$(cat ./db/audits/prontuario-active-duplicate-groups.sql)"
+          if ! npx --yes wrangler@4.168.0 d1 execute neuroped-db --remote --json \
+              --command="$query" > "$result_file"; then
+            echo "::error::Não foi possível verificar as seções ativas do Prontuário no D1."
+            exit 1
+          fi
+          if ! jq -e 'type == "array" and length == 1 and .[0].success == true and
+              .[0].results == [{"duplicate_active_groups": 0}]' "$result_file" >/dev/null; then
+            echo "::error::A contagem de grupos ativos duplicados não pôde ser confirmada como zero."
+            exit 1
+          fi
+          echo "Prontuário: zero grupos ativos duplicados verificados no D1."
+          npx wrangler@4 pages deploy dist/public --project-name neuroped --branch main
 
       - name: Verificar publicação pública no Cloudflare
         run: |

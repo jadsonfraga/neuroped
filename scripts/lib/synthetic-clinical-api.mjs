@@ -407,6 +407,7 @@ function operationsDashboard() {
  * @property {boolean} [expiredSession] Faz `/api/auth/me` e as rotas clínicas responderem 401.
  * @property {"owner"|"clinic_admin"|"professional"|"assistant"|"financial"} [primaryRole] Papel de membership na clínica primária.
  * @property {"admin"|"professional"|"reader"|"operator"|"visitor"} [userRole] Papel global sintético, independente da membership.
+ * @property {boolean} [appOwner] Identifica a conta proprietária nas provas de acesso ao renderizador.
  */
 
 /**
@@ -449,6 +450,7 @@ export function createSyntheticClinicalApi(scenario = {}) {
     name: "Profissional Sintético E2E",
     role: scenario.userRole ?? "admin",
     mustChangePassword: false,
+    isAppOwner: scenario.appOwner === true,
   };
 
   function issueSession() {

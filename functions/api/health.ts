@@ -2,6 +2,7 @@
 import { clinicalLiveEnabled, type TenantEnv } from "./tenant/_core";
 import { clinicalCryptoReady } from "./tenant/_crypto";
 import { resolvePrivateArtifactStore, type ArtifactStoreEnv } from "./live/governance/_artifactStore";
+import { verifyLgpdProductionProof } from "./live/governance/_productionProof";
 interface Env extends TenantEnv, ArtifactStoreEnv {
   ENVIRONMENT?: string;
   NEUROPED_JWT_SECRET?: string;
@@ -92,6 +93,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (clinicalLiveEnabled(env) && !cryptoReady) blockers.push("CLINICAL_CRYPTO_NOT_READY");
   if (clinicalLiveEnabled(env) && lgpdSchemaReady === false) blockers.push("LGPD_SCHEMA_NOT_READY");
   if (!storageBindingPresent) blockers.push("LGPD_BUCKET_NOT_CONFIGURED");
+  const exportConfigured = clinicalLiveEnabled(env) && coreReady && cryptoReady && lgpdSchemaReady === true && storageBindingPresent;
+  const executionVerified = exportConfigured && env.DB && env.LGPD_EXPORT_BUCKET
+    ? await verifyLgpdProductionProof(env.DB, env.LGPD_EXPORT_BUCKET) : false;
   const response = {
     status: degraded ? "degraded" : "ok",
     readiness: {
@@ -99,9 +103,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       clinicalCryptoConfigured: cryptoReady,
       lgpdSchemaReady,
       lgpdExport: {
-        configured: clinicalLiveEnabled(env) && coreReady && cryptoReady && lgpdSchemaReady === true && storageBindingPresent,
+        configured: exportConfigured,
         storageBindingPresent,
-        executionVerified: false,
+        executionVerified,
       },
       blockers,
     },

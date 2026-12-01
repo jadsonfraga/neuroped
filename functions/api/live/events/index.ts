@@ -50,6 +50,13 @@ const PROVENANCE_SOURCES = new Set<string>(clinicalSources);
 const OPAQUE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/;
 const ISO_INSTANT = z.string().datetime({ offset: true });
 const ACTIVE_PAGE_SIZE = 100;
+const PRONTUARIO_SECTION_ID = /^nppr-v1-(anamnese|marcos|medicacao|terapia|exame)-([A-Za-z0-9][A-Za-z0-9_-]{0,99})$/;
+
+function prontuarioSlotAliases(encounterId: string | null): [string, string] | null {
+  if (encounterId === "encounter") return [encounterId, encounterId];
+  const match = encounterId?.match(PRONTUARIO_SECTION_ID);
+  return match && encounterId ? [encounterId, match[1] + ":" + match[2]] : null;
+}
 const eventCursorSchema = z.tuple([
   z.string().min(1).max(64), z.string().min(1).max(64), z.string().regex(OPAQUE_ID),
 ]);
@@ -376,8 +383,15 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
       )
     : null;
 
-  const isProntuarioRetry = sourceRecordReference?.startsWith("nppr-save-v1-") === true
-    || sourceRecordReference?.startsWith("npcl-save-v1-") === true;
+  const isProntuarioSave = sourceRecordReference?.startsWith("nppr-save-v1-") === true;
+  const isProntuarioRetry = isProntuarioSave || sourceRecordReference?.startsWith("npcl-save-v1-") === true;
+  const slotAliases = isProntuarioSave && provenanceKind === "documented" && provenanceSource === "clinician"
+    ? prontuarioSlotAliases(encounterId) : null;
+  const slotConflict = () => tenantError(
+    "Esta seção mudou em outra sessão ou possui versões ativas concorrentes. Confira a versão salva antes de continuar.",
+    "PRONTUARIO_SLOT_CONFLICT",
+    409,
+  );
   const acknowledgeProntuarioReplay = async (): Promise<Response | null> => {
     if (!isProntuarioRetry || !sourceRecordHash) return null;
     const row = await db.prepare(
@@ -405,16 +419,17 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   if (supersedesEventId) {
     const superseded = await db
       .prepare(
-        `SELECT id, status
+        `SELECT id, status, encounter_id
            FROM live_clinical_events
           WHERE id = ? AND clinic_id = ? AND patient_id = ?
           LIMIT 1`,
       )
       .bind(supersedesEventId, clinicId, patientId)
-      .first<{ id: string; status: "active" | "corrected" | "voided" }>();
+      .first<{ id: string; status: "active" | "corrected" | "voided"; encounter_id: string | null }>();
     if (!superseded) {
       return tenantError("Evento supersedido não pertence ao mesmo paciente/tenant.", "INVALID_SUPERSESSION", 409);
     }
+    if (slotAliases && (!superseded.encounter_id || !slotAliases.includes(superseded.encounter_id))) return slotConflict();
     if (superseded.status !== "active") {
       const completed = await acknowledgeProntuarioReplay();
       if (completed) return completed;
@@ -471,6 +486,12 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   };
 
   try {
+    // As precondições e a mutação vivem no mesmo batch do D1. Nenhuma
+    // sessão escolhe por conta própria uma versão entre linhas já duplicadas.
+    const absentOtherSlot = `AND NOT EXISTS (
+      SELECT 1 FROM live_clinical_events
+       WHERE clinic_id = ? AND patient_id = ? AND status = 'active' AND encounter_id IN (?, ?)`;
+    const slotBindings = slotAliases ? [clinicId, patientId, ...slotAliases] : [];
     if (supersedesEventId) {
       // Correção supersede o evento anterior no mesmo batch transacional: se o
       // UPDATE não atingir exatamente o evento ativo, o INSERT e a auditoria
@@ -480,9 +501,10 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
           .prepare(
             `UPDATE live_clinical_events
                 SET status = 'corrected'
-              WHERE id = ? AND clinic_id = ? AND patient_id = ? AND status = 'active'`,
+              WHERE id = ? AND clinic_id = ? AND patient_id = ? AND status = 'active'
+                ${slotAliases ? absentOtherSlot + " AND id <> ?)" : ""}`,
           )
-          .bind(supersedesEventId, clinicId, patientId),
+          .bind(supersedesEventId, clinicId, patientId, ...slotBindings, ...(slotAliases ? [supersedesEventId] : [])),
         db
           .prepare(
             `INSERT INTO live_clinical_events
@@ -502,7 +524,7 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
       ) {
         const completed = await acknowledgeProntuarioReplay();
         if (completed) return completed;
-        return tenantError("O evento mudou durante a correção. Recarregue a linha clínica.", "STALE_SUPERSESSION", 409);
+        return slotAliases ? slotConflict() : tenantError("O evento mudou durante a correção. Recarregue a linha clínica.", "STALE_SUPERSESSION", 409);
       }
     } else {
       const results = await db.batch([
@@ -512,11 +534,16 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
               (id, clinic_id, patient_id, author_user_id, event_type, occurred_at,
                encounter_id, provenance_kind, provenance_source, payload_encrypted,
                encryption_version, source_record_hash, supersedes_event_id, status, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)`,
+             SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?
+              WHERE 1 = 1 ${slotAliases ? absentOtherSlot + ")" : ""}`,
           )
-          .bind(...insertBindings),
+          .bind(...insertBindings, ...slotBindings),
         prepareSaasAudit(db, auditParams, true),
       ]);
+      if (slotAliases && (results[0]?.meta?.changes ?? 0) === 0) {
+        const completed = await acknowledgeProntuarioReplay();
+        return completed ?? slotConflict();
+      }
       if ((results[0]?.meta?.changes ?? 0) !== 1 || (results[1]?.meta?.changes ?? 0) !== 1) {
         return tenantError("Não foi possível registrar o evento clínico.", "DB_ERROR", 500);
       }

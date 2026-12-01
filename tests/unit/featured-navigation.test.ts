@@ -93,15 +93,17 @@ test("OBS tem um único item de seção e o mesmo nome no destaque", () => {
   assert.equal(featuredItems[0].label, sectionItems[0].label);
 });
 
-test("Conexões preserva os quatro destinos e Nesplora usa a rota estática", () => {
+test("Conexões mantém Secretaria e Conecta e retira os serviços encerrados da navegação", () => {
   assert.deepEqual(
     featuredNavigation.filter((item) => item.tone === "connection")
       .map((item) => item.href).sort(),
-    ["/marcacao", "/conecta", "/eletroencefalograma", "/nesplora/"].sort(),
+    ["/marcacao", "/conecta"].sort(),
   );
-  assert.equal(featuredNavigation.filter((item) => item.href === "/nesplora/").length, 1);
-  assert.equal(navigablePages.some((item) => item.href === "/nesplora/"), false,
-    "microsite estático não pode ser registrado como rota da SPA");
+  for (const href of ["/eletroencefalograma", "/nesplora/"]) {
+    assert.equal(navSections.some((section) => section.items.some((item) => item.href === href)), false, href);
+    assert.equal(navigablePages.some((item) => item.href === href), false, href);
+    assert.equal(findNavigationMatch(href), undefined, href);
+  }
 });
 
 test("rotas duplicadas no destaque ativam a seção real, inclusive com query e hash", () => {

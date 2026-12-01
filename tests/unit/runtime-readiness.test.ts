@@ -4,6 +4,7 @@ import { onRequestGet } from "../../functions/api/health";
 import { onRequestGet as clinicalCryptoDiagnostic } from "../../functions/api/admin/clinical-crypto-readiness";
 import { clinicalCryptoStatus } from "../../functions/api/tenant/_crypto";
 import { resolvePrivateArtifactStore } from "../../functions/api/live/governance/_artifactStore";
+import { LGPD_PROOF_KEY, syntheticFixtureProof, verifyLgpdProductionProof } from "../../functions/api/live/governance/_productionProof";
 // Ephemeral test-only key; never a committed application secret.
 const secret = crypto.randomUUID() + crypto.randomUUID();
 function db(mode = "ready") {
@@ -355,4 +356,75 @@ test("clinical crypto diagnostic never returns key material on failure", async (
   assert.equal(body.includes(sharedSecret), false);
   assert.equal(body.includes(sharedSecret.slice(0, 12)), false);
   assert.equal(body.includes(sharedSecret.slice(-12)), false);
+});
+
+
+test("LGPD production receipt must match distinct completed synthetic jobs and actual private objects", async () => {
+  const nonce = "fixture123";
+  const artifacts = (["red", "blue"] as const).map(side => ({
+    side, clinicId: crypto.randomUUID(), actorId: crypto.randomUUID(), requestId: crypto.randomUUID(),
+    artifactKey: `lgpd/v1/${crypto.randomUUID()}.enc`,
+    digestSha256: (side === "red" ? "a" : "b").repeat(64),
+    byteLength: 256, etag: (side === "red" ? "c" : "d").repeat(32),
+  }));
+  const receipt = { version: 1, nonce, commit: "a".repeat(40),
+    checkedAt: new Date().toISOString(), crossTenantDenied: true, bucketPrivate: true, artifacts };
+  let stored: unknown = receipt;
+  let ledgerOk = true;
+  let headOk = true;
+  const bucket = {
+    async get(key: string) {
+      assert.equal(key, LGPD_PROOF_KEY);
+      if (!stored) return null;
+      const body = JSON.stringify(stored);
+      return { size: body.length, async text() { return body; } };
+    },
+    async head(key: string) {
+      const item = artifacts.find(a => a.artifactKey === key);
+      return headOk && item ? { size: item.byteLength, etag: item.etag,
+        httpMetadata: { contentType: "application/octet-stream", cacheControl: "no-store" } } : null;
+    },
+  } as unknown as R2Bucket;
+  const database = { prepare(sql: string) {
+    assert.match(sql, /live_lgpd_worker_jobs/);
+    assert.match(sql, /syntheticFixtureProof/);
+    return { bind(...args: unknown[]) {
+      assert.equal(args.length, 9);
+      return { async first() { return ledgerOk ? { verified: 1 } : null; } };
+    } };
+  } } as unknown as D1Database;
+  assert.equal(await verifyLgpdProductionProof(database, bucket), true);
+  for (const invalid of [null, { ...receipt, version: 2 }, { ...receipt, crossTenantDenied: false },
+    { ...receipt, artifacts: [artifacts[0], { ...artifacts[1], clinicId: artifacts[0].clinicId }] },
+    { ...receipt, artifacts: [artifacts[0], { ...artifacts[1], artifactKey: "outside.enc" }] },
+    { ...receipt, artifacts: [artifacts[0], { ...artifacts[1], digestSha256: "bad" }] }]) {
+    stored = invalid;
+    assert.equal(await verifyLgpdProductionProof(database, bucket), false);
+  }
+  stored = receipt;
+  ledgerOk = false;
+  assert.equal(await verifyLgpdProductionProof(database, bucket), false);
+  ledgerOk = true;
+  headOk = false;
+  assert.equal(await verifyLgpdProductionProof(database, bucket), false);
+});
+
+test("synthetic fixture receipt is never produced for ordinary or mixed clinical payloads", () => {
+  const actor = crypto.randomUUID(), clinicId = crypto.randomUUID();
+  const data: Record<string, unknown> = {
+    clinic: { id: clinicId, slug: "lgpd-smoke-red-fixture123", name: "LGPD Smoke RED fixture123", status: "active" },
+    memberships: [{ role: "owner", active: true, userId: actor }],
+    patients: [{ id: crypto.randomUUID(), primaryProfessionalUserId: actor, status: "active",
+      profile: { name: "LGPD-SMOKE-RED-fixture123", birthDate: null, guardianName: null,
+        guardianPhone: null, diagnosisCode: null, notes: null } }],
+    clinicalEvents: [], assessments: [], assessmentResponses: [], documents: [],
+    documentVersions: [], intakeInvitations: [], intakeSubmissions: [],
+    scaleInvitations: [], scaleResponses: [], aiUseRecords: [], retentionRules: [],
+    diaryEntries: [], clinicSettings: null, retentionPolicy: null,
+  };
+  assert.equal(syntheticFixtureProof(data, clinicId, actor), "red:fixture123");
+  assert.equal(syntheticFixtureProof(data, crypto.randomUUID(), actor), undefined);
+  assert.equal(syntheticFixtureProof({ ...data, clinicalEvents: [{}] }, clinicId, actor), undefined);
+  assert.equal(syntheticFixtureProof({ ...data, extra: "LGPD-SMOKE-BLUE-fixture123" }, clinicId, actor), undefined);
+  assert.equal(syntheticFixtureProof({ ...data, clinic: { id: clinicId, slug: "real" } }, clinicId, actor), undefined);
 });

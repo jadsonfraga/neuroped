@@ -1,0 +1,51 @@
+name: LGPD production synthetic R2 smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Confirme fixtures novas e exclusivamente sintéticas: RUN_SYNTHETIC_R2"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lgpd-production-synthetic-proof
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'RUN_SYNTHETIC_R2'
+    environment: lgpd-production-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Exercise only dedicated synthetic tenants and verify real R2
+        env:
+          LGPD_SMOKE_CONFIRM: ${{ inputs.confirmation }}
+          LGPD_SMOKE_NONCE: ${{ vars.LGPD_SMOKE_NONCE }}
+          LGPD_SMOKE_RED_CLINIC_ID: ${{ vars.LGPD_SMOKE_RED_CLINIC_ID }}
+          LGPD_SMOKE_BLUE_CLINIC_ID: ${{ vars.LGPD_SMOKE_BLUE_CLINIC_ID }}
+          LGPD_SMOKE_RED_EMAIL: ${{ secrets.LGPD_SMOKE_RED_EMAIL }}
+          LGPD_SMOKE_RED_PASSWORD: ${{ secrets.LGPD_SMOKE_RED_PASSWORD }}
+          LGPD_SMOKE_BLUE_EMAIL: ${{ secrets.LGPD_SMOKE_BLUE_EMAIL }}
+          LGPD_SMOKE_BLUE_PASSWORD: ${{ secrets.LGPD_SMOKE_BLUE_PASSWORD }}
+          NEUROPED_E2E_EMAIL: ${{ secrets.NEUROPED_E2E_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/ops/lgpd-production-smoke.mjs
+      - name: Upload aggregate evidence only
+        uses: actions/upload-artifact@v7
+        with:
+          name: lgpd-production-smoke-${{ github.run_id }}
+          path: lgpd-production-smoke.json
+          if-no-files-found: error
+          retention-days: 30
