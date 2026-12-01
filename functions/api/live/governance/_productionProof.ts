@@ -49,6 +49,7 @@ export function syntheticFixtureProof(
     "clinicalEvents", "assessments", "assessmentResponses", "documents",
     "documentVersions", "intakeInvitations", "intakeSubmissions",
     "scaleInvitations", "scaleResponses", "aiUseRecords", "retentionRules", "diaryEntries",
+    "followupAgreements", "followupTimelineChanges",
   ]) {
     if (!Array.isArray(data[field]) || data[field].length !== 0) return undefined;
   }

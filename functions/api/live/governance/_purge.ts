@@ -28,6 +28,7 @@ import type { DeletionEligibility, LgpdScope } from "./_worker-executor";
 import { evaluateDeletionEligibility } from "./_worker-executor";
 import { CLINICAL_RECORD_MIN_RETENTION_DAYS } from "../../../../shared/lgpd-compliance";
 import { EXPORT_UNCOVERED_CLINIC_TABLES, isMissingExportTable, validExportRowCount } from "../../tenant/_exportPayload";
+import { FOLLOWUP_CLINICAL_TABLES } from "../../tenant/_followupExport";
 
 /**
  * Tabelas clínicas do Clinical LIVE, em ordem de dependência (filhas antes das
@@ -66,25 +67,15 @@ const GOVERNANCE_PATIENT_REFERENCES: ReadonlyArray<string> = [
 ];
 
 /**
- * Tabelas que guardam `patient_id` SEM `clinic_id` e sem foreign key para
- * live_patients — o purge não as alcança com segurança, porque não dá para
- * afirmar que o identificador ali é o mesmo espaço de ids do Clinical LIVE
- * (ver issue #783). Apagar por suposição poderia apagar o registro de OUTRA
- * pessoa, o que é pior do que a lacuna.
- *
- * A saída honesta não é ignorar: é FALHAR FECHADO. Se sobrar alguma linha
- * apontando para o titular, a eliminação é incompleta do ponto de vista LGPD,
- * e o executor recusa em vez de reportar um `completed` que mente. Enquanto os
- * espaços de id não se cruzarem, a checagem custa uma consulta e nunca bloqueia
- * nada; se cruzarem, ela impede exatamente o que a #783 descreve.
- *
- * As tabelas `*_demo` (conecta_events_demo, clinical_events_demo,
- * clinical_memory_notes_demo) ficam de fora desta lista de propósito: elas têm
- * foreign key para `patients_demo`, ou seja, são um espaço de identificadores
- * DIFERENTE por construção — não uma lacuna do purge. Só `appointments` tem
- * `patient_id` como TEXT livre, sem FK nenhuma, e por isso é a única ambígua.
+ * Registros fora do plano de eliminação bloqueiam a conclusão.
+ * appointments.patient_id é ambíguo (issue #783). Tabelas *_demo têm FK para
+ * patients_demo e usam outro espaço de IDs. Combinados tem escopo de clínica
+ * definido, mas ainda depende de política de retenção e expurgo aprovada.
  */
-const UNREACHABLE_PATIENT_TABLES: ReadonlyArray<string> = ["appointments"];
+const UNREACHABLE_PATIENT_TABLES = [
+  { table: "appointments", tenantScoped: false },
+  ...FOLLOWUP_CLINICAL_TABLES.map(table => ({ table, tenantScoped: true })),
+];
 
 /**
  * Piso legal de guarda do prontuário (Lei 13.787/2018, art. 6º: 20 anos do último registro).
@@ -372,24 +363,27 @@ export async function executeTenantScopedPurge(
   // Antes de apagar: a eliminação vai de fato alcançar tudo do titular?
   // Uma linha remanescente em tabela fora do alcance torna a eliminação
   // incompleta, e reportar `completed` nesse caso seria mentir na trilha.
-  for (const table of UNREACHABLE_PATIENT_TABLES) {
+  for (const { table, tenantScoped } of UNREACHABLE_PATIENT_TABLES) {
+    let where: string;
+    let bindings: Array<string | null>;
+    if (tenantScoped) {
+      where = "clinic_id = ?";
+      bindings = [targets.clinicId];
+      if (targets.scope === "patient") {
+        where += " AND patient_id = ?";
+        bindings.push(targets.patientId);
+      }
+    } else if (targets.scope === "patient") {
+      where = "patient_id = ?";
+      bindings = [targets.patientId];
+    } else {
+      where = "patient_id IN (SELECT id FROM live_patients WHERE clinic_id = ?)";
+      bindings = [targets.clinicId];
+    }
     let remaining: { n: number } | null;
     try {
-      remaining =
-        targets.scope === "patient"
-          ? await db
-              .prepare(
-                `SELECT COUNT(*) AS n FROM ${table} WHERE patient_id = ?`,
-              )
-              .bind(targets.patientId)
-              .first<{ n: number }>()
-          : await db
-              .prepare(
-                `SELECT COUNT(*) AS n FROM ${table}
-                  WHERE patient_id IN (SELECT id FROM live_patients WHERE clinic_id = ?)`,
-              )
-              .bind(targets.clinicId)
-              .first<{ n: number }>();
+      remaining = await db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE ${where}`)
+        .bind(...bindings).first<{ n: number }>();
       validExportRowCount(remaining);
     } catch (error) {
       if (isMissingExportTable(error, table)) continue;
@@ -400,15 +394,8 @@ export async function executeTenantScopedPurge(
       await params.fail(`PURGE_UNREACHABLE_DATA:${table}`);
       return null;
     }
-    atomicPredicates.push(
-      targets.scope === "patient"
-        ? `NOT EXISTS (SELECT 1 FROM ${table} WHERE patient_id = ?)`
-        : `NOT EXISTS (SELECT 1 FROM ${table}
-             WHERE patient_id IN (SELECT id FROM live_patients WHERE clinic_id = ?))`,
-    );
-    atomicBindings.push(
-      targets.scope === "patient" ? targets.patientId : targets.clinicId,
-    );
+    atomicPredicates.push(`NOT EXISTS (SELECT 1 FROM ${table} WHERE ${where})`);
+    atomicBindings.push(...bindings);
   }
 
   const deleteFor = ({

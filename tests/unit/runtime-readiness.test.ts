@@ -471,11 +471,14 @@ test("synthetic fixture receipt is never produced for ordinary or mixed clinical
     clinicalEvents: [], assessments: [], assessmentResponses: [], documents: [],
     documentVersions: [], intakeInvitations: [], intakeSubmissions: [],
     scaleInvitations: [], scaleResponses: [], aiUseRecords: [], retentionRules: [],
-    diaryEntries: [], clinicSettings: null, retentionPolicy: null,
+    diaryEntries: [], followupAgreements: [], followupTimelineChanges: [],
+    clinicSettings: null, retentionPolicy: null,
   };
   assert.equal(syntheticFixtureProof(data, clinicId, actor), "red:fixture123");
   assert.equal(syntheticFixtureProof(data, crypto.randomUUID(), actor), undefined);
   assert.equal(syntheticFixtureProof({ ...data, clinicalEvents: [{}] }, clinicId, actor), undefined);
+  assert.equal(syntheticFixtureProof({ ...data, followupAgreements: [{}] }, clinicId, actor), undefined);
+  assert.equal(syntheticFixtureProof({ ...data, followupTimelineChanges: [{}] }, clinicId, actor), undefined);
   assert.equal(syntheticFixtureProof({ ...data, extra: "LGPD-SMOKE-BLUE-fixture123" }, clinicId, actor), undefined);
   assert.equal(syntheticFixtureProof({ ...data, clinic: { id: clinicId, slug: "real" } }, clinicId, actor), undefined);
 });
