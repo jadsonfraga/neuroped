@@ -48,6 +48,18 @@ async function makePdf(): Promise<Uint8Array> {
   return pdf.save({ useObjectStreams: false });
 }
 
+function readPaddedDer(hex: string): forge.asn1.Asn1 {
+  assert.match(hex, /^(?:[0-9a-f]{2})+$/i, "Contents deve conter bytes hexadecimais completos");
+  const bytes = forge.util.createBuffer(forge.util.hexToBytes(hex));
+  const value = forge.asn1.fromDer(bytes, { strict: true, parseAllBytes: false });
+  assert.ok([...bytes.getBytes()].every(byte => byte === "\x00"), "padding do CMS deve conter apenas bytes zero");
+  return value;
+}
+
+// O valor DER pode terminar em zero antes do preenchimento externo do PDF.
+assert.equal(readPaddedDer("0401000000").value, "\x00");
+assert.throws(() => readPaddedDer("04010001"), /padding do CMS/);
+
 const original = await makePdf();
 const signed = await signPdfWithP12(original, makeChainP12(), PASSWORD, {
   name: "MEDICO FICTICIO",
@@ -62,8 +74,7 @@ assert.ok(signed.length - original.length < 40_000, `PDF assinado cresceu ${sign
 
 // 1) CMS: signing-certificate-v2 presente, signing-time ausente (PAdES), cadeia completa.
 const hex = latin1.match(/\/Contents\s*<([0-9A-Fa-f]+)>/)?.[1] ?? "";
-const cmsDer = forge.util.hexToBytes(hex.replace(/(00)+$/, ""));
-const contentInfo = forge.asn1.fromDer(cmsDer, { parseAllBytes: false });
+const contentInfo = readPaddedDer(hex);
 const signedData = (contentInfo.value[1] as forge.asn1.Asn1).value[0] as forge.asn1.Asn1;
 const sdParts = signedData.value as forge.asn1.Asn1[];
 const certificates = sdParts.find((n) => n.tagClass === forge.asn1.Class.CONTEXT_SPECIFIC && n.type === 0)!;
