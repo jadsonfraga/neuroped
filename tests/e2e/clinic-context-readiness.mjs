@@ -13,6 +13,14 @@ const user = { id: "context-owner-synthetic", email: "context@example.test", nam
 let mode = "ready";
 let tenantResponseSent = false;
 let requests = [];
+let readyContextGate = null;
+function holdReadyContext() {
+  readyContextGate = Promise.withResolvers();
+}
+function releaseReadyContext() {
+  readyContextGate?.resolve();
+  readyContextGate = null;
+}
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp" };
 const json = (res, status, body) => { res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(body)); };
 const dependent = path => path === "/api/operations" || path === "/api/patients" || path.startsWith("/api/live/") || path.startsWith("/api/conecta/");
@@ -25,12 +33,17 @@ const server = createServer((req, res) => {
   if (path === "/api/auth/me") return json(res, 200, user);
   if (path === "/api/tenants") {
     const requestedMode = mode;
-    setTimeout(() => {
+    const sendContext = () => {
       tenantResponseSent = true;
       if (requestedMode === "error") return json(res, 503, { error: "SYNTHETIC_TEMPORARY_FAILURE" });
       if (requestedMode === "malformed") return json(res, 200, { unexpected: true });
       return json(res, 200, { data: requestedMode === "empty" ? [] : [clinic] });
-    }, 450);
+    };
+    if (requestedMode === "ready" && readyContextGate) {
+      void readyContextGate.promise.then(sendContext);
+    } else {
+      setTimeout(sendContext, 450);
+    }
     return;
   }
   if (path === "/api/operations") return json(res, 200, {
@@ -78,17 +91,22 @@ try {
     await page.getByTestId("clinic-context-unavailable").waitFor();
     assert.deepEqual(requests, [], "failed or malformed context never mounts the operational workspace");
     mode = "ready"; tenantResponseSent = false;
+    holdReadyContext();
     await page.getByRole("button", { name: "Atualizar vínculo", exact: true }).click();
     await page.getByTestId("clinic-context-loading").waitFor();
+    assert.deepEqual(requests, [], "retry waits for a confirmed clinic before dependent queries");
+    releaseReadyContext();
     await page.getByTestId("agenda-shell").waitFor();
     assert.ok(requests.some(r => r.path === "/api/operations"));
     assert.ok(requests.every(r => r.afterContext && r.tenant === clinic.id && r.method === "GET"));
     assert.equal(await page.getByText("Agenda temporariamente indisponível", { exact: true }).count(), 0);
     await context.close();
   }
+  holdReadyContext();
   const { context, page } = await open("/agenda", "ready");
   await page.getByTestId("clinic-context-loading").waitFor();
   assert.deepEqual(requests, [], "initial delayed context must precede every dependent query");
+  releaseReadyContext();
   await page.getByTestId("agenda-shell").waitFor();
   assert.ok(requests.length > 0 && requests.every(r => r.afterContext && r.tenant === clinic.id));
   await context.close();
@@ -99,6 +117,7 @@ try {
   await free.context.close();
   console.log("[clinic-context-e2e] ✓ five route families, delayed bootstrap, absent/failed/malformed context, real retry and independent CAA");
 } finally {
+  releaseReadyContext();
   await browser.close();
   await new Promise(resolve => server.close(resolve));
 }

@@ -1,0 +1,18 @@
+# Homologação privada LGPD — contrato de evidência v1
+
+## Pré-condições (sem fallback)
+
+- Revisar e aprovar este PR antes de publicar. O gate antigo permanece fechado na ausência de prova.
+- Configurar um ambiente GitHub `lgpd-production-smoke` protegido, restrito à main revisada, com aprovação de operador.
+- Provisionar **duas clínicas exclusivamente sintéticas novas**, sem qualquer dado de pacientes reais, com entitlement de teste ativo e dois profissionais distintos verificados, cada qual titular único e sem outras clínicas. Não iniciar checkout, cobrança, convite real ou usar ADMIN_* / a identidade técnica E2E. Não reutilizar clínicas reais nem um par já exercitado.
+- Usar um nonce alfanumérico minúsculo de 8–24 caracteres; slugs `lgpd-smoke-red-<nonce>` e `lgpd-smoke-blue-<nonce>`; nomes `LGPD Smoke RED <nonce>` e `LGPD Smoke BLUE <nonce>`. Configurar `LGPD_SMOKE_NONCE`, `LGPD_SMOKE_RED_CLINIC_ID`, `LGPD_SMOKE_BLUE_CLINIC_ID`, `LGPD_SMOKE_RED_EMAIL`, `LGPD_SMOKE_RED_PASSWORD`, `LGPD_SMOKE_BLUE_EMAIL`, `LGPD_SMOKE_BLUE_PASSWORD` no ambiente protegido. Não colocar valores em código, issue ou log. Reutilizar as credenciais Cloudflare autorizadas já presentes, sem ampliar escopo.
+- Confirmar publicação canônica da main, bucket privado e binding D1/R2 exato. O script faz essa checagem e testa a ausência de linhas em domínios tenant-scoped não administrativos antes de gravar.
+- Executar manualmente a jornada com `LGPD_SMOKE_CONFIRM=RUN_SYNTHETIC_R2`, `GITHUB_REF=refs/heads/main` e `GITHUB_SHA` da release publicada. Com a workflow protegida, usar seu input de confirmação.
+
+## Aceite
+
+Duas identidades de gestor distintas; solicitações ainda não aprovadas recusadas; aprovações pelos fluxos oficiais; tentativas RED→BLUE e BLUE→RED e troca de request ID recusadas sem criar job; duas exportações oficiais completadas. O próprio executor confere readback byte a byte e SHA-256. Um marcador sintético no audit é calculado sobre o payload coletado, sem devolvê-lo ao CI. O script consulta exclusivamente contagens/metadados D1, relê somente os dois ciphertexts sintéticos no R2 e confirma digest, tamanho e envelope cifrado. Nenhuma chave clínica é lida pelo workflow.
+
+O recibo privado `lgpd/proofs/v1/latest.json` é gravado somente após todos os checks. Health valida versão, par distinto, vínculo com ledger/auditoria e HEAD dos objetos privados (ETag/tamanho/metadados). Não publica chaves, hashes, IDs nem conteúdo. Ausência de recibo, inconsistência, storage/ledger indisponível ou objeto perdido mantêm executionVerified=false. O recibo é prova histórica do contrato v1, não certificação de cada commit posterior. Não confundir isolamento da fixture sintética com prova para todos os possíveis dados e tenants.
+
+O relatório de CI contém apenas resultado agregado e commit. Guardar registros sintéticos e objetos conforme política de retenção aprovada; o smoke não executa purge, remove bucket ou encerra clínica. Em caso de falha, não automatizar limpeza ou reutilizar o par; reconciliar somente fixtures identificadas pelo operador. Após sucesso, reexecutar auditoria clínica/LGPD atual e comparar os sentinelas Cloudflare/Vercel. Não desabilitar gates nem publicar commit antigo.

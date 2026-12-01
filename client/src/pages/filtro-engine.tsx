@@ -51,6 +51,7 @@ import { clearFilterRecents, loadFilterRecents, recordFilterRecent, type FilterR
 import { loadFilterFavorites, toggleFilterFavorite } from "@/lib/filterFavorites";
 import { inferSignalIds } from "@/lib/filterSignalInference";
 import { formatScaleAgeRange } from "@/lib/scaleAgeRange";
+import { getScaleScoringDisplay } from "@/lib/scaleScoringDisplay";
 import { parseScaleMinutes } from "@/lib/scaleTime";
 import { classifyRecommendationAgeFit, formatRecommendationAgeRange } from "@/data/recommendationAgeFit";
 import { DirectTestsRecommender } from "@/components/DirectTestsRecommender";
@@ -879,7 +880,7 @@ function scaleDetailLine(scale: ScaleEntry | undefined): string {
   const details = [
     scale.validacaoBrasil ? `validação BR: ${scale.validacaoBrasil}` : "",
     scale.tempo ? `tempo: ${scale.tempo}` : "",
-    scale.scoringCutoff ? `interpretação/corte: ${scale.scoringCutoff}` : "",
+    getScaleScoringDisplay(scale) ? `interpretação/corte: ${getScaleScoringDisplay(scale)}` : "",
   ].filter(Boolean);
   return details.length ? ` Metadados úteis: ${details.join("; ")}.` : "";
 }
@@ -1844,7 +1845,7 @@ export default function FiltroPage() {
         respondente: s.respondente.join(" · "),
         validacaoBrasil: s.validacaoBrasil ?? "",
         tempo: s.tempo ?? "",
-        scoringCutoff: s.scoringCutoff ?? "",
+        scoringCutoff: getScaleScoringDisplay(s),
         fonte: s.fonte ?? "",
         reason: r.reason ?? "",
         papel: medalOf(r.slot)?.roleLabel ?? "",
@@ -1931,7 +1932,7 @@ export default function FiltroPage() {
       get: (s) => (s.tempo && s.tempo !== "—" ? s.tempo : "—"),
     },
     { label: "🇧🇷 Validação BR", get: (s) => s.validacaoBrasil || "—" },
-    { label: "🎯 Ponto de corte", get: (s) => s.scoringCutoff || "—" },
+    { label: "Interpretação / corte", get: (s) => getScaleScoringDisplay(s) || "—" },
     { label: "Licença", get: (s) => licenseChip(s)?.label || "—" },
     {
       label: "Aplicação",
@@ -3268,10 +3269,10 @@ export default function FiltroPage() {
                             <strong>Estado:</strong> {item.state}
                           </div>
                         )}
-                        {item.scale?.scoringCutoff && (
+                        {item.scale && getScaleScoringDisplay(item.scale) && (
                           <div className="filter-260-source line-clamp-2">
-                            <strong>🎯 Ponto de corte:</strong>{" "}
-                            {item.scale.scoringCutoff}
+                            <strong>Interpretação / corte:</strong>{" "}
+                            {getScaleScoringDisplay(item.scale)}
                           </div>
                         )}
                         {item.source && (

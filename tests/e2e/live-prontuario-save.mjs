@@ -7,7 +7,7 @@ assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(base.hostname));
 assert.ok(process.env.LIVE_DISCOVERY_EMAIL?.endsWith("@example.test"));
 const clinic = "clinica-alfa-sintetica";
 const patient = "audit-patient-000";
-const browser = await chromium.launch(auditBrowserLaunchOptions({ args: ["--no-zygote", "--single-process"] }));
+const browser = await chromium.launch(auditBrowserLaunchOptions());
 try {
   const ctx = await browser.newContext({ serviceWorkers: "block" });
   await ctx.addInitScript(data => {
@@ -52,6 +52,72 @@ try {
   await anamnese();
   const history = page.getByPlaceholder("Pré-natal, intercorrências, uso de medicações, infecções, TORCH...");
   assert.equal(await history.inputValue(), "Registro gestacional sintético legado.");
+  if (process.env.PRONTUARIO_CONCURRENT_TABS === "1") {
+    const url = page.url();
+    async function openIndependentEditor() {
+      const separate = await browser.newContext({ serviceWorkers:"block" });
+      await separate.addInitScript(data => {
+        for (const [key,value] of Object.entries(data)) localStorage.setItem(key,value);
+      }, ACCEPTED_FIRST_VISIT_STORAGE);
+      await separate.route("**/*", route => route.request().url().startsWith(base.origin + "/") ? route.continue() : route.abort());
+      const editor = await separate.newPage();
+      await editor.goto(new URL("/?next=%2Fpacientes#/login",base).href);
+      await editor.locator("#login-email").fill(process.env.LIVE_DISCOVERY_EMAIL);
+      await editor.locator("#login-password").fill(process.env.LIVE_DISCOVERY_PASSWORD);
+      const auth=editor.waitForResponse(r => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/auth/login");
+      await editor.getByTestId("login-form").locator("button[type=submit]").click();
+      assert.equal((await auth).status(),200);
+      await editor.waitForURL(u=>u.hash==="#/pacientes");
+      const loaded=editor.waitForResponse(r=>r.request().method()==="GET" && new URL(r.url()).pathname==="/api/live/events");
+      await editor.goto(url);
+      assert.equal((await loaded).status(),200);
+      return editor;
+    }
+    const other=await openIndependentEditor();
+    await other.getByRole("tab", { name: /Anamnese/ }).click();
+    const historyHint = "Pré-natal, intercorrências, uso de medicações, infecções, TORCH...";
+    await other.waitForFunction(hint => [...document.querySelectorAll("textarea")].some(t => t.placeholder === hint && t.value === "Registro gestacional sintético legado."), historyHint);
+    const otherSymptom = other.getByPlaceholder("Descreva a queixa principal e história da doença atual...");
+    assert.equal(await symptom.inputValue(),"");
+    assert.equal(await otherSymptom.inputValue(),"");
+    const revisions = ["Primeira edição sintética da aba A.", "Primeira edição sintética da aba B."];
+    await symptom.fill(revisions[0]);
+    await otherSymptom.fill(revisions[1]);
+    const track = pg => pg.waitForResponse(r => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/live/events" && r.request().postDataJSON()?.encounterId === "nppr-v1-anamnese-queixaPrincipal");
+    const first = track(page);
+    await savedForm.click();
+    assert.equal((await first).status(),201);
+    await page.getByText("Prontuário salvo", {exact:true}).first().waitFor({timeout:25000});
+    // B is still open with the empty baseline it read before A saved.
+    const replies = [];
+    let profileWrites = 0;
+    other.on("response", r => {
+      const path = new URL(r.url()).pathname;
+      if (r.request().method() === "POST" && path === "/api/live/events") replies.push(r);
+      if (r.request().method() === "PATCH" && path.startsWith("/api/live/patients/")) profileWrites += 1;
+    });
+    await other.getByRole("button",{name:"Salvar prontuário",exact:true}).click();
+    const second = other.getByText(/^(Prontuário salvo|Não foi possível salvar o prontuário)$/).first();
+    await second.waitFor({timeout:25000});
+    const eventsUrl = new URL("/api/live/events",base);
+    for (const [k,v] of Object.entries({clinicId:clinic,patientId:patient,limit:"100"})) eventsUrl.searchParams.set(k,v);
+    const read = await fetch(eventsUrl,{headers:{Authorization:"Bearer " + accessToken}});
+    assert.equal(read.status,200);
+    const active = (await read.json()).data.filter(e => e.status === "active" && e.encounterId === "nppr-v1-anamnese-queixaPrincipal");
+    const opened=await openIndependentEditor();
+    await opened.getByRole("tab",{name:/Anamnese/}).click();
+    const reopenedSymptom = opened.getByPlaceholder("Descreva a queixa principal e história da doença atual...");
+    await opened.waitForFunction(hint => [...document.querySelectorAll("textarea")].some(t => t.placeholder === hint && t.value.length > 0), "Descreva a queixa principal e história da doença atual...");
+    console.log("Prontuário: segunda aba exibiu", await second.innerText(), "POSTs", replies.map(r=>r.status()), "versões ativas da seção", active.length, "reabertura", revisions.indexOf(await reopenedSymptom.inputValue()) + 1);
+    assert.equal(active.length,1,"duas edições da mesma seção iniciadas sobre vazio não podem gerar versões ativas paralelas");
+    assert.equal(active[0]?.payload?.valueText,revisions[0]);
+    assert.equal(await reopenedSymptom.inputValue(),revisions[0]);
+    assert.equal(await second.innerText(),"Não foi possível salvar o prontuário");
+    assert.deepEqual(replies.map(r=>r.status()), [409], "a segunda sessão não grava nenhum evento após o conflito");
+    assert.equal(profileWrites,0, "a segunda sessão não altera a identificação antes de detectar conflito");
+    assert.equal(await otherSymptom.inputValue(),revisions[1], "o rascunho continua na aba que recebeu conflito");
+    await other.getByText(/Sua edição continua nesta tela/).first().waitFor();
+  } else {
   await symptom.fill("Queixa fictícia, primeira versão de teste.");
   const responses = [];
   page.on("response", response => {
@@ -146,4 +212,5 @@ try {
   assert.equal(cleared?.payload?.findingStatus, "not_assessed");
   assert.equal(cleared?.supersedesEventId, current.id);
   console.log("Agenda → Prontuário LIVE: vínculo, gravação, recarga, correção, reenvio sem mudanças e limpeza explícita com trilha no D1; sem achado padrão inventado.");
+  }
 } finally { await browser.close(); }

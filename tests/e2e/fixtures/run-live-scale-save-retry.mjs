@@ -252,6 +252,13 @@ try {
       NEUROPED_ASSISTANT_PASSWORD: password,
     } : {}),
   });
+  if (process.env.PRONTUARIO_CONCURRENT_TABS === "1") {
+    assert.equal(outboundAttempted,false);
+    const count = await d1.prepare("SELECT COUNT(*) AS n FROM live_clinical_events WHERE clinic_id=? AND patient_id=? AND encounter_id=? AND status='active'")
+      .bind("clinica-alfa-sintetica","audit-patient-000","nppr-v1-anamnese-queixaPrincipal").first("n");
+    console.log("D1: versões ativas no mesmo paciente, clínica e campo",count,"rede externa",outboundAttempted);
+    if (process.exitCode === 0) assert.equal(count,1);
+  }
   if (prontuarioSuite) assert.equal(outboundAttempted, false, "o Worker de prontuário não pode tentar tráfego externo no ensaio");
   if (scaleSafetySuite) assert.equal(outboundAttempted, false, "o Worker de escalas não pode tentar tráfego externo no ensaio");
   if (process.exitCode === 0) {
@@ -279,6 +286,32 @@ try {
     assert.equal(archiveVersionUpdates,archiveVersion?1:0);
     assert.equal(versions,(archiveRepeat?2:1)+archiveVersionUpdates);
     assert.equal(archivePosts.length+archiveVersionUpdates,versions);
+    const login = await mf.dispatchFetch("http://localhost/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: env.LIVE_DISCOVERY_EMAIL, password }),
+    });
+    assert.equal(login.status, 200);
+    const { accessToken } = await login.json();
+    assert.ok(accessToken);
+    const clinicId = "clinica-alfa-sintetica";
+    for (const [status, familyVisibility, signatureStatus] of [
+      ["draft", false, "verified"],
+      ["published", false, "unsigned"],
+      ["draft", true, "unsigned"],
+    ]) {
+      const rejected = await mf.dispatchFetch("http://localhost/api/live/documents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}`, "X-Tenant-Id": clinicId },
+        body: JSON.stringify({
+          clinicId, patientId: "audit-patient-155", documentType: "report", origin: "clinician",
+          status, familyVisibility, issuedAt: new Date().toISOString(),
+          content: { mimeType: "application/pdf", signature: { status: signatureStatus } },
+        }),
+      });
+      assert.equal(rejected.status, 503);
+      assert.equal((await rejected.json()).code, "SIGNATURE_VERIFIER_UNAVAILABLE");
+    }
     console.log(JSON.stringify({ worker: archivePosts, privateDraftVersions: versions, archiveLostResponses, archiveReadbackOutages, externalTraffic: false }));
   }
   if (process.exitCode === 0 && portalOpeningSuite) {

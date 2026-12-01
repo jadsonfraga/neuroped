@@ -27,7 +27,7 @@ const artifactDir = process.env.PANT_RENDERIZADOR_ARTIFACT_DIR || "/tmp/pant-ren
 await mkdir(artifactDir, { recursive: true });
 const privateOwnerMode = process.env.PANT_RENDERIZADOR_OWNER_FIXTURE === "1";
 const ownerPng = privateOwnerMode ? testCard() : null;
-const syntheticApi = createSyntheticClinicalApi({ patients: "empty" });
+const syntheticApi = createSyntheticClinicalApi({ patients: "empty", appOwner: true });
 let assetReads = 0;
 const server = await startStaticServer("dist/public", {
   port: 0,
@@ -66,7 +66,32 @@ function pdfPages(bytes) {
   return (bytes.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length;
 }
 
+async function verifyNonOwnerDenied() {
+  const nonOwnerServer = await startStaticServer("dist/public", {
+    port: 0,
+    apiHandler: createSyntheticClinicalApi({ patients: "empty", userRole: "admin" }),
+  });
+  const nonOwnerContext = await browser.newContext({ serviceWorkers: "block" });
+  try {
+    await nonOwnerContext.addInitScript((storage) => {
+      for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
+    }, ACCEPTED_FIRST_VISIT_STORAGE);
+    const restrictedPage = await nonOwnerContext.newPage();
+    await restrictedPage.goto(nonOwnerServer.origin + "/#/renderizador");
+    await restrictedPage.locator("#login-email").fill(SYNTHETIC_CREDENTIALS.email);
+    await restrictedPage.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
+    await restrictedPage.getByTestId("login-form").locator('button[type="submit"]').click();
+    await restrictedPage.getByRole("heading", { name: "Acesso não autorizado" }).waitFor();
+    assert.equal(await restrictedPage.locator('a[href$="/renderizador"]').count(), 0);
+    assert.equal(await restrictedPage.getByLabel("Markdown do laudo").count(), 0);
+  } finally {
+    await nonOwnerContext.close();
+    await nonOwnerServer.close();
+  }
+}
+
 try {
+  await verifyNonOwnerDenied();
   await page.goto(server.origin + "/", { waitUntil: "domcontentloaded" });
   await page.evaluate((storage) => {
     for (const [key, value] of Object.entries(storage)) window.localStorage.setItem(key, value);
@@ -76,6 +101,7 @@ try {
   await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
   await page.locator('[data-testid="login-form"] button[type="submit"]').click();
   await page.getByRole("heading", { name: "Renderizador" }).waitFor({ timeout: 20000 });
+  assert.ok(await page.locator('a[href$="/renderizador"]').count());
   await page.getByRole("button", { name: "Colar ou editar texto" }).click();
   // O painel da assinatura aparece desde o início, avisando que não há assinatura neste navegador.
   await page.getByTestId("signature-panel").getByText("Sem assinatura manuscrita neste navegador").waitFor();

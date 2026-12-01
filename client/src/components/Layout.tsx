@@ -1,4 +1,4 @@
-// Design: navegação clínica de alta clareza, com um sinal dourado Nesplora pontual e motion reduzido quando necessário.
+// Navegação clínica com destaque por frequência e motion reduzido quando necessário.
 import { Link, useLocation } from "wouter";
 import { normalizePath } from "@/lib/publicRoutes";
 import { useState, useEffect, useRef } from "react";
@@ -51,21 +51,13 @@ import { ClinicSwitcher } from "@/components/ClinicSwitcher";
 import { DrJadsoneyeShortcut } from "@/components/DrJadsoneyeShortcut";
 import { useUiPreferences } from "@/hooks/useUiPreferences";
 
-const NESPLORA_SITE_URL = "/nesplora/";
-
 // ─────────────────────────── Atalhos em destaque ───────────────────────────
 // Hierarquia por frequência, em dois blocos com pesos visuais distintos:
 //
 //  1. "Atalhos clínicos" — o que se abre todo dia. O primeiro item é um cartão
 //     herói na cor primária do produto; os demais viram blocos neutros.
-//  2. "Conexões" — parceiro externo e serviço de exame. Continuam encontráveis,
-//     mas em linhas compactas com um traço dourado fino, não em cartões que
-//     competem com o menu clínico inteiro.
-//
-// Antes os seis atalhos eram dourados e os dois primeiros ocupavam dois
-// cartões amarelos no topo: o olho ia para a promoção institucional antes de
-// achar Pacientes ou Agenda. Todo o visual vive em styles/sidebar-v13.css;
-// aqui ficam apenas estrutura e estado.
+//  2. "Conexões" — Secretaria IA e NeuroPed Conecta, em linhas compactas.
+// O visual vive em styles/sidebar-v13.css; aqui ficam estrutura e estado.
 function FeaturedShortcuts({
   collapsed,
   activeHref,
@@ -86,20 +78,14 @@ function FeaturedShortcuts({
     softTap();
     haptic.select();
   };
-  const isExternalShortcut = (href: string) => href === NESPLORA_SITE_URL;
   const withLink = (
     item: (typeof featuredNavigation)[number],
     node: React.ReactNode,
-  ) =>
-    isExternalShortcut(item.href) ? (
-      <a key={item.href} href={item.href}>
-        {node}
-      </a>
-    ) : (
-      <Link key={item.href} href={item.href}>
-        {node}
-      </Link>
-    );
+  ) => (
+    <Link key={item.href} href={item.href}>
+      {node}
+    </Link>
+  );
 
   const clinicalShortcuts = visibleFeaturedNavigation.filter(
     (item) => item.tone !== "connection",
@@ -132,11 +118,7 @@ function FeaturedShortcuts({
           <span className="np-side-hero__desc">{item.description}</span>
         </span>
         <span className="np-side-hero__go">
-          {isExternalShortcut(item.href) ? (
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
       </div>,
     );
@@ -197,11 +179,7 @@ function FeaturedShortcuts({
         </span>
         <span className="np-side-connection__label">{item.label}</span>
         <span className="np-side-connection__go">
-          {isExternalShortcut(item.href) ? (
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
       </div>,
     );
@@ -533,6 +511,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       isAuthenticated,
       isLoading,
       userRole: user?.role,
+      userIsAppOwner: user?.isAppOwner,
       localPinConfigured: accessMode === "local" && hasConfiguredMasterPin(),
       localPinUnlocked: accessMode === "local" && isMasterPinUnlocked(),
     });
@@ -959,13 +938,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                             href={item.href}
                           >
                             <div
-                              title={
-                                golden
-                                  ? `${item.label} — Vídeo-EEG domiciliar`
-                                  : priority
-                                    ? `${item.label} — acesso prioritário`
-                                    : undefined
-                              }
+                              title={priority ? `${item.label} — acesso prioritário` : undefined}
                               data-testid={`nav-${item.label}`}
                               data-nav-href={item.href}
                               data-tone={tone}
@@ -1004,7 +977,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                                     ease: "easeInOut",
                                   }}
                                   className="np-nav-item__zap ml-auto flex h-5 w-5 items-center justify-center rounded-full"
-                                  aria-label="Acesso ao site de vídeo-EEG"
+                                  aria-hidden="true"
                                 >
                                   <Zap
                                     className="h-3 w-3"
