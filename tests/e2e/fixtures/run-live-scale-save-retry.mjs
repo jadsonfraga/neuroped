@@ -246,6 +246,13 @@ try {
       NEUROPED_ASSISTANT_PASSWORD: password,
     } : {}),
   });
+  if (process.env.PRONTUARIO_CONCURRENT_TABS === "1") {
+    assert.equal(outboundAttempted,false);
+    const count = await d1.prepare("SELECT COUNT(*) AS n FROM live_clinical_events WHERE clinic_id=? AND patient_id=? AND encounter_id=? AND status='active'")
+      .bind("clinica-alfa-sintetica","audit-patient-000","nppr-v1-anamnese-queixaPrincipal").first("n");
+    console.log("D1: versões ativas no mesmo paciente, clínica e campo",count,"rede externa",outboundAttempted);
+    if (process.exitCode === 0) assert.equal(count,1);
+  }
   if (prontuarioSuite) assert.equal(outboundAttempted, false, "o Worker de prontuário não pode tentar tráfego externo no ensaio");
   if (scaleSafetySuite) assert.equal(outboundAttempted, false, "o Worker de escalas não pode tentar tráfego externo no ensaio");
   if (process.exitCode === 0) {
