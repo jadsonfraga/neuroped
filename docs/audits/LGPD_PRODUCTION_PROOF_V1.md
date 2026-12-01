@@ -15,4 +15,6 @@ Duas identidades de gestor distintas; solicitações ainda não aprovadas recusa
 
 O recibo privado `lgpd/proofs/v1/latest.json` é gravado somente após todos os checks. Health valida versão, par distinto, vínculo com ledger/auditoria e HEAD dos objetos privados (ETag/tamanho/metadados). Não publica chaves, hashes, IDs nem conteúdo. Ausência de recibo, inconsistência, storage/ledger indisponível ou objeto perdido mantêm executionVerified=false. O recibo é prova histórica do contrato v1, não certificação de cada commit posterior. Não confundir isolamento da fixture sintética com prova para todos os possíveis dados e tenants.
 
+O health retorna `executionVerified=false` após aguardar 750 ms pela prova. A avaliação do núcleo continua independente, e cada confirmação positiva é revalidada. Após gravar o recibo, o workflow aguarda a confirmação pública em tentativas limitadas.
+
 O relatório de CI contém apenas resultado agregado e commit. Guardar registros sintéticos e objetos conforme política de retenção aprovada; o smoke não executa purge, remove bucket ou encerra clínica. Em caso de falha, não automatizar limpeza ou reutilizar o par; reconciliar somente fixtures identificadas pelo operador. Após sucesso, reexecutar auditoria clínica/LGPD atual e comparar os sentinelas Cloudflare/Vercel. Não desabilitar gates nem publicar commit antigo.

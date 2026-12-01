@@ -447,6 +447,7 @@ function ledger(requestId: string) {
     .all() as Array<Record<string, unknown>>;
   assert.equal(audit.length, 1, "exportar precisa deixar trilha");
   assert.equal(audit[0].clinic_id, RED);
+  assert.equal(Object.hasOwn(JSON.parse(String(audit[0].metadata_json)), "syntheticFixtureProof"), false);
   const texto = JSON.stringify(audit[0]);
   assert.ok(
     !texto.includes(NOME_RED),

@@ -9,6 +9,7 @@ const NONCE = /^[a-z0-9]{8,24}$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 const MAX_ARTIFACT_BYTES = 1024 * 1024;
 const MAX_RECEIPT_BYTES = 8192;
+const HEALTH_PROOF_TIMEOUT_MS = 750;
 
 function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -82,11 +83,11 @@ function isArtifactProof(value: unknown): value is ArtifactProof {
 /** The receipt is historical evidence for contract v1, not a claim that every
  * subsequent release or every real tenant export has been exercised. */
 export async function verifyLgpdProductionProof(
-  db: D1Database, bucket: R2Bucket,
+  db: D1Database, bucket: R2Bucket, signal?: AbortSignal,
 ): Promise<boolean> {
   try {
     const object = await bucket.get(LGPD_PROOF_KEY);
-    if (!object || object.size <= 0 || object.size > MAX_RECEIPT_BYTES) return false;
+    if (signal?.aborted || !object || object.size <= 0 || object.size > MAX_RECEIPT_BYTES) return false;
     const receipt = record(JSON.parse(await object.text()));
     if (!receipt || receipt.version !== 1 || receipt.crossTenantDenied !== true ||
         receipt.bucketPrivate !== true || typeof receipt.nonce !== "string" ||
@@ -103,6 +104,7 @@ export async function verifyLgpdProductionProof(
         red.requestId === blue.requestId || red.artifactKey === blue.artifactKey ||
         red.digestSha256 === blue.digestSha256) return false;
     for (const item of artifacts) {
+      if (signal?.aborted) return false;
       const row = await db.prepare(`
         SELECT 1 AS verified
           FROM live_export_requests r
@@ -128,7 +130,7 @@ export async function verifyLgpdProductionProof(
           `lgpd-smoke-${item.side}-${receipt.nonce}`, item.artifactKey,
           item.digestSha256, item.byteLength, item.actorId,
           `${item.side}:${receipt.nonce}`).first<{ verified: number }>();
-      if (row?.verified !== 1) return false;
+      if (signal?.aborted || row?.verified !== 1) return false;
       const head = await bucket.head(item.artifactKey);
       if (!head || head.size !== item.byteLength || head.etag !== item.etag ||
           head.httpMetadata?.contentType !== "application/octet-stream" ||
@@ -138,5 +140,22 @@ export async function verifyLgpdProductionProof(
   } catch {
     // No errors, identifiers, object keys or clinical content reach health.
     return false;
+  }
+}
+
+/** Keep the optional export proof within the health response's latency budget. */
+export async function verifyLgpdProductionHealth(db: D1Database, bucket: R2Bucket): Promise<boolean> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<boolean>(resolve => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve(false);
+    }, HEALTH_PROOF_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([verifyLgpdProductionProof(db, bucket, controller.signal), deadline]);
+  } finally {
+    clearTimeout(timer);
   }
 }
