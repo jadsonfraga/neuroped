@@ -1,3 +1,4 @@
+import { getAuthSessionEpoch } from "@/lib/authClient";
 import { captureOwnerPdfScope, loadOwnerPdfFacsimile } from "@/lib/ownerPdfFacsimile";
 import { useState, useEffect, useRef } from "react";
 import { C1_UNVERIFIED_BLOCK_REASON, electronicRceTransitionNotice } from "@/lib/sncrTransition";
@@ -482,6 +483,12 @@ export default function ReceitaC1ExpressPage() {
   // depois que o usuário informa a senha correta.
   useEffect(() => {
     let cancelled = false;
+    p12LoadIdRef.current += 1;
+    setP12(null);
+    setSenha("");
+    setAccountCertificate(null);
+    setCertInfo(null);
+    setStoredCert(null);
     if (!vaultAllowed) {
       setStoredCert(null);
       setAccountCertificate(null);
@@ -499,15 +506,9 @@ export default function ReceitaC1ExpressPage() {
             return;
           }
         } catch {
-          // Se o backend estiver indisponível, tenta o cofre cifrado local.
+          if (!cancelled) setError("Cofre da conta indisponível. Recarregue para tentar novamente. Nenhum certificado do dispositivo foi carregado.");
         }
-        const localRecord = await loadCertificate(user);
-        if (cancelled || !localRecord) return;
-        setP12(localRecord.p12);
-        setStoredCert(null);
-        setCertStatus("ready");
-        setOk("Certificado deste dispositivo recuperado. Valide a senha para memorizá-lo na conta.");
-      })().catch(() => { /* segue com seleção manual */ });
+      })();
     } else {
       void loadCertificate(user).then((record) => {
         if (cancelled || !record) return;
@@ -538,11 +539,12 @@ export default function ReceitaC1ExpressPage() {
     setOk(remoteCertificateVault ? "Certificado removido do cofre da conta." : "Certificado removido deste dispositivo.");
   }
 
-  async function persistirCertificado(bytes: ArrayBuffer, password: string): Promise<string | null> {
+  async function persistirCertificado(bytes: ArrayBuffer, password: string, epoch: number): Promise<string | null> {
     if (!vaultAllowed || !rememberCert || storedCert) return null;
     try {
       if (remoteCertificateVault) {
-        const record = await saveCertificateToAccount(user, bytes, password);
+        const record = await saveCertificateToAccount(user, bytes, password, epoch);
+        if (epoch !== getAuthSessionEpoch()) return null;
         setAccountCertificate(record);
         setStoredCert({ fileName: "cofre da conta", savedAt: record.updatedAt });
         // Migração concluída: não manter uma segunda cópia no aparelho.
@@ -560,15 +562,20 @@ export default function ReceitaC1ExpressPage() {
   // ── Valida a senha localmente e só então grava o envelope cifrado ─
   async function verificarCert() {
     if ((!p12 && !(remoteCertificateVault && accountCertificate)) || !senha) return;
+    const password = senha;
+    setSenha("");
+    const epoch = getAuthSessionEpoch();
+    let ephemeralPfx: ArrayBuffer | null = null;
     setBusy("verify");
     setError(""); setOk("");
     try {
       const { readP12Info } = await import("@/lib/icpSign");
-      const candidate = p12 ?? await unlockCertificateFromAccount(user, accountCertificate!, senha);
-      const info = readP12Info(candidate, senha);
-      setP12(candidate);
+      const candidate = p12 ?? (ephemeralPfx = await unlockCertificateFromAccount(user, accountCertificate!, password));
+      if (epoch !== getAuthSessionEpoch()) return;
+      const info = readP12Info(candidate, password);
       setCertInfo({ commonName: info.commonName, notAfter: info.notAfter });
-      const persistenceError = p12 ? await persistirCertificado(candidate, senha) : null;
+      const persistenceError = p12 ? await persistirCertificado(candidate, password, epoch) : null;
+      if (epoch !== getAuthSessionEpoch()) return;
       setOk(persistenceError
         ? "Senha validada, mas o certificado não foi memorizado na conta."
         : (vaultAllowed && rememberCert
@@ -580,7 +587,10 @@ export default function ReceitaC1ExpressPage() {
     } catch {
       setError("Senha incorreta ou certificado inválido.");
       setCertInfo(null);
-    } finally { setBusy(""); }
+    } finally {
+      if (ephemeralPfx) new Uint8Array(ephemeralPfx).fill(0);
+      setBusy("");
+    }
   }
 
   // ── Upload manual do .p12; a gravação aguarda validação da senha ─
