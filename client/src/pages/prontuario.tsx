@@ -28,6 +28,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
 import { issuerCredentials, useIssuer, type DocumentIssuer } from "@/lib/issuer";
 import { readRouteParam } from "@/lib/routeQuery";
+import { FollowupAgreements } from "@/components/followup/FollowupAgreements";
 import { LiveDocumentsPanel } from "@/components/LiveDocumentsPanel";
 import { OpenChildEncounterPanel } from "@/components/clinical/OpenChildEncounterPanel";
 import { childOpeningEventKeys, childOpeningSchema, type ChildEncounterOpening } from "@shared/child-encounter-opening";
@@ -1935,6 +1936,10 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
             ))}
           </TabsContent>
         </Tabs>
+
+        {isRemoteClinical && !recordLoading && !recordLoadError && activeClinicId && patientId && (
+          <FollowupAgreements clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId} />
+        )}
 
         {/* ══════════════════════════════════════════════
             BOTTOM: GERAR RELATÓRIO
