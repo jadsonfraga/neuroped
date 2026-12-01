@@ -442,7 +442,7 @@ jobs:
             echo "LGPD_BUCKET_BOUND=false" >> "$GITHUB_ENV"
           fi
 
-      - name: Verificar unicidade de seções ativas do Prontuário no D1
+      - name: Deploy para Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -462,12 +462,7 @@ jobs:
             exit 1
           fi
           echo "Prontuário: zero grupos ativos duplicados verificados no D1."
-
-      - name: Deploy para Cloudflare Pages
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler@4 pages deploy dist/public --project-name neuroped --branch main
+          npx wrangler@4 pages deploy dist/public --project-name neuroped --branch main
 
       - name: Verificar publicação pública no Cloudflare
         run: |
