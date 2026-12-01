@@ -1,4 +1,4 @@
--- Match the canonical and legacy aliases used by prontuarioSlotAliases.
+/* Match the canonical and legacy aliases used by prontuarioSlotAliases. */
 WITH section_types(section) AS (
   VALUES ('anamnese'), ('marcos'), ('medicacao'), ('terapia'), ('exame')
 ), active_slots AS (
