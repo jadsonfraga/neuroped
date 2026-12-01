@@ -46,6 +46,7 @@ import {
   lgpdWorkerAuditMetadata,
 } from "./_worker-core";
 import { executeEncryptedExport } from "./_worker-executor";
+import { syntheticFixtureProof } from "./_productionProof";
 
 const OPAQUE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/;
 
@@ -301,6 +302,7 @@ export const onRequestPost: PagesFunction<
         // clinic_id (ver functions/api/tenant/_exportPayload.ts). Metadata
         // agregada, sem nomear tabela nem conteúdo clínico.
         exportComplete: collected.complete,
+        syntheticFixtureProof: syntheticFixtureProof(collected.data, clinicId, user.id),
         uncoveredDomainCount: Object.values(collected.uncoveredCounts).filter((n) => n > 0).length,
       },
     }).run();
