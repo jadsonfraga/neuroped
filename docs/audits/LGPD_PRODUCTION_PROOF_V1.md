@@ -9,6 +9,19 @@
 - Confirmar publicação canônica da main, bucket privado e binding D1/R2 exato. O script faz essa checagem e testa a ausência de linhas em domínios tenant-scoped não administrativos antes de gravar.
 - Executar manualmente a jornada com `LGPD_SMOKE_CONFIRM=RUN_SYNTHETIC_R2`, `GITHUB_REF=refs/heads/main` e `GITHUB_SHA` da release publicada. Com a workflow protegida, usar seu input de confirmação.
 
+## Provisionamento das fixtures com o cadastro fechado
+
+Com `SAAS_SIGNUP_ENABLED` desligado (`POST /api/auth/signup` → `503 SIGNUP_DISABLED`) não há como criar as contas pelo app. O workflow manual `LGPD synthetic fixtures provisioning` (`.github/workflows/lgpd-smoke-provision.yml`, script `scripts/ops/lgpd-smoke-provision.ts`) cria exatamente as duas clínicas sintéticas, sem abrir cadastro, sem checkout e sem convite:
+
+- Mesmo ambiente protegido, mesmos secrets/variables do smoke; aprovação do operador a cada execução; somente na `main` publicada.
+- Duas execuções, nesta ordem: `mode=check` (não grava nada: confere release, schema, plano, gatilho do trial e que nenhum alvo existe) e depois `mode=apply`.
+- Grava somente `users`, `clinics`, `clinic_memberships` e `saas_audit_log` (`clinic_create` e marcador de proveniência). O trial de 14 dias vem do gatilho `trg_clinic_create_billing_trial` (migração 0015), como em qualquer clínica real; o script exige o gatilho e prova o resultado.
+- Não afirma verificação de e-mail (`email_verified_at` permanece NULL; o app só a exige na criação de clínica pela API) e não grava aceite legal.
+- Os UUIDs das clínicas são derivados do nonce, para que nunca sejam impressos em log. Para preencher `LGPD_SMOKE_RED_CLINIC_ID` e `LGPD_SMOKE_BLUE_CLINIC_ID`, rode localmente `LGPD_SMOKE_NONCE=<nonce> node --import tsx scripts/ops/lgpd-smoke-provision.ts --print-ids`. Se as variáveis já existirem, o script recusa valor divergente.
+- Recusa qualquer alvo já existente e nunca limpa nada. Em falha: nonce novo e duas clínicas novas.
+
+O teste `tests/unit/lgpd-smoke-provision.test.ts` executa o SQL gerado sobre o schema real e prova, com handlers reais, as pré-condições do smoke (login, clínica única, titular único, escrita clínica liberada, tabelas clínicas vazias e exportação completa aceita por `syntheticFixtureProof`).
+
 ## Aceite
 
 Duas identidades de gestor distintas; solicitações ainda não aprovadas recusadas; aprovações pelos fluxos oficiais; tentativas RED→BLUE e BLUE→RED e troca de request ID recusadas sem criar job; duas exportações oficiais completadas. O próprio executor confere readback byte a byte e SHA-256. Um marcador sintético no audit é calculado sobre o payload coletado, sem devolvê-lo ao CI. O script consulta exclusivamente contagens/metadados D1, relê somente os dois ciphertexts sintéticos no R2 e confirma digest, tamanho e envelope cifrado. Nenhuma chave clínica é lida pelo workflow.
