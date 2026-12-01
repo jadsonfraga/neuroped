@@ -219,7 +219,7 @@ export default function SnapPage() {
               tabIndex={-1}
               aria-invalid={pending}
               data-testid={`card-question-${i}`}
-              className={`border-card-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${pending ? "border-amber-400 bg-amber-50/60 dark:bg-amber-950/20" : ""}`}
+              className={`np-scale-item [--np-scale-item-height:10rem] sm:[--np-scale-item-height:7rem] border-card-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${pending ? "border-amber-400 bg-amber-50/60 dark:bg-amber-950/20" : ""}`}
             >
               <CardContent className="p-4 space-y-3">
                 <div className="flex items-start gap-2">
@@ -297,7 +297,7 @@ export default function SnapPage() {
               tabIndex={-1}
               aria-invalid={pending}
               data-testid={`card-question-${i}`}
-              className={`border-card-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${pending ? "border-amber-400 bg-amber-50/60 dark:bg-amber-950/20" : ""}`}
+              className={`np-scale-item [--np-scale-item-height:10rem] sm:[--np-scale-item-height:7rem] border-card-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${pending ? "border-amber-400 bg-amber-50/60 dark:bg-amber-950/20" : ""}`}
             >
               <CardContent className="p-4 space-y-3">
                 <div className="flex items-start gap-2">
