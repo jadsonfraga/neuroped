@@ -280,6 +280,32 @@ try {
     assert.equal(archiveVersionUpdates,archiveVersion?1:0);
     assert.equal(versions,(archiveRepeat?2:1)+archiveVersionUpdates);
     assert.equal(archivePosts.length+archiveVersionUpdates,versions);
+    const login = await mf.dispatchFetch("http://localhost/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: env.LIVE_DISCOVERY_EMAIL, password }),
+    });
+    assert.equal(login.status, 200);
+    const { accessToken } = await login.json();
+    assert.ok(accessToken);
+    const clinicId = "clinica-alfa-sintetica";
+    for (const [status, familyVisibility, signatureStatus] of [
+      ["draft", false, "verified"],
+      ["published", false, "unsigned"],
+      ["draft", true, "unsigned"],
+    ]) {
+      const rejected = await mf.dispatchFetch("http://localhost/api/live/documents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}`, "X-Tenant-Id": clinicId },
+        body: JSON.stringify({
+          clinicId, patientId: "audit-patient-155", documentType: "report", origin: "clinician",
+          status, familyVisibility, issuedAt: new Date().toISOString(),
+          content: { mimeType: "application/pdf", signature: { status: signatureStatus } },
+        }),
+      });
+      assert.equal(rejected.status, 503);
+      assert.equal((await rejected.json()).code, "SIGNATURE_VERIFIER_UNAVAILABLE");
+    }
     console.log(JSON.stringify({ worker: archivePosts, privateDraftVersions: versions, archiveLostResponses, archiveReadbackOutages, externalTraffic: false }));
   }
   if (process.exitCode === 0 && portalOpeningSuite) {
