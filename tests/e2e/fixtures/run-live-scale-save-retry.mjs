@@ -108,7 +108,13 @@ try {
     }
     const extra = schema.filter(row => ["trigger", "index"].includes(row.type) && types.get(row.tbl_name) === "table" &&
       !/notifications_fts|clinical_notes_fts|memory_fts/.test(row.sql));
-    for (const statements of [tables.map(row => row.sql), ["PRAGMA defer_foreign_keys=ON", ...insert], extra.map(row => row.sql)]) {
+    // SQLite resolves the composite parent key before importing any fixture rows.
+    const parentKeys = extra.filter(row => row.name === "ux_live_patients_clinic_patient_scope");
+    for (const statements of [
+      [...tables, ...parentKeys].map(row => row.sql),
+      ["PRAGMA defer_foreign_keys=ON", ...insert],
+      extra.filter(row => !parentKeys.includes(row)).map(row => row.sql),
+    ]) {
       await d1.batch(statements.map(sql => d1.prepare(sql)));
     }
   } finally {
