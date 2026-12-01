@@ -1,5 +1,7 @@
-import { lazy, Suspense, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { snapQuestions, snapLabels } from "@/data/scales";
+import { ClinicalReport } from "@/components/ClinicalReport";
+import { SaveToPatient } from "@/components/SaveToPatient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -16,8 +18,6 @@ import {
   indexedAllowedValues,
   sanitizeNumberRecord,
 } from "@/lib/scaleDraftCore";
-
-const SnapResultTools = lazy(() => import("@/components/SnapResultTools"));
 
 const SNAP_DRAFT_VALUES = indexedAllowedValues(
   snapQuestions.length,
@@ -134,9 +134,13 @@ export default function SnapPage() {
           </CardContent>
         </Card>
 
-        <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Carregando opções do relatório…</p>}>
-          <SnapResultTools items={reportItems} />
-        </Suspense>
+        <ClinicalReport
+          scaleName="SNAP-IV"
+          scaleFullName="Swanson, Nolan and Pelham Questionnaire"
+          items={reportItems}
+          patientAge="6-18 anos"
+        />
+        <SaveToPatient scaleName="SNAP-IV" responses={reportItems} patientAge="6-18 anos" />
         <Button
           onClick={handleReset}
           variant="outline"

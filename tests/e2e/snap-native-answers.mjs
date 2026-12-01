@@ -15,10 +15,6 @@ try {
   await page.addInitScript((values) => {
     for (const [key, value] of Object.entries(values)) localStorage.setItem(key, value);
   }, ACCEPTED_FIRST_VISIT_STORAGE);
-  const eagerResultRequests = [];
-  page.on("request", (request) => {
-    if (/\/(ClinicalReport|SaveToPatient)-[^/]+\.js$/.test(new URL(request.url()).pathname)) eagerResultRequests.push(new URL(request.url()).pathname);
-  });
   await page.goto(server.origin + "/#/snap");
   const first = page.getByTestId("card-question-0");
   await first.waitFor();
@@ -39,14 +35,15 @@ try {
     await page.getByTestId("card-question-" + index).locator('label[for$="-o0"]').click();
   }
   assert.equal(await page.getByText("18 de 18 respondidas").count(), 1);
-  assert.deepEqual(eagerResultRequests, [], "report and save chunks must wait until answers are complete");
   const submit = page.getByTestId("button-submit");
   assert.equal(await submit.getAttribute("aria-disabled"), "false");
+  await page.context().setOffline(true);
   await submit.click();
   await page.getByRole("heading", { name: "Respostas registradas — SNAP-IV" }).waitFor();
   assert.ok(await page.getByText(/→\s*Bastante/).count() >= 1);
   await page.getByTestId("button-print-report").waitFor();
   await page.locator("[data-scale-response-action]").waitFor();
+  await page.context().setOffline(false);
   await page.getByTestId("button-reset").click();
   await first.waitFor();
   assert.equal(await first.getByRole("radio", { checked: true }).count(), 0);
@@ -77,7 +74,7 @@ try {
   const last = tablet.getByTestId("card-question-17").getByRole("radio", { name: "Nem um pouco" });
   await tablet.getByTestId("card-question-17").locator('label[for="q17-o0"]').tap();
   assert.equal(await last.isChecked(), true);
-  console.log("[snap-e2e] 18 labelled groups; touch-size labels, keyboard selection, isolated answers, complete report, reset and tablet scroll to the final item");
+  console.log("[snap-e2e] 18 labelled groups; touch-size labels, keyboard selection, isolated answers, offline report, reset and tablet scroll to the final item");
 } finally {
   await browser?.close();
   await server.close();
