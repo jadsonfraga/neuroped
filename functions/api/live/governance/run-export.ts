@@ -302,7 +302,7 @@ export const onRequestPost: PagesFunction<
         // clinic_id (ver functions/api/tenant/_exportPayload.ts). Metadata
         // agregada, sem nomear tabela nem conteúdo clínico.
         exportComplete: collected.complete,
-        syntheticFixtureProof: syntheticFixtureProof(collected.data, clinicId, user.id),
+        syntheticFixtureProof: syntheticFixtureProof(collected.data, clinicId, user.id) ?? null,
         uncoveredDomainCount: Object.values(collected.uncoveredCounts).filter((n) => n > 0).length,
       },
     }).run();
