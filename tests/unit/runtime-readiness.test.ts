@@ -428,21 +428,22 @@ test("LGPD production receipt must match distinct completed synthetic jobs and a
   assert.equal(await verifyLgpdProductionProof(database, bucket), false);
 });
 
-test("a stalled LGPD proof preserves core health and skips further work after the deadline", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const receiptRequested = Promise.withResolvers<void>();
-  const storedReceipt = Promise.withResolvers<{ size: number; text: () => Promise<string> }>();
+test("a stalled LGPD proof preserves core health and skips further work after the deadline", { timeout: 5_000 }, async () => {
+  let resumeStorage: () => void = () => undefined;
+  const storageDelay = new Promise<void>(resolve => { resumeStorage = resolve; });
+  let receiptRequested = false;
   let bodyRead = false;
   const bucket = {
     async put() {},
     async delete() {},
     async get(key: string) {
       assert.equal(key, LGPD_PROOF_KEY);
-      receiptRequested.resolve();
-      return storedReceipt.promise;
+      receiptRequested = true;
+      await storageDelay;
+      return { size: 2, async text() { bodyRead = true; return "{}"; } };
     },
   };
-  const pending = health({
+  const { body } = await health({
     DB: db(),
     LGPD_EXPORT_BUCKET: bucket,
     CLINICAL_LIVE_ENABLED: "true",
@@ -450,13 +451,11 @@ test("a stalled LGPD proof preserves core health and skips further work after th
     CLINICAL_INDEX_KEY: crypto.randomUUID() + crypto.randomUUID(),
     CLINICAL_DATA_KEY_ID: "proof-deadline-test",
   });
-  await receiptRequested.promise;
-  t.mock.timers.tick(750);
-  const { body } = await pending;
+  assert.equal(receiptRequested, true);
   assert.equal(body.readiness.coreReady, true);
   assert.equal(body.readiness.lgpdExport.configured, true);
   assert.equal(body.readiness.lgpdExport.executionVerified, false);
-  storedReceipt.resolve({ size: 2, async text() { bodyRead = true; return "{}"; } });
+  resumeStorage();
   await new Promise<void>(resolve => setImmediate(resolve));
   assert.equal(bodyRead, false);
 });
