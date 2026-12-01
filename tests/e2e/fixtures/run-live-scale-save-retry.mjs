@@ -108,7 +108,13 @@ try {
     }
     const extra = schema.filter(row => ["trigger", "index"].includes(row.type) && types.get(row.tbl_name) === "table" &&
       !/notifications_fts|clinical_notes_fts|memory_fts/.test(row.sql));
-    for (const statements of [tables.map(row => row.sql), ["PRAGMA defer_foreign_keys=ON", ...insert], extra.map(row => row.sql)]) {
+    // SQLite resolves the composite parent key before importing any fixture rows.
+    const parentKeys = extra.filter(row => row.name === "ux_live_patients_clinic_patient_scope");
+    for (const statements of [
+      [...tables, ...parentKeys].map(row => row.sql),
+      ["PRAGMA defer_foreign_keys=ON", ...insert],
+      extra.filter(row => !parentKeys.includes(row)).map(row => row.sql),
+    ]) {
       await d1.batch(statements.map(sql => d1.prepare(sql)));
     }
   } finally {
@@ -280,6 +286,32 @@ try {
     assert.equal(archiveVersionUpdates,archiveVersion?1:0);
     assert.equal(versions,(archiveRepeat?2:1)+archiveVersionUpdates);
     assert.equal(archivePosts.length+archiveVersionUpdates,versions);
+    const login = await mf.dispatchFetch("http://localhost/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: env.LIVE_DISCOVERY_EMAIL, password }),
+    });
+    assert.equal(login.status, 200);
+    const { accessToken } = await login.json();
+    assert.ok(accessToken);
+    const clinicId = "clinica-alfa-sintetica";
+    for (const [status, familyVisibility, signatureStatus] of [
+      ["draft", false, "verified"],
+      ["published", false, "unsigned"],
+      ["draft", true, "unsigned"],
+    ]) {
+      const rejected = await mf.dispatchFetch("http://localhost/api/live/documents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}`, "X-Tenant-Id": clinicId },
+        body: JSON.stringify({
+          clinicId, patientId: "audit-patient-155", documentType: "report", origin: "clinician",
+          status, familyVisibility, issuedAt: new Date().toISOString(),
+          content: { mimeType: "application/pdf", signature: { status: signatureStatus } },
+        }),
+      });
+      assert.equal(rejected.status, 503);
+      assert.equal((await rejected.json()).code, "SIGNATURE_VERIFIER_UNAVAILABLE");
+    }
     console.log(JSON.stringify({ worker: archivePosts, privateDraftVersions: versions, archiveLostResponses, archiveReadbackOutages, externalTraffic: false }));
   }
   if (process.exitCode === 0 && portalOpeningSuite) {

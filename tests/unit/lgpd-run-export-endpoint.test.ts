@@ -35,8 +35,10 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import Database from "better-sqlite3";
 import { onRequestPost as runExport } from "../../functions/api/live/governance/run-export";
-import { encryptClinicalJson } from "../../functions/api/tenant/_crypto";
+import { onRequestGet as syncExport } from "../../functions/api/tenants/[id]/export";
+import { decryptClinicalJson, encryptClinicalJson } from "../../functions/api/tenant/_crypto";
 import { collectTenantExportPayload, countExportUncoveredRows } from "../../functions/api/tenant/_exportPayload";
+import { TENANT_SYNC_EXPORT_LIMITS } from "../../shared/tenantLifecycle";
 
 class D1StatementMock {
   constructor(
@@ -447,6 +449,7 @@ function ledger(requestId: string) {
     .all() as Array<Record<string, unknown>>;
   assert.equal(audit.length, 1, "exportar precisa deixar trilha");
   assert.equal(audit[0].clinic_id, RED);
+  assert.equal(Object.hasOwn(JSON.parse(String(audit[0].metadata_json)), "syntheticFixtureProof"), false);
   const texto = JSON.stringify(audit[0]);
   assert.ok(
     !texto.includes(NOME_RED),
@@ -621,6 +624,111 @@ async function semearDominiosS12b(clinicId: string, patientId: string, ownerId: 
   }
 }
 
+// Combinados entram mesmo com a funcionalidade desativada para novos registros.
+async function semearCombinados(clinicId: string, patientId: string, physicianId: string, tag: string) {
+  const id = `combinado-${tag}`;
+  const encrypt = (purpose: string, data: unknown) => encryptClinicalJson(baseEnv as never, clinicId, purpose, data);
+  sqlite.prepare(`INSERT INTO live_followup_agreements
+    (id, clinic_id, patient_id, physician_id, respondent, question_encrypted, access_proof, created_at, due_at,
+     workflow_status, delivery_status, delivery_at, answer_encrypted, answered_at, received_by, received_at,
+     review_encrypted, reviewed_at)
+    VALUES (?, ?, ?, ?, 'family', ?, ?, ?, ?, 'reviewed', 'copy_confirmed', ?, ?, ?, ?, ?, ?, ?)`).run(
+    id, clinicId, patientId, physicianId,
+    await encrypt(`followup-question:${id}`, `Pergunta ${tag}`), `prova-privada-${tag}`, NOW, NOW,
+    NOW, await encrypt(`followup-answer:${id}`, { outcome: "observed", sourceLabel: "Família", note: `Relato ${tag}`, consent: true }),
+    NOW, physicianId, NOW, await encrypt(`followup-review:${id}`, { orientation: `Revisão ${tag}` }), NOW,
+  );
+  const details = { day: "2026-09-04", medication: `Registro ${tag}`, source: "Família", note: "Observado", action: "started" };
+  sqlite.prepare(`INSERT INTO live_followup_timeline_changes
+    (clinic_id, patient_id, physician_id, id, change_encrypted, recorded_at) VALUES (?, ?, ?, ?, ?, ?)`).run(
+    clinicId, patientId, physicianId, "mesmo-id-de-mudanca",
+    await encrypt(`followup-change:${patientId}:${physicianId}:mesmo-id-de-mudanca`, details), NOW,
+  );
+  return details;
+}
+
+{
+  const redChange = await semearCombinados(RED, RED_PATIENT, RED_OWNER.id, "combinado-red");
+  await semearCombinados(BLUE, BLUE_PATIENT, BLUE_OWNER.id, "combinado-blue");
+  const syncContext = {
+    env: baseEnv,
+    params: { id: RED },
+    data: { authUser: RED_OWNER },
+    request: new Request(`https://app.neuroped.test/api/tenants/${RED}/export`),
+  } as never;
+  const sync = await syncExport(syncContext);
+  assert.equal(sync.status, 200);
+  const output = await sync.json() as { manifest: { complete: boolean }; data: Record<string, unknown> };
+  assert.equal(output.manifest.complete, true);
+  assert.deepEqual(output.data.followupAgreements, [{
+    id: "combinado-combinado-red", patientId: RED_PATIENT, appointmentId: null, physicianId: RED_OWNER.id,
+    respondent: "family", question: "Pergunta combinado-red", createdAt: NOW, dueAt: NOW,
+    workflowStatus: "reviewed", deliveryStatus: "copy_confirmed", deliveryAt: NOW,
+    answer: { outcome: "observed", sourceLabel: "Família", note: "Relato combinado-red", consent: true },
+    answeredAt: NOW, receivedByUserId: RED_OWNER.id, receivedAt: NOW,
+    review: { orientation: "Revisão combinado-red" }, reviewedAt: NOW,
+  }]);
+  assert.deepEqual(output.data.followupTimelineChanges, [{
+    id: "mesmo-id-de-mudanca", patientId: RED_PATIENT, physicianId: RED_OWNER.id, recordedAt: NOW, details: redChange,
+  }]);
+
+  const requestId = "req-exp-combinados";
+  criarRequest(requestId, RED, "clinic", null, "approved", RED_OWNER.id);
+  const run = await runExport(contexto(RED_OWNER, { clinicId: RED, requestId }));
+  assert.equal(run.status, 200);
+  assert.equal(ledger(requestId)?.status, "completed");
+  const { artifactKey } = await run.json() as { artifactKey: string };
+  const stored = bucket.objects.get(artifactKey);
+  assert.ok(stored);
+  const encrypted = new TextDecoder().decode(stored);
+  assert.doesNotMatch(encrypted, /Pergunta combinado-red|Relato combinado-red|Revisão combinado-red|Registro combinado-red/);
+  const payload = await decryptClinicalJson<{ data: Record<string, unknown> }>(baseEnv as never, RED, `lgpd-export:${requestId}`, encrypted);
+  assert.deepEqual(payload.data.followupAgreements, output.data.followupAgreements);
+  assert.deepEqual(payload.data.followupTimelineChanges, output.data.followupTimelineChanges);
+  for (const data of [output.data, payload.data]) {
+    assert.doesNotMatch(JSON.stringify(data), /combinado-blue|access_proof|accessProof|prova-privada-/);
+  }
+  const audit = sqlite.prepare("SELECT metadata_json FROM saas_audit_log WHERE action = 'lgpd_export_executed' AND target_id = ?")
+    .get(requestId) as { metadata_json: string };
+  assert.equal(JSON.parse(audit.metadata_json).exportComplete, true);
+  assert.doesNotMatch(audit.metadata_json, /combinado-(red|blue)|prova-privada-/);
+
+  const question = sqlite.prepare("SELECT question_encrypted FROM live_followup_agreements WHERE clinic_id = ?")
+    .get(RED) as { question_encrypted: string };
+  sqlite.prepare("UPDATE live_followup_agreements SET question_encrypted = zeroblob(?) WHERE clinic_id = ?")
+    .run(TENANT_SYNC_EXPORT_LIMITS.encryptedBytes + 1, RED);
+  const oversized = await syncExport(syncContext);
+  assert.equal(oversized.status, 413);
+  assert.equal((await oversized.json() as { code: string }).code, "TENANT_EXPORT_TOO_LARGE");
+  sqlite.prepare("UPDATE live_followup_agreements SET question_encrypted = ? WHERE clinic_id = ?")
+    .run(question.question_encrypted, RED);
+
+  const incompleteDb = {
+    prepare: db.prepare.bind(db),
+    async batch(statements: D1PreparedStatement[]) {
+      const result = await db.batch(statements);
+      result[result.length - 1].results = [];
+      return result;
+    },
+  } as D1Database;
+  const missingChange = await collectTenantExportPayload(incompleteDb, baseEnv as never, RED, { enforceSyncLimits: true });
+  assert.ok(!missingChange.ok && missingChange.code === "TENANT_EXPORT_COVERAGE_FAILED");
+
+  sqlite.prepare("UPDATE live_followup_timeline_changes SET change_encrypted = 'corrompido' WHERE clinic_id = ?").run(RED);
+  const corruptRequest = "req-exp-combinados-corrompido";
+  criarRequest(corruptRequest, RED, "clinic", null, "approved", RED_OWNER.id);
+  const oldObjects = bucket.objects.size;
+  const failure = await runExport(contexto(RED_OWNER, { clinicId: RED, requestId: corruptRequest }));
+  assert.equal(failure.status, 500);
+  assert.equal((await failure.json() as { code: string }).code, "TENANT_EXPORT_DECRYPT_FAILED");
+  assert.equal(ledger(corruptRequest)?.status, "failed");
+  assert.equal(ledger(corruptRequest)?.artifact_key, null);
+  assert.equal(bucket.objects.size, oldObjects);
+  assert.equal((await syncExport(syncContext)).status, 500);
+
+  sqlite.exec("DELETE FROM live_followup_timeline_changes; DELETE FROM live_followup_agreements;");
+}
+
 // Só ausência real de tabela é compatível com schema antigo. Falha de consulta
 // não significa ausência de dados e precisa chegar ao ledger como falha.
 // EXPORT_UNCOVERED_CLINIC_TABLES está vazia hoje (S12B cobriu os oito
@@ -697,7 +805,27 @@ for (const enforceSyncLimits of [true, false]) {
   sqlite.prepare("DELETE FROM live_patients WHERE id = ?").run(id);
 }
 
+// Antes da 0046/0047, as tabelas ausentes não têm registros para incluir.
+// Se surgirem antes do batch, exigir nova coleta evita um falso complete.
+{
+  sqlite.exec("ALTER TABLE live_followup_timeline_changes RENAME TO timeline_before_discovery; ALTER TABLE live_followup_agreements RENAME TO agreements_before_discovery;");
+  const legacy = await collectTenantExportPayload(db, baseEnv as never, RED, { enforceSyncLimits: true });
+  assert.ok(legacy.ok && legacy.complete);
+  assert.deepEqual(legacy.data.followupAgreements, []);
+  assert.deepEqual(legacy.data.followupTimelineChanges, []);
+
+  const migratingDb = {
+    prepare: db.prepare.bind(db),
+    async batch(statements: D1PreparedStatement[]) {
+      sqlite.exec("ALTER TABLE agreements_before_discovery RENAME TO live_followup_agreements; ALTER TABLE timeline_before_discovery RENAME TO live_followup_timeline_changes;");
+      return db.batch(statements);
+    },
+  } as D1Database;
+  const raced = await collectTenantExportPayload(migratingDb, baseEnv as never, RED, { enforceSyncLimits: false });
+  assert.ok(!raced.ok && raced.code === "TENANT_EXPORT_COVERAGE_FAILED");
+}
+
 sqlite.close();
 console.log(
-  "✓ lgpd-run-export-endpoint: sem bucket recusa antes do claim, RBAC e fronteira de tenant, escopo não suportado recusado, falha de storage sem artefato órfão, artefato cifrado com digest conferido contra o objeto armazenado, trilha sem conteúdo clínico e admin de plataforma exigindo reason com trilha prévia (AUTHZ-P1-08/LTB-19) — RED exportado, BLUE ausente",
+  "✓ lgpd-run-export-endpoint: autorização, artefato cifrado e verificado, auditoria metadata-only, Combinados e linha do tempo nos dois fluxos, esquema legado, limite e falhas fechadas. RED exportado, BLUE ausente.",
 );

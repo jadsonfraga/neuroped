@@ -439,6 +439,19 @@ async function rodarPurge(
 
 // ── 6) Purge por paciente: RED limpo, BLUE intocado ───────────────────────
 {
+  sqlite.prepare(`INSERT INTO live_followup_agreements
+    (id, clinic_id, patient_id, physician_id, respondent, question_encrypted, access_proof, created_at, due_at)
+    VALUES ('followup-purge-test', ?, ?, ?, 'family', ?, 'prova-ficticia', ?, ?)`)
+    .run(RED, RED_PATIENT, ACTOR, CIPHER, PAST, PAST);
+  const before = contarPaciente(RED, RED_PATIENT);
+  const blocked = await rodarPurge("req-paciente", "patient", RED_PATIENT);
+  assert.deepEqual(blocked.falhas, ["PURGE_UNREACHABLE_DATA:live_followup_agreements"]);
+  assert.equal(blocked.conclusoes.length, 0);
+  assert.equal(contarPaciente(RED, RED_PATIENT), before);
+  sqlite.prepare("DELETE FROM live_followup_agreements WHERE id = 'followup-purge-test'").run();
+}
+
+{
   const beforeRed = contarClinica(RED);
   const beforeBlue = contarClinica(BLUE);
   const unavailableDb = {
@@ -606,6 +619,19 @@ criarPaciente(RED, RED_PATIENT_3);
 }
 
 // ── 8b) Purge por clínica: RED zerado (inclusive os oito domínios de S12B), BLUE intocado ──
+{
+  sqlite.prepare(`INSERT INTO live_followup_timeline_changes
+    (clinic_id, patient_id, physician_id, id, change_encrypted, recorded_at)
+    VALUES (?, ?, ?, 'timeline-purge-test', ?, ?)`)
+    .run(RED, RED_PATIENT_3, ACTOR, CIPHER, PAST);
+  const before = contarClinica(RED);
+  const blocked = await rodarPurge("req-clinica", "clinic", null);
+  assert.deepEqual(blocked.falhas, ["PURGE_UNREACHABLE_DATA:live_followup_timeline_changes"]);
+  assert.equal(blocked.conclusoes.length, 0);
+  assert.deepEqual(contarClinica(RED), before);
+  sqlite.prepare("DELETE FROM live_followup_timeline_changes WHERE clinic_id = ? AND id = 'timeline-purge-test'").run(RED);
+}
+
 {
   const antesBlue = contarClinica(BLUE);
   const corrida = await rodarPurge("req-clinica", "clinic", null);

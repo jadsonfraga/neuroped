@@ -91,7 +91,7 @@ export function AssinaturaIcpPanel({ buildPdf, filename, signerName, location, r
   const { user } = useAuth();
   const vaultAllowed = canUseCertificateVault(user);
   const remoteCertificateVault = isAccountWorkspaceRemoteMode();
-  const [rememberCert, setRememberCert] = useState(true);
+  const [rememberCert, setRememberCert] = useState(false);
   const [stored, setStored] = useState(false);
   const [accountCertificate, setAccountCertificate] = useState<AccountCertificateEnvelope | null>(null);
 
@@ -229,7 +229,7 @@ export function AssinaturaIcpPanel({ buildPdf, filename, signerName, location, r
           ? (remoteCertificateVault
             ? "Senha validada; certificado memorizado de forma criptografada na conta. A senha não foi enviada nem salva."
             : "Certificado memorizado de forma criptografada neste dispositivo. A senha não foi salva.")
-          : "Certificado aberto localmente. Digite a senha novamente para assinar."));
+          : "Certificado aberto localmente, sem verificação da cadeia ICP-Brasil. Digite a senha novamente para assinar."));
       if (persistenceError) setErro(persistenceError);
     } catch (error) {
       setErro(signingErrorMessage(error));
@@ -299,7 +299,7 @@ export function AssinaturaIcpPanel({ buildPdf, filename, signerName, location, r
         healthDocument,
       });
       if (epoch !== getAuthSessionEpoch()) return;
-      downloadBytes(signed, `${filename}-assinado.pdf`);
+      downloadBytes(signed, `${filename}-assinatura-nao-validada.pdf`);
       if (archivePdf) {
         try {
           await archivePdf(signed, {
@@ -310,16 +310,16 @@ export function AssinaturaIcpPanel({ buildPdf, filename, signerName, location, r
             certificateIssuer: certificateInfo.issuer,
             certificateValidUntil: certificateInfo.notAfter.toISOString(),
           });
-          setOkMsg("Documento assinado, baixado e arquivado com retenção permanente.");
+          setOkMsg("PDF assinado localmente e arquivado; confira a validação independente antes de emitir.");
         } catch (archiveError) {
-          setOkMsg("Documento assinado e baixado; o arquivamento não foi concluído.");
+          setOkMsg("PDF assinado localmente; validação ICP-Brasil e arquivamento não concluídos. Não emitir.");
           setErro(archiveError instanceof Error ? archiveError.message : "Storage indisponível para arquivar o PDF.");
         }
       } else {
-        setOkMsg("Documento assinado e baixado com sucesso.");
+        setOkMsg("PDF assinado localmente, sem validação independente. Não emitir antes de validar.");
       }
       if (persistenceError) {
-        setOkMsg("Documento assinado; o certificado não foi memorizado na conta.");
+        setOkMsg("PDF assinado localmente, sem validação independente; certificado não memorizado.");
         setErro(persistenceError);
       }
       if (epoch === getAuthSessionEpoch()) await gerarComprovante(signed);
@@ -405,7 +405,9 @@ export function AssinaturaIcpPanel({ buildPdf, filename, signerName, location, r
             className="text-xs"
             data-testid="input-p12-senha"
             autoComplete="off"
-            onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.preventDefault();
+            }}
           />
         </div>
       </div>
@@ -522,8 +524,7 @@ export function AssinaturaIcpPanel({ buildPdf, filename, signerName, location, r
       )}
 
       <p className="mt-3 text-[10px] text-muted-foreground leading-snug">
-        Perfil PAdES-BES com seu certificado A1 ICP-Brasil. A chave privada e a senha permanecem
-        somente na memória da aba atual e são descartadas ao recarregar ou fechar a página.
+        A assinatura local não comprova cadeia ICP-Brasil, revogação ou vínculo com o médico. Não emita o PDF antes de validação independente. A senha não é persistida; se optar por memorizar, o PFX cifrado permanece no cofre da conta ou do dispositivo.
       </p>
     </section>
   );

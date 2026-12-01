@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex,nofollow,noarchive" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+  <title>Combinado de acompanhamento · NeuroPed</title>
+  <link rel="stylesheet" href="/intake.css" />
+</head>
+<body>
+<main class="shell">
+  <header class="brand"><div class="brand-mark" aria-hidden="true">N</div><div><p class="eyebrow">NeuroPed SDG</p><h1>Combinado de acompanhamento</h1></div></header>
+  <section class="card" id="followup-status" role="status" aria-live="polite">Abrindo convite privado…</section>
+  <section class="card" id="followup-gate" hidden>
+    <h2>Abrir com o código separado</h2>
+    <p class="muted">Use o código que veio por outro canal. Se você não for a pessoa convidada, não prossiga.</p>
+    <form id="followup-unlock" autocomplete="off">
+      <label for="followup-code">Código de acesso</label>
+      <input id="followup-code" type="password" required minlength="16" maxlength="25" autocapitalize="none" spellcheck="false" />
+      <button class="primary-button" type="submit">Ver pergunta</button>
+    </form>
+  </section>
+  <section class="card" id="followup-content" hidden>
+    <p class="eyebrow" id="followup-role"></p>
+    <h2 id="followup-question"></h2>
+    <p class="muted" id="followup-due"></p>
+    <p class="muted">Conte apenas o que foi observado. Não envie laudos, nomes de outras crianças nem dados desnecessários. Este formulário não é um canal de urgência.</p>
+    <form id="followup-answer" autocomplete="off">
+      <label for="followup-source">Seu nome e vínculo (informação declarada)</label>
+      <input id="followup-source" type="text" required maxlength="100" />
+      <label for="followup-outcome">Houve oportunidade de observar?</label>
+      <select id="followup-outcome" required>
+        <option value="">Selecione</option>
+        <option value="observed">Sim, vou descrever o que aconteceu</option>
+        <option value="no_opportunity">Não houve oportunidade</option>
+      </select>
+      <div id="followup-day-fields" hidden>
+        <label for="followup-day">Em que dia aconteceu? (se lembrar)</label>
+        <input id="followup-day" type="date" />
+        <p class="muted">Deixe em branco se não souber o dia. Não use a data de envio no lugar dela.</p>
+      </div>
+      <label for="followup-note">O que observou? (opcional se não houve oportunidade)</label>
+      <textarea id="followup-note" rows="4" maxlength="2000"></textarea>
+      <label class="consent-row"><input type="checkbox" id="followup-consent" required /> Concordo em enviar esta resposta para revisão pela equipe clínica.</label>
+      <button class="primary-button" type="submit">Enviar resposta</button>
+    </form>
+  </section>
+</main>
+<script type="module" src="/combinado.js"></script>
+</body>
+</html>

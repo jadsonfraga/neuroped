@@ -8,6 +8,7 @@
 // As perguntas são modelos fixos acionados por regras sobre os dados, sempre
 // rotuladas como SUGESTÃO.
 // ============================================================================
+import { montarDescoberta, type DescobertaPreConsulta } from "./descoberta";
 import { formatIsoDateBr, localIsoDate } from "../clinicalDate";
 import { calcularEvolucao, type PendenteEvolucao, type SerieEvolucao } from "../evolucaoEscalas";
 import { decodificarProntuario, type Exame, type Medicacao, type ProntuarioDecodificado, type Terapia } from "./prontuario";
@@ -43,6 +44,7 @@ export interface ResumoPreConsulta {
   pendencias: ItemPendencia[];
   evolucao: { series: SerieEvolucao[]; pendentes: PendenteEvolucao[] };
   perguntas: string[];
+  descoberta: DescobertaPreConsulta;
   texto: string;
 }
 
@@ -208,6 +210,7 @@ export function montarResumo(e: EntradaResumo): ResumoPreConsulta {
     pendencias,
     evolucao,
     perguntas: perguntasUnicas,
+    descoberta: montarDescoberta(e.eventos, e.remoto),
     texto: "",
   };
   resumo.texto = resumoParaTexto(resumo);

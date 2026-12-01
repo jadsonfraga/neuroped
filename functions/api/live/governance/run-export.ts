@@ -287,6 +287,7 @@ export const onRequestPost: PagesFunction<
   // Metadata-only: chave opaca, digest e tamanho não são conteúdo clínico.
   const syntheticProof = syntheticFixtureProof(collected.data, clinicId, user.id);
   try {
+    const syntheticProof = syntheticFixtureProof(collected.data, clinicId, user.id);
     await prepareSaasAudit(db, {
       clinicId,
       actorUserId: user.id,
@@ -303,8 +304,7 @@ export const onRequestPost: PagesFunction<
         // clinic_id (ver functions/api/tenant/_exportPayload.ts). Metadata
         // agregada, sem nomear tabela nem conteúdo clínico.
         exportComplete: collected.complete,
-        // Só existe para a fixture sintética reservada; exportações comuns
-        // mantêm exatamente a metadata anterior (sem chave nova).
+        // Preserve the audit metadata shape for ordinary exports.
         ...(syntheticProof ? { syntheticFixtureProof: syntheticProof } : {}),
         uncoveredDomainCount: Object.values(collected.uncoveredCounts).filter((n) => n > 0).length,
       },

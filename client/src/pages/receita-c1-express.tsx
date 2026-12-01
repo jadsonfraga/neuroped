@@ -466,7 +466,7 @@ export default function ReceitaC1ExpressPage() {
   const { user } = useAuth();
   const vaultAllowed = canUseCertificateVault(user);
   const remoteCertificateVault = isAccountWorkspaceRemoteMode();
-  const [rememberCert, setRememberCert] = useState(true);
+  const [rememberCert, setRememberCert] = useState(false);
   const [storedCert, setStoredCert] = useState<{ fileName: string; savedAt: string } | null>(null);
   const [accountCertificate, setAccountCertificate] = useState<AccountCertificateEnvelope | null>(null);
 
@@ -1016,7 +1016,7 @@ export default function ReceitaC1ExpressPage() {
 
         <p className="mt-3 text-xs text-muted-foreground leading-relaxed">
           A senha não é armazenada; a conferência nesta tela só lê o certificado localmente.
-          O .pfx do administrador, quando memorizado, fica cifrado (AES-GCM, chave não exportável) somente neste dispositivo.
+          Quando memorizado, o PFX cifrado fica no cofre da conta ou do dispositivo, conforme o modo de execução.
           Este fluxo não gera assinatura digital nem confirma dispensação.
         </p>
       </section>

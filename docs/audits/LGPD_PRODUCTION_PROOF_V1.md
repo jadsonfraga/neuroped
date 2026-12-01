@@ -15,4 +15,14 @@ Duas identidades de gestor distintas; solicitações ainda não aprovadas recusa
 
 O recibo privado `lgpd/proofs/v1/latest.json` é gravado somente após todos os checks. Health valida versão, par distinto, vínculo com ledger/auditoria e HEAD dos objetos privados (ETag/tamanho/metadados). Não publica chaves, hashes, IDs nem conteúdo. Ausência de recibo, inconsistência, storage/ledger indisponível ou objeto perdido mantêm executionVerified=false. O recibo é prova histórica do contrato v1, não certificação de cada commit posterior. Não confundir isolamento da fixture sintética com prova para todos os possíveis dados e tenants.
 
+O health retorna `executionVerified=false` após aguardar 750 ms pela prova. A avaliação do núcleo continua independente, e cada confirmação positiva é revalidada. Após gravar o recibo, o workflow aguarda a confirmação pública em tentativas limitadas.
+
 O relatório de CI contém apenas resultado agregado e commit. Guardar registros sintéticos e objetos conforme política de retenção aprovada; o smoke não executa purge, remove bucket ou encerra clínica. Em caso de falha, não automatizar limpeza ou reutilizar o par; reconciliar somente fixtures identificadas pelo operador. Após sucesso, reexecutar auditoria clínica/LGPD atual e comparar os sentinelas Cloudflare/Vercel. Não desabilitar gates nem publicar commit antigo.
+
+## Cobertura de Combinados no exportador
+
+O exportador síncrono e o assíncrono incluem `followupAgreements` (pergunta, entrega, resposta, recebimento e revisão) e `followupTimelineChanges` (alterações, data informada, fonte e autoria). As leituras são limitadas à clínica autorizada. O payload exclui `access_proof`, que protege o acesso ao convite.
+
+Esquema, contagem e registros de Combinados são conferidos no mesmo snapshot. Uma lacuna de leitura ou decifra interrompe a exportação sem entregar arquivo. Tabelas ainda ausentes em esquemas anteriores às respectivas migrações produzem listas vazias, com confirmação de ausência no snapshot. Combinados entra nos limites síncronos de linhas e bytes.
+
+A cobertura de exportação independe das flags de criação. Mantenha a criação clínica desativada até validar retenção, expurgo e homologação em produção. O executor de eliminação recusa concluir enquanto houver Combinados no escopo do pedido. Os testes de exportação e eliminação usam duas clínicas fictícias e SQLite local com as migrações reais. A verificação publicada em `executionVerified` exige uma execução separada no R2 de produção. [Auditoria de produção](https://github.com/jadsonfraga/neuroped/actions/runs/46720278525)

@@ -16,6 +16,15 @@
 import { clinicalCryptoReady, decryptClinicalJson } from "./_crypto";
 import type { TenantEnv } from "./_core";
 import {
+  decryptFollowupExport,
+  followupExportSchema,
+  prepareFollowupExport,
+  type FollowupAgreementExportRow,
+  type FollowupChangeExportRow,
+  type FollowupCounts,
+  type FollowupSchema,
+} from "./_followupExport";
+import {
   effectiveTenantLifecycleStatus,
   exportWithinSyncLimits,
   type TenantLifecycleStatus,
@@ -26,7 +35,7 @@ export interface TenantExportCounts {
   events: number;
   memberships: number;
   encryptedBytes: number;
-  /** Linhas combinadas dos oito domínios de S12B (ver TENANT_SYNC_EXPORT_LIMITS.otherRows). */
+  /** Linhas de outros domínios clínicos (ver TENANT_SYNC_EXPORT_LIMITS.otherRows). */
   otherRows: number;
 }
 
@@ -410,6 +419,24 @@ export async function collectTenantExportPayload(
     encryptedBytes: counts.encryptedBytes + diaries.bytes,
     otherRows: counts.otherRows + diaries.rows,
   });
+  const withFollowup = (counts: TenantExportCounts, followup: FollowupCounts): TenantExportCounts => ({
+    ...counts,
+    encryptedBytes: counts.encryptedBytes + validExportRowCount({ n: followup.encrypted_bytes }),
+    otherRows: counts.otherRows + validExportRowCount({ n: followup.agreements }) + validExportRowCount({ n: followup.changes }),
+  });
+
+  let followupSchema: FollowupSchema;
+  let followup: ReturnType<typeof prepareFollowupExport>;
+  try {
+    const schema = await followupExportSchema(db).first<FollowupSchema>();
+    if (!schema || ![schema.agreements, schema.changes].every(type => type === "table" || type === null)) {
+      return coverageFailure();
+    }
+    followupSchema = schema;
+    followup = prepareFollowupExport(db, clinicId, schema, options.enforceSyncLimits);
+  } catch {
+    return coverageFailure();
+  }
 
   // S12B (2026-09-26): `encrypted_bytes` precisa somar TODO conteúdo cifrado
   // que o snapshot abaixo vai carregar e decifrar, não só patients/events —
@@ -460,13 +487,17 @@ export async function collectTenantExportPayload(
         )
         .bind(clinicId, clinicId, clinicId, ...ENCRYPTED_BYTES_BINDS, ...OTHER_ROWS_BINDS)
         .first<CountRow>();
-      if (!exportWithinSyncLimits(withDiaries(normalizeCounts(counts), await diaryExportCounts()))) return tooLarge();
+      const followupCounts = await followup.count.first<FollowupCounts>();
+      if (!followupCounts) return coverageFailure();
+      const totals = withFollowup(normalizeCounts(counts), followupCounts);
+      if (!exportWithinSyncLimits(withDiaries(totals, await diaryExportCounts()))) return tooLarge();
     } catch {
       return coverageFailure();
     }
   }
 
   let snapshot: D1Result[];
+  const followupOffset = 19 + EXPORT_UNCOVERED_CLINIC_TABLES.length;
   try {
     // D1 batch executa sequencialmente na mesma transação: nenhuma escrita
     // concorrente separa dados, lifecycle, contagens ou lacunas de cobertura.
@@ -622,14 +653,13 @@ export async function collectTenantExportPayload(
           .prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE clinic_id = ?`)
           .bind(clinicId),
       ),
+      followupExportSchema(db),
+      followup.count,
+      followup.agreements,
+      followup.changes,
     ]);
-    // 9 consultas-base (lifecycle, contagens, clínica, memberships, pacientes,
-    // eventos, billing customer, subscriptions, snapshot_at) + 8 domínios
-    // cobertos por S12B + 2 (clinic_settings/retention_policy) + o que ainda
-    // sobrar em EXPORT_UNCOVERED_CLINIC_TABLES (hoje vazio; ponto de extensão
-    // para um futuro 9º domínio).
     if (
-      snapshot.length !== 9 + 8 + 2 + EXPORT_UNCOVERED_CLINIC_TABLES.length ||
+      snapshot.length !== followupOffset + 4 ||
       snapshot.some(
         (result) => !result.success || !Array.isArray(result.results),
       )
@@ -659,8 +689,18 @@ export async function collectTenantExportPayload(
   }
   let safeCounts: TenantExportCounts;
   let uncoveredCounts: Record<string, number>;
+  const snapshotSchema = rows<FollowupSchema>(followupOffset)[0];
+  const followupCounts = rows<FollowupCounts>(followupOffset + 1)[0];
+  const followupAgreementRows = rows<FollowupAgreementExportRow>(followupOffset + 2);
+  const followupChangeRows = rows<FollowupChangeExportRow>(followupOffset + 3);
+  // A migration may have committed after discovery. Verify the schema in the
+  // snapshot before accepting any empty projection based on discovery.
+  if (!snapshotSchema || snapshotSchema.agreements !== followupSchema.agreements ||
+      snapshotSchema.changes !== followupSchema.changes || !followupCounts) {
+    return coverageFailure();
+  }
   try {
-    safeCounts = normalizeCounts(rows<CountRow>(1)[0] ?? null);
+    safeCounts = withFollowup(normalizeCounts(rows<CountRow>(1)[0] ?? null), followupCounts);
     // Slot 19 em diante: 9 consultas-base + 8 domínios cobertos por S12B
     // (índices 9-16) + clinic_settings/retention_policy (17-18) vêm antes de
     // qualquer tabela ainda em EXPORT_UNCOVERED_CLINIC_TABLES — ver o batch acima.
@@ -675,8 +715,10 @@ export async function collectTenantExportPayload(
   }
   if (options.enforceSyncLimits && !exportWithinSyncLimits(safeCounts))
     return tooLarge();
+  if (followupCounts.agreements !== followupAgreementRows.length || followupCounts.changes !== followupChangeRows.length)
+    return coverageFailure();
   if (
-    (safeCounts.patients > 0 || safeCounts.events > 0) &&
+    (safeCounts.patients > 0 || safeCounts.events > 0 || followupAgreementRows.length > 0 || followupChangeRows.length > 0) &&
     !clinicalCryptoReady(env)
   ) {
     return {
@@ -729,6 +771,7 @@ export async function collectTenantExportPayload(
   let documentVersions: unknown[];
   let intakeSubmissions: unknown[];
   let scaleResponses: unknown[];
+  let followupData: Awaited<ReturnType<typeof decryptFollowupExport>>;
   try {
     patients = await Promise.all(
       patientRows.map(async (row) => ({
@@ -881,6 +924,7 @@ export async function collectTenantExportPayload(
         createdAt: row.created_at,
       })),
     );
+    followupData = await decryptFollowupExport(env, clinicId, followupAgreementRows, followupChangeRows);
   } catch (error) {
     console.error("[tenant.export] decrypt", error);
     return {
@@ -1100,6 +1144,7 @@ export async function collectTenantExportPayload(
       aiUseRecords,
       retentionRules,
       diaryEntries,
+      ...followupData,
       retentionPolicy: retentionPolicy
         ? {
             retentionDays: retentionPolicy.retention_days,

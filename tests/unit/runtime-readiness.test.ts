@@ -5,6 +5,7 @@ import { onRequestGet as clinicalCryptoDiagnostic } from "../../functions/api/ad
 import { clinicalCryptoStatus } from "../../functions/api/tenant/_crypto";
 import { resolvePrivateArtifactStore } from "../../functions/api/live/governance/_artifactStore";
 import { LGPD_PROOF_KEY, syntheticFixtureProof, verifyLgpdProductionProof } from "../../functions/api/live/governance/_productionProof";
+import { fixture } from "./_multiclinic-fixture";
 // Ephemeral test-only key; never a committed application secret.
 const secret = crypto.randomUUID() + crypto.randomUUID();
 function db(mode = "ready") {
@@ -359,7 +360,7 @@ test("clinical crypto diagnostic never returns key material on failure", async (
 });
 
 
-test("LGPD production receipt must match distinct completed synthetic jobs and actual private objects", async () => {
+test("LGPD production receipt must match distinct completed synthetic jobs and actual private objects", async (t) => {
   const nonce = "fixture123";
   const artifacts = (["red", "blue"] as const).map(side => ({
     side, clinicId: crypto.randomUUID(), actorId: crypto.randomUUID(), requestId: crypto.randomUUID(),
@@ -370,7 +371,6 @@ test("LGPD production receipt must match distinct completed synthetic jobs and a
   const receipt = { version: 1, nonce, commit: "a".repeat(40),
     checkedAt: new Date().toISOString(), crossTenantDenied: true, bucketPrivate: true, artifacts };
   let stored: unknown = receipt;
-  let ledgerOk = true;
   let headOk = true;
   const bucket = {
     async get(key: string) {
@@ -385,14 +385,31 @@ test("LGPD production receipt must match distinct completed synthetic jobs and a
         httpMetadata: { contentType: "application/octet-stream", cacheControl: "no-store" } } : null;
     },
   } as unknown as R2Bucket;
-  const database = { prepare(sql: string) {
-    assert.match(sql, /live_lgpd_worker_jobs/);
-    assert.match(sql, /syntheticFixtureProof/);
-    return { bind(...args: unknown[]) {
-      assert.equal(args.length, 9);
-      return { async first() { return ledgerOk ? { verified: 1 } : null; } };
-    } };
-  } } as unknown as D1Database;
+  const { raw, env: { DB: database } } = await fixture();
+  t.after(() => raw.close());
+  const auditMetadata = (item: typeof artifacts[number]) => JSON.stringify({
+    syntheticFixtureProof: `${item.side}:${nonce}`, digestSha256: item.digestSha256,
+    byteLength: item.byteLength, exportComplete: true, uncoveredDomainCount: 0,
+    patientCount: 1, eventCount: 0,
+  });
+  for (const item of artifacts) {
+    raw.prepare("INSERT INTO users (id, name, email, role, is_active) VALUES (?, ?, ?, 'professional', 1)")
+      .run(item.actorId, item.side, `${item.actorId}@example.test`);
+    raw.prepare("INSERT INTO clinics (id, slug, name, created_by_user_id) VALUES (?, ?, ?, ?)")
+      .run(item.clinicId, `lgpd-smoke-${item.side}-${nonce}`, item.side, item.actorId);
+    raw.prepare(`INSERT INTO live_export_requests (id, clinic_id, requested_by_user_id, scope, status)
+      VALUES (?, ?, ?, 'clinic', 'approved')`).run(item.requestId, item.clinicId, item.actorId);
+    raw.prepare(`INSERT INTO live_lgpd_worker_jobs (id, request_type, request_id, clinic_id)
+      VALUES (?, 'export', ?, ?)`).run(item.requestId, item.requestId, item.clinicId);
+    raw.prepare(`UPDATE live_lgpd_worker_jobs SET status = 'completed', artifact_key = ?,
+      artifact_digest_sha256 = ?, artifact_byte_length = ? WHERE id = ?`)
+      .run(item.artifactKey, item.digestSha256, item.byteLength, item.requestId);
+    raw.prepare("UPDATE live_export_requests SET status = 'completed', artifact_key = ? WHERE id = ?")
+      .run(item.artifactKey, item.requestId);
+    raw.prepare(`INSERT INTO saas_audit_log (id, clinic_id, actor_user_id, action, target_type, target_id, metadata_json)
+      VALUES (?, ?, ?, 'lgpd_export_executed', 'export_request', ?, ?)`)
+      .run(item.requestId, item.clinicId, item.actorId, item.requestId, auditMetadata(item));
+  }
   assert.equal(await verifyLgpdProductionProof(database, bucket), true);
   for (const invalid of [null, { ...receipt, version: 2 }, { ...receipt, crossTenantDenied: false },
     { ...receipt, artifacts: [artifacts[0], { ...artifacts[1], clinicId: artifacts[0].clinicId }] },
@@ -402,11 +419,45 @@ test("LGPD production receipt must match distinct completed synthetic jobs and a
     assert.equal(await verifyLgpdProductionProof(database, bucket), false);
   }
   stored = receipt;
-  ledgerOk = false;
+  const [red] = artifacts;
+  const updateMetadata = raw.prepare("UPDATE saas_audit_log SET metadata_json = ? WHERE id = ?");
+  updateMetadata.run("{}", red.requestId);
   assert.equal(await verifyLgpdProductionProof(database, bucket), false);
-  ledgerOk = true;
+  updateMetadata.run(auditMetadata(red), red.requestId);
   headOk = false;
   assert.equal(await verifyLgpdProductionProof(database, bucket), false);
+});
+
+test("a stalled LGPD proof preserves core health and skips further work after the deadline", { timeout: 5_000 }, async () => {
+  let resumeStorage: () => void = () => undefined;
+  const storageDelay = new Promise<void>(resolve => { resumeStorage = resolve; });
+  let receiptRequested = false;
+  let bodyRead = false;
+  const bucket = {
+    async put() {},
+    async delete() {},
+    async get(key: string) {
+      assert.equal(key, LGPD_PROOF_KEY);
+      receiptRequested = true;
+      await storageDelay;
+      return { size: 2, async text() { bodyRead = true; return "{}"; } };
+    },
+  };
+  const { body } = await health({
+    DB: db(),
+    LGPD_EXPORT_BUCKET: bucket,
+    CLINICAL_LIVE_ENABLED: "true",
+    CLINICAL_DATA_KEY: crypto.randomUUID() + crypto.randomUUID(),
+    CLINICAL_INDEX_KEY: crypto.randomUUID() + crypto.randomUUID(),
+    CLINICAL_DATA_KEY_ID: "proof-deadline-test",
+  });
+  assert.equal(receiptRequested, true);
+  assert.equal(body.readiness.coreReady, true);
+  assert.equal(body.readiness.lgpdExport.configured, true);
+  assert.equal(body.readiness.lgpdExport.executionVerified, false);
+  resumeStorage();
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.equal(bodyRead, false);
 });
 
 test("synthetic fixture receipt is never produced for ordinary or mixed clinical payloads", () => {
@@ -420,11 +471,14 @@ test("synthetic fixture receipt is never produced for ordinary or mixed clinical
     clinicalEvents: [], assessments: [], assessmentResponses: [], documents: [],
     documentVersions: [], intakeInvitations: [], intakeSubmissions: [],
     scaleInvitations: [], scaleResponses: [], aiUseRecords: [], retentionRules: [],
-    diaryEntries: [], clinicSettings: null, retentionPolicy: null,
+    diaryEntries: [], followupAgreements: [], followupTimelineChanges: [],
+    clinicSettings: null, retentionPolicy: null,
   };
   assert.equal(syntheticFixtureProof(data, clinicId, actor), "red:fixture123");
   assert.equal(syntheticFixtureProof(data, crypto.randomUUID(), actor), undefined);
   assert.equal(syntheticFixtureProof({ ...data, clinicalEvents: [{}] }, clinicId, actor), undefined);
+  assert.equal(syntheticFixtureProof({ ...data, followupAgreements: [{}] }, clinicId, actor), undefined);
+  assert.equal(syntheticFixtureProof({ ...data, followupTimelineChanges: [{}] }, clinicId, actor), undefined);
   assert.equal(syntheticFixtureProof({ ...data, extra: "LGPD-SMOKE-BLUE-fixture123" }, clinicId, actor), undefined);
   assert.equal(syntheticFixtureProof({ ...data, clinic: { id: clinicId, slug: "real" } }, clinicId, actor), undefined);
 });
