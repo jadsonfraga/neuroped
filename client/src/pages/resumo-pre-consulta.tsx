@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ClipboardCopy, ClipboardList, Info, MessageCircleQuestion } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
+import { useHashLocation } from "wouter/use-hash-location";
+import { getAuthSessionEpoch } from "@/lib/authClient";
+import { stagePrevisitFollowupDraft, type PrevisitFollowupDraft } from "@/lib/previsitFollowupHandoff";
 import { formatIsoDateBr } from "@/lib/clinicalDate";
 import { Button } from "@/components/ui/button";
 import { PageHero } from "@/components/PageHero";
+import { PrevisitDiscoverPanel } from "@/components/clinical/PrevisitDiscoverPanel";
 import { EvolucaoEscalasPanel } from "@/components/EvolucaoEscalasPanel";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
@@ -11,22 +15,49 @@ import { AVISO_RESUMO, montarResumo, ROTULO_SUGESTAO } from "@/lib/resumoPreCons
 import { loadAllPatientResults } from "@/lib/patientResultsPagination";
 import { apiRequest } from "@/lib/queryClient";
 import { readRouteParam } from "@/lib/routeQuery";
+import { roleHasPermission } from "@shared/permissions";
 
 interface Carga { nome: string; nascimento: string; cid: string; eventos: unknown[]; resultados: unknown[] }
 
 const br = (iso: string): string => formatIsoDateBr(iso) ?? "—";
 
 export default function ResumoPreConsultaPage() {
+  // Inscreve-se nas duas formas de navegação com query que o app aceita.
+  useHashLocation();
+  useSearch();
   const patientId = readRouteParam("patientId") || null;
-  const { accessMode, isAuthenticated } = useAuth();
-  const { activeClinicId } = useClinic();
-  const remoto = accessMode === "remote" && isAuthenticated;
+  const { accessMode, isAuthenticated, user } = useAuth();
+  const { activeClinicId, activeClinic } = useClinic();
+  const [, navegar] = useLocation();
+  const sessionEpoch = getAuthSessionEpoch();
+  const remoto = accessMode === "remote";
+  const prontoParaLer = accessMode === "local" || (remoto && isAuthenticated && Boolean(user?.id && activeClinicId));
+  // Trechos e rascunhos não podem sobreviver à troca de paciente, conta,
+  // clínica ou modo, inclusive enquanto a nova requisição estiver pendente.
+  const chave = JSON.stringify([accessMode, isAuthenticated, user?.id, activeClinicId, patientId, sessionEpoch]);
+  const podePreparar = prontoParaLer && remoto && user?.id && activeClinicId && patientId && activeClinic?.status === "active"
+    && roleHasPermission(activeClinic.role, "clinical.write");
+  const abrirCombinado = podePreparar ? (draft: PrevisitFollowupDraft) => {
+    if (!stagePrevisitFollowupDraft({ userId: user.id, clinicId: activeClinicId, patientId, sessionEpoch }, draft)) return false;
+    navegar(`/prontuario?patientId=${encodeURIComponent(patientId)}&followupDraft=1`);
+    return true;
+  } : undefined;
+  return <ResumoPreConsultaWorkspace key={chave} {...{ patientId, remoto, activeClinicId, prontoParaLer, abrirCombinado }} />;
+}
+
+function ResumoPreConsultaWorkspace({ patientId, remoto, activeClinicId, prontoParaLer, abrirCombinado }: {
+  patientId: string | null;
+  remoto: boolean;
+  activeClinicId: string | null;
+  prontoParaLer: boolean;
+  abrirCombinado?: (rascunho: PrevisitFollowupDraft) => boolean;
+}) {
   const [carga, setCarga] = useState<Carga | null>(null);
   const [estado, setEstado] = useState<"idle" | "carregando" | "ok" | "erro">("idle");
   const [copiado, setCopiado] = useState(false);
 
   useEffect(() => {
-    if (!patientId || (remoto && !activeClinicId)) return;
+    if (!patientId || !prontoParaLer) return;
     let cancelado = false;
     setEstado("carregando");
     const clinic = encodeURIComponent(activeClinicId ?? "");
@@ -57,7 +88,7 @@ export default function ResumoPreConsultaPage() {
       }
     })();
     return () => { cancelado = true; };
-  }, [patientId, remoto, activeClinicId]);
+  }, [patientId, remoto, activeClinicId, prontoParaLer]);
 
   const resumo = useMemo(() => (carga ? montarResumo({ paciente: { nome: carga.nome, dataNascimento: carga.nascimento, cid: carga.cid }, eventos: carga.eventos, remoto, resultados: carga.resultados }) : null), [carga, remoto]);
 
@@ -86,6 +117,8 @@ export default function ResumoPreConsultaPage() {
               {resumo.ultimaVisita ? `Última consulta: ${br(resumo.ultimaVisita.data)} (há ${resumo.ultimaVisita.diasDesde} dia(s)) · ${resumo.totalVisitas} consulta(s) registrada(s)` : "Nenhuma consulta registrada."}
             </p>
           </section>
+
+          <PrevisitDiscoverPanel descoberta={resumo.descoberta} abrirCombinado={abrirCombinado} />
 
           <section className="space-y-2 rounded-2xl border bg-card/80 p-4" data-testid="resumo-historico">
             <h2 className="text-sm font-bold">Histórico</h2>

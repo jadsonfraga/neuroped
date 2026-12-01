@@ -8,26 +8,44 @@ import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts
 const dir = process.env.RESUMO_ARTIFACT_DIR || "/tmp/resumo-pre-consulta";
 await mkdir(dir, { recursive: true });
 const PATIENT = "paciente-sintetico-alfa";
+const OTHER_PATIENT = "paciente-sintetico-bravo";
 const server = await startStaticServer("dist/public", { port: 0, apiHandler: createSyntheticClinicalApi({ patients: "populated" }) });
 const browser = await chromium.launch(auditBrowserLaunchOptions());
-const context = await browser.newContext({ viewport: { width: 1280, height: 1000 }, reducedMotion: "reduce" });
+const context = await browser.newContext({ viewport: { width: 1280, height: 1000 }, reducedMotion: "reduce", permissions: ["clipboard-read", "clipboard-write"] });
 await context.addInitScript((st) => { for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v); }, ACCEPTED_FIRST_VISIT_STORAGE);
 const page = await context.newPage();
+page.setDefaultTimeout(12_000);
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 const outbound = [];
-page.on("request", (r) => { if (!r.url().startsWith(server.origin) && !r.url().startsWith("data:")) outbound.push(r.url()); });
+const writes = [];
+page.on("request", (r) => {
+  if (!r.url().startsWith(server.origin) && !r.url().startsWith("data:")) outbound.push(r.url());
+  if (/^(POST|PATCH|PUT|DELETE)$/.test(r.method()) && /\/api\/(live|clinical-core)\//.test(r.url())) writes.push(r.url());
+});
 
 const T0 = "2026-06-10T12:00:00.000Z";
 const mk = (eventType, key, extra = {}, occurredAt = T0, status = "active") => ({ id: `ev-${key}-${status}-${occurredAt}`, patientId: PATIENT, eventType, status, occurredAt, note: JSON.stringify({ key, ...extra }), encounterId: key, data: extra.data ?? {}, payload: extra.data ?? {} });
 const obs = (key, valueText) => mk("observation", key, { data: { valueText } });
 const itemEv = (type, key, item, occurredAt = T0, status = "active") => ({ ...mk(type, key, { item }, occurredAt, status), payload: { reason: JSON.stringify({ item }), successCriterion: JSON.stringify({ item }) }, data: {} });
+const familyQuote = "Na tarefa fictícia, parou no primeiro item e pediu ajuda.";
+const schoolQuote = "Após um lembrete, escreveu sozinho até o último item.";
+const reported = (source, kind, responses, at) => ({
+  id: `intake-${source}`, patientId: PATIENT, eventType: "document", status: "active", occurredAt: at,
+  provenanceKind: "imported", provenanceSource: source,
+  payload: {
+    documentKind: "remote_intake", formKind: kind, formId: `remote-intake:${kind}:v1`, respondentKind: source,
+    review: { status: "accepted" }, content: { responses },
+  },
+});
 const events = [
+  reported("family", "pre_consulta", { chief_complaint: familyQuote }, "2026-06-08T12:00:00.000Z"),
+  reported("school", "school_report", { main_difficulties: schoolQuote }, "2026-06-09T12:00:00.000Z"),
   mk("encounter", "encounter", { identificacao: { cid: "F90.0", hipoteseDiagnostica: "Hipótese fictícia A" } }),
   obs("anamnese:queixaPrincipal", "Queixa fictícia de desatenção."),
   obs("marcos:crises", "Sim"),
-  itemEv("medication", "medicacao:m1", { id: "m1", nome: "Medicamento Alfa", dose: "10 mg", posologia: "manhã", resposta: "boa", dataInicio: "2026-05-01" }, T0, "superseded"),
-  itemEv("medication", "medicacao:m1", { id: "m1", nome: "Medicamento Alfa", dose: "15 mg", posologia: "manhã", resposta: "boa", dataInicio: "2026-05-01" }, "2026-06-11T12:00:00.000Z"),
+  itemEv("medication", "medicacao:m1", { id: "m1", nome: "Medicamento Alfa", peso: "", objetivo: "", efeitosAdversos: "", dose: "10 mg", posologia: "manhã", resposta: "boa", dataInicio: "2026-05-01" }, T0, "superseded"),
+  itemEv("medication", "medicacao:m1", { id: "m1", nome: "Medicamento Alfa", peso: "", objetivo: "", efeitosAdversos: "", dose: "15 mg", posologia: "manhã", resposta: "boa", dataInicio: "2026-05-01" }, "2026-06-11T12:00:00.000Z"),
   itemEv("plan", "terapia:t1", { id: "t1", tipo: "Terapia Gama", profissional: "Prof. Fictício", frequencia: "2x/semana", evolucao: "" }),
   itemEv("plan", "exame:x1", { id: "x1", tipo: "Exame Delta", data: "2026-06-01", status: "Pendente", resultado: "" }),
 ];
@@ -42,7 +60,22 @@ let results = [
   { id: "r2", scaleName: "PHQ-A", scaleVersion: "1.0", provenanceSource: "patient", totalScore: 12, createdAt: "2026-09-15T12:00:00.000Z" },
   { id: "r3", scaleName: "SNAP-IV", totalScore: 30, createdAt: "2026-09-15T12:00:00.000Z" },
 ];
-await page.route(/\/api\/(?:live\/events|clinical-core\/events)/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: events }) }));
+await page.route(/\/api\/(?:live\/events|clinical-core\/events)/, async (route) => {
+  const params = new URL(route.request().url()).searchParams;
+  const requestedPatient = params.get("patientId") ?? params.get("patient_id");
+  const live = new URL(route.request().url()).pathname === "/api/live/events";
+  const scoped = live ? events : events.map((event) => event.eventType === "document" ? {
+    ...event, eventType: "observation", provenance: { kind: "reported", source: event.provenanceSource },
+    data: { valueText: Object.values(event.payload.content.responses)[0] },
+  } : event);
+  const activeOnly = live && params.get("status") === "active";
+  if (requestedPatient === OTHER_PATIENT || activeOnly) await new Promise((resolve) => setTimeout(resolve, 400));
+  const data = requestedPatient === PATIENT ? scoped : [];
+  const payload = activeOnly
+    ? { data: data.filter((event) => event.status === "active").map((event) => ({ ...event, clinicId: params.get("clinicId") })), nextCursor: null }
+    : { data };
+  return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
+});
 await page.route(`**/api/patients/${PATIENT}`, (route) => route.fulfill({
   status: 200, contentType: "application/json",
   body: JSON.stringify({ patient: { id: PATIENT, name: "Paciente Sintético Alfa" } }),
@@ -85,6 +118,24 @@ try {
   const perguntas = await page.getByTestId("resumo-perguntas").innerText();
   assert.match(perguntas, /uso de Medicamento Alfa/);
   assert.match(perguntas, /novas crises/);
+  const descobrir = page.getByTestId("resumo-descoberta");
+  await descobrir.getByRole("heading", { name: "O que ainda preciso descobrir?" }).waitFor();
+  assert.match(await descobrir.getByTestId("resumo-descoberta-sem-par").innerText(), /não identificam a mesma situação/);
+  const quotes = descobrir.locator("blockquote");
+  assert.deepEqual(await quotes.allTextContents(), [familyQuote, schoolQuote]);
+  assert.match(await descobrir.locator("article").first().innerText(), /Família.*08\/06\/2026/s);
+  assert.match(await descobrir.locator("article").last().innerText(), /Escola.*09\/06\/2026/s);
+  const pergunta = descobrir.getByRole("textbox", { name: /Uma pergunta/ });
+  assert.match(await pergunta.inputValue(), /casa e na escola/);
+  const manuallyEdited = "Em qual etapa precisou de um lembrete?";
+  await pergunta.fill(manuallyEdited);
+  await descobrir.getByRole("button", { name: "Copiar pergunta" }).click();
+  await descobrir.getByText("Só o texto da pergunta foi copiado.").waitFor();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), manuallyEdited);
+  await descobrir.getByRole("button", { name: "Descartar pergunta" }).click();
+  assert.equal(await pergunta.inputValue(), "");
+  await descobrir.getByRole("button", { name: "Restaurar sugestão" }).click();
+  assert.match(await pergunta.inputValue(), /casa e na escola/);
   await page.screenshot({ path: `${dir}/resumo.png`, fullPage: true });
 
   liveAssessments = liveAssessments.map(a => ({ ...a, provenanceSource: "instrument" }));
@@ -97,9 +148,53 @@ try {
   assert.equal(await page.locator('[data-codigo="fonte-indeterminada"]').count(), 1);
   assert.equal(await page.locator('[data-codigo="piora-de-faixa"]').count(), 0);
 
+  await pergunta.fill("Rascunho do paciente Alfa.");
+  const secondRequest = page.waitForRequest((request) => /(?:live\/events|clinical-core\/events)/.test(request.url()) && request.url().includes(OTHER_PATIENT));
+  await page.evaluate((patient) => { location.hash = `#/resumo-pre-consulta?patientId=${patient}`; }, OTHER_PATIENT);
+  await secondRequest;
+  assert.equal(await page.getByText(familyQuote, { exact: true }).count(), 0);
+  assert.equal(await page.getByText("Paciente Sintético Alfa", { exact: false }).count(), 0);
+  assert.equal(await page.locator("textarea").count(), 0);
+  await page.getByTestId("resumo-identificacao").getByText("Paciente Sintético Bravo", { exact: false }).waitFor();
+  assert.match(await page.getByTestId("resumo-descoberta-faltam").innerText(), /faltam relatos atribuídos à família e à escola/);
+
+  assert.equal(await pergunta.inputValue(), "");
+  if (process.env.NP_PREVISIT_FOLLOWUP === "1") {
+    const localized = "Quantos lembretes foram necessários até terminar?";
+    await page.goto(`${server.origin}/#/resumo-pre-consulta?patientId=${PATIENT}`);
+    await pergunta.fill(localized);
+    await descobrir.getByText("Preparar como combinado", { exact: true }).click();
+    await descobrir.getByLabel("Quem vai observar?").selectOption("teacher");
+    const due = new Date(Date.now() + 86_400_000);
+    const dateTime = new Date(due.getTime() - due.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+    await descobrir.getByLabel("Prazo de resposta").fill(dateTime);
+    const loadingRecord = page.waitForRequest((request) => request.url().includes("/api/live/events") && request.url().includes("status=active"));
+    await descobrir.getByRole("button", { name: "Revisar no prontuário" }).click();
+    const followup = page.getByTestId("followup-agreements");
+    await loadingRecord;
+    assert.equal(await followup.count(), 0, "não mostrar rascunho com prontuário ainda carregando");
+    await followup.waitFor();
+    assert.doesNotMatch(decodeURIComponent(page.url()), /lembretes|resposta|Datas/);
+    assert.doesNotMatch(JSON.stringify(await page.evaluate(() => [history.state, {...localStorage}, {...sessionStorage}])), /Quantos lembretes/);
+    const form = followup.getByRole("textbox", { name: "Pergunta objetiva" });
+    await form.waitFor();
+    assert.equal(await form.inputValue(), localized);
+    assert.equal(await followup.getByLabel("Quem está autorizado a responder").inputValue(), "teacher");
+    assert.equal(await followup.getByLabel("Prazo para resposta").inputValue(), dateTime);
+    const authorization = followup.getByRole("checkbox", { name: /Confirmei o destinatário/ });
+    assert.equal(await authorization.isChecked(), false);
+    assert.ok(await followup.getByRole("button", { name: "Registrar e gerar acesso" }).isDisabled());
+    await page.reload();
+    await followup.waitFor();
+    await followup.getByText("Registrar combinado de acompanhamento", { exact: true }).click();
+    assert.equal(await form.inputValue(), "", "recarregar não recupera um rascunho não registrado");
+    console.log("Handoff: apenas pergunta, papel e prazo no mesmo prontuário; sem registro, aceite, URL ou storage; reload limpa.");
+  }
+  assert.deepEqual(writes, [], "rascunho não grava no prontuário");
+
   assert.deepEqual(outbound, [], "nenhuma chamada externa");
   assert.deepEqual(errors, [], "sem erros de página");
-  console.log("Resumo pré-consulta: histórico, mudanças, pendências, evolução reaproveitada e perguntas sugeridas verificados.");
+  console.log("Resumo pré-consulta: histórico e evolução preservados; fontes literais separadas; pergunta editada, copiada e descartada; troca de paciente não expôs rascunho ou fonte anteriores; sem gravação clínica.");
 } finally {
   await browser.close();
   await server.close();
