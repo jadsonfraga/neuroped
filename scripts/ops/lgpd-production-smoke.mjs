@@ -6,6 +6,7 @@
  */
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
+import { setTimeout as delay } from "node:timers/promises";
 
 const BASE = "https://neuroped.pages.dev";
 const BUCKET = "neuroped-lgpd-exports";
@@ -208,8 +209,14 @@ async function main() {
   });
   requireCondition(saved.ok, "RECEIPT_WRITE_HTTP_" + saved.status);
   stage = "verify-public-health";
-  const health = await release(commit);
-  requireCondition(health.readiness?.lgpdExport?.executionVerified === true, "HEALTH_PROOF_NOT_VERIFIED");
+  let executionVerified = false;
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    if (attempt > 0) await delay(2_000);
+    const health = await release(commit);
+    executionVerified = health.readiness?.lgpdExport?.executionVerified === true;
+    if (executionVerified) break;
+  }
+  requireCondition(executionVerified, "HEALTH_PROOF_NOT_VERIFIED");
   // Only summary booleans and release metadata are emitted to CI, never the
   // receipt's internal IDs, object keys, ciphertext or any credentials.
   writeFileSync("lgpd-production-smoke.json", JSON.stringify({
