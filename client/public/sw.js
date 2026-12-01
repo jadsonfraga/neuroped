@@ -110,6 +110,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Convites clínicos independentes nunca devem cair no shell offline.
+  if (url.pathname === "/combinado.html" || url.pathname === "/combinado.js") return;
+
   // Apresentação pública independente: nunca substituir por shell clínico/offline.
   if (url.pathname === "/obs10-global" || url.pathname.startsWith("/obs10-global/")) return;
 
