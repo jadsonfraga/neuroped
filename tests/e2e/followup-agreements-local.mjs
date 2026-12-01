@@ -24,7 +24,7 @@ try {
   const workerOpts = {
     modules:true, script:readFileSync(process.env.FOLLOWUP_WORKER,"utf8"), compatibilityDate:"2024-11-01",
     compatibilityFlags:["nodejs_compat"], d1Databases:{DB:"followup-fixture"},
-    bindings:{ ENVIRONMENT:"production", CLINICAL_LIVE_ENABLED:"true", FOLLOWUP_AGREEMENTS_ENABLED:"true",
+    bindings:{ ENVIRONMENT:"production", CLINICAL_LIVE_ENABLED:"true", FOLLOWUP_AGREEMENTS_ENABLED:"true", FOLLOWUP_TIMELINE_ENABLED:"true",
       NEUROPED_JWT_SECRET:randomBytes(48).toString("base64url"),CLINICAL_DATA_KEY:key,CLINICAL_DATA_KEY_ID:"k-mc-1",
       OPERATIONAL_DATA_KEY:randomBytes(48).toString("base64url"),CLINICAL_INDEX_KEY:randomBytes(48).toString("base64url") },
   };
@@ -59,7 +59,11 @@ try {
     const chunks = [];
     for await (const piece of req) chunks.push(piece);
     const endpoint = new URL(req.url,server.origin);
-    const reply = await worker.dispatchFetch(endpoint.href,{method:req.method,headers:req.headers,
+    // Local fixture models the edge assigning one stable IP per simulated device.
+    const fixtureIps={doctor:"192.0.2.10",school:"192.0.2.20",reception:"192.0.2.30"};
+    const headersIn={...req.headers,"CF-Connecting-IP":fixtureIps[req.headers["x-fixture-persona"]]??"192.0.2.40"};
+    delete headersIn["x-fixture-persona"];
+    const reply = await worker.dispatchFetch(endpoint.href,{method:req.method,headers:headersIn,
       body:/^(GET|HEAD)$/.test(req.method)?undefined:Buffer.concat(chunks)});
     const headers = Object.fromEntries(reply.headers);
     delete headers["content-length"];
@@ -71,9 +75,9 @@ try {
   const base=new URL(server.origin);
   assert.equal(base.hostname,"127.0.0.1");
   browser=await chromium.launch(auditBrowserLaunchOptions());
-  const doctor=await browser.newContext({serviceWorkers:"block"});
-  const school=await browser.newContext({serviceWorkers:"block",viewport:{width:390,height:844}});
-  const reception=await browser.newContext({serviceWorkers:"block"});
+  const doctor=await browser.newContext({serviceWorkers:"block",extraHTTPHeaders:{"x-fixture-persona":"doctor"}});
+  const school=await browser.newContext({serviceWorkers:"block",viewport:{width:390,height:844},extraHTTPHeaders:{"x-fixture-persona":"school"}});
+  const reception=await browser.newContext({serviceWorkers:"block",extraHTTPHeaders:{"x-fixture-persona":"reception"}});
   for (const context of [doctor,school,reception]) {
     await context.route("**/*",route=>new URL(route.request().url()).origin===base.origin ? route.continue() : route.abort());
     await context.addInitScript(items=>{for(const [key,value] of Object.entries(items)) localStorage.setItem(key,value);},ACCEPTED_FIRST_VISIT_STORAGE);
@@ -99,7 +103,7 @@ try {
   const accessToken=await login(page,"owner-a",route);
   const panel=page.getByTestId("followup-agreements");
   await panel.waitFor();
-  await panel.locator("summary").click();
+  await panel.getByText("Registrar combinado de acompanhamento",{exact:true}).click();
   const question="Em que atividade de sala houve oportunidade de esperar a vez?";
   await panel.getByLabel("Pergunta objetiva").fill(question);
   await panel.getByLabel("Quem está autorizado a responder").selectOption("teacher");
@@ -128,6 +132,37 @@ try {
   await entry.getByText(/Envio não confirmado; verifique/).waitFor();
 
   const reqPath="/api/live/followup-agreements";
+  const timeline=panel.getByTestId("followup-timeline");
+  await timeline.getByText("Linha do tempo de mudanças e relatos",{exact:true}).click();
+  await timeline.getByText("Registrar mudança já realizada",{exact:true}).click();
+  async function fillChange(day,name,action,source) {
+    await timeline.getByLabel("Dia da mudança").fill(day);
+    await timeline.getByLabel("Medicação ou produto").fill(name);
+    await timeline.getByLabel("O que mudou").selectOption(action);
+    await timeline.getByLabel("Quem informou a mudança").fill(source);
+  }
+  await fillChange("2021-11-15","Formulação fictícia A","decrease","Responsável fictício");
+  let dropped=0;
+  const loseReply=async route=>{
+    if(route.request().method()==="POST" && route.request().postDataJSON().action==="record_change" && dropped===0) {
+      const upstream=await route.fetch();
+      assert.equal(upstream.status(),201);
+      dropped++;
+      return route.abort("failed");
+    }
+    return route.continue();
+  };
+  await page.route("**/api/live/followup-agreements",loseReply);
+  await timeline.getByRole("button",{name:"Salvar mudança",exact:true}).click();
+  await timeline.getByText(/Não consegui confirmar/).waitFor();
+  await timeline.getByRole("button",{name:"Confirmar o mesmo registro",exact:true}).click();
+  await timeline.getByText("Redução · Formulação fictícia A",{exact:true}).waitFor();
+  assert.equal(dropped,1);
+  await page.unroute("**/api/live/followup-agreements",loseReply);
+  await fillChange("2021-11-17","Formulação fictícia B","increase","Cuidador fictício");
+  await timeline.getByRole("button",{name:"Salvar mudança",exact:true}).click();
+  await timeline.getByText("Aumento · Formulação fictícia B",{exact:true}).waitFor();
+  await timeline.getByText(/^Há mudanças com até três dias/).waitFor();
   const familyApi="/api/public-followup";
   async function publicCheck(value,pin=code) {
     return school.request.get(new URL(familyApi,base).href,{headers:{Authorization:"Followup "+value+"."+pin}});
@@ -162,6 +197,26 @@ try {
   const replay=await school.request.post(new URL(familyApi,base).href,{headers:{Authorization:"Followup "+token+"."+code},data:{sourceLabel:"Tentativa duplicada",outcome:"no_opportunity",note:"",consent:true}});
   assert.equal(replay.status(),410);
 
+  async function datedReply(role,day,source,note) {
+    const created=await doctor.request.post(new URL(reqPath,base).href,{headers:{Authorization:"Bearer "+accessToken},
+      data:{clinicId:"clinica-alfa-sintetica",patientId,question:"Relato curto de "+role,respondent:role,
+        dueAt:new Date(Date.now()+86400000).toISOString(),authorized:true}});
+    assert.equal(created.status(),201);
+    const {token,code}=await created.json();
+    const publicPage=await school.newPage();
+    await publicPage.goto(new URL("/combinado.html#"+token,base).href);
+    await publicPage.getByLabel("Código de acesso").fill(code);
+    await publicPage.getByRole("button",{name:"Ver pergunta"}).click();
+    await publicPage.getByLabel("Seu nome e vínculo").fill(source);
+    await publicPage.getByLabel("Houve oportunidade de observar?").selectOption("observed");
+    if(day) await publicPage.getByLabel("Em que dia aconteceu?").fill(day);
+    await publicPage.getByLabel("O que observou?",{exact:false}).fill(note);
+    await publicPage.getByRole("checkbox").check();
+    await publicPage.getByRole("button",{name:"Enviar resposta"}).click();
+    await publicPage.getByText("Resposta recebida pela clínica. Obrigado.",{exact:true}).waitFor();
+    await publicPage.close();
+  }
+
   const staff=await reception.newPage();
   const staffToken=await login(staff,"sec-a","/recepcao");
   const queue=staff.getByTestId("followup-receipts");
@@ -175,6 +230,9 @@ try {
     data:{clinicId:"clinica-alfa-sintetica",patientId,id:token.split(".")[0],action:"review",orientation:"Não autorizado."}});
   assert.equal(forbidden.status(),403);
 
+  await datedReply("teacher","2021-11-14","Professora fictícia B","Conseguiu terminar a tarefa em sala.");
+  await datedReply("family","2021-11-17","Responsável fictício B","Em casa pediu ajuda no fim da tarefa.");
+  await datedReply("family",null,"Outro responsável fictício","Não lembro o dia.");
   const signout=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/auth/logout");
   await page.getByRole("button",{name:"Sair — encerrar sessão",exact:true}).click();
   assert.ok((await signout).status()<400);
@@ -190,15 +248,30 @@ try {
   await entry.getByText(/Não houve oportunidade de observar/).waitFor();
   await entry.getByRole("button",{name:"Revisar resposta"}).click();
   await entry.getByLabel("Minha orientação").fill("Confirmar oportunidades na próxima aula regular.");
+  const reviewResponse=page.waitForResponse(r=>new URL(r.url()).pathname===reqPath&&r.request().method()==="PATCH");
   await entry.getByRole("button",{name:"Gravar revisão médica"}).click();
+  const reviewed=await reviewResponse;
+  assert.equal(reviewed.status(),200,await reviewed.text());
   await entry.getByText(/Revisado pelo médico/).waitFor();
   await entry.getByText(/Orientação médica registrada.*Confirmar oportunidades/).waitFor();
+  await timeline.getByText("Linha do tempo de mudanças e relatos",{exact:true}).click();
+  const dayGroups=timeline.getByTestId("followup-timeline-day");
+  assert.deepEqual(await dayGroups.locator("time").allTextContents(),["14/11/2021","15/11/2021","17/11/2021"]);
+  await dayGroups.nth(0).getByText("Escola · Professora fictícia B",{exact:true}).waitFor();
+  await dayGroups.nth(2).getByText("Família · Responsável fictício B",{exact:true}).waitFor();
+  await dayGroups.nth(2).getByText("Mesmo dia. A ordem dentro do dia não foi estabelecida.",{exact:true}).waitFor();
+  const undated=timeline.getByRole("region",{name:"Sem dia observado ou sem oportunidade"});
+  await undated.getByText("Não lembro o dia.",{exact:true}).waitFor();
+  await undated.getByText("Não houve oportunidade de observar.",{exact:true}).waitFor();
+  const changes=await db.prepare("SELECT change_encrypted FROM live_followup_timeline_changes").all();
+  assert.equal(changes.results.length,2);
+  assert.doesNotMatch(JSON.stringify(changes),/Formulação fictícia|2021-11-17|Cuidador fictício/);
   const row=await db.prepare("SELECT * FROM live_followup_agreements WHERE id=?").bind(token.split(".")[0]).first();
   assert.equal(row.appointment_id,"appointment-a");
   assert.equal(row.workflow_status,"reviewed");
   assert.equal(row.received_by,"sec-a");
   assert.doesNotMatch(JSON.stringify(row),/Criança fictícia|Professora fictícia|Confirmar oportunidades/);
-  console.log("Combinados: Chromium → Pages → D1, médico/professora/recepção, prazo, criança, resposta única, cópia/falha/incerteza, logout e reabertura.");
+  console.log("Combinados: Chromium → Pages → D1, médico/professora/recepção, prazo, criança, resposta única, cópia/falha/incerteza, logout e reabertura. Linha do tempo: duas mudanças, escola/família em dias diferentes, empate sem ordenação, data ausente e perda da resposta sem duplicação.");
 } finally {
   await browser?.close();await server?.close();await worker?.dispose();rmSync(d,{recursive:true,force:true});
 }

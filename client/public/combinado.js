@@ -1,12 +1,13 @@
 const get = id => document.getElementById("followup-" + id);
 const status = get("status"), gate = get("gate"), content = get("content");
 const unlock = get("unlock"), answer = get("answer");
-let token = "", code = "", active = 0;
+let token = "", code = "", active = 0, observationDateEnabled = false;
 
 function clear() {
   active++;
-  token = ""; code = "";
+  token = ""; code = ""; observationDateEnabled = false;
   unlock.reset(); answer.reset();
+  get("day-fields").hidden=true;
   get("question").textContent = ""; get("role").textContent = ""; get("due").textContent = "";
   gate.hidden = true; content.hidden = true;
 }
@@ -47,6 +48,7 @@ unlock.addEventListener("submit",async ev=>{
     }
     const data=await res.json();
     if(sequence!==active) return;
+    observationDateEnabled=data.observationDateEnabled===true;
     get("role").textContent=data.respondent==="teacher"?"Professor(a) indicado(a) · acesso por convite":"Responsável indicado · acesso por convite";
     get("question").textContent=data.question;
     get("due").textContent="Responder até "+new Date(data.dueAt).toLocaleString("pt-BR")+".";
@@ -56,7 +58,12 @@ unlock.addEventListener("submit",async ev=>{
   }catch{if(sequence===active){code="";status.textContent="Não foi possível abrir agora. Tente novamente.";}}
   finally{submit.disabled=false;}
 });
-get("outcome").addEventListener("change",()=>{get("note").required=get("outcome").value==="observed";});
+get("outcome").addEventListener("change",()=>{
+  const observed=get("outcome").value==="observed";
+  get("note").required=observed;
+  get("day-fields").hidden=!observed||!observationDateEnabled;
+  if(!observed) get("day").value="";
+});
 answer.addEventListener("submit",async ev=>{
   ev.preventDefault();
   if(!token||!code) return;
@@ -65,9 +72,10 @@ answer.addEventListener("submit",async ev=>{
   try{
     const res=await call("POST",{
       sourceLabel:get("source").value,outcome:get("outcome").value,note:get("note").value,consent:get("consent").checked,
+      ...(observationDateEnabled && get("outcome").value==="observed" && get("day").value?{observedOn:get("day").value}:{}),
     });
     if(sequence!==active) return;
-    if(res.status===400){status.textContent="Confira o nome, o tipo de resposta e o consentimento.";return;}
+    if(res.status===400){status.textContent="Confira o nome, o tipo de resposta, a data (se informada) e o consentimento.";return;}
     clear();
     status.textContent=res.status===201?"Resposta recebida pela clínica. Obrigado.":res.status===410?
       "Este acesso já foi usado, revogado ou expirou. Se precisar, fale com a clínica.":

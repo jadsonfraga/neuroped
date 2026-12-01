@@ -1,3 +1,4 @@
+import { followupToday, validFollowupDay } from "../../shared/followup-timeline";
 import { decryptClinicalJson, encryptClinicalJson } from "./tenant/_crypto";
 import { tenantJson } from "./tenant/_core";
 import { body, configuration, equal, gone, invalid, parseCredential, proof, text, unavailable, type Answer, type FollowupEnv } from "./followup/_shared";
@@ -26,7 +27,8 @@ export const onRequestGet:PagesFunction<FollowupEnv>=async ctx=>{
     const {row}=result;
     const question=await decryptClinicalJson<string>(ctx.env,row.clinic_id,`followup-question:${row.id}`,row.question_encrypted);
     if(!text(question,600)) return unavailable();
-    return tenantJson({question,respondent:row.respondent,dueAt:row.due_at});
+    return tenantJson({question,respondent:row.respondent,dueAt:row.due_at,
+      ...(ctx.env.FOLLOWUP_TIMELINE_ENABLED==="true"?{observationDateEnabled:true}:{})});
   } catch { return unavailable(); }
 };
 export const onRequestPost:PagesFunction<FollowupEnv>=async ctx=>{
@@ -36,7 +38,10 @@ export const onRequestPost:PagesFunction<FollowupEnv>=async ctx=>{
     const {db,row}=result, b=await body(ctx.request);
     if (!b || !(b.outcome==="observed" || b.outcome==="no_opportunity") ||
        !text(b.sourceLabel,100) || !text(b.note,2000,b.outcome==="no_opportunity") || b.consent!==true) return invalid();
-    const answer:Answer={outcome:b.outcome,sourceLabel:b.sourceLabel.trim(),note:b.note.trim(),consent:true};
+    const day=b.observedOn;
+    if(day!=null && (ctx.env.FOLLOWUP_TIMELINE_ENABLED!=="true" || b.outcome!=="observed" || !validFollowupDay(day) || day>followupToday())) return invalid();
+    const answer:Answer={outcome:b.outcome,sourceLabel:b.sourceLabel.trim(),note:b.note.trim(),consent:true,
+      ...(typeof day==="string"?{observedOn:day}:{})};
     const enc=await encryptClinicalJson(ctx.env,row.clinic_id,`followup-answer:${row.id}`,answer), now=new Date().toISOString();
     const saved=await db.prepare(`UPDATE live_followup_agreements SET workflow_status='awaiting_review',answer_encrypted=?,answered_at=?
       WHERE id=? AND clinic_id=? AND patient_id=? AND access_proof=? AND workflow_status='pending' AND due_at>?

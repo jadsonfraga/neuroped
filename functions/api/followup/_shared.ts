@@ -2,7 +2,7 @@ import { requireRemoteIntakeConfiguration } from "../intake/_shared";
 import { clinicalBlindIndex } from "../tenant/_crypto";
 import { tenantError, type TenantEnv } from "../tenant/_core";
 
-export interface FollowupEnv extends TenantEnv { FOLLOWUP_AGREEMENTS_ENABLED?: string }
+export interface FollowupEnv extends TenantEnv { FOLLOWUP_AGREEMENTS_ENABLED?: string; FOLLOWUP_TIMELINE_ENABLED?: string }
 export const DAY_MS = 86400000;
 export const OPAQUE_ID = /^[a-z0-9][a-z0-9_-]{0,119}$/i;
 export const CODE = /^[0-9a-f]{16}$/i;
@@ -57,4 +57,4 @@ export function parseCredential(request:Request) {
 }
 export type Outcome = "observed" | "no_opportunity";
 export type Respondent = "family" | "teacher";
-export interface Answer { outcome: Outcome; sourceLabel:string; note:string; consent:true }
+export interface Answer { outcome: Outcome; sourceLabel:string; note:string; consent:true; observedOn?:string }
