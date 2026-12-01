@@ -11,7 +11,7 @@ globalThis.sessionStorage = { getItem: () => harness.clinic };
 const bundled = await build({
   stdin: { resolveDir: process.cwd(), contents: `
     import { createElement } from "react";
-    import { renderToString } from "react-dom/server.browser";
+    import { renderToString } from "react-dom/server";
     import { useIssuer } from "./client/src/lib/issuer.ts";
     export { loadIssuer, invalidateIssuerCache } from "./client/src/lib/issuer.ts";
     export function renderIssuer() {
@@ -20,7 +20,9 @@ const bundled = await build({
       }));
     }
   ` }, bundle: true, write: false,
-  platform: "node", format: "esm", plugins: [{ name: "authenticated-transport", setup(builder) {
+  platform: "node", format: "esm",
+  banner: { js: `import { createRequire } from "node:module"; const require = createRequire(${JSON.stringify(import.meta.url)});` },
+  plugins: [{ name: "authenticated-transport", setup(builder) {
     builder.onResolve({ filter: /^@\/lib\/authClient$/ }, () => ({ path: "auth", namespace: "fixture" }));
     builder.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({ contents: `
       export const getAccessToken = () => globalThis.__issuerTest.token;
