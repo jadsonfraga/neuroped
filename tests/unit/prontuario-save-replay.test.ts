@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { onRequestPost } from "../../functions/api/live/events/index";
 import { ALFA, BETA, fixture } from "./_multiclinic-fixture";
@@ -62,4 +64,26 @@ test("serializa a primeira gravação, respeita o alias legado e não sobrescrev
     assert.equal(f.raw.prepare("SELECT COUNT(*) AS count FROM live_clinical_events WHERE clinic_id=? AND patient_id=? AND status='active' AND encounter_id=?").get(ALFA, root.patientId, key)?.count, 1);
     assert.equal(f.raw.prepare("SELECT COUNT(*) AS count FROM saas_audit_log WHERE clinic_id=? AND action='live_clinical_event_create'").get(ALFA)?.count, 2);
   } finally { f.raw.close(); }
+});
+
+test("auditoria de publicação reúne aliases sem misturar pacientes, clínicas ou versões corrigidas", () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec(`
+      CREATE TABLE live_clinical_events (clinic_id TEXT, patient_id TEXT, encounter_id TEXT, status TEXT);
+      INSERT INTO live_clinical_events VALUES
+        ('alfa', 'paciente-a', 'nppr-v1-anamnese-queixaPrincipal', 'active'),
+        ('alfa', 'paciente-a', 'anamnese:queixaPrincipal', 'corrected'),
+        ('alfa', 'paciente-b', 'anamnese:queixaPrincipal', 'active'),
+        ('beta', 'paciente-a', 'anamnese:queixaPrincipal', 'active'),
+        ('alfa', 'paciente-a', 'encounter', 'active');
+    `);
+    const query = readFileSync(new URL("../../db/audits/prontuario-active-duplicate-groups.sql", import.meta.url), "utf8");
+    const audit = db.prepare(query);
+    assert.equal(audit.get()?.duplicate_active_groups, 0);
+    db.exec("INSERT INTO live_clinical_events VALUES ('alfa', 'paciente-a', 'anamnese:queixaPrincipal', 'active')");
+    assert.equal(audit.get()?.duplicate_active_groups, 1);
+    db.exec("INSERT INTO live_clinical_events VALUES ('alfa', 'paciente-a', 'encounter', 'active')");
+    assert.equal(audit.get()?.duplicate_active_groups, 2);
+  } finally { db.close(); }
 });

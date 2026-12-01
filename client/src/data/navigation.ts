@@ -221,20 +221,6 @@ export const featuredNavigation: NavItem[] = [
   },
   // prettier-ignore — formato preservado pelo guard de integração do Conecta.
   { href: "/conecta", label: "NeuroPed Conecta", icon: Activity, tone: "connection", description: "Portais e conexões" },
-  {
-    href: "/eletroencefalograma",
-    label: "EEG & Vídeo-EEG",
-    icon: Waves,
-    tone: "connection",
-    description: "Exames e orientação clínica",
-  },
-  {
-    href: "/nesplora/",
-    label: "Nesplora",
-    icon: Brain,
-    tone: "connection",
-    description: "Experiência imersiva em VR",
-  },
 ];
 
 export const navSections: NavSection[] = [
@@ -364,13 +350,11 @@ export const navSections: NavSection[] = [
 
 const featuredSection: NavSection = { title: "DESTAQUES", items: featuredNavigation };
 const allNavigationSections = [featuredSection, ...navSections];
-const staticExternalNavigationRoutes = new Set(["/nesplora/"]);
 
 export const navigablePages = Array.from(
   new Map(
     allNavigationSections
       .flatMap((section) => section.items)
-      .filter((item) => !staticExternalNavigationRoutes.has(item.href))
       .map((item) => [item.href, item]),
   ).values(),
 );
