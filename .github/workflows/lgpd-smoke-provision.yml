@@ -1,0 +1,79 @@
+name: LGPD synthetic fixtures provisioning
+
+# Provisiona (ou só confere) as duas clínicas sintéticas da homologação LGPD
+# quando o cadastro self-service está fechado. Manual, somente na main e
+# somente no ambiente protegido `lgpd-production-smoke` (aprovação do
+# operador a cada execução). Mesmos secrets/variables do smoke; nada novo.
+#
+# Ordem: 1) mode=check (não grava nada)  2) mode=apply  3) smoke LGPD.
+# Em falha não há limpeza automática: nonce novo e duas clínicas novas.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = só valida, sem escrever; apply = grava as duas fixtures"
+        required: true
+        type: choice
+        options:
+          - check
+          - apply
+        default: check
+      confirmation:
+        description: "Confirme fixtures novas e exclusivamente sintéticas: PROVISION_SYNTHETIC_FIXTURES"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lgpd-production-synthetic-proof
+  cancel-in-progress: false
+
+jobs:
+  provision:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'PROVISION_SYNTHETIC_FIXTURES'
+    environment: lgpd-production-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+      - name: Install dependencies
+        run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+      - name: Check or provision only the dedicated synthetic fixtures
+        env:
+          LGPD_PROVISION_CONFIRM: ${{ inputs.confirmation }}
+          LGPD_PROVISION_MODE: ${{ inputs.mode }}
+          LGPD_SMOKE_NONCE: ${{ vars.LGPD_SMOKE_NONCE }}
+          LGPD_SMOKE_RED_CLINIC_ID: ${{ vars.LGPD_SMOKE_RED_CLINIC_ID }}
+          LGPD_SMOKE_BLUE_CLINIC_ID: ${{ vars.LGPD_SMOKE_BLUE_CLINIC_ID }}
+          LGPD_SMOKE_RED_EMAIL: ${{ secrets.LGPD_SMOKE_RED_EMAIL }}
+          LGPD_SMOKE_RED_PASSWORD: ${{ secrets.LGPD_SMOKE_RED_PASSWORD }}
+          LGPD_SMOKE_BLUE_EMAIL: ${{ secrets.LGPD_SMOKE_BLUE_EMAIL }}
+          LGPD_SMOKE_BLUE_PASSWORD: ${{ secrets.LGPD_SMOKE_BLUE_PASSWORD }}
+          NEUROPED_E2E_EMAIL: ${{ secrets.NEUROPED_E2E_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ "$LGPD_PROVISION_MODE" = "apply" ]; then
+            node --import tsx scripts/ops/lgpd-smoke-provision.ts --apply
+          else
+            node --import tsx scripts/ops/lgpd-smoke-provision.ts
+          fi
+      - name: Upload aggregate evidence only
+        uses: actions/upload-artifact@v7
+        with:
+          name: lgpd-smoke-provision-${{ github.run_id }}
+          path: lgpd-smoke-provision.json
+          if-no-files-found: error
+          retention-days: 30
