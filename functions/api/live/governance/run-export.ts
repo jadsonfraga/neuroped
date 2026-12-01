@@ -285,7 +285,6 @@ export const onRequestPost: PagesFunction<
   }
 
   // Metadata-only: chave opaca, digest e tamanho não são conteúdo clínico.
-  const syntheticProof = syntheticFixtureProof(collected.data, clinicId, user.id);
   try {
     const syntheticProof = syntheticFixtureProof(collected.data, clinicId, user.id);
     await prepareSaasAudit(db, {
