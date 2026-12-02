@@ -153,6 +153,8 @@ async function verifyTouchPerformanceProfile(width = 1280) {
       const grid = document.querySelector(".filter-260-grid");
       const card = document.querySelector(".filter-260-card");
       const scroller = document.querySelector(".container-filtro .overflow-x-auto");
+      const pageScroller = document.scrollingElement;
+      const lastResult = wrapper?.querySelector(".filter-260-grid.compact")?.lastElementChild;
       const viewport = document.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "";
 
       if (
@@ -161,7 +163,9 @@ async function verifyTouchPerformanceProfile(width = 1280) {
         !(wrapper instanceof HTMLElement) ||
         !(grid instanceof HTMLElement) ||
         !(card instanceof HTMLElement) ||
-        !(scroller instanceof HTMLElement)
+        !(scroller instanceof HTMLElement) ||
+        !(pageScroller instanceof HTMLElement) ||
+        !(lastResult instanceof HTMLElement)
       ) {
         throw new Error("Filtro incompleto durante o teste touch");
       }
@@ -174,14 +178,23 @@ async function verifyTouchPerformanceProfile(width = 1280) {
       const horizontalDelta = scroller.scrollLeft - beforeHorizontal;
       scroller.scrollLeft = beforeHorizontal;
 
-      const beforeVertical = window.scrollY;
-      const verticalTarget = Math.min(
-        600,
-        document.documentElement.scrollHeight - window.innerHeight,
+      // O clique no atalho pode ter deixado a página já deslocada.
+      const previousScrollTop = pageScroller.scrollTop;
+      window.scrollTo({ top: 0, behavior: "instant" });
+      const verticalOverflow = pageScroller.scrollHeight - pageScroller.clientHeight;
+      window.scrollTo({ top: Math.min(600, verticalOverflow), behavior: "instant" });
+      const verticalDelta = pageScroller.scrollTop;
+
+      lastResult.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+      const resultBounds = lastResult.getBoundingClientRect();
+      const resultCenter = document.elementFromPoint(
+        resultBounds.left + resultBounds.width / 2,
+        resultBounds.top + resultBounds.height / 2,
       );
-      window.scrollTo(0, verticalTarget);
-      const verticalDelta = window.scrollY - beforeVertical;
-      window.scrollTo(0, beforeVertical);
+      const lastResultReachable = resultBounds.top >= -1 &&
+        resultBounds.bottom <= pageScroller.clientHeight + 1 &&
+        lastResult.contains(resultCenter);
+      window.scrollTo({ top: previousScrollTop, behavior: "instant" });
 
       const sidebarStyle = getComputedStyle(sidebar);
       return {
@@ -201,7 +214,9 @@ async function verifyTouchPerformanceProfile(width = 1280) {
         scrollerTouchAction: getComputedStyle(scroller).touchAction,
         scrollerOverflowX: getComputedStyle(scroller).overflowX,
         horizontalDelta,
+        verticalOverflow,
         verticalDelta,
+        lastResultReachable,
         viewport,
       };
     });
@@ -240,7 +255,11 @@ async function verifyTouchPerformanceProfile(width = 1280) {
     );
     assert.equal(contract.scrollerOverflowX, "auto", "linha do filtro deve manter overflow-x");
     assert.ok(contract.horizontalDelta > 0, "linha do filtro deve continuar rolável na horizontal");
-    assert.ok(contract.verticalDelta > 0, "página do filtro deve continuar rolável na vertical");
+    assert.ok(
+      contract.verticalOverflow <= 0 || contract.verticalDelta > 0,
+      "página do filtro com conteúdo fora da tela deve continuar rolável na vertical",
+    );
+    assert.ok(contract.lastResultReachable, "último resultado do filtro deve ficar alcançável");
     assert.doesNotMatch(
       contract.viewport,
       /maximum-scale\s*=|user-scalable\s*=\s*(?:no|0)/i,
