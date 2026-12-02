@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { faixasEtarias, queixas } from "@/data/scaleFilter";
 import { readFilterUrlState } from "@/lib/filterUrlState";
 import { parentInventoryBank, parentInventoryAgeLabel, resolveParentInventoryAge, recommendParentReview, selectParentInventories, type ParentInventory } from "@/lib/parentInventorySelector";
@@ -18,6 +18,13 @@ export default function ParentInventoryBank() {
   const [setting, setSetting] = useState("");
   const [confirmedRespondent, setConfirmedRespondent] = useState(!profile.respondente || profile.respondente === "pais");
   const [view, setView] = useState<ParentInventory | null>(null);
+  const previewButtons = useRef(new Map<string, HTMLButtonElement>());
+  const returnFocusTo = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (view || !returnFocusTo.current) return;
+    previewButtons.current.get(returnFocusTo.current)?.focus();
+    returnFocusTo.current = null;
+  }, [view]);
   const age = resolveParentInventoryAge(fields, band);
   const signalSet = selectParentInventories({age, complaints, setting});
   const activeSignal = signalSet.some(x => x.filterSignal.id === signal) ? signal : "";
@@ -93,25 +100,30 @@ export default function ParentInventoryBank() {
       </div>}
       {mismatchedComplaint&&<p className="text-sm text-muted-foreground">Pelo menos uma queixa selecionada não tem cobertura neste lote autoral.</p>}
     </div>
-    {view ? <InventoryPreview key={view.id} item={view} dismiss={resetForm} /> :
+    {view ? <InventoryPreview key={view.id} item={view} dismiss={() => { returnFocusTo.current = view.id; resetForm(); }} /> :
       <ul className="grid min-w-0 gap-3 sm:grid-cols-2">
         {rows.map(item=><li data-testid="parent-inventory-card" key={item.id} className="min-w-0 break-words rounded-2xl border border-border bg-card p-4">
           <p className="text-xs font-semibold text-muted-foreground">{item.domain} · {item.age.label} · {item.questions.length} perguntas</p>
           <h3 className="mt-1 font-bold">{item.title}</h3>
           <p className="my-2 text-sm text-muted-foreground">{item.filterSignal.label}</p>
-          <button type="button" className={buttonClass} aria-label={`Prévia: ${item.title}`} onClick={()=>setView(item)}>Abrir prévia</button>
+          <button type="button" ref={button => {
+            if (button) previewButtons.current.set(item.id, button);
+            else previewButtons.current.delete(item.id);
+          }} className={buttonClass} aria-label={`Prévia: ${item.title}`} onClick={()=>setView(item)}>Abrir prévia</button>
         </li>)}
       </ul>}
   </section>;
 }
 
 function InventoryPreview({item,dismiss}:{item:ParentInventory;dismiss:()=>void}) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => { titleRef.current?.focus(); }, []);
   const [responses, setResponses] = useState<Record<number,string>>({});
   const [review, setReview] = useState(false);
   const complete = item.questions.every((_,i)=>Boolean(responses[i]));
   function submit(e: FormEvent<HTMLFormElement>) { e.preventDefault(); if (complete) setReview(true); }
   return <div className="space-y-3 rounded-2xl border border-primary/30 bg-card p-4">
-    <h3 className="font-bold">{item.title}</h3>
+    <h3 ref={titleRef} tabIndex={-1} className="font-bold">{item.title}</h3>
     <p className="text-sm text-muted-foreground">Pense nos últimos {item.recallDays} dias. Não provoque situações para testar. {item.contextNote} Use respostas fictícias nesta prévia.</p>
     <p className="text-sm text-muted-foreground">Sem pontuação, sem envio e sem monitoramento de urgências.</p>
     {review ? <div data-testid="parent-inventory-summary" className="space-y-3">
