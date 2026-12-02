@@ -29,7 +29,10 @@ try {
       await panel.getByRole("textbox",{name:"Buscar nas perguntas"}).fill("volta a sugar");
       await panel.getByTestId("parent-review-choice").getByText("Participação do bebê na mamada",{exact:true}).waitFor();
       assert.equal(await panel.getByTestId("parent-inventory-card").count(), 1);
-      await panel.getByRole("button",{name:"Prévia: Participação do bebê na mamada",exact:true}).click();
+      const previewButton = panel.getByRole("button",{name:"Prévia: Participação do bebê na mamada",exact:true});
+      await previewButton.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => document.activeElement?.textContent === "Participação do bebê na mamada" && document.activeElement?.tagName === "H3", null, {timeout:4000});
       const form = panel.getByTestId("parent-inventory-form");
       assert.equal(await form.getByRole("group").count(),3);
       const review = form.getByRole("button",{name:"Revisar respostas"});
@@ -39,6 +42,8 @@ try {
       }
       await review.click();
       assert.equal(await panel.getByTestId("parent-inventory-summary").getByText("Não houve oportunidade de observar",{exact:true}).count(),3);
+      await panel.getByRole("button",{name:"Fechar prévia",exact:true}).click();
+      assert.equal(await previewButton.evaluate(button => button === document.activeElement),true);
       await general.click();
       await page.getByTestId("filter-age-status").getByText("1 ano e 1 mês",{exact:true}).waitFor();
       assert.equal(await page.locator("#filter-general-panel").getByTestId("parent-inventory-card").count(),0);
