@@ -92,6 +92,16 @@ try {
     await page.locator('[data-testid="login-form"] button[type="submit"]').click();
   }
   await page.getByTestId("resumo-identificacao").waitFor({ timeout: 20000 });
+  const externalHistory = page.getByRole("link", { name: "Abrir histórico da BoaConsulta (prévia local)" });
+  const tab = context.waitForEvent("page");
+  await externalHistory.click();
+  const preview = await tab;
+  await preview.getByRole("heading", { name: "Histórico local da BoaConsulta" }).waitFor();
+  await preview.getByLabel("ID original na BoaConsulta", { exact: true }).waitFor();
+  assert.equal(new URL(preview.url()).search, "", "não transferir paciente na URL");
+  assert.equal(await preview.locator("#patient-key").inputValue(), "", "não associar paciente automaticamente");
+  assert.equal(await preview.evaluate(() => document.referrer), "", "não compartilhar página de origem");
+  await preview.close();
   assert.match(await page.getByTestId("resumo-aviso").innerText(), /apenas com dados já salvos/);
   assert.match(await page.getByTestId("resumo-identificacao").innerText(), /Paciente Sintético Alfa/);
   assert.match(await page.getByTestId("resumo-ultima-visita").innerText(), /Última consulta: 10\/06\/2026/);

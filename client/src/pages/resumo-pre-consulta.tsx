@@ -132,6 +132,12 @@ function ResumoPreConsultaWorkspace({ appointment, canReview, patientId, remoto,
       <div role="note" data-testid="resumo-aviso" className="flex gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
         <Info className="mt-0.5 h-4 w-4 shrink-0" /><p>{AVISO_RESUMO} Nenhum dado sai do navegador: não há IA externa neste resumo.</p>
       </div>
+      <section className="space-y-1 rounded-xl border bg-card p-3" aria-label="Histórico externo">
+        <a className="text-sm font-semibold text-primary underline underline-offset-4" href={`${import.meta.env.BASE_URL}historico-boaconsulta/index.html`} target="_blank" rel="noopener noreferrer">
+          Abrir histórico da BoaConsulta (prévia local)
+        </a>
+        <p className="text-xs text-muted-foreground">Organiza uma exportação por ID original do paciente em nova aba. Não altera o prontuário ou a agenda.</p>
+      </section>
       {!patientId && <p className="text-sm text-muted-foreground" data-testid="resumo-sem-paciente">Abra esta tela a partir da ficha de um paciente. <Link href="/pacientes" className="underline">Ir para pacientes</Link></p>}
       {estado === "carregando" && <p className="text-xs text-muted-foreground">Carregando dados salvos…</p>}
       {estado === "erro" && <p role="alert" className="text-sm text-red-700" data-testid="resumo-erro">Não foi possível carregar os dados deste paciente.</p>}

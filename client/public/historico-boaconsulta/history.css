@@ -1,0 +1,14 @@
+:root{color-scheme:light dark;font:1rem/1.5 system-ui,sans-serif}
+body{margin:0;background:Canvas;color:CanvasText}
+main{max-width:66rem;margin:auto;padding:1.25rem}
+fieldset,aside,section{margin:1rem 0;padding:1rem;border:1px solid GrayText;border-radius:.75rem}
+legend{font-weight:700}
+label{display:block;font-weight:600;margin-top:.65rem}
+select,input,button{box-sizing:border-box;font:inherit;min-height:2.75rem;max-width:100%;padding:.35rem .65rem}
+button{margin:.65rem .55rem .15rem 0}
+.maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.75rem}
+.maps fieldset{min-width:0;margin:0}
+.maps select{width:100%}
+.table{overflow:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:.6rem;border-bottom:1px solid GrayText;overflow-wrap:anywhere}
