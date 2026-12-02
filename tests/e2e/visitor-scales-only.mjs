@@ -62,6 +62,19 @@ try {
   const foreign = links.filter((href) => !ALLOWED_ROUTE.test(href) && !/^#\/(login|sessao-expirada)$/.test(href));
   assert.deepEqual(foreign, [], `links fora das escalas visíveis ao visitante: ${foreign.join(", ")}`);
 
+  await page.evaluate(() => { location.hash = "#/escalas-neuropsiquiatria"; });
+  const search = page.getByLabel("Busca", { exact: true });
+  await search.fill("bayley");
+  const bayley = page.locator("article").filter({ has: page.getByRole("heading", { name: /^Bayley-4/ }) }).first();
+  await bayley.getByRole("link", { name: /Referência PubMed/ }).waitFor({ timeout: 15000 });
+  assert.match(await bayley.getByRole("link", { name: /Referência PubMed/ }).getAttribute("href"), /^https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\//);
+  await search.fill("m chat");
+  await page.getByRole("heading", { name: /^M-CHAT-R/ }).first().waitFor({ timeout: 15000 });
+  await search.fill("zzzinexistente");
+  await page.getByRole("heading", { name: "Nenhum instrumento encontrado" }).waitFor({ timeout: 15000 });
+  await page.getByRole("button", { name: "Limpar filtros" }).click();
+  assert.equal(await search.inputValue(), "");
+
   // Rotas fora das escalas voltam ao catálogo (clínicas, conta e páginas públicas).
   for (const target of ["/pacientes", "/", "/configuracoes", "/documentos", "/receita-c1", "/agenda", "/familia", "/planos", "/onboarding", "/prontuario"]) {
     await page.evaluate((route) => { location.hash = `#${route}`; }, target);
