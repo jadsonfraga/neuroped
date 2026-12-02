@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { parseAgeRangeMonths } from "@/lib/ageRangeParse";
+import { parseDocumentedAgeRangeMonths } from "@/lib/ageRangeParse";
 import { compactKey, normalizeSearchText } from "@/lib/scaleSearch";
 
 type Selo = "Ouro" | "Prata" | "Bronze";
@@ -74,6 +74,7 @@ const FAIXAS_ETARIAS = [
   { id: "2-6a", label: "2–6 anos", min: 24, max: 71.99 },
   { id: "6-12a", label: "6–12 anos", min: 72, max: 143.99 },
   { id: "12-18a", label: "12–18 anos", min: 144, max: 215.99 },
+  { id: "18-19a", label: "18–19 anos completos", min: 216, max: 239 },
 ];
 
 // Queixas/diagnósticos-alvo canônicos do app (client/src/data/scaleFilter.ts)
@@ -115,16 +116,12 @@ function badgePolitica(politica: Politica) {
   return "border-blue-300 bg-blue-50 text-blue-900 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-100";
 }
 
-/**
- * Converte o texto de faixa etária ("16 dias a 42 meses", "3–17 anos"…) em
- * meses. Retorna { min, max } com máximo limitado a 216 meses (18 anos).
- */
 function compactRowToScale(row: CompactRow): EscalaLivre {
   const [
     n, sigla, nome, categoria, idade, respondente, selo, politica,
     score = "", cutoff = "", diagnostico = "", sintomas = "", queixas = "", pubmed = "",
   ] = row;
-  const idadeMeses = parseAgeRangeMonths(idade);
+  const idadeMeses = parseDocumentedAgeRangeMonths(idade);
   return {
     n, sigla, nome, categoria, idade, respondente, selo, politica, score, cutoff, diagnostico, pubmed,
     sintomas: sintomas.split("|").filter(Boolean),
@@ -352,6 +349,10 @@ export default function EscalasNeuropsiquiatriaPage() {
             </button>
           ))}
         </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          O filtro mostra intervalos declarados que coincidem com parte da faixa, não uma indicação para toda a faixa.
+          Consulte “Todas as idades” para fichas com limites indefinidos ou dependentes da versão.
+        </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <span className="flex w-full items-center text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
             Diagnóstico / suspeita clínica <span className="ml-2 font-normal normal-case tracking-normal text-muted-foreground/70">(multi-seleção)</span>

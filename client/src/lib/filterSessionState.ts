@@ -1,3 +1,5 @@
+import { normalizeFilterTimeBudget } from "./filterClinicalInput";
+
 export type FilterSessionRespondent =
   | "pais"
   | "clinico"
@@ -119,7 +121,6 @@ export function parseFilterSessionState(raw: string | null): FilterSessionState 
       return emptyFilterSessionState();
     }
     const rawAge = parsed.exactAge;
-    const timeBudget = parsed.timeBudget;
     const exactAge = rawAge && typeof rawAge === "object"
       ? {
           years: typeof (rawAge as Record<string, unknown>).years === "string"
@@ -128,10 +129,10 @@ export function parseFilterSessionState(raw: string | null): FilterSessionState 
             ? String((rawAge as Record<string, unknown>).months).slice(0, 16) : "?",
         }
       : rawAge === undefined ? undefined : { years: "?", months: "?" };
+    const timeBudget = normalizeFilterTimeBudget(parsed.timeBudget);
     return {
+      ...(timeBudget !== undefined ? { timeBudget } : {}),
       ...(exactAge && (exactAge.years || exactAge.months) ? { exactAge } : {}),
-      ...(typeof timeBudget === "number" && Number.isInteger(timeBudget)
-        && timeBudget >= 1 && timeBudget <= 180 ? { timeBudget } : {}),
       search:
         typeof parsed.search === "string" ? parsed.search.slice(0, 300) : "",
       selectedAge: cleanId(parsed.selectedAge),
@@ -190,11 +191,12 @@ export function applyFilterSessionNavigationPrefill(
       // Um novo perfil não herda idade exata/idade digitada na busca anterior.
       search: "",
       exactAge: undefined,
+      timeBudget: undefined,
       selectedAge: prefill.selectedAge,
       selectedQueixas: prefill.selectedQueixas,
-      // O novo perfil começa sem os sinais e o tempo da busca anterior.
+      // Sinais são dependentes da queixa. Ao trocar a queixa pelo Fluxograma,
+      // descarta apenas esse subfiltro para não carregar ids incompatíveis.
       selectedSignalIds: [],
-      timeBudget: undefined,
     }),
   );
   saveFilterSessionState(next, storage);
