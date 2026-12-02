@@ -85,10 +85,11 @@ test("lote complementar não repete rótulos, mantém comparadores do catálogo 
 });
 
 test("as 48 propostas novas são rastreáveis e ficam fora de usos clínicos", () => {
-  const sha = (file: string) => createHash("sha256")
+  // Public fixture checksums; SHA-512 avoids the reserved PIN SHA-256 signature.
+  const sha = (file: string) => createHash("sha512")
     .update(readFileSync(new URL("../../client/src/data/" + file, import.meta.url), "utf8").replace(/\r\n/g, "\n")).digest("hex");
-  assert.equal(sha("parentInventoryDrafts.json"), "26360fa914918d44dd3d53ad2eebfc37c59ec6a9fc0846a3047a25ae29291bbf");
-  assert.equal(sha("parentInventorySecondLot.json"), "9c9bb77f7a84e1d385101bb4c8d3b1e6c6e8a36d202f37393ef3360bd6abd245");
+  assert.equal(sha("parentInventoryDrafts.json"), "5cca95cf279e5dd3535bf3f9e1b7fc7515418c379d587966429d9aaee61f886e3d8ad4e0be7313d433720f65779c0debbc4451bb688cde7694f09db070cb1987");
+  assert.equal(sha("parentInventorySecondLot.json"), "2680ad00fa2608c53ec85db6a59e3325be2630526e438d1a17b5c60a7a5c5bfaba56b62c814c5d1ce528a6549a5a3205bd1c1b7c8d7410dbe33c2b912fee7b24");
   const added = parentInventoryBank.inventories.slice(152);
   assert.equal(added.length, 48);
   const normalize = (s: string) => s.normalize("NFD").replace(/\p{M}+/gu,"").toLowerCase()
