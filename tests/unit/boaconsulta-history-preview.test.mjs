@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createPatientCheck, createHistory, createWorkbook, listZip } from "../../client/public/historico-boaconsulta/history-core.js";
+
+test("só confirma identificador exato e único no cadastro", () => {
+  const status=(rows,target)=>{const c=createPatientCheck(target);for(const row of rows)c.add(row,0);return c.status();};
+  assert.equal(status([["001"],["1"]], "001"), "unique");
+  assert.equal(status([["1"]], "001"), "missing");
+  assert.equal(status([["001"],["001"]], "001"), "duplicate");
+  assert.equal(status([["paciente abc"]], "Paciente ABC"), "missing");
+});
+test("agrupa linhas apenas pelo ID explícito da receita; agenda futura nunca vira consulta", () => {
+  const h=createHistory("001","2026-12-02");
+  const rx={kind:"prescription",patient:0,date:1,id:2,status:-1};
+  const agenda={kind:"agenda",patient:0,date:1,id:-1,status:2};
+  for(const row of [["001","02/11/2026","R1"],["001","02/11/2026","R1"],["001","02/11/2026",""],["001","02/11/2026",""],["1","02/11/2026","R1"],["001","31/11/2026","R2"]]) h.add(rx,row);
+  h.add(agenda,["001","03/12/2026","Confirmado"]);
+  h.add(agenda,["001","01/12/2026","Cancelado"]);
+  const r=h.result();
+  assert.equal(r.invalidDates,1);
+  assert.equal(r.unlinkedPrescriptions,2);
+  assert.equal(r.prescriptionRows,4);
+  assert.equal(r.confirmedPrescriptionGroups,1);
+  assert.equal(r.futureAgenda,1);
+  assert.deepEqual(r.events.map(x=>[x.date,x.rows,x.status]),[["2026-12-03",1,"Confirmado"],["2026-12-01",1,"Cancelado"],["2026-11-02",2,""]]);
+});
+test("não agrupa IDs de receita com datas incompatíveis",()=>{
+  const h=createHistory("A","2026-12-02"); const map={kind:"prescription",patient:0,date:1,id:2,status:-1};
+  h.add(map,["A","2026-01-01","R1"]); h.add(map,["A","2026-01-02","R1"]);
+  assert.equal(h.result().confirmedPrescriptionGroups,0);
+  assert.equal(h.result().conflictingPrescriptionRows,2);
+});
+test("ZIP inválido não é listado como exportação vazia",async()=>{
+  await assert.rejects(listZip(new Blob(["not a zip"])));
+  await assert.rejects(createWorkbook(new Blob(["not an xlsx"])));
+});

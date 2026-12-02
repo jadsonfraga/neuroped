@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { once } from "node:events";
+import { deflateRawSync, crc32 } from "node:zlib";
+import { chromium } from "playwright";
+
+const SZ=230_685;
+function zip(entries){
+  const local=[], central=[];let offset=0,dirSize=0;
+  for(const [key,raw] of Object.entries(entries)){
+    const name=Buffer.from(key), data=Buffer.from(raw), packed=deflateRawSync(data);
+    const l=Buffer.alloc(30), c=Buffer.alloc(46);
+    l.writeUInt32LE(0x04034b50,0); l.writeUInt16LE(20,4);
+    c.writeUInt32LE(0x02014b50,0); c.writeUInt16LE(20,6);
+    l.writeUInt16LE(8,8); c.writeUInt16LE(8,10);
+    const crc=crc32(data); l.writeUInt32LE(crc,14); c.writeUInt32LE(crc,16);
+    l.writeUInt32LE(packed.length,18); c.writeUInt32LE(packed.length,20);
+    l.writeUInt32LE(data.length,22); c.writeUInt32LE(data.length,24);
+    l.writeUInt16LE(name.length,26); c.writeUInt16LE(name.length,28); c.writeUInt32LE(offset,42);
+    local.push(l,name,packed);central.push(c,name);offset+=l.length+name.length+packed.length;dirSize+=c.length+name.length;
+  }
+  const end=Buffer.alloc(22), n=central.length/2;
+  end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(n,8);end.writeUInt16LE(n,10);end.writeUInt32LE(dirSize,12);end.writeUInt32LE(offset,16);
+  return Buffer.concat([...local,...central,end]);
+}
+const ns="http://schemas.openxmlformats.org/spreadsheetml/2006/main", rel="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+function row(i,values){return `<row r="${i}">`+values.map((v,j)=>v===undefined?"":`<c r="${String.fromCharCode(65+j)}${i}" t="${typeof v==="number"?"n":Array.isArray(v)?"s":"inlineStr"}">${typeof v==="number"||Array.isArray(v)?`<v>${v}</v>`:`<is><t>${v}</t></is>`}</c>`).join("")+"</row>";}
+function book(rows,shared=false){return zip({
+  "xl/workbook.xml":`<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets><sheet name="Dados" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+  "xl/_rels/workbook.xml.rels":`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
+  "xl/worksheets/sheet1.xml":`<worksheet xmlns="${ns}"><sheetData>${rows.join("")}</sheetData></worksheet>`,
+  ...(shared?{"xl/sharedStrings.xml":`<sst xmlns="${ns}"><si><t>Paciente_ID</t></si><si><t>RX_TESTE_2</t></si></sst>`}:{}),
+});}
+const rx=[row(1,[[0],"Data","Receita","Item"]),row(2,["001","2026-11-30","R1","Item fictício A"]),row(3,["001","2026-11-30","R1","Item fictício B"])];
+for(let i=4;i<=SZ;i++)rx.push(row(i,["outro","2026-11-29","R0"]));
+rx.push(row(SZ+1,["001",46357,[1],"ÚLTIMA LINHA"]));
+const agenda=book([row(1,["Paciente_ID","Data","Situação","Procedimento"]),row(2,["001","01/12/2026 09:30","Cancelado","Histórico teste"]),row(3,["001","2026-12-03 11:00","Confirmado","Futuro teste"]),row(4,["1","2026-12-03","Confirmado","NÃO EXIBIR"])]);
+const pack=zip({
+  "Cadastro.xlsx":book([row(1,["Paciente_ID"]),row(2,["001"]),row(3,["1"]),row(4,["duplo"]),row(5,["duplo"])]),
+  "Agenda.xlsx":agenda,
+  "Atendimentos.xlsx":book([row(1,["Paciente_ID","Data","Nota"]),row(2,["001","2026-11-30","Atendimento sintético"])]),
+  "Prescrições.xlsx":book(rx,true),
+});
+const publicDir=new URL("../../client/public/historico-boaconsulta/",import.meta.url);
+const files=/^\/(index\.html|history\.css|history-(?:ui|core)\.js)$/;
+const server=createServer(async(req,res)=>{
+  try{const match=files.exec(req.url??"");if(!match){res.writeHead(404).end();return;}
+    const f=match[1];res.writeHead(200,{"Content-Type":f.endsWith(".js")?"text/javascript":f.endsWith(".css")?"text/css":"text/html"});
+    res.end(await readFile(new URL(f,publicDir)));
+  }catch{res.writeHead(500).end();}
+}).listen(0,"127.0.0.1");
+await once(server,"listening");
+let browser;
+try{
+  browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined,args:["--no-sandbox"]});
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const requests=[];page.on("request",r=>requests.push(r.method()+" "+r.url()));
+  await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+  await page.locator("#files").setInputFiles({name:"exportacao-sintetica.zip",mimeType:"application/zip",buffer:pack});
+  for(const [scope,label,columns] of [["patient","Cadastro.xlsx",{patient:"0"}],["agenda","Agenda.xlsx",{patient:"0",date:"1",status:"2",detail:"3"}],["encounter","Atendimentos.xlsx",{patient:"0",date:"1",detail:"2"}],["prescription","Prescrições.xlsx",{patient:"0",date:"1",id:"2",detail:"3"}]]){
+    await page.locator(`#${scope}-book`).selectOption({label});
+    await page.locator(`#${scope}-sheet`).selectOption({label:"Dados"});
+    for(const [field,index] of Object.entries(columns))await page.locator(`#${scope}-${field}`).selectOption(index);
+  }
+  const submit=()=>page.locator("#generate").click();
+  await page.locator("#patient-key").fill("duplo");await page.locator("#reference").fill("2026-12-02");
+  await submit();await page.getByText("ID repetido no cadastro.",{exact:false}).waitFor();
+  assert.equal(await page.locator("#result").isVisible(),false);
+  await page.locator("#patient-key").fill("001");
+  const t=performance.now();await submit();
+  await page.getByText("Prévia local concluída. Nada foi gravado.",{exact:true}).waitFor({timeout:90000});
+  assert.match(await page.locator("#counts").innerText(),/5 registro.*Agenda a conferir: 1.*data válida: 3; grupos com ID explícito: 2/);
+  const details=await page.locator("#events").innerText();
+  for(const expected of ["Agenda a conferir","Cancelado","Atendimento sintético","Atendimentos.xlsx · Dados","Item fictício A","Item fictício B","ÚLTIMA LINHA"])assert.ok(details.includes(expected),expected);
+  assert.ok(!details.includes("NÃO EXIBIR"));
+  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+  assert.ok(requests.every(x=>x.startsWith(`GET http://127.0.0.1:${server.address().port}/`)));
+  await page.locator("#clear").click();
+  assert.equal(await page.locator("#result").isVisible(),false);
+  assert.equal(await page.locator("#patient-key").inputValue(),"");
+  console.log(`ZIP sintético: ${SZ} linhas de prescrição, unicidade, última linha, agenda futura, sem envio, limpeza; ${Math.round(performance.now()-t)} ms.`);
+}finally{await browser?.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
