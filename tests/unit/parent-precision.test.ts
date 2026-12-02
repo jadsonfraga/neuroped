@@ -33,3 +33,10 @@ test("queixa aguda coexistente não recebe uma prévia substituta", () => {
   const result = recommendParentReview({age:age(170), complaints:["sono","psicose"], search:"cochila involuntariamente em atividade diurna"});
   assert.equal(result.choices.length,0);
 });
+
+test("o formulário sugerido indaga o resultado da tentativa sem ajuda", () => {
+  const [form] = selectParentInventories({age:age(90), complaints:["comportamento","funcionalidade"], search:"tenta mas não consegue fazer"});
+  assert.equal(form?.id,"fam-neuroped-147");
+  assert.match(form.title,/conclusão do primeiro passo/i);
+  assert.ok(form.questions.some(question => /tentou.*sem ajuda.*conseguiu concluí-lo/i.test(question)));
+});

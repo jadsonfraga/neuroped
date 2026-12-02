@@ -2460,7 +2460,7 @@
       "version": "0.1-revisao",
       "status": "rascunho_nao_validado",
       "parentForm": true,
-      "title": "Acesso aos materiais do primeiro passo",
+      "title": "Conclusão do primeiro passo sem ajuda",
       "domain": "Participação",
       "age": {
         "label": "7–8 anos",
@@ -2472,7 +2472,7 @@
       "scoringEnabled": false,
       "externalShareEnabled": false,
       "questions": [
-        "Seu filho ou sua filha tentou sozinho o primeiro passo de uma tarefa de casa que conhece?",
+        "Quando seu filho ou sua filha tentou fazer sem ajuda o primeiro passo de uma tarefa de casa que conhece, conseguiu concluí-lo?",
         "Seu filho ou sua filha pediu que alguém demonstrasse como fazer esse primeiro passo?",
         "Seu filho ou sua filha repetiu o primeiro passo depois de vê-lo demonstrado?"
       ],
@@ -2505,7 +2505,7 @@
       "referenceKeys": [
         "PEDICATBR"
       ],
-      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "contextNote": "Considere tentativas que você acompanhou em casa e em que os materiais necessários estavam disponíveis.",
       "setting": "casa"
     },
     {

@@ -58,6 +58,12 @@ try {
       await panel.getByRole("combobox",{name:"Contexto observado"}).selectOption("escola");
       await panel.getByText("Nenhum questionário adequado a este recorte.",{exact:true}).waitFor();
       assert.equal(await panel.getByTestId("parent-inventory-card").count(),0);
+      await page.evaluate(()=>{location.hash="#/filtro?autoral=parentais&idade=90m&queixas=funcionalidade&resp=pais"});
+      await panel.getByRole("combobox",{name:"Contexto observado"}).selectOption("casa");
+      await panel.getByRole("textbox",{name:"Buscar nas perguntas"}).fill("tenta mas não consegue fazer");
+      await panel.getByTestId("parent-review-choice").getByText("Conclusão do primeiro passo sem ajuda",{exact:true}).waitFor();
+      await panel.getByRole("button",{name:"Prévia: Conclusão do primeiro passo sem ajuda",exact:true}).click();
+      await form.getByRole("group",{name:/tentou fazer sem ajuda.*conseguiu concluí-lo/}).waitFor();
       assert.equal(mutations,0);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
       console.log(`[parent-inventory-filter] ${width}px: idade e queixa, sinal, resposta direta, retorno sem persistência e validade etária.`);
