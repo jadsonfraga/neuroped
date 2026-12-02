@@ -6,16 +6,20 @@ import { AssistantAccess } from "@/components/AssistantAccess";
 import { AssistantScope, ClinicalAssistantCard } from "@/components/ClinicalAssistantCards";
 import { ExamResourceChecklist } from "@/components/ExamActivityResources";
 import { assistantExamResources } from "@/data/examResources";
+import { assistantAgePlaybooks } from "@/data/assistantAgePlaybook";
 import { examExamples } from "@/data/clinicalAssistantGuide";
 import { assistantObservationLines, emptyAssistantObservation, type AssistantObservation } from "@/lib/assistantObservation";
 
 const ageBands = Object.keys(examExamples);
 
 export default function ExameViaAssistente() {
+  const [years, setYears] = useState("");
   const [band, setBand] = useState<number | null>(null);
   const [notes, setNotes] = useState<Record<string, AssistantObservation>>({});
   const age = useRef<HTMLSelectElement>(null);
   const ageLabel = band === null ? "" : ageBands[band];
+  const playbooks = assistantAgePlaybooks[ageLabel] ?? [];
+  const playbook = playbooks.length === 1 ? playbooks[0] : playbooks.find(item => String(item.years) === years);
   const records = Object.entries(notes)
     .map(([title, note]) => ({ title, lines: assistantObservationLines(note) }))
     .filter(({ lines }) => lines.length > 0);
@@ -25,6 +29,7 @@ export default function ExameViaAssistente() {
     if (hasRecords && !window.confirm("Encerrar e apagar as observações temporárias desta atividade?")) return;
     setNotes({});
     setBand(null);
+    setYears("");
     requestAnimationFrame(() => age.current?.focus());
   }
 
@@ -40,6 +45,7 @@ export default function ExameViaAssistente() {
           aria-describedby={hasRecords ? "assistant-exam-age-locked" : undefined}
           onChange={event => {
             setNotes({});
+            setYears("");
             setBand(event.target.value === "" ? null : Number(event.target.value));
           }}
           className="mt-2 block min-h-12 w-full rounded-lg border bg-background px-3 disabled:opacity-70">
@@ -67,6 +73,27 @@ export default function ExameViaAssistente() {
           <div className="space-y-2 rounded-xl border bg-card p-3">
             <h3 id="assistant-exam-prepare" tabIndex={-1} className="scroll-mt-24 text-sm font-semibold">Preparar a atividade</h3>
             <ExamResourceChecklist activities={assistantExamResources[ageLabel]} title="Conferir materiais das atividades guiadas" />
+            <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-3" data-testid="assistant-age-playbook">
+              <h4 className="font-semibold">Roteiro da equipe · {playbook?.years ? playbook.years + " anos" : ageLabel}</h4>
+              {playbooks.length > 1 && <div>
+                <label htmlFor="assistant-exam-years" className="block text-sm font-semibold">Idade em anos completos</label>
+                <select id="assistant-exam-years" className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-2" value={years}
+                  disabled={hasRecords} aria-describedby={hasRecords ? "assistant-exam-age-locked" : undefined}
+                  onChange={event => setYears(event.target.value)}>
+                  <option value="">Escolha para ver o roteiro específico</option>
+                  {playbooks.map(item => <option key={item.years} value={item.years ?? ""}>{item.years} anos</option>)}
+                </select>
+              </div>}
+              {playbook ? <>
+                <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                  <div><dt className="font-semibold">1. Por onde começar</dt><dd>{playbook.start}</dd></div>
+                  <div><dt className="font-semibold">2. Como adaptar</dt><dd>{playbook.adapt}</dd></div>
+                  <div><dt className="font-semibold">3. Exemplo de nota, não copiar</dt><dd>{playbook.note}</dd></div>
+                  <div><dt className="font-semibold">4. O que não concluir</dt><dd>{playbook.limit}</dd></div>
+                </dl>
+                <p className="text-xs text-muted-foreground">Roteiro de observação, não meta de desenvolvimento. Adapte ao modo de comunicação, ao acesso e à disposição da pessoa.</p>
+              </> : <p className="text-sm text-muted-foreground">A idade detalha o roteiro; as atividades da faixa continuam disponíveis sem escolher o ano.</p>}
+            </div>
           </div>
           <AssistantAccess />
           {examExamples[ageLabel]?.map((example, index) => <ClinicalAssistantCard key={example.title} example={example} resource={assistantExamResources[ageLabel][index]}
