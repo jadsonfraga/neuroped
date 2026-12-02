@@ -25,11 +25,14 @@ import { escapeHtml, escapeHtmlWithBreaks } from "@/lib/htmlEscape";
 import { apiRequest } from "@/lib/queryClient";
 import { getAuthSessionEpoch } from "@/lib/authClient";
 import { clearPrevisitFollowupDraft, consumePrevisitFollowupDraft, type PrevisitFollowupDraft } from "@/lib/previsitFollowupHandoff";
+import { clearTodayVisitHandoff, consumeTodayVisitHandoff } from "@/lib/todayVisitHandoff";
 import { roleHasPermission } from "@shared/permissions";
 import { loadProntuarioActiveEvents } from "@/lib/prontuarioActiveEvents";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
 import { issuerCredentials, useIssuer, type DocumentIssuer } from "@/lib/issuer";
+import { useSearch } from "wouter";
+import { useHashLocation } from "wouter/use-hash-location";
 import { readRouteParam } from "@/lib/routeQuery";
 import { FollowupAgreements } from "@/components/followup/FollowupAgreements";
 import { LiveDocumentsPanel } from "@/components/LiveDocumentsPanel";
@@ -618,6 +621,8 @@ function defaultAnamnese(): Anamnese {
 // ─── MAIN PAGE ─────────────────────────────────────────────────────────────────
 
 export default function ProntuarioPage() {
+  useHashLocation();
+  useSearch();
   const { accessMode, isAuthenticated, user } = useAuth();
   const { activeClinicId } = useClinic();
   const isRemoteClinical = accessMode === "remote" && isAuthenticated;
@@ -640,6 +645,7 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
   const liveContextReady = isRemoteClinical && Boolean(activeClinicId);
   const { user } = useAuth();
   const { activeClinic } = useClinic();
+  const todayReviewRequested = readRouteParam("consultaReview") === "1";
   const followupRequested = readRouteParam("followupDraft") === "1";
   const userId = user?.id;
   const sessionEpoch = getAuthSessionEpoch();
@@ -657,6 +663,20 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
   const [childOpening, setChildOpening] = useState<ChildEncounterOpening | null>(null);
   const remoteReadBlocked = isRemoteClinical && Boolean(patientId) && (recordLoading || recordLoadError);
   const [followupDraft, setFollowupDraft] = useState<PrevisitFollowupDraft | null>(null);
+  const [todayReview, setTodayReview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!todayReviewRequested || recordLoading) return;
+    if (recordLoadError || !isRemoteClinical || !userId || !activeClinicId || !patientId || !appointmentId
+      || activeClinic?.id !== activeClinicId || activeClinic.status !== "active"
+      || !roleHasPermission(activeClinic.role, "clinical.write")) {
+      clearTodayVisitHandoff();
+      return;
+    }
+    const text = consumeTodayVisitHandoff({ userId, clinicId: activeClinicId, patientId, appointmentId, sessionEpoch });
+    if (text) setTodayReview(text);
+  }, [todayReviewRequested, recordLoading, recordLoadError, isRemoteClinical, userId, activeClinicId, activeClinic, patientId, appointmentId, sessionEpoch]);
+
   const followupPanel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -1154,6 +1174,15 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
         ) : (
           <p role="status" className="rounded-xl border bg-background p-4">Carregando prontuário…</p>
         ) : <>
+        {todayReview && todayReviewRequested && activeClinic?.id === activeClinicId && activeClinic?.status === "active"
+          && roleHasPermission(activeClinic.role, "clinical.write") && (
+          <section className="mb-4 space-y-2 rounded-xl border bg-card p-4" aria-label="Revisão da Consulta de hoje" data-testid="consulta-hoje-revisao">
+            <h2 className="font-semibold">Observações do Exame via Assistente</h2>
+            <p className="text-sm text-muted-foreground">Rascunho temporário para revisão. Este texto não foi gravado nem será incluído automaticamente ao salvar o prontuário.</p>
+            <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words font-sans text-sm">{todayReview}</pre>
+            <Button type="button" variant="outline" onClick={() => setTodayReview(null)}>Descartar rascunho</Button>
+          </section>
+        )}
         {isRemoteClinical && activeClinicId && patientId && (
           <OpenChildEncounterPanel clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId}
             existing={childOpening} canReview={canReviewChildOpening} />

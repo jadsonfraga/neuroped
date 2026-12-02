@@ -1,9 +1,13 @@
 name: Consulta de hoje synthetic journey
 on:
   pull_request:
-    branches: [main]
+    branches: [main, dot/consulta-de-hoje-20261202]
     paths:
       - 'client/src/pages/agenda.tsx'
+      - 'client/src/pages/prontuario.tsx'
+      - 'client/src/lib/todayVisitHandoff.ts'
+      - 'tests/e2e/prontuario-release-gate.mjs'
+      - 'tests/e2e/fixtures/run-live-scale-save-retry.mjs'
       - 'client/src/pages/resumo-pre-consulta.tsx'
       - 'client/src/pages/exame-via-assistente.tsx'
       - 'client/src/components/clinical/TodayVisitWorkspace.tsx'
@@ -37,3 +41,4 @@ jobs:
           VITE_API_URL: ''
           VITE_ZONE: full
       - run: node tests/e2e/consulta-hoje.mjs && node tests/e2e/resumo-pre-consulta.mjs
+      - run: node tests/e2e/prontuario-release-gate.mjs --consulta-hoje

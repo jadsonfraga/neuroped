@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions } from "../../scripts/lib/browser-audit-runtime.mjs";
+
+const base = new URL(process.env.LIVE_DISCOVERY_URL);
+assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(base.hostname));
+assert.ok(process.env.LIVE_DISCOVERY_EMAIL?.endsWith("@example.test"));
+const clinic = "clinica-alfa-sintetica";
+const patient = "audit-patient-000";
+const browser = await chromium.launch(auditBrowserLaunchOptions());
+try {
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  await ctx.addInitScript(data => {
+    for (const [key, value] of Object.entries(data)) localStorage.setItem(key, value);
+  }, ACCEPTED_FIRST_VISIT_STORAGE);
+  const page = await ctx.newPage();
+  await page.route("**/*", route => route.request().url().startsWith(base.origin + "/") ? route.continue() : route.abort());
+  await page.goto(new URL("/?next=%2Fpacientes#/login", base).href);
+  await page.locator("#login-email").fill(process.env.LIVE_DISCOVERY_EMAIL);
+  await page.locator("#login-password").fill(process.env.LIVE_DISCOVERY_PASSWORD);
+  const loggedIn = page.waitForResponse(r => new URL(r.url()).pathname === "/api/auth/login" && r.request().method() === "POST");
+  await page.getByTestId("login-form").locator("button[type=submit]").click();
+  const login = await loggedIn;
+  assert.equal(login.status(), 200);
+  const { accessToken } = await login.json();
+  await page.waitForURL(url => url.hash === "#/pacientes");
+  const operation = async data => {
+    const result = await fetch(new URL("/api/operations", base), {
+      method: "POST", headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ ...data, clinicId: clinic }),
+    });
+    assert.equal(result.status, 200);
+    return result.json();
+  };
+  const serviceName = "Consulta fictícia vínculo clínico";
+  const schedule = await operation({ action: "create_service", name: serviceName, durationMinutes: 60, priceCents: 0 });
+  const service = schedule.services.find(item => item.name === serviceName);
+  assert.ok(service?.id);
+  const day = new Date(Date.now() + 2 * 86400_000).toISOString().slice(0, 10);
+  const appointmentName = "Paciente fictício vinculado pela Agenda";
+  const booked = await operation({ action: "create_appointment", serviceId: service.id, startsAtLocal: day + "T09:00", patientId: patient, patientName: appointmentName });
+  const appointment = booked.appointments.find(item => item.patientName === appointmentName);
+  assert.ok(appointment?.id);
+  assert.equal(appointment.patientId, patient);
+
+  await page.goto(new URL("/#/agenda", base).href);
+  await page.locator("#agenda-date").fill(day);
+  await page.getByTestId("agenda-consulta-hoje").getByRole("link", {name:/Abrir consulta/}).click();
+  await page.getByTestId("consulta-hoje").waitFor();
+  await page.getByRole("button", {name:"Avaliar",exact:true}).click();
+  await page.locator("#assistant-exam-age").selectOption("0");
+  await page.getByRole("button", {name:/^Abrir:/}).first().click();
+  const note = "Observação sintética com texto único, sem redigitação.";
+  await page.getByRole("textbox", {name:/O que aconteceu/}).filter({visible:true}).first().fill(note);
+  await page.getByRole("button", {name:"Encerrar",exact:true}).click();
+  const writes = [];
+  page.on("request", r => { if (r.method() !== "GET" && new URL(r.url()).pathname.startsWith("/api/live/")) writes.push(r.method()); });
+  await page.getByRole("link",{name:"Revisar no prontuário",exact:true}).click();
+  await page.waitForURL(url => url.href.includes("/prontuario") && url.href.includes(appointment.id) && url.href.includes(patient));
+  assert.ok(!decodeURIComponent(page.url()).includes(note));
+  await page.getByTestId("consulta-hoje-revisao").getByText(note,{exact:false}).waitFor({timeout:6000});
+  assert.deepEqual(writes, [], "abrir a revisão não pode gravar observações");
+  const reviewUrl = page.url();
+  await page.evaluate(({ appointmentId }) => {
+    location.hash = "/prontuario?patientId=audit-patient-001&appointmentId=" + encodeURIComponent(appointmentId) + "&consultaReview=1";
+  }, { appointmentId: appointment.id });
+  await page.waitForURL(url => url.href.includes("audit-patient-001"));
+  await page.getByTestId("consulta-hoje-revisao").waitFor({state:"detached"});
+  await page.goto(reviewUrl);
+  await page.getByRole("tab", {name:/Anamnese/}).waitFor();
+  assert.equal(await page.getByTestId("consulta-hoje-revisao").count(), 0, "o rascunho já consumido não reaparece");
+  await page.reload();
+  await page.getByRole("tab", {name:/Anamnese/}).waitFor();
+  assert.equal(await page.getByTestId("consulta-hoje-revisao").count(), 0, "recarregar não pode recuperar o texto temporário");
+  console.log("Consulta de hoje: agenda real, prontuário exato e nota disponível sem redigitar; nenhuma gravação automática.");
+} finally {
+  await browser.close();
+}
