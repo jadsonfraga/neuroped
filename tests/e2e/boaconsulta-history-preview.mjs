@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { once } from "node:events";
 import { deflateRawSync, crc32 } from "node:zlib";
 import { chromium } from "playwright";
+import { auditBrowserLaunchOptions } from "../../scripts/lib/browser-audit-runtime.mjs";
 
 const SZ=230_685;
 function zip(entries){
@@ -53,7 +54,7 @@ const server=createServer(async(req,res)=>{
 await once(server,"listening");
 let browser;
 try{
-  browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined,args:["--no-sandbox"]});
+  browser=await chromium.launch(auditBrowserLaunchOptions());
   const page=await browser.newPage({viewport:{width:390,height:844}});
   const requests=[];page.on("request",r=>requests.push(r.method()+" "+r.url()));
   await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
