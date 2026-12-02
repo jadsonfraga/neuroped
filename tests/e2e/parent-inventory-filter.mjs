@@ -14,6 +14,10 @@ try {
       const page = await context.newPage();
       let mutations = 0;
       page.on("request", req => { if (/\/api\/live\//.test(req.url()) && !["GET","HEAD"].includes(req.method())) mutations++; });
+      await page.goto(server.origin + "/#/filtro?idade=105m&queixas=sono&sinais=sono-despertares&resp=pais");
+      const directChoice = page.getByTestId("filter-specific-choice");
+      await directChoice.getByText("Escolha por sinais específicos",{exact:true}).click();
+      await directChoice.getByTestId("filter-specific-gap").waitFor();
       await page.goto(server.origin + "/#/filtro?idade=13m&queixas=alimentacao&resp=pais");
       const general = page.getByRole("tab", {name:"Filtro clínico geral"});
       await general.waitFor();
@@ -22,6 +26,8 @@ try {
       await parent.click();
       const panel = page.getByTestId("parent-inventory-bank");
       await panel.getByText("Participação do bebê na mamada",{exact:true}).waitFor();
+      await panel.getByRole("textbox",{name:"Buscar nas perguntas"}).fill("volta a sugar");
+      await panel.getByTestId("parent-review-choice").getByText("Participação do bebê na mamada",{exact:true}).waitFor();
       assert.equal(await panel.getByTestId("parent-inventory-card").count(), 1);
       await panel.getByRole("button",{name:"Prévia: Participação do bebê na mamada",exact:true}).click();
       const form = panel.getByTestId("parent-inventory-form");
@@ -46,6 +52,18 @@ try {
       await panel.getByText("Prontidão administrativa de saúde",{exact:true}).waitFor();
       await panel.getByRole("combobox",{name:"Sinal ou situação",exact:true}).selectOption({label:"organiza acesso e documentos para atendimento"});
       assert.equal(await panel.getByTestId("parent-inventory-card").count(),1);
+      await page.evaluate(()=>{location.hash="#/filtro?autoral=parentais&idade=80m&queixas=sono&resp=pais"});
+      await panel.getByRole("textbox",{name:"Buscar nas perguntas"}).fill("acorda muito cedo");
+      await panel.getByTestId("parent-review-choice").getByText("Despertar antes da hora combinada",{exact:true}).waitFor();
+      await panel.getByRole("combobox",{name:"Contexto observado"}).selectOption("escola");
+      await panel.getByText("Nenhum questionário adequado a este recorte.",{exact:true}).waitFor();
+      assert.equal(await panel.getByTestId("parent-inventory-card").count(),0);
+      await page.evaluate(()=>{location.hash="#/filtro?autoral=parentais&idade=90m&queixas=funcionalidade&resp=pais"});
+      await panel.getByRole("combobox",{name:"Contexto observado"}).selectOption("casa");
+      await panel.getByRole("textbox",{name:"Buscar nas perguntas"}).fill("tenta mas não consegue fazer");
+      await panel.getByTestId("parent-review-choice").getByText("Conclusão do primeiro passo sem ajuda",{exact:true}).waitFor();
+      await panel.getByRole("button",{name:"Prévia: Conclusão do primeiro passo sem ajuda",exact:true}).click();
+      await form.getByRole("group",{name:/tentou fazer sem ajuda.*conseguiu concluí-lo/}).waitFor();
       assert.equal(mutations,0);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
       console.log(`[parent-inventory-filter] ${width}px: idade e queixa, sinal, resposta direta, retorno sem persistência e validade etária.`);

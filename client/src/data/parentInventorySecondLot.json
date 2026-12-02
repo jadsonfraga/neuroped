@@ -1,0 +1,2777 @@
+{
+  "kind": "neuroped-parent-inventories-review",
+  "reviewRequired": true,
+  "activated": false,
+  "references": {
+    "PEDICATBR": {
+      "title": "Mancini et al. · PEDI-CAT/Brasil",
+      "pmid": "27333475",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/27333475/",
+      "scope": "Atividades diárias e mobilidade na adaptação brasileira; não sustenta itens, limites etários ou a validação destes rascunhos."
+    },
+    "STARXP": {
+      "title": "STARx-P · Relato parental na transição do cuidado",
+      "pmid": "28941954",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/28941954/",
+      "scope": "Separação entre o relato parental e a perspectiva da pessoa na transição do cuidado; não substitui o autorrelato."
+    }
+  },
+  "inventories": [
+    {
+      "id": "fam-neuroped-101",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Soltar a peça no recipiente",
+      "domain": "Motricidade",
+      "age": {
+        "label": "12–17 meses",
+        "minMonths": 12,
+        "maxMonths": 17
+      },
+      "recallDays": 14,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha deixou cair uma peça grande dentro de um pote aberto?",
+        "Seu filho ou sua filha voltou a tirar a peça do pote?",
+        "Seu filho ou sua filha conseguiu soltar a peça mesmo quando ela ficou presa entre os dedos?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-101",
+        "label": "abre a mão para soltar um objeto",
+        "complaintId": "motor",
+        "minMonths": 12,
+        "maxMonths": 17,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "swyc-marcos-12m",
+            "name": "SWYC Marcos 12m"
+          },
+          {
+            "id": "swyc-marcos-15m",
+            "name": "SWYC Marcos 15m"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Abre a mão para soltar um objeto no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-060"
+      },
+      "referenceKeys": [
+        "PEDICATBR"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-102",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Pausa durante a higiene do rosto",
+      "domain": "Autonomia",
+      "age": {
+        "label": "12–17 meses",
+        "minMonths": 12,
+        "maxMonths": 17
+      },
+      "recallDays": 14,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha virou o rosto quando você aproximou o pano?",
+        "Seu filho ou sua filha voltou a aproximar o rosto depois que você parou?",
+        "Seu filho ou sua filha afastou o pano com a mão durante a limpeza?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-102",
+        "label": "mostra que quer pausa ao limpar o rosto",
+        "complaintId": "autonomia",
+        "minMonths": 12,
+        "maxMonths": 17,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "j26-146",
+            "name": "Protocolo Dr. Jadson — Autonomia Alimentar (NEXUS-146)"
+          },
+          {
+            "id": "pant-v7-067",
+            "name": "Mastigação e coordenação oral"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Mostra que quer pausa ao limpar o rosto no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-068"
+      },
+      "referenceKeys": [
+        "YCPEM"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-103",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Alcance no colo fora de casa",
+      "domain": "Participação",
+      "age": {
+        "label": "12–17 meses",
+        "minMonths": 12,
+        "maxMonths": 17
+      },
+      "recallDays": 14,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha pegou um brinquedo à frente enquanto estava sentado no seu colo?",
+        "Seu filho ou sua filha manteve uma das mãos livre para alcançar o brinquedo?",
+        "Seu filho ou sua filha soltou o brinquedo quando a posição no colo mudou?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-103",
+        "label": "alcança brinquedo sentado no colo",
+        "complaintId": "funcionalidade",
+        "minMonths": 12,
+        "maxMonths": 17,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "promis-ec-global-health",
+            "name": "PROMIS Early Childhood Global Health"
+          },
+          {
+            "id": "asq-se-2",
+            "name": "ASQ:SE-2"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Alcança brinquedo sentado no colo no contexto comunidade.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-099"
+      },
+      "referenceKeys": [
+        "YCPEM"
+      ],
+      "contextNote": "Considere a situação fora de casa apenas se você a acompanhou diretamente.",
+      "setting": "comunidade"
+    },
+    {
+      "id": "fam-neuroped-104",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Retomar uma brincadeira de esconde-aparece",
+      "domain": "Interação",
+      "age": {
+        "label": "12–17 meses",
+        "minMonths": 12,
+        "maxMonths": 17
+      },
+      "recallDays": 14,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha levantou o pano já colocado sobre o seu rosto durante a brincadeira?",
+        "Seu filho ou sua filha aproximou o pano de você depois que a brincadeira parou?",
+        "Seu filho ou sua filha aguardou olhando na sua direção quando você fez uma pausa?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-104",
+        "label": "pede repetição do esconde-aparece",
+        "complaintId": "social",
+        "minMonths": 12,
+        "maxMonths": 17,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "j26-009",
+            "name": "Protocolo Dr. Jadson — Atenção Conjunta Precoce (NEXUS-009)"
+          },
+          {
+            "id": "na-sinais-precoces-tea-pais",
+            "name": "Sinais precoces do espectro autista (pais) (autoral)"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Pede repetição do esconde-aparece no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-045"
+      },
+      "referenceKeys": [
+        "YCPEM"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-105",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Levar objeto até quem pode ajudar",
+      "domain": "Comunicação",
+      "age": {
+        "label": "18–23 meses",
+        "minMonths": 18,
+        "maxMonths": 23
+      },
+      "recallDays": 14,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha levou até alguém um objeto que não conseguia abrir?",
+        "Seu filho ou sua filha entregou o objeto à pessoa em vez de apenas deixá-lo no chão?",
+        "Seu filho ou sua filha esperou pela ajuda antes de voltar a mexer no objeto?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-105",
+        "label": "procura ajuda com objeto travado",
+        "complaintId": "linguagem",
+        "minMonths": 18,
+        "maxMonths": 23,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "swyc-marcos-18m",
+            "name": "SWYC Marcos 18m"
+          },
+          {
+            "id": "swyc-marcos-24m",
+            "name": "SWYC Marcos 24m"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Procura ajuda com objeto travado no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-083"
+      },
+      "referenceKeys": [
+        "YCPEM"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-106",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Carregar objeto durante deslocamento",
+      "domain": "Motricidade",
+      "age": {
+        "label": "18–23 meses",
+        "minMonths": 18,
+        "maxMonths": 23
+      },
+      "recallDays": 14,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha levou um brinquedo consigo ao mudar de lugar?",
+        "Seu filho ou sua filha colocou o brinquedo no chão para alcançar um apoio?",
+        "Seu filho ou sua filha voltou a pegar o brinquedo depois de se apoiar?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-106",
+        "label": "transporta brinquedo enquanto muda de lugar",
+        "complaintId": "motor",
+        "minMonths": 18,
+        "maxMonths": 23,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "swyc-marcos-18m",
+            "name": "SWYC Marcos 18m"
+          },
+          {
+            "id": "swyc-marcos-24m",
+            "name": "SWYC Marcos 24m"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Transporta brinquedo enquanto muda de lugar no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-004"
+      },
+      "referenceKeys": [
+        "PEDICATBR"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-107",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Pés no chão de diferentes superfícies",
+      "domain": "Sensorial",
+      "age": {
+        "label": "18–23 meses",
+        "minMonths": 18,
+        "maxMonths": 23
+      },
+      "recallDays": 14,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha tirou o pé de um tapete novo assim que o tocou?",
+        "Seu filho ou sua filha voltou a pisar nele com apoio de uma pessoa?",
+        "Seu filho ou sua filha entrou no mesmo lugar quando estava calçado?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-107",
+        "label": "recua ao apoiar os pés em superfície diferente",
+        "complaintId": "sensorial",
+        "minMonths": 18,
+        "maxMonths": 23,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "j26-013",
+            "name": "Protocolo Dr. Jadson — Triagem Auditiva Funcional (NEXUS-013)"
+          },
+          {
+            "id": "pant-v7-078",
+            "name": "Controle esfincteriano funcional"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Recua ao apoiar os pés em superfície diferente no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-077"
+      },
+      "referenceKeys": [
+        "YCPEM"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-108",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Descartar algo após o lanche",
+      "domain": "Autonomia",
+      "age": {
+        "label": "18–23 meses",
+        "minMonths": 18,
+        "maxMonths": 23
+      },
+      "recallDays": 14,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha levou a embalagem vazia até o local que vocês costumam usar?",
+        "Seu filho ou sua filha soltou a embalagem dentro do recipiente?",
+        "Seu filho ou sua filha voltou à atividade depois de descartar a embalagem?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-108",
+        "label": "leva embalagem ao destino combinado",
+        "complaintId": "autonomia",
+        "minMonths": 18,
+        "maxMonths": 23,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "j26-146",
+            "name": "Protocolo Dr. Jadson — Autonomia Alimentar (NEXUS-146)"
+          },
+          {
+            "id": "pant-v7-078",
+            "name": "Controle esfincteriano funcional"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Leva embalagem ao destino combinado no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-084"
+      },
+      "referenceKeys": [
+        "YCPEM"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-109",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Revezamento de livro compartilhado",
+      "domain": "Comunicação",
+      "age": {
+        "label": "24–35 meses",
+        "minMonths": 24,
+        "maxMonths": 35
+      },
+      "recallDays": 14,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha ficou com o livro aberto enquanto você olhava uma figura?",
+        "Seu filho ou sua filha mostrou a figura antes de virar a página?",
+        "Seu filho ou sua filha voltou à página anterior quando você pediu para vê-la de novo?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-109",
+        "label": "espera o outro virar a página",
+        "complaintId": "linguagem",
+        "minMonths": 24,
+        "maxMonths": 35,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "pant-v7-038",
+            "name": "Linguagem para regular o outro"
+          },
+          {
+            "id": "swyc-marcos-24m",
+            "name": "SWYC Marcos 24m"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Espera o outro virar a página no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-039"
+      },
+      "referenceKeys": [
+        "YCPEM"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-110",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Reencontro na saída da creche",
+      "domain": "Interação",
+      "age": {
+        "label": "24–35 meses",
+        "minMonths": 24,
+        "maxMonths": 35
+      },
+      "recallDays": 14,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha aproximou de você algo que trouxe da creche?",
+        "Seu filho ou sua filha levou você até uma produção que queria mostrar?",
+        "Seu filho ou sua filha voltou a procurar o objeto se ele não estava à vista?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-110",
+        "label": "mostra algo feito na saída da creche",
+        "complaintId": "social",
+        "minMonths": 24,
+        "maxMonths": 35,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "pant-v7-003",
+            "name": "Mostra social de objetos"
+          },
+          {
+            "id": "q-chat-25",
+            "name": "Q-CHAT"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Mostra algo feito na saída da creche no contexto escola.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-025"
+      },
+      "referenceKeys": [
+        "YCPEM"
+      ],
+      "contextNote": "Responda apenas sobre uma atividade escolar que você acompanhou diretamente; se veio apenas por relato, marque que não sabe.",
+      "setting": "escola"
+    },
+    {
+      "id": "fam-neuroped-111",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Subir e descer do banco baixo",
+      "domain": "Motricidade",
+      "age": {
+        "label": "24–35 meses",
+        "minMonths": 24,
+        "maxMonths": 35
+      },
+      "recallDays": 14,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha girou o corpo para descer de um banco baixo?",
+        "Seu filho ou sua filha apoiou as mãos antes de pôr os pés no chão?",
+        "Seu filho ou sua filha mudou a forma de descer quando não alcançou o chão de primeira?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-111",
+        "label": "ajusta o corpo para sair de assento baixo",
+        "complaintId": "motor",
+        "minMonths": 24,
+        "maxMonths": 35,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "swyc-marcos-24m",
+            "name": "SWYC Marcos 24m"
+          },
+          {
+            "id": "swyc-marcos-30m",
+            "name": "SWYC Marcos 30m"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Ajusta o corpo para sair de assento baixo no contexto comunidade.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-060"
+      },
+      "referenceKeys": [
+        "PEDICATBR"
+      ],
+      "contextNote": "Considere a situação fora de casa apenas se você a acompanhou diretamente.",
+      "setting": "comunidade"
+    },
+    {
+      "id": "fam-neuroped-112",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Reconhecer a roupa já usada",
+      "domain": "Autonomia",
+      "age": {
+        "label": "24–35 meses",
+        "minMonths": 24,
+        "maxMonths": 35
+      },
+      "recallDays": 14,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha colocou uma roupa usada no cesto conhecido?",
+        "Seu filho ou sua filha procurou uma roupa limpa sem pegar a que já estava no cesto?",
+        "Seu filho ou sua filha levou a peça molhada para alguém em vez de guardá-la?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-112",
+        "label": "separa roupa de uso e roupa guardada",
+        "complaintId": "autonomia",
+        "minMonths": 24,
+        "maxMonths": 35,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "j26-146",
+            "name": "Protocolo Dr. Jadson — Autonomia Alimentar (NEXUS-146)"
+          },
+          {
+            "id": "j26-015",
+            "name": "Protocolo Dr. Jadson — Autonomia e Autocuidado 2-5 Anos (NEXUS-015)"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Separa roupa de uso e roupa guardada no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-032"
+      },
+      "referenceKeys": [
+        "PEDICATBR"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-113",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Pedir troca de material em oficina",
+      "domain": "Comunicação",
+      "age": {
+        "label": "3–4 anos",
+        "minMonths": 36,
+        "maxMonths": 59
+      },
+      "recallDays": 14,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha mostrou qual material não estava funcionando numa atividade que você acompanhou?",
+        "Seu filho ou sua filha indicou qual outro material precisava?",
+        "Seu filho ou sua filha retomou a tarefa depois de receber a troca?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-113",
+        "label": "explica qual material precisa trocar",
+        "complaintId": "linguagem",
+        "minMonths": 36,
+        "maxMonths": 59,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "swyc-marcos-60m",
+            "name": "SWYC Marcos 60m"
+          },
+          {
+            "id": "swyc-marcos-36m",
+            "name": "SWYC Marcos 36m"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Explica qual material precisa trocar no contexto escola.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-067"
+      },
+      "referenceKeys": [
+        "YCPEM"
+      ],
+      "contextNote": "Responda apenas sobre uma atividade escolar que você acompanhou diretamente; se veio apenas por relato, marque que não sabe.",
+      "setting": "escola"
+    },
+    {
+      "id": "fam-neuroped-114",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Esperar a vez no brinquedo do parque",
+      "domain": "Interação",
+      "age": {
+        "label": "3–4 anos",
+        "minMonths": 36,
+        "maxMonths": 59
+      },
+      "recallDays": 14,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha ficou próximo da fila enquanto outra criança usava o brinquedo?",
+        "Seu filho ou sua filha reconheceu sua vez quando alguém saiu?",
+        "Seu filho ou sua filha pediu ajuda quando não entendeu a ordem?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-114",
+        "label": "acompanha a fila de um brinquedo",
+        "complaintId": "social",
+        "minMonths": 36,
+        "maxMonths": 59,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "na-sinais-precoces-tea-pais",
+            "name": "Sinais precoces do espectro autista (pais) (autoral)"
+          },
+          {
+            "id": "j26-007",
+            "name": "Protocolo Dr. Jadson — Desenvolvimento Socioemocional 0-3 Anos (NEXUS-007)"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Acompanha a fila de um brinquedo no contexto comunidade.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-097"
+      },
+      "referenceKeys": [
+        "YCPEM"
+      ],
+      "contextNote": "Considere a situação fora de casa apenas se você a acompanhou diretamente.",
+      "setting": "comunidade"
+    },
+    {
+      "id": "fam-neuroped-115",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Higiene das mãos em pia habitual",
+      "domain": "Autonomia",
+      "age": {
+        "label": "3–4 anos",
+        "minMonths": 36,
+        "maxMonths": 59
+      },
+      "recallDays": 14,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha buscou o sabonete depois de molhar as mãos?",
+        "Seu filho ou sua filha enxaguou as mãos depois de usar o sabonete?",
+        "Seu filho ou sua filha procurou algo para secar as mãos depois de fechar a água?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-115",
+        "label": "retoma etapas da lavagem das mãos",
+        "complaintId": "autonomia",
+        "minMonths": 36,
+        "maxMonths": 59,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "pant-v7-077",
+            "name": "Higiene pessoal assistida"
+          },
+          {
+            "id": "j26-146",
+            "name": "Protocolo Dr. Jadson — Autonomia Alimentar (NEXUS-146)"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Retoma etapas da lavagem das mãos no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-068"
+      },
+      "referenceKeys": [
+        "PEDICATBR"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-116",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Aceitar alimento separado no prato",
+      "domain": "Alimentação",
+      "age": {
+        "label": "3–4 anos",
+        "minMonths": 36,
+        "maxMonths": 59
+      },
+      "recallDays": 14,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha deixou um alimento novo no prato sem pedir que fosse retirado?",
+        "Seu filho ou sua filha comeu o alimento conhecido quando o novo ficou separado?",
+        "Seu filho ou sua filha preferiu trocar de prato depois que os alimentos encostaram?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-116",
+        "label": "tolera alimento novo sem misturar",
+        "complaintId": "alimentacao",
+        "minMonths": 36,
+        "maxMonths": 59,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "na-selecao-alimentar-pais",
+            "name": "Seletividade e evitação alimentar (pais) (autoral)"
+          },
+          {
+            "id": "j26-146",
+            "name": "Protocolo Dr. Jadson — Autonomia Alimentar (NEXUS-146)"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Tolera alimento novo sem misturar no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-023"
+      },
+      "referenceKeys": [
+        "PEDIEAT"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-117",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Pedir acesso à água fora de casa",
+      "domain": "Autonomia",
+      "age": {
+        "label": "5–6 anos",
+        "minMonths": 60,
+        "maxMonths": 83
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha avisou que queria água quando a garrafa não estava com ele?",
+        "Seu filho ou sua filha indicou a um adulto que não alcançava o bebedouro?",
+        "Seu filho ou sua filha voltou à atividade depois de conseguir beber?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-117",
+        "label": "pede água mesmo sem garrafa disponível",
+        "complaintId": "autonomia",
+        "minMonths": 60,
+        "maxMonths": 83,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "j26-015",
+            "name": "Protocolo Dr. Jadson — Autonomia e Autocuidado 2-5 Anos (NEXUS-015)"
+          },
+          {
+            "id": "pant-v7-078",
+            "name": "Controle esfincteriano funcional"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Pede água mesmo sem garrafa disponível no contexto escola.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-092"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Responda apenas sobre uma atividade escolar que você acompanhou diretamente; se veio apenas por relato, marque que não sabe.",
+      "setting": "escola"
+    },
+    {
+      "id": "fam-neuroped-118",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Origem do apoio no passeio em grupo",
+      "domain": "Participação",
+      "age": {
+        "label": "5–6 anos",
+        "minMonths": 60,
+        "maxMonths": 83
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha chegou até o local da atividade com o recurso habitual?",
+        "Seu filho ou sua filha esperou porque o material acessível ainda não estava disponível?",
+        "Seu filho ou sua filha começou a atividade depois que o recurso chegou?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-118",
+        "label": "fica de fora por falta de apoio no passeio",
+        "complaintId": "funcionalidade",
+        "minMonths": 60,
+        "maxMonths": 83,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "j26-015",
+            "name": "Protocolo Dr. Jadson — Autonomia e Autocuidado 2-5 Anos (NEXUS-015)"
+          },
+          {
+            "id": "promis-ec-global-health",
+            "name": "PROMIS Early Childhood Global Health"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Fica de fora por falta de apoio no passeio no contexto comunidade.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-099"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Considere a situação fora de casa apenas se você a acompanhou diretamente.",
+      "setting": "comunidade"
+    },
+    {
+      "id": "fam-neuroped-119",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Localizar objeto que ficou fora da vista",
+      "domain": "Comunicação",
+      "age": {
+        "label": "5–6 anos",
+        "minMonths": 60,
+        "maxMonths": 83
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha indicou onde tinha usado por último um objeto que não achava?",
+        "Seu filho ou sua filha nomeou uma referência de lugar que ajudou outra pessoa a procurar?",
+        "Seu filho ou sua filha mudou a indicação quando percebeu que o objeto não estava lá?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-119",
+        "label": "diz onde procurar um objeto perdido",
+        "complaintId": "linguagem",
+        "minMonths": 60,
+        "maxMonths": 83,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "swyc-marcos-60m",
+            "name": "SWYC Marcos 60m"
+          },
+          {
+            "id": "j26-011",
+            "name": "Protocolo Dr. Jadson — Triagem Global 36-60 Meses (NEXUS-011)"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Diz onde procurar um objeto perdido no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-083"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-120",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Despertar antes da hora combinada",
+      "domain": "Sono",
+      "age": {
+        "label": "5–6 anos",
+        "minMonths": 60,
+        "maxMonths": 83
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha saiu da cama antes do horário habitual, mesmo podendo continuar dormindo?",
+        "Seu filho ou sua filha ficou acordado até a rotina da manhã começar?",
+        "Seu filho ou sua filha deixou de participar de algo de manhã depois desse despertar?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-120",
+        "label": "acorda muito cedo e não volta a dormir",
+        "complaintId": "sono",
+        "minMonths": 60,
+        "maxMonths": 83,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "promis-ec-sleep",
+            "name": "PROMIS Early Childhood Sleep Problems"
+          },
+          {
+            "id": "cshq",
+            "name": "CSHQ"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Acorda muito cedo e não volta a dormir no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-026"
+      },
+      "referenceKeys": [
+        "PROMIS"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-121",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Conferir o lado do calçado",
+      "domain": "Autonomia",
+      "age": {
+        "label": "7–8 anos",
+        "minMonths": 84,
+        "maxMonths": 107
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha trocou os sapatos de pé depois de perceber desconforto?",
+        "Seu filho ou sua filha comparou os dois sapatos antes de calçá-los?",
+        "Seu filho ou sua filha pediu para alguém conferir o pé antes de sair?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-121",
+        "label": "distingue direita e esquerda ao calçar",
+        "complaintId": "autonomia",
+        "minMonths": 84,
+        "maxMonths": 107,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "pant-v7-076",
+            "name": "Vestir-se e despir-se"
+          },
+          {
+            "id": "pant-v7-077",
+            "name": "Higiene pessoal assistida"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Distingue direita e esquerda ao calçar no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-096"
+      },
+      "referenceKeys": [
+        "PEDICATBR"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-122",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Entender data em calendário de parede",
+      "domain": "Aprendizagem",
+      "age": {
+        "label": "7–8 anos",
+        "minMonths": 84,
+        "maxMonths": 107
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha localizou no calendário a data de um evento conhecido?",
+        "Seu filho ou sua filha distinguiu um evento desta semana de outro na semana seguinte?",
+        "Seu filho ou sua filha corrigiu a data depois de perceber que consultou o mês errado?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-122",
+        "label": "localiza dia e data no calendário",
+        "complaintId": "aprendizagem",
+        "minMonths": 84,
+        "maxMonths": 107,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "tdl-aprendizagem",
+            "name": "Escala Dr. Jadson — TDL e Aprendizagem Escolar"
+          },
+          {
+            "id": "podj-tea-prime-6-12a",
+            "name": "PODJ-TEA PRIME 6–12A"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Localiza dia e data no calendário no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-065"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-123",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Recuperar atividade após faltar à aula",
+      "domain": "Participação",
+      "age": {
+        "label": "7–8 anos",
+        "minMonths": 84,
+        "maxMonths": 107
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha perguntou onde achar o material de uma aula a que faltou?",
+        "Seu filho ou sua filha separou o material recuperado do que já tinha feito?",
+        "Seu filho ou sua filha avisou quando não encontrou uma das instruções?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-123",
+        "label": "busca o material de uma aula perdida",
+        "complaintId": "funcionalidade",
+        "minMonths": 84,
+        "maxMonths": 107,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "tdl-aprendizagem",
+            "name": "Escala Dr. Jadson — TDL e Aprendizagem Escolar"
+          },
+          {
+            "id": "pedi",
+            "name": "PEDI"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Busca o material de uma aula perdida no contexto escola.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-059"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Responda apenas sobre uma atividade escolar que você acompanhou diretamente; se veio apenas por relato, marque que não sabe.",
+      "setting": "escola"
+    },
+    {
+      "id": "fam-neuroped-124",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Mudar posição diante de aviso sonoro",
+      "domain": "Sensorial",
+      "age": {
+        "label": "7–8 anos",
+        "minMonths": 84,
+        "maxMonths": 107
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha afastou-se de um alto-falante quando começou o anúncio?",
+        "Seu filho ou sua filha voltou ao lugar quando o anúncio terminou?",
+        "Seu filho ou sua filha usou o apoio habitual para continuar no local durante outro anúncio?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-124",
+        "label": "troca de lugar por som de alto-falante",
+        "complaintId": "sensorial",
+        "minMonths": 84,
+        "maxMonths": 107,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "pant-v7-076",
+            "name": "Vestir-se e despir-se"
+          },
+          {
+            "id": "pant-v7-077",
+            "name": "Higiene pessoal assistida"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Troca de lugar por som de alto-falante no contexto comunidade.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-051"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Considere a situação fora de casa apenas se você a acompanhou diretamente.",
+      "setting": "comunidade"
+    },
+    {
+      "id": "fam-neuroped-125",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Localizar informação em tabela simples",
+      "domain": "Aprendizagem",
+      "age": {
+        "label": "9–10 anos",
+        "minMonths": 108,
+        "maxMonths": 131
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha encontrou o horário correto numa tabela usada pela família?",
+        "Seu filho ou sua filha mudou de linha ao procurar outro dia?",
+        "Seu filho ou sua filha percebeu que tinha consultado a coluna errada?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-125",
+        "label": "lê linha e coluna em tabela de horários",
+        "complaintId": "aprendizagem",
+        "minMonths": 108,
+        "maxMonths": 131,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "podj-tea-prime-6-12a",
+            "name": "PODJ-TEA PRIME 6–12A"
+          },
+          {
+            "id": "leaf",
+            "name": "LEAF"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Lê linha e coluna em tabela de horários no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-065"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-126",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Entrar em atividade com papéis definidos",
+      "domain": "Interação",
+      "age": {
+        "label": "9–10 anos",
+        "minMonths": 108,
+        "maxMonths": 131
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha perguntou o que poderia fazer quando chegou a um grupo já organizado?",
+        "Seu filho ou sua filha escolheu uma função quando lhe mostraram as opções?",
+        "Seu filho ou sua filha avisou ao grupo quando terminou sua parte?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-126",
+        "label": "pede uma função num grupo organizado",
+        "complaintId": "social",
+        "minMonths": 108,
+        "maxMonths": 131,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "podj-tea-prime-6-12a",
+            "name": "PODJ-TEA PRIME 6–12A"
+          },
+          {
+            "id": "j26-115",
+            "name": "Protocolo Dr. Jadson — Habilidades Esportivas Motor (NEXUS-115)"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Pede uma função num grupo organizado no contexto comunidade.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-069"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Considere a situação fora de casa apenas se você a acompanhou diretamente.",
+      "setting": "comunidade"
+    },
+    {
+      "id": "fam-neuroped-127",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Reconhecer etapas já prontas no preparo simples",
+      "domain": "Autonomia",
+      "age": {
+        "label": "9–10 anos",
+        "minMonths": 108,
+        "maxMonths": 131
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha voltou à lista de ingredientes para conferir o que faltava?",
+        "Seu filho ou sua filha separou o que ainda precisava abrir antes de começar?",
+        "Seu filho ou sua filha guardou um ingrediente que não seria mais usado?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-127",
+        "label": "confere o que falta antes de servir",
+        "complaintId": "autonomia",
+        "minMonths": 108,
+        "maxMonths": 131,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "trilha-20-sdg",
+            "name": "TRILHA-20 SDG"
+          },
+          {
+            "id": "pant-v7-070",
+            "name": "Praxia fina"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Confere o que falta antes de servir no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-094"
+      },
+      "referenceKeys": [
+        "PEDICATBR"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-128",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Retomar após erro visível em tarefa",
+      "domain": "Regulação",
+      "age": {
+        "label": "9–10 anos",
+        "minMonths": 108,
+        "maxMonths": 131
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha pediu uma pausa depois de perceber um erro?",
+        "Seu filho ou sua filha indicou em que ponto gostaria de retomar?",
+        "Seu filho ou sua filha voltou diretamente à parte da atividade em que tinha parado?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-128",
+        "label": "pede pausa depois de errar tarefa",
+        "complaintId": "comportamento",
+        "minMonths": 108,
+        "maxMonths": 131,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "vanderbilt",
+            "name": "Vanderbilt"
+          },
+          {
+            "id": "ari",
+            "name": "ARI"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Pede pausa depois de errar tarefa no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-061"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-129",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Comparar respostas em duas fontes",
+      "domain": "Aprendizagem",
+      "age": {
+        "label": "11–12 anos",
+        "minMonths": 132,
+        "maxMonths": 155
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha mostrou uma diferença entre duas fontes sobre a mesma pergunta?",
+        "Seu filho ou sua filha procurou na fonte onde a informação tinha sido encontrada?",
+        "Seu filho ou sua filha pediu ajuda para decidir qual informação usar?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-129",
+        "label": "confere duas fontes quando discordam",
+        "complaintId": "aprendizagem",
+        "minMonths": 132,
+        "maxMonths": 155,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "podj-tea-prime-6-12a",
+            "name": "PODJ-TEA PRIME 6–12A"
+          },
+          {
+            "id": "leaf",
+            "name": "LEAF"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Confere duas fontes quando discordam no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-065"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-130",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Recusar convite sem sair do grupo",
+      "domain": "Interação",
+      "age": {
+        "label": "11–12 anos",
+        "minMonths": 132,
+        "maxMonths": 155
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha recusou uma atividade sem ir embora do grupo?",
+        "Seu filho ou sua filha sugeriu outra maneira de participar?",
+        "Seu filho ou sua filha voltou a conversar com o grupo depois de recusar?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-130",
+        "label": "recusa uma proposta e permanece com o grupo",
+        "complaintId": "social",
+        "minMonths": 132,
+        "maxMonths": 155,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "aq-adolescente",
+            "name": "AQ-Adolescente"
+          },
+          {
+            "id": "aq10-adolescente",
+            "name": "AQ-10 Adolescente"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Recusa uma proposta e permanece com o grupo no contexto comunidade.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-069"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Considere a situação fora de casa apenas se você a acompanhou diretamente.",
+      "setting": "comunidade"
+    },
+    {
+      "id": "fam-neuroped-131",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Antecipar necessidade de lavar uniforme",
+      "domain": "Autonomia",
+      "age": {
+        "label": "11–12 anos",
+        "minMonths": 132,
+        "maxMonths": 155
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha avisou antes do dia de uso que o uniforme não estava pronto?",
+        "Seu filho ou sua filha separou a peça que precisava lavar ou trocar?",
+        "Seu filho ou sua filha conferiu se havia uma alternativa disponível?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-131",
+        "label": "percebe falta de roupa limpa antes de sair",
+        "complaintId": "autonomia",
+        "minMonths": 132,
+        "maxMonths": 155,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "j26-187",
+            "name": "Protocolo Dr. Jadson — Autonomia Adolescente Especial (NEXUS-187)"
+          },
+          {
+            "id": "j26-208",
+            "name": "Protocolo Dr. Jadson — Habilidades de Vida Independente (NEXUS-208)"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Percebe falta de roupa limpa antes de sair no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-024"
+      },
+      "referenceKeys": [
+        "PEDICATBR"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-132",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Acompanhar mudança no acesso à aula",
+      "domain": "Participação",
+      "age": {
+        "label": "11–12 anos",
+        "minMonths": 132,
+        "maxMonths": 155
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha identificou que a nova sala não tinha o apoio que costuma usar?",
+        "Seu filho ou sua filha avisou a pessoa que conseguiria providenciar o apoio?",
+        "Seu filho ou sua filha participou quando foi oferecida uma alternativa acessível?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-132",
+        "label": "procura acesso quando o local da aula muda",
+        "complaintId": "funcionalidade",
+        "minMonths": 132,
+        "maxMonths": 155,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "j26-185",
+            "name": "Protocolo Dr. Jadson — Engajamento Terapias (NEXUS-185)"
+          },
+          {
+            "id": "podj-tea-prime-12-19a",
+            "name": "PODJ-TEA PRIME 12–19A"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Procura acesso quando o local da aula muda no contexto escola.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-075"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Responda apenas sobre uma atividade escolar que você acompanhou diretamente; se veio apenas por relato, marque que não sabe.",
+      "setting": "escola"
+    },
+    {
+      "id": "fam-neuroped-133",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Estimativa de tempo em atividades conhecidas",
+      "domain": "Aprendizagem",
+      "age": {
+        "label": "13–14 anos",
+        "minMonths": 156,
+        "maxMonths": 179
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha disse quanto tempo reservaria para uma atividade conhecida?",
+        "Seu filho ou sua filha voltou ao relógio quando percebeu que levaria mais tempo?",
+        "Seu filho ou sua filha ajustou o horário de outra atividade depois de perceber o atraso?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-133",
+        "label": "compara tempo previsto e tempo gasto",
+        "complaintId": "aprendizagem",
+        "minMonths": 156,
+        "maxMonths": 179,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "efdi",
+            "name": "Escala Funcional Dr. Jadson (versões verbal e não verbal)"
+          },
+          {
+            "id": "j26-244",
+            "name": "Protocolo Dr. Jadson — Leitura Fluência e Compreensão Trimestral (NEXUS-244)"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Compara tempo previsto e tempo gasto no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-056"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-134",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Conferir ponto de encontro após desencontro",
+      "domain": "Autonomia",
+      "age": {
+        "label": "13–14 anos",
+        "minMonths": 156,
+        "maxMonths": 179
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha consultou a mensagem que indicava o local de encontro?",
+        "Seu filho ou sua filha procurou uma referência visível para reconhecer o lugar?",
+        "Seu filho ou sua filha avisou à pessoa combinada quando não encontrou o ponto?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-134",
+        "label": "recupera ponto de encontro combinado",
+        "complaintId": "autonomia",
+        "minMonths": 156,
+        "maxMonths": 179,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "j26-187",
+            "name": "Protocolo Dr. Jadson — Autonomia Adolescente Especial (NEXUS-187)"
+          },
+          {
+            "id": "j26-208",
+            "name": "Protocolo Dr. Jadson — Habilidades de Vida Independente (NEXUS-208)"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Recupera ponto de encontro combinado no contexto comunidade.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-084"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Considere a situação fora de casa apenas se você a acompanhou diretamente.",
+      "setting": "comunidade"
+    },
+    {
+      "id": "fam-neuroped-135",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Participar de grupo com divisão de prazos",
+      "domain": "Interação",
+      "age": {
+        "label": "13–14 anos",
+        "minMonths": 156,
+        "maxMonths": 179
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha compartilhou com o grupo a data em que poderia entregar sua parte?",
+        "Seu filho ou sua filha avisou antes do prazo que precisaria de mais tempo?",
+        "Seu filho ou sua filha combinou com o grupo como encaminhar o que já estava pronto?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-135",
+        "label": "avisa quando sua parte não estará pronta",
+        "complaintId": "social",
+        "minMonths": 156,
+        "maxMonths": 179,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "aq-adolescente",
+            "name": "AQ-Adolescente"
+          },
+          {
+            "id": "aq10-adolescente",
+            "name": "AQ-10 Adolescente"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Avisa quando sua parte não estará pronta no contexto escola.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-069"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Responda apenas sobre uma atividade escolar que você acompanhou diretamente; se veio apenas por relato, marque que não sabe.",
+      "setting": "escola"
+    },
+    {
+      "id": "fam-neuroped-136",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Sonolência em atividade sedentária de dia",
+      "domain": "Sono",
+      "age": {
+        "label": "13–14 anos",
+        "minMonths": 156,
+        "maxMonths": 179
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha acabou adormecendo numa atividade sentada durante o dia?",
+        "Seu filho ou sua filha interrompeu uma leitura por estar cochilando?",
+        "Seu filho ou sua filha retomou a atividade no mesmo dia depois do cochilo?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-136",
+        "label": "cochila involuntariamente em atividade diurna",
+        "complaintId": "sono",
+        "minMonths": 156,
+        "maxMonths": 179,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "vigia-sd-20-sdg",
+            "name": "VIGIA-SD 20"
+          },
+          {
+            "id": "sdsc",
+            "name": "SDSC"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Cochila involuntariamente em atividade diurna no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-062"
+      },
+      "referenceKeys": [
+        "PROMIS"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-137",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Preparar recurso de comunicação para atendimento",
+      "domain": "Autonomia",
+      "age": {
+        "label": "15–16 anos",
+        "minMonths": 180,
+        "maxMonths": 203
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha escolheu qual recurso de comunicação levar para o atendimento?",
+        "Seu filho ou sua filha conferiu se conseguiria usar o recurso no local?",
+        "Seu filho ou sua filha solicitou tempo ou espaço para usar esse recurso durante a conversa?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-137",
+        "label": "leva recurso de comunicação para consulta",
+        "complaintId": "autonomia",
+        "minMonths": 180,
+        "maxMonths": 203,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "na-comportamento-adaptativo-pais",
+            "name": "Comportamento adaptativo (pais) (autoral)"
+          },
+          {
+            "id": "j26-187",
+            "name": "Protocolo Dr. Jadson — Autonomia Adolescente Especial (NEXUS-187)"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Leva recurso de comunicação para consulta no contexto saude.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-093"
+      },
+      "referenceKeys": [
+        "STARXP"
+      ],
+      "contextNote": "Considere apenas atendimento ou preparo que você acompanhou, com concordância do adolescente ou adulto.",
+      "setting": "saude"
+    },
+    {
+      "id": "fam-neuroped-138",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Cancelar presença e combinar retorno",
+      "domain": "Participação",
+      "age": {
+        "label": "15–16 anos",
+        "minMonths": 180,
+        "maxMonths": 203
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha avisou à pessoa responsável que não compareceria à atividade?",
+        "Seu filho ou sua filha perguntou se poderia participar numa outra data?",
+        "Seu filho ou sua filha confirmou que o novo horário era compatível com sua rotina?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-138",
+        "label": "propõe novo horário quando perde atividade",
+        "complaintId": "funcionalidade",
+        "minMonths": 180,
+        "maxMonths": 203,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "podj-tea-prime-12-19a",
+            "name": "PODJ-TEA PRIME 12–19A"
+          },
+          {
+            "id": "j26-187",
+            "name": "Protocolo Dr. Jadson — Autonomia Adolescente Especial (NEXUS-187)"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Propõe novo horário quando perde atividade no contexto comunidade.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-059"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Considere a situação fora de casa apenas se você a acompanhou diretamente.",
+      "setting": "comunidade"
+    },
+    {
+      "id": "fam-neuroped-139",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Revisar devolutiva antes de reenviar",
+      "domain": "Aprendizagem",
+      "age": {
+        "label": "15–16 anos",
+        "minMonths": 180,
+        "maxMonths": 203
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha localizou no trabalho um trecho mencionado no comentário?",
+        "Seu filho ou sua filha mostrou qual alteração fez a partir daquele comentário?",
+        "Seu filho ou sua filha perguntou sobre um comentário que ainda não conseguia aplicar?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-139",
+        "label": "aplica comentários recebidos a uma versão revisada",
+        "complaintId": "aprendizagem",
+        "minMonths": 180,
+        "maxMonths": 203,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "na-funcoes-executivas-ampliado-pais",
+            "name": "Funções executivas — versão ampliada (pais) (autoral)"
+          },
+          {
+            "id": "ahsd-inventario-pais",
+            "name": "Inventário AH/SD · Pais"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Aplica comentários recebidos a uma versão revisada no contexto escola.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-065"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Responda apenas sobre uma atividade escolar que você acompanhou diretamente; se veio apenas por relato, marque que não sabe.",
+      "setting": "escola"
+    },
+    {
+      "id": "fam-neuroped-140",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Negociar o papel numa atividade comunitária",
+      "domain": "Interação",
+      "age": {
+        "label": "15–16 anos",
+        "minMonths": 180,
+        "maxMonths": 203
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha confundiu a responsabilidade de outra pessoa com a sua?",
+        "Seu filho ou sua filha perguntou sobre quem ficaria com uma etapa ainda sem responsável?",
+        "Seu filho ou sua filha confirmou com alguém quando sua parte estaria concluída?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-140",
+        "label": "alinha responsabilidades antes de começar",
+        "complaintId": "social",
+        "minMonths": 180,
+        "maxMonths": 203,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "aq-adolescente",
+            "name": "AQ-Adolescente"
+          },
+          {
+            "id": "aq10-adolescente",
+            "name": "AQ-10 Adolescente"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Alinha responsabilidades antes de começar no contexto comunidade.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-085"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Considere a situação fora de casa apenas se você a acompanhou diretamente.",
+      "setting": "comunidade"
+    },
+    {
+      "id": "fam-neuroped-141",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Escolher o que compartilhar sobre a própria saúde",
+      "domain": "Autonomia",
+      "age": {
+        "label": "17–19 anos",
+        "minMonths": 204,
+        "maxMonths": 239
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha disse ao acompanhante qual assunto poderia ser comentado durante a consulta?",
+        "Seu filho ou sua filha pediu para responder pessoalmente a uma pergunta?",
+        "Seu filho ou sua filha solicitou que uma informação não fosse compartilhada naquele momento?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-141",
+        "label": "combina o que pode ser contado pelo acompanhante",
+        "complaintId": "autonomia",
+        "minMonths": 204,
+        "maxMonths": 239,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "j26-209",
+            "name": "Protocolo Dr. Jadson — Saúde Sexual Adolescente NEE (NEXUS-209)"
+          },
+          {
+            "id": "trilha-20-sdg",
+            "name": "TRILHA-20 SDG"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Combina o que pode ser contado pelo acompanhante no contexto saude.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-078"
+      },
+      "referenceKeys": [
+        "STARXP"
+      ],
+      "contextNote": "Considere apenas atendimento ou preparo que você acompanhou, com concordância do adolescente ou adulto. Aos 18–19 anos, relato complementar somente com concordância da pessoa.",
+      "setting": "saude"
+    },
+    {
+      "id": "fam-neuroped-142",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Reconhecer mudanças em reserva de serviço",
+      "domain": "Autonomia",
+      "age": {
+        "label": "17–19 anos",
+        "minMonths": 204,
+        "maxMonths": 239
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha localizou a nova data num aviso de remarcação?",
+        "Seu filho ou sua filha conferiu se conseguiria chegar no novo horário?",
+        "Seu filho ou sua filha pediu outra opção quando o horário não era viável?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-142",
+        "label": "confere alteração de data em serviço solicitado",
+        "complaintId": "autonomia",
+        "minMonths": 204,
+        "maxMonths": 239,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "j26-187",
+            "name": "Protocolo Dr. Jadson — Autonomia Adolescente Especial (NEXUS-187)"
+          },
+          {
+            "id": "j26-208",
+            "name": "Protocolo Dr. Jadson — Habilidades de Vida Independente (NEXUS-208)"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Confere alteração de data em serviço solicitado no contexto comunidade.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-096"
+      },
+      "referenceKeys": [
+        "PEDICATBR"
+      ],
+      "contextNote": "Considere a situação fora de casa apenas se você a acompanhou diretamente. Aos 18–19 anos, relato complementar somente com concordância da pessoa.",
+      "setting": "comunidade"
+    },
+    {
+      "id": "fam-neuroped-143",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Interrupção de acesso a material em formação",
+      "domain": "Participação",
+      "age": {
+        "label": "17–19 anos",
+        "minMonths": 204,
+        "maxMonths": 239
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha avisou que não conseguia ler ou abrir o material no formato enviado?",
+        "Seu filho ou sua filha indicou um formato que conseguiria usar?",
+        "Seu filho ou sua filha participou da tarefa depois que passou a ter acesso ao material?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-143",
+        "label": "busca alternativa a um material inacessível",
+        "complaintId": "funcionalidade",
+        "minMonths": 204,
+        "maxMonths": 239,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "j26-027",
+            "name": "Protocolo Dr. Jadson — Comunicação Alternativa TEA (NEXUS-027)"
+          },
+          {
+            "id": "j26-089",
+            "name": "Protocolo Dr. Jadson — CAA Necessidades (NEXUS-089)"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Busca alternativa a um material inacessível no contexto escola.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-099"
+      },
+      "referenceKeys": [
+        "PEDICATBR"
+      ],
+      "contextNote": "Responda apenas sobre uma atividade escolar que você acompanhou diretamente; se veio apenas por relato, marque que não sabe. Aos 18–19 anos, relato complementar somente com concordância da pessoa.",
+      "setting": "escola"
+    },
+    {
+      "id": "fam-neuroped-144",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Retomar participação depois de desencontro em grupo",
+      "domain": "Interação",
+      "age": {
+        "label": "17–19 anos",
+        "minMonths": 204,
+        "maxMonths": 239
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha perguntou o que o grupo havia decidido durante sua ausência?",
+        "Seu filho ou sua filha escolheu uma tarefa entre as que ainda estavam abertas?",
+        "Seu filho ou sua filha confirmou com o grupo como acompanharia as próximas decisões?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-144",
+        "label": "recombina a tarefa depois de decisão tomada sem sua participação",
+        "complaintId": "social",
+        "minMonths": 204,
+        "maxMonths": 239,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "j26-181",
+            "name": "Protocolo Dr. Jadson — Participação Social Criança (NEXUS-181)"
+          },
+          {
+            "id": "aq10-adolescente",
+            "name": "AQ-10 Adolescente"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Recombina a tarefa depois de decisão tomada sem sua participação no contexto comunidade.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-018"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Considere a situação fora de casa apenas se você a acompanhou diretamente. Aos 18–19 anos, relato complementar somente com concordância da pessoa.",
+      "setting": "comunidade"
+    },
+    {
+      "id": "fam-neuroped-145",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Tempo para dormir depois de deitar",
+      "domain": "Sono",
+      "age": {
+        "label": "5–6 anos",
+        "minMonths": 60,
+        "maxMonths": 83
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha continuou acordado por mais tempo do que o habitual depois de deitar?",
+        "Seu filho ou sua filha chamou alguém antes de conseguir dormir?",
+        "Seu filho ou sua filha levantou da cama antes de adormecer?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-145",
+        "label": "demora para pegar no sono depois de deitar",
+        "complaintId": "sono",
+        "minMonths": 60,
+        "maxMonths": 83,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "promis-ec-sleep",
+            "name": "PROMIS Early Childhood Sleep Problems"
+          },
+          {
+            "id": "cshq",
+            "name": "CSHQ"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Demora para pegar no sono depois de deitar no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-026"
+      },
+      "referenceKeys": [
+        "PROMIS"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-146",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Início de tarefa já conhecida",
+      "domain": "Regulação",
+      "age": {
+        "label": "7–8 anos",
+        "minMonths": 84,
+        "maxMonths": 107
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha ficou sem iniciar uma tarefa que já tinha feito sozinho outras vezes?",
+        "Seu filho ou sua filha começou a primeira etapa após um lembrete verbal?",
+        "Seu filho ou sua filha continuou sem ajuda física depois de começar?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-146",
+        "label": "espera um lembrete mesmo sabendo como começar",
+        "complaintId": "comportamento",
+        "minMonths": 84,
+        "maxMonths": 107,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "vanderbilt",
+            "name": "Vanderbilt"
+          },
+          {
+            "id": "ari",
+            "name": "ARI"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Espera um lembrete mesmo sabendo como começar no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-061"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-147",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Conclusão do primeiro passo sem ajuda",
+      "domain": "Participação",
+      "age": {
+        "label": "7–8 anos",
+        "minMonths": 84,
+        "maxMonths": 107
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha, quando tentou fazer sem ajuda o primeiro passo de uma tarefa de casa que conhece, conseguiu concluí-lo?",
+        "Seu filho ou sua filha pediu que alguém demonstrasse como fazer esse primeiro passo?",
+        "Seu filho ou sua filha repetiu o primeiro passo depois de vê-lo demonstrado?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-147",
+        "label": "não executa o primeiro passo apesar de tentar",
+        "complaintId": "funcionalidade",
+        "minMonths": 84,
+        "maxMonths": 107,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "j26-185",
+            "name": "Protocolo Dr. Jadson — Engajamento Terapias (NEXUS-185)"
+          },
+          {
+            "id": "tdl-aprendizagem",
+            "name": "Escala Dr. Jadson — TDL e Aprendizagem Escolar"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Não executa o primeiro passo apesar de tentar no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-099"
+      },
+      "referenceKeys": [
+        "PEDICATBR"
+      ],
+      "contextNote": "Considere tentativas que você acompanhou em casa e em que os materiais necessários estavam disponíveis.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-148",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Pagar e conferir troco acompanhado",
+      "domain": "Autonomia",
+      "age": {
+        "label": "9–10 anos",
+        "minMonths": 108,
+        "maxMonths": 131
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha conferiu quanto deveria receber antes de guardar o dinheiro?",
+        "Seu filho ou sua filha perguntou sobre a diferença quando o valor não parecia certo?",
+        "Seu filho ou sua filha indicou qual nota ou moeda faltava?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-148",
+        "label": "confere o troco numa compra presencial",
+        "complaintId": "autonomia",
+        "minMonths": 108,
+        "maxMonths": 131,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "trilha-20-sdg",
+            "name": "TRILHA-20 SDG"
+          },
+          {
+            "id": "pant-v7-070",
+            "name": "Praxia fina"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Confere o troco numa compra presencial no contexto comunidade.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-096"
+      },
+      "referenceKeys": [
+        "PEDICATBR"
+      ],
+      "contextNote": "Considere a situação fora de casa apenas se você a acompanhou diretamente.",
+      "setting": "comunidade"
+    },
+    {
+      "id": "fam-neuroped-149",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Explicar quando uma pergunta não foi compreendida",
+      "domain": "Comunicação",
+      "age": {
+        "label": "11–12 anos",
+        "minMonths": 132,
+        "maxMonths": 155
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha avisou que não tinha entendido uma pergunta em consulta?",
+        "Seu filho ou sua filha pediu que fosse usada uma palavra mais conhecida?",
+        "Seu filho ou sua filha respondeu depois que a pergunta foi reformulada?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-149",
+        "label": "pede outra forma de explicar pergunta em consulta",
+        "complaintId": "linguagem",
+        "minMonths": 132,
+        "maxMonths": 155,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "podj-tea-prime-12-19a",
+            "name": "PODJ-TEA PRIME 12–19A"
+          },
+          {
+            "id": "podj-tea-prime-6-12a",
+            "name": "PODJ-TEA PRIME 6–12A"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Pede outra forma de explicar pergunta em consulta no contexto saude.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-028"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Considere apenas atendimento ou preparo que você acompanhou, com concordância do adolescente ou adulto.",
+      "setting": "saude"
+    },
+    {
+      "id": "fam-neuroped-150",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Pedir pausa mantendo o vínculo com o grupo",
+      "domain": "Participação",
+      "age": {
+        "label": "13–14 anos",
+        "minMonths": 156,
+        "maxMonths": 179
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha avisou que precisava se afastar por alguns minutos?",
+        "Seu filho ou sua filha combinou onde reencontraria o grupo?",
+        "Seu filho ou sua filha retomou sua parte depois de voltar?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-150",
+        "label": "combina retorno antes de sair para uma pausa",
+        "complaintId": "funcionalidade",
+        "minMonths": 156,
+        "maxMonths": 179,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "podj-tea-prime-12-19a",
+            "name": "PODJ-TEA PRIME 12–19A"
+          },
+          {
+            "id": "j26-187",
+            "name": "Protocolo Dr. Jadson — Autonomia Adolescente Especial (NEXUS-187)"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Combina retorno antes de sair para uma pausa no contexto comunidade.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-099"
+      },
+      "referenceKeys": [
+        "PEMCY"
+      ],
+      "contextNote": "Considere a situação fora de casa apenas se você a acompanhou diretamente.",
+      "setting": "comunidade"
+    },
+    {
+      "id": "fam-neuroped-151",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Providenciar reposição de material de higiene",
+      "domain": "Autonomia",
+      "age": {
+        "label": "15–16 anos",
+        "minMonths": 180,
+        "maxMonths": 203
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha percebeu que um item pessoal ia acabar antes do último uso?",
+        "Seu filho ou sua filha incluiu o item numa lista de reposição?",
+        "Seu filho ou sua filha avisou quando não era possível consegui-lo a tempo?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-151",
+        "label": "solicita reposição antes de acabar um item pessoal",
+        "complaintId": "autonomia",
+        "minMonths": 180,
+        "maxMonths": 203,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "j26-187",
+            "name": "Protocolo Dr. Jadson — Autonomia Adolescente Especial (NEXUS-187)"
+          },
+          {
+            "id": "j26-208",
+            "name": "Protocolo Dr. Jadson — Habilidades de Vida Independente (NEXUS-208)"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Solicita reposição antes de acabar um item pessoal no contexto casa.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-041"
+      },
+      "referenceKeys": [
+        "PEDICATBR"
+      ],
+      "contextNote": "Responda apenas sobre situações em casa que você acompanhou.",
+      "setting": "casa"
+    },
+    {
+      "id": "fam-neuroped-152",
+      "version": "0.1-revisao",
+      "status": "rascunho_nao_validado",
+      "parentForm": true,
+      "title": "Usar instruções de entrega em ambiente de formação",
+      "domain": "Aprendizagem",
+      "age": {
+        "label": "17–19 anos",
+        "minMonths": 204,
+        "maxMonths": 239
+      },
+      "recallDays": 30,
+      "screeningEnabled": false,
+      "scoringEnabled": false,
+      "externalShareEnabled": false,
+      "questions": [
+        "Seu filho ou sua filha localizou o formato pedido para entregar uma atividade?",
+        "Seu filho ou sua filha conferiu que o arquivo correspondia ao formato solicitado?",
+        "Seu filho ou sua filha avisou sobre uma dificuldade de envio antes de vencer o prazo?"
+      ],
+      "filterSignal": {
+        "id": "fam-sinal-152",
+        "label": "confere formato para entrega de atividade",
+        "complaintId": "aprendizagem",
+        "minMonths": 204,
+        "maxMonths": 239,
+        "eligibleForAutomaticRanking": false,
+        "exactCatalogMatch": null,
+        "disposition": "proposta_revisao"
+      },
+      "overlapReview": {
+        "catalogComparators": [
+          {
+            "id": "na-atencao-atividade-pais",
+            "name": "Atenção, atividade e autocontrole (pais) (autoral)"
+          },
+          {
+            "id": "j26-098",
+            "name": "Protocolo Dr. Jadson — Habilidades de Estudo (NEXUS-098)"
+          }
+        ],
+        "coverageClaim": "recorte situacional candidato; sem equivalência clínica",
+        "difference": "Confere formato para entrega de atividade no contexto escola.",
+        "comparatorAgeOverlaps": true,
+        "closestFirstLotId": "fam-neuroped-065"
+      },
+      "referenceKeys": [
+        "PEDICATBR"
+      ],
+      "contextNote": "Responda apenas sobre uma atividade escolar que você acompanhou diretamente; se veio apenas por relato, marque que não sabe. Aos 18–19 anos, relato complementar somente com concordância da pessoa.",
+      "setting": "escola"
+    }
+  ]
+}

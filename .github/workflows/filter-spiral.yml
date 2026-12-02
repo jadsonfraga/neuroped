@@ -96,7 +96,7 @@ jobs:
 
       - name: Verify parental inventories remain separated from clinical ranking
         run: |
-          node --import tsx --test tests/unit/parent-inventory-selector.test.ts
+          node --import tsx --test tests/unit/parent-inventory-selector.test.ts tests/unit/parent-precision.test.ts tests/unit/filter-specific-choice.test.ts
           node tests/e2e/parent-inventory-filter.mjs
 
       - name: Validate tablet shell breakpoints and print isolation

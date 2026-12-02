@@ -1,42 +1,96 @@
 import raw from "../data/parentInventoryDrafts.json";
+import next from "../data/parentInventorySecondLot.json";
 import { formatFilterAge, parseExactFilterAge, type ExactFilterAge } from "./filterClinicalInput";
 
-export const parentInventoryBank = raw;
-export type ParentInventory = (typeof raw.inventories)[number];
+export type ParentInventory = (typeof raw.inventories)[number] & { setting?: string };
+export const parentInventoryBank = {
+  ...raw,
+  references: { ...raw.references, ...next.references },
+  inventories: [...raw.inventories, ...next.inventories] satisfies ParentInventory[],
+};
 export type ParentInventoryBand = (typeof raw.ageGroups)[number];
 export type ParentInventoryAge = { kind: "exact"; months: number } | { kind: "band"; band: ParentInventoryBand } | { kind: "invalid" | "unspecified" };
 
 export function resolveParentInventoryAge(fields: ExactFilterAge, bandMin: string): ParentInventoryAge {
   const age = parseExactFilterAge(fields);
   if (age.status === "invalid") return { kind: "invalid" };
-  if (age.status === "exact") return {kind: "exact", months: age.ageMonths!};
+  if (age.status === "exact") return { kind: "exact", months: age.ageMonths! };
   const band = raw.ageGroups.find(b => String(b.minMonths) === bandMin);
   return band ? { kind: "band", band } : { kind: "unspecified" };
 }
 
 function normalized(value: string) {
-  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR").trim();
+  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
-export function selectParentInventories(input: {
+// Expressões específicas, não inferência diagnóstica nem expansão por semelhança.
+const phrases: Readonly<Record<string, readonly string[]>> = {
+  "fam-neuroped-006": ["volta a sugar", "volta a mamar", "pausa na mamada"],
+  "fam-neuroped-052": ["acorda várias vezes", "acorda de madrugada"],
+  "fam-neuroped-120": ["acorda muito cedo", "desperta antes da hora"],
+  "fam-neuroped-145": ["demora a dormir", "custa a pegar no sono"],
+  "fam-neuroped-146": ["não começa sozinho", "não inicia sozinho"],
+  "fam-neuroped-147": ["tenta mas não consegue fazer"],
+};
+const verifiedFirstLotContexts: Readonly<Record<string, string>> = {
+  "fam-neuroped-006": "casa",
+  "fam-neuroped-044": "casa",
+  "fam-neuroped-052": "casa",
+};
+
+type Criteria = {
   age: ParentInventoryAge; complaints: readonly string[]; signal?: string; search?: string;
-}): ParentInventory[] {
-  const { age, complaints, signal } = input;
+  setting?: string; respondent?: string; purpose?: string;
+};
+
+export function selectParentInventories(input: Criteria): ParentInventory[] {
+  const { age, complaints, signal, setting, respondent, purpose } = input;
+  if (complaints.some(q => q === "suicidio" || q === "psicose") ||
+      (respondent && respondent !== "pais") || (purpose && purpose !== "revisao")) return [];
   const bounds = age.kind === "exact" && Number.isInteger(age.months)
     ? { minMonths: age.months, maxMonths: age.months }
     : age.kind === "band" && raw.ageGroups.some(b => b.minMonths === age.band.minMonths && b.maxMonths === age.band.maxMonths)
       ? age.band : null;
   if (!bounds) return [];
-  const terms = normalized(input.search ?? "").split(/\s+/).filter(Boolean);
-  return raw.inventories.filter(item => {
-    if (item.status !== "rascunho_nao_validado" || !item.parentForm || item.scoringEnabled ||
-        item.screeningEnabled || item.externalShareEnabled || item.filterSignal.eligibleForAutomaticRanking) return false;
-    if (item.age.minMonths > bounds.minMonths || item.age.maxMonths < bounds.maxMonths) return false;
-    if (complaints.length && !complaints.includes(item.filterSignal.complaintId)) return false;
-    if (signal && item.filterSignal.id !== signal) return false;
-    const haystack = normalized([item.title, item.domain, item.filterSignal.label, ...item.questions].join(" "));
-    return terms.every(term => haystack.includes(term));
-  });
+  const query = normalized(input.search ?? "");
+  const terms = query.split(" ").filter(Boolean);
+  const rows: { row: ParentInventory; match: number }[] = [];
+  for (const row of parentInventoryBank.inventories as ParentInventory[]) {
+    if (row.status !== "rascunho_nao_validado" || !row.parentForm || row.scoringEnabled ||
+        row.screeningEnabled || row.externalShareEnabled || row.filterSignal.eligibleForAutomaticRanking) continue;
+    if (row.age.minMonths > bounds.minMonths || row.age.maxMonths < bounds.maxMonths) continue;
+    if (setting && (row.setting ?? verifiedFirstLotContexts[row.id]) !== setting) continue;
+    if (complaints.length && !complaints.includes(row.filterSignal.complaintId)) continue;
+    if (signal && row.filterSignal.id !== signal) continue;
+    const heading = normalized(row.title + " " + row.filterSignal.label);
+    const haystack = normalized([heading, row.domain, ...row.questions].join(" "));
+    const aliases = (phrases[row.id] ?? []).map(normalized);
+    const match = !query ? 0 : aliases.includes(query) || normalized(row.filterSignal.label) === query ? 3 :
+      terms.every(term => heading.split(" ").includes(term)) ? 2 :
+      terms.every(term => haystack.split(" ").includes(term)) ? 1 : -1;
+    if (match >= 0) rows.push({ row, match });
+  }
+  return rows.sort((a,b) => b.match-a.match || (a.row.id < b.row.id ? -1 : a.row.id > b.row.id ? 1 : 0)).map(x => x.row);
+}
+
+export const PARENT_REVIEW_QUESTION_CAP = 9;
+export function recommendParentReview(input: Criteria) {
+  const matched = selectParentInventories(input);
+  const targeted = Boolean(input.signal || normalized(input.search ?? ""));
+  const choices: ParentInventory[] = [];
+  let questionCount = 0;
+  if (targeted && matched.length && (input.signal || input.age.kind === "exact")) {
+    const covered = new Set<string>();
+    for (const row of matched) {
+      const complaint = row.filterSignal.complaintId;
+      if (covered.has(complaint) || questionCount + row.questions.length > PARENT_REVIEW_QUESTION_CAP) continue;
+      choices.push(row);
+      covered.add(complaint);
+      questionCount += row.questions.length;
+    }
+  }
+  const covered = new Set(choices.map(x => x.filterSignal.complaintId));
+  return { matched, choices, questionCount, targeted, uncovered: [...new Set(input.complaints)].filter(q => !covered.has(q)) };
 }
 
 export function parentInventoryAgeLabel(age: ParentInventoryAge): string {
