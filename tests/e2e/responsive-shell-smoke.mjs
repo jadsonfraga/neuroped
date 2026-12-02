@@ -174,14 +174,15 @@ async function verifyTouchPerformanceProfile(width = 1280) {
       const horizontalDelta = scroller.scrollLeft - beforeHorizontal;
       scroller.scrollLeft = beforeHorizontal;
 
+      // O clique no preset pode deslocar a página. Meça a partir do topo
+      // em vez de confundir uma posição inicial alta com rolagem bloqueada.
+      const restoreVertical = window.scrollY;
+      window.scrollTo({ top: 0, behavior: "instant" });
       const beforeVertical = window.scrollY;
-      const verticalTarget = Math.min(
-        600,
-        document.documentElement.scrollHeight - window.innerHeight,
-      );
-      window.scrollTo(0, verticalTarget);
-      const verticalDelta = window.scrollY - beforeVertical;
-      window.scrollTo(0, beforeVertical);
+      const verticalTarget = Math.min(600, document.documentElement.scrollHeight - window.innerHeight);
+      window.scrollTo({ top: verticalTarget, behavior: "instant" });
+      const afterVertical = window.scrollY;
+      window.scrollTo({ top: restoreVertical, behavior: "instant" });
 
       const sidebarStyle = getComputedStyle(sidebar);
       return {
@@ -201,7 +202,9 @@ async function verifyTouchPerformanceProfile(width = 1280) {
         scrollerTouchAction: getComputedStyle(scroller).touchAction,
         scrollerOverflowX: getComputedStyle(scroller).overflowX,
         horizontalDelta,
-        verticalDelta,
+        beforeVertical,
+        verticalTarget,
+        afterVertical,
         viewport,
       };
     });
@@ -240,7 +243,12 @@ async function verifyTouchPerformanceProfile(width = 1280) {
     );
     assert.equal(contract.scrollerOverflowX, "auto", "linha do filtro deve manter overflow-x");
     assert.ok(contract.horizontalDelta > 0, "linha do filtro deve continuar rolável na horizontal");
-    assert.ok(contract.verticalDelta > 0, "página do filtro deve continuar rolável na vertical");
+    assert.equal(contract.beforeVertical, 0, "a medição deve começar no topo");
+    assert.ok(contract.verticalTarget > 0, "a página do filtro deve ter conteúdo além da altura visível");
+    assert.ok(
+      Math.abs(contract.afterVertical - contract.verticalTarget) <= 1,
+      `página do filtro deve continuar rolável na vertical: esperado ${contract.verticalTarget}px, obtido ${contract.afterVertical}px`,
+    );
     assert.doesNotMatch(
       contract.viewport,
       /maximum-scale\s*=|user-scalable\s*=\s*(?:no|0)/i,
