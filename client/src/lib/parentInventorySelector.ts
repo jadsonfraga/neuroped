@@ -6,7 +6,8 @@ import { formatFilterAge, parseExactFilterAge, type ExactFilterAge } from "./fil
 export type ParentInventory = (typeof raw.inventories)[number] & { setting?: string };
 export const parentInventoryBank = {
   ...raw,
-  references: { ...raw.references, ...next.references, ...completion.references },
+  // Preserva a proveniência publicada nos lotes anteriores.
+  references: { ...completion.references, ...raw.references, ...next.references },
   inventories: [...raw.inventories, ...next.inventories, ...(completion.reviewRequired === true && completion.activated === false ? completion.inventories : [])] satisfies ParentInventory[],
 };
 export type ParentInventoryBand = (typeof raw.ageGroups)[number];
