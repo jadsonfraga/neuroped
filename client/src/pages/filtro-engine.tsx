@@ -75,6 +75,7 @@ import type {
   RecommendationOPB,
 } from "@/data/filterRecommendationsOPB";
 import { getClinicalTiers } from "@/data/clinicalRanking";
+import { selectSpecificClinicalChoices } from "@/data/filterSpecificChoice";
 import { selectCuratedTiers, selectPodiumDetailed } from "@/data/filterPodium";
 import { auditPodium, type MedalAudit, type PodiumMedalKey } from "@/data/filterPodiumAudit";
 import { opbParentCopy } from "@/data/opbParentCopy";
@@ -1585,6 +1586,7 @@ export default function FiltroPage() {
     () => refinedMatches.filter((m) => !podiumExcluded.includes(m.scale.id)),
     [refinedMatches, podiumExcluded],
   );
+  const specificChoice = useMemo(() => selectSpecificClinicalChoices(podiumPool.filter(m => opensAsUsableTool(m.scale)), filterContext), [podiumPool, filterContext]);
   const refinedById = useMemo(
     () => new Map(podiumPool.map((m) => [m.scale.id, m])),
     [podiumPool],
@@ -2769,6 +2771,25 @@ export default function FiltroPage() {
                 </div>
               )}
             </div>
+            {specificChoice.state !== "inactive" && (
+              <details data-testid="filter-specific-choice" className="space-y-2 rounded-2xl border border-border bg-card p-3 text-sm">
+                <summary className="cursor-pointer font-semibold">Escolha por sinais específicos</summary>
+                <p className="text-muted-foreground">Esta seleção exige correspondência direta com os sinais marcados. O pódio geral continua separado.</p>
+                {specificChoice.state === "needs_age" ? <p>Informe a idade exata para confirmar a faixa de aplicação.</p> :
+                  specificChoice.state === "needs_respondent" ? <p>Escolha quem vai responder para confirmar a modalidade.</p> : <>
+                  {specificChoice.choices.length > 0 ? <ol className="list-decimal space-y-1 pl-5">
+                    {specificChoice.choices.map(({match, signals, questions}) => {
+                      const route = resolveAppRoute(match.scale);
+                      return <li key={match.scale.id}>
+                        {route ? <Link href={route} className="font-semibold underline">{match.scale.name}</Link> : <strong>{match.scale.name}</strong>}
+                        {" · "}{questions} itens · cobertura direta: {signals.map(id=>getFilterSignalLabels(activeQueixas,[id])[0] ?? id).join(", ")}.
+                      </li>;
+                    })}
+                  </ol> : <p>Nenhum instrumento aplicável com cobertura direta confirmada neste perfil.</p>}
+                  <p data-testid="filter-specific-gap">Sinais sem cobertura direta na seleção: {specificChoice.uncovered.map(id=>getFilterSignalLabels(activeQueixas,[id])[0] ?? id).join(", ") || "nenhum"}. {specificChoice.questionCount} itens no total.</p>
+                </>}
+              </details>
+            )}
             {usingBroadbandFallback && (
               <div
                 className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-100"
