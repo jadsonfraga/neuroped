@@ -1,4 +1,6 @@
 import { getFilterSignalsForQueixas } from "../../client/src/data/filterSignalState";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parentInventoryBank, resolveParentInventoryAge, selectParentInventories } from "../../client/src/lib/parentInventorySelector";
@@ -7,15 +9,15 @@ import { allScalesComFichas, queixas } from "../../client/src/data/scaleFilter";
 const exact = (months: number, complaints: string[] = []) =>
   selectParentInventories({ age: { kind: "exact", months }, complaints });
 
-test("os dois lotes somam 152 fichas únicas e 456 perguntas para os pais sem promoção ao catálogo clínico", () => {
+test("os três manifestos somam 200 fichas únicas e 600 perguntas para os pais sem promoção ao catálogo clínico", () => {
   const bank = parentInventoryBank.inventories;
-  assert.equal(bank.length, 152);
+  assert.equal(bank.length, 200);
   assert.equal(parentInventoryBank.activated, false);
   const compiled = new Set(allScalesComFichas.map(row => row.id));
-  assert.equal(new Set(bank.map(row => row.id)).size, 152);
-  assert.equal(new Set(bank.map(row => row.filterSignal.id)).size, 152);
+  assert.equal(new Set(bank.map(row => row.id)).size, 200);
+  assert.equal(new Set(bank.map(row => row.filterSignal.id)).size, 200);
   const questions = bank.flatMap(row => row.questions);
-  assert.equal(new Set(questions).size, 456);
+  assert.equal(new Set(questions).size, 600);
   assert.ok(questions.every(row => row.startsWith("Seu filho ou sua filha") && row.endsWith("?")));
   for (const row of bank) {
     assert.ok(!compiled.has(row.id));
@@ -33,13 +35,13 @@ test("todos os instrumentos são alcançáveis apenas na faixa correspondente", 
     const list = exact(months);
     const band = parentInventoryBank.ageGroups.find(group => months >= group.minMonths && months <= group.maxMonths)!;
     const additional = new Map([[60,1],[84,2],[108,1],[132,1],[156,1],[180,1],[204,1]]).get(band.minMonths) ?? 0;
-    assert.equal(list.length, (months >= 204 ? 14 : 13) + additional);
+    assert.equal(list.length, (months >= 204 ? 22 : 17) + additional);
     for (const x of list) {
       assert.ok(months >= x.age.minMonths && months <= x.age.maxMonths);
       covered.add(x.id);
     }
   }
-  assert.equal(covered.size, 152);
+  assert.equal(covered.size, 200);
   for (const m of [11, 240, -1, NaN, 17.5]) assert.deepEqual(exact(m), []);
   assert.deepEqual(selectParentInventories({age:{kind:"unspecified"},complaints:[]}), []);
   assert.deepEqual(exact(13, ["epilepsia"]), []);
@@ -68,7 +70,7 @@ test("lote complementar não repete rótulos, mantém comparadores do catálogo 
     .replace(/[^\p{L}\p{N}]+/gu," ").trim();
   const canonical = new Set(getFilterSignalsForQueixas(queixas.map(q=>q.id)).map(s=>norm(s.label)));
   const fromFirstLot = new Set(parentInventoryBank.inventories.slice(0,100).map(i=>norm(i.filterSignal.label)));
-  const added = parentInventoryBank.inventories.slice(100);
+  const added = parentInventoryBank.inventories.slice(100,152);
   assert.equal(added.length,52);
   for (const row of added) {
     assert.ok(!canonical.has(norm(row.filterSignal.label)),row.id);
@@ -78,6 +80,54 @@ test("lote complementar não repete rótulos, mantém comparadores do catálogo 
     for (const comparator of row.overlapReview.catalogComparators) {
       const current = sourceById.get(comparator.id);
       assert.ok(current && current.ageMin<=row.age.maxMonths && current.ageMax>=row.age.minMonths,comparator.id);
+    }
+  }
+});
+
+test("as 48 propostas novas são rastreáveis e ficam fora de usos clínicos", () => {
+  // Public fixture checksums; SHA-512 avoids the reserved PIN SHA-256 signature.
+  const sha = (file: string) => createHash("sha512")
+    .update(readFileSync(new URL("../../client/src/data/" + file, import.meta.url), "utf8").replace(/\r\n/g, "\n")).digest("hex");
+  assert.equal(sha("parentInventoryDrafts.json"), "5cca95cf279e5dd3535bf3f9e1b7fc7515418c379d587966429d9aaee61f886e3d8ad4e0be7313d433720f65779c0debbc4451bb688cde7694f09db070cb1987");
+  assert.equal(sha("parentInventorySecondLot.json"), "2680ad00fa2608c53ec85db6a59e3325be2630526e438d1a17b5c60a7a5c5bfaba56b62c814c5d1ce528a6549a5a3205bd1c1b7c8d7410dbe33c2b912fee7b24");
+  const added = parentInventoryBank.inventories.slice(152);
+  assert.equal(added.length, 48);
+  const normalize = (s: string) => s.normalize("NFD").replace(/\p{M}+/gu,"").toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const seen = new Set(parentInventoryBank.inventories.slice(0,152)
+    .flatMap(row => [row.title, row.filterSignal.label, ...row.questions]).map(normalize));
+  const sourceById = new Map(allScalesComFichas.map(row => [row.id, row]));
+  const canonical = new Set(getFilterSignalsForQueixas(queixas.map(q => q.id)).map(row => normalize(row.label)));
+  for (const [i, row] of added.entries()) {
+    assert.equal(row.id, "fam-neuroped-" + (153 + i));
+    assert.equal(row.filterSignal.id, "fam-sinal-" + (153 + i));
+    assert.equal(row.questions.length, 3);
+    assert.ok(row.overlapReview.difference.length > 75, row.id);
+    assert.ok(row.overlapReview.closestFirstLotId, row.id);
+    assert.equal(row.filterSignal.exactCatalogMatch, null);
+    assert.ok(!canonical.has(normalize(row.filterSignal.label)), row.id);
+    assert.ok(row.overlapReview.catalogComparators.length > 0, row.id);
+    for (const comparator of row.overlapReview.catalogComparators) {
+      const current = sourceById.get(comparator.id);
+      assert.ok(current && current.ageMin <= row.age.maxMonths && current.ageMax >= row.age.minMonths, comparator.id);
+    }
+    assert.match(row.contextNote, /observ/iu);
+    assert.match(row.contextNote, /oportunidade/iu);
+    const input = {
+      age: {kind:"exact" as const, months:row.age.minMonths},
+      complaints: [row.filterSignal.complaintId],
+      signal: row.filterSignal.id, setting: row.setting, respondent: "pais", purpose:"revisao",
+    };
+    assert.deepEqual(selectParentInventories(input).map(x => x.id),[row.id]);
+    for(const purpose of ["triagem", "diagnostico", "monitorizacao", "seguimento"])
+      assert.deepEqual(selectParentInventories({...input,purpose}),[]);
+    assert.deepEqual(selectParentInventories({...input,respondent:"professor"}),[]);
+    assert.deepEqual(selectParentInventories({...input,setting:row.setting==="casa"?"escola":"casa"}),[]);
+    assert.deepEqual(selectParentInventories({...input,age:{kind:"exact",months:row.age.maxMonths+1}}),[]);
+    if(row.age.maxMonths>=216) assert.match(row.contextNote,/concordância/iu);
+    for(const value of [row.title, row.filterSignal.label, ...row.questions]) {
+      assert.ok(!seen.has(normalize(value)), row.id + ": " + value);
+      seen.add(normalize(value));
     }
   }
 });

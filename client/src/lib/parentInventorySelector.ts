@@ -1,12 +1,13 @@
 import raw from "../data/parentInventoryDrafts.json";
 import next from "../data/parentInventorySecondLot.json";
+import completion from "../data/parentInventoryCompletion48.json";
 import { formatFilterAge, parseExactFilterAge, type ExactFilterAge } from "./filterClinicalInput";
 
 export type ParentInventory = (typeof raw.inventories)[number] & { setting?: string };
 export const parentInventoryBank = {
   ...raw,
-  references: { ...raw.references, ...next.references },
-  inventories: [...raw.inventories, ...next.inventories] satisfies ParentInventory[],
+  references: { ...raw.references, ...next.references, ...completion.references },
+  inventories: [...raw.inventories, ...next.inventories, ...(completion.reviewRequired === true && completion.activated === false ? completion.inventories : [])] satisfies ParentInventory[],
 };
 export type ParentInventoryBand = (typeof raw.ageGroups)[number];
 export type ParentInventoryAge = { kind: "exact"; months: number } | { kind: "band"; band: ParentInventoryBand } | { kind: "invalid" | "unspecified" };
