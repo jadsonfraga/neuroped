@@ -36,6 +36,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FilterAgeInputs } from "@/components/FilterAgeInputs";
+import { FilterReportInput } from "@/components/FilterReportInput";
 import { resolveFilterAge, inferComplaintIds, filterComplaintOptions, parseFilterQueryIntent, type ExactFilterAge, type FilterQueryRespondent } from "@/lib/filterClinicalInput";
 import {
   searchScaleCatalog,
@@ -1151,6 +1152,8 @@ export default function FiltroPage() {
   const initialComplaints = applyUrlState ? (urlState.queixas ?? [])
     : useNavigationPrefill ? navigationPrefill.queixas
     : useStoredProfile ? sessionQueixas : [];
+  const [privateReportFilters, setPrivateReportFilters] = useState(false);
+  const [reportInputVersion, setReportInputVersion] = useState(0);
   const [search, setSearch] = useState(applyUrlState ? (urlState.search ?? "")
     : useStoredProfile ? (sessionFilters?.search ?? "") : "");
   const [selectedQueixas, setSelectedQueixas] = useState<string[]>(initialComplaints);
@@ -1265,7 +1268,7 @@ export default function FiltroPage() {
   }, [flashMode]);
 
   useEffect(() => {
-    if (!flashMode) return;
+    if (!flashMode || privateReportFilters) return;
     try {
       sessionStorage.setItem(
         FLASH_STORAGE_KEY,
@@ -1274,7 +1277,7 @@ export default function FiltroPage() {
     } catch {
       /* sessionStorage indisponível — modo flash segue sem persistir */
     }
-  }, [flashMode, search, selectedAge, selectedQueixas, exactAge]);
+  }, [flashMode, privateReportFilters, search, selectedAge, selectedQueixas, exactAge]);
 
   // Auto-close welcome tour on /filtro — ensures filter content is visible immediately
   useEffect(() => {
@@ -1296,6 +1299,7 @@ export default function FiltroPage() {
   // escala e voltar ao filtro, mas não é gravado em localStorage permanente.
   useEffect(() => {
     if (flashMode) return;
+    if (privateReportFilters) return;
     saveFilterSessionState({
       exactAge,
       search,
@@ -1310,6 +1314,7 @@ export default function FiltroPage() {
     });
   }, [
     flashMode,
+    privateReportFilters,
     exactAge,
     search,
     selectedAge,
@@ -1326,6 +1331,7 @@ export default function FiltroPage() {
   // histórico). Modo efêmero não escreve nada na URL.
   useEffect(() => {
     if (flashMode) return;
+    if (privateReportFilters) return;
     writeFilterUrlState({
       search,
       queixas: selectedQueixas,
@@ -1341,6 +1347,7 @@ export default function FiltroPage() {
     });
   }, [
     flashMode,
+    privateReportFilters,
     exactAge,
     search,
     selectedAge,
@@ -1947,6 +1954,8 @@ export default function FiltroPage() {
     softTap();
     haptic.tap();
     clearFilterSessionState();
+    setPrivateReportFilters(false);
+    setReportInputVersion(value => value + 1);
     setSearch("");
     setExactAge({ years: "", months: "" });
     setComplaintSearch("");
@@ -2084,6 +2093,15 @@ export default function FiltroPage() {
               : "lg:col-span-3 space-y-3 sm:space-y-4"
           }
         >
+          <FilterReportInput key={reportInputVersion} onApply={signals => {
+            setPrivateReportFilters(true);
+            setSearch("");
+            setSelectedQueixas([...new Set(signals.map(signal => signal.queixaId))]);
+            setSelectedSignalIds(signals.map(signal => signal.id));
+          }} />
+          {privateReportFilters && <p role="status" className="text-sm text-muted-foreground">
+            Sinais revisados aplicados. Confira a idade e o respondente para a escolha por sinais específicos.
+          </p>}
           {/* Search & Filters */}
           <section className="space-y-2 sm:space-y-3 rounded-[1.5rem] border border-border/70 bg-card/80 p-3 sm:p-4">
             <div className="relative">
@@ -2793,7 +2811,7 @@ export default function FiltroPage() {
               )}
             </div>
             {specificChoice.state !== "inactive" && (
-              <details data-testid="filter-specific-choice" className="space-y-2 rounded-2xl border border-border bg-card p-3 text-sm">
+              <details open={privateReportFilters || undefined} data-testid="filter-specific-choice" className="space-y-2 rounded-2xl border border-border bg-card p-3 text-sm">
                 <summary className="cursor-pointer font-semibold">Escolha por sinais específicos</summary>
                 <p className="text-muted-foreground">Esta seleção exige correspondência direta com os sinais marcados. O pódio geral continua separado.</p>
                 {specificChoice.state === "needs_age" ? <p>Informe a idade exata para confirmar a faixa de aplicação.</p> :
