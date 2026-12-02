@@ -164,6 +164,7 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
   // Scoped readback for an interrupted unsigned report archive. The ordinary
   // list remains unchanged; the exact time only bounds which records to decode.
   const readbackRequested = url.searchParams.has("draftArchivedAt");
+  const latestReportOnly = url.searchParams.get("view") === "latest-published-report" && !readbackRequested;
   const draftArchivedAt = readbackRequested ? normalizedInstant(url.searchParams.get("draftArchivedAt")) : null;
   if (readbackRequested && !draftArchivedAt) {
     return tenantError("Data de arquivamento inválida.", "VALIDATION_ERROR", 400);
@@ -187,8 +188,9 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
             AND d.status = 'draft' AND d.family_visibility = 0 AND d.author_user_id = ?
             AND d.current_version = 1 AND v.author_user_id = ? AND v.status = 'draft'
             AND v.family_visibility = 0 AND v.issued_at = ?` : ""}
-        ORDER BY d.updated_at DESC
-        LIMIT ${draftArchivedAt ? 4 : 200}`,
+          ${latestReportOnly ? "AND d.document_type = 'report' AND d.status = 'published' AND v.status = 'published'" : ""}
+        ORDER BY ${latestReportOnly ? "v.issued_at DESC, d.updated_at DESC, d.id DESC" : "d.updated_at DESC"}
+        LIMIT ${draftArchivedAt ? 4 : latestReportOnly ? 1 : 200}`,
     )
     .bind(clinicId, patientId, ...(draftArchivedAt ? [user.id, user.id, draftArchivedAt] : []))
     .all<LiveDocumentRow & {

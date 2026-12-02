@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { ExamWelcome } from "@/components/ExamWelcome";
 import { ExamSessionTrail } from "@/components/ExamSessionTrail";
@@ -13,6 +13,10 @@ import { assistantObservationLines, emptyAssistantObservation, type AssistantObs
 const ageBands = Object.keys(examExamples);
 
 export default function ExameViaAssistente() {
+  return <AssistantExamSession />;
+}
+
+export function AssistantExamSession({ onReviewText }: { onReviewText?: (text: string) => void }) {
   const [years, setYears] = useState("");
   const [band, setBand] = useState<number | null>(null);
   const [notes, setNotes] = useState<Record<string, AssistantObservation>>({});
@@ -21,10 +25,14 @@ export default function ExameViaAssistente() {
   const ageLabel = band === null ? "" : ageBands[band];
   const playbooks = assistantAgePlaybooks[ageLabel] ?? [];
   const playbook = playbooks.length === 1 ? playbooks[0] : playbooks.find(item => String(item.years) === years);
-  const records = Object.entries(notes)
+  const records = useMemo(() => Object.entries(notes)
     .map(([title, note]) => ({ title, lines: assistantObservationLines(note) }))
-    .filter(({ lines }) => lines.length > 0);
+    .filter(({ lines }) => lines.length > 0), [notes]);
   const hasRecords = records.length > 0;
+
+  useEffect(() => {
+    if (onReviewText) onReviewText(records.map(({title,lines}) => [title,...lines].join("\n")).join("\n\n"));
+  }, [onReviewText, records]);
 
   function openActivity(index: number) {
     const card = cards.current?.querySelectorAll<HTMLDetailsElement>(":scope > details")[index];
