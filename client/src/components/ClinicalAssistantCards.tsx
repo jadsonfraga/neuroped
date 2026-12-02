@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { BookOpen, Hand, Layers, MessageCircle, Repeat2, Smile } from "lucide-react";
 import type { ExamResource } from "@/data/examResources";
+import { AssistantActivityArt } from "./AssistantActivityArt";
+import { assistantConduct } from "@/data/assistantConduct";
 import { guidedTeaching } from "@/data/examTeachingAids";
 import { ExamTeachingAid } from "./ExamTeachingAid";
 import { ExamActivityResources } from "./ExamActivityResources";
@@ -25,9 +27,10 @@ export function ClinicalAssistantCard({ example, note, onNote, canPresent, resou
   const [presentation, setPresentation] = useState(0);
   const visual = useRef<HTMLDialogElement>(null);
   const Icon = icons[example.icon];
+  const conduct = assistantConduct[example.title];
   const hasNote = assistantObservationLines(note).length > 0;
   const materialsMissing = note.outcome === "materials-missing";
-  return <details className="group rounded-xl border bg-card">
+  return <details className="group scroll-mt-24 rounded-xl border bg-card">
     <summary className="cursor-pointer list-none rounded-xl p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
       <span className="flex items-center gap-3">
         <Icon aria-hidden="true" className="h-10 w-10 shrink-0 rounded-lg bg-primary/10 p-2 text-primary" />
@@ -38,6 +41,13 @@ export function ClinicalAssistantCard({ example, note, onNote, canPresent, resou
       </span>
     </summary>
     <div className="space-y-3 border-t p-4">
+      <div className="flex items-center gap-3 rounded-xl bg-muted/40 p-2">
+        <AssistantActivityArt icon={example.icon} />
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Cartão da equipe</p>
+          <p className="break-words text-sm font-semibold">Roteiro, materiais e exemplos para conduzir a atividade.</p>
+        </div>
+      </div>
       <div className="space-y-2">
         <h3 className="text-sm font-semibold text-primary">1. Prepare</h3>
         <p className="text-sm">{example.material}</p>
@@ -54,6 +64,7 @@ export function ClinicalAssistantCard({ example, note, onNote, canPresent, resou
       {!materialsMissing && <>
         <h3 className="text-sm font-semibold text-primary">2. Conduza</h3>
         <p className="rounded-lg bg-primary/5 p-3"><strong>Diga: </strong>“{example.say}”</p>
+        {conduct && <p className="text-sm" data-testid="assistant-conduct-steps"><strong>Como fazer: </strong>{conduct.run}</p>}
         {canPresent && <>
           <button type="button" className={button} onClick={() => visual.current?.showModal()}>Mostrar convite na tela</button>
           {/* Reset only after closing; remounting on open removes the browser's initial focus target. */}
@@ -68,6 +79,15 @@ export function ClinicalAssistantCard({ example, note, onNote, canPresent, resou
       </>}
       <h3 className="text-sm font-semibold text-primary">3. Registre</h3>
       <p className="text-sm">{example.observe}</p>
+      {!materialsMissing && conduct && <div className="space-y-2 rounded-lg border bg-muted/25 p-3 text-sm" data-testid="assistant-conduct-reactions">
+        <p className="font-semibold">Possíveis reações e exemplos de registro</p>
+        <p className="text-muted-foreground">São exemplos, não respostas esperadas. Registre só o que realmente aconteceu.</p>
+        <dl className="space-y-2">
+          <div><dt className="font-semibold">O que você pode observar</dt><dd>{conduct.response}</dd></div>
+          <div><dt className="font-semibold">Se houve apoio</dt><dd>{conduct.support}</dd></div>
+          <div><dt className="font-semibold">Se não deu para seguir</dt><dd>{conduct.pause}</dd></div>
+        </dl>
+      </div>}
       <ExamTeachingAid aid={guidedTeaching[example.title]} />
       <label className="block text-sm font-medium">O que aconteceu · {example.title}
         <textarea className="mt-1 block w-full rounded-lg border bg-background p-3" aria-label={"O que aconteceu · " + example.title} value={note.reaction} disabled={materialsMissing} rows={2}

@@ -1,3 +1,4 @@
+import "./filter-visual-pilot.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import {
@@ -2003,12 +2004,18 @@ export default function FiltroPage() {
   }
   if (timeBudget) appliedFilters.push({ id: "tempo", label: `Até ${timeBudget} min`, remove: () => setTimeBudget(null) });
 
+  const filterVisualPilot = import.meta.env.VITE_FILTER_VISUAL_PILOT === "1";
+
   return (
-    <div className="page-enter container-filtro filter-260-shell pb-4 sm:pb-8">
+    <div
+      className="page-enter container-filtro filter-260-shell pb-4 sm:pb-8"
+      data-filter-visual-pilot={filterVisualPilot ? "on" : undefined}
+    >
       {/* Full-width header — premium calmo (consistente com a Home) */}
-      <header className="relative overflow-hidden rounded-[2rem] border border-border/60 bg-gradient-to-b from-primary/[0.06] via-card/40 to-card/20 p-5 sm:p-7 shadow-sm backdrop-blur mb-4 sm:mb-5">
+      <header data-filter-pilot-header className="relative overflow-hidden rounded-[2rem] border border-border/60 bg-gradient-to-b from-primary/[0.06] via-card/40 to-card/20 p-5 sm:p-7 shadow-sm backdrop-blur mb-4 sm:mb-5">
         <div
           aria-hidden="true"
+          data-filter-pilot-glow
           className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-gradient-to-br from-primary/15 to-chart-2/10 blur-3xl"
         />
         <div className="relative flex items-center gap-3.5 sm:gap-4">
@@ -2020,7 +2027,7 @@ export default function FiltroPage() {
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
-              Ranking clínico
+              {filterVisualPilot ? "Escalas · apoio à decisão" : "Ranking clínico"}
             </p>
             <h1
               className="mt-0.5 text-2xl sm:text-[30px] leading-tight tracking-[-0.01em] text-foreground"
@@ -2031,7 +2038,9 @@ export default function FiltroPage() {
             <p className="mt-1 text-[13px] sm:text-sm leading-relaxed text-muted-foreground">
               {flashMode
                 ? "Triagem rápida sem cadastro: informe idade e queixa para receber o ranking imediato."
-                : "Cruze idade, queixa, respondente e contexto — incluindo 100 escalas mundiais sem custo."}
+                : filterVisualPilot
+                  ? "Encontre instrumentos compatíveis com a idade, a queixa e quem vai responder."
+                  : "Cruze idade, queixa, respondente e contexto — incluindo 100 escalas mundiais sem custo."}
             </p>
           </div>
         </div>
@@ -2740,10 +2749,10 @@ export default function FiltroPage() {
                 </p>
               </div>
             )}
-            <div className="flex items-start justify-between gap-3">
+            <div data-filter-pilot-results className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
-                  saída obrigatória
+                  {filterVisualPilot ? "Resultados do filtro" : "saída obrigatória"}
                 </p>
                 <h2
                   className="text-xl text-foreground"
@@ -2751,6 +2760,18 @@ export default function FiltroPage() {
                 >
                   Recomendações por prioridade clínica
                 </h2>
+                {filterVisualPilot && (
+                  <p className="np-filter-pilot-feedback" aria-hidden="true">
+                    <span
+                      key={hasSafeResults ? refinedMatches.length : "empty"}
+                      data-testid="filter-pilot-result-mark"
+                      data-matched={hasSafeResults ? "yes" : "no"}
+                    />
+                    {hasSafeResults
+                      ? `${refinedMatches.length} ${refinedMatches.length === 1 ? "escala compatível" : "escalas compatíveis"}`
+                      : "Nenhuma escala para este recorte"}
+                  </p>
+                )}
               </div>
               {hasSafeResults && (
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -2832,6 +2853,7 @@ export default function FiltroPage() {
                 role="group"
                 aria-label="Filtros aplicados"
               >
+                {filterVisualPilot && <span className="np-filter-pilot-criteria-label">Critérios ativos</span>}
                 {appliedFilters.map((chip) => (
                   <button
                     key={chip.id}

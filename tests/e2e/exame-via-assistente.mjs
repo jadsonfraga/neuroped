@@ -80,6 +80,7 @@ try {
   assert.equal(await guide.getByRole("button", { name: "Mostrar cartão de chegada" }).count(), 0);
   await guide.getByText(/sem apresentar uma tela/).waitFor();
   await guide.getByText("Rosto conhecido", { exact: true }).click();
+  assert.equal(await guide.getByTestId("assistant-activity-art").filter({ visible: true }).count(), 1, "ilustração fica na ficha da equipe");
   assert.equal(await button("Mostrar convite na tela").count(), 0);
   assert.equal(await button("Abrir recurso da atividade").count(), 0);
   await age.selectOption({ label: "12 a 14 meses" });
@@ -140,11 +141,15 @@ try {
   const dialog = page.getByRole("dialog", { name: "Copiar um risco" });
   await dialog.waitFor();
   assert.equal(await dialog.getByTestId("exam-teaching-aid").count(), 0);
+  assert.equal(await dialog.getByTestId("assistant-activity-art").count(), 0, "nenhuma pista ilustrada no estímulo");
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   const trail = guide.getByRole("navigation", { name: "Trilha da sessão" });
+  await trail.getByTestId("assistant-journey").waitFor();
+  assert.match(await trail.locator('[aria-current="step"]').textContent(), /Preparar/);
   await trail.getByRole("button", { name: "Revisar", exact: true }).press("Enter");
   assert.equal(await page.locator(":focus").textContent(), "Revisar e encerrar");
+  assert.match(await trail.locator('[aria-current="step"]').textContent(), /Revisar/);
   assert.match(await guide.locator("#assistant-exam-review + p").textContent(), /Nenhuma observação/);
   await trail.getByRole("button", { name: "Atividades", exact: true }).press("Enter");
   assert.equal(await page.locator(":focus").getAttribute("id"), "assistant-exam-activities");
