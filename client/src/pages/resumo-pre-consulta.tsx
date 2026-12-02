@@ -60,7 +60,10 @@ export default function ResumoPreConsultaPage() {
     navegar(`/prontuario?patientId=${encodeURIComponent(patientId)}&followupDraft=1${appointmentId ? `&appointmentId=${encodeURIComponent(appointmentId)}` : ""}`);
     return true;
   } : undefined;
-  if (appointmentId && (loadingClinic || (canReadVisit && agenda.isFetching))) return <p role="status">Conferindo vínculo da agenda…</p>;
+  // A revalidação de um vínculo já confirmado não deve desmontar a consulta
+  // enquanto a resposta chega. Erro, troca de identidade ou vínculo inválido
+  // continuam fechando o acesso abaixo e a chave não carrega notas entre visitas.
+  if (appointmentId && (loadingClinic || (canReadVisit && agenda.isPending))) return <p role="status">Conferindo vínculo da agenda…</p>;
   if (appointmentId && (!canReadVisit || !visit || agenda.isError)) return <section data-testid="consulta-hoje-indisponivel">
     <p role="alert">Não foi possível confirmar o vínculo nesta agenda. Nenhum prontuário foi aberto.</p>
     {agenda.isError && canReadVisit && <Button onClick={() => void agenda.refetch()}>Tentar novamente</Button>}

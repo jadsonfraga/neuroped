@@ -48,6 +48,29 @@ try {
   assert.equal(await page.locator("#assistant-exam-age").inputValue(),"0");
   assert.equal(await page.locator('[data-testid="assistant-exam-guide"] details[open]').count()>0,true);
   assert.equal(await note.inputValue(),"Observação fictícia deste atendimento.");
+  const dashboard = url => url.pathname === "/api/operations" && url.searchParams.get("resource") === "dashboard";
+  let releaseDashboard;
+  const dashboardHold = new Promise(resolve => { releaseDashboard = resolve; });
+  const holdRefresh = async route => {
+    await dashboardHold;
+    await route.continue();
+  };
+  await page.route(dashboard, holdRefresh, {times:1});
+  const pendingRefresh = page.waitForRequest(r => dashboard(new URL(r.url())));
+  await context.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+  await context.setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await pendingRefresh;
+  try {
+    // Wait for browser paints while the actual dashboard response is still held.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await note.count(),1,"a atualização da agenda não pode desmontar o exame em andamento");
+  } finally {
+    releaseDashboard();
+  }
+  await page.waitForLoadState("networkidle");
+  assert.equal(await note.inputValue(),"Observação fictícia deste atendimento.");
   await steps.getByRole("button",{name:"Encerrar",exact:true}).click();
   await page.getByRole("button",{name:"Consultar combinados",exact:true}).click();
   const pending = page.getByTestId("followup-entry").filter({hasText:"Pergunta fictícia"});
@@ -63,6 +86,14 @@ try {
   assert.match(reviewText,/Observação fictícia deste atendimento/);
   const href=await page.getByRole("link",{name:"Revisar no prontuário",exact:true}).getAttribute("href");
   assert.ok(href.includes("patientId="+patient)&&href.includes("appointmentId="+appointment));
+  await page.route(dashboard, route => route.fulfill({json:{}}), {times:1});
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("offline"));
+    window.dispatchEvent(new Event("online"));
+  });
+  await page.getByTestId("consulta-hoje-indisponivel").waitFor();
+  assert.equal(await page.getByTestId("consulta-hoje").count(),0,"vínculo revogado no refresh fecha o atendimento");
+  assert.equal(await note.count(),0,"nota não pode ficar disponível após perder o vínculo");
   await page.goto(server.origin+"/#/resumo-pre-consulta?appointmentId=nao-vinculado&patientId="+patient);
   await page.getByTestId("consulta-hoje-indisponivel").waitFor();
   assert.equal(await page.getByTestId("resumo-identificacao").count(),0);
