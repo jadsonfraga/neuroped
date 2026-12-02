@@ -61,18 +61,68 @@ try {
   await page.getByTestId("consulta-hoje-revisao").getByText(note,{exact:false}).waitFor({timeout:6000});
   assert.deepEqual(writes, [], "abrir a revisão não pode gravar observações");
   const reviewUrl = page.url();
+  const panel = page.getByTestId("consulta-hoje-revisao");
+  const approve = panel.getByRole("button", {name:"Aprovar e gravar observação"});
+  await approve.waitFor({timeout:6000});
+  const eventsEndpoint = url => url.pathname === "/api/live/events";
+  let dropped = false;
+  let firstId;
+  let draftBody;
+  await page.route(eventsEndpoint, async route => {
+    if (route.request().method() !== "POST" || dropped) return route.fallback();
+    dropped = true;
+    draftBody = route.request().postDataJSON();
+    const response = await route.fetch({maxRetries:0});
+    assert.equal(response.status(),201);
+    firstId = (await response.json()).id;
+    await route.abort("failed");
+  });
+  await approve.click();
+  await panel.getByRole("alert").getByText(/não foi possível confirmar/i).waitFor();
+  const replay = page.waitForResponse(response => {
+    return eventsEndpoint(new URL(response.url())) && response.request().method() === "POST";
+  });
+  await panel.getByRole("button",{name:"Tentar confirmar gravação"}).click();
+  assert.deepEqual(await (await replay).json(), {id:firstId, duplicate:true});
+  await page.getByTestId("consulta-hoje-gravada").getByText(note,{exact:false}).waitFor();
+  assert.equal(draftBody.patientId, patient);
+  assert.equal(draftBody.clinicId, clinic);
+  const listing = new URL("/api/live/events", base);
+  for (const [key,value] of Object.entries({clinicId:clinic, patientId:patient, limit:"100"})) listing.searchParams.set(key,value);
+  const result = await fetch(listing,{headers:{Authorization:"Bearer " + accessToken}});
+  assert.equal(result.status,200);
+  const matches = (await result.json()).data.filter(event => event.encounterId === draftBody.encounterId);
+  assert.equal(matches.length,1);
+  assert.equal(matches[0].id,firstId);
+
   await page.evaluate(({ appointmentId }) => {
     location.hash = "/prontuario?patientId=audit-patient-001&appointmentId=" + encodeURIComponent(appointmentId) + "&consultaReview=1";
   }, { appointmentId: appointment.id });
   await page.waitForURL(url => url.href.includes("audit-patient-001"));
   await page.getByTestId("consulta-hoje-revisao").waitFor({state:"detached"});
+  await page.getByTestId("consulta-hoje-gravada").waitFor({state:"detached"});
   await page.goto(reviewUrl);
   await page.getByRole("tab", {name:/Anamnese/}).waitFor();
   assert.equal(await page.getByTestId("consulta-hoje-revisao").count(), 0, "o rascunho já consumido não reaparece");
   await page.reload();
   await page.getByRole("tab", {name:/Anamnese/}).waitFor();
   assert.equal(await page.getByTestId("consulta-hoje-revisao").count(), 0, "recarregar não pode recuperar o texto temporário");
-  console.log("Consulta de hoje: agenda real, prontuário exato e nota disponível sem redigitar; nenhuma gravação automática.");
+  const fresh = await browser.newContext({serviceWorkers:"block"});
+  await fresh.addInitScript(values => {
+    for (const [k,v] of Object.entries(values)) localStorage.setItem(k,v);
+  }, ACCEPTED_FIRST_VISIT_STORAGE);
+  const reread = await fresh.newPage();
+  await reread.route("**/*", route => route.request().url().startsWith(base.origin + "/") ? route.continue() : route.abort());
+  await reread.goto(new URL("/?next=%2Fpacientes#/login",base).href);
+  await reread.locator("#login-email").fill(process.env.LIVE_DISCOVERY_EMAIL);
+  await reread.locator("#login-password").fill(process.env.LIVE_DISCOVERY_PASSWORD);
+  await reread.getByTestId("login-form").locator("button[type=submit]").click();
+  await reread.waitForURL(url => url.hash === "#/pacientes");
+  await reread.goto(reviewUrl.replace("&consultaReview=1",""));
+  await reread.getByTestId("consulta-hoje-gravada").getByText(note,{exact:false}).waitFor();
+  assert.equal(await reread.getByTestId("consulta-hoje-revisao").count(),0);
+  await fresh.close();
+  console.log("Consulta de hoje: aceite explícito, resposta perdida após gravação, reenvio sem duplicar, troca de paciente e releitura em sessão independente.");
 } finally {
   await browser.close();
 }

@@ -1,3 +1,5 @@
+import { TodayVisitObservationReview } from "@/components/clinical/TodayVisitObservationReview";
+import { todayVisitObservationKeys, todayVisitObservationSchema } from "@shared/today-visit-observation";
 import { printAppHtmlWithOwnerFacsimile } from "@/lib/printDocument";
 import { decodeProntuarioEncounterId, encodeProntuarioEncounterId, prontuarioPayloadFingerprint } from "@/lib/prontuarioEncounterId";
 import { cloneElement, isValidElement, useState, useCallback, useEffect, useRef, type ReactElement, type ReactNode } from "react";
@@ -663,6 +665,7 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
   const [childOpening, setChildOpening] = useState<ChildEncounterOpening | null>(null);
   const remoteReadBlocked = isRemoteClinical && Boolean(patientId) && (recordLoading || recordLoadError);
   const [followupDraft, setFollowupDraft] = useState<PrevisitFollowupDraft | null>(null);
+  const [existingTodayObservation, setExistingTodayObservation] = useState<string | null>(null);
   const [todayReview, setTodayReview] = useState<string | null>(null);
 
   useEffect(() => {
@@ -732,6 +735,11 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
           : event as StoredClinicalEvent)
         : [];
       const activeEvents = events.filter((event) => event.status === "active");
+      const todayKey = todayVisitObservationKeys(appointmentId)?.encounterId;
+      const todayEvents = isRemoteClinical && todayKey ? activeEvents.filter(event =>
+        event.eventType === "observation" && event.note === todayKey) : [];
+      if (todayEvents.length > 1) throw new Error("Há mais de uma observação ativa para esta consulta.");
+      setExistingTodayObservation(todayEvents.length ? todayVisitObservationSchema.parse(todayEvents[0].data?.todayVisitObservation) : null);
       const openingKey = childOpeningEventKeys(appointmentId)?.encounterId;
       const openingEvents = isRemoteClinical && openingKey
         ? activeEvents.filter((event) => event.eventType === "observation" && event.note === openingKey)
@@ -1174,14 +1182,11 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
         ) : (
           <p role="status" className="rounded-xl border bg-background p-4">Carregando prontuário…</p>
         ) : <>
-        {todayReview && todayReviewRequested && activeClinic?.id === activeClinicId && activeClinic?.status === "active"
-          && roleHasPermission(activeClinic.role, "clinical.write") && (
-          <section className="mb-4 space-y-2 rounded-xl border bg-card p-4" aria-label="Revisão da Consulta de hoje" data-testid="consulta-hoje-revisao">
-            <h2 className="font-semibold">Observações do Exame via Assistente</h2>
-            <p className="text-sm text-muted-foreground">Rascunho temporário para revisão. Este texto não foi gravado nem será incluído automaticamente ao salvar o prontuário.</p>
-            <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words font-sans text-sm">{todayReview}</pre>
-            <Button type="button" variant="outline" onClick={() => setTodayReview(null)}>Descartar rascunho</Button>
-          </section>
+        {isRemoteClinical && activeClinicId && patientId && appointmentId && activeClinic?.id === activeClinicId && activeClinic.status === "active" && (
+          <TodayVisitObservationReview clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId}
+            draft={todayReviewRequested ? todayReview : null} existing={existingTodayObservation}
+            canApprove={canReviewChildOpening && roleHasPermission(activeClinic.role, "clinical.write")}
+            onDiscard={() => setTodayReview(null)} />
         )}
         {isRemoteClinical && activeClinicId && patientId && (
           <OpenChildEncounterPanel clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId}

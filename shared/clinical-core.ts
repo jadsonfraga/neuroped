@@ -1,3 +1,4 @@
+import { todayVisitObservationSchema } from "./today-visit-observation";
 import { z } from "zod";
 import { childOpeningSchema } from "./child-encounter-opening";
 import { labSessionSchema } from "./cognitive-lab";
@@ -240,6 +241,7 @@ const observationDataSchema = z
     cognitiveLab: labSessionSchema.optional(),
     redFlag: z.boolean().optional(),
     childOpening: childOpeningSchema.optional(),
+    todayVisitObservation: todayVisitObservationSchema.optional(),
   })
   .strict()
   .refine(
@@ -247,6 +249,10 @@ const observationDataSchema = z
       && data.valueNumber === undefined && data.unit === undefined && data.valueText === undefined
       && data.redFlag === undefined && data.cognitiveLab === undefined),
     "A voz da criança é um registro descritivo, sem escore ou achado clínico automático.",
+  ).refine(
+    data => data.todayVisitObservation === undefined || (data.domain === "other" && data.findingStatus === "not_assessed"
+      && Object.keys(data).length === 3),
+    "A observação da consulta é descritiva e não contém escore nem achado automático.",
   );
 
 const planDataSchema = z
