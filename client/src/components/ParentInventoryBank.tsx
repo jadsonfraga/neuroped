@@ -1,0 +1,115 @@
+import { useMemo, useState, type FormEvent } from "react";
+import { faixasEtarias, queixas } from "@/data/scaleFilter";
+import { readFilterUrlState } from "@/lib/filterUrlState";
+import { parentInventoryBank, parentInventoryAgeLabel, resolveParentInventoryAge, selectParentInventories, type ParentInventory } from "@/lib/parentInventorySelector";
+
+const fieldClass = "min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm";
+const buttonClass = "min-h-11 rounded-xl border border-border bg-card px-3 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-50";
+
+export default function ParentInventoryBank() {
+  const [profile] = useState(() => readFilterUrlState({
+    queixaIds: new Set(queixas.map(q => q.id)), ageBandIds: new Set(faixasEtarias.map(b => b.id)),
+  }));
+  const [fields, setFields] = useState(profile.exactAge ?? {years:"", months:""});
+  const [band, setBand] = useState("");
+  const [complaints, setComplaints] = useState<string[]>(profile.queixas ?? []);
+  const [search, setSearch] = useState("");
+  const [signal, setSignal] = useState("");
+  const [confirmedRespondent, setConfirmedRespondent] = useState(!profile.respondente || profile.respondente === "pais");
+  const [view, setView] = useState<ParentInventory | null>(null);
+  const age = resolveParentInventoryAge(fields, band);
+  const signalSet = selectParentInventories({age, complaints});
+  const activeSignal = signalSet.some(x => x.filterSignal.id === signal) ? signal : "";
+  const rows = confirmedRespondent ? selectParentInventories({age, complaints, signal:activeSignal, search}) : [];
+  const knownComplaints = useMemo(() => new Set(parentInventoryBank.inventories.map(i => i.filterSignal.complaintId)), []);
+  const mismatchedComplaint = complaints.some(q => !knownComplaints.has(q));
+  function resetForm() { setView(null); }
+  function updateAge(part: "years" | "months", value: string) {
+    setFields(previous => ({...previous,[part]:value}));
+    setBand(""); setSignal(""); resetForm();
+  }
+  return <section data-testid="parent-inventory-bank" className="min-w-0 space-y-4">
+    <div className="rounded-2xl border border-primary/30 bg-card p-4">
+      <h2 className="text-lg font-bold">Banco de questionários para os pais</h2>
+      <p className="mt-1 text-sm text-muted-foreground">100 questionários autorais para revisão, dos 12 meses aos 19 anos completos. Não validados e separados do pódio clínico. A prévia não salva, envia nem analisa respostas.</p>
+    </div>
+    <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <label className="min-w-0 text-sm font-semibold">Anos completos
+          <input className={fieldClass} inputMode="numeric" value={fields.years === "?" ? "" : fields.years} maxLength={3} aria-invalid={age.kind==="invalid"} onChange={e=>updateAge("years",e.target.value)} />
+        </label>
+        <label className="min-w-0 text-sm font-semibold">Meses adicionais
+          <input className={fieldClass} inputMode="numeric" value={fields.months === "?" ? "" : fields.months} maxLength={3} aria-invalid={age.kind==="invalid"} onChange={e=>updateAge("months",e.target.value)} />
+        </label>
+        <label className="min-w-0 text-sm font-semibold">Ou escolha uma das 11 faixas
+          <select className={fieldClass} value={band} onChange={e=>{setBand(e.target.value);setFields({years:"",months:""});setSignal("");resetForm();}}>
+            <option value="">Selecione uma faixa</option>
+            {parentInventoryBank.ageGroups.map(b=><option key={b.minMonths} value={String(b.minMonths)}>{b.label}</option>)}
+          </select>
+        </label>
+        <label className="min-w-0 text-sm font-semibold">Queixa principal
+          <select className={fieldClass} value={complaints.length===1?complaints[0]:complaints.length?"multiple":""} onChange={e=>{setComplaints(e.target.value ? [e.target.value] : []);setSignal("");resetForm();}}>
+            <option value="">Todos os temas deste banco</option>
+            {complaints.length>1&&<option value="multiple" disabled>{complaints.length} queixas trazidas do Filtro Geral</option>}
+            {queixas.filter(q=>knownComplaints.has(q.id)||complaints.includes(q.id)).map(q=><option key={q.id} value={q.id}>{q.label}</option>)}
+          </select>
+        </label>
+        <label className="min-w-0 text-sm font-semibold">Sinal ou situação
+          <select className={fieldClass} value={activeSignal} disabled={!confirmedRespondent||!signalSet.length} onChange={e=>{setSignal(e.target.value);resetForm();}}>
+            <option value="">Todos os sinais compatíveis</option>
+            {signalSet.map(item=><option key={item.filterSignal.id} value={item.filterSignal.id}>{item.filterSignal.label}</option>)}
+          </select>
+        </label>
+        <label className="min-w-0 text-sm font-semibold">Buscar nas perguntas
+          <input className={fieldClass} value={search} maxLength={80} placeholder="Ex.: lancheira" onChange={e=>{setSearch(e.target.value);resetForm();}} />
+        </label>
+      </div>
+      {!confirmedRespondent&&<p className="text-sm">O perfil original usa outro respondente. <button type="button" className={buttonClass} onClick={()=>setConfirmedRespondent(true)}>Ver questionários para os pais</button></p>}
+      <p role="status" className="text-sm text-muted-foreground">
+        {age.kind==="invalid" ? "Confira a idade: informe anos completos e meses de 0 a 11, até 19 anos e 11 meses." :
+         age.kind==="unspecified" ? (profile.ageBand ? "A faixa ampla do Filtro Geral não é usada como idade exata. Escolha uma das 11 faixas ou informe a idade." : "Informe a idade ou escolha uma faixa para listar os questionários.") :
+         age.kind==="exact"&&age.months<12 ? "Este lote começa aos 12 meses. Não há questionários sugeridos para essa idade." :
+         !confirmedRespondent ? "Nenhuma sugestão enquanto o respondente não for confirmado." :
+         rows.length ? `${rows.length} questionário(s) para revisão · ${parentInventoryAgeLabel(age)}.` :
+           "Nenhum questionário corresponde a este perfil. Os critérios não foram ampliados automaticamente."}
+      </p>
+      {mismatchedComplaint&&<p className="text-sm text-muted-foreground">Pelo menos uma queixa selecionada não tem cobertura neste lote autoral.</p>}
+    </div>
+    {view ? <InventoryPreview key={view.id} item={view} dismiss={resetForm} /> :
+      <ul className="grid min-w-0 gap-3 sm:grid-cols-2">
+        {rows.map(item=><li data-testid="parent-inventory-card" key={item.id} className="min-w-0 break-words rounded-2xl border border-border bg-card p-4">
+          <p className="text-xs font-semibold text-muted-foreground">{item.domain} · {item.age.label} · {item.questions.length} perguntas</p>
+          <h3 className="mt-1 font-bold">{item.title}</h3>
+          <p className="my-2 text-sm text-muted-foreground">{item.filterSignal.label}</p>
+          <button type="button" className={buttonClass} aria-label={`Prévia: ${item.title}`} onClick={()=>setView(item)}>Abrir prévia</button>
+        </li>)}
+      </ul>}
+  </section>;
+}
+
+function InventoryPreview({item,dismiss}:{item:ParentInventory;dismiss:()=>void}) {
+  const [responses, setResponses] = useState<Record<number,string>>({});
+  const [review, setReview] = useState(false);
+  const complete = item.questions.every((_,i)=>Boolean(responses[i]));
+  function submit(e: FormEvent<HTMLFormElement>) { e.preventDefault(); if (complete) setReview(true); }
+  return <div className="space-y-3 rounded-2xl border border-primary/30 bg-card p-4">
+    <h3 className="font-bold">{item.title}</h3>
+    <p className="text-sm text-muted-foreground">Pense nos últimos {item.recallDays} dias. Não provoque situações para testar. {item.contextNote} Use respostas fictícias nesta prévia.</p>
+    <p className="text-sm text-muted-foreground">Sem pontuação, sem envio e sem monitoramento de urgências.</p>
+    {review ? <div data-testid="parent-inventory-summary" className="space-y-3">
+      <h4 className="font-semibold">Respostas da prévia</h4>
+      <dl className="space-y-2">{item.questions.map((q,i)=><div key={q}><dt className="text-sm font-semibold">{q}</dt><dd className="text-sm">{responses[i]}</dd></div>)}</dl>
+      <button type="button" className={buttonClass} onClick={()=>setReview(false)}>Editar respostas</button>
+    </div> : <form data-testid="parent-inventory-form" className="space-y-3" onSubmit={submit}>
+      {item.questions.map((q,i)=><fieldset key={q} className="space-y-1 rounded-xl border border-border p-3">
+        <legend className="font-semibold">{q}</legend>
+        {parentInventoryBank.responseOptions.map(option=><label key={option} className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
+          <input type="radio" name={`${item.id}-${i}`} value={option} checked={responses[i]===option} onChange={()=>setResponses(previous=>({...previous,[i]:option}))} />
+          <span>{option}</span>
+        </label>)}
+      </fieldset>)}
+      <button type="submit" className={buttonClass} disabled={!complete}>Revisar respostas</button>
+    </form>}
+    <button type="button" className={buttonClass} onClick={dismiss}>Fechar prévia</button>
+  </div>;
+}

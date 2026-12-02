@@ -94,6 +94,11 @@ jobs:
       - name: Verify saved shortcuts resolve through the current instrument catalog
         run: node tests/e2e/filter-shortcut-integrity.mjs
 
+      - name: Verify parental inventories remain separated from clinical ranking
+        run: |
+          node --import tsx --test tests/unit/parent-inventory-selector.test.ts
+          node tests/e2e/parent-inventory-filter.mjs
+
       - name: Validate tablet shell breakpoints and print isolation
         run: node tests/e2e/responsive-shell-smoke.mjs
 
