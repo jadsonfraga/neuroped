@@ -18,6 +18,20 @@ try {
       const directChoice = page.getByTestId("filter-specific-choice");
       await directChoice.getByText("Escolha por sinais específicos",{exact:true}).click();
       await directChoice.getByTestId("filter-specific-gap").waitFor();
+      const purpose = directChoice.getByRole("combobox", {name:"Finalidade da escolha por sinais"});
+      const beforePurposeHash = await page.evaluate(() => location.hash);
+      const generalLinks = () => page.locator("#filter-general-panel a").evaluateAll(links =>
+        links.filter(a => !a.closest('[data-testid="filter-specific-choice"]')).map(a => a.getAttribute("href")));
+      const beforePurposeLinks = await generalLinks();
+      assert.deepEqual(await purpose.locator("option").evaluateAll(options => options.map(o => o.value)),
+        ["","triagem","monitorizacao","seguimento"]);
+      for (const value of ["triagem","monitorizacao","seguimento",""]) {
+        await purpose.selectOption(value);
+        assert.equal(await purpose.inputValue(),value);
+        assert.equal(await page.evaluate(() => location.hash),beforePurposeHash);
+        assert.deepEqual(await generalLinks(),beforePurposeLinks);
+        await directChoice.getByTestId("filter-specific-gap").waitFor();
+      }
       await page.goto(server.origin + "/#/filtro?idade=13m&queixas=alimentacao&resp=pais");
       const general = page.getByRole("tab", {name:"Filtro clínico geral"});
       await general.waitFor();

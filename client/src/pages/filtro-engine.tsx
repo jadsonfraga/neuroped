@@ -76,7 +76,7 @@ import type {
   RecommendationOPB,
 } from "@/data/filterRecommendationsOPB";
 import { getClinicalTiers } from "@/data/clinicalRanking";
-import { selectSpecificClinicalChoices } from "@/data/filterSpecificChoice";
+import { resolveSpecificClinicalContext, selectSpecificClinicalChoices, type SpecificClinicalPurpose } from "@/data/filterSpecificChoice";
 import { selectCuratedTiers, selectPodiumDetailed } from "@/data/filterPodium";
 import { auditPodium, type MedalAudit, type PodiumMedalKey } from "@/data/filterPodiumAudit";
 import { opbParentCopy } from "@/data/opbParentCopy";
@@ -1172,6 +1172,7 @@ export default function FiltroPage() {
   const [selectedLiteracy, setSelectedLiteracy] = useState<"literate" | "preliterate" | null>(
     (applyUrlState ? urlState.literacy : useStoredProfile ? sessionFilters?.selectedLiteracy : undefined) ?? null,
   );
+  const [specificPurpose, setSpecificPurpose] = useState<SpecificClinicalPurpose | null>(null);
   const [selectedAssessmentType, setSelectedAssessmentType] = useState<"diagnostic" | "monitoring" | null>(
     (applyUrlState ? urlState.assessmentType : useStoredProfile ? sessionFilters?.selectedAssessmentType : undefined) ?? null,
   );
@@ -1587,7 +1588,17 @@ export default function FiltroPage() {
     () => refinedMatches.filter((m) => !podiumExcluded.includes(m.scale.id)),
     [refinedMatches, podiumExcluded],
   );
-  const specificChoice = useMemo(() => selectSpecificClinicalChoices(podiumPool.filter(m => opensAsUsableTool(m.scale)), filterContext), [podiumPool, filterContext]);
+  const specificChoice = useMemo(() => {
+    const context = resolveSpecificClinicalContext(filterContext, specificPurpose);
+    // Sem finalidade explícita, mantém o comportamento e a ordenação anteriores.
+    // Seguimento/monitorização explícitos passam pelas mesmas regras de segurança
+    // do ranking: o perfil geral (pré-consulta) pode não admitir esses instrumentos.
+    const pool = context !== filterContext && context.selectedSignals?.length &&
+      context.respondente && context.ageMonths != null && !isAcuteRiskContext(context)
+      ? rankSafely(catalog, context, search, timeBudget).matches.filter(m => !podiumExcluded.includes(m.scale.id))
+      : podiumPool;
+    return selectSpecificClinicalChoices(pool.filter(m => opensAsUsableTool(m.scale)), context);
+  }, [podiumPool, filterContext, specificPurpose, catalog, search, timeBudget, podiumExcluded]);
   const refinedById = useMemo(
     () => new Map(podiumPool.map((m) => [m.scale.id, m])),
     [podiumPool],
@@ -1956,6 +1967,7 @@ export default function FiltroPage() {
     setSelectedCommunication(null);
     setSelectedLiteracy(null);
     setSelectedAssessmentType(null);
+    setSpecificPurpose(null);
     setSelectedSignalIds([]);
     setTimeBudget(null);
     setSortMode("relevancia");
@@ -2798,6 +2810,20 @@ export default function FiltroPage() {
                 <p className="text-muted-foreground">Esta seleção exige correspondência direta com os sinais marcados. O pódio geral continua separado.</p>
                 {specificChoice.state === "needs_age" ? <p>Informe a idade exata para confirmar a faixa de aplicação.</p> :
                   specificChoice.state === "needs_respondent" ? <p>Escolha quem vai responder para confirmar a modalidade.</p> : <>
+                  <label className="block text-sm" htmlFor="filter-specific-purpose">
+                    Finalidade da escolha por sinais
+                  </label>
+                  <select id="filter-specific-purpose" value={specificPurpose ?? ""}
+                    onChange={event => {
+                      const value = event.target.value;
+                      setSpecificPurpose(value === "triagem" || value === "monitorizacao" || value === "seguimento" ? value : null);
+                    }}
+                    className="max-w-full rounded-lg border border-border bg-background px-2 py-1 text-sm">
+                    <option value="">Usar finalidade do filtro geral</option>
+                    <option value="triagem">Triagem</option>
+                    <option value="monitorizacao">Monitorização</option>
+                    <option value="seguimento">Seguimento</option>
+                  </select>
                   {specificChoice.choices.length > 0 ? <ol className="list-decimal space-y-1 pl-5">
                     {specificChoice.choices.map(({match, signals, questions}) => {
                       const route = resolveAppRoute(match.scale);
