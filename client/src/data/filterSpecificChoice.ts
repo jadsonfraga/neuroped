@@ -5,6 +5,13 @@ import { sameClinicalConstruct } from "./filterPodiumComplementarity";
 type Choice = { match: RefinedScaleMatch; signals: string[]; questions: number };
 type Result = { state: "inactive" | "needs_age" | "needs_respondent" | "ready"; choices: Choice[]; uncovered: string[]; questionCount: number };
 
+export type SpecificClinicalPurpose = "triagem" | "monitorizacao" | "seguimento";
+
+/** A finalidade explícita vale somente para esta seleção; o perfil geral fica intacto. */
+export function resolveSpecificClinicalContext(ctx: FilterContext, purpose: SpecificClinicalPurpose | null): FilterContext {
+  return purpose && purpose !== ctx.assessmentUse ? {...ctx, assessmentUse: purpose} : ctx;
+}
+
 /** Narrow an already safety-filtered pool. Never expands or substitutes the safety flow. */
 export function selectSpecificClinicalChoices(pool: readonly RefinedScaleMatch[], ctx: FilterContext): Result {
   const signals = [...new Set(ctx.selectedSignals ?? [])];
