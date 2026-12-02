@@ -6,25 +6,39 @@ import { AssistantAccess } from "@/components/AssistantAccess";
 import { AssistantScope, ClinicalAssistantCard } from "@/components/ClinicalAssistantCards";
 import { ExamResourceChecklist } from "@/components/ExamActivityResources";
 import { assistantExamResources } from "@/data/examResources";
+import { assistantAgePlaybooks } from "@/data/assistantAgePlaybook";
 import { examExamples } from "@/data/clinicalAssistantGuide";
 import { assistantObservationLines, emptyAssistantObservation, type AssistantObservation } from "@/lib/assistantObservation";
 
 const ageBands = Object.keys(examExamples);
 
 export default function ExameViaAssistente() {
+  const [years, setYears] = useState("");
   const [band, setBand] = useState<number | null>(null);
   const [notes, setNotes] = useState<Record<string, AssistantObservation>>({});
   const age = useRef<HTMLSelectElement>(null);
+  const cards = useRef<HTMLDivElement>(null);
   const ageLabel = band === null ? "" : ageBands[band];
+  const playbooks = assistantAgePlaybooks[ageLabel] ?? [];
+  const playbook = playbooks.length === 1 ? playbooks[0] : playbooks.find(item => String(item.years) === years);
   const records = Object.entries(notes)
     .map(([title, note]) => ({ title, lines: assistantObservationLines(note) }))
     .filter(({ lines }) => lines.length > 0);
   const hasRecords = records.length > 0;
 
+  function openActivity(index: number) {
+    const card = cards.current?.querySelectorAll<HTMLDetailsElement>(":scope > details")[index];
+    if (!card) return;
+    card.open = true;
+    card.querySelector("summary")?.focus({ preventScroll: true });
+    card.scrollIntoView({ block: "start", behavior: "instant" });
+  }
+
   function finish() {
     if (hasRecords && !window.confirm("Encerrar e apagar as observações temporárias desta atividade?")) return;
     setNotes({});
     setBand(null);
+    setYears("");
     requestAnimationFrame(() => age.current?.focus());
   }
 
@@ -40,6 +54,7 @@ export default function ExameViaAssistente() {
           aria-describedby={hasRecords ? "assistant-exam-age-locked" : undefined}
           onChange={event => {
             setNotes({});
+            setYears("");
             setBand(event.target.value === "" ? null : Number(event.target.value));
           }}
           className="mt-2 block min-h-12 w-full rounded-lg border bg-background px-3 disabled:opacity-70">
@@ -47,6 +62,16 @@ export default function ExameViaAssistente() {
           {ageBands.map((label, index) => <option key={label} value={index}>{label}</option>)}
         </select>
       </div>
+      {ageLabel && <section aria-label="Aplicação rápida" data-testid="assistant-quick-start"
+        className="space-y-2 rounded-2xl border border-primary/25 bg-primary/5 p-3">
+        <h2 className="font-semibold">Aplicação rápida</h2>
+        <p className="text-sm text-muted-foreground">Escolha uma atividade. No cartão, confira o material, leia o convite e anote o que aconteceu. Não precisa aplicar as duas.</p>
+        <div className="flex flex-wrap gap-2">
+          {examExamples[ageLabel].map(({ title }, index) => <button key={title} type="button"
+            className="min-h-11 rounded-lg border border-primary/30 bg-card px-3 py-2 text-left text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            onClick={() => openActivity(index)}>Abrir: {title}</button>)}
+        </div>
+      </section>}
       <AssistantScope />
       <p className="text-sm text-muted-foreground">Não informe nome, documento ou contato. As anotações ficam só nesta tela e desaparecem ao sair ou recarregar.</p>
       {hasRecords && <p id="assistant-exam-age-locked" className="text-sm text-muted-foreground">
@@ -54,7 +79,7 @@ export default function ExameViaAssistente() {
       </p>}
       {band !== null && ageLabel && <>
         {!hasRecords && <ExamWelcome ageLabel={ageLabel} />}
-        <ExamSessionTrail steps={[
+        <ExamSessionTrail illustrated key={"trail-" + ageLabel} steps={[
           { id: "prepare", label: "Preparar", target: "assistant-exam-prepare" },
           { id: "activities", label: "Atividades", target: "assistant-exam-activities" },
           { id: "review", label: "Revisar", target: "assistant-exam-review" },
@@ -67,13 +92,36 @@ export default function ExameViaAssistente() {
           <div className="space-y-2 rounded-xl border bg-card p-3">
             <h3 id="assistant-exam-prepare" tabIndex={-1} className="scroll-mt-24 text-sm font-semibold">Preparar a atividade</h3>
             <ExamResourceChecklist activities={assistantExamResources[ageLabel]} title="Conferir materiais das atividades guiadas" />
+            <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-3" data-testid="assistant-age-playbook">
+              <h4 className="font-semibold">Roteiro da equipe · {playbook?.years ? playbook.years + " anos" : ageLabel}</h4>
+              {playbooks.length > 1 && <div>
+                <label htmlFor="assistant-exam-years" className="block text-sm font-semibold">Idade em anos completos</label>
+                <select id="assistant-exam-years" className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-2" value={years}
+                  disabled={hasRecords} aria-describedby={hasRecords ? "assistant-exam-age-locked" : undefined}
+                  onChange={event => setYears(event.target.value)}>
+                  <option value="">Escolha para ver o roteiro específico</option>
+                  {playbooks.map(item => <option key={item.years} value={item.years ?? ""}>{item.years} anos</option>)}
+                </select>
+              </div>}
+              {playbook ? <>
+                <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                  <div><dt className="font-semibold">1. Por onde começar</dt><dd>{playbook.start}</dd></div>
+                  <div><dt className="font-semibold">2. Como adaptar</dt><dd>{playbook.adapt}</dd></div>
+                  <div><dt className="font-semibold">3. Exemplo de nota, não copiar</dt><dd>{playbook.note}</dd></div>
+                  <div><dt className="font-semibold">4. O que não concluir</dt><dd>{playbook.limit}</dd></div>
+                </dl>
+                <p className="text-xs text-muted-foreground">Roteiro de observação, não meta de desenvolvimento. Adapte ao modo de comunicação, ao acesso e à disposição da pessoa.</p>
+              </> : <p className="text-sm text-muted-foreground">A idade detalha o roteiro; as atividades da faixa continuam disponíveis sem escolher o ano.</p>}
+            </div>
           </div>
           <AssistantAccess />
+          <div className="space-y-3" ref={cards}>
           {examExamples[ageLabel]?.map((example, index) => <ClinicalAssistantCard key={example.title} example={example} resource={assistantExamResources[ageLabel][index]}
             canPresent={band >= 8} note={notes[example.title] ?? emptyAssistantObservation}
             onNote={(field, value) => setNotes(previous => ({
               ...previous, [example.title]: { ...(previous[example.title] ?? emptyAssistantObservation), [field]: value },
             }))} />)}
+          </div>
         </section>
         <section aria-labelledby="assistant-exam-review" className="space-y-3 rounded-xl border bg-card p-4">
           <h2 id="assistant-exam-review" tabIndex={-1} className="scroll-mt-24 font-semibold">Revisar e encerrar</h2>

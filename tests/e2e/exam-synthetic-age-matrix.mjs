@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { examBands } from "../../client/src/data/exame-por-idade.ts";
 import { bands } from "../../client/src/data/observacaoSocial.ts";
+import { assistantAgePlaybooks } from "../../client/src/data/assistantAgePlaybook.ts";
 import { assistantConduct } from "../../client/src/data/assistantConduct.ts";
 import { examExamples } from "../../client/src/data/clinicalAssistantGuide.ts";
 import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions, ensureClientBuild, startStaticServer } from "../../scripts/lib/browser-audit-runtime.mjs";
@@ -63,6 +64,11 @@ try {
   await nav("/exame-via-assistente");
   for (const [i, band] of examBands.entries()) {
     await age.selectOption({ label: band.age });
+    const playbook = page.getByTestId("assistant-age-playbook");
+    for (const row of assistantAgePlaybooks[band.age]) {
+      if (row.years !== null) await playbook.getByLabel("Idade em anos completos").selectOption(String(row.years));
+      assert.deepEqual(await playbook.locator("dd").allTextContents(), [row.start, row.adapt, row.note, row.limit]);
+    }
     for (const { title } of examExamples[band.age]) {
       const card = page.locator("summary").filter({ hasText: title });
       await card.click();
@@ -75,10 +81,19 @@ try {
       await card.click();
     }
     const activity = examExamples[band.age][0].title;
-    await page.locator("summary").filter({ hasText: activity }).click();
+    const quick = page.getByTestId("assistant-quick-start");
+    assert.equal(await quick.getByRole("button").count(), 2);
+    await quick.getByRole("button", { name: "Abrir: " + activity, exact: true }).press("Enter");
+    const opened = page.locator("details[open] > summary:focus").filter({ hasText: activity });
+    assert.equal(await opened.count(), 1);
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    assert.equal(await page.getByRole("list", { name: "Observações temporárias" }).count(), 0);
     const note = page.getByLabel("O que aconteceu · " + activity, { exact: true });
     const item = "Simulação via assistente " + i + ": " + band.age;
     await note.fill(item);
+    if (assistantAgePlaybooks[band.age].length > 1) {
+      assert.equal(await playbook.getByLabel("Idade em anos completos").isDisabled(), true);
+    }
     await button(i % 2 ? "Preferiu parar" : "Sem oportunidade de observar").click();
     const review = page.getByRole("list", { name: "Observações temporárias" });
     assert.equal(await review.getByRole("listitem").count(), 1, band.age);
@@ -103,7 +118,7 @@ try {
   }
   assert.deepEqual(writes, ["/api/auth/login"]);
   assert.deepEqual(errors, []);
-  console.log("55 faixas por aba em Chromium tablet: 17 exame médico, 17 via assistente, 21 social; 55 registros/revisões/limpezas, sem escrita clínica.");
+  console.log("55 faixas por aba em Chromium tablet: 17 exame médico, 17 via assistente, 21 social; 55 registros/revisões/limpezas e 26 roteiros por idade, sem escrita clínica.");
 } finally {
   await browser?.close();
   await server.close();
