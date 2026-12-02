@@ -54,7 +54,7 @@ export default function ExameViaAssistente() {
       </p>}
       {band !== null && ageLabel && <>
         {!hasRecords && <ExamWelcome ageLabel={ageLabel} />}
-        <ExamSessionTrail steps={[
+        <ExamSessionTrail illustrated key={"trail-" + ageLabel} steps={[
           { id: "prepare", label: "Preparar", target: "assistant-exam-prepare" },
           { id: "activities", label: "Atividades", target: "assistant-exam-activities" },
           { id: "review", label: "Revisar", target: "assistant-exam-review" },

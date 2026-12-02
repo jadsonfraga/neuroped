@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { BookOpen, Hand, Layers, MessageCircle, Repeat2, Smile } from "lucide-react";
 import type { ExamResource } from "@/data/examResources";
+import { AssistantActivityArt } from "./AssistantActivityArt";
 import { assistantConduct } from "@/data/assistantConduct";
 import { guidedTeaching } from "@/data/examTeachingAids";
 import { ExamTeachingAid } from "./ExamTeachingAid";
@@ -40,6 +41,13 @@ export function ClinicalAssistantCard({ example, note, onNote, canPresent, resou
       </span>
     </summary>
     <div className="space-y-3 border-t p-4">
+      <div className="flex items-center gap-3 rounded-xl bg-muted/40 p-2">
+        <AssistantActivityArt icon={example.icon} />
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Cartão da equipe</p>
+          <p className="break-words text-sm font-semibold">Roteiro, materiais e exemplos para conduzir a atividade.</p>
+        </div>
+      </div>
       <div className="space-y-2">
         <h3 className="text-sm font-semibold text-primary">1. Prepare</h3>
         <p className="text-sm">{example.material}</p>
