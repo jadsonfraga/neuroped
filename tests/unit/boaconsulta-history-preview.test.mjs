@@ -22,7 +22,8 @@ test("agrupa linhas apenas pelo ID explícito da receita; agenda futura nunca vi
   assert.equal(r.prescriptionRows,4);
   assert.equal(r.confirmedPrescriptionGroups,1);
   assert.equal(r.futureAgenda,1);
-  assert.deepEqual(r.events.map(x=>[x.date,x.rows,x.status]),[["2026-12-03",1,"Confirmado"],["2026-12-01",1,"Cancelado"],["2026-11-02",2,""]]);
+  assert.deepEqual(r.events.map(x=>[x.date,x.rows,x.status]),[["2026-12-03",1,"Confirmado"],["2026-12-01",1,"Cancelado"],["2026-11-02",1,""],["2026-11-02",1,""],["2026-11-02",2,""]]);
+  assert.equal(r.events.filter(x=>x.prescriptionLine===true).length,2);
 });
 test("não agrupa IDs de receita com datas incompatíveis",()=>{
   const h=createHistory("A","2026-12-02"); const map={kind:"prescription",patient:0,date:1,id:2,status:-1};

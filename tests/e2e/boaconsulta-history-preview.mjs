@@ -2,22 +2,25 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { once } from "node:events";
-import { deflateRawSync, crc32 } from "node:zlib";
+import { createDeflateRaw, deflateRawSync, crc32 } from "node:zlib";
 import { chromium } from "playwright";
+import { Readable } from "node:stream";
 import { auditBrowserLaunchOptions } from "../../scripts/lib/browser-audit-runtime.mjs";
 
 const SZ=230_685;
 function zip(entries){
   const local=[], central=[];let offset=0,dirSize=0;
   for(const [key,raw] of Object.entries(entries)){
-    const name=Buffer.from(key), data=Buffer.from(raw), packed=deflateRawSync(data);
+    const name=Buffer.from(key), prepared=raw?.packed ? raw : null;
+    const data=prepared?null:Buffer.from(raw), packed=prepared?.packed??deflateRawSync(data);
+    const size=prepared?.size??data.length;
     const l=Buffer.alloc(30), c=Buffer.alloc(46);
     l.writeUInt32LE(0x04034b50,0); l.writeUInt16LE(20,4);
     c.writeUInt32LE(0x02014b50,0); c.writeUInt16LE(20,6);
     l.writeUInt16LE(8,8); c.writeUInt16LE(8,10);
-    const crc=crc32(data); l.writeUInt32LE(crc,14); c.writeUInt32LE(crc,16);
+    const crc=prepared?.crc??crc32(data); l.writeUInt32LE(crc,14); c.writeUInt32LE(crc,16);
     l.writeUInt32LE(packed.length,18); c.writeUInt32LE(packed.length,20);
-    l.writeUInt32LE(data.length,22); c.writeUInt32LE(data.length,24);
+    l.writeUInt32LE(size,22); c.writeUInt32LE(size,24);
     l.writeUInt16LE(name.length,26); c.writeUInt16LE(name.length,28); c.writeUInt32LE(offset,42);
     local.push(l,name,packed);central.push(c,name);offset+=l.length+name.length+packed.length;dirSize+=c.length+name.length;
   }
@@ -27,21 +30,45 @@ function zip(entries){
 }
 const ns="http://schemas.openxmlformats.org/spreadsheetml/2006/main", rel="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 function row(i,values){return `<row r="${i}">`+values.map((v,j)=>v===undefined?"":`<c r="${String.fromCharCode(65+j)}${i}" t="${typeof v==="number"?"n":Array.isArray(v)?"s":"inlineStr"}">${typeof v==="number"||Array.isArray(v)?`<v>${v}</v>`:`<is><t>${v}</t></is>`}</c>`).join("")+"</row>";}
-function book(rows,shared=false){return zip({
+function book(rows,shared=false,packedSheet){return zip({
   "xl/workbook.xml":`<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets><sheet name="Dados" sheetId="1" r:id="rId1"/></sheets></workbook>`,
   "xl/_rels/workbook.xml.rels":`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
-  "xl/worksheets/sheet1.xml":`<worksheet xmlns="${ns}"><sheetData>${rows.join("")}</sheetData></worksheet>`,
+  "xl/worksheets/sheet1.xml":packedSheet??`<worksheet xmlns="${ns}"><sheetData>${rows.join("")}</sheetData></worksheet>`,
   ...(shared?{"xl/sharedStrings.xml":`<sst xmlns="${ns}"><si><t>Paciente_ID</t></si><si><t>RX_TESTE_2</t></si></sst>`}:{}),
 });}
-const rx=[row(1,[[0],"Data","Receita","Item"]),row(2,["001","2026-11-30","R1","Item fictício A"]),row(3,["001","2026-11-30","R1","Item fictício B"])];
-for(let i=4;i<=SZ;i++)rx.push(row(i,["outro","2026-11-29","R0"]));
-rx.push(row(SZ+1,["001",46357,[1],"ÚLTIMA LINHA"]));
+const heavy=process.env.NEUROPED_HISTORY_HEAVY==="1";
+const padding="x".repeat(heavy?3140:850);
+function* prescriptionXml(){
+  yield `<worksheet xmlns="${ns}"><sheetData>`;
+  yield row(1,["id_patient","data_prescricao","id_atendimento","prescricao_texto","Ignore"]);
+  yield row(2,["001","2026-11-30","EN1","Item fictício A"]);
+  yield row(3,["001","2026-11-30","EN1","Item fictício B"]);
+  for(let i=4;i<=SZ;i++)yield row(i,["outro","2026-11-29","EN0","",padding]);
+  yield row(SZ+1,["001",46357,"EN2","ÚLTIMA LINHA"]);
+  yield "</sheetData></worksheet>";
+}
+async function preparePrescription(){
+  let size=0,crc=0;
+  function* chunks(){
+    let s="",n=0;
+    for(const xml of prescriptionXml()){
+      s+=xml;
+      if(++n%128===0){const b=Buffer.from(s);size+=b.length;crc=crc32(b,crc);yield b;s="";}
+    }
+    if(s){const b=Buffer.from(s);size+=b.length;crc=crc32(b,crc);yield b;}
+  }
+  const parts=[];
+  for await(const part of Readable.from(chunks()).pipe(createDeflateRaw({level:3})))parts.push(part);
+  assert.ok(size>(heavy?740_525_771:192*1024*1024) && size<768*1024*1024,"fixture testa o limite aumentado sem o ultrapassar");
+  return {size,crc,packed:Buffer.concat(parts)};
+}
+const prepared=await preparePrescription();
 const agenda=book([row(1,["Paciente_ID","Data","Situação","Procedimento"]),row(2,["001","01/12/2026 09:30","Cancelado","Histórico teste"]),row(3,["001","2026-12-03 11:00","Confirmado","Futuro teste"]),row(4,["1","2026-12-03","Confirmado","NÃO EXIBIR"])]);
 const pack=zip({
   "Cadastro.xlsx":book([row(1,["Paciente_ID"]),row(2,["001"]),row(3,["1"]),row(4,["duplo"]),row(5,["duplo"])]),
   "Agenda.xlsx":agenda,
   "Atendimentos.xlsx":book([row(1,["Paciente_ID","Data","Nota"]),row(2,["001","2026-11-30","Atendimento sintético"])]),
-  "Prescrições.xlsx":book(rx,true),
+  "Prescrições.xlsx":book([],false,prepared),
 });
 const publicDir=new URL("../../client/public/historico-boaconsulta/",import.meta.url);
 const files=/^\/(index\.html|history\.css|history-(?:ui|core)\.js)$/;
@@ -59,7 +86,7 @@ try{
   const requests=[];page.on("request",r=>requests.push(r.method()+" "+r.url()));
   await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
   await page.locator("#files").setInputFiles({name:"exportacao-sintetica.zip",mimeType:"application/zip",buffer:pack});
-  for(const [scope,label,columns] of [["patient","Cadastro.xlsx",{patient:"0"}],["agenda","Agenda.xlsx",{patient:"0",date:"1",status:"2",detail:"3"}],["encounter","Atendimentos.xlsx",{patient:"0",date:"1",detail:"2"}],["prescription","Prescrições.xlsx",{patient:"0",date:"1",id:"2",detail:"3"}]]){
+  for(const [scope,label,columns] of [["patient","Cadastro.xlsx",{patient:"0"}],["agenda","Agenda.xlsx",{patient:"0",date:"1",status:"2",detail:"3"}],["encounter","Atendimentos.xlsx",{patient:"0",date:"1",detail:"2"}],["prescription","Prescrições.xlsx",{patient:"0",date:"1",detail:"3"}]]){
     await page.locator(`#${scope}-book`).selectOption({label});
     await page.locator(`#${scope}-sheet`).selectOption({label:"Dados"});
     for(const [field,index] of Object.entries(columns))await page.locator(`#${scope}-${field}`).selectOption(index);
@@ -70,15 +97,15 @@ try{
   assert.equal(await page.locator("#result").isVisible(),false);
   await page.locator("#patient-key").fill("001");
   const t=performance.now();await submit();
-  await page.getByText("Prévia local concluída. Nada foi gravado.",{exact:true}).waitFor({timeout:90000});
-  assert.match(await page.locator("#counts").innerText(),/5 registro.*Agenda a conferir: 1.*data válida: 3; grupos com ID explícito: 2/);
+  await page.getByText("Prévia local concluída. Nada foi gravado.",{exact:true}).waitFor({timeout:180000});
+  assert.match(await page.locator("#counts").innerText(),/6 registro.*Agenda a conferir: 1.*data válida: 3; grupos com ID explícito: 0/);
   const details=await page.locator("#events").innerText();
-  for(const expected of ["Agenda a conferir","Cancelado","Atendimento sintético","Atendimentos.xlsx · Dados","Item fictício A","Item fictício B","ÚLTIMA LINHA"])assert.ok(details.includes(expected),expected);
+  for(const expected of ["Agenda a conferir","Cancelado","Atendimento sintético","Atendimentos.xlsx · Dados","Linha de prescrição sem ID de receita","Item fictício A","Item fictício B","ÚLTIMA LINHA"])assert.ok(details.includes(expected),expected);
   assert.ok(!details.includes("NÃO EXIBIR"));
   assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
   assert.ok(requests.every(x=>x.startsWith(`GET http://127.0.0.1:${server.address().port}/`)));
   await page.locator("#clear").click();
   assert.equal(await page.locator("#result").isVisible(),false);
   assert.equal(await page.locator("#patient-key").inputValue(),"");
-  console.log(`ZIP sintético: ${SZ} linhas de prescrição, unicidade, última linha, agenda futura, sem envio, limpeza; ${Math.round(performance.now()-t)} ms.`);
+  console.log(`ZIP sintético: ${SZ} linhas de prescrição e ${prepared.size} bytes XML, unicidade, última linha, agenda futura, sem envio, limpeza; ${Math.round(performance.now()-t)} ms.`);
 }finally{await browser?.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}

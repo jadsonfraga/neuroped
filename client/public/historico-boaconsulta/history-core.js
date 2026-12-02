@@ -1,6 +1,8 @@
 const MB=1024*1024;
 const MAX_ROW=2*MB;
 const MAX_ROWS=500_000;
+const SHEET_XML_LIMIT=192*MB;
+const PRESCRIPTION_XML_LIMIT=768*MB;
 const MAX_COLS=1024;
 const XML_NS="http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 const OFFICE_REL="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -59,7 +61,7 @@ export async function listZip(blob){
     for await(const chunk of open(name,max)){data.set(chunk,p);p+=chunk.length;}
     return data;
   };
-  return {names:[...entries.keys()],bytes,open};
+  return {names:[...entries.keys()],sizeOf:name=>entries.get(name)?.plain??0,bytes,open};
 }
 
 function parseXml(text){
@@ -149,17 +151,22 @@ export async function createWorkbook(blob){
     }
     strings=result;return strings;
   }
-  return {sheets:[...specs.keys()],epoch1904,async *rows(sheet){
+  return {sheets:[...specs.keys()],epoch1904,async *rows(sheet,{kind,columns}={}){
     const r=relations.get(specs.get(sheet));
     const target=r?.getAttribute("Target")??"";
     const path=target.startsWith("/xl/")?target.slice(1):`xl/${target}`;
     if(!r||r.getAttribute("TargetMode")==="External"||!r.getAttribute("Type")?.endsWith("/worksheet")||!/^xl\/worksheets\/[A-Za-z0-9_.-]+\.xml$/.test(path))throw error("Aba não reconhecida.");
     const shared=await getStrings();
-    for await(const el of xmlRows(zip.open(path,192*MB),"row","sheetData")){
-      const row=[];
+    const large=zip.sizeOf(path)>SHEET_XML_LIMIT;
+    const limit=kind==="prescription"?PRESCRIPTION_XML_LIMIT:SHEET_XML_LIMIT;
+    let header=true;
+    for await(const el of xmlRows(zip.open(path,limit),"row","sheetData")){
+      const row=[], seen=new Set();
       for(const c of elems(el,"c")){
         const ix=column(c.getAttribute("r"));
-        if(ix in row)throw error("Coluna duplicada na mesma linha.");
+        if(seen.has(ix))throw error("Coluna duplicada na mesma linha.");
+        seen.add(ix);
+        if(!header&&columns&&!columns.has(ix))continue;
         const type=c.getAttribute("t")??"n";
         const v=elems(c,"v")[0]?.textContent??"";
         const inline=elems(c,"is")[0];
@@ -167,6 +174,11 @@ export async function createWorkbook(blob){
         if(type==="s"&&(!/^\d+$/.test(v)||!(Number(v) in shared)))throw error("Referência de texto inválida.");
         row[ix]=type==="s"?shared[Number(v)]:type==="inlineStr"&&inline?xlsxText(inline):v;
       }
+      if(header&&large){
+        const names=new Set(row.map(v=>id(v).normalize("NFKD").replace(/\p{M}/gu,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim()));
+        if(!["ID PATIENT","ID ATENDIMENTO","DATA PRESCRICAO","PRESCRICAO TEXTO"].every(n=>names.has(n)))throw error("A planilha grande não corresponde à exportação de prescrições esperada.");
+      }
+      header=false;
       yield row;
     }
   }};
@@ -207,7 +219,7 @@ export function createHistory(key,referenceDay){
     if(mapping.kind!=="prescription")throw error("Tipo de origem inválido.");
     prescriptionRows++;
     const code=cell(row,mapping.id);
-    if(!code){unlinkedPrescriptions++;return;}
+    if(!code){unlinkedPrescriptions++;events.push({...base,prescriptionLine:true});return;}
     const previous=rx.get(code);
     if(previous){
       if(previous.date!==base.date||previous.time!==base.time)previous.conflicting=true;

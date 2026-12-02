@@ -49,7 +49,7 @@ function initialize(){
       for(const f of c.fields){f.select.disabled=true;fill(f.select,[],"Selecione a coluna");}
       try{
         if(sheet.value&&c.book){
-          for await(const row of c.book.rows(sheet.value)){
+          for await(const row of c.book.rows(sheet.value,{kind:c.kind})){
             const choices=Array.from(row,(value,index)=>[String(value??"").slice(0,160),String(index)]).filter(([label])=>label.trim());
             if(choices.length===0)throw new Error("Não encontrei cabeçalhos na primeira linha.");
             for(const f of c.fields){fill(f.select,choices.map(([label,v])=>[`${Number(v)+1}. ${label}`,v]),f.required?"Selecione a coluna":"Não usar");f.select.disabled=false;}
@@ -89,7 +89,7 @@ input.addEventListener("change",async()=>{
 function showMore(){
   for(const r of visibleRows.slice(shown,shown+50)){
     const row=events.insertRow();
-    for(const val of [r.date.split("-").reverse().join("/")+(r.time?" "+r.time:""),r.kind==="agenda"?(r.future?"Agenda a conferir":"Agenda histórica"):r.kind==="encounter"?"Atendimento registrado":"Prescrição histórica", [r.status,r.details?.join(" · ")].filter(Boolean).join(" | ")||"Não informado",r.source,String(r.rows)])row.insertCell().textContent=val;
+    for(const val of [r.date.split("-").reverse().join("/")+(r.time?" "+r.time:""),r.kind==="agenda"?(r.future?"Agenda a conferir":"Agenda histórica"):r.kind==="encounter"?"Atendimento registrado":r.prescriptionLine?"Linha de prescrição sem ID de receita":"Prescrição histórica", [r.status,r.details?.join(" · ")].filter(Boolean).join(" | ")||"Não informado",r.source,String(r.rows)])row.insertCell().textContent=val;
   }
   shown+=50;more.hidden=shown>=visibleRows.length;
 }
@@ -112,7 +112,7 @@ form.addEventListener("submit",async ev=>{
   try{
     const read=async(c,visit)=>{
       let line=0;const mapping=Object.fromEntries(c.fields.map(f=>[f.role,f.select.value===""?-1:Number(f.select.value)]));
-      for await(const row of c.book.rows(c.sheet.value)){
+      for await(const row of c.book.rows(c.sheet.value,{kind:c.kind,columns:new Set(Object.values(mapping).filter(i=>i>=0))})){
         if(line++>0)visit(row,{kind:c.kind,epoch1904:c.book.epoch1904,source:`${sources[Number(c.workbook.value)].name} · ${c.sheet.value}`,...mapping});
         if(line%2048===0)await new Promise(resolve=>setTimeout(resolve,0));
       }
@@ -126,7 +126,7 @@ form.addEventListener("submit",async ev=>{
     const report=history.result();
     visibleRows=report.events;
     el("counts").textContent=`${visibleRows.length} registro(s) datado(s) na prévia. Agenda a conferir: ${report.futureAgenda}. Linhas de prescrição com data válida: ${report.prescriptionRows}; grupos com ID explícito: ${report.confirmedPrescriptionGroups}.`;
-    el("limitations").textContent=`Não exibidos: ${report.invalidDates} linha(s) com data inválida, ${report.unlinkedPrescriptions} de prescrição sem ID da receita e ${report.conflictingPrescriptionRows} de prescrição com datas conflitantes para o mesmo ID.`;
+    el("limitations").textContent=`Linhas de prescrição sem ID próprio: ${report.unlinkedPrescriptions}. Elas aparecem separadamente e não contam como receitas distintas. Não exibidas: ${report.invalidDates} linha(s) com data inválida e ${report.conflictingPrescriptionRows} de prescrição com datas conflitantes para o mesmo ID.`;
     result.hidden=false;showMore();el("result-heading").focus();status.textContent="Prévia local concluída. Nada foi gravado.";
   }catch(e){clearResult();status.textContent=e.message;}
   finally{busy=false;for(const [n,v] of disabled)n.disabled=v;updateButton();}
