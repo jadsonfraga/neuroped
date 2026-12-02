@@ -5,10 +5,12 @@ import { filterUrlProfileKey, FILTER_URL_MIRRORED_EVENT } from "@/lib/filterUrlS
 const FiltroEngine = lazy(() => import("@/pages/filtro-engine"));
 const Regula20Page = lazy(() => import("@/components/Regula20Questionnaire"));
 const RecoveredAuthorialHub = lazy(() => import("@/components/RecoveredAuthorialHub"));
+const ParentInventoryBank = lazy(() => import("@/components/ParentInventoryBank"));
 const tabs = [
   { key: "general", id: "filter-general", title: "Filtro clínico geral" },
   { key: "regula-20-sdg", id: "filter-authorial", title: "Irritabilidade / Desregulação / Recuperação · Autoral" },
   { key: "acervo", id: "filter-recovered", title: "Acervo autoral · seleção inteligente" },
+  { key: "parentais", id: "filter-parent-inventories", title: "Questionários para os pais" },
 ] as const;
 type Tab = (typeof tabs)[number]["key"];
 function subscribeRoute(onChange: () => void) {
@@ -18,7 +20,7 @@ function subscribeRoute(onChange: () => void) {
 }
 function currentTab(): Tab {
   const value = readRouteParam("autoral");
-  return value === "acervo" || value === "regula-20-sdg" ? value : "general";
+  return value === "acervo" || value === "regula-20-sdg" || value === "parentais" ? value : "general";
 }
 function selectTab(tab: Tab) {
   if (tab === currentTab()) return;
@@ -62,7 +64,7 @@ export default function FiltroPage() {
   }, []);
   useEffect(() => { setVisited((values) => values.includes(active) ? values : [...values, active]); }, [active]);
   return <div className="space-y-4">
-    <div role="tablist" aria-label="Área do filtro de escalas" className="grid gap-2 sm:grid-cols-3">
+    <div role="tablist" aria-label="Área do filtro de escalas" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
       {tabs.map((tab, index) => <button key={tab.key} id={`${tab.id}-tab`} type="button" role="tab" aria-selected={active === tab.key} aria-controls={`${tab.id}-panel`} tabIndex={active === tab.key ? 0 : -1}
         onClick={() => selectTab(tab.key)} onKeyDown={(event) => {
           if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -72,8 +74,8 @@ export default function FiltroPage() {
         }} className={`min-h-12 rounded-2xl border px-4 py-3 text-left text-sm font-semibold ${active === tab.key ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground"}`}>{tab.title}</button>)}
     </div>
     {tabs.map((tab) => <div key={tab.key} id={`${tab.id}-panel`} role="tabpanel" aria-labelledby={`${tab.id}-tab`} hidden={active !== tab.key} className="min-w-0 break-words [overflow-wrap:anywhere]">
-      {(active === tab.key || visited.includes(tab.key)) && <Suspense fallback={<FiltroSkeleton />}>
-        {tab.key === "general" ? <FiltroEngine key={profileRevision} /> : tab.key === "regula-20-sdg" ? <Regula20Page /> : <RecoveredAuthorialHub />}
+      {(active === tab.key || (tab.key !== "parentais" && visited.includes(tab.key))) && <Suspense fallback={<FiltroSkeleton />}>
+        {tab.key === "general" ? <FiltroEngine key={profileRevision} /> : tab.key === "regula-20-sdg" ? <Regula20Page /> : tab.key === "parentais" ? <ParentInventoryBank key={profileRevision} /> : <RecoveredAuthorialHub />}
       </Suspense>}
     </div>)}
   </div>;

@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions, ensureClientBuild, startStaticServer } from "../../scripts/lib/browser-audit-runtime.mjs";
+
+const server = await startStaticServer(ensureClientBuild(process.cwd()), 0);
+const browser = await chromium.launch(auditBrowserLaunchOptions());
+try {
+  for (const width of [390, 1280]) {
+    const context = await browser.newContext({viewport:{width,height:900}, reducedMotion:"reduce", serviceWorkers:"block"});
+    try {
+      await context.addInitScript(storage => {
+        for (const [key,value] of Object.entries(storage)) localStorage.setItem(key,value);
+      }, ACCEPTED_FIRST_VISIT_STORAGE);
+      const page = await context.newPage();
+      let mutations = 0;
+      page.on("request", req => { if (/\/api\/live\//.test(req.url()) && !["GET","HEAD"].includes(req.method())) mutations++; });
+      await page.goto(server.origin + "/#/filtro?idade=13m&queixas=alimentacao&resp=pais");
+      const general = page.getByRole("tab", {name:"Filtro clínico geral"});
+      await general.waitFor();
+      const parent = page.getByRole("tab", {name:"Questionários para os pais"});
+      assert.equal(await parent.count(), 1, "o banco parental deve aparecer como aba do filtro");
+      await parent.click();
+      const panel = page.getByTestId("parent-inventory-bank");
+      await panel.getByText("Participação do bebê na mamada",{exact:true}).waitFor();
+      assert.equal(await panel.getByTestId("parent-inventory-card").count(), 1);
+      await panel.getByRole("button",{name:"Prévia: Participação do bebê na mamada",exact:true}).click();
+      const form = panel.getByTestId("parent-inventory-form");
+      assert.equal(await form.getByRole("group").count(),3);
+      const review = form.getByRole("button",{name:"Revisar respostas"});
+      assert.equal(await review.isDisabled(),true);
+      for (const group of await form.getByRole("group").all()) {
+        await group.getByRole("radio",{name:"Não houve oportunidade de observar",exact:true}).check();
+      }
+      await review.click();
+      assert.equal(await panel.getByTestId("parent-inventory-summary").getByText("Não houve oportunidade de observar",{exact:true}).count(),3);
+      await general.click();
+      await page.getByTestId("filter-age-status").getByText("1 ano e 1 mês",{exact:true}).waitFor();
+      assert.equal(await page.locator("#filter-general-panel").getByTestId("parent-inventory-card").count(),0);
+      await parent.click();
+      await panel.getByText("Participação do bebê na mamada",{exact:true}).waitFor();
+      assert.equal(await panel.getByTestId("parent-inventory-summary").count(),0);
+      await page.evaluate(()=>{location.hash="#/filtro?autoral=parentais&idade=240m&queixas=sono&resp=pais"});
+      await panel.getByText(/Confira a idade/).waitFor();
+      assert.equal(await panel.getByTestId("parent-inventory-card").count(),0);
+      await page.evaluate(()=>{location.hash="#/filtro?autoral=parentais&idade=239m&queixas=autonomia&resp=pais"});
+      await panel.getByText("Prontidão administrativa de saúde",{exact:true}).waitFor();
+      await panel.getByRole("combobox",{name:"Sinal ou situação",exact:true}).selectOption({label:"organiza acesso e documentos para atendimento"});
+      assert.equal(await panel.getByTestId("parent-inventory-card").count(),1);
+      assert.equal(mutations,0);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+      console.log(`[parent-inventory-filter] ${width}px: idade e queixa, sinal, resposta direta, retorno sem persistência e validade etária.`);
+    } finally { await context.close(); }
+  }
+} finally { await browser.close(); await server.close(); }
