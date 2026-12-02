@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>Histórico local BoaConsulta · NeuroPed</title>
+  <link rel="stylesheet" href="./history.css">
+  <script type="module" src="./history-ui.js"></script>
+</head>
+<body>
+<main>
+  <a href="../#/resumo-pre-consulta">Voltar ao resumo pré-consulta</a>
+  <h1>Histórico local da BoaConsulta</h1>
+  <p>Gere uma prévia por paciente a partir da exportação. Os dados ficam apenas na memória desta aba: não são enviados, gravados no prontuário, nem entram na agenda ativa.</p>
+  <form id="setup" autocomplete="off">
+    <fieldset><legend>1. Abra a exportação</legend>
+      <label for="files">ZIP do BoaConsulta ou planilhas XLSX extraídas</label>
+      <input type="file" id="files" accept=".zip,.xlsx" multiple>
+      <p>Selecione o ZIP sozinho, ou as planilhas do cadastro e das origens que deseja consultar: atendimentos, agenda ou prescrições. Nada é extraído para o disco por esta página.</p>
+    </fieldset>
+    <fieldset><legend>2. Confirme as abas e colunas</legend>
+      <p>Use apenas o ID original do paciente. Não escolha nome, telefone, CPF ou e-mail para associar os registros. A primeira linha deve conter os títulos das colunas.</p>
+      <div id="maps" class="maps"></div>
+    </fieldset>
+    <fieldset><legend>3. Consulte um paciente</legend>
+      <label for="patient-key">ID original na BoaConsulta</label>
+      <input id="patient-key" type="text" spellcheck="false" maxlength="128" required>
+      <label for="reference">Data de referência</label>
+      <input id="reference" type="date" required>
+      <p>Marca como agenda a conferir os itens a partir da data acima. Um agendamento não prova que a consulta aconteceu. Prescrição histórica não prova uso atual.</p>
+      <button id="generate" disabled>Gerar prévia do histórico</button>
+      <button id="clear" type="button">Limpar dados desta aba</button>
+    </fieldset>
+  </form>
+  <p id="status" role="status" aria-live="polite"></p>
+  <section id="result" hidden aria-labelledby="result-heading">
+    <h2 id="result-heading" tabindex="-1">Linha do tempo da exportação</h2>
+    <p id="counts"></p>
+    <p id="limitations"></p>
+    <div class="table"><table>
+      <thead><tr><th scope="col">Data / hora</th><th scope="col">Origem</th><th scope="col">Trecho da exportação</th><th scope="col">Arquivo · aba</th><th scope="col">Linhas</th></tr></thead>
+      <tbody id="events"></tbody>
+    </table></div>
+    <button type="button" id="more" hidden>Mostrar mais registros</button>
+  </section>
+  <aside><p>Contatos sem vínculo explícito não são identificados como responsáveis. Anexos não incluídos na exportação não aparecem aqui. A prévia mostra trechos, não substitui a planilha original. Confirme todas as informações antes de usar na assistência.</p></aside>
+</main>
+</body>
+</html>
