@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { parseAgeRangeMonths } from "../../client/src/lib/ageRangeParse.ts";
 
 const read = (path) => fs.readFileSync(path, "utf8");
 
@@ -15,9 +16,12 @@ for (const source of [dose, doseLib]) {
 }
 
 const scales = read("client/src/pages/escalas-neuropsiquiatria.tsx");
-assert.match(scales, /\(\?:a\|-\|–\|—\)/, "parser deve reconhecer ranges com a, hífen e travessões");
-assert.match(scales, /semanas\?\|meses\?\|anos\?/, "parser deve reconhecer semanas explicitamente");
-assert.match(scales, /v \/ 4\.345/, "semanas devem ser convertidas para meses");
+assert.match(scales, /import \{ parseAgeRangeMonths \} from "@\/lib\/ageRangeParse"/);
+assert.match(scales, /const idadeMeses = parseAgeRangeMonths\(idade\)/);
+for (const faixa of ["6 a 12 anos", "6-12 anos", "6–12 anos", "6—12 anos"]) {
+  assert.deepEqual(parseAgeRangeMonths(faixa), { min: 72, max: 144 }, faixa);
+}
+assert.deepEqual(parseAgeRangeMonths("13 a 26 semanas"), { min: 3, max: 6 });
 assert.match(scales, /dark:bg-orange-950\/30/, "badge Bronze deve manter paleta orange no dark mode");
 
 const prontuario = read("client/src/pages/prontuario.tsx");
