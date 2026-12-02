@@ -1,3 +1,4 @@
+import "./home-editorial-pilot.css";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
@@ -135,23 +136,25 @@ function normalize(text: string) {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
-function FlowCard({ flow, index }: { flow: ClinicalFlow; index: number }) {
+function FlowCard({ flow, index, editorial }: { flow: ClinicalFlow; index: number; editorial: boolean }) {
   const Icon = flow.icon;
   return (
     <Link href={flow.href}>
       <motion.div
-        initial={{ opacity: 0, y: 14 }}
+        initial={editorial ? false : { opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{
           delay: index * 0.05,
           duration: duration.normal,
           ease: easing.smooth,
         }}
-        whileHover={{ y: -4 }}
-        whileTap={{ scale: 0.99 }}
+        whileHover={editorial ? undefined : { y: -4 }}
+        whileTap={editorial ? undefined : { scale: 0.99 }}
         onClick={() => {
-          softTap();
-          haptic.tap();
+          if (!editorial) {
+            softTap();
+            haptic.tap();
+          }
         }}
         className="group relative flex h-full cursor-pointer flex-col gap-5 overflow-hidden rounded-[1.75rem] border border-white/75 bg-card/90 p-5 shadow-[0_18px_55px_-38px_rgba(38,24,53,0.38)] backdrop-blur-xl transition-[transform,box-shadow,border-color] duration-300 hover:border-primary/20 hover:shadow-[0_24px_60px_-32px_rgba(87,37,113,0.3)] dark:border-white/10"
         data-testid={`home-flow-${index + 1}`}
@@ -199,6 +202,7 @@ export default function HomePage() {
   // A sessão clínica autenticada abre no cockpit; a vitrine institucional
   // continua intacta para visitantes, mirrors públicos e modo local.
   const inClinicalSession = accessMode === "remote" && isAuthenticated;
+  const editorial = !inClinicalSession && import.meta.env.VITE_HOME_EDITORIAL_PILOT === "1";
   const [searchQuery, setSearchQuery] = useState("");
   const [scaleSearchCatalog, setScaleSearchCatalog] = useState<ScaleEntry[]>(
     [],
@@ -298,10 +302,13 @@ export default function HomePage() {
   );
 
   return (
-    <div className="page-enter proportion-safe-page space-y-9 pb-10">
+    <div
+      className="page-enter proportion-safe-page space-y-9 pb-10"
+      data-home-editorial-pilot={editorial ? "on" : undefined}
+    >
       {inClinicalSession ? clinicalHeader : (
       <motion.section
-        initial={{ opacity: 0, y: 10 }}
+        initial={editorial ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: duration.normal, ease: easing.smooth }}
         className="np-home-hero relative overflow-hidden rounded-[1.9rem] border p-6 sm:p-9 lg:p-11"
@@ -512,7 +519,7 @@ export default function HomePage() {
             </div>
             <div className="np-home-flow-grid grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
               {clinicalFlows.map((flow, index) => (
-                <FlowCard key={flow.href} flow={flow} index={index} />
+                <FlowCard key={flow.href} flow={flow} index={index} editorial={editorial} />
               ))}
             </div>
           </section>
