@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { parseDocumentedAgeRangeMonths } from "@/lib/ageRangeParse";
+import { compactKey, normalizeSearchText } from "@/lib/scaleSearch";
 
 type Selo = "Ouro" | "Prata" | "Bronze";
 type Politica = "embed" | "permission" | "link";
@@ -18,10 +20,9 @@ interface EscalaLivre {
   sintomas: string[];
   queixas: string[];
   pubmed: string;
-  // Faixa etária numérica em meses (derivada do texto de idade) — usada pelo
-  // filtro inteligente de idade. 0–216 quando a idade não foi informada.
-  idadeMinMeses: number;
-  idadeMaxMeses: number;
+  // Faixa derivada da ficha. Um texto não interpretável não passa pelo filtro etário.
+  idadeMinMeses: number | null;
+  idadeMaxMeses: number | null;
 }
 
 type CompactRow =
@@ -73,6 +74,7 @@ const FAIXAS_ETARIAS = [
   { id: "2-6a", label: "2–6 anos", min: 24, max: 71.99 },
   { id: "6-12a", label: "6–12 anos", min: 72, max: 143.99 },
   { id: "12-18a", label: "12–18 anos", min: 144, max: 215.99 },
+  { id: "18-19a", label: "18–19 anos completos", min: 216, max: 239 },
 ];
 
 // Queixas/diagnósticos-alvo canônicos do app (client/src/data/scaleFilter.ts)
@@ -102,14 +104,6 @@ const QUEIXAS_DEF: { id: string; label: string }[] = [
   { id: "efeitos", label: "Monitorização de efeitos" },
 ];
 
-function normalizar(texto: string) {
-  return texto
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim();
-}
-
 function badgeSelo(selo: Selo) {
   if (selo === "Ouro") return "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100";
   if (selo === "Prata") return "border-slate-300 bg-slate-50 text-slate-800 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-100";
@@ -122,56 +116,18 @@ function badgePolitica(politica: Politica) {
   return "border-blue-300 bg-blue-50 text-blue-900 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-100";
 }
 
-/**
- * Converte o texto de faixa etária ("16 dias a 42 meses", "3–17 anos"…) em
- * meses. Retorna { min, max } com máximo limitado a 216 meses (18 anos).
- */
-function parseIdadeMeses(texto: string): { min: number; max: number } {
-  // Em "N a M unidade" / "N–M unidade" o primeiro número não traz unidade
-  // própria — ele herda a unidade do segundo (ex.: "3 a 22 anos" = 3 a 22
-  // anos, não 3 meses a 22 anos). Sem essa expansão o número inicial ficava
-  // sem conversão (ou, em ranges com travessão, era descartado), produzindo
-  // faixas invertidas (min > max) que excluíam a escala de qualquer filtro.
-  const t = texto
-    .toLowerCase()
-    .replace(
-      /(\d+(?:[.,]\d+)?)\s*(?:a|-|–|—)\s*(\d+(?:[.,]\d+)?)\s*(dias?|semanas?|meses?|anos?)/g,
-      "$1 $3 a $2 $3",
-    );
-  const itens = t.match(/(\d+(?:[.,]\d+)?)\s*(dias?|semanas?|meses?|anos?)/g) ?? [];
-  const pares = itens.map((it) => {
-    const m = it.match(/([\d.,]+)\s*(dias?|semanas?|meses?|anos?)/);
-    if (!m) return null;
-    const v = Number(m[1].replace(",", "."));
-    const u = m[2];
-    if (u.startsWith("dia")) return v / 30;
-    if (u.startsWith("sem")) return v / 4.345;
-    if (u.startsWith("mes")) return v;
-    return v * 12;
-  }).filter((x): x is number => x !== null);
-  if (pares.length === 0) return { min: 0, max: 216 };
-  return { min: Math.max(0, Math.round(Math.min(...pares))), max: Math.min(Math.round(Math.max(...pares)), 216) };
-}
-
 function compactRowToScale(row: CompactRow): EscalaLivre {
-  const idadeMeses = parseIdadeMeses(row[4]);
+  const [
+    n, sigla, nome, categoria, idade, respondente, selo, politica,
+    score = "", cutoff = "", diagnostico = "", sintomas = "", queixas = "", pubmed = "",
+  ] = row;
+  const idadeMeses = parseDocumentedAgeRangeMonths(idade);
   return {
-    n: row[0],
-    sigla: row[1],
-    nome: row[2],
-    categoria: row[3],
-    idade: row[4],
-    respondente: row[5],
-    selo: row[6],
-    politica: row[7],
-    score: row.length >= 10 && row[8] ? row[8] : "",
-    cutoff: row.length >= 11 && row[9] ? row[9] : "",
-    diagnostico: row.length >= 12 && row[10] ? row[10] : "",
-    sintomas: (row.length >= 13 && row[11] ? row[11] : "").split("|").filter(Boolean),
-    queixas: (row.length >= 14 && row[12] ? row[12] : "").split("|").filter(Boolean),
-    pubmed: row.length >= 15 && row[13] ? row[13] : "",
-    idadeMinMeses: idadeMeses.min,
-    idadeMaxMeses: idadeMeses.max,
+    n, sigla, nome, categoria, idade, respondente, selo, politica, score, cutoff, diagnostico, pubmed,
+    sintomas: sintomas.split("|").filter(Boolean),
+    queixas: queixas.split("|").filter(Boolean),
+    idadeMinMeses: idadeMeses?.min ?? null,
+    idadeMaxMeses: idadeMeses?.max ?? null,
   };
 }
 
@@ -197,6 +153,7 @@ export default function EscalasNeuropsiquiatriaPage() {
   const [politica, setPolitica] = useState<"Todas" | Politica>("Todas");
   const [faixaEtaria, setFaixaEtaria] = useState("Todas");
   const [queixasSelecionadas, setQueixasSelecionadas] = useState<string[]>([]);
+  const [sintomaSelecionado, setSintomaSelecionado] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -219,7 +176,19 @@ export default function EscalasNeuropsiquiatriaPage() {
     return () => { alive = false; };
   }, []);
 
-  const categorias = useMemo(() => ["Todas", ...Array.from(new Set(escalas.map((escala) => escala.categoria))).sort()], [escalas]);
+  const categorias = useMemo(
+    () => Array.from(new Set(escalas.map((escala) => escala.categoria).filter(Boolean))).sort(),
+    [escalas],
+  );
+  const categoriaAtiva = categorias.includes(categoria) ? categoria : "Todas";
+  const indiceBusca = useMemo(() => escalas.map((escala) => ({
+    escala,
+    sigla: compactKey(escala.sigla),
+    texto: normalizeSearchText([
+      escala.sigla, escala.nome, escala.categoria, escala.respondente, escala.idade,
+      escala.score, escala.cutoff, escala.diagnostico, ...escala.sintomas, ...escala.queixas,
+    ].join(" ")),
+  })), [escalas]);
 
   const sintomasDisponiveis = useMemo(() => {
     const contador = new Map<string, number>();
@@ -233,31 +202,36 @@ export default function EscalasNeuropsiquiatriaPage() {
 
   const totalOuro = escalas.filter((escala) => escala.selo === "Ouro").length;
   const totalEmbed = escalas.filter((escala) => escala.politica === "embed").length;
-  const totalComDiagnostico = escalas.filter((escala) => escala.diagnostico).length;
+  const totalComNotasDeCorte = escalas.filter((escala) => escala.cutoff).length;
 
   const filtradas = useMemo(() => {
-    const q = normalizar(busca);
-    return escalas
-      .filter((escala) => {
-        const texto = normalizar(
-          `${escala.sigla} ${escala.nome} ${escala.categoria} ${escala.respondente} ${escala.idade} ${escala.score} ${escala.cutoff} ${escala.diagnostico} ${escala.sintomas.join(" ")} ${escala.queixas.join(" ")}`,
-        );
-        const matchBusca = !q || texto.includes(q);
-        const matchCategoria = categoria === "Todas" || escala.categoria === categoria;
+    const q = normalizeSearchText(busca);
+    const termos = q ? q.split(" ") : [];
+    const siglaBuscada = compactKey(q);
+    const faixa = FAIXAS_ETARIAS.find((f) => f.id === faixaEtaria);
+    return indiceBusca
+      .filter(({ escala, texto, sigla }) => {
+        const matchBusca = termos.every((termo) => texto.includes(termo))
+          || (siglaBuscada.length >= 3 && sigla.startsWith(siglaBuscada));
+        const matchCategoria = categoriaAtiva === "Todas" || escala.categoria === categoriaAtiva;
         const matchSelo = selo === "Todos" || escala.selo === selo;
         const matchPolitica = politica === "Todas" || escala.politica === politica;
         // Filtro de faixa etária: a escala atende se algum mês da faixa
         // selecionada estiver dentro do intervalo de indicação dela.
-        const faixa = FAIXAS_ETARIAS.find((f) => f.id === faixaEtaria) ?? null;
-        const matchIdade = !faixa || (escala.idadeMaxMeses >= faixa.min && escala.idadeMinMeses <= faixa.max);
+        const matchIdade = !faixa || (
+          escala.idadeMinMeses !== null && escala.idadeMaxMeses !== null
+          && escala.idadeMaxMeses >= faixa.min && escala.idadeMinMeses <= faixa.max
+        );
         // Filtro de queixa/diagnóstico: escala marcada com a queixa canônica.
         const matchQueixas =
           queixasSelecionadas.length === 0 ||
           queixasSelecionadas.some((qid) => escala.queixas.includes(qid));
-        return matchBusca && matchCategoria && matchSelo && matchPolitica && matchIdade && matchQueixas;
+        const matchSintoma = !sintomaSelecionado || escala.sintomas.includes(sintomaSelecionado);
+        return matchBusca && matchCategoria && matchSelo && matchPolitica && matchIdade && matchQueixas && matchSintoma;
       })
+      .map(({ escala }) => escala)
       .sort((a, b) => seloPeso[a.selo] - seloPeso[b.selo] || a.n - b.n);
-  }, [busca, categoria, selo, politica, faixaEtaria, queixasSelecionadas, escalas]);
+  }, [busca, categoriaAtiva, selo, politica, faixaEtaria, queixasSelecionadas, sintomaSelecionado, indiceBusca]);
 
   function alternarQueixa(qid: string) {
     setQueixasSelecionadas((atual) =>
@@ -265,9 +239,20 @@ export default function EscalasNeuropsiquiatriaPage() {
     );
   }
 
-  const filtrosAtivos =
-    busca || categoria !== "Todas" || selo !== "Todos" || politica !== "Todas" ||
-    faixaEtaria !== "Todas" || queixasSelecionadas.length > 0;
+  const filtrosAtivos = Boolean(
+    busca || categoriaAtiva !== "Todas" || selo !== "Todos" || politica !== "Todas" ||
+    faixaEtaria !== "Todas" || queixasSelecionadas.length > 0 || sintomaSelecionado
+  );
+
+  function limparFiltros() {
+    setBusca("");
+    setCategoria("Todas");
+    setSelo("Todos");
+    setPolitica("Todas");
+    setFaixaEtaria("Todas");
+    setQueixasSelecionadas([]);
+    setSintomaSelecionado(null);
+  }
 
   return (
     <div className="page-enter space-y-5 pb-10">
@@ -280,7 +265,7 @@ export default function EscalasNeuropsiquiatriaPage() {
               Registro operacional para triagem, escolha de instrumento e curadoria clínica, com filtros inteligentes por faixa etária, sinais/sintomas e diagnóstico-alvo (curadoria baseada em evidência e referências PubMed). A tela não copia itens protegidos: mostra metadados, nome por extenso, sistema de escore, pontos de corte e política de incorporação.
             </p>
           </div>
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 dark:border-amber-900 dark:bg-amber-950/20">
               <div className="text-xl font-bold text-amber-900 dark:text-amber-100">{escalas.length}</div>
               <div className="text-[10px] uppercase tracking-wide text-amber-800 dark:text-amber-200">escalas</div>
@@ -294,8 +279,8 @@ export default function EscalasNeuropsiquiatriaPage() {
               <div className="text-[10px] uppercase tracking-wide text-emerald-800 dark:text-emerald-200">embed</div>
             </div>
             <div className="rounded-2xl border border-violet-200 bg-violet-50/70 p-3 dark:border-violet-900 dark:bg-violet-950/20">
-              <div className="text-xl font-bold text-violet-900 dark:text-violet-100">{totalComDiagnostico}</div>
-              <div className="text-[10px] uppercase tracking-wide text-violet-800 dark:text-violet-200">com corte</div>
+              <div className="text-xl font-bold text-violet-900 dark:text-violet-100">{totalComNotasDeCorte}</div>
+              <div className="text-[10px] uppercase tracking-wide text-violet-800 dark:text-violet-200">notas de corte</div>
             </div>
           </div>
         </div>
@@ -304,7 +289,7 @@ export default function EscalasNeuropsiquiatriaPage() {
       {/* Filtros clássicos */}
       <section className="rounded-[1.5rem] border border-border/70 bg-card/90 p-4 shadow-sm">
         <div className="grid gap-3 lg:grid-cols-4">
-          <label htmlFor="escalas-busca" className="space-y-1 lg:col-span-2">
+          <label htmlFor="escalas-busca" className={`space-y-1 ${categorias.length ? "lg:col-span-2" : "lg:col-span-3"}`}>
             <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Busca</span>
             <input
               id="escalas-busca"
@@ -314,12 +299,15 @@ export default function EscalasNeuropsiquiatriaPage() {
               className="h-11 w-full rounded-2xl border border-border bg-background px-4 text-sm outline-none transition focus:border-primary"
             />
           </label>
-          <label htmlFor="escalas-categoria" className="space-y-1">
-            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Categoria</span>
-            <select id="escalas-categoria" value={categoria} onChange={(event) => setCategoria(event.target.value)} className="h-11 w-full rounded-2xl border border-border bg-background px-3 text-sm">
-              {categorias.map((item) => <option key={item} value={item}>{item}</option>)}
-            </select>
-          </label>
+          {categorias.length > 0 && (
+            <label htmlFor="escalas-categoria" className="space-y-1">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Categoria</span>
+              <select id="escalas-categoria" value={categoriaAtiva} onChange={(event) => setCategoria(event.target.value)} className="h-11 w-full rounded-2xl border border-border bg-background px-3 text-sm">
+                <option value="Todas">Todas</option>
+                {categorias.map((item) => <option key={item} value={item}>{item}</option>)}
+              </select>
+            </label>
+          )}
           <label htmlFor="escalas-selo" className="space-y-1">
             <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Selo</span>
             <select id="escalas-selo" value={selo} onChange={(event) => setSelo(event.target.value as "Todos" | Selo)} className="h-11 w-full rounded-2xl border border-border bg-background px-3 text-sm">
@@ -336,6 +324,7 @@ export default function EscalasNeuropsiquiatriaPage() {
               key={item}
               type="button"
               onClick={() => setPolitica(item)}
+              aria-pressed={politica === item}
               className={`rounded-full border px-3 py-1.5 text-xs font-bold transition ${politica === item ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:border-primary/50"}`}
             >
               {item === "Todas" ? "Todas políticas" : politicaLabel[item]}
@@ -353,12 +342,17 @@ export default function EscalasNeuropsiquiatriaPage() {
               key={item}
               type="button"
               onClick={() => setFaixaEtaria(item)}
+              aria-pressed={faixaEtaria === item}
               className={`rounded-full border px-3 py-1.5 text-xs font-bold transition ${faixaEtaria === item ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:border-primary/50"}`}
             >
               {item === "Todas" ? "Todas as idades" : FAIXAS_ETARIAS.find((f) => f.id === item)?.label}
             </button>
           ))}
         </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          O filtro mostra intervalos declarados que coincidem com parte da faixa, não uma indicação para toda a faixa.
+          Consulte “Todas as idades” para fichas com limites indefinidos ou dependentes da versão.
+        </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <span className="flex w-full items-center text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
             Diagnóstico / suspeita clínica <span className="ml-2 font-normal normal-case tracking-normal text-muted-foreground/70">(multi-seleção)</span>
@@ -381,17 +375,20 @@ export default function EscalasNeuropsiquiatriaPage() {
         </div>
         {sintomasDisponiveis.length > 0 && (
           <div className="mt-4">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Sinais e sintomas mais frequentes (busca)</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <p id="escalas-sintomas" className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Sinais e sintomas mais frequentes</p>
+            <div role="group" aria-labelledby="escalas-sintomas" className="mt-2 flex flex-wrap gap-1.5">
               {sintomasDisponiveis.map((s) => (
-                <span key={s} className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-muted/40 px-2.5 py-1 text-[11px] text-foreground/80">
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={sintomaSelecionado === s}
+                  onClick={() => setSintomaSelecionado((atual) => atual === s ? null : s)}
+                  className="min-h-9 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:border-primary/50 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                >
                   {s}
-                </span>
+                </button>
               ))}
             </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-              Digite o sinal/sintoma na busca acima — por exemplo <em>“desatenção”</em>, <em>“ronco”</em>, <em>“regressão de marcos”</em> — para encontrar as escalas indicadas para aquele quadro.
-            </p>
           </div>
         )}
       </section>
@@ -402,18 +399,28 @@ export default function EscalasNeuropsiquiatriaPage() {
       </section>
 
       <section className="flex items-center justify-between gap-3">
-        <div>
+        <div role="status">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">resultado</p>
           <h2 className="text-lg font-bold text-foreground">{filtradas.length} instrumentos encontrados</h2>
         </div>
         <button
           type="button"
-          onClick={() => { setBusca(""); setCategoria("Todas"); setSelo("Todos"); setPolitica("Todas"); setFaixaEtaria("Todas"); setQueixasSelecionadas([]); }}
-          className={`rounded-full border border-border bg-background px-3 py-2 text-xs font-bold hover:border-primary/50 ${!filtrosAtivos ? "pointer-events-none opacity-50" : ""}`}
+          onClick={limparFiltros}
+          disabled={!filtrosAtivos}
+          className="rounded-full border border-border bg-background px-3 py-2 text-xs font-bold hover:border-primary/50 disabled:opacity-50"
         >
           Limpar filtros
         </button>
       </section>
+
+      {filtradas.length === 0 && (
+        <section className="rounded-3xl border border-border bg-card p-5">
+          <h3 className="font-semibold">Nenhum instrumento encontrado</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Tente outra sigla ou remova filtros para ampliar a busca.
+          </p>
+        </section>
+      )}
 
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {filtradas.map((escala) => (
@@ -432,11 +439,13 @@ export default function EscalasNeuropsiquiatriaPage() {
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-2xl bg-muted/50 p-3">
                   <strong className="text-foreground">Idade:</strong><br />
-                  <span className="text-muted-foreground">{escala.idade} anos</span>
+                  <span className="text-muted-foreground">
+                    {escala.idade}{/^[\d.,–\s]+$/.test(escala.idade) ? " anos" : ""}
+                  </span>
                 </div>
                 <div className="rounded-2xl bg-muted/50 p-3">
                   <strong className="text-foreground">Respondente:</strong><br />
-                  <span className="text-muted-foreground">{escala.respondente}</span>
+                  <span className="text-muted-foreground">{escala.respondente || "Não informado na ficha"}</span>
                 </div>
               </div>
               {escala.diagnostico && (

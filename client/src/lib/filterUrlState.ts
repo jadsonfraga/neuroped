@@ -15,10 +15,22 @@
  *    inválida bloqueia recomendações em vez de usar idade ausente/anterior.
  */
 
-import { parseExactFilterAge, type ExactFilterAge } from "./filterClinicalInput";
+import { normalizeFilterTimeBudget, parseExactFilterAge, type ExactFilterAge } from "./filterClinicalInput";
 
 export const FILTER_URL_KEYS = ["q", "queixas", "faixa", "idade", "resp", "com", "alf", "tipo", "sinais", "tempo"] as const;
 export type FilterUrlKey = (typeof FILTER_URL_KEYS)[number];
+export const FILTER_URL_MIRRORED_EVENT = "neuroped:filter-url-mirrored";
+
+/** Aba visual não pertence ao perfil clínico. */
+export function filterUrlProfileKey(href: string): string {
+  const params = currentFilterUrlParams(href);
+  const profile = new URLSearchParams();
+  for (const key of [...FILTER_URL_KEYS, "mode"]) {
+    if (params.has(key)) profile.set(key, params.get(key) ?? "");
+  }
+  return profile.toString();
+}
+
 
 export const FILTER_URL_RESPONDENTS = ["pais", "professor", "clinico", "autoaplicavel", "teste_direto_crianca"] as const;
 export type FilterUrlRespondent = (typeof FILTER_URL_RESPONDENTS)[number];
@@ -140,8 +152,8 @@ export function parseFilterUrlParams(params: URLSearchParams, validators: Filter
   }
   const tempo = params.get("tempo")?.trim();
   if (tempo && /^\d{1,3}$/.test(tempo)) {
-    const minutes = Number(tempo);
-    if (minutes >= 1 && minutes <= 180) {
+    const minutes = normalizeFilterTimeBudget(Number(tempo));
+    if (minutes !== undefined) {
       state.timeBudget = minutes;
       state.present = true;
     }
@@ -166,7 +178,8 @@ export function serializeFilterUrlParams(state: Omit<FilterUrlState, "present">)
   if (state.literacy) params.set("alf", state.literacy);
   if (state.assessmentType) params.set("tipo", state.assessmentType);
   if (state.signals?.length) params.set("sinais", state.signals.join(","));
-  if (state.timeBudget && state.timeBudget > 0) params.set("tempo", String(Math.round(state.timeBudget)));
+  const budget = normalizeFilterTimeBudget(state.timeBudget);
+  if (budget !== undefined) params.set("tempo", String(budget));
   return params;
 }
 
@@ -221,7 +234,10 @@ export function writeFilterUrlState(state: Omit<FilterUrlState, "present">): voi
   if (typeof window === "undefined") return;
   try {
     const next = buildFilterUrl(window.location.href, state);
-    if (next !== window.location.href) window.history.replaceState(window.history.state, "", next);
+    if (next !== window.location.href) {
+      window.history.replaceState(window.history.state, "", next);
+      window.dispatchEvent(new Event(FILTER_URL_MIRRORED_EVENT));
+    }
   } catch {
     /* URL inválida ou history indisponível — deep-link é conveniência, nunca bloqueia o filtro */
   }

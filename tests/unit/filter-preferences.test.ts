@@ -86,10 +86,15 @@ const sessionState = {
   selectedLiteracy: "literate" as const,
   selectedAssessmentType: "diagnostic" as const,
   selectedSignalIds: ["desatencao", "impulsividade"],
+  timeBudget: 20,
 };
 saveFilterSessionState(sessionState, sessionStorage);
 assert.deepEqual(loadFilterSessionState(sessionStorage), sessionState);
 assert.ok(sessionStorage.getItem(FILTER_SESSION_STATE_KEY));
+for (const timeBudget of [0, 181, 3.5, "20", null]) {
+  assert.equal(parseFilterSessionState(JSON.stringify({ timeBudget })).timeBudget, undefined);
+}
+
 
 const navigationMerged = applyFilterSessionNavigationPrefill(
   {

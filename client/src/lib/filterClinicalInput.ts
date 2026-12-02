@@ -218,3 +218,9 @@ export function parseFilterQueryIntent(query: string): FilterQueryIntent {
   else if (/\b(alfabetizad[oa]|ja le|le bem|sabe ler)\b/.test(text)) intent.literacy = "literate";
   return intent;
 }
+
+/** Same minute limits for the shareable URL and private tab state. */
+export function normalizeFilterTimeBudget(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 180
+    ? value : undefined;
+}

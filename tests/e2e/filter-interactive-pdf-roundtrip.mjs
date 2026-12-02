@@ -2,10 +2,10 @@ import { createServer } from "node:http";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import { chromium } from "playwright";
-import { auditBrowserLaunchOptions } from "../../scripts/lib/browser-audit-runtime.mjs";
+import { auditBrowserLaunchOptions, ensureClientBuild } from "../../scripts/lib/browser-audit-runtime.mjs";
 import { PDFDocument } from "pdf-lib";
 
-const DIST = "dist/public";
+const DIST = ensureClientBuild(process.cwd(), "authenticated");
 const SESSION_KEY = "np_filtro_session_v1";
 const MIME = {
   ".html": "text/html",
@@ -199,7 +199,7 @@ async function main() {
         sessionStorage.setItem("neuroped:access", "filter-roundtrip-access");
         sessionStorage.setItem("neuroped:refresh", "filter-roundtrip-refresh");
         sessionStorage.setItem("neuroped:user", JSON.stringify(user));
-        sessionStorage.setItem(sessionKey, JSON.stringify(filterState));
+        if (!sessionStorage.getItem(sessionKey)) sessionStorage.setItem(sessionKey, JSON.stringify(filterState));
       },
       { user: E2E_USER, filterState: FILTER_STATE, sessionKey: SESSION_KEY },
     );
@@ -246,12 +246,15 @@ async function main() {
     await openFilterEngine(page);
     await assertFilterUi(page);
 
+    await page.getByTestId("input-search").fill("autismo");
+    await page.getByRole("button", { name: /≤ 20 min/ }).click();
+    await page.waitForFunction(() => location.hash.includes("tempo=20"));
+    if (new URL(page.url()).hash.includes("q=")) throw new Error("busca livre não deve entrar na URL");
     const before = await page.evaluate((key) => sessionStorage.getItem(key), SESSION_KEY);
     if (!before) throw new Error("estado do filtro não existe antes de abrir escala");
 
-    await page.goto(`${base}/#/generic-scale/q-chat-10`, {
-      waitUntil: "domcontentloaded",
-    });
+    await page.locator('a[href$="/generic-scale/q-chat-10"]:visible').first().click();
+    await page.waitForURL(u => u.hash.includes("/generic-scale/q-chat-10"));
     await waitForApp(page);
     await answerInteractiveScale(page);
     const submit = page.getByTestId("button-submit");
@@ -272,7 +275,11 @@ async function main() {
     const after = await page.evaluate((key) => sessionStorage.getItem(key), SESSION_KEY);
     if (!after) throw new Error("estado do filtro desapareceu após ida-e-volta");
     const parsedAfter = JSON.parse(after);
-    for (const [key, expected] of Object.entries(FILTER_STATE)) {
+    const returnedSearch = await page.getByTestId("input-search").inputValue();
+    if (returnedSearch !== "autismo") throw new Error("busca privada perdida no retorno com limite de tempo");
+    const returnedTime = await page.getByRole("button", { name: /≤ 20 min/ }).getAttribute("aria-pressed");
+    if (returnedTime !== "true") throw new Error("limite de tempo perdido no retorno");
+    for (const [key, expected] of Object.entries({ ...FILTER_STATE, search: "autismo", timeBudget: 20 })) {
       if (JSON.stringify(parsedAfter[key]) !== JSON.stringify(expected)) {
         throw new Error(
           `roundtrip filtro: ${key} mudou de ${JSON.stringify(expected)} para ${JSON.stringify(parsedAfter[key])}`,

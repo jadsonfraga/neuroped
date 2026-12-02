@@ -154,3 +154,37 @@ export function parseAgeRangeMonths(raw: string | null | undefined): ParsedAgeRa
   if (min > PEDIATRIC_CEILING) return null;
   return { min, max: Math.min(max, PEDIATRIC_CEILING) };
 }
+
+/**
+ * Lê somente intervalos documentais inequívocos. Entradas dependentes de
+ * subversão, idade corrigida ou contexto etário extra ficam no catálogo,
+ * mas não contam como correspondência automática para uma faixa.
+ */
+export function parseDocumentedAgeRangeMonths(texto: string): ParsedAgeRange | null {
+  const t = texto.toLowerCase().trim();
+  const annotation = /\s*\(([^()]*)\)$/.exec(t);
+  if (annotation && /\d|idade|prematur|p[oó]s.termo/i.test(annotation[1])) return null;
+  const plain = annotation ? t.slice(0, annotation.index).trim() : t;
+  const expanded = plain.replace(
+    /^(\d+(?:[.,]\d+)?)\s*(?:a|-|–|—)\s*(\d+(?:[.,]\d+)?\+?)\s*(dias?|semanas?|meses?|anos?)(?=\s|$)/,
+    "$1 $3 a $2 $3",
+  );
+  function months(value: string): number | null {
+    if (value === "nascimento") return 0;
+    const combined = /^(\d+)\s*anos?\s+e\s+(\d{1,2})\s*meses?$/.exec(value);
+    if (combined && Number(combined[2]) <= 11) return Number(combined[1]) * 12 + Number(combined[2]);
+    const simple = /^(\d+(?:[.,]\d+)?)\+?\s*(dias?|semanas?|meses?|anos?)$/.exec(value);
+    if (!simple) return null;
+    const v = Number(simple[1].replace(",", "."));
+    if (simple[2].startsWith("dia")) return v / 30;
+    if (simple[2].startsWith("sem")) return v / 4.345;
+    if (simple[2].startsWith("mes")) return v;
+    return v * 12;
+  }
+  const bounds = expanded.split(/\s+(?:a|at[eé])\s+|\s*[–—-]\s*/);
+  if (bounds.length > 2) return null;
+  const lower = months(bounds[0]);
+  const upper = months(bounds[1] ?? bounds[0]);
+  if (lower === null || upper === null || lower > upper) return null;
+  return { min: lower, max: upper };
+}

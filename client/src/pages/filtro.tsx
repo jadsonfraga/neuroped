@@ -1,5 +1,6 @@
-import { Suspense, lazy, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { readRouteParam } from "@/lib/routeQuery";
+import { filterUrlProfileKey, FILTER_URL_MIRRORED_EVENT } from "@/lib/filterUrlState";
 
 const FiltroEngine = lazy(() => import("@/pages/filtro-engine"));
 const Regula20Page = lazy(() => import("@/components/Regula20Questionnaire"));
@@ -20,16 +21,17 @@ function currentTab(): Tab {
   return value === "acervo" || value === "regula-20-sdg" ? value : "general";
 }
 function selectTab(tab: Tab) {
+  if (tab === currentTab()) return;
   const url = new URL(window.location.href);
+  const oldURL = url.href;
   url.searchParams.delete("autoral");
   const [path, rawQuery = ""] = url.hash.slice(1).split("?");
   const query = new URLSearchParams(rawQuery);
   if (tab === "general") query.delete("autoral"); else query.set("autoral", tab);
   const safePath = path === "/filtro-escalas" ? path : "/filtro";
   url.hash = safePath + (query.toString() ? `?${query}` : "");
-  window.history.pushState(null, "", url);
-  window.dispatchEvent(new PopStateEvent("popstate"));
-  window.dispatchEvent(new HashChangeEvent("hashchange"));
+  window.history.pushState(window.history.state, "", url);
+  window.dispatchEvent(new HashChangeEvent("hashchange", { oldURL, newURL: url.href }));
 }
 function FiltroSkeleton() {
   return <section className="mx-auto w-full max-w-5xl space-y-4" role="status" aria-live="polite" aria-busy="true" data-testid="filter-shell-loading">
@@ -41,6 +43,23 @@ function FiltroSkeleton() {
 export default function FiltroPage() {
   const active = useSyncExternalStore(subscribeRoute, currentTab, () => "general" as Tab);
   const [visited, setVisited] = useState<Tab[]>([active]);
+  const [profileRevision, setProfileRevision] = useState(0);
+  useLayoutEffect(() => {
+    let previous = filterUrlProfileKey(window.location.href);
+    const syncMirror = () => { previous = filterUrlProfileKey(window.location.href); };
+    const unsubscribe = subscribeRoute(() => {
+      if (!/^#\/filtro(?:-escalas)?(?:\?|$)/.test(window.location.hash)) return;
+      const next = filterUrlProfileKey(window.location.href);
+      if (next === previous) return;
+      previous = next;
+      setProfileRevision(revision => revision + 1);
+    });
+    window.addEventListener(FILTER_URL_MIRRORED_EVENT, syncMirror);
+    return () => {
+      unsubscribe();
+      window.removeEventListener(FILTER_URL_MIRRORED_EVENT, syncMirror);
+    };
+  }, []);
   useEffect(() => { setVisited((values) => values.includes(active) ? values : [...values, active]); }, [active]);
   return <div className="space-y-4">
     <div role="tablist" aria-label="Área do filtro de escalas" className="grid gap-2 sm:grid-cols-3">
@@ -54,7 +73,7 @@ export default function FiltroPage() {
     </div>
     {tabs.map((tab) => <div key={tab.key} id={`${tab.id}-panel`} role="tabpanel" aria-labelledby={`${tab.id}-tab`} hidden={active !== tab.key} className="min-w-0 break-words [overflow-wrap:anywhere]">
       {(active === tab.key || visited.includes(tab.key)) && <Suspense fallback={<FiltroSkeleton />}>
-        {tab.key === "general" ? <FiltroEngine /> : tab.key === "regula-20-sdg" ? <Regula20Page /> : <RecoveredAuthorialHub />}
+        {tab.key === "general" ? <FiltroEngine key={profileRevision} /> : tab.key === "regula-20-sdg" ? <Regula20Page /> : <RecoveredAuthorialHub />}
       </Suspense>}
     </div>)}
   </div>;

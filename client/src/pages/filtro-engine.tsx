@@ -35,7 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FilterAgeInputs } from "@/components/FilterAgeInputs";
-import { resolveFilterAge, parseExactFilterAge, inferComplaintIds, filterComplaintOptions, parseFilterQueryIntent, type ExactFilterAge, type FilterQueryRespondent } from "@/lib/filterClinicalInput";
+import { resolveFilterAge, inferComplaintIds, filterComplaintOptions, parseFilterQueryIntent, type ExactFilterAge, type FilterQueryRespondent } from "@/lib/filterClinicalInput";
 import {
   searchScaleCatalog,
   suggestSearchCorrections,
@@ -1122,6 +1122,7 @@ export default function FiltroPage() {
   // link DIFERENTE colado na aba é estado completo e substitui a sessão.
   const urlMirrorsSession =
     !flashMode &&
+    !urlState.search &&
     sessionFilters !== null &&
     sameFilterUrlState(
       {
@@ -1137,73 +1138,53 @@ export default function FiltroPage() {
         literacy: sessionFilters.selectedLiteracy ?? undefined,
         assessmentType: sessionFilters.selectedAssessmentType ?? undefined,
         signals: sessionSignalIds,
+        timeBudget: sessionFilters.timeBudget,
       },
       urlState,
     );
   const applyUrlState = urlState.present && !useNavigationPrefill && !urlMirrorsSession;
-  const [search, setSearch] = useState<string>(
-    flashMode || useNavigationPrefill ? "" : (sessionFilters?.search ?? ""),
-  );
-  const [selectedQueixas, setSelectedQueixas] = useState<string[]>(
-    flashMode
-      ? []
-      : useNavigationPrefill
-        ? navigationPrefill.queixas
-        : sessionQueixas,
-  );
+  // Hydrate the complete link on first render. No frame with a previous
+  // profile's recommendation, nor an effect that rewrites the new link first.
+  const useStoredProfile = !flashMode && !useNavigationPrefill && !applyUrlState;
+  const initialComplaints = applyUrlState ? (urlState.queixas ?? [])
+    : useNavigationPrefill ? navigationPrefill.queixas
+    : useStoredProfile ? sessionQueixas : [];
+  const [search, setSearch] = useState(applyUrlState ? (urlState.search ?? "")
+    : useStoredProfile ? (sessionFilters?.search ?? "") : "");
+  const [selectedQueixas, setSelectedQueixas] = useState<string[]>(initialComplaints);
   const [selectedAge, setSelectedAge] = useState<string | null>(
-    flashMode
-      ? null
-      : useNavigationPrefill
-        ? navigationPrefill.age
-        : sessionAge,
+    applyUrlState ? (urlState.exactAge ? null : urlState.ageBand ?? null)
+      : useNavigationPrefill ? navigationPrefill.age : useStoredProfile ? sessionAge : null,
   );
-  const [exactAge, setExactAge] = useState<ExactFilterAge>(() => {
-    if (flashMode || useNavigationPrefill) return { years: "", months: "" };
-    // Idade inválida explícita já bloqueia no primeiro render. Aplicá-la só
-    // no efeito do link exibiria por um frame as escalas da sessão anterior.
-    if (applyUrlState && urlState.exactAge && parseExactFilterAge(urlState.exactAge).status === "invalid") {
-      return urlState.exactAge;
-    }
-    return sessionFilters?.exactAge ?? { years: "", months: "" };
-  });
+  const [exactAge, setExactAge] = useState<ExactFilterAge>(
+    (applyUrlState ? urlState.exactAge : useStoredProfile ? sessionFilters?.exactAge : undefined)
+      ?? { years: "", months: "" },
+  );
   const [complaintSearch, setComplaintSearch] = useState("");
-  const [selectedRespondente, setSelectedRespondente] = useState<
-    ScaleEntry["respondente"][number] | null
-  >(
-    flashMode || useNavigationPrefill
-      ? null
-      : (sessionFilters?.selectedRespondente ?? null),
+  const [selectedRespondente, setSelectedRespondente] = useState<ScaleEntry["respondente"][number] | null>(
+    (applyUrlState ? urlState.respondente : useStoredProfile ? sessionFilters?.selectedRespondente : undefined) ?? null,
   );
-  const [selectedCommunication, setSelectedCommunication] = useState<
-    "verbal" | "nonverbal" | null
-  >(
-    flashMode || useNavigationPrefill
-      ? null
-      : (sessionFilters?.selectedCommunication ?? null),
+  const [selectedCommunication, setSelectedCommunication] = useState<"verbal" | "nonverbal" | null>(
+    (applyUrlState ? urlState.communication : useStoredProfile ? sessionFilters?.selectedCommunication : undefined) ?? null,
   );
-  const [selectedLiteracy, setSelectedLiteracy] = useState<
-    "literate" | "preliterate" | null
-  >(
-    flashMode || useNavigationPrefill
-      ? null
-      : (sessionFilters?.selectedLiteracy ?? null),
+  const [selectedLiteracy, setSelectedLiteracy] = useState<"literate" | "preliterate" | null>(
+    (applyUrlState ? urlState.literacy : useStoredProfile ? sessionFilters?.selectedLiteracy : undefined) ?? null,
   );
-  const [selectedAssessmentType, setSelectedAssessmentType] = useState<
-    "diagnostic" | "monitoring" | null
-  >(
-    flashMode || useNavigationPrefill
-      ? null
-      : (sessionFilters?.selectedAssessmentType ?? null),
+  const [selectedAssessmentType, setSelectedAssessmentType] = useState<"diagnostic" | "monitoring" | null>(
+    (applyUrlState ? urlState.assessmentType : useStoredProfile ? sessionFilters?.selectedAssessmentType : undefined) ?? null,
   );
-  const [selectedSignalIds, setSelectedSignalIds] = useState<string[]>(
-    flashMode || useNavigationPrefill ? [] : sessionSignalIds,
-  );
+  const [selectedSignalIds, setSelectedSignalIds] = useState<string[]>(() => {
+    if (!applyUrlState) return useStoredProfile ? sessionSignalIds : [];
+    const valid = getValidFilterSignalIds(initialComplaints);
+    return (urlState.signals ?? []).filter((id) => valid.has(id));
+  });
   // Preferência antiga "all" (fichas) é ignorada e regravada como "complete".
   const availabilityMode: AvailabilityMode = "complete";
   const [copiedRec, setCopiedRec] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
-  const [timeBudget, setTimeBudget] = useState<number | null>(applyUrlState ? (urlState.timeBudget ?? null) : null);
+  const [timeBudget, setTimeBudget] = useState<number | null>(
+    (applyUrlState ? urlState.timeBudget : useStoredProfile ? sessionFilters?.timeBudget : undefined) ?? null,
+  );
   // Escalas que a pessoa trocou no pódio. O pódio é recalculado SOBRE o conjunto
   // já seguro (bloqueios, idade, respondente e risco não são contornados).
   const [podiumExcluded, setPodiumExcluded] = useState<string[]>([]);
@@ -1234,37 +1215,6 @@ export default function FiltroPage() {
     if (flashMode || !navigationPrefill.present) return;
     clearFilterNavigationPrefill();
   }, [flashMode, navigationPrefill.present]);
-
-  // Aplica o deep-link uma única vez. Um link é um estado COMPLETO: campos
-  // ausentes voltam ao padrão (não herdam a sessão da aba), senão
-  // `#/filtro?idade=2a&queixas=tea` poderia manter um respondente antigo e
-  // produzir um ranking diferente do que quem compartilhou viu. Cada campo é
-  // validado no leitor (lib/filterUrlState); sinais são conferidos contra as
-  // queixas do link.
-  useEffect(() => {
-    if (!applyUrlState) return;
-    setSearch(urlState.search ?? "");
-    setSelectedQueixas(urlState.queixas ?? []);
-    if (urlState.exactAge) {
-      setExactAge(urlState.exactAge);
-      setSelectedAge(null);
-    } else {
-      setExactAge({ years: "", months: "" });
-      setSelectedAge(urlState.ageBand ?? null);
-    }
-    setSelectedRespondente(urlState.respondente ?? null);
-    setSelectedCommunication(urlState.communication ?? null);
-    setSelectedLiteracy(urlState.literacy ?? null);
-    setSelectedAssessmentType(urlState.assessmentType ?? null);
-    setTimeBudget(urlState.timeBudget ?? null);
-    if (urlState.signals && urlState.queixas) {
-      const valid = getValidFilterSignalIds(urlState.queixas);
-      setSelectedSignalIds(urlState.signals.filter((id) => valid.has(id)));
-    } else {
-      setSelectedSignalIds([]);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- montagem única
-  }, []);
 
   // Atalhos: "/" foca a busca (fora de campos de texto); Esc limpa a busca.
   useEffect(() => {
@@ -1354,6 +1304,7 @@ export default function FiltroPage() {
       selectedLiteracy,
       selectedAssessmentType,
       selectedSignalIds,
+      timeBudget: timeBudget ?? undefined,
     });
   }, [
     flashMode,
@@ -1366,6 +1317,7 @@ export default function FiltroPage() {
     selectedLiteracy,
     selectedAssessmentType,
     selectedSignalIds,
+    timeBudget,
   ]);
 
   // Deep-link vivo: a URL espelha o estado (replaceState, sem empilhar
@@ -1446,6 +1398,21 @@ export default function FiltroPage() {
     () => unique([...CORE_FILTERABLE_CATALOG, ...dedupedWorld]).filter(opensInApp).filter(isFullApp),
     [dedupedWorld],
   );
+
+  // Preferências antigas guardavam um destino; só o catálogo atual decide
+  // o nome, o destino e a disponibilidade de cada atalho.
+  const shortcutCatalog = useMemo(() => new Map(catalog.flatMap(scale => {
+    const route = resolveAppRoute(scale);
+    return route ? [[scale.id, { scale, route }] as const] : [];
+  })), [catalog]);
+  const favoriteLinks = favorites.flatMap(id => {
+    const item = shortcutCatalog.get(id);
+    return item ? [item] : [];
+  });
+  const recentLinks = recents.flatMap(({ id }) => {
+    const item = shortcutCatalog.get(id);
+    return item ? [item] : [];
+  });
 
   const resolvedAge = useMemo(
     () => resolveFilterAge(exactAge, selectedAge, search, faixasEtarias),
@@ -3484,7 +3451,7 @@ export default function FiltroPage() {
 
         {!hasSearch && (
           <section className="lg:col-span-2 space-y-5">
-            {!flashMode && favorites.length > 0 && (
+            {!flashMode && favoriteLinks.length > 0 && (
               <div
                 className="rounded-2xl border border-amber-300/60 bg-amber-50/40 p-3 dark:border-amber-800/60 dark:bg-amber-950/20"
                 data-testid="filter-favorites"
@@ -3494,24 +3461,20 @@ export default function FiltroPage() {
                   Favoritos
                 </p>
                 <div className="flex flex-wrap gap-1.5">
-                  {favorites.map((id) => {
-                    const scale = catalog.find((s) => s.id === id);
-                    if (!scale) return null;
-                    return (
-                      <Link
-                        key={id}
-                        href={resolveAppRoute(scale) ?? `/generic-scale/${scale.id}`}
-                        onClick={() => rememberOpened(scale, resolveAppRoute(scale) ?? `/generic-scale/${scale.id}`)}
-                        className="rounded-full border border-amber-300/70 bg-background px-2.5 py-1 text-[11px] font-bold text-foreground transition hover:border-amber-500"
-                      >
-                        {scale.name}
-                      </Link>
-                    );
-                  })}
+                  {favoriteLinks.map(({ scale, route }) => (
+                    <Link
+                      key={scale.id}
+                      href={route}
+                      onClick={() => rememberOpened(scale, route)}
+                      className="rounded-full border border-amber-300/70 bg-background px-2.5 py-1 text-[11px] font-bold text-foreground transition hover:border-amber-500"
+                    >
+                      {scale.name}
+                    </Link>
+                  ))}
                 </div>
               </div>
             )}
-            {!flashMode && recents.length > 0 && (
+            {!flashMode && recentLinks.length > 0 && (
               <div
                 className="rounded-2xl border border-border/70 bg-card/70 p-3"
                 data-testid="filter-recents"
@@ -3534,13 +3497,14 @@ export default function FiltroPage() {
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {recents.map((recent) => (
+                  {recentLinks.map(({ scale, route }) => (
                     <Link
-                      key={recent.id}
-                      href={recent.route}
+                      key={scale.id}
+                      href={route}
+                      onClick={() => rememberOpened(scale, route)}
                       className="rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-bold text-foreground transition hover:border-primary/50"
                     >
-                      {recent.name}
+                      {scale.name}
                     </Link>
                   ))}
                 </div>

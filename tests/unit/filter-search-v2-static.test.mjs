@@ -15,7 +15,7 @@ const must = [
   "withinTimeBudget(m.scale, timeBudget)",
   "readFilterUrlState({",
   "const applyUrlState = urlState.present && !useNavigationPrefill && !urlMirrorsSession;",
-  "setSelectedRespondente(urlState.respondente ?? null);",
+  "(applyUrlState ? urlState.respondente : useStoredProfile ? sessionFilters?.selectedRespondente : undefined) ?? null,",
   "writeFilterUrlState({",
   'data-testid="filter-query-intents"',
   'data-testid="filter-search-suggestions"',
@@ -45,7 +45,7 @@ const must = [
   'data-testid="filter-favorites"',
   'data-testid="filter-compact-reasons"',
   "useState<string[]>(() => (flashMode ? [] : loadFilterFavorites()))",
-  '{!flashMode && favorites.length > 0 && (',
+  '{!flashMode && favoriteLinks.length > 0 && (',
   'favoritos: "Favoritos primeiro",',
 ];
 for (const needle of must) assert.ok(engine.includes(needle), `filtro-engine deve conter: ${needle}`);
@@ -75,7 +75,9 @@ assert.ok(!emptyBlock.includes("setExactAge("), "diagnóstico não altera idade"
 
 // Recentes: nunca em modo efêmero (leitura e gravação).
 assert.ok(engine.includes("useState<FilterRecentItem[]>(() => (flashMode ? [] : loadFilterRecents()))"), "modo efêmero não lê recentes");
-assert.ok(engine.includes("{!flashMode && recents.length > 0 && ("), "modo efêmero não mostra recentes");
+assert.ok(engine.includes("{!flashMode && recentLinks.length > 0 && ("), "modo efêmero não mostra recentes");
+assert.ok(!engine.includes("href={recent.route}"), "rota do atalho vem só do catálogo atual");
+assert.match(engine, /recents\.flatMap\(\(\{ id \}\) => \{\s+const item = shortcutCatalog\.get\(id\)/);
 
 // Módulos puros existem e não importam React.
 for (const file of ["client/src/lib/scaleSearch.ts", "client/src/lib/filterDiagnostics.ts", "client/src/lib/filterUrlState.ts", "client/src/data/scaleSearchAliases.ts", "client/src/lib/filterAutocomplete.ts", "client/src/lib/filterRecents.ts", "client/src/lib/filterFavorites.ts", "client/src/lib/filterSignalInference.ts"]) {

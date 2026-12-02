@@ -1,3 +1,5 @@
+import { normalizeFilterTimeBudget } from "./filterClinicalInput";
+
 export type FilterSessionRespondent =
   | "pais"
   | "clinico"
@@ -20,6 +22,7 @@ export interface FilterSessionState {
   selectedLiteracy: FilterSessionLiteracy | null;
   selectedAssessmentType: FilterSessionAssessmentType | null;
   selectedSignalIds: string[];
+  timeBudget?: number;
 }
 
 export interface FilterSessionStorage {
@@ -126,7 +129,9 @@ export function parseFilterSessionState(raw: string | null): FilterSessionState 
             ? String((rawAge as Record<string, unknown>).months).slice(0, 16) : "?",
         }
       : rawAge === undefined ? undefined : { years: "?", months: "?" };
+    const timeBudget = normalizeFilterTimeBudget(parsed.timeBudget);
     return {
+      ...(timeBudget !== undefined ? { timeBudget } : {}),
       ...(exactAge && (exactAge.years || exactAge.months) ? { exactAge } : {}),
       search:
         typeof parsed.search === "string" ? parsed.search.slice(0, 300) : "",
@@ -186,6 +191,7 @@ export function applyFilterSessionNavigationPrefill(
       // Um novo perfil não herda idade exata/idade digitada na busca anterior.
       search: "",
       exactAge: undefined,
+      timeBudget: undefined,
       selectedAge: prefill.selectedAge,
       selectedQueixas: prefill.selectedQueixas,
       // Sinais são dependentes da queixa. Ao trocar a queixa pelo Fluxograma,

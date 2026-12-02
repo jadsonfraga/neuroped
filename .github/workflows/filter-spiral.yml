@@ -85,6 +85,15 @@ jobs:
       - name: Prove age and complaint filters in real desktop and mobile browsers
         run: node tests/e2e/filter-age-complaint.mjs
 
+      - name: Prove documented age filtering in the reference catalog
+        run: node tests/e2e/catalog-scale-age.mjs
+
+      - name: Verify filter tabs and browser history retain the correct profile
+        run: node tests/e2e/filter-tab-profile.mjs
+
+      - name: Verify saved shortcuts resolve through the current instrument catalog
+        run: node tests/e2e/filter-shortcut-integrity.mjs
+
       - name: Validate tablet shell breakpoints and print isolation
         run: node tests/e2e/responsive-shell-smoke.mjs
 
