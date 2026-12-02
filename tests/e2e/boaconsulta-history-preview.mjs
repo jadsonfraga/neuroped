@@ -85,7 +85,44 @@ try{
   const page=await browser.newPage({viewport:{width:390,height:844}});
   page.setDefaultTimeout(12000);
   const requests=[];page.on("request",r=>requests.push(r.method()+" "+r.url()));
+  await page.addInitScript(()=>{
+    const listen=EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener=function(type,listener,options){
+      if(type!=="change"||this.id!=="agenda-sheet")return listen.call(this,type,listener,options);
+      return listen.call(this,type,async event=>{
+        await listener.call(this,event);
+        window.completedSyntheticHeaderRead=true;
+      },options);
+    };
+  });
   await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+  const filesInput=page.locator("#files");
+  const xlsxType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  await filesInput.setInputFiles({name:"agenda-sintetica.xlsx",mimeType:xlsxType,buffer:agenda});
+  await page.locator("#agenda-book").selectOption({label:"agenda-sintetica.xlsx"});
+  await page.locator('#agenda-sheet option[value="Dados"]').waitFor({state:"attached"});
+  await page.evaluate(()=>{
+    const hold=new Promise(resolve=>{window.releaseSyntheticHeader=resolve;});
+    const original=Blob.prototype.stream;
+    Blob.prototype.stream=function(){
+      Blob.prototype.stream=original;
+      return original.call(this).pipeThrough(new TransformStream({async transform(chunk,controller){
+        window.syntheticHeaderPaused=true;
+        await hold;
+        controller.enqueue(chunk);
+      }}));
+    };
+  });
+  await page.locator("#agenda-sheet").selectOption({label:"Dados"});
+  await page.waitForFunction(()=>window.syntheticHeaderPaused);
+  await page.locator("#clear").click();
+  assert.ok(await filesInput.isEnabled(),"a limpeza permite abrir outro arquivo antes do fim da leitura anterior");
+  await filesInput.setInputFiles({name:"substituicao-sintetica.xlsx",mimeType:xlsxType,buffer:agenda});
+  await page.evaluate(()=>window.releaseSyntheticHeader());
+  await page.waitForFunction(()=>window.completedSyntheticHeaderRead);
+  assert.equal(await page.locator("#agenda-patient option").count(),1,"uma leitura anterior não pode repor os cabeçalhos limpos");
+  assert.ok(await page.locator("#agenda-patient").isDisabled());
+  assert.equal(await page.locator("#agenda-book option").last().textContent(),"substituicao-sintetica.xlsx");
   await page.locator("#files").setInputFiles({name:"exportacao-sintetica.zip",mimeType:"application/zip",buffer:pack});
   for(const [scope,label,columns] of [["patient","Cadastro.xlsx",{patient:"0"}],["agenda","Agenda.xlsx",{patient:"0",date:"1",status:"2",detail:"3"}],["encounter","Atendimentos.xlsx",{patient:"0",date:"1",detail:"2"}],["prescription","Prescrições.xlsx",{patient:"0",date:"1",detail:"3"}]]){
     await page.locator(`#${scope}-book`).selectOption({label});

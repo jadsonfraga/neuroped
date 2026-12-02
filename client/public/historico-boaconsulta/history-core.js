@@ -190,18 +190,19 @@ export function createPatientCheck(key){
 }
 function parseDate(value,excel1904){
   const raw=id(value);
-  let y,m,d,h="",min="";
-  let a=/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::\d{2}(?:\.\d{1,3})?)?)?$/.exec(raw);
-  if(a){[,y,m,d,h="",min=""]=a;}else if((a=/^(\d{2})\/(\d{2})\/(\d{4})(?: (\d{2}):(\d{2})(?::\d{2})?)?$/.exec(raw))){[,d,m,y,h="",min=""]=a;}
+  let y,m,d,h="",min="",sec="00",ms="";
+  let a=/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?$/.exec(raw);
+  if(a){[,y,m,d,h="",min="",sec="00",ms=""]=a;}
+  else if((a=/^(\d{2})\/(\d{2})\/(\d{4})(?: (\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(raw))){[,d,m,y,h="",min="",sec="00"]=a;}
   else if(/^\d{5}(?:\.\d+)?$/.test(raw)){
-    const n=Number(raw), seconds=Math.round((n%1)*86400);
-    const date=new Date(Date.UTC(excel1904?1904:1899,excel1904?0:11,excel1904?1:30)+Math.floor(n)*86400000);
-    return {date:date.toISOString().slice(0,10),time:seconds?new Date(Math.min(seconds,86399)*1000).toISOString().slice(11,16):""};
+    const n=Number(raw), epoch=excel1904?Date.UTC(1904,0,1):Date.UTC(1899,11,30);
+    const timestamp=new Date(epoch+Math.round(n*86400000)).toISOString();
+    return {date:timestamp.slice(0,10),time:Number.isInteger(n)?"":timestamp.slice(11,23)};
   }else return null;
-  if(Number(y)<1900||Number(y)>2200||Number(h)>23||Number(min)>59)return null;
+  if(Number(y)<1900||Number(y)>2200||Number(h)>23||Number(min)>59||Number(sec)>59)return null;
   const date=`${y}-${m}-${d}`;
   const t=new Date(`${date}T00:00:00.000Z`);
-  return Number.isFinite(+t)&&t.toISOString().slice(0,10)===date?{date,time:h?`${h}:${min}`:""}:null;
+  return Number.isFinite(+t)&&t.toISOString().slice(0,10)===date?{date,time:h?`${h}:${min}:${sec}.${ms.padEnd(3,"0")}`:""}:null;
 }
 export function createHistory(key,referenceDay){
   const events=[], rx=new Map();

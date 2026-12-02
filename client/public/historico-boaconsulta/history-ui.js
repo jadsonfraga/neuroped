@@ -21,51 +21,58 @@ function buildSelect(parent,label,field){
 function clearResult(){result.hidden=true;events.replaceChildren();visibleRows=[];shown=0;more.hidden=true;el("counts").textContent="";el("limitations").textContent="";}
 function updateButton(){
   const current=controls.filter(c=>c.workbook.value!=="");
-  const ready=current.every(c=>!c.loading&&c.sheet.value!==""&&c.fields.every(f=>!f.required||f.select.value!==""));
+  const ready=current.every(c=>!c.pendingRead&&c.sheet.value!==""&&c.fields.every(f=>!f.required||f.select.value!==""));
   generate.disabled=busy||!ready||!current.some(c=>c.kind==="patient")||current.length<2;
 }
 function initialize(){
   controls=config.map(([kind,title,fields])=>{
     const group=document.createElement("fieldset"), l=document.createElement("legend");l.textContent=title;group.append(l);el("maps").append(group);
     const workbook=buildSelect(group,"Arquivo",kind+"-book"), sheet=buildSelect(group,"Aba",kind+"-sheet");
-    const c={kind,workbook,sheet,book:null,loading:false,fields:fields.map(([role,label,required])=>({role,required,select:buildSelect(group,label,kind+"-"+role)}))};
+    const c={kind,workbook,sheet,book:null,pendingRead:null,fields:fields.map(([role,label,required])=>({role,required,select:buildSelect(group,label,kind+"-"+role)}))};
     workbook.addEventListener("change",async()=>{
-      clearResult();c.loading=true;updateButton();c.book=null;sheet.disabled=true;fill(sheet,[],"Selecione a aba");
+      const read=Symbol();
+      clearResult();c.pendingRead=read;updateButton();c.book=null;sheet.disabled=true;fill(sheet,[],"Selecione a aba");
       for(const f of c.fields){f.select.disabled=true;fill(f.select,[],"Selecione a coluna");}
       input.disabled=true;
       const selected=workbook.value;
       try{
         if(selected!==""){
           const obj=await sources[Number(selected)].open(), book=await createWorkbook(obj);
-          if(workbook.value!==selected)return;
+          if(c.pendingRead!==read)return;
           if(!book.sheets.length)throw new Error("Arquivo sem abas de planilha.");
           c.book=book;fill(sheet,book.sheets.map(s=>[s,s]),"Selecione a aba");sheet.disabled=false;status.textContent="Selecione a aba e confira as colunas.";
         }
-      }catch(e){status.textContent=e.message;}
-      finally{c.loading=false;input.disabled=busy||controls.some(x=>x.loading);updateButton();}
+      }catch(e){if(c.pendingRead===read)status.textContent=e.message;}
+      finally{
+        if(c.pendingRead===read){c.pendingRead=null;input.disabled=busy||controls.some(x=>x.pendingRead);updateButton();}
+      }
     });
     sheet.addEventListener("change",async()=>{
-      clearResult();c.loading=true;updateButton();input.disabled=true;workbook.disabled=true;
+      const read=Symbol();
+      clearResult();c.pendingRead=read;updateButton();input.disabled=true;workbook.disabled=true;
       for(const f of c.fields){f.select.disabled=true;fill(f.select,[],"Selecione a coluna");}
       try{
         if(sheet.value&&c.book){
           for await(const row of c.book.rows(sheet.value,{kind:c.kind})){
+            if(c.pendingRead!==read)return;
             const choices=Array.from(row,(value,index)=>[String(value??"").slice(0,160),String(index)]).filter(([label])=>label.trim());
             if(choices.length===0)throw new Error("Não encontrei cabeçalhos na primeira linha.");
             for(const f of c.fields){fill(f.select,choices.map(([label,v])=>[`${Number(v)+1}. ${label}`,v]),f.required?"Selecione a coluna":"Não usar");f.select.disabled=false;}
             break;
           }
         }
-      }catch(e){status.textContent=e.message;}
-      finally{c.loading=false;workbook.disabled=false;input.disabled=busy||controls.some(x=>x.loading);updateButton();}
+      }catch(e){if(c.pendingRead===read)status.textContent=e.message;}
+      finally{
+        if(c.pendingRead===read){c.pendingRead=null;workbook.disabled=false;input.disabled=busy||controls.some(x=>x.pendingRead);updateButton();}
+      }
     });
     for(const f of c.fields)f.select.addEventListener("change",()=>{clearResult();updateButton();});
     return c;
   });
 }
 function wipe(){
-  sources=[];input.value="";key.value="";reference.value=today();clearResult();
-  for(const c of controls){c.book=null;fill(c.workbook,[],"Selecione o arquivo");c.workbook.disabled=true;fill(c.sheet,[],"Selecione a aba");c.sheet.disabled=true;for(const f of c.fields){fill(f.select,[],"Selecione a coluna");f.select.disabled=true;}}
+  sources=[];input.value="";input.disabled=false;key.value="";reference.value=today();clearResult();
+  for(const c of controls){c.pendingRead=null;c.book=null;fill(c.workbook,[],"Selecione o arquivo");c.workbook.disabled=true;fill(c.sheet,[],"Selecione a aba");c.sheet.disabled=true;for(const f of c.fields){fill(f.select,[],"Selecione a coluna");f.select.disabled=true;}}
   status.textContent="";updateButton();
 }
 input.addEventListener("change",async()=>{
@@ -89,7 +96,7 @@ input.addEventListener("change",async()=>{
 function showMore(){
   for(const r of visibleRows.slice(shown,shown+50)){
     const row=events.insertRow();
-    for(const val of [r.date.split("-").reverse().join("/")+(r.time?" "+r.time:""),r.kind==="agenda"?(r.future?"Agenda a conferir":"Agenda histórica"):r.kind==="encounter"?"Atendimento registrado":r.prescriptionLine?"Linha de prescrição sem ID de receita":"Prescrição histórica", [r.status,r.details?.join(" · ")].filter(Boolean).join(" | ")||"Não informado",r.source,String(r.rows)])row.insertCell().textContent=val;
+    for(const val of [r.date.split("-").reverse().join("/")+(r.time?" "+r.time.slice(0,5):""),r.kind==="agenda"?(r.future?"Agenda a conferir":"Agenda histórica"):r.kind==="encounter"?"Atendimento registrado":r.prescriptionLine?"Linha de prescrição sem ID de receita":"Prescrição histórica", [r.status,r.details?.join(" · ")].filter(Boolean).join(" | ")||"Não informado",r.source,String(r.rows)])row.insertCell().textContent=val;
   }
   shown+=50;more.hidden=shown>=visibleRows.length;
 }

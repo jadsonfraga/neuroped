@@ -31,6 +31,29 @@ test("não agrupa IDs de receita com datas incompatíveis",()=>{
   assert.equal(h.result().confirmedPrescriptionGroups,0);
   assert.equal(h.result().conflictingPrescriptionRows,2);
 });
+test("rejeita segundos inválidos em datas ISO e brasileiras",()=>{
+  const history=createHistory("A","2026-12-02");
+  const mapping={kind:"prescription",patient:0,date:1,id:2};
+  history.add(mapping,["A","2026-12-01T09:10:60","R1"]);
+  history.add(mapping,["A","01/12/2026 09:10:99","R2"]);
+  history.add(mapping,["A","01/12/2026 09:10:59","R3"]);
+  const report=history.result();
+  assert.equal(report.invalidDates,2);
+  assert.deepEqual(report.events.map(event=>event.code),["R3"]);
+});
+test("preserva segundos e milissegundos ao conciliar horários equivalentes em texto e XLSX",()=>{
+  const history=createHistory("A","2026-12-02");
+  const mapping={kind:"prescription",patient:0,date:1,id:2};
+  for(const row of [
+    ["A","2026-12-01T09:10:10","R1"], ["A","01/12/2026 09:10:55","R1"],
+    ["A","2026-12-01T09:10:10.123","R2"], ["A",46357.382061620374,"R2"],
+    ["A","2026-12-01T09:10:10.123","R3"], ["A",46357.3820616088,"R3"],
+    ["A","2026-12-01T09:10","R4"], ["A","01/12/2026 09:10:00","R4"],
+  ])history.add(mapping,row);
+  const report=history.result();
+  assert.equal(report.conflictingPrescriptionRows,4);
+  assert.deepEqual(report.events.map(({code,rows})=>[code,rows]),[["R3",2],["R4",2]]);
+});
 test("ZIP inválido não é listado como exportação vazia",async()=>{
   await assert.rejects(listZip(new Blob(["not a zip"])));
   await assert.rejects(createWorkbook(new Blob(["not an xlsx"])));
