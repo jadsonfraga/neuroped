@@ -34,7 +34,7 @@ function book(rows,shared=false,packedSheet){return zip({
   "xl/workbook.xml":`<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets><sheet name="Dados" sheetId="1" r:id="rId1"/></sheets></workbook>`,
   "xl/_rels/workbook.xml.rels":`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
   "xl/worksheets/sheet1.xml":packedSheet??`<worksheet xmlns="${ns}"><sheetData>${rows.join("")}</sheetData></worksheet>`,
-  ...(shared?{"xl/sharedStrings.xml":`<sst xmlns="${ns}"><si><t>Paciente_ID</t></si><si><t>RX_TESTE_2</t></si></sst>`}:{}),
+  ...(shared?{"xl/sharedStrings.xml":`<sst xmlns="${ns}" count="0" uniqueCount="0"/>`}:{}),
 });}
 const heavy=process.env.NEUROPED_HISTORY_HEAVY==="1";
 const padding="x".repeat(heavy?3140:850);
@@ -65,7 +65,7 @@ async function preparePrescription(){
 const prepared=await preparePrescription();
 const agenda=book([row(1,["Paciente_ID","Data","Situação","Procedimento"]),row(2,["001","01/12/2026 09:30","Cancelado","Histórico teste"]),row(3,["001","2026-12-03 11:00","Confirmado","Futuro teste"]),row(4,["1","2026-12-03","Confirmado","NÃO EXIBIR"])]);
 const pack=zip({
-  "Cadastro.xlsx":book([row(1,["Paciente_ID"]),row(2,["001"]),row(3,["1"]),row(4,["duplo"]),row(5,["duplo"])]),
+  "Cadastro.xlsx":book([row(1,["Paciente_ID"]),row(2,["001"]),row(3,["1"]),row(4,["duplo"]),row(5,["duplo"])],true),
   "Agenda.xlsx":agenda,
   "Atendimentos.xlsx":book([row(1,["Paciente_ID","Data","Nota"]),row(2,["001","2026-11-30","Atendimento sintético"])]),
   "Prescrições.xlsx":book([],false,prepared),
@@ -83,6 +83,7 @@ let browser;
 try{
   browser=await chromium.launch(auditBrowserLaunchOptions());
   const page=await browser.newPage({viewport:{width:390,height:844}});
+  page.setDefaultTimeout(12000);
   const requests=[];page.on("request",r=>requests.push(r.method()+" "+r.url()));
   await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
   await page.locator("#files").setInputFiles({name:"exportacao-sintetica.zip",mimeType:"application/zip",buffer:pack});

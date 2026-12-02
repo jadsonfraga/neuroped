@@ -78,10 +78,11 @@ async function* xmlRows(chunks,tag,root){
     buffer+=decoder.decode(chunk,{stream:true});
     if(!opened){
       const end=buffer.indexOf(`</${root}>`);
-      const m=new RegExp(`<${root}(?:\\s[^<>]*)?>`).exec(buffer);
+      const m=new RegExp(`<${root}(?:\\s[^<>]*?)?\\s*/?>`).exec(buffer);
       if(!m){if(buffer.length>MAX_ROW||end>=0)throw error("Estrutura da planilha não suportada.");continue;}
       if(/<!\s*(DOCTYPE|ENTITY)/i.test(buffer.slice(0,m.index)))throw error("Declaração XML não suportada.");
       buffer=buffer.slice(m.index+m[0].length);opened=true;
+      if(m[0].endsWith("/>"))closed=true;
     }
     if(closed){buffer="";continue;}
     const fragments=[];
