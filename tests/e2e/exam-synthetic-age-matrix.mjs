@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { examBands } from "../../client/src/data/exame-por-idade.ts";
 import { bands } from "../../client/src/data/observacaoSocial.ts";
+import { assistantConduct } from "../../client/src/data/assistantConduct.ts";
 import { examExamples } from "../../client/src/data/clinicalAssistantGuide.ts";
 import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions, ensureClientBuild, startStaticServer } from "../../scripts/lib/browser-audit-runtime.mjs";
 import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts/lib/synthetic-clinical-api.mjs";
@@ -62,6 +63,17 @@ try {
   await nav("/exame-via-assistente");
   for (const [i, band] of examBands.entries()) {
     await age.selectOption({ label: band.age });
+    for (const { title } of examExamples[band.age]) {
+      const card = page.locator("summary").filter({ hasText: title });
+      await card.click();
+      assert.equal(await page.getByTestId("assistant-conduct-steps").filter({ visible: true }).textContent(), "Como fazer: " + assistantConduct[title].run);
+      const reactions = page.getByTestId("assistant-conduct-reactions").filter({ visible: true });
+      assert.deepEqual(await reactions.locator("dd").allTextContents(), [
+        assistantConduct[title].response, assistantConduct[title].support, assistantConduct[title].pause,
+      ]);
+      assert.equal(await page.getByLabel("O que aconteceu · " + title, { exact: true }).inputValue(), "");
+      await card.click();
+    }
     const activity = examExamples[band.age][0].title;
     await page.locator("summary").filter({ hasText: activity }).click();
     const note = page.getByLabel("O que aconteceu · " + activity, { exact: true });
