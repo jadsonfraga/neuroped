@@ -17,6 +17,7 @@ export default function ExameViaAssistente() {
   const [band, setBand] = useState<number | null>(null);
   const [notes, setNotes] = useState<Record<string, AssistantObservation>>({});
   const age = useRef<HTMLSelectElement>(null);
+  const cards = useRef<HTMLDivElement>(null);
   const ageLabel = band === null ? "" : ageBands[band];
   const playbooks = assistantAgePlaybooks[ageLabel] ?? [];
   const playbook = playbooks.length === 1 ? playbooks[0] : playbooks.find(item => String(item.years) === years);
@@ -24,6 +25,14 @@ export default function ExameViaAssistente() {
     .map(([title, note]) => ({ title, lines: assistantObservationLines(note) }))
     .filter(({ lines }) => lines.length > 0);
   const hasRecords = records.length > 0;
+
+  function openActivity(index: number) {
+    const card = cards.current?.querySelectorAll<HTMLDetailsElement>(":scope > details")[index];
+    if (!card) return;
+    card.open = true;
+    card.querySelector("summary")?.focus({ preventScroll: true });
+    card.scrollIntoView({ block: "start", behavior: "instant" });
+  }
 
   function finish() {
     if (hasRecords && !window.confirm("Encerrar e apagar as observações temporárias desta atividade?")) return;
@@ -53,6 +62,16 @@ export default function ExameViaAssistente() {
           {ageBands.map((label, index) => <option key={label} value={index}>{label}</option>)}
         </select>
       </div>
+      {ageLabel && <section aria-label="Aplicação rápida" data-testid="assistant-quick-start"
+        className="space-y-2 rounded-2xl border border-primary/25 bg-primary/5 p-3">
+        <h2 className="font-semibold">Aplicação rápida</h2>
+        <p className="text-sm text-muted-foreground">Escolha uma atividade. No cartão, confira o material, leia o convite e anote o que aconteceu. Não precisa aplicar as duas.</p>
+        <div className="flex flex-wrap gap-2">
+          {examExamples[ageLabel].map(({ title }, index) => <button key={title} type="button"
+            className="min-h-11 rounded-lg border border-primary/30 bg-card px-3 py-2 text-left text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            onClick={() => openActivity(index)}>Abrir: {title}</button>)}
+        </div>
+      </section>}
       <AssistantScope />
       <p className="text-sm text-muted-foreground">Não informe nome, documento ou contato. As anotações ficam só nesta tela e desaparecem ao sair ou recarregar.</p>
       {hasRecords && <p id="assistant-exam-age-locked" className="text-sm text-muted-foreground">
@@ -96,11 +115,13 @@ export default function ExameViaAssistente() {
             </div>
           </div>
           <AssistantAccess />
+          <div className="space-y-3" ref={cards}>
           {examExamples[ageLabel]?.map((example, index) => <ClinicalAssistantCard key={example.title} example={example} resource={assistantExamResources[ageLabel][index]}
             canPresent={band >= 8} note={notes[example.title] ?? emptyAssistantObservation}
             onNote={(field, value) => setNotes(previous => ({
               ...previous, [example.title]: { ...(previous[example.title] ?? emptyAssistantObservation), [field]: value },
             }))} />)}
+          </div>
         </section>
         <section aria-labelledby="assistant-exam-review" className="space-y-3 rounded-xl border bg-card p-4">
           <h2 id="assistant-exam-review" tabIndex={-1} className="scroll-mt-24 font-semibold">Revisar e encerrar</h2>

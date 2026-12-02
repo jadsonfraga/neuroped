@@ -81,7 +81,13 @@ try {
       await card.click();
     }
     const activity = examExamples[band.age][0].title;
-    await page.locator("summary").filter({ hasText: activity }).click();
+    const quick = page.getByTestId("assistant-quick-start");
+    assert.equal(await quick.getByRole("button").count(), 2);
+    await quick.getByRole("button", { name: "Abrir: " + activity, exact: true }).press("Enter");
+    const opened = page.locator("details[open] > summary:focus").filter({ hasText: activity });
+    assert.equal(await opened.count(), 1);
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    assert.equal(await page.getByRole("list", { name: "Observações temporárias" }).count(), 0);
     const note = page.getByLabel("O que aconteceu · " + activity, { exact: true });
     const item = "Simulação via assistente " + i + ": " + band.age;
     await note.fill(item);
