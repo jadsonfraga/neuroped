@@ -1,3 +1,4 @@
+import "./filter-visual-pilot.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import {
@@ -35,6 +36,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FilterAgeInputs } from "@/components/FilterAgeInputs";
+import { FilterReportInput } from "@/components/FilterReportInput";
 import { resolveFilterAge, inferComplaintIds, filterComplaintOptions, parseFilterQueryIntent, type ExactFilterAge, type FilterQueryRespondent } from "@/lib/filterClinicalInput";
 import {
   searchScaleCatalog,
@@ -75,7 +77,7 @@ import type {
   RecommendationOPB,
 } from "@/data/filterRecommendationsOPB";
 import { getClinicalTiers } from "@/data/clinicalRanking";
-import { selectSpecificClinicalChoices } from "@/data/filterSpecificChoice";
+import { resolveSpecificClinicalContext, selectSpecificClinicalChoices, type SpecificClinicalPurpose } from "@/data/filterSpecificChoice";
 import { selectCuratedTiers, selectPodiumDetailed } from "@/data/filterPodium";
 import { auditPodium, type MedalAudit, type PodiumMedalKey } from "@/data/filterPodiumAudit";
 import { opbParentCopy } from "@/data/opbParentCopy";
@@ -1150,6 +1152,8 @@ export default function FiltroPage() {
   const initialComplaints = applyUrlState ? (urlState.queixas ?? [])
     : useNavigationPrefill ? navigationPrefill.queixas
     : useStoredProfile ? sessionQueixas : [];
+  const [privateReportFilters, setPrivateReportFilters] = useState(false);
+  const [reportInputVersion, setReportInputVersion] = useState(0);
   const [search, setSearch] = useState(applyUrlState ? (urlState.search ?? "")
     : useStoredProfile ? (sessionFilters?.search ?? "") : "");
   const [selectedQueixas, setSelectedQueixas] = useState<string[]>(initialComplaints);
@@ -1171,6 +1175,7 @@ export default function FiltroPage() {
   const [selectedLiteracy, setSelectedLiteracy] = useState<"literate" | "preliterate" | null>(
     (applyUrlState ? urlState.literacy : useStoredProfile ? sessionFilters?.selectedLiteracy : undefined) ?? null,
   );
+  const [specificPurpose, setSpecificPurpose] = useState<SpecificClinicalPurpose | null>(null);
   const [selectedAssessmentType, setSelectedAssessmentType] = useState<"diagnostic" | "monitoring" | null>(
     (applyUrlState ? urlState.assessmentType : useStoredProfile ? sessionFilters?.selectedAssessmentType : undefined) ?? null,
   );
@@ -1264,7 +1269,7 @@ export default function FiltroPage() {
   }, [flashMode]);
 
   useEffect(() => {
-    if (!flashMode) return;
+    if (!flashMode || privateReportFilters) return;
     try {
       sessionStorage.setItem(
         FLASH_STORAGE_KEY,
@@ -1273,7 +1278,7 @@ export default function FiltroPage() {
     } catch {
       /* sessionStorage indisponível — modo flash segue sem persistir */
     }
-  }, [flashMode, search, selectedAge, selectedQueixas, exactAge]);
+  }, [flashMode, privateReportFilters, search, selectedAge, selectedQueixas, exactAge]);
 
   // Auto-close welcome tour on /filtro — ensures filter content is visible immediately
   useEffect(() => {
@@ -1295,6 +1300,7 @@ export default function FiltroPage() {
   // escala e voltar ao filtro, mas não é gravado em localStorage permanente.
   useEffect(() => {
     if (flashMode) return;
+    if (privateReportFilters) return;
     saveFilterSessionState({
       exactAge,
       search,
@@ -1309,6 +1315,7 @@ export default function FiltroPage() {
     });
   }, [
     flashMode,
+    privateReportFilters,
     exactAge,
     search,
     selectedAge,
@@ -1325,6 +1332,7 @@ export default function FiltroPage() {
   // histórico). Modo efêmero não escreve nada na URL.
   useEffect(() => {
     if (flashMode) return;
+    if (privateReportFilters) return;
     writeFilterUrlState({
       search,
       queixas: selectedQueixas,
@@ -1340,6 +1348,7 @@ export default function FiltroPage() {
     });
   }, [
     flashMode,
+    privateReportFilters,
     exactAge,
     search,
     selectedAge,
@@ -1586,7 +1595,17 @@ export default function FiltroPage() {
     () => refinedMatches.filter((m) => !podiumExcluded.includes(m.scale.id)),
     [refinedMatches, podiumExcluded],
   );
-  const specificChoice = useMemo(() => selectSpecificClinicalChoices(podiumPool.filter(m => opensAsUsableTool(m.scale)), filterContext), [podiumPool, filterContext]);
+  const specificChoice = useMemo(() => {
+    const context = resolveSpecificClinicalContext(filterContext, specificPurpose);
+    // Sem finalidade explícita, mantém o comportamento e a ordenação anteriores.
+    // Seguimento/monitorização explícitos passam pelas mesmas regras de segurança
+    // do ranking: o perfil geral (pré-consulta) pode não admitir esses instrumentos.
+    const pool = context !== filterContext && context.selectedSignals?.length &&
+      context.respondente && context.ageMonths != null && !isAcuteRiskContext(context)
+      ? rankSafely(catalog, context, search, timeBudget).matches.filter(m => !podiumExcluded.includes(m.scale.id))
+      : podiumPool;
+    return selectSpecificClinicalChoices(pool.filter(m => opensAsUsableTool(m.scale)), context);
+  }, [podiumPool, filterContext, specificPurpose, catalog, search, timeBudget, podiumExcluded]);
   const refinedById = useMemo(
     () => new Map(podiumPool.map((m) => [m.scale.id, m])),
     [podiumPool],
@@ -1946,6 +1965,8 @@ export default function FiltroPage() {
     softTap();
     haptic.tap();
     clearFilterSessionState();
+    setPrivateReportFilters(false);
+    setReportInputVersion(value => value + 1);
     setSearch("");
     setExactAge({ years: "", months: "" });
     setComplaintSearch("");
@@ -1955,6 +1976,7 @@ export default function FiltroPage() {
     setSelectedCommunication(null);
     setSelectedLiteracy(null);
     setSelectedAssessmentType(null);
+    setSpecificPurpose(null);
     setSelectedSignalIds([]);
     setTimeBudget(null);
     setSortMode("relevancia");
@@ -1994,12 +2016,18 @@ export default function FiltroPage() {
   }
   if (timeBudget) appliedFilters.push({ id: "tempo", label: `Até ${timeBudget} min`, remove: () => setTimeBudget(null) });
 
+  const filterVisualPilot = import.meta.env.VITE_FILTER_VISUAL_PILOT === "1";
+
   return (
-    <div className="page-enter container-filtro filter-260-shell pb-4 sm:pb-8">
+    <div
+      className="page-enter container-filtro filter-260-shell pb-4 sm:pb-8"
+      data-filter-visual-pilot={filterVisualPilot ? "on" : undefined}
+    >
       {/* Full-width header — premium calmo (consistente com a Home) */}
-      <header className="relative overflow-hidden rounded-[2rem] border border-border/60 bg-gradient-to-b from-primary/[0.06] via-card/40 to-card/20 p-5 sm:p-7 shadow-sm backdrop-blur mb-4 sm:mb-5">
+      <header data-filter-pilot-header className="relative overflow-hidden rounded-[2rem] border border-border/60 bg-gradient-to-b from-primary/[0.06] via-card/40 to-card/20 p-5 sm:p-7 shadow-sm backdrop-blur mb-4 sm:mb-5">
         <div
           aria-hidden="true"
+          data-filter-pilot-glow
           className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-gradient-to-br from-primary/15 to-chart-2/10 blur-3xl"
         />
         <div className="relative flex items-center gap-3.5 sm:gap-4">
@@ -2011,7 +2039,7 @@ export default function FiltroPage() {
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
-              Ranking clínico
+              {filterVisualPilot ? "Escalas · apoio à decisão" : "Ranking clínico"}
             </p>
             <h1
               className="mt-0.5 text-2xl sm:text-[30px] leading-tight tracking-[-0.01em] text-foreground"
@@ -2022,7 +2050,9 @@ export default function FiltroPage() {
             <p className="mt-1 text-[13px] sm:text-sm leading-relaxed text-muted-foreground">
               {flashMode
                 ? "Triagem rápida sem cadastro: informe idade e queixa para receber o ranking imediato."
-                : "Cruze idade, queixa, respondente e contexto — incluindo 100 escalas mundiais sem custo."}
+                : filterVisualPilot
+                  ? "Encontre instrumentos compatíveis com a idade, a queixa e quem vai responder."
+                  : "Cruze idade, queixa, respondente e contexto — incluindo 100 escalas mundiais sem custo."}
             </p>
           </div>
         </div>
@@ -2075,6 +2105,15 @@ export default function FiltroPage() {
               : "lg:col-span-3 space-y-3 sm:space-y-4"
           }
         >
+          <FilterReportInput key={reportInputVersion} onApply={signals => {
+            setPrivateReportFilters(true);
+            setSearch("");
+            setSelectedQueixas([...new Set(signals.map(signal => signal.queixaId))]);
+            setSelectedSignalIds(signals.map(signal => signal.id));
+          }} />
+          {privateReportFilters && <p role="status" className="text-sm text-muted-foreground">
+            Sinais revisados aplicados. Confira a idade e o respondente para a escolha por sinais específicos.
+          </p>}
           {/* Search & Filters */}
           <section className="space-y-2 sm:space-y-3 rounded-[1.5rem] border border-border/70 bg-card/80 p-3 sm:p-4">
             <div className="relative">
@@ -2722,10 +2761,10 @@ export default function FiltroPage() {
                 </p>
               </div>
             )}
-            <div className="flex items-start justify-between gap-3">
+            <div data-filter-pilot-results className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
-                  saída obrigatória
+                  {filterVisualPilot ? "Resultados do filtro" : "saída obrigatória"}
                 </p>
                 <h2
                   className="text-xl text-foreground"
@@ -2733,6 +2772,18 @@ export default function FiltroPage() {
                 >
                   Recomendações por prioridade clínica
                 </h2>
+                {filterVisualPilot && (
+                  <p className="np-filter-pilot-feedback" aria-hidden="true">
+                    <span
+                      key={hasSafeResults ? refinedMatches.length : "empty"}
+                      data-testid="filter-pilot-result-mark"
+                      data-matched={hasSafeResults ? "yes" : "no"}
+                    />
+                    {hasSafeResults
+                      ? `${refinedMatches.length} ${refinedMatches.length === 1 ? "escala compatível" : "escalas compatíveis"}`
+                      : "Nenhuma escala para este recorte"}
+                  </p>
+                )}
               </div>
               {hasSafeResults && (
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -2772,11 +2823,25 @@ export default function FiltroPage() {
               )}
             </div>
             {specificChoice.state !== "inactive" && (
-              <details data-testid="filter-specific-choice" className="space-y-2 rounded-2xl border border-border bg-card p-3 text-sm">
+              <details open={privateReportFilters || undefined} data-testid="filter-specific-choice" className="space-y-2 rounded-2xl border border-border bg-card p-3 text-sm">
                 <summary className="cursor-pointer font-semibold">Escolha por sinais específicos</summary>
                 <p className="text-muted-foreground">Esta seleção exige correspondência direta com os sinais marcados. O pódio geral continua separado.</p>
                 {specificChoice.state === "needs_age" ? <p>Informe a idade exata para confirmar a faixa de aplicação.</p> :
                   specificChoice.state === "needs_respondent" ? <p>Escolha quem vai responder para confirmar a modalidade.</p> : <>
+                  <label className="block text-sm" htmlFor="filter-specific-purpose">
+                    Finalidade da escolha por sinais
+                  </label>
+                  <select id="filter-specific-purpose" value={specificPurpose ?? ""}
+                    onChange={event => {
+                      const value = event.target.value;
+                      setSpecificPurpose(value === "triagem" || value === "monitorizacao" || value === "seguimento" ? value : null);
+                    }}
+                    className="max-w-full rounded-lg border border-border bg-background px-2 py-1 text-sm">
+                    <option value="">Usar finalidade do filtro geral</option>
+                    <option value="triagem">Triagem</option>
+                    <option value="monitorizacao">Monitorização</option>
+                    <option value="seguimento">Seguimento</option>
+                  </select>
                   {specificChoice.choices.length > 0 ? <ol className="list-decimal space-y-1 pl-5">
                     {specificChoice.choices.map(({match, signals, questions}) => {
                       const route = resolveAppRoute(match.scale);
@@ -2814,6 +2879,7 @@ export default function FiltroPage() {
                 role="group"
                 aria-label="Filtros aplicados"
               >
+                {filterVisualPilot && <span className="np-filter-pilot-criteria-label">Critérios ativos</span>}
                 {appliedFilters.map((chip) => (
                   <button
                     key={chip.id}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { selectSpecificClinicalChoices } from "../../client/src/data/filterSpecificChoice";
+import { resolveSpecificClinicalContext, selectSpecificClinicalChoices } from "../../client/src/data/filterSpecificChoice";
 import type { RefinedScaleMatch } from "../../client/src/data/advancedFilterLogic";
 
 function row(id: string, tags: string[], overrides: Partial<RefinedScaleMatch["scale"]> = {}): RefinedScaleMatch {
@@ -37,4 +37,27 @@ test("exige idade exata e respondente, não interfere em fluxo agudo",()=>{
   assert.equal(selectSpecificClinicalChoices(baseline,{...input,ageMonths:null}).state,"needs_age");
   assert.equal(selectSpecificClinicalChoices(baseline,{...input,respondente:null}).state,"needs_respondent");
   assert.equal(selectSpecificClinicalChoices(baseline,{...input,queixas:["sono","suicidio"]}).state,"inactive");
+});
+
+test("distingue triagem, monitorização e seguimento no mesmo sinal sem alterar a finalidade geral", () => {
+  const follow = row("i-seguimento", [start], {assessmentUse:"seguimento"});
+  const monitor = row("j-monitorizacao", [start], {assessmentUse:"monitorizacao"});
+  const unusableFollow = row("k-seguimento-revisao", [wake], {assessmentUse:"seguimento",pendente_validacao_clinica:true});
+  const general = {...input, assessmentUse:"diagnostico" as const};
+  assert.equal(resolveSpecificClinicalContext(general, null), general);
+  for (const [use,id] of [["triagem","a-inicio"],["monitorizacao","j-monitorizacao"],["seguimento","i-seguimento"]] as const) {
+    const local = resolveSpecificClinicalContext(general, use);
+    assert.equal(general.assessmentUse, "diagnostico");
+    assert.deepEqual(local.selectedSignals, general.selectedSignals);
+    assert.equal(local.ageMonths, general.ageMonths);
+    assert.equal(local.respondente, general.respondente);
+    const result = selectSpecificClinicalChoices([primary, monitor, follow, unusableFollow], local);
+    assert.deepEqual(result.choices.map(c => c.match.scale.id), [id]);
+    assert.deepEqual(result.uncovered, [wake]);
+  }
+  const result = selectSpecificClinicalChoices([primary, monitor, unusableFollow], resolveSpecificClinicalContext(general,"seguimento"));
+  assert.equal(result.state, "ready");
+  assert.deepEqual(result.choices, []);
+  assert.deepEqual(result.uncovered, [start,wake]);
+  assert.equal(result.questionCount, 0);
 });

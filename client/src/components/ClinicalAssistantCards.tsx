@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { BookOpen, Hand, Layers, MessageCircle, Repeat2, Smile } from "lucide-react";
 import type { ExamResource } from "@/data/examResources";
+import { AssistantActivityArt } from "./AssistantActivityArt";
 import { assistantConduct } from "@/data/assistantConduct";
 import { guidedTeaching } from "@/data/examTeachingAids";
 import { ExamTeachingAid } from "./ExamTeachingAid";
@@ -29,7 +30,7 @@ export function ClinicalAssistantCard({ example, note, onNote, canPresent, resou
   const conduct = assistantConduct[example.title];
   const hasNote = assistantObservationLines(note).length > 0;
   const materialsMissing = note.outcome === "materials-missing";
-  return <details className="group rounded-xl border bg-card">
+  return <details className="group scroll-mt-24 rounded-xl border bg-card">
     <summary className="cursor-pointer list-none rounded-xl p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
       <span className="flex items-center gap-3">
         <Icon aria-hidden="true" className="h-10 w-10 shrink-0 rounded-lg bg-primary/10 p-2 text-primary" />
@@ -40,6 +41,13 @@ export function ClinicalAssistantCard({ example, note, onNote, canPresent, resou
       </span>
     </summary>
     <div className="space-y-3 border-t p-4">
+      <div className="flex items-center gap-3 rounded-xl bg-muted/40 p-2">
+        <AssistantActivityArt icon={example.icon} />
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Cartão da equipe</p>
+          <p className="break-words text-sm font-semibold">Roteiro, materiais e exemplos para conduzir a atividade.</p>
+        </div>
+      </div>
       <div className="space-y-2">
         <h3 className="text-sm font-semibold text-primary">1. Prepare</h3>
         <p className="text-sm">{example.material}</p>

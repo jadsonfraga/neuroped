@@ -85,6 +85,9 @@ jobs:
       - name: Prove age and complaint filters in real desktop and mobile browsers
         run: node tests/e2e/filter-age-complaint.mjs
 
+      - name: Verify local report review and manual filter inputs in Chromium
+        run: node tests/e2e/filter-report-input.mjs
+
       - name: Prove documented age filtering in the reference catalog
         run: node tests/e2e/catalog-scale-age.mjs
 

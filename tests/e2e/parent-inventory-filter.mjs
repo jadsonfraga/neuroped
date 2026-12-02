@@ -18,6 +18,20 @@ try {
       const directChoice = page.getByTestId("filter-specific-choice");
       await directChoice.getByText("Escolha por sinais específicos",{exact:true}).click();
       await directChoice.getByTestId("filter-specific-gap").waitFor();
+      const purpose = directChoice.getByRole("combobox", {name:"Finalidade da escolha por sinais"});
+      const beforePurposeHash = await page.evaluate(() => location.hash);
+      const generalLinks = () => page.locator("#filter-general-panel a").evaluateAll(links =>
+        links.filter(a => !a.closest('[data-testid="filter-specific-choice"]')).map(a => a.getAttribute("href")));
+      const beforePurposeLinks = await generalLinks();
+      assert.deepEqual(await purpose.locator("option").evaluateAll(options => options.map(o => o.value)),
+        ["","triagem","monitorizacao","seguimento"]);
+      for (const value of ["triagem","monitorizacao","seguimento",""]) {
+        await purpose.selectOption(value);
+        assert.equal(await purpose.inputValue(),value);
+        assert.equal(await page.evaluate(() => location.hash),beforePurposeHash);
+        assert.deepEqual(await generalLinks(),beforePurposeLinks);
+        await directChoice.getByTestId("filter-specific-gap").waitFor();
+      }
       await page.goto(server.origin + "/#/filtro?idade=13m&queixas=alimentacao&resp=pais");
       const general = page.getByRole("tab", {name:"Filtro clínico geral"});
       await general.waitFor();
@@ -69,6 +83,13 @@ try {
       await panel.getByTestId("parent-review-choice").getByText("Conclusão do primeiro passo sem ajuda",{exact:true}).waitFor();
       await panel.getByRole("button",{name:"Prévia: Conclusão do primeiro passo sem ajuda",exact:true}).click();
       await form.getByRole("group",{name:/tentou fazer sem ajuda.*conseguiu concluí-lo/}).waitFor();
+      await page.evaluate(()=>{location.hash="#/filtro?autoral=parentais&idade=13m&queixas=sensorial&resp=pais"});
+      await panel.getByRole("textbox",{name:"Buscar nas perguntas"}).fill("");
+      await panel.getByText(/200 questionários autorais para revisão/).waitFor();
+      await panel.getByRole("combobox",{name:"Sinal ou situação",exact:true}).selectOption("fam-sinal-153");
+      await panel.getByRole("button",{name:"Prévia: Ajuste ao brilho durante a brincadeira no chão",exact:true}).click();
+      await form.getByRole("group",{name:/continuou a brincadeira na área de sombra/}).waitFor();
+      assert.equal(await form.getByRole("group").count(),3);
       assert.equal(mutations,0);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
       console.log(`[parent-inventory-filter] ${width}px: idade e queixa, sinal, resposta direta, retorno sem persistência e validade etária.`);
