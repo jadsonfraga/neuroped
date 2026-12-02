@@ -20,6 +20,7 @@ export interface FilterSessionState {
   selectedLiteracy: FilterSessionLiteracy | null;
   selectedAssessmentType: FilterSessionAssessmentType | null;
   selectedSignalIds: string[];
+  timeBudget?: number;
 }
 
 export interface FilterSessionStorage {
@@ -118,6 +119,7 @@ export function parseFilterSessionState(raw: string | null): FilterSessionState 
       return emptyFilterSessionState();
     }
     const rawAge = parsed.exactAge;
+    const timeBudget = parsed.timeBudget;
     const exactAge = rawAge && typeof rawAge === "object"
       ? {
           years: typeof (rawAge as Record<string, unknown>).years === "string"
@@ -128,6 +130,8 @@ export function parseFilterSessionState(raw: string | null): FilterSessionState 
       : rawAge === undefined ? undefined : { years: "?", months: "?" };
     return {
       ...(exactAge && (exactAge.years || exactAge.months) ? { exactAge } : {}),
+      ...(typeof timeBudget === "number" && Number.isInteger(timeBudget)
+        && timeBudget >= 1 && timeBudget <= 180 ? { timeBudget } : {}),
       search:
         typeof parsed.search === "string" ? parsed.search.slice(0, 300) : "",
       selectedAge: cleanId(parsed.selectedAge),
@@ -188,9 +192,9 @@ export function applyFilterSessionNavigationPrefill(
       exactAge: undefined,
       selectedAge: prefill.selectedAge,
       selectedQueixas: prefill.selectedQueixas,
-      // Sinais são dependentes da queixa. Ao trocar a queixa pelo Fluxograma,
-      // descarta apenas esse subfiltro para não carregar ids incompatíveis.
+      // O novo perfil começa sem os sinais e o tempo da busca anterior.
       selectedSignalIds: [],
+      timeBudget: undefined,
     }),
   );
   saveFilterSessionState(next, storage);

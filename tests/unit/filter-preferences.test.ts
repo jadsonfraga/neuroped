@@ -86,6 +86,7 @@ const sessionState = {
   selectedLiteracy: "literate" as const,
   selectedAssessmentType: "diagnostic" as const,
   selectedSignalIds: ["desatencao", "impulsividade"],
+  timeBudget: 10,
 };
 saveFilterSessionState(sessionState, sessionStorage);
 assert.deepEqual(loadFilterSessionState(sessionStorage), sessionState);
@@ -124,6 +125,7 @@ assert.deepEqual(
       selectedLiteracy: "invalido",
       selectedAssessmentType: "monitoring",
       selectedSignalIds: ["s1", "s1", null, "s2"],
+      timeBudget: 181,
     }),
   ),
   {

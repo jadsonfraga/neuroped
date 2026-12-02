@@ -1122,6 +1122,7 @@ export default function FiltroPage() {
   // link DIFERENTE colado na aba é estado completo e substitui a sessão.
   const urlMirrorsSession =
     !flashMode &&
+    !urlState.search &&
     sessionFilters !== null &&
     sameFilterUrlState(
       {
@@ -1137,6 +1138,7 @@ export default function FiltroPage() {
         literacy: sessionFilters.selectedLiteracy ?? undefined,
         assessmentType: sessionFilters.selectedAssessmentType ?? undefined,
         signals: sessionSignalIds,
+        timeBudget: sessionFilters.timeBudget,
       },
       urlState,
     );
@@ -1203,7 +1205,11 @@ export default function FiltroPage() {
   const availabilityMode: AvailabilityMode = "complete";
   const [copiedRec, setCopiedRec] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
-  const [timeBudget, setTimeBudget] = useState<number | null>(applyUrlState ? (urlState.timeBudget ?? null) : null);
+  const [timeBudget, setTimeBudget] = useState<number | null>(
+    applyUrlState
+      ? (urlState.timeBudget ?? null)
+      : (useNavigationPrefill ? null : sessionFilters?.timeBudget ?? null),
+  );
   // Escalas que a pessoa trocou no pódio. O pódio é recalculado SOBRE o conjunto
   // já seguro (bloqueios, idade, respondente e risco não são contornados).
   const [podiumExcluded, setPodiumExcluded] = useState<string[]>([]);
@@ -1354,6 +1360,7 @@ export default function FiltroPage() {
       selectedLiteracy,
       selectedAssessmentType,
       selectedSignalIds,
+      timeBudget: timeBudget ?? undefined,
     });
   }, [
     flashMode,
@@ -1366,6 +1373,7 @@ export default function FiltroPage() {
     selectedLiteracy,
     selectedAssessmentType,
     selectedSignalIds,
+    timeBudget,
   ]);
 
   // Deep-link vivo: a URL espelha o estado (replaceState, sem empilhar

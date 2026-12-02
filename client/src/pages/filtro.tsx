@@ -20,16 +20,18 @@ function currentTab(): Tab {
   return value === "acervo" || value === "regula-20-sdg" ? value : "general";
 }
 function selectTab(tab: Tab) {
+  if (tab === currentTab()) return;
+
   const url = new URL(window.location.href);
+  const oldURL = url.href;
   url.searchParams.delete("autoral");
   const [path, rawQuery = ""] = url.hash.slice(1).split("?");
   const query = new URLSearchParams(rawQuery);
   if (tab === "general") query.delete("autoral"); else query.set("autoral", tab);
   const safePath = path === "/filtro-escalas" ? path : "/filtro";
   url.hash = safePath + (query.toString() ? `?${query}` : "");
-  window.history.pushState(null, "", url);
-  window.dispatchEvent(new PopStateEvent("popstate"));
-  window.dispatchEvent(new HashChangeEvent("hashchange"));
+  window.history.pushState(window.history.state, "", url);
+  window.dispatchEvent(new HashChangeEvent("hashchange", { oldURL, newURL: url.href }));
 }
 function FiltroSkeleton() {
   return <section className="mx-auto w-full max-w-5xl space-y-4" role="status" aria-live="polite" aria-busy="true" data-testid="filter-shell-loading">
