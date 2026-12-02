@@ -1,0 +1,58 @@
+/* Presentation-only pilot. The default filter has no matching ancestor. */
+[data-filter-visual-pilot="on"] [data-filter-pilot-header] {
+  border-radius: 1.25rem;
+  border-inline-start: 3px solid hsl(var(--primary) / .65);
+  background: hsl(var(--card));
+  backdrop-filter: none;
+  box-shadow: 0 8px 24px hsl(var(--foreground) / .04);
+}
+[data-filter-visual-pilot="on"] [data-filter-pilot-glow] {
+  display: none;
+}
+[data-filter-visual-pilot="on"] [data-filter-pilot-results] {
+  flex-wrap: wrap;
+  border-block-end: 1px solid hsl(var(--border));
+  padding-block-end: .75rem;
+}
+[data-filter-visual-pilot="on"] [data-testid="filter-applied-chips"] {
+  padding: .625rem .75rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: .875rem;
+  background: hsl(var(--card));
+}
+[data-filter-visual-pilot="on"] .np-filter-pilot-criteria-label {
+  flex-basis: 100%;
+  color: hsl(var(--muted-foreground));
+  font-size: .6875rem;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+[data-filter-visual-pilot="on"] .np-filter-pilot-feedback {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  margin-top: .375rem;
+  color: hsl(var(--muted-foreground));
+  font-size: .75rem;
+}
+[data-filter-visual-pilot="on"] [data-testid="filter-pilot-result-mark"] {
+  flex: 0 0 .45rem;
+  width: .45rem;
+  height: .45rem;
+  border-radius: 50%;
+  background: currentColor;
+  animation: np-filter-pilot-pulse 150ms ease-out;
+}
+[data-filter-visual-pilot="on"] [data-matched="yes"] {
+  background: hsl(var(--primary));
+}
+@keyframes np-filter-pilot-pulse {
+  from { transform: scale(.72); }
+  to { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce), print {
+  [data-filter-visual-pilot="on"] [data-testid="filter-pilot-result-mark"] {
+    animation: none;
+  }
+}
