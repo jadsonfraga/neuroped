@@ -111,11 +111,15 @@ export function AssistantExamSession({ onReviewText, standaloneTablet = false }:
           {ageLabel && <section aria-label="Aplicação rápida" data-testid="assistant-quick-start"
             className="space-y-2 rounded-2xl border border-primary/25 bg-primary/5 p-3">
             <h2 className="font-semibold">Aplicação rápida</h2>
+            {standaloneTablet && <p className="text-sm font-medium text-primary" role="status">{records.length} de {tabletCards.length} atividades com registro</p>}
             <p className="text-sm text-muted-foreground">{mode === "tablet" ? "Escolha uma atividade. Abra as figuras no cartão, leia o convite e registre apenas o que aconteceu. Não precisa aplicar as duas." : "Escolha uma atividade. No cartão, confira o material, leia o convite e anote o que aconteceu. Não precisa aplicar as duas."}</p>
             <div className="flex flex-wrap gap-2">
               {activityList.map(({ title }, index) => <button key={title} type="button"
                 className="min-h-11 rounded-lg border border-primary/30 bg-card px-3 py-2 text-left text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                onClick={() => openActivity(index)}>Abrir: {title}</button>)}
+                onClick={() => openActivity(index)}>
+                  {standaloneTablet && <span aria-hidden="true" className="mr-2 inline-grid size-6 place-items-center rounded-full border border-primary/30 bg-primary/10 text-xs">{index + 1}</span>}
+                  Abrir: {title}
+                </button>)}
             </div>
           </section>}
           <AssistantScope />

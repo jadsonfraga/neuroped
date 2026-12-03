@@ -5,6 +5,7 @@ import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, Brain, ChevronDown,
   ClipboardList, Eye, ListFilter, MessageCircle, MonitorPlay, SlidersHorizontal, Sparkles,
 } from "lucide-react";
+import { GuidedSteps } from "@/components/GuidedSteps";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -272,17 +273,11 @@ function SocialMindSession({ initialAge, pragmaticsOnly, patientId, invalidPatie
         {screen === "setup" && <SceneArt icon="talk" className="sm-hero-art" />}
       </header>
 
-      <nav className="sm-workspace-nav" aria-label="Etapas da sessão">
-        <Button type="button" variant="ghost" aria-current={screen === "setup" ? "step" : undefined} disabled={editingLocked} onClick={() => goTo("setup")}>
-          <SlidersHorizontal aria-hidden="true" /> Preparar sessão
-        </Button>
-        <Button type="button" variant="ghost" aria-current={screen === "apply" ? "step" : undefined} disabled={editingLocked || !current} onClick={() => goTo("apply")}>
-          <MonitorPlay aria-hidden="true" /> Aplicar tarefa
-        </Button>
-        <Button type="button" variant="ghost" aria-current={screen === "review" ? "step" : undefined} disabled={!entries.length} onClick={() => goTo("review")}>
-          <ClipboardList aria-hidden="true" /> Revisar registros <span className="sm-nav-count">{entries.length}</span>
-        </Button>
-      </nav>
+      <GuidedSteps<Exclude<Screen, "child">> label="Etapas da sessão" active={screen === "child" ? "apply" : screen} onStep={goTo} steps={[
+        { id: "setup", label: "Preparar sessão", hint: "Informe a idade, confira como a criança prefere responder e escolha uma tarefa.", disabled: editingLocked },
+        { id: "apply", label: "Aplicar tarefa", hint: "Mostre uma proposta por vez. Volte, pause ou encerre se a criança preferir.", disabled: editingLocked || !current },
+        { id: "review", label: "Revisar registros (" + entries.length + ")", hint: "Confira o que foi observado e qual apoio foi oferecido antes de concluir.", disabled: !entries.length },
+      ]} />
       {invalidPatientLink && <p className="sm-notice" role="alert">O vínculo com o prontuário é inválido. Abra o instrumento a partir do prontuário para recuperar o vínculo.</p>}
       <p role="status" className={announcement ? "sm-notice" : "sr-only"}>{announcement}</p>
 
@@ -321,6 +316,13 @@ function SocialMindSession({ initialAge, pragmaticsOnly, patientId, invalidPatie
                 </Field>
               </div>
             </Card>
+            {pragmaticsOnly && <div role="group" aria-label="Foco da atividade" className="flex flex-wrap gap-2 rounded-xl border bg-card p-3">
+              {([["", "Todas"], ["receptive", "Compreensão"], ["expressive", "Expressão"]] as const).map(([value, label]) => (
+                <Button key={label} type="button" aria-pressed={(filters.subdomain ?? "") === value}
+                  variant={(filters.subdomain ?? "") === value ? "default" : "outline"}
+                  onClick={() => setFilters(previous => ({ ...previous, subdomain: value || undefined }))}>{label}</Button>
+              ))}
+            </div>}
             <Card className="sm-card sm-filter-card">
               <details open={filtersOpen} onToggle={(event) => setFiltersOpen(event.currentTarget.open)}>
                 <summary className="sm-card-heading"><h2><ListFilter aria-hidden="true" /> Filtrar tarefas</h2><ChevronDown aria-hidden="true" /></summary>

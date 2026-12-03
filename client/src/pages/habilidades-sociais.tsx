@@ -1,16 +1,20 @@
 import { useRef, useState } from "react";
 import { Users } from "lucide-react";
+import { GuidedSteps } from "@/components/GuidedSteps";
 import { Button } from "@/components/ui/button";
 import { examBands } from "@/data/exame-por-idade";
 import { examSocialGuide } from "@/data/examSocialGuide";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { examStatuses, type ExamStatus } from "@/lib/examVisitSession";
 
+type SocialStep = "choose" | "observe" | "review";
 export default function HabilidadesSociais() {
+  const [stage, setStage] = useState<SocialStep>("choose");
   const [bandId, setBandId] = useState("");
   const [status, setStatus] = useState<ExamStatus | "">("");
   const [note, setNote] = useState("");
   const age = useRef<HTMLSelectElement>(null);
+  const observe = useRef<HTMLHeadingElement>(null);
   const review = useRef<HTMLHeadingElement>(null);
   const band = bandId === "" ? undefined : examBands[Number(bandId)];
   const guide = band && examSocialGuide[band.age];
@@ -18,12 +22,14 @@ export default function HabilidadesSociais() {
   useSondaExitGuard(hasRecord, "Sair apaga as anotações temporárias de Habilidades Sociais. Deseja sair mesmo assim?");
 
   function focusReview() {
+    setStage("review");
     review.current?.scrollIntoView({ block: "start" });
     review.current?.focus({ preventScroll: true });
   }
 
   function finish() {
     if (hasRecord && !window.confirm("Encerrar e apagar as anotações temporárias de Habilidades Sociais?")) return;
+    setStage("choose");
     setBandId("");
     setStatus("");
     setNote("");
@@ -37,10 +43,21 @@ export default function HabilidadesSociais() {
         <h1 className="text-2xl font-bold">Habilidades Sociais</h1>
         <p className="text-sm text-muted-foreground">Roteiro de interação por faixa etária. Registre o que foi observado e o apoio necessário, sem escore ou diagnóstico.</p>
       </header>
+      <GuidedSteps<SocialStep> label="Etapas de Habilidades Sociais" active={stage} steps={[
+        { id: "choose", label: "Escolher faixa", hint: "Abra o roteiro correspondente à idade.", disabled: hasRecord },
+        { id: "observe", label: "Observar", hint: "Veja como propor a interação e descreva a resposta, inclusive quando não houve oportunidade.", disabled: !band },
+        { id: "review", label: "Revisar", hint: "Confira a observação e o apoio recebido. As notas são temporárias.", disabled: !band },
+      ]} onStep={step => {
+        if (step === "review") return focusReview();
+        setStage(step);
+        const target = step === "choose" ? age.current : observe.current;
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: "nearest" });
+      }} />
       <div>
         <label htmlFor="social-age" className="block font-semibold">Faixa etária</label>
         <select id="social-age" ref={age} value={bandId} disabled={hasRecord} aria-describedby={hasRecord ? "social-age-locked" : undefined}
-          onChange={event => { setBandId(event.target.value); setStatus(""); setNote(""); }}
+          onChange={event => { setBandId(event.target.value); setStage(event.target.value ? "observe" : "choose"); setStatus(""); setNote(""); }}
           className="mt-2 block min-h-12 w-full rounded-lg border bg-background px-3 disabled:opacity-70">
           <option value="">Escolha a faixa etária</option>
           {examBands.map((item, i) => <option key={item.age} value={i}>{item.age}</option>)}
@@ -49,7 +66,7 @@ export default function HabilidadesSociais() {
       {hasRecord && <p id="social-age-locked" className="text-sm text-muted-foreground">Revise e encerre para escolher outra faixa.</p>}
       {band && <>
         <section className="space-y-4 rounded-xl border bg-card p-4">
-          <h2 className="text-lg font-semibold">Habilidades sociais · {band.age}</h2>
+          <h2 ref={observe} tabIndex={-1} className="text-lg font-semibold">Habilidades sociais · {band.age}</h2>
           <p className="text-sm text-muted-foreground">Registre a interação no contexto em que ocorreu. Aceite fala, gesto, olhar ou CAA.</p>
           {guide && <dl data-testid="exam-social-prompt" className="grid gap-3 rounded-lg bg-muted/50 p-3 text-sm sm:grid-cols-2">
             <div><dt className="font-semibold">Como propor</dt><dd>{guide.invitation}</dd></div>
