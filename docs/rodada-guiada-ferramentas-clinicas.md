@@ -23,6 +23,7 @@ existentes de pausa, recusa, proteção de notas e revisão são preservados.
 Executar `npm run check`, `npm run test:clinical-assistant-guide`,
 `npm run test:social-mind` e os E2Es de Social Mind, com dados sintéticos.
 Os testes das páginas próprias cobrem a trilha no teclado, o filtro rápido,
-o status de registro, o guia de referência e o cancelamento protegido.
+o status de registro, o guia de referência, o foco visível com texto ampliado
+em retrato e paisagem, e o cancelamento protegido.
 Para reversão, reverter apenas o squash desta rodada no fluxo oficial. Não
 há migração, alteração de configuração ou alteração de acesso a reverter.

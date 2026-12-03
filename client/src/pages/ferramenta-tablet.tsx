@@ -15,6 +15,7 @@ function TabletReference({ tool }: { tool: "motor" | "neuro" }) {
   const [band, setBand] = useState("");
   const [stage, setStage] = useState<ReferenceStep>("prepare");
   const stageTitle = useRef<HTMLHeadingElement>(null);
+  const ageSelect = useRef<HTMLSelectElement>(null);
   const motor = tool === "motor";
   const Icon = motor ? Activity : BrainCog;
   return (
@@ -32,11 +33,15 @@ function TabletReference({ tool }: { tool: "motor" | "neuro" }) {
         { id: "review", label: "Revisar limites", hint: "Sem oportunidade de observar não significa incapacidade ou ausência de alteração.", disabled: !band },
       ]} onStep={step => {
         setStage(step);
-        requestAnimationFrame(() => stageTitle.current?.focus({ preventScroll: true }));
+        requestAnimationFrame(() => {
+          const target = step === "prepare" ? ageSelect.current : stageTitle.current;
+          target?.focus({ preventScroll: true });
+          target?.scrollIntoView({ block: "center", behavior: "instant" });
+        });
       }} />
       <div>
         <label htmlFor="tablet-reference-age" className="block font-semibold">Faixa etária</label>
-        <select id="tablet-reference-age" className="mt-2 block min-h-12 w-full rounded-lg border bg-background px-3" value={band}
+        <select ref={ageSelect} id="tablet-reference-age" className="mt-2 block min-h-12 w-full rounded-lg border bg-background px-3" value={band}
           onChange={event => { setBand(event.target.value); setStage("prepare"); }}>
           <option value="">Escolha a faixa etária</option>
           {Object.keys(examExamples).map(label => <option key={label} value={label}>{label}</option>)}
