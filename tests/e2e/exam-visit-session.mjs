@@ -55,7 +55,15 @@ try {
   assert.equal(await mindAge.inputValue(), "", "as duas páginas não compartilham a sessão");
   assert.equal(await mindAge.getAttribute("min"), "12");
   assert.equal(await mindAge.getAttribute("max"), "215");
+  await mindAge.fill("216");
+  assert.equal(await mind.getByTestId("assistant-first-action").count(), 0, "não amplia faixa da Pragmática");
   await mindAge.fill("96");
+  const pragmaticStart = mind.getByTestId("assistant-first-action");
+  await pragmaticStart.getByRole("button", { name: "Usar tarefa sugerida", exact: true }).waitFor();
+  const pragmaticTitle = await pragmaticStart.getByRole("heading").innerText();
+  await pragmaticStart.getByRole("button", { name: "Usar tarefa sugerida", exact: true }).press("Enter");
+  await mind.getByRole("heading", { name: pragmaticTitle, exact: true }).waitFor();
+  await mind.getByRole("button", { name: "Preparar sessão", exact: true }).click();
   await mind.getByRole("button", { name: "Selecionar tarefa" }).first().waitFor();
   assert.equal(await mind.getByRole("combobox", { name: "Domínio clínico", exact: true }).count(), 0, "o domínio não pode ser trocado na página própria de Pragmática");
   assert.equal(await mind.locator(".sm-task-card .sm-domain-badge--theory-of-mind").count(), 0);
@@ -100,6 +108,12 @@ try {
   page.once("dialog", dialog => dialog.accept());
   await entry("Habilidades Sociais").click();
   const social = main.getByTestId("habilidades-sociais");
+  await social.getByLabel("Localizar faixa pela idade em meses").fill("215");
+  await social.getByRole("button", {name:"Usar faixa", exact:true}).click();
+  await social.getByTestId("assistant-first-action").getByText("15 a 17 anos", {exact:true}).waitFor();
+  await social.getByRole("button", {name:"Ir para a observação", exact:true}).press("Enter");
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Habilidades sociais · 15 a 17 anos");
+  assert.equal(await social.getByRole("list", {name:"Registros de habilidades sociais"}).count(), 0);
   await social.getByRole("heading", { name: "Habilidades Sociais", exact: true }).waitFor();
   assert.equal(await entry("Habilidades Sociais").getAttribute("data-active"), "true");
   const socialAge = social.getByLabel("Faixa etária", { exact: true });

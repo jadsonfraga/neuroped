@@ -9,6 +9,7 @@ import { TabletExamActivity } from "@/components/TabletExamCard";
 import { tabletExamCards, tabletReviewLines } from "@/data/assistantTabletExam";
 import { ExamWelcome } from "@/components/ExamWelcome";
 import { ExamSessionTrail } from "@/components/ExamSessionTrail";
+import { AssistantAgeLookup, AssistantFirstAction } from "@/components/AssistantFirstAction";
 import { AssistantAccess } from "@/components/AssistantAccess";
 import { AssistantScope, ClinicalAssistantCard } from "@/components/ClinicalAssistantCards";
 import { ExamResourceChecklist } from "@/components/ExamActivityResources";
@@ -37,6 +38,7 @@ export function AssistantExamSession({ onReviewText, standaloneTablet = false }:
   const cards = useRef<HTMLDivElement>(null);
   const ageLabel = band === null ? "" : ageBands[band];
   const tabletCards = tabletExamCards[ageLabel] ?? [];
+  const startingCard = tabletCards[0];
   const activityList = mode === "tablet" ? tabletCards : examExamples[ageLabel];
   const playbooks = assistantAgePlaybooks[ageLabel] ?? [];
   const playbook = playbooks.length === 1 ? playbooks[0] : playbooks.find(item => String(item.years) === years);
@@ -89,7 +91,17 @@ export function AssistantExamSession({ onReviewText, standaloneTablet = false }:
           <option value="">Escolha a faixa etária</option>
           {ageBands.map((label, index) => <option key={label} value={index}>{label}</option>)}
         </select>
+        {standaloneTablet && !hasRecords && <AssistantAgeLookup onChoose={label => {
+          const index = ageBands.indexOf(label);
+          if (index !== -1) { setYears(""); setBand(index); }
+        }} />}
       </div>
+      {standaloneTablet && startingCard && !hasRecords && <AssistantFirstAction
+        age={ageLabel} title={startingCard.title}
+        instruction={startingCard.audience === "adult"
+          ? "Somente para a equipe: mantenha a tela voltada ao adulto. " + startingCard.prepare
+          : "Deixe a criança escolher como participa. " + startingCard.prepare}
+        observation={startingCard.observe} action="Abrir primeira proposta" onAction={() => openActivity(0)} /> }
       <Tabs value={mode} activationMode="manual" onValueChange={value => {
         if (!hasRecords && (value === "presence" || value === "tablet")) setMode(value);
       }}>
