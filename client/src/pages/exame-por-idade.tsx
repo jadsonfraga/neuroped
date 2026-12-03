@@ -10,6 +10,8 @@ import { ExamResourceChecklist, ExamActivityResources } from "@/components/ExamA
 import { assistantExamResources, medicalExamResources } from "@/data/examResources";
 import { examExamples } from "@/data/clinicalAssistantGuide";
 import { useSondaExitGuard as useVolatileExamExitGuard } from "@/hooks/useSondaExitGuard";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { examSocialGuide } from "@/data/examSocialGuide";
 import { examBands } from "@/data/exame-por-idade";
 import { examStatuses, examVisit, initialExam, summarizeExam, type ExamStatus } from "@/lib/examVisitSession";
 
@@ -21,14 +23,25 @@ export default function ExamePorIdade() {
   const records = summarizeExam(visit);
   const [assistantNotes, setAssistantNotes] = useState<Record<string, AssistantObservation>>({});
   const descriptive = Object.entries(assistantNotes).map(([title, note]) => ({ title, lines: assistantObservationLines(note) })).filter(({ lines }) => lines.length);
-  const hasRecords = records.length > 0 || descriptive.length > 0;
+  const [socialNote, setSocialNote] = useState("");
+  const [socialStatus, setSocialStatus] = useState<ExamStatus | "">("");
+  const hasSocialRecord = Boolean(socialStatus || socialNote.trim());
+  const hasRecords = records.length > 0 || descriptive.length > 0 || hasSocialRecord;
+  const socialGuide = band && examSocialGuide[band.age];
   // This hook tracks the mounted route and keeps data in memory only.
   useVolatileExamExitGuard(hasRecords, "Sair apaga as anotações temporárias deste exame. Cancele para revisar sem perder o registro. Deseja sair mesmo assim?");
+
+  function focusReview() {
+    review.current?.scrollIntoView({ block: "start" });
+    review.current?.focus({ preventScroll: true });
+  }
 
   function finish() {
     if (hasRecords && !window.confirm("Encerrar e apagar as anotações temporárias deste exame? Confira antes se registrou o necessário no prontuário.")) return;
     dispatch({ type: "finish" });
     setAssistantNotes({});
+    setSocialNote("");
+    setSocialStatus("");
     requestAnimationFrame(() => age.current?.focus());
   }
 
@@ -36,13 +49,13 @@ export default function ExamePorIdade() {
     <section className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
       <header>
         <h1 className="text-2xl font-bold">Exame neurológico e mental</h1>
-        <p className="mt-1 text-muted-foreground">Escolha a idade para ver duas atividades práticas. A ficha médica completa fica logo abaixo.</p>
+        <p className="mt-1 text-muted-foreground">Escolha a faixa etária para abrir a ficha médica ou a aba de Habilidades Sociais.</p>
       </header>
       <div>
         <label htmlFor="exam-age" className="block font-semibold">Faixa etária</label>
         <select id="exam-age" ref={age} value={visit.band ?? ""} disabled={hasRecords}
           aria-describedby={hasRecords ? "exam-age-locked" : undefined}
-          onChange={event => { setAssistantNotes({}); dispatch({ type: "select", band: event.target.value === "" ? null : Number(event.target.value) }); }}
+          onChange={event => { setAssistantNotes({}); setSocialNote(""); setSocialStatus(""); dispatch({ type: "select", band: event.target.value === "" ? null : Number(event.target.value) }); }}
           className="mt-2 block min-h-12 w-full rounded-lg border bg-background px-3 disabled:opacity-70">
           <option value="">Escolha a faixa etária</option>
           {examBands.map((item, index) => <option key={item.age} value={index}>{item.age}</option>)}
@@ -50,6 +63,12 @@ export default function ExamePorIdade() {
       </div>
       {hasRecords && <p id="exam-age-locked" className="text-sm text-muted-foreground">Faixa vinculada aos registros. Para iniciar outro exame, revise e encerre este.</p>}
       {band && <div key={band.age} className="space-y-3">
+        <Tabs defaultValue="clinical">
+          <TabsList aria-label="Seções do exame" className="grid w-full grid-cols-2 gap-1">
+            <TabsTrigger value="clinical" className="min-h-11 whitespace-normal text-center">Exame neurológico e mental</TabsTrigger>
+            <TabsTrigger value="social" className="min-h-11 whitespace-normal text-center">Habilidades sociais</TabsTrigger>
+          </TabsList>
+          <TabsContent value="clinical" forceMount className="space-y-3 data-[state=inactive]:hidden">
         {!hasRecords && <ExamWelcome ageLabel={band.age} />}
         <ExamSessionTrail steps={[
           { id: "prepare", label: "Preparar", target: "exam-prepare" },
@@ -80,7 +99,7 @@ export default function ExamePorIdade() {
           <ExamTeachingAid aid={medicalTeaching[band.age]} />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">Conduzir e registrar</h2>
-            <button type="button" onClick={() => { review.current?.scrollIntoView({ block: "start" }); review.current?.focus({ preventScroll: true }); }}
+            <button type="button" onClick={focusReview}
               className="min-h-11 rounded-lg border bg-card px-3 text-sm font-semibold">Revisar registros ({records.length} de {band.steps.length})</button>
           </div>
           <p className="text-sm text-muted-foreground">Abra o item que pretende examinar. Os demais ficam sem registro, sem marcação de normalidade.</p>
@@ -111,6 +130,29 @@ export default function ExamePorIdade() {
             </details>;
           })}
         </details>
+          </TabsContent>
+          <TabsContent value="social" className="space-y-4 rounded-xl border bg-card p-4">
+            <h2 className="text-lg font-semibold">Habilidades sociais · {band.age}</h2>
+            <p className="text-sm text-muted-foreground">Registre uma interação no contexto em que ocorreu. Aceite fala, gesto, olhar ou CAA. Esta observação não gera escore nem diagnóstico.</p>
+            {socialGuide && <dl data-testid="exam-social-prompt" className="grid gap-3 rounded-lg bg-muted/50 p-3 text-sm sm:grid-cols-2">
+              <div><dt className="font-semibold">Como propor</dt><dd>{socialGuide.invitation}</dd></div>
+              <div><dt className="font-semibold">O que observar</dt><dd>{socialGuide.observation}</dd></div>
+            </dl>}
+            <label className="block text-sm font-semibold">Como foi observado
+              <select className="mt-1 block min-h-11 w-full rounded-lg border bg-background p-2" value={socialStatus}
+                onChange={event => setSocialStatus(event.target.value as ExamStatus | "")}>
+                <option value="">Sem classificação</option>
+                {Object.entries(examStatuses).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
+              </select>
+            </label>
+            <label className="block text-sm font-semibold">Observação de habilidades sociais
+              <textarea className="mt-1 block w-full rounded-lg border bg-background p-2" value={socialNote} rows={3}
+                onChange={event => setSocialNote(event.target.value)}
+                placeholder="Descreva o contexto, o comportamento, o que foi relatado e o apoio recebido, se houve." />
+            </label>
+            <button type="button" onClick={focusReview} className="min-h-11 rounded-lg border bg-card px-3 text-sm font-semibold">Revisar habilidades sociais</button>
+          </TabsContent>
+        </Tabs>
         <section className="space-y-3 rounded-xl border bg-card p-4" aria-labelledby="exam-review">
           <h2 id="exam-review" ref={review} tabIndex={-1} className="scroll-mt-24 font-semibold">Revisar e encerrar</h2>
           {descriptive.length > 0 && <div>
@@ -120,12 +162,21 @@ export default function ExamePorIdade() {
                 <p className="whitespace-pre-wrap break-words">{lines.join("\n")}</p></li>)}
             </ul>
           </div>}
+          {hasSocialRecord && <div className="space-y-2">
+            <h3 className="text-sm font-semibold">Habilidades sociais</h3>
+            <ul aria-label="Registros de habilidades sociais">
+              <li className="rounded-lg bg-muted/50 p-3 text-sm">
+                <p>{socialStatus ? examStatuses[socialStatus] : "Registro sem classificação"}</p>
+                {socialNote.trim() && <p className="mt-1 whitespace-pre-wrap break-words">{socialNote.trim()}</p>}
+              </li>
+            </ul>
+          </div>}
           {records.length > 0 ? <ul className="space-y-2" aria-label="Registros do exame">
             {records.map(line => <li key={line.step} className="rounded-lg bg-muted/50 p-3 text-sm">
               <p><strong>{line.step}</strong> · {line.status}</p>
               {line.note && <p className="mt-1 whitespace-pre-wrap break-words">{line.note}</p>}
             </li>)}
-          </ul> : <p className="text-sm text-muted-foreground">{descriptive.length ? "Sem registro na ficha médica." : "Nenhum registro neste exame."}</p>}
+          </ul> : <p className="text-sm text-muted-foreground">{descriptive.length || hasSocialRecord ? "Sem registro na ficha médica." : "Nenhum registro neste exame."}</p>}
           <p className="text-sm text-muted-foreground">A síntese mostra apenas registros feitos nesta tela. Transcreva o necessário ao prontuário. O app não salva nem envia essas notas; elas somem ao sair ou recarregar.</p>
           <button type="button" onClick={finish} className="min-h-11 rounded-lg border border-destructive/40 bg-card px-3 text-sm font-semibold text-destructive">Encerrar e limpar</button>
         </section>
