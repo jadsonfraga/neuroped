@@ -1,3 +1,4 @@
+import { isTodayVisitObservationKey, todayVisitObservationAppointment, todayVisitObservationKeys } from "../../../../shared/today-visit-observation";
 import { z } from "zod";
 import { labSessionSchema } from "../../../../shared/cognitive-lab";
 import {
@@ -363,6 +364,26 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     }
   }
 
+  const isTodayObservation = Object.hasOwn(payload, "todayVisitObservation")
+    || isTodayVisitObservationKey(encounterId, sourceRecordReference);
+  const todayAppointment = isTodayObservation ? todayVisitObservationAppointment(encounterId) : null;
+  const todayMatch = `SELECT 1 FROM appointments WHERE id = ? AND clinic_id = ? AND patient_id = ?
+    AND provider_user_id = ? AND status IN ('confirmed','checked_in','in_care','completed')`;
+  const todayArgs = todayAppointment ? [todayAppointment, clinicId, patientId, user.id] : [];
+  const invalidTodayAppointment = () => tenantError("O vínculo deste atendimento não foi confirmado.", "TODAY_OBSERVATION_APPOINTMENT_REQUIRED", 404);
+  if (isTodayObservation) {
+    const expected = todayAppointment ? todayVisitObservationKeys(todayAppointment) : null;
+    if (!expected || sourceRecordReference !== expected.sourceRecordReference
+      || typeof payload.todayVisitObservation !== "string" || eventType !== "observation"
+      || provenanceKind !== "documented" || provenanceSource !== "clinician" || supersedesEventId) {
+      return tenantError("Observação inválida para este atendimento.", "TODAY_OBSERVATION_INVALID", 400);
+    }
+    if (!canWriteClinicalData(user)) {
+      return tenantError("Apenas o profissional responsável pode aprovar esta observação.", "TODAY_OBSERVATION_CLINICIAN_REQUIRED", 403);
+    }
+    if (!(await db.prepare(todayMatch).bind(...todayArgs).first())) return invalidTodayAppointment();
+  }
+
   // Lab snapshots use the existing encrypted clinical event store. A retry
   // must match patient, author and exact payload, never just a caller's key.
   if (payload.cognitiveLab !== undefined) {
@@ -535,11 +556,13 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
                encounter_id, provenance_kind, provenance_source, payload_encrypted,
                encryption_version, source_record_hash, supersedes_event_id, status, created_at)
              SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?
-              WHERE 1 = 1 ${slotAliases ? absentOtherSlot + ")" : ""}`,
+              WHERE 1 = 1 ${slotAliases ? absentOtherSlot + ")" : ""}
+                ${todayAppointment ? `AND EXISTS (${todayMatch})` : ""}`,
           )
-          .bind(...insertBindings, ...slotBindings),
+          .bind(...insertBindings, ...slotBindings, ...todayArgs),
         prepareSaasAudit(db, auditParams, true),
       ]);
+      if (todayAppointment && (results[0]?.meta?.changes ?? 0) === 0) return invalidTodayAppointment();
       if (slotAliases && (results[0]?.meta?.changes ?? 0) === 0) {
         const completed = await acknowledgeProntuarioReplay();
         return completed ?? slotConflict();

@@ -1,9 +1,12 @@
 import { lazy, Suspense, useEffect, useState, type MouseEvent, type ReactNode } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { LiveDocumentsPanel } from "@/components/LiveDocumentsPanel";
 import { FollowupAgreements } from "@/components/followup/FollowupAgreements";
 import { Button } from "@/components/ui/button";
 import type { Appointment } from "@shared/operations";
+import { useAuth } from "@/contexts/AuthContext";
+import { getAuthSessionEpoch } from "@/lib/authClient";
+import { stageTodayVisitHandoff } from "@/lib/todayVisitHandoff";
 import { formatIsoDateBr } from "@/lib/clinicalDate";
 
 const AssistantExam = lazy(() => import("@/pages/exame-via-assistente").then(m => ({default:m.AssistantExamSession})));
@@ -11,6 +14,8 @@ const steps = ["Preparar", "Avaliar", "Encerrar"] as const;
 type Step = (typeof steps)[number];
 
 export function TodayVisitWorkspace({ appointment, clinicId, canReview, summaryText, children }: { appointment: Appointment; clinicId: string; canReview: boolean; summaryText: string | null; children: ReactNode }) {
+  const { user } = useAuth();
+  const [, navigate] = useLocation();
   const [step, setStep] = useState<Step>("Preparar");
   const [examOpened, setExamOpened] = useState(false);
   const [documentsOpened, setDocumentsOpened] = useState(false);
@@ -36,6 +41,19 @@ export function TodayVisitWorkspace({ appointment, clinicId, canReview, summaryT
     }
   }
   const safeRecord = `/prontuario?patientId=${encodeURIComponent(appointment.patientId ?? "")}&appointmentId=${encodeURIComponent(appointment.id)}`;
+  function openRecord(event: MouseEvent) {
+    if (!observations || !canReview || !user?.id || !appointment.patientId) {
+      confirmLeave(event);
+      return;
+    }
+    event.preventDefault();
+    if (!stageTodayVisitHandoff({ userId: user.id, clinicId, patientId: appointment.patientId,
+      appointmentId: appointment.id, sessionEpoch: getAuthSessionEpoch() }, observations)) {
+      setCopyStatus("Não foi possível transferir a nota. Ela continua nesta consulta.");
+      return;
+    }
+    navigate(safeRecord + "&consultaReview=1");
+  }
   return <div className="space-y-4" data-testid="consulta-hoje">
     <section className="space-y-2 rounded-2xl border bg-card p-4">
       <Link href="/agenda" onClick={confirmLeave} className="text-sm underline">Voltar à agenda</Link>
@@ -55,7 +73,7 @@ export function TodayVisitWorkspace({ appointment, clinicId, canReview, summaryT
     </div>
     <section id="consulta-etapa-1" hidden={step!=="Avaliar"} className="space-y-3 rounded-2xl border bg-card p-4">
       <h2 className="font-semibold">Ferramentas da avaliação</h2>
-      <p className="text-sm text-muted-foreground">O filtro abre em outra aba, sem dados do paciente. As notas do Exame via Assistente ficam em memória nesta consulta e não entram no prontuário automaticamente. Revise antes de sair ou recarregar.</p>
+      <p className="text-sm text-muted-foreground">O filtro abre em outra aba, sem dados do paciente. As notas ficam em memória. Em Encerrar, você pode levá-las à revisão do prontuário sem redigitar; nada é gravado automaticamente.</p>
       <Button variant="outline" asChild><a href={`${import.meta.env.BASE_URL}#/filtro`} target="_blank" rel="noopener noreferrer">Abrir Filtro de Escalas</a></Button>
       {examOpened && <Suspense fallback={<p role="status">Abrindo o guia…</p>}><AssistantExam onReviewText={setObservations} /></Suspense>}
     </section>
@@ -68,7 +86,7 @@ export function TodayVisitWorkspace({ appointment, clinicId, canReview, summaryT
       </details>}
       <div className="flex flex-wrap gap-2">
         <Button type="button" disabled={!summaryText} onClick={() => void copyReviewText()}>Copiar rascunho para PRÉ/PANTY</Button>
-        <Button variant="outline" asChild><Link href={safeRecord} onClick={confirmLeave}>Revisar no prontuário</Link></Button>
+        <Button variant="outline" asChild><Link href={safeRecord} onClick={openRecord}>Revisar no prontuário</Link></Button>
       </div>
       <p role="status" className="text-sm">{copyStatus}</p>
       {closingOpened && canReview && appointment.patientId && (

@@ -1,3 +1,6 @@
+import { TodayVisitObservationReview } from "@/components/clinical/TodayVisitObservationReview";
+import { TodayVisitObservationHistory, type ApprovedVisitObservation } from "@/components/clinical/TodayVisitObservationHistory";
+import { todayVisitObservationAppointment, todayVisitObservationKeys, todayVisitObservationSchema } from "@shared/today-visit-observation";
 import { printAppHtmlWithOwnerFacsimile } from "@/lib/printDocument";
 import { decodeProntuarioEncounterId, encodeProntuarioEncounterId, prontuarioPayloadFingerprint } from "@/lib/prontuarioEncounterId";
 import { cloneElement, isValidElement, useState, useCallback, useEffect, useRef, type ReactElement, type ReactNode } from "react";
@@ -25,11 +28,14 @@ import { escapeHtml, escapeHtmlWithBreaks } from "@/lib/htmlEscape";
 import { apiRequest } from "@/lib/queryClient";
 import { getAuthSessionEpoch } from "@/lib/authClient";
 import { clearPrevisitFollowupDraft, consumePrevisitFollowupDraft, type PrevisitFollowupDraft } from "@/lib/previsitFollowupHandoff";
+import { clearTodayVisitHandoff, consumeTodayVisitHandoff } from "@/lib/todayVisitHandoff";
 import { roleHasPermission } from "@shared/permissions";
 import { loadProntuarioActiveEvents } from "@/lib/prontuarioActiveEvents";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
 import { issuerCredentials, useIssuer, type DocumentIssuer } from "@/lib/issuer";
+import { useSearch } from "wouter";
+import { useHashLocation } from "wouter/use-hash-location";
 import { readRouteParam } from "@/lib/routeQuery";
 import { FollowupAgreements } from "@/components/followup/FollowupAgreements";
 import { LiveDocumentsPanel } from "@/components/LiveDocumentsPanel";
@@ -618,6 +624,8 @@ function defaultAnamnese(): Anamnese {
 // ─── MAIN PAGE ─────────────────────────────────────────────────────────────────
 
 export default function ProntuarioPage() {
+  useHashLocation();
+  useSearch();
   const { accessMode, isAuthenticated, user } = useAuth();
   const { activeClinicId } = useClinic();
   const isRemoteClinical = accessMode === "remote" && isAuthenticated;
@@ -640,6 +648,7 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
   const liveContextReady = isRemoteClinical && Boolean(activeClinicId);
   const { user } = useAuth();
   const { activeClinic } = useClinic();
+  const todayReviewRequested = readRouteParam("consultaReview") === "1";
   const followupRequested = readRouteParam("followupDraft") === "1";
   const userId = user?.id;
   const sessionEpoch = getAuthSessionEpoch();
@@ -657,6 +666,22 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
   const [childOpening, setChildOpening] = useState<ChildEncounterOpening | null>(null);
   const remoteReadBlocked = isRemoteClinical && Boolean(patientId) && (recordLoading || recordLoadError);
   const [followupDraft, setFollowupDraft] = useState<PrevisitFollowupDraft | null>(null);
+  const [todayObservationHistory, setTodayObservationHistory] = useState<ApprovedVisitObservation[]>([]);
+  const [existingTodayObservation, setExistingTodayObservation] = useState<string | null>(null);
+  const [todayReview, setTodayReview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!todayReviewRequested || recordLoading) return;
+    if (recordLoadError || !isRemoteClinical || !userId || !activeClinicId || !patientId || !appointmentId
+      || activeClinic?.id !== activeClinicId || activeClinic.status !== "active"
+      || !roleHasPermission(activeClinic.role, "clinical.write")) {
+      clearTodayVisitHandoff();
+      return;
+    }
+    const text = consumeTodayVisitHandoff({ userId, clinicId: activeClinicId, patientId, appointmentId, sessionEpoch });
+    if (text) setTodayReview(text);
+  }, [todayReviewRequested, recordLoading, recordLoadError, isRemoteClinical, userId, activeClinicId, activeClinic, patientId, appointmentId, sessionEpoch]);
+
   const followupPanel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -712,6 +737,20 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
           : event as StoredClinicalEvent)
         : [];
       const activeEvents = events.filter((event) => event.status === "active");
+      if (isRemoteClinical && !appointmentId) {
+        setTodayObservationHistory(activeEvents.flatMap(event => {
+          if (event.eventType !== "observation") return [];
+          const origin = todayVisitObservationAppointment(event.note ?? null);
+          if (!origin) return [];
+          const checked = todayVisitObservationSchema.safeParse(event.data?.todayVisitObservation);
+          return checked.success ? [{ id: event.id, appointmentId: origin, occurredAt: event.occurredAt, text: checked.data }] : [];
+        }).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)));
+      }
+      const todayKey = todayVisitObservationKeys(appointmentId)?.encounterId;
+      const todayEvents = isRemoteClinical && todayKey ? activeEvents.filter(event =>
+        event.eventType === "observation" && event.note === todayKey) : [];
+      if (todayEvents.length > 1) throw new Error("Há mais de uma observação ativa para esta consulta.");
+      setExistingTodayObservation(todayEvents.length ? todayVisitObservationSchema.parse(todayEvents[0].data?.todayVisitObservation) : null);
       const openingKey = childOpeningEventKeys(appointmentId)?.encounterId;
       const openingEvents = isRemoteClinical && openingKey
         ? activeEvents.filter((event) => event.eventType === "observation" && event.note === openingKey)
@@ -1154,6 +1193,15 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
         ) : (
           <p role="status" className="rounded-xl border bg-background p-4">Carregando prontuário…</p>
         ) : <>
+        {isRemoteClinical && !appointmentId && patientId && activeClinic?.id === activeClinicId && activeClinic?.status === "active" && (
+          <TodayVisitObservationHistory observations={todayObservationHistory} patientId={patientId} />
+        )}
+        {isRemoteClinical && activeClinicId && patientId && appointmentId && activeClinic?.id === activeClinicId && activeClinic.status === "active" && (
+          <TodayVisitObservationReview clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId}
+            draft={todayReviewRequested ? todayReview : null} existing={existingTodayObservation}
+            canApprove={canReviewChildOpening && roleHasPermission(activeClinic.role, "clinical.write")}
+            onDiscard={() => setTodayReview(null)} />
+        )}
         {isRemoteClinical && activeClinicId && patientId && (
           <OpenChildEncounterPanel clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId}
             existing={childOpening} canReview={canReviewChildOpening} />

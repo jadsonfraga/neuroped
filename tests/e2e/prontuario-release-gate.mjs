@@ -9,7 +9,8 @@ import { fileURLToPath } from "node:url";
 import { ensureClientBuild } from "../../scripts/lib/browser-audit-runtime.mjs";
 
 const [mode, ...otherArgs] = process.argv.slice(2);
-assert.ok(!otherArgs.length && [undefined, "--with-archive", "--with-all-archive", "--scale-safety-partial", "--scale-remote-confirmation"].includes(mode), "Modo inválido para o gate clínico.");
+assert.ok(!otherArgs.length && [undefined, "--with-archive", "--with-all-archive", "--scale-safety-partial", "--scale-remote-confirmation", "--consulta-hoje"].includes(mode), "Modo inválido para o gate clínico.");
+const onlyTodayVisit = mode === "--consulta-hoje";
 const onlyScaleSafety = mode === "--scale-safety-partial";
 const onlyRemoteConfirmation = mode === "--scale-remote-confirmation";
 const withArchive = mode === "--with-archive" || mode === "--with-all-archive";
@@ -55,10 +56,11 @@ try {
   run(process.execPath, [wrangler, "pages", "functions", "build", "functions", "--outdir", bundle]);
 
   // Each process recreates the synthetic D1 fixture. No case reuses a session or DB.
-  const cases = onlyScaleSafety || onlyRemoteConfirmation ? [] : [
+  const cases = onlyTodayVisit || onlyScaleSafety || onlyRemoteConfirmation ? [] : [
     { title: "Prontuário LIVE · criação gravada antes de perder a resposta", suite: "--prontuario", fault: { PRONTUARIO_FAULT_LOST_RESPONSE: "create" } },
     { title: "Prontuário LIVE · correção gravada antes de perder a resposta", suite: "--prontuario", fault: { PRONTUARIO_FAULT_LOST_RESPONSE: "correct" } },
   ];
+  if (onlyTodayVisit) cases.push({ title: "Consulta de hoje · observações chegam ao prontuário correto para revisão", suite: "--consulta-hoje", fault: {} });
   const lost = { ARCHIVE_AUDIT_LOST: "1" };
   if (withArchive) cases.push(
     { title: "Laudo privado · gravação confirmada por releitura, sem nova gravação", suite: "--archive-audit", fault: { ...lost } },

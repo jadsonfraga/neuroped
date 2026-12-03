@@ -1,3 +1,4 @@
+import { consumeTodayVisitHandoff, stageTodayVisitHandoff } from "../../client/src/lib/todayVisitHandoff";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { canOpenTodayVisit, resolveTodayVisit } from "../../client/src/lib/todayVisit";
@@ -19,4 +20,18 @@ test("recusa outra conta, outra clínica, agenda delegada e vínculo duplicado",
 test("não abre prontuário sem vínculo ou em estado incompatível",()=>{
   assert.equal(canOpenTodayVisit({...visit,patientId:null}),false);
   for(const status of ["requested","cancelled","no_show"] as const) assert.equal(canOpenTodayVisit({...visit,status}),false);
+});
+
+
+test("rascunho temporário exige a mesma sessão, clínica, pessoa e consulta", () => {
+  const scope = {userId:"u", clinicId:"c", patientId:"p", appointmentId:"a", sessionEpoch:1};
+  const note = "Observação sintética, sem alteração";
+  for (const other of [{userId:"u2"}, {clinicId:"c2"}, {patientId:"p2"}, {appointmentId:"a2"}, {sessionEpoch:2}]) {
+    assert.equal(stageTodayVisitHandoff(scope,note), true);
+    assert.equal(consumeTodayVisitHandoff({...scope,...other}), null);
+    assert.equal(consumeTodayVisitHandoff(scope), null);
+  }
+  assert.equal(stageTodayVisitHandoff(scope,note), true);
+  assert.equal(consumeTodayVisitHandoff(scope), note);
+  assert.equal(consumeTodayVisitHandoff(scope), null);
 });
