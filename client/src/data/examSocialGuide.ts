@@ -1,0 +1,21 @@
+// Prompts descritivos; a faixa só organiza a proposta, não estabelece desempenho esperado.
+type SocialGuide = { invitation: string; observation: string };
+export const examSocialGuide: Record<string, SocialGuide> = {
+  "Nascimento a 27 dias": { invitation: "Na rotina de cuidado, observe um breve momento de interação com o cuidador familiar, sem acordar o bebê.", observation: "Descreva a disponibilidade e eventuais mudanças de expressão ou estado no contexto; sem interpretar ausência de resposta." },
+  "28 dias a 2 meses": { invitation: "Se estiver confortável, peça ao cuidador que fale uma vez e faça uma pausa.", observation: "Descreva a expressão ou vocalização antes e depois, indicando se houve oportunidade de observar." },
+  "3 a 5 meses": { invitation: "Em momento confortável, deixe o cuidador conversar no próprio ritmo e pausar.", observation: "Anote o que aconteceu na pausa: expressão, vocalização, desvio ou nenhuma mudança visível." },
+  "6 a 8 meses": { invitation: "Acompanhe uma troca breve que já esteja acontecendo entre o bebê e o cuidador.", observation: "Descreva quem começou, como a outra pessoa respondeu e como continuaram ou pararam." },
+  "9 a 11 meses": { invitation: "Peça ao cuidador um gesto familiar, como tchau, e aguarde sem solicitar imitação repetida.", observation: "Descreva olhar, movimento ou vocalização, distinguindo o que surgiu antes da pista." },
+  "12 a 14 meses": { invitation: "Deixe a criança mostrar, indicar ou compartilhar uma atividade que já chamou sua atenção.", observation: "Descreva para quem dirigiu o gesto, som ou olhar, se a direção estiver clara." },
+  "15 a 17 meses": { invitation: "Ofereça uma brincadeira compartilhada e faça uma pausa para dar espaço a outro turno.", observation: "Anote o que a criança fez para continuar, mudar ou encerrar, com o apoio oferecido." },
+  "18 a 23 meses": { invitation: "Comente algo da brincadeira iniciada pela criança, sem dirigir a mão ou pedir fala.", observation: "Registre se e como a criança compartilhou, respondeu ou mudou de interesse." },
+  "2 anos": { invitation: "Convide a escolher quem começa uma brincadeira, aceitando apontar, falar, usar CAA ou passar.", observation: "Descreva como expressou a escolha e como a troca continuou, sem julgar a preferência." },
+  "3 anos": { invitation: "Numa cena de brincar juntos, deixe a criança sugerir o próximo passo. Ofereça ajuda só se necessário.", observation: "Anote a iniciativa, a resposta à ideia do outro e o apoio recebido, sem pressupor intenção." },
+  "4 anos": { invitation: "Proponha uma história em dupla e combine quem contribui primeiro.", observation: "Descreva se compartilhou uma ideia, respondeu à contribuição do outro ou preferiu mudar de proposta." },
+  "5 anos": { invitation: "Convide a escolher papéis numa brincadeira inventada. Aceite outra divisão ou que prefira não participar.", observation: "Anote como comunicou o papel escolhido e como respondeu a uma sugestão diferente." },
+  "6 a 8 anos": { invitation: "Planejem em dupla uma atividade fictícia. Ofereça uma ideia e abra espaço para que a criança apresente outra.", observation: "Descreva como propôs, pediu esclarecimento ou manteve a própria opção, sem exigir acordo." },
+  "9 a 11 anos": { invitation: "Imagine que alguém novo quer entrar numa brincadeira. Pergunte como a criança explicaria o combinado.", observation: "Registre como compartilhou a informação e se esclareceu algo quando convidada." },
+  "12 a 14 anos": { invitation: "Num projeto fictício com papéis diferentes, convide a definir o próprio papel e a combinar o do colega.", observation: "Descreva como expressou a preferência ou buscou informação, respeitando a escolha de não responder." },
+  "15 a 17 anos": { invitation: "Use uma situação neutra em que duas pessoas preferem horários diferentes. Convide a sugerir como conversar sobre isso.", observation: "Descreva a estratégia verbal, escrita ou por CAA, sem atribuir empatia ou maturidade por uma resposta." },
+  "18 a 19 anos": { invitation: "Num compromisso em dupla, pergunte como explicaria uma necessidade ou pediria uma adaptação, sem usar situações pessoais.", observation: "Registre como expressou a necessidade, pediu esclarecimento ou decidiu não seguir. Não infira autonomia global." },
+};

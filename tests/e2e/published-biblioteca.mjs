@@ -124,6 +124,38 @@ try {
   await expectFocused(page, TRAIL.at(-1).anchor, "recarregar");
   check("após recarregar, sessão mantida e capítulo do link reaberto");
   await page.screenshot({ path: `${artifactDir}/producao-desktop.png` });
+  // Mesma sessão técnica. Não lê dados clínicos nem envia observações.
+  if (expectedSha) {
+    const blockedWrites = [];
+    const noClinicalApi = async route => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (!["GET","HEAD"].includes(request.method())) {
+        blockedWrites.push(path);
+        return route.abort();
+      }
+      if (/^\/api\/(?:health|auth\/me|tenants)\/?$/.test(path)) return route.continue();
+      return route.abort();
+    };
+    await page.route("**/api/**", noClinicalApi);
+    await page.goto(origin + "/#/exame-via-assistente", { waitUntil: "domcontentloaded" });
+    const guide = page.getByTestId("assistant-exam-guide");
+    await guide.waitFor({ timeout: 20000 });
+    await guide.getByRole("tab", { name: "Só tablet", exact: true }).click();
+    await guide.getByLabel("Faixa etária", { exact: true }).selectOption({ label: "3 anos" });
+    const panel = guide.getByRole("tabpanel", {name:"Só tablet",exact:true});
+    assert.equal(await panel.getByTestId("assistant-tablet-activity").count(), 2);
+    const neuro = panel.getByTestId("tablet-neuro-brief");
+    await neuro.locator("summary").click();
+    assert.equal(await neuro.getByText("Não examinado no tablet", {exact:true}).count(), 2);
+    await guide.getByRole("tab", {name:"Roteiro presencial",exact:true}).click();
+    await guide.getByTestId("exam-material-checklist").waitFor();
+    assert.deepEqual(blockedWrites, [], "o guia do tablet não inicia mutações");
+    await page.unroute("**/api/**", noClinicalApi);
+    const afterExam = await fetch(origin + "/deploy-check.json", {cache:"no-store"}).then(r=>r.json());
+    assert.equal(afterExam.commit, expectedSha, "o SHA não mudou durante o teste do tablet");
+    check("Exame via Assistente autenticado no SHA: Só tablet, limites neurológicos e retorno ao Roteiro presencial; sem gravação");
+  }
   await desktop.context.close();
 
   const mobile = await openSession({ width: 390, height: 844 });

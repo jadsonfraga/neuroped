@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
+import { ClipboardList, Tablet } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabletNeuroBrief } from "@/components/TabletNeuroBrief";
+import { TabletMotorGuide } from "@/components/TabletMotorGuide";
+import { TabletExamActivity } from "@/components/TabletExamCard";
+import { tabletExamCards, tabletReviewLines } from "@/data/assistantTabletExam";
 import { ExamWelcome } from "@/components/ExamWelcome";
 import { ExamSessionTrail } from "@/components/ExamSessionTrail";
 import { AssistantAccess } from "@/components/AssistantAccess";
@@ -7,8 +13,6 @@ import { AssistantScope, ClinicalAssistantCard } from "@/components/ClinicalAssi
 import { ExamResourceChecklist } from "@/components/ExamActivityResources";
 import { assistantExamResources } from "@/data/examResources";
 import { assistantAgePlaybooks } from "@/data/assistantAgePlaybook";
-import { AssistantTabletTask } from "@/components/AssistantTablet";
-import { tabletTasks } from "@/data/assistantTablet";
 import { examExamples } from "@/data/clinicalAssistantGuide";
 import { assistantObservationLines, emptyAssistantObservation, type AssistantObservation } from "@/lib/assistantObservation";
 
@@ -19,18 +23,24 @@ export default function ExameViaAssistente() {
 }
 
 export function AssistantExamSession({ onReviewText }: { onReviewText?: (text: string) => void }) {
-  const [tablet, setTablet] = useState(false);
+  const [mode, setMode] = useState<"presence" | "tablet">("presence");
   const [years, setYears] = useState("");
   const [band, setBand] = useState<number | null>(null);
   const [notes, setNotes] = useState<Record<string, AssistantObservation>>({});
   const age = useRef<HTMLSelectElement>(null);
   const cards = useRef<HTMLDivElement>(null);
   const ageLabel = band === null ? "" : ageBands[band];
+  const tabletCards = tabletExamCards[ageLabel] ?? [];
+  const activityList = mode === "tablet" ? tabletCards : examExamples[ageLabel];
   const playbooks = assistantAgePlaybooks[ageLabel] ?? [];
   const playbook = playbooks.length === 1 ? playbooks[0] : playbooks.find(item => String(item.years) === years);
   const records = useMemo(() => Object.entries(notes)
-    .map(([title, note]) => ({ title, lines: assistantObservationLines(note) }))
-    .filter(({ lines }) => lines.length > 0), [notes]);
+    .map(([title, note]) => {
+      const lines = assistantObservationLines(note);
+      const card = mode === "tablet" ? tabletExamCards[ageLabel]?.find(item => item.title === title) : undefined;
+      return { title, lines: card ? tabletReviewLines(card, lines) : lines };
+    })
+    .filter(({ lines }) => lines.length > 0), [notes, mode, ageLabel]);
   const hasRecords = records.length > 0;
 
   useEffect(() => {
@@ -73,95 +83,111 @@ export function AssistantExamSession({ onReviewText }: { onReviewText?: (text: s
           {ageBands.map((label, index) => <option key={label} value={index}>{label}</option>)}
         </select>
       </div>
-      <button type="button" aria-pressed={tablet}
-        className="min-h-12 rounded-xl border border-primary/30 bg-card px-4 text-sm font-semibold aria-pressed:bg-primary/10"
-        onClick={() => setTablet(!tablet)}>Modo tablet sem objetos</button>
-      {tablet && <p className="rounded-xl border bg-card p-3 text-sm">Use apenas o tablet e a mediação habitual. Para menores de dois anos, a tela fica com a equipe. Tônus, reflexos, força e outras manobras físicas não são avaliados aqui.</p>}
-      {ageLabel && !tablet && <section aria-label="Aplicação rápida" data-testid="assistant-quick-start"
-        className="space-y-2 rounded-2xl border border-primary/25 bg-primary/5 p-3">
-        <h2 className="font-semibold">Aplicação rápida</h2>
-        <p className="text-sm text-muted-foreground">Escolha uma atividade. No cartão, confira o material, leia o convite e anote o que aconteceu. Não precisa aplicar as duas.</p>
-        <div className="flex flex-wrap gap-2">
-          {examExamples[ageLabel].map(({ title }, index) => <button key={title} type="button"
-            className="min-h-11 rounded-lg border border-primary/30 bg-card px-3 py-2 text-left text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-            onClick={() => openActivity(index)}>Abrir: {title}</button>)}
-        </div>
-      </section>}
-      <AssistantScope />
-      <p className="text-sm text-muted-foreground">Não informe nome, documento ou contato. As anotações ficam só nesta tela e desaparecem ao sair ou recarregar.</p>
-      {hasRecords && <p id="assistant-exam-age-locked" className="text-sm text-muted-foreground">
-        Você pode abrir outra atividade desta faixa sem perder a anotação. Para mudar de faixa ou começar a próxima sessão, revise e encerre.
-      </p>}
-      {band !== null && ageLabel && <>
-        {!tablet && <>
-        {!hasRecords && <ExamWelcome ageLabel={ageLabel} />}
-        <ExamSessionTrail illustrated key={"trail-" + ageLabel} steps={[
-          { id: "prepare", label: "Preparar", target: "assistant-exam-prepare" },
-          { id: "activities", label: "Atividades", target: "assistant-exam-activities" },
-          { id: "review", label: "Revisar", target: "assistant-exam-review" },
-        ]} />
-        <section key={ageLabel} aria-labelledby="assistant-exam-activities" className="space-y-3">
-          <h2 id="assistant-exam-activities" tabIndex={-1} className="scroll-mt-24 text-lg font-semibold">Atividades guiadas · {ageLabel}</h2>
-          <p className="text-sm text-muted-foreground">
-            Escolha uma proposta. Use o meio habitual de comunicação e respeite pausas ou recusas. Se não houver oportunidade, descreva o contexto sem tirar conclusões.
-          </p>
-          <div className="space-y-2 rounded-xl border bg-card p-3">
-            <h3 id="assistant-exam-prepare" tabIndex={-1} className="scroll-mt-24 text-sm font-semibold">Preparar a atividade</h3>
-            <ExamResourceChecklist activities={assistantExamResources[ageLabel]} title="Conferir materiais das atividades guiadas" />
-            <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-3" data-testid="assistant-age-playbook">
-              <h4 className="font-semibold">Roteiro da equipe · {playbook?.years ? playbook.years + " anos" : ageLabel}</h4>
-              {playbooks.length > 1 && <div>
-                <label htmlFor="assistant-exam-years" className="block text-sm font-semibold">Idade em anos completos</label>
-                <select id="assistant-exam-years" className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-2" value={years}
-                  disabled={hasRecords} aria-describedby={hasRecords ? "assistant-exam-age-locked" : undefined}
-                  onChange={event => setYears(event.target.value)}>
-                  <option value="">Escolha para ver o roteiro específico</option>
-                  {playbooks.map(item => <option key={item.years} value={item.years ?? ""}>{item.years} anos</option>)}
-                </select>
-              </div>}
-              {playbook ? <>
-                <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                  <div><dt className="font-semibold">1. Por onde começar</dt><dd>{playbook.start}</dd></div>
-                  <div><dt className="font-semibold">2. Como adaptar</dt><dd>{playbook.adapt}</dd></div>
-                  <div><dt className="font-semibold">3. Exemplo de nota, não copiar</dt><dd>{playbook.note}</dd></div>
-                  <div><dt className="font-semibold">4. O que não concluir</dt><dd>{playbook.limit}</dd></div>
-                </dl>
-                <p className="text-xs text-muted-foreground">Roteiro de observação, não meta de desenvolvimento. Adapte ao modo de comunicação, ao acesso e à disposição da pessoa.</p>
-              </> : <p className="text-sm text-muted-foreground">A idade detalha o roteiro; as atividades da faixa continuam disponíveis sem escolher o ano.</p>}
+      <Tabs value={mode} activationMode="manual" onValueChange={value => {
+        if (!hasRecords && (value === "presence" || value === "tablet")) setMode(value);
+      }}>
+        <TabsList aria-label="Modo da aplicação" className="grid w-full grid-cols-2 gap-1 rounded-2xl p-1.5">
+          <TabsTrigger value="tablet" disabled={hasRecords}
+            className="min-h-12 min-w-0 gap-2 whitespace-normal leading-tight border border-primary/35 bg-primary/10 text-primary data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <Tablet aria-hidden="true" className="size-4 shrink-0" /> Só tablet
+          </TabsTrigger>
+          <TabsTrigger value="presence" disabled={hasRecords} className="min-h-12 min-w-0 gap-2 whitespace-normal leading-tight">
+            <ClipboardList aria-hidden="true" className="size-4 shrink-0" /> Roteiro presencial
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value={mode} className="space-y-5">
+          {mode === "tablet" && <p className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground" data-testid="assistant-tablet-scope">
+            Não precisa de objetos. Antes dos 2 anos, o tablet orienta somente a equipe; a observação é feita com o cuidador, sem tela para o bebê.
+            A partir dos 2 anos, mostre os desenhos, cenas ilustradas e animações breves apenas quando a criança aceitar.
+            Uma atividade virtual não substitui a manipulação de objetos nem o exame físico.
+          </p>}
+          {ageLabel && <section aria-label="Aplicação rápida" data-testid="assistant-quick-start"
+            className="space-y-2 rounded-2xl border border-primary/25 bg-primary/5 p-3">
+            <h2 className="font-semibold">Aplicação rápida</h2>
+            <p className="text-sm text-muted-foreground">{mode === "tablet" ? "Escolha uma atividade. Abra as figuras no cartão, leia o convite e registre apenas o que aconteceu. Não precisa aplicar as duas." : "Escolha uma atividade. No cartão, confira o material, leia o convite e anote o que aconteceu. Não precisa aplicar as duas."}</p>
+            <div className="flex flex-wrap gap-2">
+              {activityList.map(({ title }, index) => <button key={title} type="button"
+                className="min-h-11 rounded-lg border border-primary/30 bg-card px-3 py-2 text-left text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                onClick={() => openActivity(index)}>Abrir: {title}</button>)}
             </div>
-          </div>
-          <AssistantAccess />
-          <div className="space-y-3" ref={cards}>
-          {examExamples[ageLabel]?.map((example, index) => <ClinicalAssistantCard key={example.title} example={example} resource={assistantExamResources[ageLabel][index]}
-            canPresent={band >= 8} note={notes[example.title] ?? emptyAssistantObservation}
-            onNote={(field, value) => setNotes(previous => ({
-              ...previous, [example.title]: { ...(previous[example.title] ?? emptyAssistantObservation), [field]: value },
-            }))} />)}
-          </div>
-        </section>
-        </>}
-        {tablet && <section aria-label="Atividades no tablet" className="space-y-3" key={"tablet-" + ageLabel}>
-          <h2 className="text-lg font-semibold">Atividades sem objetos · {ageLabel}</h2>
-          <p className="text-sm text-muted-foreground">Abra uma atividade. Nenhum toque, traço ou vídeo vira nota automaticamente.</p>
-          {tabletTasks[ageLabel]?.map(task => {
-            const title = "Tablet · " + task.title;
-            return <AssistantTabletTask key={task.id} task={task} note={notes[title] ?? emptyAssistantObservation}
-              onNote={(field,value) => setNotes(previous => ({
-                ...previous, [title]: { ...(previous[title] ?? emptyAssistantObservation), [field]:value },
-              }))}/>;
-          })}
-        </section>}
-        <section aria-labelledby="assistant-exam-review" className="space-y-3 rounded-xl border bg-card p-4">
-          <h2 id="assistant-exam-review" tabIndex={-1} className="scroll-mt-24 font-semibold">Revisar e encerrar</h2>
-          {hasRecords ? <ul className="space-y-2" aria-label="Observações temporárias">
-            {records.map(({ title, lines }) => <li key={title} className="rounded-lg bg-muted/50 p-3 text-sm">
-              <strong>{title}</strong><p className="whitespace-pre-wrap break-words">{lines.join("\n")}</p>
-            </li>)}
-          </ul> : <p className="text-sm text-muted-foreground">Nenhuma observação registrada.</p>}
-          <p className="text-sm text-muted-foreground">Comunique os achados à equipe responsável. O app não salva nem envia este registro.</p>
-          <button type="button" onClick={finish} className="min-h-11 rounded-lg border border-destructive/40 bg-card px-3 text-sm font-semibold text-destructive">Encerrar e limpar</button>
-        </section>
-      </>}
+          </section>}
+          <AssistantScope />
+          <p className="text-sm text-muted-foreground">Não informe nome, documento ou contato. As anotações ficam só nesta tela e desaparecem ao sair ou recarregar.</p>
+          {hasRecords && <p id="assistant-exam-age-locked" className="text-sm text-muted-foreground">
+            Você pode abrir outra atividade desta faixa sem perder a anotação. Para mudar de faixa ou de modo, ou começar a próxima sessão, revise e encerre.
+          </p>}
+          {band !== null && ageLabel && <>
+            {mode === "presence" && !hasRecords && <ExamWelcome ageLabel={ageLabel} />}
+            <ExamSessionTrail illustrated key={"trail-" + ageLabel} steps={[
+              { id: "prepare", label: "Preparar", target: "assistant-exam-prepare" },
+              { id: "activities", label: "Atividades", target: "assistant-exam-activities" },
+              { id: "review", label: "Revisar", target: "assistant-exam-review" },
+            ]} />
+            <section key={mode + ageLabel} aria-labelledby="assistant-exam-activities" className="space-y-3">
+              <h2 id="assistant-exam-activities" tabIndex={-1} className="scroll-mt-24 text-lg font-semibold">Atividades guiadas · {ageLabel}</h2>
+              <p className="text-sm text-muted-foreground">
+                Escolha uma proposta. Use o meio habitual de comunicação e respeite pausas ou recusas. Se não houver oportunidade, descreva o contexto sem tirar conclusões.
+              </p>
+              <div className="space-y-2 rounded-xl border bg-card p-3">
+                <h3 id="assistant-exam-prepare" tabIndex={-1} className="scroll-mt-24 text-sm font-semibold">Preparar a atividade</h3>
+                {mode === "presence" && <>
+                <ExamResourceChecklist activities={assistantExamResources[ageLabel]} title="Conferir materiais das atividades guiadas" />
+                <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-3" data-testid="assistant-age-playbook">
+                  <h4 className="font-semibold">Roteiro da equipe · {playbook?.years ? playbook.years + " anos" : ageLabel}</h4>
+                  {playbooks.length > 1 && <div>
+                    <label htmlFor="assistant-exam-years" className="block text-sm font-semibold">Idade em anos completos</label>
+                    <select id="assistant-exam-years" className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-2" value={years}
+                      disabled={hasRecords} aria-describedby={hasRecords ? "assistant-exam-age-locked" : undefined}
+                      onChange={event => setYears(event.target.value)}>
+                      <option value="">Escolha para ver o roteiro específico</option>
+                      {playbooks.map(item => <option key={item.years} value={item.years ?? ""}>{item.years} anos</option>)}
+                    </select>
+                  </div>}
+                  {playbook ? <>
+                    <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                      <div><dt className="font-semibold">1. Por onde começar</dt><dd>{playbook.start}</dd></div>
+                      <div><dt className="font-semibold">2. Como adaptar</dt><dd>{playbook.adapt}</dd></div>
+                      <div><dt className="font-semibold">3. Exemplo de nota, não copiar</dt><dd>{playbook.note}</dd></div>
+                      <div><dt className="font-semibold">4. O que não concluir</dt><dd>{playbook.limit}</dd></div>
+                    </dl>
+                    <p className="text-xs text-muted-foreground">Roteiro de observação, não meta de desenvolvimento. Adapte ao modo de comunicação, ao acesso e à disposição da pessoa.</p>
+                  </> : <p className="text-sm text-muted-foreground">A idade detalha o roteiro; as atividades da faixa continuam disponíveis sem escolher o ano.</p>}
+                </div>
+                </>}
+                {mode === "tablet" && <p className="text-sm text-muted-foreground">
+                  Deixe o tablet apoiado, com brilho confortável. Sem pontuação, limite de tempo ou obrigação de tocar. Aceite gesto, olhar, fala ou outro meio habitual.
+                </p>}
+              </div>
+              {mode === "tablet" && <>
+                <TabletNeuroBrief key={"neuro-" + ageLabel} band={ageLabel} />
+                <TabletMotorGuide key={ageLabel} band={ageLabel} />
+              </>}
+              <AssistantAccess tablet={mode === "tablet"} />
+              <div className="space-y-3" ref={cards}>
+              {mode === "tablet" ? tabletCards.map(card => <TabletExamActivity key={card.title} card={card}
+                note={notes[card.title] ?? emptyAssistantObservation}
+                onNote={(field, value) => setNotes(previous => ({
+                  ...previous, [card.title]: { ...(previous[card.title] ?? emptyAssistantObservation), [field]: value },
+                }))} />) : examExamples[ageLabel]?.map((example, index) => <ClinicalAssistantCard key={example.title} example={example} resource={assistantExamResources[ageLabel][index]}
+                canPresent={band >= 8} note={notes[example.title] ?? emptyAssistantObservation}
+                onNote={(field, value) => setNotes(previous => ({
+                  ...previous, [example.title]: { ...(previous[example.title] ?? emptyAssistantObservation), [field]: value },
+                }))} />)}
+              </div>
+            </section>
+            <section aria-labelledby="assistant-exam-review" className="space-y-3 rounded-xl border bg-card p-4">
+              <h2 id="assistant-exam-review" tabIndex={-1} className="scroll-mt-24 font-semibold">Revisar e encerrar</h2>
+              {hasRecords ? <ul className="space-y-2" aria-label="Observações temporárias">
+                {records.map(({ title, lines }) => <li key={title} className="rounded-lg bg-muted/50 p-3 text-sm">
+                  <strong>{title}</strong><p className="whitespace-pre-wrap break-words">{lines.join("\n")}</p>
+                </li>)}
+              </ul> : <p className="text-sm text-muted-foreground">Nenhuma observação registrada.</p>}
+              <p className="text-sm text-muted-foreground">Comunique os achados à equipe responsável. O app não salva nem envia este registro.</p>
+              <button type="button" onClick={finish} className="min-h-11 rounded-lg border border-destructive/40 bg-card px-3 text-sm font-semibold text-destructive">Encerrar e limpar</button>
+            </section>
+          </>}
+        </TabsContent>
+      </Tabs>
       <nav aria-label="Outra atividade observacional">
         <Link href="/testes-diretos?modo=observacao-social"
           className="inline-flex min-h-11 items-center rounded-lg border bg-card px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"

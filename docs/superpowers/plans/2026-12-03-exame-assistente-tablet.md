@@ -1,6 +1,8 @@
-# Exame via Assistente no tablet
-1. Testar seleção etária, 34 propostas, mídia sob demanda, alternativas ao toque e ausência de gravação remota.
-2. Criar catálogo autoral por faixa e ilustrações vetoriais. Para menores de dois anos, tela só da equipe; observação presencial mediada, sem objetos nem manobras.
-3. Criar vídeos locais curtos de demonstração dos gestos e modos de resposta, com instrução estática equivalente. Não mostrar a solução do item.
-4. Adicionar modo paralelo, manter aplicação clássica e revisar observações separadas. Não inferir habilidade a partir de cliques; não usar vídeos como equivalentes de manipulação real.
-5. Validar em Chromium; nenhuma publicação automática. Reversão por revert, sem banco ou configuração.
+# Exame via Assistente — modo Só tablet
+
+**Objetivo:** oferecer uma trilha opcional sem materiais externos nas 17 faixas existentes, sem apagar a trilha presencial ou equiparar suas observações.
+
+- [x] Exigir em teste 34 propostas completas, duas por faixa original, sem reuso de títulos e com arte, ação, resposta observável e limite por cartão.
+- [x] Construir catálogo separado, com animações originais em SVG/quadros e desenho tátil para propostas pertinentes. Antes de 2 anos, os pictogramas instruem somente o adulto; interação é presencial com cuidador, sem manobra nem objeto.
+- [x] Integrar no roteiro existente. Nunca inferir habilidades motoras instrumentais, resultados clínicos, escore ou persistência. Registrar observações temporárias com modalidade e limite; impedir misturar modalidades quando houver registro.
+- [x] Verificar regressão do modo presencial, isolamento de observações, acessibilidade de toque/teclado, ausência de fontes externas e execução na rota existente. Reversão: reverter apenas o commit do modo Só tablet.
