@@ -69,11 +69,17 @@ async function openSession(viewport) {
   });
   const page = await context.newPage();
   page.on("pageerror", (error) => report.pageErrors.push(error.message));
-  page.on("request", (request) => {
-    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method()) &&
-        /\/api\//.test(request.url()) && !/\/api\/auth\//.test(request.url())) {
-      report.writes.push(`${request.method()} ${new URL(request.url()).pathname}`);
+  await context.route("**/api/**", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.origin !== origin) return route.abort();
+    if (["GET", "HEAD"].includes(request.method())) {
+      if (/^\/api\/(?:health|auth\/me|tenants)\/?$/.test(url.pathname)) return route.continue();
+    } else {
+      if (request.method() === "POST" && /^\/api\/auth\/(?:login|refresh)$/.test(url.pathname)) return route.continue();
+      report.writes.push(`${request.method()} ${url.pathname}`);
     }
+    return route.abort();
   });
   return { context, page };
 }
@@ -135,19 +141,6 @@ try {
   await page.screenshot({ path: `${artifactDir}/producao-desktop.png` });
   // Mesma sessão técnica. Não lê dados clínicos nem envia observações.
   if (expectedSha) {
-    const blockedWrites = [];
-    const noClinicalApi = async route => {
-      const request = route.request();
-      const url = new URL(request.url());
-      if (url.origin !== origin) return route.abort();
-      if (!["GET", "HEAD"].includes(request.method())) {
-        blockedWrites.push(url.pathname);
-        return route.abort();
-      }
-      if (/^\/api\/(?:health|auth\/me|tenants)\/?$/.test(url.pathname)) return route.continue();
-      return route.abort();
-    };
-    await page.route("**/api/**", noClinicalApi);
     for (const path of [
       "/exame-via-assistente", "/exame-neurologico-mental",
       "/habilidades-sociais", "/social-mind", "/pragmatica",
@@ -161,10 +154,6 @@ try {
       assert.equal(new URL(page.url()).hash, "#" + path);
       check(`o perfil reader recebeu acesso negado em ${path}`);
     }
-    assert.deepEqual(blockedWrites, [], "o acesso protegido não inicia mutações");
-    await page.unroute("**/api/**", noClinicalApi);
-    const afterExam = await fetch(origin + "/deploy-check.json", { cache: "no-store" }).then(r => r.json());
-    assert.equal(afterExam.commit, expectedSha, "o SHA não mudou durante o teste de acesso");
   }
   await desktop.context.close();
 
@@ -176,9 +165,13 @@ try {
   check("celular 390 px: capítulo aberto pelo link, sem rolagem horizontal");
   await mobile.context.close();
 
+  if (expectedSha) {
+    const finalSentinel = await fetch(origin + "/deploy-check.json", { cache: "no-store" }).then(r => r.json());
+    assert.equal(finalSentinel.commit, expectedSha, "o SHA deve permanecer o mesmo até terminar o smoke móvel");
+  }
   assert.deepEqual(report.pageErrors, [], "sem erro de JavaScript em produção");
-  assert.deepEqual(report.writes, [], "smoke somente leitura");
-  check("sem pageerror e sem escrita");
+  assert.deepEqual(report.writes, [], "tentativas de escrita fora de login e renovação foram bloqueadas");
+  check("sem pageerror e sem tentativas de escrita fora da autenticação");
   report.ok = true;
 } finally {
   report.finishedAt = new Date().toISOString();
