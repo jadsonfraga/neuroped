@@ -20,7 +20,7 @@ const image: Record<Picture, { label: string; path: string }> = {
   pencil: { label: "Lápis", path: "M20 79l6-20 41-41 16 16-41 41Z M26 59l16 16 M59 26l16 16" },
 };
 
-function DrawingBoard() {
+export function DrawingBoard({ instructions, allowUndo = false }: { instructions?: string; allowUndo?: boolean } = {}) {
   const [lines, setLines] = useState<string[]>([]);
   const active = useRef<number | null>(null);
   const points = useRef(0);
@@ -30,7 +30,7 @@ function DrawingBoard() {
       Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height)) * 180].map(n => n.toFixed(1)).join(" ");
   }
   return <div className="space-y-2">
-    <p className="text-sm">Desenhe com o dedo ou mouse. O rascunho some ao fechar. Para avaliar a pega, use papel e lápis.</p>
+    <p className="text-sm">{instructions ?? "Desenhe com o dedo ou mouse. O rascunho some ao fechar. Para avaliar a pega, use papel e lápis."}</p>
     <svg viewBox="0 0 320 180" preserveAspectRatio="none" role="img" aria-label="Prancha de desenho livre" data-testid="exam-drawing-board"
       className="h-44 w-full touch-none rounded-lg border bg-white text-slate-900 sm:h-56"
       onPointerDown={event => {
@@ -52,8 +52,16 @@ function DrawingBoard() {
       onPointerCancel={() => { active.current = null; }}>
       {lines.map((line, index) => <path key={index} d={line} stroke="currentColor" fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />)}
     </svg>
-    <button type="button" onClick={() => { points.current = 0; active.current = null; setLines([]); }}
-      className="min-h-11 rounded-lg border bg-background px-3 text-sm">Limpar desenho</button>
+    <div className="flex flex-wrap gap-2">
+      {allowUndo && <button type="button" disabled={lines.length === 0} onClick={() => {
+        active.current = null;
+        const removed = lines.at(-1)?.match(/ L/g)?.length ?? 0;
+        points.current = Math.max(0, points.current - removed);
+        setLines(paths => paths.slice(0, -1));
+      }} className="min-h-11 rounded-lg border bg-background px-3 text-sm disabled:opacity-60">Desfazer último traço</button>}
+      <button type="button" onClick={() => { points.current = 0; active.current = null; setLines([]); }}
+        className="min-h-11 rounded-lg border bg-background px-3 text-sm">Limpar desenho</button>
+    </div>
   </div>;
 }
 

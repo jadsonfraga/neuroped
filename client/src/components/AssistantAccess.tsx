@@ -10,7 +10,7 @@ const supports = [
 
 const button = "min-h-12 rounded-xl border bg-background px-4 py-2 font-semibold";
 
-export function AssistantAccess() {
+export function AssistantAccess({ tablet = false }: { tablet?: boolean } = {}) {
   const [selected, setSelected] = useState<number | null>(null);
   return <details className="rounded-xl border bg-card px-3">
     <summary className="flex min-h-12 cursor-pointer items-center font-semibold">Ajustar para esta criança</summary>
@@ -22,7 +22,11 @@ export function AssistantAccess() {
         <Icon aria-hidden="true" className="h-4 w-4" />{name}
       </button>)}
     </div>
-    <div aria-live="polite">{selected !== null && <p className="mb-3 rounded-lg bg-muted p-3 text-sm">{supports[selected].tip}</p>}</div>
+    <div aria-live="polite">{selected !== null && <p className="mb-3 rounded-lg bg-muted p-3 text-sm">{tablet && selected === 1
+      ? "Apoie o tablet onde fica acessível. Se a pessoa indicar e pedir ajuda, toque você e registre essa ajuda. Não guie a mão."
+      : tablet && selected === 2
+        ? "Reduza as figuras ou descreva a cena sem dar uma resposta. Anote se a descrição foi usada. Se não houver acesso, registre sem oportunidade."
+        : supports[selected].tip}</p>}</div>
   </details>;
 }
 
