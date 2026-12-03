@@ -280,7 +280,7 @@
     "tailwindcss": "^3.4.17",
     "tsx": "^4.23.15",
     "typescript": "5.8.3",
-    "vite": "^8.3.3"
+    "vite": "^8.4.0"
   },
   "overrides": {
     "drizzle-kit": {
