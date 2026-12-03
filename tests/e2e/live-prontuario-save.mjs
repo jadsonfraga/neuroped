@@ -52,7 +52,40 @@ try {
   await anamnese();
   const history = page.getByPlaceholder("Pré-natal, intercorrências, uso de medicações, infecções, TORCH...");
   assert.equal(await history.inputValue(), "Registro gestacional sintético legado.");
-  if (process.env.PRONTUARIO_CONCURRENT_TABS === "1") {
+  if (process.env.PRONTUARIO_INCOMPLETE_ITEM === "1") {
+    const attempts = [];
+    page.on("request", req => {
+      if (["POST", "PATCH"].includes(req.method()) && new URL(req.url()).pathname.startsWith("/api/live/")) attempts.push(req.method());
+    });
+    for (const item of [
+      { tab: "Medicações", add: "Adicionar medicação", field: "Ex: 0,5mg", text: "0,5 mg", error: "Informe o nome da medicação 1" },
+      { tab: "Terapias", add: "Adicionar terapia", field: "Nome do profissional", text: "Profissional fictício", error: "Informe o tipo da terapia 1" },
+      { tab: "Exames", add: "Adicionar exame", field: "Descreva o resultado do exame...", text: "Resultado fictício", error: "Informe o tipo do exame 1" },
+    ]) {
+      await page.getByRole("tab", { name: item.tab, exact: true }).click();
+      await page.getByRole("button", { name: item.add, exact: true }).click();
+      const field = page.getByPlaceholder(item.field, { exact: true });
+      await field.fill(item.text);
+      await savedForm.click();
+      const verdict = await page.getByText(/^(Prontuário salvo|Revise os itens incompletos)$/).first().innerText();
+      assert.equal(verdict, "Revise os itens incompletos", "não confirme gravação que ignora um item preenchido");
+      await page.getByText(item.error, { exact: false }).first().waitFor();
+      assert.deepEqual(attempts, [], "não grave nenhuma seção até completar o item");
+      assert.equal(await field.inputValue(), item.text, "preserve o que foi digitado");
+      await field.clear();
+    }
+    await page.getByRole("tab", { name: /^Medicações(?: 1)?$/ }).click();
+    await page.getByPlaceholder("Ex: Risperidona", { exact: true }).fill("Medicação sintética");
+    await page.getByPlaceholder("Ex: 0,5mg", { exact: true }).fill("0,5 mg");
+    await savedForm.click();
+    await page.getByText("Prontuário salvo", { exact: true }).first().waitFor();
+    await page.reload();
+    await page.getByRole("tab", { name: /^Medicações(?: 1)?$/ }).click();
+    const dose = page.getByPlaceholder("Ex: 0,5mg", { exact: true });
+    await dose.waitFor();
+    assert.equal(await dose.inputValue(), "0,5 mg");
+    console.log("Prontuário LIVE: três itens parciais bloqueados sem escrita, composição preservada e dose corrigida recuperada.");
+  } else if (process.env.PRONTUARIO_CONCURRENT_TABS === "1") {
     const url = page.url();
     async function openIndependentEditor() {
       const separate = await browser.newContext({ serviceWorkers:"block" });
