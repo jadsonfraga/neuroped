@@ -66,3 +66,30 @@ test("não promove correspondência só por palavra e mantém teto mesmo com mai
   assert.equal(result.questionCount, 9);
   assert.deepEqual(result.uncoveredSignals, ["fam-sinal-045"]);
 });
+
+test("preserva o alias com contraste interno mesmo junto a outro sinal", () => {
+  const criteria = {age: age(90), complaints: ["comportamento", "funcionalidade"]};
+  for (const separator of ["; ", " e "]) {
+    assert.deepEqual(recommendParentReview({...criteria, search: "não começa sozinho"+separator+"tenta mas não consegue fazer"}).choices.map(x=>x.id),
+      ["fam-neuroped-146", "fam-neuroped-147"]);
+  }
+});
+
+test("frases específicas dos itens são escolhidas apenas para o sinal e idade correspondentes", () => {
+  for (const c of [
+    {months:90, complaint:"sono", phrase:"chamou um adulto depois de acordar de madrugada", id:"fam-neuroped-052", outside:83},
+    {months:13, complaint:"alimentacao", phrase:"voltou a mamar após uma pausa espontânea", id:"fam-neuroped-006", outside:11},
+  ]) {
+    const criteria = {age:age(c.months), complaints:[c.complaint]};
+    assert.deepEqual(recommendParentReview({...criteria, search:c.phrase}).choices.map(x=>x.id),[c.id]);
+    assert.deepEqual(recommendParentReview({...criteria, search:"não "+c.phrase}).choices,[]);
+    assert.deepEqual(recommendParentReview({...criteria, age:age(c.outside), search:c.phrase}).choices,[]);
+    assert.deepEqual(recommendParentReview({...criteria, search:"se "+c.phrase}).choices,[]);
+  }
+});
+
+test("não indica o sinal quando há relatos afirmativo e negativo sobre o mesmo sinal", () => {
+  const criteria = {age:age(80),complaints:["sono"]};
+  assert.deepEqual(recommendParentReview({...criteria, search:"acorda muito cedo; não acorda muito cedo"}).choices,[]);
+  assert.deepEqual(recommendParentReview({...criteria, search:"não acorda muito cedo; acorda muito cedo"}).choices,[]);
+});

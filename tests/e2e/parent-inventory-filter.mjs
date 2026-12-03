@@ -91,6 +91,9 @@ try {
       await panel.getByRole("combobox",{name:"Contexto observado"}).selectOption("escola");
       await panel.getByText("Nenhum questionário adequado a este recorte.",{exact:true}).waitFor();
       assert.equal(await panel.getByTestId("parent-inventory-card").count(),0);
+      await page.evaluate(()=>{location.hash="#/filtro?autoral=parentais&idade=90m&queixas=sono&resp=pais"});
+      await panel.getByRole("textbox",{name:"Buscar nas perguntas"}).fill("chamou um adulto depois de acordar de madrugada");
+      await panel.getByTestId("parent-review-choice").getByText("Noite com despertares",{exact:true}).waitFor();
       await page.evaluate(()=>{location.hash="#/filtro?autoral=parentais&idade=90m&queixas=funcionalidade&resp=pais"});
       await panel.getByRole("combobox",{name:"Contexto observado"}).selectOption("casa");
       await panel.getByRole("textbox",{name:"Buscar nas perguntas"}).fill("tenta mas não consegue fazer");

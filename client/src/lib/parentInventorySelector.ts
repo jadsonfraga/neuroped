@@ -27,8 +27,8 @@ function normalized(value: string) {
 
 // Expressões específicas, não inferência diagnóstica nem expansão por semelhança.
 const phrases: Readonly<Record<string, readonly string[]>> = {
-  "fam-neuroped-006": ["volta a sugar", "volta a mamar", "pausa na mamada"],
-  "fam-neuroped-052": ["acorda várias vezes", "acorda de madrugada"],
+  "fam-neuroped-006": ["volta a sugar", "volta a mamar", "pausa na mamada", "voltou a mamar após uma pausa espontânea"],
+  "fam-neuroped-052": ["acorda várias vezes", "acorda de madrugada", "chamou um adulto depois de acordar de madrugada"],
   "fam-neuroped-120": ["acorda muito cedo", "desperta antes da hora"],
   "fam-neuroped-145": ["demora a dormir", "custa a pegar no sono"],
   "fam-neuroped-146": ["não começa sozinho", "não inicia sozinho"],
@@ -92,22 +92,47 @@ function uniqueSignal(text: string): string | undefined {
   return ids?.size === 1 ? ids.values().next().value : undefined;
 }
 
+type ParentSignalMention = { id: string; negated: boolean };
+
+function readParentMention(text: string): ParentSignalMention | undefined {
+  const exact = uniqueSignal(text);
+  // Some reviewed labels name a difficulty using “não”; keep those intact.
+  if (exact) return { id: exact, negated: false };
+  const stripped = text.replace(/^(nao|sem) /, "");
+  const negated = stripped !== text ? uniqueSignal(stripped) : undefined;
+  return negated ? { id: negated, negated: true } : undefined;
+}
+
+function readParentClause(text: string): ParentSignalMention[] | null {
+  const exact = readParentMention(text);
+  if (exact) return [exact];
+  // Prefer the longest complete known phrase; “tenta mas não consegue fazer”
+  // is one signal even when preceded by a second signal.
+  for (const boundary of [...text.matchAll(/ (e|mas) /g)].reverse()) {
+    const first = readParentMention(text.slice(0, boundary.index));
+    // Without an explicit contrast, the scope of a negation can extend over "e".
+    if (!first || (first.negated && boundary[1] === "e")) continue;
+    const rest = readParentClause(text.slice(boundary.index + boundary[0].length));
+    if (rest) return [first, ...rest];
+  }
+  return null;
+}
+
 function readParentSignals(search: string): string[] {
-  const exact = normalized(search);
-  const whole = uniqueSignal(exact);
-  if (whole) return [whole];
-  // Separate short entries, not free-form paragraphs. Never strip negation
-  // before matching: “não inicia sozinho” is itself a legitimate alias.
-  const clauses = search.split(/[,;\n]+|\s+mas\s+/iu)
+  // This is a short lookup, not an interpretation of a pasted clinical note.
+  if (search.length > 160) return [];
+  const clauses = search.split(/[,;\n]+/)
     .map(part => normalized(part).replace(/^mas /, "")).filter(Boolean);
-  const parts = clauses.flatMap(clause => uniqueSignal(clause) || /^(nao|sem) /.test(clause)
-    ? [clause] : clause.split(/ e /));
-  // If a clause cannot be resolved (or recognized as a negation), keep this
-  // as a catalog search rather than guessing the scope of the other words.
-  if (parts.some(part => !uniqueSignal(part) && !(
-    /^(nao|sem) /.test(part) && uniqueSignal(part.replace(/^(nao|sem) /, ""))
-  ))) return [];
-  return parts.flatMap(part => uniqueSignal(part) ?? []);
+  const mentions: ParentSignalMention[] = [];
+  for (const clause of clauses) {
+    const matches = readParentClause(clause);
+    if (!matches) return [];
+    mentions.push(...matches);
+  }
+  // A contradictory mention is left for manual confirmation, not preferred
+  // just because it appears last in the conversation.
+  const negated = new Set(mentions.filter(match => match.negated).map(match => match.id));
+  return mentions.flatMap(match => !negated.has(match.id) ? [match.id] : []);
 }
 
 export const PARENT_REVIEW_QUESTION_CAP = 9;
