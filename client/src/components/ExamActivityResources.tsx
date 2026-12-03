@@ -20,7 +20,7 @@ const image: Record<Picture, { label: string; path: string }> = {
   pencil: { label: "Lápis", path: "M20 79l6-20 41-41 16 16-41 41Z M26 59l16 16 M59 26l16 16" },
 };
 
-function DrawingBoard() {
+export function DrawingBoard({ instructions }: { instructions?: string } = {}) {
   const [lines, setLines] = useState<string[]>([]);
   const active = useRef<number | null>(null);
   const points = useRef(0);
@@ -30,7 +30,7 @@ function DrawingBoard() {
       Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height)) * 180].map(n => n.toFixed(1)).join(" ");
   }
   return <div className="space-y-2">
-    <p className="text-sm">Desenhe com o dedo ou mouse. O rascunho some ao fechar. Para avaliar a pega, use papel e lápis.</p>
+    <p className="text-sm">{instructions ?? "Desenhe com o dedo ou mouse. O rascunho some ao fechar. Para avaliar a pega, use papel e lápis."}</p>
     <svg viewBox="0 0 320 180" preserveAspectRatio="none" role="img" aria-label="Prancha de desenho livre" data-testid="exam-drawing-board"
       className="h-44 w-full touch-none rounded-lg border bg-white text-slate-900 sm:h-56"
       onPointerDown={event => {
