@@ -94,15 +94,17 @@ export function SocialMind() {
   useSearch();
   const rawMonths = readSocialMindRouteParam("months");
   const rawPatientId = readSocialMindRouteParam("patientId");
+  const initialDomain = readSocialMindRouteParam("focus") === "pragmatics" ? "pragmatics" : undefined;
   const validPatientId = /^[\w-]{1,128}$/.test(rawPatientId);
   const { accessMode, isAuthenticated, user } = useAuth();
   const { activeClinicId } = useClinic();
-  const scope = JSON.stringify([accessMode, isAuthenticated, user?.id, activeClinicId, getAuthSessionEpoch(), rawPatientId, rawMonths]);
+  const scope = JSON.stringify([accessMode, isAuthenticated, user?.id, activeClinicId, getAuthSessionEpoch(), rawPatientId, rawMonths, initialDomain]);
   const months = parseMonths(rawMonths);
   return (
     <SocialMindSession
       key={scope}
       initialAge={months === null ? "" : String(months)}
+      initialDomain={initialDomain}
       patientId={validPatientId ? rawPatientId : undefined}
       invalidPatientLink={Boolean(rawPatientId) && !validPatientId}
     />
@@ -111,10 +113,10 @@ export function SocialMind() {
 
 export default SocialMind;
 
-function SocialMindSession({ initialAge, patientId, invalidPatientLink }: { initialAge: string; patientId?: string; invalidPatientLink: boolean }) {
+function SocialMindSession({ initialAge, initialDomain, patientId, invalidPatientLink }: { initialAge: string; initialDomain?: TaskFilters["domain"]; patientId?: string; invalidPatientLink: boolean }) {
   const [age, setAge] = useState(initialAge);
   const [profile, setProfile] = useState<PatientProfile>(initialProfile);
-  const [filters, setFilters] = useState<TaskFilters>({});
+  const [filters, setFilters] = useState<TaskFilters>({ domain: initialDomain });
   const [screen, setScreen] = useState<Screen>("setup");
   const [selectedId, setSelectedId] = useState<string>();
   const [saved, setSaved] = useState<Record<string, SavedRecord>>({});
@@ -214,7 +216,7 @@ function SocialMindSession({ initialAge, patientId, invalidPatientLink }: { init
     setSaved({});
     setDrafts({});
     setProfile(initialProfile);
-    setFilters({});
+    setFilters({ domain: initialDomain });
     setSelectedId(undefined);
     setAge(initialAge);
     setSensory(initialSensory);
@@ -260,6 +262,7 @@ function SocialMindSession({ initialAge, patientId, invalidPatientLink }: { init
           {screen === "setup" && (
             <>
               <p className="sm-hero-description">Explore a comunicação social e a compreensão de perspectivas com histórias, tarefas diretas e observação mediada.</p>
+              {filters.domain === "pragmatics" && <p className="sm-hero-meta"><span><MessageCircle aria-hidden="true" /> Pragmática em foco</span></p>}
               <p className="sm-hero-meta"><span><BookOpen aria-hidden="true" /> 176 tarefas diretas</span><span><Eye aria-hidden="true" /> 8 observações precoces</span></p>
             </>
           )}

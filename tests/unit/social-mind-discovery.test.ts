@@ -95,3 +95,12 @@ test("the unsaved session guard treats patient and age changes as leaving", () =
   assert.equal(leavesSocialMindRoute("https://example.test/#/social-mind?months=73&patientId=first", active, false), true);
   assert.equal(leavesSocialMindRoute("https://example.test/#/sessao-expirada", active, true), false);
 });
+
+test("the highlighted pragmatics entry keeps its focus scoped to Social Mind", () => {
+  const href = socialMindHref(null, undefined, "pragmatics");
+  assert.equal(socialMindRouteParam("focus", "#" + href, "?patientId=old"), "pragmatics");
+  assert.equal(socialMindRouteParam("patientId", "#" + href, "?patientId=old"), "");
+  assert.equal(socialMindRouteParam("focus", "#" + socialMindHref(), "?focus=pragmatics"), "");
+  assert.equal(socialMindRouteParam("focus", "#/testes-diretos", "?socialMind=1&focus=pragmatics"), "");
+  assert.equal(leavesSocialMindRoute("https://example.test/#" + href, "https://example.test/#" + socialMindHref(), false), true);
+});

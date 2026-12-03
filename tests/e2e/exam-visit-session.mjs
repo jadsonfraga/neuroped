@@ -27,6 +27,25 @@ try {
   await page.getByTestId("login-form").waitFor({ state: "detached" });
   await page.goto(examUrl);
   await page.getByRole("heading", { name: "Exame neurológico e mental", exact: true }).waitFor({ timeout: 15_000 });
+  const tabs = page.getByRole("tablist", { name: "Seções do exame" });
+  assert.deepEqual(await tabs.getByRole("tab").allTextContents(), ["Exame neurológico e mental", "Habilidades sociais", "Social Mind", "Pragmática"]);
+  await tabs.getByRole("tab", { name: "Social Mind", exact: true }).click();
+  await page.getByRole("tabpanel", { name: "Social Mind", exact: true }).getByRole("link", { name: "Abrir Social Mind" }).click();
+  const mind = page.getByTestId("social-mind");
+  const domain = mind.getByLabel("Domínio clínico", { exact: true });
+  await mind.getByText("Filtrar tarefas", { exact: true }).waitFor();
+  if (!await domain.isVisible()) await mind.getByText("Filtrar tarefas", { exact: true }).click();
+  assert.equal(await domain.inputValue(), "", "a guia geral abre sem filtro de domínio");
+  await page.goto(examUrl);
+  await tabs.getByRole("tab", { name: "Pragmática", exact: true }).click();
+  await page.getByRole("tabpanel", { name: "Pragmática", exact: true }).getByRole("link", { name: "Abrir Pragmática" }).click();
+  await mind.getByText("Pragmática em foco", { exact: true }).waitFor();
+  await mind.getByLabel("Idade cronológica em meses").fill("96");
+  if (!await domain.isVisible()) await mind.getByText("Filtrar tarefas", { exact: true }).click();
+  assert.equal(await domain.inputValue(), "pragmatics", "a guia Pragmática abre com o domínio já selecionado");
+  await mind.getByRole("button", { name: "Selecionar tarefa" }).first().waitFor();
+  await page.goto(examUrl);
+  await tabs.getByRole("tab", { name: "Exame neurológico e mental", exact: true }).waitFor();
   const selector = page.getByLabel("Faixa etária", { exact: true });
   assert.equal(await selector.locator("option").count(), 18);
   await selector.selectOption({ label: "3 anos" });
@@ -73,6 +92,8 @@ try {
   assert.match(await socialReview.innerText(), /Observado com apoio/);
   assert.match(await socialReview.innerText(), /Registro social sintético/);
   assert.doesNotMatch(await records.innerText(), /Registro social sintético/);
+  await tabs.getByRole("tab", { name: "Pragmática", exact: true }).click();
+  assert.match(await socialReview.innerText(), /Registro social sintético/);
   await generalTab.click();
   assert.equal(await page.getByLabel(/Como foi avaliado · Olhos/).inputValue(),"noOpportunity");
   await socialTab.click();
@@ -102,7 +123,7 @@ try {
   assert.deepEqual(writes, ["/api/auth/login"]);
   assert.deepEqual(errors, []);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-  console.log("EXAME OK: duas abas, 17 faixas, teclado, registros separados na revisão, encerramento e nenhuma gravação clínica.");
+  console.log("EXAME OK: quatro abas, Social Mind e Pragmática, 17 faixas, teclado, revisão separada e nenhuma gravação clínica.");
 } finally {
   await browser?.close();
   await server.close();

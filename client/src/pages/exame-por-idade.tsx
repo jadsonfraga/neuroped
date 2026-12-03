@@ -1,4 +1,8 @@
 import { useReducer, useRef, useState } from "react";
+import { Brain, MessageCircle, UsersRound } from "lucide-react";
+import { Link } from "wouter";
+import { Button } from "@/components/ui/button";
+import { socialMindHref } from "@/data/socialMindDiscovery";
 import { AssistantScope, ClinicalAssistantCard } from "@/components/ClinicalAssistantCards";
 import { ExamWelcome } from "@/components/ExamWelcome";
 import { ExamTeachingAid } from "@/components/ExamTeachingAid";
@@ -15,7 +19,10 @@ import { examSocialGuide } from "@/data/examSocialGuide";
 import { examBands } from "@/data/exame-por-idade";
 import { examStatuses, examVisit, initialExam, summarizeExam, type ExamStatus } from "@/lib/examVisitSession";
 
+const featuredExamTab = "min-h-11 gap-2 whitespace-normal rounded-lg border border-primary/20 bg-primary/5 text-center text-foreground hover:bg-primary/10 data-[state=active]:border-primary/60 data-[state=active]:bg-primary/15";
+
 export default function ExamePorIdade() {
+  const [tab, setTab] = useState("clinical");
   const [visit, dispatch] = useReducer(examVisit, initialExam);
   const band = visit.band === null ? undefined : examBands[visit.band];
   const review = useRef<HTMLHeadingElement>(null);
@@ -39,6 +46,7 @@ export default function ExamePorIdade() {
   function finish() {
     if (hasRecords && !window.confirm("Encerrar e apagar as anotações temporárias deste exame? Confira antes se registrou o necessário no prontuário.")) return;
     dispatch({ type: "finish" });
+    setTab("clinical");
     setAssistantNotes({});
     setSocialNote("");
     setSocialStatus("");
@@ -49,7 +57,7 @@ export default function ExamePorIdade() {
     <section className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
       <header>
         <h1 className="text-2xl font-bold">Exame neurológico e mental</h1>
-        <p className="mt-1 text-muted-foreground">Escolha a faixa etária para abrir a ficha médica ou a aba de Habilidades Sociais.</p>
+        <p className="mt-1 text-muted-foreground">Abra a ficha médica ou escolha uma das guias de comunicação e interação social.</p>
       </header>
       <div>
         <label htmlFor="exam-age" className="block font-semibold">Faixa etária</label>
@@ -62,13 +70,15 @@ export default function ExamePorIdade() {
         </select>
       </div>
       {hasRecords && <p id="exam-age-locked" className="text-sm text-muted-foreground">Faixa vinculada aos registros. Para iniciar outro exame, revise e encerre este.</p>}
-      {band && <div key={band.age} className="space-y-3">
-        <Tabs defaultValue="clinical">
-          <TabsList aria-label="Seções do exame" className="grid w-full grid-cols-2 gap-1">
-            <TabsTrigger value="clinical" className="min-h-11 whitespace-normal text-center">Exame neurológico e mental</TabsTrigger>
-            <TabsTrigger value="social" className="min-h-11 whitespace-normal text-center">Habilidades sociais</TabsTrigger>
-          </TabsList>
-          <TabsContent value="clinical" forceMount className="space-y-3 data-[state=inactive]:hidden">
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList aria-label="Seções do exame" className="grid h-auto w-full grid-cols-2 gap-2 sm:grid-cols-4">
+          <TabsTrigger value="clinical" className="min-h-11 whitespace-normal text-center">Exame neurológico e mental</TabsTrigger>
+          <TabsTrigger value="social" className={featuredExamTab}><UsersRound className="size-4 shrink-0" aria-hidden="true" />Habilidades sociais</TabsTrigger>
+          <TabsTrigger value="mind" className={featuredExamTab}><Brain className="size-4 shrink-0" aria-hidden="true" />Social Mind</TabsTrigger>
+          <TabsTrigger value="pragmatics" className={featuredExamTab}><MessageCircle className="size-4 shrink-0" aria-hidden="true" />Pragmática</TabsTrigger>
+        </TabsList>
+        <TabsContent value="clinical" forceMount className="data-[state=inactive]:hidden">
+          {band ? <div key={band.age} className="space-y-3">
         {!hasRecords && <ExamWelcome ageLabel={band.age} />}
         <ExamSessionTrail steps={[
           { id: "prepare", label: "Preparar", target: "exam-prepare" },
@@ -130,8 +140,10 @@ export default function ExamePorIdade() {
             </details>;
           })}
         </details>
-          </TabsContent>
-          <TabsContent value="social" className="space-y-4 rounded-xl border bg-card p-4">
+          </div> : <p className="text-sm text-muted-foreground">Selecione a faixa etária para abrir o roteiro do exame.</p>}
+        </TabsContent>
+        <TabsContent value="social" className="rounded-xl border bg-card p-4">
+          {band ? <div className="space-y-4">
             <h2 className="text-lg font-semibold">Habilidades sociais · {band.age}</h2>
             <p className="text-sm text-muted-foreground">Registre uma interação no contexto em que ocorreu. Aceite fala, gesto, olhar ou CAA. Esta observação não gera escore nem diagnóstico.</p>
             {socialGuide && <dl data-testid="exam-social-prompt" className="grid gap-3 rounded-lg bg-muted/50 p-3 text-sm sm:grid-cols-2">
@@ -151,8 +163,20 @@ export default function ExamePorIdade() {
                 placeholder="Descreva o contexto, o comportamento, o que foi relatado e o apoio recebido, se houve." />
             </label>
             <button type="button" onClick={focusReview} className="min-h-11 rounded-lg border bg-card px-3 text-sm font-semibold">Revisar habilidades sociais</button>
-          </TabsContent>
-        </Tabs>
+          </div> : <p className="text-sm text-muted-foreground">Selecione a faixa etária para abrir o roteiro de Habilidades sociais.</p>}
+        </TabsContent>
+        <TabsContent value="mind" className="space-y-3 rounded-xl border border-primary/25 bg-card p-4">
+          <h2 className="text-lg font-semibold">Social Mind</h2>
+          <p className="text-sm text-muted-foreground">Explore tarefas de comunicação social e compreensão de perspectivas. Informe a idade exata em meses no módulo.</p>
+          <Button asChild><Link href={socialMindHref()}>Abrir Social Mind</Link></Button>
+        </TabsContent>
+        <TabsContent value="pragmatics" className="space-y-3 rounded-xl border border-primary/25 bg-card p-4">
+          <h2 className="text-lg font-semibold">Pragmática</h2>
+          <p className="text-sm text-muted-foreground">Acesse as tarefas de uso da comunicação no contexto, com o domínio Pragmática já selecionado. Informe a idade exata em meses no módulo.</p>
+          <Button asChild><Link href={socialMindHref(null, undefined, "pragmatics")}>Abrir Pragmática</Link></Button>
+        </TabsContent>
+      </Tabs>
+      {band && <div className="space-y-3">
         <section className="space-y-3 rounded-xl border bg-card p-4" aria-labelledby="exam-review">
           <h2 id="exam-review" ref={review} tabIndex={-1} className="scroll-mt-24 font-semibold">Revisar e encerrar</h2>
           {descriptive.length > 0 && <div>
