@@ -178,6 +178,7 @@ const RecepcaoPage = lazy(() => import("@/pages/recepcao"));
 const ExamePorIdade = lazy(() => import("@/pages/exame-por-idade"));
 const HabilidadesSociais = lazy(() => import("@/pages/habilidades-sociais"));
 const ExameViaAssistente = lazy(() => import("@/pages/exame-via-assistente"));
+const TabletToolsPage = lazy(() => import("@/pages/ferramenta-tablet"));
 const Alfabeto = lazy(() => import("@/pages/alfabeto"));
 const Numeros = lazy(() => import("@/pages/numeros"));
 const PreConsultaPage = lazy(() => import("@/pages/pre-consulta"));
@@ -443,6 +444,9 @@ function AppRouter() {
             <Route path="/avaliacao-pre-consulta-faixa-etaria" component={PreConsultaObs10Page} />
             <Route path="/exame-neurologico-mental"><RouteGuard roles={["admin", "professional"]}><ExamePorIdade /></RouteGuard></Route>
             <Route path="/exame-via-assistente" component={ExameViaAssistente} />
+            <Route path="/so-tablet">{() => <TabletToolsPage tool="tablet" />}</Route>
+            <Route path="/observacao-motora">{() => <TabletToolsPage tool="motor" />}</Route>
+            <Route path="/guia-neurologico">{() => <TabletToolsPage tool="neuro" />}</Route>
             <Route path="/alfabeto" component={Alfabeto} />
             <Route path="/numeros" component={Numeros} />
             <Route path="/pre-consulta" component={PreConsultaPage} />

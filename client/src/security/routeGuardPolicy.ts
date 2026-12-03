@@ -6,11 +6,13 @@ export type RouteAccessMode = "checking" | "remote" | "local";
 export type RouteUserRole = "admin" | "professional" | "reader" | "operator" | "visitor";
 export type RouteAccessDecision = "allow" | "checking" | "login" | "forbidden";
 
-const ASSISTANT_EXAM_ROUTE = "/exame-via-assistente";
+const ASSISTANT_EXAM_ROUTES = [
+  "/exame-via-assistente", "/so-tablet", "/observacao-motora", "/guia-neurologico",
+] as const;
 
 export const SENSITIVE_ROUTES = [
   "/exame-neurologico-mental",
-  ASSISTANT_EXAM_ROUTE,
+  ...ASSISTANT_EXAM_ROUTES,
   "/alfabeto",
   "/numeros",
   "/super-neuropad-game",
@@ -264,7 +266,7 @@ const CLINICAL_ROLE_OVERRIDES: ReadonlyArray<{
   // retornadas pelo backend. Abrir a tela não concede acesso ao prontuário.
   { route: "/configuracoes", roles: ["admin", "professional", "reader", "operator"] },
   { route: "/recepcao", roles: ["admin", "professional", "operator"] },
-  { route: ASSISTANT_EXAM_ROUTE, roles: DIRECT_TEST_ROLES },
+  ...ASSISTANT_EXAM_ROUTES.map(route => ({ route, roles: DIRECT_TEST_ROLES })),
   { route: "/alfabeto", roles: DIRECT_TEST_ROLES },
   { route: "/numeros", roles: DIRECT_TEST_ROLES },
   // A secretária opera a agenda administrativa sem receber acesso ao prontuário.
@@ -363,7 +365,7 @@ export function decideRouteAccess({
     return userRole === "admin" && userIsAppOwner ? "allow" : "forbidden";
   }
   // A aba da assistente é exclusiva de sessão remota, inclusive em builds de demonstração.
-  const assistantExam = normalizePathname(path) === ASSISTANT_EXAM_ROUTE;
+  const assistantExam = ASSISTANT_EXAM_ROUTES.some(route => route === normalizePathname(path));
   if (!assistantExam && !isClinicalRoute(path)) return "allow";
   if (accessMode === "checking" || isLoading) return "checking";
   if (accessMode === "local") {

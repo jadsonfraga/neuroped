@@ -31,6 +31,7 @@ import {
   ShieldCheck,
   Sparkles,
   Stethoscope,
+  Tablet,
   Target,
   Thermometer,
   Users,
@@ -244,6 +245,9 @@ export const navSections: NavSection[] = [
     items: [
       { href: "/exame-neurologico-mental", label: "Exame neurológico e mental", icon: Brain, description: "Roteiro de exame por faixa etária" },
       { href: "/exame-via-assistente", label: "Exame via assistente", icon: ClipboardCheck, description: "Guia observacional temporário" },
+      { href: "/so-tablet", label: "Só tablet", icon: Tablet, tone: "priority", description: "34 atividades virtuais · 17 faixas" },
+      { href: "/observacao-motora", label: "Observação Motora", icon: Activity, tone: "priority", description: "O que observar no movimento espontâneo" },
+      { href: "/guia-neurologico", label: "Guia Neurológico", icon: BrainCog, tone: "priority", description: "O que pode e o que não pode ser observado no tablet" },
       { href: "/alfabeto", label: "Alfabeto", icon: BookOpen, description: "Reconhecimento de letras bastão e cursivas" },
       { href: "/numeros", label: "Números", icon: Hash, description: "Reconhecimento de números fora de ordem" },
       { href: "/pacientes", label: "Pacientes / Prontuário", icon: Users, tone: "priority" },

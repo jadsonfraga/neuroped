@@ -7,18 +7,20 @@ const guide = "/exame-via-assistente";
 const exam = "/exame-neurologico-mental";
 const remote = { accessMode: "remote" as const, isAuthenticated: true, isLoading: false };
 
-test("guia independente exige sessão remota e restringe papéis no menu e na rota", () => {
-  assert.equal(isKnownRoute(guide), true);
+for (const guidePath of [guide, "/so-tablet", "/observacao-motora", "/guia-neurologico"]) {
+test(`guia ${guidePath} exige sessão remota e restringe papéis no menu e na rota`, () => {
+  assert.equal(isKnownRoute(guidePath), true);
   for (const userRole of ["operator", "professional", "admin", "reader", "visitor"] as RouteUserRole[]) {
     const allowed = userRole === "operator" || userRole === "professional" || userRole === "admin";
-    const session = { ...remote, path: guide, userRole };
+    const session = { ...remote, path: guidePath, userRole };
     assert.equal(decideRouteAccess(session), allowed ? "allow" : "forbidden");
     assert.equal(canRenderNavigationItem(session), allowed);
   }
-  assert.equal(decideRouteAccess({ ...remote, isAuthenticated: false, path: guide }), "login");
-  assert.equal(decideRouteAccess({ ...remote, accessMode: "checking", path: guide }), "checking");
-  assert.equal(decideRouteAccess({ ...remote, accessMode: "local", localPinConfigured: true, localPinUnlocked: true, path: guide }), "forbidden");
+  assert.equal(decideRouteAccess({ ...remote, isAuthenticated: false, path: guidePath }), "login");
+  assert.equal(decideRouteAccess({ ...remote, accessMode: "checking", path: guidePath }), "checking");
+  assert.equal(decideRouteAccess({ ...remote, accessMode: "local", localPinConfigured: true, localPinUnlocked: true, path: guidePath }), "forbidden");
 });
+}
 
 test("registro da rota médica mantém a barreira efetiva no roteador", () => {
   assert.equal(isKnownRoute(exam), true);
