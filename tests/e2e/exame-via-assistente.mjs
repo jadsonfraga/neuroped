@@ -244,6 +244,27 @@ try {
   assert.equal(await canvas.locator("circle").count(),1);
   await tabletDialog.getByRole("button",{name:"Desfazer último traço"}).click();
   assert.equal(await canvas.locator("circle").count(),0);
+  // Force two starts into one browser task so React can defer a state updater.
+  // Synthetic pointer IDs do not have native capture; real tap above uses it.
+  await canvas.evaluate(el => {
+    Object.defineProperty(el, "setPointerCapture", {configurable:true, value:() => {}});
+    const {left,top}=el.getBoundingClientRect();
+    try {
+      for (const [pointerId,x] of [[101,50],[102,100]]) {
+        el.dispatchEvent(new PointerEvent("pointerdown", {bubbles:true,pointerId,button:0,clientX:left+x,clientY:top+40}));
+        el.dispatchEvent(new PointerEvent("pointercancel", {bubbles:true,pointerId}));
+      }
+    } finally { delete el.setPointerCapture; }
+  });
+  await canvas.locator("circle").nth(1).waitFor();
+  const firstPoint = await canvas.locator("circle").first().getAttribute("cx");
+  await tablet.page.setViewportSize({width:1024,height:768});
+  await canvas.tap({position:{x:150,y:55}});
+  await canvas.locator("circle").nth(2).waitFor();
+  assert.equal(await canvas.locator("circle").first().getAttribute("cx"),firstPoint,"rotation must preserve the earlier mark");
+  await tabletDialog.getByRole("button",{name:"Desfazer último traço"}).click();
+  assert.equal(await canvas.locator("circle").count(),2);
+  await tablet.page.setViewportSize({width:768,height:1024});
   await tablet.page.keyboard.press("Escape");
   await tabletAge.selectOption({label:"2 anos"});
   const activity = tablet.page.getByTestId("assistant-tablet-task").first();

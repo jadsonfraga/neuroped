@@ -50,7 +50,8 @@ function TouchBoard({ guides }: { guides: string[] }) {
         if (pointer.current !== null || event.button !== 0) return;
         pointer.current = event.pointerId;
         event.currentTarget.setPointerCapture(event.pointerId);
-        setLines(previous => [...previous, [coordinate(event)]]);
+        const point = coordinate(event);
+        setLines(previous => [...previous, [point]]);
       }}
       onPointerMove={event => {
         if (pointer.current !== event.pointerId) return;
