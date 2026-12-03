@@ -37,6 +37,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FilterAgeInputs } from "@/components/FilterAgeInputs";
 import { FilterReportInput } from "@/components/FilterReportInput";
+import { SocialMindEntry } from "@/components/SocialMindEntry";
 import { resolveFilterAge, inferComplaintIds, filterComplaintOptions, parseFilterQueryIntent, type ExactFilterAge, type FilterQueryRespondent } from "@/lib/filterClinicalInput";
 import {
   searchScaleCatalog,
@@ -70,6 +71,7 @@ import {
 import { INTERACTIVE_SCALE_IDS } from "@/data/interactiveScaleIds.generated";
 import { norm, guessQueixas, guessRespondente } from "@/data/queixaMapping";
 import { mergeFilterableCatalog } from "@/data/filterableCatalog";
+import { matchSocialMindDiscovery } from "@/data/socialMindDiscovery";
 import { noCostWorldScales } from "@/data/noCostWorldScales";
 import { parseAgeRangeMonths } from "@/lib/ageRangeParse";
 import type {
@@ -1642,6 +1644,7 @@ export default function FiltroPage() {
   }, [rankedPool, sortMode, favoriteSet]);
   const hasSafeResults = refinedMatches.length > 0;
   const acuteRiskContext = isAcuteRiskContext(filterContext);
+  const socialMindDiscovery = matchSocialMindDiscovery({ ...filterContext, acuteRisk: acuteRiskContext, timeBudget }, search);
   const queixaLabelOf = (id: string) => queixas.find((q) => q.id === id)?.label ?? id;
   // Diagnóstico do vazio: qual restrição elimina mais e quantos voltariam.
   const emptyDiagnosis = useMemo(() => {
@@ -2908,8 +2911,8 @@ export default function FiltroPage() {
                 className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs font-semibold text-amber-900 dark:text-amber-100"
               >
                 {searchKnown
-                  ? <>Termo “{search.trim()}” existe no catálogo, mas os instrumentos que casam não são seguros para este perfil (idade, queixa, respondente). O ranking abaixo vem dos filtros estruturados, não da busca.</>
-                  : <>Termo “{search.trim()}” não reconhecido no catálogo — o ranking abaixo vem dos filtros estruturados (idade, queixa, respondente), não da busca.</>}
+                  ? <>Termo “{search.trim()}” existe no catálogo de escalas, mas os instrumentos que casam não são seguros para este perfil (idade, queixa, respondente). O ranking abaixo vem dos filtros estruturados, não da busca.</>
+                  : <>Termo “{search.trim()}” não reconhecido no catálogo de escalas — o ranking abaixo vem dos filtros estruturados (idade, queixa, respondente), não da busca.</>}
               </p>
             )}
 
@@ -2993,6 +2996,10 @@ export default function FiltroPage() {
             escalas já aprovadas pelo motor, com ordem de aplicação e orçamento
             de tempo real do catálogo. */}
             {hasSafeResults && <AssessmentPlanCard podium={podium} />}
+
+            {socialMindDiscovery && (
+              <SocialMindEntry months={socialMindDiscovery.months} mode={socialMindDiscovery.mode} />
+            )}
 
             {/* Testes Diretos / para Pais — só quando o motor achou escala segura.
             Coerência: não sugerir testes quando a saída é "nenhuma escala segura". */}

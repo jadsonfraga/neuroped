@@ -1,0 +1,45 @@
+name: NeuroPed Social Mind
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'client/src/features/social-mind/**'
+      - 'client/src/components/SocialMindEntry.tsx'
+      - 'client/src/components/ClinicalReport.tsx'
+      - 'client/src/components/SaveToPatient.tsx'
+      - 'client/src/pages/filtro-engine.tsx'
+      - 'client/src/data/socialMindDiscovery.ts'
+      - 'shared/social-mind-contract.ts'
+      - 'tests/**/*social-mind*'
+      - 'tests/e2e/prontuario-release-gate.mjs'
+      - 'tests/e2e/fixtures/run-live-scale-save-retry.mjs'
+      - '.github/workflows/social-mind-pr.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'client/src/features/social-mind/**'
+      - 'client/src/components/SocialMindEntry.tsx'
+      - 'client/src/components/SaveToPatient.tsx'
+      - 'shared/social-mind-contract.ts'
+      - 'tests/**/*social-mind*'
+      - '.github/workflows/social-mind-pr.yml'
+permissions:
+  contents: read
+jobs:
+  integrity-and-synthetic-application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      - run: npm run test:social-mind
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/e2e/prontuario-release-gate.mjs --social-mind
+      - run: node tests/e2e/social-mind.mjs
+      - run: node tests/e2e/social-mind-navigation.mjs

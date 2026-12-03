@@ -52,6 +52,7 @@ interface ClinicalReportProps {
   items: ReportItem[];
   patientAge?: string;
   applicationDate?: string | Date;
+  localExportOnly?: boolean;
 }
 
 function resolveApplicationDate(
@@ -368,8 +369,9 @@ export function ClinicalReport(rawProps: ClinicalReportProps) {
           </div>
 
           <p className="rounded-lg border border-border/70 bg-background/70 p-3 text-[11px] leading-relaxed text-muted-foreground">
-            Ao finalizar a escala, este bloco permite gerar PDF, imprimir,
-            copiar ou encaminhar pelo WhatsApp o relatório com{" "}
+            {rawProps.localExportOnly
+              ? "Gere PDF, imprima ou copie o registro com "
+              : "Ao finalizar a escala, este bloco permite gerar PDF, imprimir, copiar ou encaminhar pelo WhatsApp o relatório com "}
             <strong className="text-foreground">todas as respostas</strong>.
           </p>
 
@@ -453,7 +455,7 @@ export function ClinicalReport(rawProps: ClinicalReportProps) {
               : "Exportar PDF Premium Completo"}
           </Button>
 
-          <Button
+          {!rawProps.localExportOnly && <Button
             onClick={handleSendWhatsApp}
             variant="outline"
             className="h-11 w-full gap-3 border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
@@ -462,7 +464,7 @@ export function ClinicalReport(rawProps: ClinicalReportProps) {
           >
             <MessageCircle className="h-5 w-5" />
             Enviar relatório pelo WhatsApp / Zap
-          </Button>
+          </Button>}
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Button
@@ -501,7 +503,7 @@ export function ClinicalReport(rawProps: ClinicalReportProps) {
               <Printer className="h-4 w-4" />
               Imprimir
             </Button>
-            <Button
+            {!rawProps.localExportOnly && <Button
               variant="outline"
               size="sm"
               onClick={handleSendEmail}
@@ -517,7 +519,7 @@ export function ClinicalReport(rawProps: ClinicalReportProps) {
                 <Mail className="h-4 w-4" />
               )}
               {sending ? "Preparando..." : sent ? "Preparado" : "Email"}
-            </Button>
+            </Button>}
           </div>
 
           <details className="group">

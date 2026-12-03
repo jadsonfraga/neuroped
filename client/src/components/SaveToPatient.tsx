@@ -46,11 +46,17 @@ interface SaveToPatientProps {
    * distinguíveis em `assessment.instrumentVersion` (ver paciente-detalhe.tsx).
    */
   instrumentVersion?: string;
+  responseItemIds?: readonly string[];
+  lockedPatientId?: string;
+  existingPatientsOnly?: boolean;
+  observational?: boolean;
+  onSavePending?: (pending: boolean) => void;
   /** Chamado depois que as respostas foram salvas no paciente (ex.: liberar "Nova partida" sem aviso). */
   onSaved?: (patientId: string) => void;
 }
 
 class LiveScaleDocumentHistoryLimitError extends Error {}
+class LiveScaleWriteDeniedError extends Error {}
 
 type LiveScaleSaveScope = {
   clinicId: string;
@@ -72,13 +78,18 @@ function validApplicationDate(value: string | Date | undefined, fallback: Date):
 export function SaveToPatient(rawProps: SaveToPatientProps) {
   const { user, accessMode, isAuthenticated } = useAuth();
   const { activeClinicId } = useClinic();
-  const scope = JSON.stringify([accessMode, isAuthenticated, user?.id, activeClinicId]);
+  const scope = JSON.stringify([accessMode, isAuthenticated, user?.id, activeClinicId, rawProps.lockedPatientId]);
   return <ScopedSaveToPatient key={scope} {...rawProps} />;
 }
 
 function ScopedSaveToPatient(rawProps: SaveToPatientProps) {
   const scaleName = rawProps.scaleName ?? rawProps.testName ?? "Teste";
   const instrumentVersion = rawProps.instrumentVersion ?? "client-v1";
+  const lockedPatientId = rawProps.lockedPatientId;
+  const allowCreate = !rawProps.existingPatientsOnly && !lockedPatientId;
+  const documentTitle = rawProps.observational
+    ? `Registro observacional — ${scaleName}`
+    : `Resultado da escala — ${scaleName}`;
   const patientAge = rawProps.patientAge;
   const { toast } = useToast();
   const { accessMode, isAuthenticated } = useAuth();
@@ -92,7 +103,7 @@ function ScopedSaveToPatient(rawProps: SaveToPatientProps) {
     rawProps.applicationDate,
     fallbackApplicationDate,
   );
-  const [selectedPatientId, setSelectedPatientId] = useState("");
+  const [selectedPatientId, setSelectedPatientId] = useState(lockedPatientId ?? "");
   const [newPatientName, setNewPatientName] = useState("");
   const [savedPatientId, setSavedPatientId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -128,11 +139,26 @@ function ScopedSaveToPatient(rawProps: SaveToPatientProps) {
     isError: patientsError,
     refetch: refetchPatients,
   } = useQuery<any>({
-    queryKey: isRemoteClinical
-      ? [livePatientEndpoint, "scale-picker", activeClinicId, searchQuery, cursor]
-      : ["/api/patients"],
-    enabled: !isRemoteClinical || (Boolean(activeClinicId) && !searchPending),
+    queryKey: lockedPatientId && isRemoteClinical
+      ? [livePatientEndpoint, "scale-picker-locked", activeClinicId, lockedPatientId]
+      : isRemoteClinical
+        ? [livePatientEndpoint, "scale-picker", activeClinicId, searchQuery, cursor]
+        : ["/api/patients"],
+    enabled: lockedPatientId
+      ? isRemoteClinical && Boolean(activeClinicId)
+      : !isRemoteClinical || (Boolean(activeClinicId) && !searchPending),
     queryFn: isRemoteClinical ? async () => {
+      if (lockedPatientId) {
+        const response = await apiRequest(
+          "GET",
+          `${livePatientEndpoint}/${encodeURIComponent(lockedPatientId)}?clinicId=${encodeURIComponent(activeClinicId ?? "")}`,
+        );
+        const patient = await response.json();
+        if (patient?.id !== lockedPatientId || patient.clinicId !== activeClinicId || patient.status !== "active") {
+          throw new Error("O vínculo com o paciente não foi confirmado.");
+        }
+        return { data: [patient] };
+      }
       const response = searchQuery
         ? await apiRequest("POST", `${livePatientEndpoint}/search`, { clinicId: activeClinicId, q: searchQuery, cursor })
         : await apiRequest("GET", `${livePatientEndpoint}?clinicId=${encodeURIComponent(activeClinicId ?? "")}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
@@ -142,7 +168,8 @@ function ScopedSaveToPatient(rawProps: SaveToPatientProps) {
   const nextCursor = isRemoteClinical && typeof patientsRaw?.nextCursor === "string"
     ? patientsRaw.nextCursor
     : null;
-  const pickerUnavailable = isRemoteClinical && (!activeClinicId || searchPending || loadingPatients || patientsError);
+  const pickerUnavailable = lockedPatientId && !isRemoteClinical ||
+    isRemoteClinical && (!activeClinicId || searchPending || loadingPatients || patientsError);
   function changeSearchPage(nextCursors: string[]) {
     setSearchPage({ scope: searchScope, cursors: nextCursors });
     setSelectedPatientId("");
@@ -199,6 +226,9 @@ function ScopedSaveToPatient(rawProps: SaveToPatientProps) {
           "A escala precisa fornecer perguntas e respostas por extenso antes de ser salva.",
         );
       }
+      if (lockedPatientId && (!isRemoteClinical || patientId !== lockedPatientId)) {
+        throw new Error("O paciente selecionado não corresponde ao prontuário desta aplicação.");
+      }
       if (isRemoteClinical) {
         if (!activeClinicId) {
           throw new Error(
@@ -213,8 +243,12 @@ function ScopedSaveToPatient(rawProps: SaveToPatientProps) {
             .replace(/[^a-z0-9]+/g, "-")
             .replace(/^-|-$/g, "")
             .slice(0, 120) || "instrumento";
+        const itemIds = rawProps.responseItemIds;
+        if (itemIds && (itemIds.length !== responses.length || new Set(itemIds).size !== responses.length)) {
+          throw new Error("As tarefas do registro não correspondem às respostas.");
+        }
         const responseRows = responses.map((item, index) => ({
-          itemId: `item-${index + 1}`,
+          itemId: itemIds?.[index] ?? `item-${index + 1}`,
           itemPosition: index,
           value: { question: item.question, answer: item.answer },
         }));
@@ -273,6 +307,16 @@ function ScopedSaveToPatient(rawProps: SaveToPatientProps) {
               responseCount: responseRows.length,
             },
             responses: responseRows,
+          }).catch((error: unknown) => {
+            const status = error && typeof error === "object" && "status" in error ? error.status : null;
+            // A retry after a lost response can conceal an existing assessment.
+            // Only a definitive rejection on the first POST releases the lock.
+            if (rawProps.observational && !attempt && typeof status === "number" &&
+              [400, 401, 402, 403, 404, 413, 422, 429].includes(status)) {
+              liveAssessmentAttempt.current = null;
+              throw new LiveScaleWriteDeniedError();
+            }
+            throw error;
           });
           const assessment = await response.json();
           if (typeof assessment?.id !== "string" || !assessment.id ||
@@ -297,7 +341,7 @@ function ScopedSaveToPatient(rawProps: SaveToPatientProps) {
             familyVisibility: false,
             issuedAt,
             content: {
-              title: `Resultado da escala — ${scaleName}`,
+              title: documentTitle,
               assessmentId,
               instrumentId,
               instrumentVersion,
@@ -399,6 +443,7 @@ function ScopedSaveToPatient(rawProps: SaveToPatientProps) {
       liveCheckpoint.current = null;
       setPendingLiveDocument(false);
       setSavedPatientId(patientId);
+      rawProps.onSavePending?.(false);
       rawProps.onSaved?.(patientId);
       queryClient.invalidateQueries({
         queryKey: [
@@ -447,6 +492,11 @@ function ScopedSaveToPatient(rawProps: SaveToPatientProps) {
         setErrorMessage("Não foi possível confirmar o salvamento. Mantenha esta tela aberta e use Repetir a mesma tentativa para continuar com o mesmo paciente.");
         return;
       }
+      rawProps.onSavePending?.(false);
+      if (error instanceof LiveScaleWriteDeniedError) {
+        setErrorMessage("O prontuário recusou a gravação. O registro continua nesta sessão para revisão.");
+        return;
+      }
       setErrorMessage(
         "Não foi possível confirmar o salvamento. O resultado permanece na tela.",
       );
@@ -469,6 +519,7 @@ function ScopedSaveToPatient(rawProps: SaveToPatientProps) {
       let patientId = pending?.patientId ?? selectedPatientId;
 
       if (patientId === "__new__") {
+        if (!allowCreate) return;
         if (!newPatientName.trim()) {
           setErrorMessage("Informe o nome do paciente para criar o cadastro.");
           return;
@@ -486,6 +537,7 @@ function ScopedSaveToPatient(rawProps: SaveToPatientProps) {
         setErrorMessage("Selecione um paciente antes de salvar o resultado.");
         return;
       }
+      rawProps.onSavePending?.(true);
       await saveResultMutation.mutateAsync(patientId).catch(() => {
         // A mutação apresenta o erro correspondente; não descarte o checkpoint.
       });
@@ -538,7 +590,7 @@ function ScopedSaveToPatient(rawProps: SaveToPatientProps) {
           </Badge>
         </div>
 
-        {isRemoteClinical && (
+        {isRemoteClinical && !lockedPatientId && (
           <div className="space-y-1">
             <label htmlFor={searchId} className="text-xs font-semibold text-muted-foreground">
               Buscar paciente por nome
@@ -568,7 +620,7 @@ function ScopedSaveToPatient(rawProps: SaveToPatientProps) {
           </label>
           <Select
             value={selectedPatientId}
-            disabled={pickerUnavailable || isLoading || pendingLiveSave}
+            disabled={Boolean(lockedPatientId || pickerUnavailable || isLoading || pendingLiveSave)}
             onValueChange={(value) => {
               setSelectedPatientId(value);
               setErrorMessage(null);
@@ -584,9 +636,9 @@ function ScopedSaveToPatient(rawProps: SaveToPatientProps) {
               />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__new__" disabled={Boolean(searchQuery && nextCursor)}>
+              {allowCreate && <SelectItem value="__new__" disabled={Boolean(searchQuery && nextCursor)}>
                 + Criar novo paciente
-              </SelectItem>
+              </SelectItem>}
               {patients.length === 0 && !loadingPatients && (
                 <SelectItem value="__empty__" disabled>
                   {isRemoteClinical

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { readRouteParam } from "@/lib/routeQuery";
 import ObservacaoSocial from "@/components/observacao-social/ObservacaoSocial";
 import SondaDigitalGuided from "@/components/sonda-dez/SondaDigitalGuided";
+import { SocialMindEntry } from "@/components/SocialMindEntry";
 import {
   BrainCircuit,
   Check,
@@ -48,6 +49,7 @@ export default function SondaDezDailyPage() {
       <nav aria-label="Modalidade de observação" className="mb-4 flex flex-wrap gap-2">
         <Button aria-pressed={!social} variant={social ? "outline" : "default"} onClick={() => setSocial(false)}>Sonda 10</Button>
         <Button aria-pressed={social} variant={social ? "default" : "outline"} onClick={() => { setVisited(true); setSocial(true); }}>Observação social</Button>
+        <SocialMindEntry compact />
       </nav>
       <div hidden={social}><SondaDezModes /></div>
       {visited && <div hidden={!social}>

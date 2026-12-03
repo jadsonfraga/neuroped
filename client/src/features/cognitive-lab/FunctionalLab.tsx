@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { differenceInMonths, parseISO } from "date-fns";
 import { Hand, Layers, Pause, Play, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SocialMindEntry } from "@/components/SocialMindEntry";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { apiRequest, invalidateApiQueries } from "@/lib/queryClient";
 import {
@@ -478,6 +479,7 @@ export function FunctionalLab({
               })}
             </div>
           </div>
+          <SocialMindEntry months={Number.isFinite(config.ageMonths) ? config.ageMonths : null} patientId={patientId} />
           <div className={`${panel} grid gap-4 sm:grid-cols-2`}>
             <label>
               Idade cronológica em meses

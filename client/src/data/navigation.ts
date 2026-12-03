@@ -396,9 +396,11 @@ const sondaOwnedRoutes = new Set(
 );
 
 export function findNavigationMatch(pathname: string): NavigationMatch | undefined {
+  const normalizedPath = normalizeNavigationPath(pathname);
+  const navigationPath = normalizedPath === "/social-mind" ? "/testes-cognitivos" : normalizedPath;
   const matches = allNavigationSections.flatMap((section) =>
     section.items
-      .filter((item) => matchesNavigationItem(pathname, item.href))
+      .filter((item) => matchesNavigationItem(navigationPath, item.href))
       .map((item) => ({ section, item })),
   );
   // Destaques repetem destinos para acesso rápido; a seção real é quem deve
@@ -409,7 +411,6 @@ export function findNavigationMatch(pathname: string): NavigationMatch | undefin
   )[0];
   if (directMatch) return directMatch;
 
-  const normalizedPath = normalizeNavigationPath(pathname);
   if (sondaOwnedRoutes.has(normalizedPath) || normalizedPath.startsWith("/cognitive-lab/")) {
     const item = featuredNavigation.find((candidate) => candidate.href === "/testes-diretos");
     if (item) return { section: featuredSection, item };

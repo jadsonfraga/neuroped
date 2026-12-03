@@ -121,6 +121,7 @@ const DyslexiaRiskPage = lazy(() => import("@/pages/dyslexia-risk"));
 const TestesDiretosPage = lazy(() => import("@/pages/sonda-dez-daily"));
 const TestesReconhecimentoPage = lazy(() => import("@/pages/teste-reconhecimento-visual"));
 const TestesCognitivosPage = lazy(() => import("@/pages/testes-cognitivos-faixa-etaria"));
+const SocialMindPage = lazy(() => import("@/features/social-mind/SocialMind"));
 const PorFaixaEtariaPage = lazy(() => import("@/pages/por-faixa-etaria"));
 const InventariosAutoPage = lazy(() => import("@/pages/inventarios-auto"));
 const AjudaPage = lazy(() => import("@/pages/ajuda"));
@@ -378,6 +379,7 @@ function AppRouter() {
             <Route path="/testes-diretos" component={TestesDiretosPage} />
             <Route path="/testes-reconhecimento" component={TestesReconhecimentoPage} />
             <Route path="/testes-cognitivos" component={TestesCognitivosPage} />
+            <Route path="/social-mind" component={SocialMindPage} />
             <Route path="/por-faixa-etaria" component={PorFaixaEtariaPage} />
             <Route path="/memoria-clinica" component={MemoriaClinicaPage} />
             <Route path="/inventarios-auto" component={InventariosAutoPage} />

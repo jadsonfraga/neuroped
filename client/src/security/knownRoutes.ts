@@ -156,6 +156,7 @@ export const KNOWN_ROUTE_PATTERNS: readonly string[] = [
   "/snap",
   "/sobre",
   "/sobre-neuroped",
+  "/social-mind",
   "/super-neuropad-game",
   "/super-neuropad-nao-verbal",
   "/tde2",
