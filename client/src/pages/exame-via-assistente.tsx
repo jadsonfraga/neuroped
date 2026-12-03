@@ -7,6 +7,8 @@ import { AssistantScope, ClinicalAssistantCard } from "@/components/ClinicalAssi
 import { ExamResourceChecklist } from "@/components/ExamActivityResources";
 import { assistantExamResources } from "@/data/examResources";
 import { assistantAgePlaybooks } from "@/data/assistantAgePlaybook";
+import { AssistantTabletTask } from "@/components/AssistantTablet";
+import { tabletTasks } from "@/data/assistantTablet";
 import { examExamples } from "@/data/clinicalAssistantGuide";
 import { assistantObservationLines, emptyAssistantObservation, type AssistantObservation } from "@/lib/assistantObservation";
 
@@ -17,6 +19,7 @@ export default function ExameViaAssistente() {
 }
 
 export function AssistantExamSession({ onReviewText }: { onReviewText?: (text: string) => void }) {
+  const [tablet, setTablet] = useState(false);
   const [years, setYears] = useState("");
   const [band, setBand] = useState<number | null>(null);
   const [notes, setNotes] = useState<Record<string, AssistantObservation>>({});
@@ -70,7 +73,11 @@ export function AssistantExamSession({ onReviewText }: { onReviewText?: (text: s
           {ageBands.map((label, index) => <option key={label} value={index}>{label}</option>)}
         </select>
       </div>
-      {ageLabel && <section aria-label="Aplicação rápida" data-testid="assistant-quick-start"
+      <button type="button" aria-pressed={tablet}
+        className="min-h-12 rounded-xl border border-primary/30 bg-card px-4 text-sm font-semibold aria-pressed:bg-primary/10"
+        onClick={() => setTablet(!tablet)}>Modo tablet sem objetos</button>
+      {tablet && <p className="rounded-xl border bg-card p-3 text-sm">Use apenas o tablet e a mediação habitual. Para menores de dois anos, a tela fica com a equipe. Tônus, reflexos, força e outras manobras físicas não são avaliados aqui.</p>}
+      {ageLabel && !tablet && <section aria-label="Aplicação rápida" data-testid="assistant-quick-start"
         className="space-y-2 rounded-2xl border border-primary/25 bg-primary/5 p-3">
         <h2 className="font-semibold">Aplicação rápida</h2>
         <p className="text-sm text-muted-foreground">Escolha uma atividade. No cartão, confira o material, leia o convite e anote o que aconteceu. Não precisa aplicar as duas.</p>
@@ -86,6 +93,7 @@ export function AssistantExamSession({ onReviewText }: { onReviewText?: (text: s
         Você pode abrir outra atividade desta faixa sem perder a anotação. Para mudar de faixa ou começar a próxima sessão, revise e encerre.
       </p>}
       {band !== null && ageLabel && <>
+        {!tablet && <>
         {!hasRecords && <ExamWelcome ageLabel={ageLabel} />}
         <ExamSessionTrail illustrated key={"trail-" + ageLabel} steps={[
           { id: "prepare", label: "Preparar", target: "assistant-exam-prepare" },
@@ -131,6 +139,18 @@ export function AssistantExamSession({ onReviewText }: { onReviewText?: (text: s
             }))} />)}
           </div>
         </section>
+        </>}
+        {tablet && <section aria-label="Atividades no tablet" className="space-y-3" key={"tablet-" + ageLabel}>
+          <h2 className="text-lg font-semibold">Atividades sem objetos · {ageLabel}</h2>
+          <p className="text-sm text-muted-foreground">Abra uma atividade. Nenhum toque, traço ou vídeo vira nota automaticamente.</p>
+          {tabletTasks[ageLabel]?.map(task => {
+            const title = "Tablet · " + task.title;
+            return <AssistantTabletTask key={task.id} task={task} note={notes[title] ?? emptyAssistantObservation}
+              onNote={(field,value) => setNotes(previous => ({
+                ...previous, [title]: { ...(previous[title] ?? emptyAssistantObservation), [field]:value },
+              }))}/>;
+          })}
+        </section>}
         <section aria-labelledby="assistant-exam-review" className="space-y-3 rounded-xl border bg-card p-4">
           <h2 id="assistant-exam-review" tabIndex={-1} className="scroll-mt-24 font-semibold">Revisar e encerrar</h2>
           {hasRecords ? <ul className="space-y-2" aria-label="Observações temporárias">

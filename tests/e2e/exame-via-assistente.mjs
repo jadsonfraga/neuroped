@@ -203,6 +203,68 @@ try {
     await page.getByRole("heading", { name: "Acesso não autorizado" }).waitFor();
     assert.equal(await page.getByText("Abrir ficha médica completa", { exact: true }).count(), 0);
   }
+  const tablet = { page, context, origin };
+  const tabletWrites = [];
+  tablet.page.on("request", req => {
+    if (new URL(req.url()).pathname.startsWith("/api/") && !["GET","HEAD","OPTIONS"].includes(req.method())) tabletWrites.push(req.url());
+  });
+  await tablet.page.goto(path(origin, GUIDE));
+  await tablet.page.getByRole("button", {name:"Modo tablet sem objetos", exact:true}).click();
+  const tabletAge = tablet.page.getByLabel("Faixa etária", {exact:true});
+  const entries = await tabletAge.locator("option").evaluateAll(options => options.slice(1).map(o => o.value));
+  for (const [index, value] of entries.entries()) {
+    await tabletAge.selectOption(value);
+    const cards = tablet.page.getByTestId("assistant-tablet-task");
+    assert.equal(await cards.count(), 2);
+    for (const card of await cards.all()) {
+      await card.locator("summary").click();
+      await card.getByRole("img").first().waitFor();
+      await card.getByText("O que não concluir", {exact:true}).waitFor();
+      assert.equal(await card.getByRole("button", {name:"Apresentar no tablet"}).count(), index < 8 ? 0 : 1);
+      assert.equal(await card.locator("video").count(), 0, "não carrega vídeo até a equipe pedir");
+    }
+  }
+  await tabletAge.selectOption({label:"5 anos"});
+  const sequence = tablet.page.getByTestId("assistant-tablet-task").nth(1);
+  await sequence.locator("summary").click();
+  await sequence.getByRole("button", {name:"Apresentar no tablet"}).click();
+  const tabletDialog = tablet.page.getByRole("dialog");
+  await tabletDialog.getByRole("button", {name:"Livro",exact:true}).press("Enter");
+  await tabletDialog.getByRole("button", {name:"Garrafa",exact:true}).click();
+  await tabletDialog.getByText("Livro → Garrafa",{exact:true}).waitFor();
+  await tabletDialog.getByRole("button", {name:"Livro",exact:true}).click();
+  await tabletDialog.getByText("Garrafa",{exact:true}).last().waitFor();
+  await tablet.page.keyboard.press("Escape");
+  await tabletDialog.waitFor({state:"hidden"});
+  const sketch = tablet.page.getByTestId("assistant-tablet-task").first();
+  await sketch.locator("summary").click();
+  await sketch.getByRole("button", {name:"Apresentar no tablet"}).click();
+  const canvas = tabletDialog.getByRole("img", {name:/Área de traço livre/});
+  await canvas.tap({position:{x:40,y:40}});
+  assert.equal(await canvas.locator("circle").count(),1);
+  await tabletDialog.getByRole("button",{name:"Desfazer último traço"}).click();
+  assert.equal(await canvas.locator("circle").count(),0);
+  await tablet.page.keyboard.press("Escape");
+  await tabletAge.selectOption({label:"2 anos"});
+  const activity = tablet.page.getByTestId("assistant-tablet-task").first();
+  if (!(await activity.locator("summary").evaluate(el => el.parentElement.open))) await activity.locator("summary").click();
+  const mediaResponse = tablet.page.waitForResponse(res => res.url().endsWith("/media/assistant-tablet/scene.mp4"));
+  await activity.getByRole("button", {name:"Ver demonstração da equipe"}).click();
+  assert.ok((await mediaResponse).ok(), "MP4 disponível na mesma origem");
+  const video = activity.locator("video");
+  assert.equal(await video.getAttribute("autoplay"), null);
+  assert.match(await video.getAttribute("src"), /\.mp4$/);
+  await activity.getByRole("button", {name:"Apresentar no tablet"}).click();
+  const presentation = tablet.page.getByRole("dialog");
+  await presentation.getByRole("button", {name:"Mostrar próxima cena"}).click();
+  await presentation.getByRole("button", {name:"Sair da atividade"}).click();
+  await activity.getByLabel("Registro do que aconteceu").fill("Cena fictícia, indicou com gesto.");
+  await tablet.page.getByRole("list", {name:"Observações temporárias"}).getByText(/Cena fictícia/).waitFor();
+  assert.equal(await tabletAge.isDisabled(), true);
+  await tablet.page.getByRole("button", {name:"Modo tablet sem objetos",exact:true}).click();
+  await tablet.page.getByRole("list", {name:"Observações temporárias"}).getByText(/Cena fictícia/).waitFor();
+  assert.deepEqual(tabletWrites, []);
+  console.log("Tablet: 17 faixas, 34 cartões, vídeo local, escolhas por teclado, desenhos por toque e revisão sem gravação.");
   await context.close();
 
   const professional = await scenario("professional");
