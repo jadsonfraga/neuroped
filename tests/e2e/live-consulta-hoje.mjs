@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { setTimeout as pause } from "node:timers/promises";
 import { chromium } from "playwright";
 import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions } from "../../scripts/lib/browser-audit-runtime.mjs";
 
@@ -121,6 +122,44 @@ try {
   await reread.goto(reviewUrl.replace("&consultaReview=1",""));
   await reread.getByTestId("consulta-hoje-gravada").getByText(note,{exact:false}).waitFor();
   assert.equal(await reread.getByTestId("consulta-hoje-revisao").count(),0);
+  await reread.goto(new URL("/#/paciente/" + patient, base).href);
+  await reread.getByTestId("button-open-prontuario").click();
+  await reread.waitForURL(url => url.href.includes("/prontuario") && url.href.includes("patientId=" + patient) && !url.href.includes("appointmentId="));
+  const history = reread.getByTestId("consulta-hoje-historico");
+  await history.waitFor({timeout:6000});
+  const entry = history.locator("details").first();
+  await entry.locator("summary").click();
+  await entry.getByText(note,{exact:false}).waitFor();
+  assert.match(await entry.locator("time").getAttribute("datetime"), /^\d{4}-\d{2}-\d{2}T/);
+  const source = await entry.getByRole("link",{name:"Abrir atendimento de origem"}).getAttribute("href");
+  assert.ok(source?.includes("appointmentId=" + appointment.id));
+  assert.equal(await history.locator("details").count(),1);
+  const watchOtherRecord = () => reread.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/live/events" && url.searchParams.get("patientId") === "audit-patient-001";
+  });
+  const otherRecord = watchOtherRecord();
+  await reread.evaluate(() => {
+    history.pushState(null, "", "/?patientId=audit-patient-001#/prontuario");
+  });
+  let other = await otherRecord;
+  if (other.status() === 429) {
+    // O fixture percorre duas sessões no mesmo IP. Respeite o limite real
+    // do Worker: a segunda ficha só pode ser conferida após Retry-After.
+    const seconds = Number(other.headers()["retry-after"]);
+    assert.ok(Number.isInteger(seconds) && seconds >= 0 && seconds <= 60);
+    const retry = reread.getByTestId("prontuario-load-error").getByRole("button",{name:"Tentar novamente"});
+    await retry.waitFor();
+    assert.equal(await reread.getByTestId("consulta-hoje-historico").count(),0);
+    await pause((seconds + 1) * 1000);
+    const retried = watchOtherRecord();
+    await retry.click();
+    other = await retried;
+  }
+  assert.equal(other.status(),200);
+  assert.deepEqual((await other.json()).data,[]);
+  await reread.getByRole("tab", {name:/Anamnese/}).waitFor({timeout:8000});
+  assert.equal(await reread.getByTestId("consulta-hoje-historico").count(),0);
   await fresh.close();
   console.log("Consulta de hoje: aceite explícito, resposta perdida após gravação, reenvio sem duplicar, troca de paciente e releitura em sessão independente.");
 } finally {

@@ -1,5 +1,6 @@
 import { TodayVisitObservationReview } from "@/components/clinical/TodayVisitObservationReview";
-import { todayVisitObservationKeys, todayVisitObservationSchema } from "@shared/today-visit-observation";
+import { TodayVisitObservationHistory, type ApprovedVisitObservation } from "@/components/clinical/TodayVisitObservationHistory";
+import { todayVisitObservationAppointment, todayVisitObservationKeys, todayVisitObservationSchema } from "@shared/today-visit-observation";
 import { printAppHtmlWithOwnerFacsimile } from "@/lib/printDocument";
 import { decodeProntuarioEncounterId, encodeProntuarioEncounterId, prontuarioPayloadFingerprint } from "@/lib/prontuarioEncounterId";
 import { cloneElement, isValidElement, useState, useCallback, useEffect, useRef, type ReactElement, type ReactNode } from "react";
@@ -665,6 +666,7 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
   const [childOpening, setChildOpening] = useState<ChildEncounterOpening | null>(null);
   const remoteReadBlocked = isRemoteClinical && Boolean(patientId) && (recordLoading || recordLoadError);
   const [followupDraft, setFollowupDraft] = useState<PrevisitFollowupDraft | null>(null);
+  const [todayObservationHistory, setTodayObservationHistory] = useState<ApprovedVisitObservation[]>([]);
   const [existingTodayObservation, setExistingTodayObservation] = useState<string | null>(null);
   const [todayReview, setTodayReview] = useState<string | null>(null);
 
@@ -735,6 +737,15 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
           : event as StoredClinicalEvent)
         : [];
       const activeEvents = events.filter((event) => event.status === "active");
+      if (isRemoteClinical && !appointmentId) {
+        setTodayObservationHistory(activeEvents.flatMap(event => {
+          if (event.eventType !== "observation") return [];
+          const origin = todayVisitObservationAppointment(event.note ?? null);
+          if (!origin) return [];
+          const checked = todayVisitObservationSchema.safeParse(event.data?.todayVisitObservation);
+          return checked.success ? [{ id: event.id, appointmentId: origin, occurredAt: event.occurredAt, text: checked.data }] : [];
+        }).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)));
+      }
       const todayKey = todayVisitObservationKeys(appointmentId)?.encounterId;
       const todayEvents = isRemoteClinical && todayKey ? activeEvents.filter(event =>
         event.eventType === "observation" && event.note === todayKey) : [];
@@ -1182,6 +1193,9 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
         ) : (
           <p role="status" className="rounded-xl border bg-background p-4">Carregando prontuário…</p>
         ) : <>
+        {isRemoteClinical && !appointmentId && patientId && activeClinic?.id === activeClinicId && activeClinic?.status === "active" && (
+          <TodayVisitObservationHistory observations={todayObservationHistory} patientId={patientId} />
+        )}
         {isRemoteClinical && activeClinicId && patientId && appointmentId && activeClinic?.id === activeClinicId && activeClinic.status === "active" && (
           <TodayVisitObservationReview clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId}
             draft={todayReviewRequested ? todayReview : null} existing={existingTodayObservation}
