@@ -1,10 +1,14 @@
 import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { faixasEtarias, queixas } from "@/data/scaleFilter";
 import { readFilterUrlState } from "@/lib/filterUrlState";
-import { parentInventoryBank, parentInventoryAgeLabel, resolveParentInventoryAge, recommendParentReview, selectParentInventories, type ParentInventory } from "@/lib/parentInventorySelector";
+import { PARENT_REVIEW_SEARCH_LIMIT, parentInventoryBank, parentInventoryAgeLabel, resolveParentInventoryAge, recommendParentReview, selectParentInventories, type ParentInventory } from "@/lib/parentInventorySelector";
 
 const fieldClass = "min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm";
 const buttonClass = "min-h-11 rounded-xl border border-border bg-card px-3 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-50";
+
+function signalLabel(id: string) {
+  return parentInventoryBank.inventories.find(item => item.filterSignal.id === id)?.filterSignal.label ?? "sinal indisponível";
+}
 
 export default function ParentInventoryBank() {
   const [profile] = useState(() => readFilterUrlState({
@@ -14,7 +18,7 @@ export default function ParentInventoryBank() {
   const [band, setBand] = useState("");
   const [complaints, setComplaints] = useState<string[]>(profile.queixas ?? []);
   const [search, setSearch] = useState("");
-  const [signal, setSignal] = useState("");
+  const [signals, setSignals] = useState<string[]>([]);
   const [setting, setSetting] = useState("");
   const [confirmedRespondent, setConfirmedRespondent] = useState(!profile.respondente || profile.respondente === "pais");
   const [view, setView] = useState<ParentInventory | null>(null);
@@ -27,15 +31,16 @@ export default function ParentInventoryBank() {
   }, [view]);
   const age = resolveParentInventoryAge(fields, band);
   const signalSet = selectParentInventories({age, complaints, setting});
-  const activeSignal = signalSet.some(x => x.filterSignal.id === signal) ? signal : "";
-  const reviewResult = recommendParentReview({age, complaints, signal:activeSignal, search, setting, respondent:confirmedRespondent ? "pais" : "incompatível", purpose:"revisao"});
+  const activeSignals = signalSet.filter(x => signals.includes(x.filterSignal.id));
+  const remainingSignals = signalSet.filter(x => !signals.includes(x.filterSignal.id));
+  const reviewResult = recommendParentReview({age, complaints, signals, search, setting, respondent:confirmedRespondent ? "pais" : "incompatível", purpose:"revisao"});
   const rows = reviewResult.matched;
   const knownComplaints = useMemo(() => new Set(parentInventoryBank.inventories.map(i => i.filterSignal.complaintId)), []);
   const mismatchedComplaint = complaints.some(q => !knownComplaints.has(q));
   function resetForm() { setView(null); }
   function updateAge(part: "years" | "months", value: string) {
     setFields(previous => ({...previous,[part]:value}));
-    setBand(""); setSignal(""); resetForm();
+    setBand(""); setSignals([]); resetForm();
   }
   return <section data-testid="parent-inventory-bank" className="min-w-0 space-y-4">
     <div className="rounded-2xl border border-primary/30 bg-card p-4">
@@ -51,20 +56,20 @@ export default function ParentInventoryBank() {
           <input className={fieldClass} inputMode="numeric" value={fields.months === "?" ? "" : fields.months} maxLength={3} aria-invalid={age.kind==="invalid"} onChange={e=>updateAge("months",e.target.value)} />
         </label>
         <label className="min-w-0 text-sm font-semibold">Ou escolha uma das 11 faixas
-          <select className={fieldClass} value={band} onChange={e=>{setBand(e.target.value);setFields({years:"",months:""});setSignal("");resetForm();}}>
+          <select className={fieldClass} value={band} onChange={e=>{setBand(e.target.value);setFields({years:"",months:""});setSignals([]);resetForm();}}>
             <option value="">Selecione uma faixa</option>
             {parentInventoryBank.ageGroups.map(b=><option key={b.minMonths} value={String(b.minMonths)}>{b.label}</option>)}
           </select>
         </label>
         <label className="min-w-0 text-sm font-semibold">Queixa principal
-          <select className={fieldClass} value={complaints.length===1?complaints[0]:complaints.length?"multiple":""} onChange={e=>{setComplaints(e.target.value ? [e.target.value] : []);setSignal("");resetForm();}}>
+          <select className={fieldClass} value={complaints.length===1?complaints[0]:complaints.length?"multiple":""} onChange={e=>{setComplaints(e.target.value ? [e.target.value] : []);setSignals([]);resetForm();}}>
             <option value="">Todos os temas deste banco</option>
             {complaints.length>1&&<option value="multiple" disabled>{complaints.length} queixas trazidas do Filtro Geral</option>}
             {queixas.filter(q=>knownComplaints.has(q.id)||complaints.includes(q.id)).map(q=><option key={q.id} value={q.id}>{q.label}</option>)}
           </select>
         </label>
         <label className="min-w-0 text-sm font-semibold">Contexto observado
-          <select className={fieldClass} value={setting} onChange={e=>{setSetting(e.target.value);setSignal("");resetForm();}}>
+          <select className={fieldClass} value={setting} onChange={e=>{setSetting(e.target.value);setSignals([]);resetForm();}}>
             <option value="">Qualquer contexto</option>
             <option value="casa">Em casa</option>
             <option value="escola">Na escola, com o responsável presente</option>
@@ -73,15 +78,28 @@ export default function ParentInventoryBank() {
           </select>
         </label>
         <label className="min-w-0 text-sm font-semibold">Sinal ou situação
-          <select className={fieldClass} value={activeSignal} disabled={!confirmedRespondent||!signalSet.length} onChange={e=>{setSignal(e.target.value);resetForm();}}>
-            <option value="">Todos os sinais compatíveis</option>
-            {signalSet.map(item=><option key={item.filterSignal.id} value={item.filterSignal.id}>{item.filterSignal.label}</option>)}
+          <select className={fieldClass} value="" disabled={!confirmedRespondent||!remainingSignals.length} onChange={e=>{
+            const next = e.target.value;
+            if (!next) return;
+            setSignals(previous => previous.includes(next) ? previous : [...previous, next]);
+            resetForm();
+          }}>
+            <option value="">Adicionar um sinal compatível</option>
+            {remainingSignals.map(item=><option key={item.filterSignal.id} value={item.filterSignal.id}>{item.filterSignal.label}</option>)}
           </select>
         </label>
         <label className="min-w-0 text-sm font-semibold">Buscar nas perguntas
-          <input className={fieldClass} value={search} maxLength={80} placeholder="Ex.: lancheira" onChange={e=>{setSearch(e.target.value);resetForm();}} />
+          <input className={fieldClass} value={search} maxLength={PARENT_REVIEW_SEARCH_LIMIT} placeholder="Ex.: lancheira" onChange={e=>{setSearch(e.target.value);resetForm();}} />
         </label>
       </div>
+      {confirmedRespondent && activeSignals.length > 0 && <ul aria-label="Sinais selecionados" className="flex flex-wrap gap-2">
+        {activeSignals.map(item => <li key={item.filterSignal.id}>
+          <button type="button" className={buttonClass} aria-label={`Remover ${item.filterSignal.label}`} onClick={()=>{
+            setSignals(previous => previous.filter(id => id !== item.filterSignal.id));
+            resetForm();
+          }}>{item.filterSignal.label} ×</button>
+        </li>)}
+      </ul>}
       {!confirmedRespondent&&<p className="text-sm">O perfil original usa outro respondente. <button type="button" className={buttonClass} onClick={()=>setConfirmedRespondent(true)}>Ver questionários para os pais</button></p>}
       <p role="status" className="text-sm text-muted-foreground">
         {age.kind==="invalid" ? "Confira a idade: informe anos completos e meses de 0 a 11, até 19 anos e 11 meses." :
@@ -95,7 +113,9 @@ export default function ParentInventoryBank() {
         <p className="font-semibold">Seleção para revisão descritiva</p>
         {reviewResult.choices.length > 0 ? <ul className="list-disc pl-5">
           {reviewResult.choices.map(item=><li key={item.id}><strong>{item.title}</strong>: {item.filterSignal.label}; idade em {item.age.label}{setting ? ", contexto compatível" : ""}.</li>)}
-        </ul> : <p>{rows.length && age.kind === "band" ? "Informe a idade exata ou selecione um sinal antes de indicar uma prévia." : "Nenhum questionário adequado a este recorte."}</p>}
+        </ul> : <p>{rows.length && age.kind === "band" ? "Informe a idade exata ou selecione um sinal antes de indicar uma prévia." : reviewResult.needsSpecificSignal ? "Qual situação você quer esclarecer? Selecione um ou mais sinais compatíveis acima." : "Nenhum questionário adequado a este recorte."}</p>}
+        {reviewResult.conflictingSignals.length > 0 && <p role="status">Confirme os sinais com informações contraditórias. {reviewResult.conflictingSignals.map(signalLabel).join(", ")}.</p>}
+        {reviewResult.uncoveredSignals.length > 0 && <p>Sinais sem cobertura nesta seleção: {reviewResult.uncoveredSignals.map(signalLabel).join(", ")}.</p>}
         <p>{reviewResult.questionCount} perguntas na seleção. Fora da seleção: {reviewResult.uncovered.map(q=>queixas.find(x=>x.id===q)?.label ?? q).join(", ") || "nenhuma queixa selecionada sem cobertura"}. O banco não apresenta resultado clínico.</p>
       </div>}
       {mismatchedComplaint&&<p className="text-sm text-muted-foreground">Pelo menos uma queixa selecionada não tem cobertura neste lote autoral.</p>}
