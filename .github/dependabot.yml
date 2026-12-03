@@ -13,6 +13,13 @@ updates:
     rebase-strategy: auto
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      # tailwind-merge 3.x só suporta Tailwind CSS v4 (README do pacote: "if you
+      # use Tailwind v3, use tailwind-merge v2.6.0"). O projeto usa Tailwind 3.4;
+      # a v3 passaria na CI e quebraria em silêncio a resolução de classes em
+      # cn(). Remover esta regra junto com a migração do Tailwind para v4.
+      - dependency-name: "tailwind-merge"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
