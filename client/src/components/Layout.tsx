@@ -31,6 +31,7 @@ import { OfflineBanner } from "@/components/ui/VisualStates";
 import {
   featuredNavigation,
   navSections,
+  SOCIAL_NAV_SECTION_TITLE,
   getNavigationMatch,
 } from "@/data/navigation";
 import { isPublicRoute } from "@/lib/publicRoutes";
@@ -299,6 +300,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     () => {
       const defaults: Record<string, boolean> = {
         principal: true,
+        [SOCIAL_NAV_SECTION_TITLE]: true,
         ATENDIMENTO: true,
         "TRIAGEM E FERRAMENTAS": true,
       };

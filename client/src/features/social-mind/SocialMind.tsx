@@ -89,7 +89,7 @@ function TaskBadge({ task }: { task: Task }) {
   return <span className={`sm-domain-badge sm-domain-badge--${task.domain}`}><Icon aria-hidden="true" />{subdomainLabels[task.subdomain]}</span>;
 }
 
-export function SocialMind() {
+export function SocialMind({ pragmaticsOnly = false }: { pragmaticsOnly?: boolean }) {
   useHashLocation();
   useSearch();
   const rawMonths = readSocialMindRouteParam("months");
@@ -97,12 +97,13 @@ export function SocialMind() {
   const validPatientId = /^[\w-]{1,128}$/.test(rawPatientId);
   const { accessMode, isAuthenticated, user } = useAuth();
   const { activeClinicId } = useClinic();
-  const scope = JSON.stringify([accessMode, isAuthenticated, user?.id, activeClinicId, getAuthSessionEpoch(), rawPatientId, rawMonths]);
+  const scope = JSON.stringify([accessMode, isAuthenticated, user?.id, activeClinicId, getAuthSessionEpoch(), rawPatientId, rawMonths, pragmaticsOnly]);
   const months = parseMonths(rawMonths);
   return (
     <SocialMindSession
       key={scope}
       initialAge={months === null ? "" : String(months)}
+      pragmaticsOnly={pragmaticsOnly}
       patientId={validPatientId ? rawPatientId : undefined}
       invalidPatientLink={Boolean(rawPatientId) && !validPatientId}
     />
@@ -111,7 +112,7 @@ export function SocialMind() {
 
 export default SocialMind;
 
-function SocialMindSession({ initialAge, patientId, invalidPatientLink }: { initialAge: string; patientId?: string; invalidPatientLink: boolean }) {
+function SocialMindSession({ initialAge, pragmaticsOnly, patientId, invalidPatientLink }: { initialAge: string; pragmaticsOnly: boolean; patientId?: string; invalidPatientLink: boolean }) {
   const [age, setAge] = useState(initialAge);
   const [profile, setProfile] = useState<PatientProfile>(initialProfile);
   const [filters, setFilters] = useState<TaskFilters>({});
@@ -133,7 +134,7 @@ function SocialMindSession({ initialAge, patientId, invalidPatientLink }: { init
 
   const months = parseMonths(age);
   const band = months === null ? undefined : ageBands.find((range) => months >= range.minMonths && months <= range.maxMonths);
-  const ageTasks = months === null ? [] : tasksForAge(months);
+  const ageTasks = months === null ? [] : tasksForAge(months).filter(task => !pragmaticsOnly || task.domain === "pragmatics");
   const ranked = rankTasks(ageTasks, profile, filters);
   const current = ageTasks.find((task) => task.id === selectedId);
   const currentRecord = current && saved[current.id];
@@ -256,11 +257,15 @@ function SocialMindSession({ initialAge, patientId, invalidPatientLink }: { init
       <header className={`sm-hero ${screen === "setup" ? "" : "sm-hero--compact"}`}>
         <div className="sm-hero-content">
           <p className="sm-kicker"><span className="sm-kicker-mark"><Brain aria-hidden="true" /></span> Instrumento observacional NeuroPed</p>
-          <h1>NeuroPed Social Mind <span>2.0</span></h1>
+          <h1>{pragmaticsOnly ? "Pragmática" : <>NeuroPed Social Mind <span>2.0</span></>}</h1>
           {screen === "setup" && (
             <>
-              <p className="sm-hero-description">Explore a comunicação social e a compreensão de perspectivas com histórias, tarefas diretas e observação mediada.</p>
-              <p className="sm-hero-meta"><span><BookOpen aria-hidden="true" /> 176 tarefas diretas</span><span><Eye aria-hidden="true" /> 8 observações precoces</span></p>
+              <p className="sm-hero-description">{pragmaticsOnly
+                ? "Observe como a criança usa e compreende a comunicação no contexto, com tarefas receptivas e expressivas."
+                : "Explore a comunicação social e a compreensão de perspectivas com histórias, tarefas diretas e observação mediada."}</p>
+              {pragmaticsOnly
+                ? <p className="sm-hero-meta"><span><BookOpen aria-hidden="true" /> {minAge} a {maxAge} meses</span></p>
+                : <p className="sm-hero-meta"><span><BookOpen aria-hidden="true" /> 176 tarefas diretas</span><span><Eye aria-hidden="true" /> 8 observações precoces</span></p>}
             </>
           )}
         </div>
@@ -320,16 +325,16 @@ function SocialMindSession({ initialAge, patientId, invalidPatientLink }: { init
               <details open={filtersOpen} onToggle={(event) => setFiltersOpen(event.currentTarget.open)}>
                 <summary className="sm-card-heading"><h2><ListFilter aria-hidden="true" /> Filtrar tarefas</h2><ChevronDown aria-hidden="true" /></summary>
                 <div className="sm-field-stack">
-                <Field label="Domínio clínico">
+                {!pragmaticsOnly && <Field label="Domínio clínico">
                   <select value={filters.domain ?? ""} onChange={(event) => setFilters({ ...filters, domain: (event.currentTarget.value || undefined) as TaskFilters["domain"], subdomain: undefined })}>
                     <option value="">Todos os domínios</option><Options labels={domainLabels} />
                   </select>
-                </Field>
+                </Field>}
                 <Field label="Subdomínio clínico">
                   <select value={filters.subdomain ?? ""} onChange={(event) => setFilters({ ...filters, subdomain: (event.currentTarget.value || undefined) as TaskFilters["subdomain"] })}>
                     <option value="">Todos os subdomínios</option>
                     {(!filters.domain || filters.domain === "pragmatics") && <Options labels={{ receptive: subdomainLabels.receptive, expressive: subdomainLabels.expressive }} />}
-                    {(!filters.domain || filters.domain === "theory-of-mind") && <Options labels={{ cognitive: subdomainLabels.cognitive, affective: subdomainLabels.affective }} />}
+                    {!pragmaticsOnly && (!filters.domain || filters.domain === "theory-of-mind") && <Options labels={{ cognitive: subdomainLabels.cognitive, affective: subdomainLabels.affective }} />}
                   </select>
                 </Field>
                 <Field label="Complexidade da tarefa">

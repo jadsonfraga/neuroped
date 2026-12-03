@@ -151,10 +151,29 @@ try {
     await guide.getByRole("tab", {name:"Roteiro presencial",exact:true}).click();
     await guide.getByTestId("exam-material-checklist").waitFor();
     assert.deepEqual(blockedWrites, [], "o guia do tablet não inicia mutações");
+    await page.goto(origin + "/#/exame-neurologico-mental", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Exame neurológico e mental", exact: true }).waitFor();
+    const main = page.getByRole("main");
+    assert.equal(await main.getByRole("tablist", { name: "Seções do exame" }).count(), 0);
+    const nav = page.getByRole("navigation", { name: "Navegação principal em grupos recolhíveis" });
+    const socialLinks = [
+      ["Habilidades Sociais", "/habilidades-sociais", "Habilidades Sociais"],
+      ["Social Mind", "/social-mind", "NeuroPed Social Mind 2.0"],
+      ["Pragmática", "/pragmatica", "Pragmática"],
+    ];
+    for (const [label, path, title] of socialLinks) {
+      const item = nav.getByTestId("nav-" + label);
+      await item.waitFor();
+      assert.equal(await item.getAttribute("data-nav-href"), path);
+      await item.click();
+      await main.getByRole("heading", { name: title, exact: true }).waitFor();
+    }
+    assert.deepEqual(blockedWrites, [], "as guias sociais não iniciam mutações");
     await page.unroute("**/api/**", noClinicalApi);
     const afterExam = await fetch(origin + "/deploy-check.json", {cache:"no-store"}).then(r=>r.json());
     assert.equal(afterExam.commit, expectedSha, "o SHA não mudou durante o teste do tablet");
     check("Exame via Assistente autenticado no SHA: Só tablet, limites neurológicos e retorno ao Roteiro presencial; sem gravação");
+    check("Guias sociais autenticadas no SHA: três páginas próprias no menu principal; sem gravação");
   }
   await desktop.context.close();
 
