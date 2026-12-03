@@ -93,3 +93,33 @@ test("não indica o sinal quando há relatos afirmativo e negativo sobre o mesmo
   assert.deepEqual(recommendParentReview({...criteria, search:"acorda muito cedo; não acorda muito cedo"}).choices,[]);
   assert.deepEqual(recommendParentReview({...criteria, search:"não acorda muito cedo; acorda muito cedo"}).choices,[]);
 });
+
+test("a seleção manual em conflito com o texto fica em revisão e preserva o outro sinal", () => {
+  const result = recommendParentReview({
+    age: age(80),
+    complaints: ["sono"],
+    signals: ["fam-sinal-145"],
+    search: "não demora a dormir, mas acorda muito cedo",
+  });
+  assert.deepEqual(result.choices.map(row => row.id), ["fam-neuroped-120"]);
+  assert.deepEqual(result.conflictingSignals, ["fam-sinal-145"]);
+  assert.deepEqual(result.uncoveredSignals, []);
+  assert.equal(result.questionCount, 3);
+});
+
+test("uma cláusula desconhecida impede sugestões por texto e preserva negação explícita separada", () => {
+  for (const search of [
+    "não demora a dormir, acorda muito cedo, observação por esclarecer",
+    "não demora a dormir mas a família quer descrever melhor",
+    "não demora a dormir e acorda muito cedo",
+  ]) {
+    const result = recommendParentReview({
+      age: age(80),
+      complaints: ["sono"],
+      signals: ["fam-sinal-145"],
+      search,
+    });
+    assert.deepEqual(result.choices, [], search);
+    assert.deepEqual(result.conflictingSignals, ["fam-sinal-145"], search);
+  }
+});

@@ -1,10 +1,14 @@
 import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { faixasEtarias, queixas } from "@/data/scaleFilter";
 import { readFilterUrlState } from "@/lib/filterUrlState";
-import { parentInventoryBank, parentInventoryAgeLabel, resolveParentInventoryAge, recommendParentReview, selectParentInventories, type ParentInventory } from "@/lib/parentInventorySelector";
+import { PARENT_REVIEW_SEARCH_LIMIT, parentInventoryBank, parentInventoryAgeLabel, resolveParentInventoryAge, recommendParentReview, selectParentInventories, type ParentInventory } from "@/lib/parentInventorySelector";
 
 const fieldClass = "min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm";
 const buttonClass = "min-h-11 rounded-xl border border-border bg-card px-3 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-50";
+
+function signalLabel(id: string) {
+  return parentInventoryBank.inventories.find(item => item.filterSignal.id === id)?.filterSignal.label ?? "sinal indisponível";
+}
 
 export default function ParentInventoryBank() {
   const [profile] = useState(() => readFilterUrlState({
@@ -78,7 +82,6 @@ export default function ParentInventoryBank() {
             const next = e.target.value;
             if (!next) return;
             setSignals(previous => previous.includes(next) ? previous : [...previous, next]);
-            setSearch("");
             resetForm();
           }}>
             <option value="">Adicionar um sinal compatível</option>
@@ -86,7 +89,7 @@ export default function ParentInventoryBank() {
           </select>
         </label>
         <label className="min-w-0 text-sm font-semibold">Buscar nas perguntas
-          <input className={fieldClass} value={search} maxLength={80} placeholder="Ex.: lancheira" onChange={e=>{setSearch(e.target.value);resetForm();}} />
+          <input className={fieldClass} value={search} maxLength={PARENT_REVIEW_SEARCH_LIMIT} placeholder="Ex.: lancheira" onChange={e=>{setSearch(e.target.value);resetForm();}} />
         </label>
       </div>
       {confirmedRespondent && activeSignals.length > 0 && <ul aria-label="Sinais selecionados" className="flex flex-wrap gap-2">
@@ -111,8 +114,8 @@ export default function ParentInventoryBank() {
         {reviewResult.choices.length > 0 ? <ul className="list-disc pl-5">
           {reviewResult.choices.map(item=><li key={item.id}><strong>{item.title}</strong>: {item.filterSignal.label}; idade em {item.age.label}{setting ? ", contexto compatível" : ""}.</li>)}
         </ul> : <p>{rows.length && age.kind === "band" ? "Informe a idade exata ou selecione um sinal antes de indicar uma prévia." : reviewResult.needsSpecificSignal ? "Qual situação você quer esclarecer? Selecione um ou mais sinais compatíveis acima." : "Nenhum questionário adequado a este recorte."}</p>}
-        {reviewResult.uncoveredSignals.length > 0 && <p>Sinais sem cobertura nesta seleção: {reviewResult.uncoveredSignals.map(id =>
-          parentInventoryBank.inventories.find(x => x.filterSignal.id === id)?.filterSignal.label ?? "sinal indisponível").join("; ")}.</p>}
+        {reviewResult.conflictingSignals.length > 0 && <p role="status">Confirme os sinais com informações contraditórias. {reviewResult.conflictingSignals.map(signalLabel).join(", ")}.</p>}
+        {reviewResult.uncoveredSignals.length > 0 && <p>Sinais sem cobertura nesta seleção: {reviewResult.uncoveredSignals.map(signalLabel).join(", ")}.</p>}
         <p>{reviewResult.questionCount} perguntas na seleção. Fora da seleção: {reviewResult.uncovered.map(q=>queixas.find(x=>x.id===q)?.label ?? q).join(", ") || "nenhuma queixa selecionada sem cobertura"}. O banco não apresenta resultado clínico.</p>
       </div>}
       {mismatchedComplaint&&<p className="text-sm text-muted-foreground">Pelo menos uma queixa selecionada não tem cobertura neste lote autoral.</p>}

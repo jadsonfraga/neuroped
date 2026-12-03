@@ -118,33 +118,49 @@ function readParentClause(text: string): ParentSignalMention[] | null {
   return null;
 }
 
-function readParentSignals(search: string): string[] {
+export const PARENT_REVIEW_SEARCH_LIMIT = 160;
+
+function readParentMentions(search: string): ParentSignalMention[] {
   // This is a short lookup, not an interpretation of a pasted clinical note.
-  if (search.length > 160) return [];
+  if (search.length > PARENT_REVIEW_SEARCH_LIMIT) return [];
   const clauses = search.split(/[,;\n]+/)
     .map(part => normalized(part).replace(/^mas /, "")).filter(Boolean);
   const mentions: ParentSignalMention[] = [];
+  let allClausesRecognized = true;
   for (const clause of clauses) {
     const matches = readParentClause(clause);
-    if (!matches) return [];
-    mentions.push(...matches);
+    if (matches) {
+      mentions.push(...matches);
+      continue;
+    }
+    allClausesRecognized = false;
+    // Preserve an explicit negative prefix when subsequent text is ambiguous.
+    for (const boundary of [...clause.matchAll(/ (e|mas) /g)].reverse()) {
+      const prefix = readParentMention(clause.slice(0, boundary.index));
+      if (!prefix?.negated) continue;
+      mentions.push(prefix);
+      break;
+    }
   }
-  // A contradictory mention is left for manual confirmation, not preferred
-  // just because it appears last in the conversation.
-  const negated = new Set(mentions.filter(match => match.negated).map(match => match.id));
-  return mentions.flatMap(match => !negated.has(match.id) ? [match.id] : []);
+  // An unknown clause prevents text-based suggestions. An unambiguous
+  // negation in a separate clause still conflicts with a manual selection.
+  return allClausesRecognized ? mentions : mentions.filter(match => match.negated);
 }
 
 export const PARENT_REVIEW_QUESTION_CAP = 9;
 export function recommendParentReview(input: Criteria) {
   const entered = [...new Set([...(input.signals ?? []), ...(input.signal ? [input.signal] : [])])];
-  const typed = readParentSignals(input.search ?? "");
+  const mentions = readParentMentions(input.search ?? "");
+  const typed = mentions.filter(match => !match.negated).map(match => match.id);
+  const negated = new Set(mentions.filter(match => match.negated).map(match => match.id));
   const requested = [...new Set([...entered, ...typed])];
+  const conflictingSignals = requested.filter(id => negated.has(id));
+  const consistentSignals = requested.filter(id => !negated.has(id));
   const targeted = Boolean(entered.length || normalized(input.search ?? ""));
   const eligible = selectParentInventories({...input, signal: undefined, search: ""});
   const bySignal = new Map(eligible.map(row => [row.filterSignal.id, row]));
   const matched = requested.length
-    ? requested.flatMap(id => bySignal.get(id) ?? [])
+    ? consistentSignals.flatMap(id => bySignal.get(id) ?? [])
     : selectParentInventories({...input, signal: undefined});
   const allowed = new Set(input.age.kind === "exact" ? requested : entered);
   const choices: ParentInventory[] = [];
@@ -160,7 +176,8 @@ export function recommendParentReview(input: Criteria) {
   return {
     matched, choices, questionCount, targeted,
     needsSpecificSignal: targeted && requested.length === 0 && eligible.length > 0,
-    uncoveredSignals: requested.filter(id => !coveredSignals.has(id)),
+    conflictingSignals,
+    uncoveredSignals: consistentSignals.filter(id => !coveredSignals.has(id)),
     uncovered: [...new Set(input.complaints)].filter(q => !covered.has(q)),
   };
 }
