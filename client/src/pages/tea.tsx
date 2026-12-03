@@ -21,6 +21,7 @@ import {
 } from "@/data/autismScales";
 import { SaveToPatient } from "@/components/SaveToPatient";
 import { ClinicalReport } from "@/components/ClinicalReport";
+import { SocialMindEntry } from "@/components/SocialMindEntry";
 
 function ScaleSelector({ onSelect }: { onSelect: (s: AutismScale) => void }) {
   return (
@@ -48,6 +49,8 @@ function ScaleSelector({ onSelect }: { onSelect: (s: AutismScale) => void }) {
           </p>
         </div>
       </div>
+
+      <SocialMindEntry />
 
       {/* Quick reference summary */}
       <div className="space-y-3">

@@ -1,11 +1,15 @@
 import { useLayoutEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { leavesSondaRoute } from "@/lib/sondaDezQuality";
+import { leavesSondaRoute as defaultLeavesSondaRoute } from "@/lib/sondaDezQuality";
 
 export const SONDA_EXIT_PROMPT = "Sair apaga os registros desta Sonda. Copie ou baixe o resultado antes de sair. Deseja sair mesmo assim?";
 
 /** Only this memory-only workspace is guarded; the shared router and auth stay untouched. */
-export function useSondaExitGuard(dirty: boolean, prompt: string = SONDA_EXIT_PROMPT) {
+export function useSondaExitGuard(
+  dirty: boolean,
+  prompt: string = SONDA_EXIT_PROMPT,
+  leavesSondaRoute = defaultLeavesSondaRoute,
+) {
   const { accessMode, isAuthenticated } = useAuth();
   const sessionInvalid = accessMode === "remote" && !isAuthenticated;
   // Remove listeners during unmount, before a forced auth Redirect runs its
@@ -44,5 +48,5 @@ export function useSondaExitGuard(dirty: boolean, prompt: string = SONDA_EXIT_PR
       window.removeEventListener("popstate", change, true);
       window.removeEventListener("beforeunload", warn);
     };
-  }, [dirty, sessionInvalid, prompt]);
+  }, [dirty, sessionInvalid, prompt, leavesSondaRoute]);
 }

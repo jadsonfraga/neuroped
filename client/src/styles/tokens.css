@@ -317,6 +317,107 @@
   --ambient-orb-5: rgba(139, 92, 246, 0.4);
 }
 
+/* Social Mind — cabeçalho clínico, ilustrações fixas e tela infantil em portal. */
+:root {
+  --sm-accent: #4267ac;
+  --sm-accent-soft: #ebf2fc;
+  --sm-accent-ink: #234478;
+  --sm-violet-soft: #f0ecf9;
+  --sm-violet-ink: #533881;
+  --sm-recommendation-shadow: 0 4px 12px -7px rgb(29 49 84 / .4);
+
+  --sm-hero-bg: radial-gradient(ellipse at 92% 78%, #333e67 0%, transparent 56%), linear-gradient(128deg, #151e3b, #222e53 70%, #2b355b);
+  --sm-hero-border: #455077;
+  --sm-hero-shadow: 0 20px 44px -28px rgb(16 25 51 / .62);
+  --sm-hero-sheen: linear-gradient(104deg, transparent 25%, rgb(197 201 255 / .04) 70%, transparent 100%);
+  --sm-hero-title: #f7f6ff;
+  --sm-hero-description: #e4e8ff;
+  --sm-hero-meta: #e1e7fb;
+  --sm-hero-gold: #e7d5a9;
+  --sm-hero-gold-border: rgb(232 207 149 / .4);
+  --sm-hero-gold-wash: rgb(232 207 149 / .09);
+
+  --sm-scene-indigo-bg: #dfeaff;
+  --sm-scene-indigo-light: #f9efff;
+  --sm-scene-indigo-floor: #b5c5ec;
+  --sm-scene-indigo-accent: #4b61a2;
+  --sm-scene-rose-bg: #f9dfdf;
+  --sm-scene-rose-light: #fff6e0;
+  --sm-scene-rose-floor: #edc1c2;
+  --sm-scene-rose-accent: #9b4d69;
+  --sm-scene-teal-bg: #d5e9e8;
+  --sm-scene-teal-light: #f5fff1;
+  --sm-scene-teal-floor: #a2c9c6;
+  --sm-scene-teal-accent: #34666f;
+  --sm-scene-ochre-bg: #f6e6ce;
+  --sm-scene-ochre-light: #fff8e3;
+  --sm-scene-ochre-floor: #ddc4ae;
+  --sm-scene-ochre-accent: #886050;
+  --sm-scene-symbol-bg: #fcfaff;
+  --sm-scene-symbol-shadow: 0 8px 18px -8px rgb(45 59 116 / .25);
+  --sm-scene-glyph-ink: #283759;
+  --sm-scene-glyph-bg: rgb(255 255 255 / .66);
+  --sm-scene-glyph-border: rgb(255 255 255 / .65);
+
+  --sm-cover-art-bg: #465881;
+  --sm-cover-art-light: #7782b2;
+  --sm-cover-art-floor: #596794;
+  --sm-cover-art-accent: #455181;
+  --sm-cover-art-border: rgb(225 232 255 / .28);
+  --sm-cover-art-sparkle: #eedbb2;
+  --sm-cover-indigo-coat: #98adf1;
+  --sm-cover-coral-coat: #dc9ca9;
+  --sm-character-indigo-skin: #bd7d65;
+  --sm-character-indigo-hair: #3e3048;
+  --sm-character-indigo-coat: #556db3;
+  --sm-character-coral-skin: #f1b784;
+  --sm-character-coral-hair: #482f27;
+  --sm-character-coral-coat: #ba6e80;
+  --sm-character-coat-shade: rgb(23 35 64 / .12);
+  --sm-character-skin-shade: rgb(65 32 32 / .1);
+  --sm-character-eye: #282639;
+  --sm-character-mouth: #643b3b;
+
+  --sm-child-overlay: #141b33;
+  --sm-child-standard-bg: #eff2fc;
+  --sm-child-standard-card: #fcfbff;
+  --sm-child-standard-ink: #242c4a;
+  --sm-child-standard-selection: #e2eaff;
+  --sm-child-muted: #4d587c;
+  --sm-child-line: #c4cee5;
+  --sm-child-accent: #344f94;
+  --sm-child-older-bg: #eff2f6;
+  --sm-child-older-card: #fefeff;
+  --sm-child-older-ink: #232f48;
+  --sm-child-older-selection: #e5ebf5;
+  --sm-child-low-bg: #edeef2;
+  --sm-child-low-card: #f8f8f9;
+  --sm-child-low-selection: #dce0e8;
+  --sm-child-error-border: #ae3358;
+}
+
+.dark {
+  --sm-accent: #afd0ff;
+  --sm-accent-soft: #1c304d;
+  --sm-accent-ink: #c2d7ff;
+  --sm-violet-soft: #32264c;
+  --sm-violet-ink: #e1d0ff;
+
+  --sm-child-standard-bg: #182136;
+  --sm-child-standard-card: #222c44;
+  --sm-child-standard-ink: #f1f4ff;
+  --sm-child-standard-selection: #354970;
+  --sm-child-muted: #ced9f6;
+  --sm-child-line: #5a6e9c;
+  --sm-child-accent: #b7cafc;
+  --sm-child-older-bg: var(--sm-child-standard-bg);
+  --sm-child-older-card: var(--sm-child-standard-card);
+  --sm-child-older-ink: var(--sm-child-standard-ink);
+  --sm-child-older-selection: var(--sm-child-standard-selection);
+  --sm-child-low-bg: #1b202d;
+  --sm-child-low-card: #252b38;
+  --sm-child-low-selection: #384153;
+}
 
 /* ── Missão Saúde — paleta educativa pública ───────────────────────── */
 :root {

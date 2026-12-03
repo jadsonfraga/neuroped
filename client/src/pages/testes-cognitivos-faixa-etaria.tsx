@@ -20,6 +20,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ClinicalReport } from "@/components/ClinicalReport";
 import { SaveToPatient } from "@/components/SaveToPatient";
+import { SocialMindEntry } from "@/components/SocialMindEntry";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { celebrate } from "@/lib/confetti";
@@ -29,6 +30,7 @@ import EasyGame, { type EasyStep } from "@/components/jogo-facil/EasyGame";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
+import { isSocialMindAge } from "@shared/social-mind-contract";
 import { SensorialObservationPanel } from "@/features/cognitive-age/SensorialObservationPanel";
 import { SENSORIAL_EXIT, isSensorialObservationAge, sensorialAgeMonths } from "@/features/cognitive-age/sensorialObservation";
 import {
@@ -738,6 +740,9 @@ export default function TestesCognitivosFaixaEtariaPage() {
   const eligibleGuide = isSensorialObservationAge(ageMonths);
   const validAge = isCognitiveAge(age) && (!usesPhysicalGuide || eligibleGuide);
   const validDigitalAge = validAge && !usesPhysicalGuide;
+  const showSocialMind = !confirmed && (
+    !ageStr || (usesPhysicalGuide && !extraMonths) || (ageMonths !== null && isSocialMindAge(ageMonths))
+  );
 
   const handleResult = useCallback((r: DomainResult) => {
     setResults((prev) => {
@@ -906,6 +911,13 @@ export default function TestesCognitivosFaixaEtariaPage() {
           </p>
         )}
       </header>
+
+      {showSocialMind && (
+        <SocialMindEntry
+          months={usesPhysicalGuide ? ageMonths : null}
+          mode={usesPhysicalGuide ? "observation" : ageMonths !== null ? "direct" : undefined}
+        />
+      )}
 
       {confirmed && eligibleGuide && ageMonths !== null && (
         <SensorialObservationPanel key={JSON.stringify([sensorialScope, ageMonths])} ageMonths={ageMonths}
