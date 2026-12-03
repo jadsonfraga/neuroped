@@ -35,6 +35,7 @@ try {
   await workspace.waitFor();
   const age = workspace.getByLabel("Idade cronológica em meses");
   assert.equal(await age.inputValue(), "48");
+  await workspace.getByTestId("assistant-first-action").getByText("4 anos", {exact:true}).waitFor();
   assert.equal(await workspace.getByRole("button", { name: "Selecionar tarefa", exact: true }).count(), 16);
   await age.fill("47");
   await workspace.getByText("36–47 meses", { exact: true }).waitFor();

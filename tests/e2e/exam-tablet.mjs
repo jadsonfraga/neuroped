@@ -166,7 +166,16 @@ try {
   };
   await page.setViewportSize({ width: 1280, height: 860 });
   await visitTool("Só tablet", "/so-tablet");
-  await age.selectOption({ label: "4 anos" });
+  const selectExactAge = async (area, value, expected) => {
+    const field = area.getByLabel("Localizar faixa pela idade em meses");
+    await field.fill(String(value));
+    await area.getByRole("button", {name:"Usar faixa", exact:true}).click();
+    await area.getByTestId("assistant-first-action").getByText(expected, {exact:true}).waitFor();
+  };
+  await selectExactAge(guide, 48, "4 anos");
+  await guide.getByRole("button", {name:"Abrir primeira proposta", exact:true}).click();
+  const firstTabletCard = guide.getByTestId("assistant-tablet-activity").first();
+  assert.ok(await firstTabletCard.evaluate(node => node.open));
   assert.equal(await guide.getByRole("tablist").count(), 0, "página própria sem subabas");
   await guide.getByText("0 de 2 atividades com registro", { exact: true }).waitFor();
   assert.equal(await guide.getByTestId("assistant-tablet-activity").count(), 2);
@@ -186,7 +195,15 @@ try {
   await visitTool("Observação Motora", "/observacao-motora");
   const refAge = page.getByTestId("tablet-reference").getByLabel("Faixa etária", { exact: true });
   assert.equal(await refAge.locator("option").count(), 18);
+  const ref = page.getByTestId("tablet-reference");
+  const monthsField = ref.getByLabel("Localizar faixa pela idade em meses");
+  await monthsField.fill("0");
+  await ref.getByRole("button", {name:"Usar faixa", exact:true}).click();
+  await ref.getByRole("alert").getByText(/27 dias/).waitFor();
+  assert.equal(await refAge.inputValue(), "");
   await refAge.selectOption({ index: 1 });
+  await ref.getByRole("button", {name:"Ir para o roteiro motor", exact:true}).click();
+  await ref.getByRole("heading", {name:"Observar", exact:true}).waitFor();
   await page.getByTestId("tablet-motor-guide").getByText("Sem tela para o bebê.", { exact: false }).waitFor();
   const routine = page.getByRole("navigation", { name: "Etapas do guia" });
   const expectFocusedInViewport = async (target) => {
@@ -206,11 +223,13 @@ try {
   await page.setViewportSize({ width: 844, height: 390 });
   await visitTool("Guia Neurológico", "/guia-neurologico");
   assert.equal(await refAge.inputValue(), "", "a referência abre como sessão independente");
-  await refAge.selectOption({ label: "3 anos" });
+  await selectExactAge(ref, 36, "3 anos");
   const neuroGuide = page.getByTestId("tablet-neuro-brief");
   assert.equal(await neuroGuide.getByText("Não examinado no tablet", { exact: true }).count(), 2);
   await neuroGuide.getByText("Não estimule a planta do pé.", { exact: false }).waitFor();
   assert.equal(await routine.getByRole("button", { name: "Preparar", exact: true }).getAttribute("aria-current"), "step");
+  await ref.getByRole("button", {name:"Ir para o guia neurológico", exact:true}).press("Enter");
+  await expectFocusedInViewport(ref.getByRole("heading", {name:"Observar", exact:true}));
   await routine.getByRole("button", { name: "Revisar limites", exact: true }).click();
   assert.equal(await routine.getByRole("button", { name: "Revisar limites", exact: true }).getAttribute("aria-current"), "step");
   await expectFocusedInViewport(page.getByRole("heading", { name: "Revisar limites", exact: true }));

@@ -3,8 +3,9 @@ import { useSearch } from "wouter";
 import { useHashLocation } from "wouter/use-hash-location";
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, Brain, ChevronDown,
-  ClipboardList, Eye, ListFilter, MessageCircle, MonitorPlay, SlidersHorizontal, Sparkles,
+  ClipboardList, Eye, ListFilter, MessageCircle, MonitorPlay, SlidersHorizontal,
 } from "lucide-react";
+import { AssistantFirstAction } from "@/components/AssistantFirstAction";
 import { GuidedSteps } from "@/components/GuidedSteps";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
@@ -297,6 +298,12 @@ function SocialMindSession({ initialAge, pragmaticsOnly, patientId, invalidPatie
                 </Field>
                 {!!age && months === null && <p className="sm-field-error" role="alert">Informe a idade em meses completos dentro da faixa do instrumento.</p>}
                 {band && <p className="sm-age-range"><strong>{band.label}</strong><span>{band.minMonths}–{band.maxMonths} meses</span></p>}
+                {band && suggested && !editingLocked && <AssistantFirstAction
+                  age={band.label} title={suggested.title}
+                  instruction={suggested.kind === "observation"
+                    ? "A proposta é mediada pelo cuidador. Use o tablet como guia para a equipe."
+                    : "Revise o convite e o apoio disponível antes de abrir a tela da criança."}
+                  observation={suggested.skill} action="Usar tarefa sugerida" onAction={() => selectTask(suggested)} />}
                 <Field label="Nível de suporte" help="Orienta a ordem das sugestões. Todas as complexidades da faixa continuam disponíveis.">
                   <select value={profile.support} onChange={(event) => setProfile({ ...profile, support: event.currentTarget.value as PatientProfile["support"] })}>
                     <option value="unknown">Não informado</option>
@@ -360,13 +367,6 @@ function SocialMindSession({ initialAge, pragmaticsOnly, patientId, invalidPatie
           </div>
 
           <div className="sm-task-stack">
-            {suggested && (
-              <Card className="sm-recommendation">
-                <div className="sm-recommendation-mark"><Sparkles aria-hidden="true" /></div>
-                <div><p className="sm-kicker">Ponto de partida sugerido</p><h2>{suggested.title}</h2><p>{suggested.skill}</p></div>
-                <Button type="button" onClick={() => selectTask(suggested)}>Usar tarefa sugerida <ArrowRight aria-hidden="true" /></Button>
-              </Card>
-            )}
             <section aria-labelledby="social-mind-task-list" className="sm-task-list">
               <div className="sm-list-title"><h2 id="social-mind-task-list">Tarefas da faixa</h2>{band && <span>{ranked.length} de {ageTasks.length}</span>}</div>
               {!band ? (

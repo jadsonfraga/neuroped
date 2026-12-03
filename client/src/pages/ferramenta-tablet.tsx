@@ -1,6 +1,9 @@
 import { useRef, useState } from "react";
 import { Link } from "wouter";
 import { Activity, BrainCog } from "lucide-react";
+import { AssistantAgeLookup, AssistantFirstAction } from "@/components/AssistantFirstAction";
+import { motorGuideForBand } from "@/data/assistantTabletMotor";
+import { briefNeuroForBand } from "@/data/assistantTabletNeuro";
 import { GuidedSteps } from "@/components/GuidedSteps";
 import { Button } from "@/components/ui/button";
 import { TabletMotorGuide } from "@/components/TabletMotorGuide";
@@ -18,6 +21,20 @@ function TabletReference({ tool }: { tool: "motor" | "neuro" }) {
   const ageSelect = useRef<HTMLSelectElement>(null);
   const motor = tool === "motor";
   const Icon = motor ? Activity : BrainCog;
+  const motorGuide = motorGuideForBand(band);
+  const visibleNeuroDomain = briefNeuroForBand(band)?.find(domain => domain.status !== "presencial");
+  const chooseBand = (value: string) => {
+    setBand(value);
+    setStage("prepare");
+  };
+  function goTo(step: ReferenceStep) {
+    setStage(step);
+    requestAnimationFrame(() => {
+      const target = step === "prepare" ? ageSelect.current : stageTitle.current;
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+  }
   return (
     <section className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6" data-testid="tablet-reference">
       <header className="space-y-2 rounded-xl border border-primary/25 bg-primary/5 p-4">
@@ -31,22 +48,22 @@ function TabletReference({ tool }: { tool: "motor" | "neuro" }) {
         { id: "prepare", label: "Preparar", hint: "Escolha a faixa etária e deixe a observação acontecer no contexto habitual." },
         { id: "observe", label: "Observar", hint: motor ? "Observe o movimento espontâneo sem pedir esforço." : "Confira o que pode ser observado e o que exige exame presencial.", disabled: !band },
         { id: "review", label: "Revisar limites", hint: "Sem oportunidade de observar não significa incapacidade ou ausência de alteração.", disabled: !band },
-      ]} onStep={step => {
-        setStage(step);
-        requestAnimationFrame(() => {
-          const target = step === "prepare" ? ageSelect.current : stageTitle.current;
-          target?.focus({ preventScroll: true });
-          target?.scrollIntoView({ block: "center", behavior: "instant" });
-        });
-      }} />
+      ]} onStep={goTo} />
       <div>
         <label htmlFor="tablet-reference-age" className="block font-semibold">Faixa etária</label>
         <select ref={ageSelect} id="tablet-reference-age" className="mt-2 block min-h-12 w-full rounded-lg border bg-background px-3" value={band}
-          onChange={event => { setBand(event.target.value); setStage("prepare"); }}>
+          onChange={event => chooseBand(event.target.value)}>
           <option value="">Escolha a faixa etária</option>
           {Object.keys(examExamples).map(label => <option key={label} value={label}>{label}</option>)}
         </select>
+        <AssistantAgeLookup onChoose={chooseBand} />
       </div>
+      {band && motor && motorGuide && <AssistantFirstAction age={band} title={motorGuide.title}
+        instruction={motorGuide.mode === "spontaneous" ? "Use o tablet apenas como guia da equipe. Não mostre a tela ao bebê." : "Aproveite a atividade em curso. Não peça esforço adicional."}
+        observation={motorGuide.observe} action="Ir para o roteiro motor" onAction={() => goTo("observe")} />}
+      {band && !motor && visibleNeuroDomain && <AssistantFirstAction age={band} title="O que dá para observar no tablet"
+        instruction="Acompanhe a situação habitual, sem manobras. Tônus e cutâneo-plantar não são examinados no tablet."
+        observation={visibleNeuroDomain.observe} action="Ir para o guia neurológico" onAction={() => goTo("observe")} />}
       <section className="space-y-2 rounded-xl border bg-card p-3">
         <h2 ref={stageTitle} tabIndex={-1} className="font-semibold">{stage === "review" ? "Revisar limites" : stage === "observe" ? "Observar" : "Preparar a observação"}</h2>
         <p className="text-sm text-muted-foreground">{stage === "review"

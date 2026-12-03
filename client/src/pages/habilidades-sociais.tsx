@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Users } from "lucide-react";
+import { AssistantAgeLookup, AssistantFirstAction } from "@/components/AssistantFirstAction";
 import { GuidedSteps } from "@/components/GuidedSteps";
 import { Button } from "@/components/ui/button";
 import { examBands } from "@/data/exame-por-idade";
@@ -20,6 +21,14 @@ export default function HabilidadesSociais() {
   const guide = band && examSocialGuide[band.age];
   const hasRecord = Boolean(status || note.trim());
   useSondaExitGuard(hasRecord, "Sair apaga as anotações temporárias de Habilidades Sociais. Deseja sair mesmo assim?");
+
+  function chooseBand(id: string) {
+    if (hasRecord) return;
+    setBandId(id);
+    setStage(id ? "observe" : "choose");
+    setStatus("");
+    setNote("");
+  }
 
   function focusReview() {
     setStage("review");
@@ -57,12 +66,22 @@ export default function HabilidadesSociais() {
       <div>
         <label htmlFor="social-age" className="block font-semibold">Faixa etária</label>
         <select id="social-age" ref={age} value={bandId} disabled={hasRecord} aria-describedby={hasRecord ? "social-age-locked" : undefined}
-          onChange={event => { setBandId(event.target.value); setStage(event.target.value ? "observe" : "choose"); setStatus(""); setNote(""); }}
+          onChange={event => chooseBand(event.target.value)}
           className="mt-2 block min-h-12 w-full rounded-lg border bg-background px-3 disabled:opacity-70">
           <option value="">Escolha a faixa etária</option>
           {examBands.map((item, i) => <option key={item.age} value={i}>{item.age}</option>)}
         </select>
+        {!hasRecord && <AssistantAgeLookup onChoose={label => {
+          const index = examBands.findIndex(item => item.age === label);
+          if (index !== -1) chooseBand(String(index));
+        }} />}
       </div>
+      {band && guide && !hasRecord && <AssistantFirstAction age={band.age} title="Uma interação por vez"
+        instruction={guide.invitation} observation={guide.observation} action="Ir para a observação" onAction={() => {
+          setStage("observe");
+          observe.current?.focus({ preventScroll: true });
+          observe.current?.scrollIntoView({ block: "center", behavior: "instant" });
+        }} />}
       {hasRecord && <p id="social-age-locked" className="text-sm text-muted-foreground">Revise e encerre para escolher outra faixa.</p>}
       {band && <>
         <section className="space-y-4 rounded-xl border bg-card p-4">
