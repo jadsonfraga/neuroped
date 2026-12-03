@@ -897,6 +897,30 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
       return;
     }
 
+    // A linha vazia adicionada por engano pode ser ignorada; informação
+    // digitada não pode sumir, nem uma linha existente ser excluída por
+    // apagar seu nome. Valide antes do primeiro PATCH ou evento clínico.
+    const hasDetails = (fields: object) =>
+      Object.values(fields).some(value => typeof value === "string" && value.trim() !== "");
+    const medicationIndex = medicacoes.findIndex(({ id, nome, ...details }) =>
+      !nome.trim() && (Boolean(eventIds[`medicacao:${id}`]) || hasDetails(details)));
+    const therapyIndex = terapias.findIndex(({ id, tipo, ...details }) =>
+      !tipo.trim() && (Boolean(eventIds[`terapia:${id}`]) || hasDetails(details)));
+    const examIndex = exames.findIndex(({ id, tipo, ...details }) =>
+      !tipo.trim() && (Boolean(eventIds[`exame:${id}`]) || hasDetails(details)));
+    const incomplete = medicationIndex >= 0 ? `Informe o nome da medicação ${medicationIndex + 1}`
+      : therapyIndex >= 0 ? `Informe o tipo da terapia ${therapyIndex + 1}`
+      : examIndex >= 0 ? `Informe o tipo do exame ${examIndex + 1}`
+      : null;
+    if (incomplete) {
+      toast({
+        title: "Revise os itens incompletos",
+        description: `${incomplete}. Se não quiser salvar essa linha, use o botão Remover.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
     setRecordSaving(true);
     let confirmedSections = 0;
     try {
