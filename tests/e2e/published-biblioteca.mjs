@@ -169,11 +169,26 @@ try {
       await main.getByRole("heading", { name: title, exact: true }).waitFor();
     }
     assert.deepEqual(blockedWrites, [], "as guias sociais não iniciam mutações");
+    for (const [label, path] of [
+      ["Só tablet", "/so-tablet"], ["Observação Motora", "/observacao-motora"], ["Guia Neurológico", "/guia-neurologico"],
+    ]) {
+      const item = nav.getByTestId("nav-" + label);
+      await item.waitFor();
+      assert.equal(await item.getAttribute("data-nav-href"), path);
+      await item.click();
+      await main.getByRole("heading", { name: label, exact: true }).waitFor();
+      await main.getByLabel("Faixa etária", { exact: true }).selectOption({ label: "3 anos" });
+      if (path === "/so-tablet") assert.equal(await main.getByTestId("assistant-tablet-activity").count(), 2);
+      if (path === "/observacao-motora") await main.getByTestId("tablet-motor-guide").getByText("Sem oportunidade não significa incapacidade.", { exact: false }).waitFor();
+      if (path === "/guia-neurologico") assert.equal(await main.getByText("Não examinado no tablet", { exact: true }).count(), 2);
+    }
+    assert.deepEqual(blockedWrites, [], "as páginas próprias do tablet não iniciam mutações");
     await page.unroute("**/api/**", noClinicalApi);
     const afterExam = await fetch(origin + "/deploy-check.json", {cache:"no-store"}).then(r=>r.json());
     assert.equal(afterExam.commit, expectedSha, "o SHA não mudou durante o teste do tablet");
     check("Exame via Assistente autenticado no SHA: Só tablet, limites neurológicos e retorno ao Roteiro presencial; sem gravação");
     check("Guias sociais autenticadas no SHA: três páginas próprias no menu principal; sem gravação");
+    check("Ferramentas do tablet autenticadas no SHA: Só tablet, Observação Motora e Guia Neurológico em páginas próprias; sem gravação");
   }
   await desktop.context.close();
 

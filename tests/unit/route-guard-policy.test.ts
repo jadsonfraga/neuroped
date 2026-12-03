@@ -198,6 +198,16 @@ for (const route of READER_CLINICAL_ROUTES) {
   assert.equal(isReaderClinicalRoute(samplePath), true);
 }
 
+// Matrix independente do código de produção: apenas as páginas observacionais
+// já autorizadas para assistentes, sem acesso às rotas do exame médico.
+const operatorClinicalRoutes = new Set([
+  "/recepcao", "/exame-via-assistente", "/so-tablet", "/observacao-motora",
+  "/guia-neurologico", "/alfabeto", "/numeros", "/agenda", "/super-neuropad-game",
+  "/super-neuropad-nao-verbal", "/neuropad-arena", "/testes-diretos",
+  "/testes-reconhecimento", "/testes-cognitivos", "/por-faixa-etaria",
+  "/avaliacao-pre-consulta-faixa-etaria",
+]);
+
 for (const path of clinicalRouteSamples) {
   assert.equal(
     isRouteSensitive(path) || isReaderClinicalRoute(path),
@@ -209,7 +219,7 @@ for (const path of clinicalRouteSamples) {
     const expected =
       path === "/configuracoes" || (userRole === "reader" && isReaderClinicalRoute(path))
         ? "allow"
-        : (path === "/recepcao" || path === "/exame-via-assistente" || path === "/alfabeto" || path === "/numeros" || path === "/agenda" || path === "/super-neuropad-game" || path === "/super-neuropad-nao-verbal" || path === "/neuropad-arena" || path === "/testes-diretos" || path === "/testes-reconhecimento" || path === "/testes-cognitivos" || path === "/por-faixa-etaria" || path === "/avaliacao-pre-consulta-faixa-etaria") && userRole === "operator"
+        : operatorClinicalRoutes.has(path) && userRole === "operator"
           ? "allow"
           : "forbidden";
     assert.equal(

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PropsWithChildren } from "react";
 import { Link } from "wouter";
+import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { ClipboardList, Tablet } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TabletNeuroBrief } from "@/components/TabletNeuroBrief";
@@ -18,12 +19,17 @@ import { assistantObservationLines, emptyAssistantObservation, type AssistantObs
 
 const ageBands = Object.keys(examExamples);
 
+function ExamModePanel({ standalone, mode, children }: PropsWithChildren<{ standalone: boolean; mode: "presence" | "tablet" }>) {
+  return standalone ? <div className="space-y-5">{children}</div>
+    : <TabsContent value={mode} className="space-y-5">{children}</TabsContent>;
+}
+
 export default function ExameViaAssistente() {
   return <AssistantExamSession />;
 }
 
-export function AssistantExamSession({ onReviewText }: { onReviewText?: (text: string) => void }) {
-  const [mode, setMode] = useState<"presence" | "tablet">("presence");
+export function AssistantExamSession({ onReviewText, standaloneTablet = false }: { onReviewText?: (text: string) => void; standaloneTablet?: boolean }) {
+  const [mode, setMode] = useState<"presence" | "tablet">(standaloneTablet ? "tablet" : "presence");
   const [years, setYears] = useState("");
   const [band, setBand] = useState<number | null>(null);
   const [notes, setNotes] = useState<Record<string, AssistantObservation>>({});
@@ -42,6 +48,7 @@ export function AssistantExamSession({ onReviewText }: { onReviewText?: (text: s
     })
     .filter(({ lines }) => lines.length > 0), [notes, mode, ageLabel]);
   const hasRecords = records.length > 0;
+  useSondaExitGuard(standaloneTablet && hasRecords, "Sair apaga as anotações temporárias do Só tablet. Deseja sair mesmo assim?");
 
   useEffect(() => {
     if (onReviewText) onReviewText(records.map(({title,lines}) => [title,...lines].join("\n")).join("\n\n"));
@@ -66,7 +73,7 @@ export function AssistantExamSession({ onReviewText }: { onReviewText?: (text: s
   return (
     <section className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6" data-testid="assistant-exam-guide">
       <header>
-        <h1 className="text-2xl font-bold">Exame via assistente</h1>
+        <h1 className="text-2xl font-bold">{standaloneTablet ? "Só tablet" : "Exame via assistente"}</h1>
         <p className="mt-1 text-muted-foreground">Guia de brincadeiras e observação por faixa etária. Não é ficha médica nem teste diagnóstico.</p>
       </header>
       <div>
@@ -86,7 +93,7 @@ export function AssistantExamSession({ onReviewText }: { onReviewText?: (text: s
       <Tabs value={mode} activationMode="manual" onValueChange={value => {
         if (!hasRecords && (value === "presence" || value === "tablet")) setMode(value);
       }}>
-        <TabsList aria-label="Modo da aplicação" className="grid w-full grid-cols-2 gap-1 rounded-2xl p-1.5">
+        {!standaloneTablet && <TabsList aria-label="Modo da aplicação" className="grid w-full grid-cols-2 gap-1 rounded-2xl p-1.5">
           <TabsTrigger value="tablet" disabled={hasRecords}
             className="min-h-12 min-w-0 gap-2 whitespace-normal leading-tight border border-primary/35 bg-primary/10 text-primary data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
             <Tablet aria-hidden="true" className="size-4 shrink-0" /> Só tablet
@@ -94,8 +101,8 @@ export function AssistantExamSession({ onReviewText }: { onReviewText?: (text: s
           <TabsTrigger value="presence" disabled={hasRecords} className="min-h-12 min-w-0 gap-2 whitespace-normal leading-tight">
             <ClipboardList aria-hidden="true" className="size-4 shrink-0" /> Roteiro presencial
           </TabsTrigger>
-        </TabsList>
-        <TabsContent value={mode} className="space-y-5">
+        </TabsList>}
+        <ExamModePanel standalone={standaloneTablet} mode={mode}>
           {mode === "tablet" && <p className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground" data-testid="assistant-tablet-scope">
             Não precisa de objetos. Antes dos 2 anos, o tablet orienta somente a equipe; a observação é feita com o cuidador, sem tela para o bebê.
             A partir dos 2 anos, mostre os desenhos, cenas ilustradas e animações breves apenas quando a criança aceitar.
@@ -158,7 +165,7 @@ export function AssistantExamSession({ onReviewText }: { onReviewText?: (text: s
                   Deixe o tablet apoiado, com brilho confortável. Sem pontuação, limite de tempo ou obrigação de tocar. Aceite gesto, olhar, fala ou outro meio habitual.
                 </p>}
               </div>
-              {mode === "tablet" && <>
+              {mode === "tablet" && !standaloneTablet && <>
                 <TabletNeuroBrief key={"neuro-" + ageLabel} band={ageLabel} />
                 <TabletMotorGuide key={ageLabel} band={ageLabel} />
               </>}
@@ -186,13 +193,13 @@ export function AssistantExamSession({ onReviewText }: { onReviewText?: (text: s
               <button type="button" onClick={finish} className="min-h-11 rounded-lg border border-destructive/40 bg-card px-3 text-sm font-semibold text-destructive">Encerrar e limpar</button>
             </section>
           </>}
-        </TabsContent>
+        </ExamModePanel>
       </Tabs>
       <nav aria-label="Outra atividade observacional">
         <Link href="/testes-diretos?modo=observacao-social"
           className="inline-flex min-h-11 items-center rounded-lg border bg-card px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
           onClick={event => {
-            if (hasRecords && !window.confirm("Abrir Observação Social e descartar as anotações temporárias desta tela?")) event.preventDefault();
+            if (!standaloneTablet && hasRecords && !window.confirm("Abrir Observação Social e descartar as anotações temporárias desta tela?")) event.preventDefault();
           }}>
           Abrir Observação Social
         </Link>

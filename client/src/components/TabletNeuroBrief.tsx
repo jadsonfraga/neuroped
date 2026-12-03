@@ -7,10 +7,10 @@ const labels = {
   parcial: "Observação parcial",
 } as const;
 
-export function TabletNeuroBrief({ band }: { band: string }) {
+export function TabletNeuroBrief({ band, initiallyOpen = false }: { band: string; initiallyOpen?: boolean }) {
   const domains = briefNeuroForBand(band);
   if (!domains) return null;
-  return <details data-testid="tablet-neuro-brief" className="rounded-xl border border-primary/30 bg-card">
+  return <details data-testid="tablet-neuro-brief" open={initiallyOpen || undefined} className="rounded-xl border border-primary/30 bg-card">
     <summary className="cursor-pointer px-4 py-3 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
       <Activity aria-hidden="true" className="mr-2 inline size-4 text-primary" /> Guia neurológico rápido
     </summary>

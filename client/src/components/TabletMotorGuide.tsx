@@ -18,10 +18,10 @@ function MotorIllustration({ focus }: { focus: "hand" | "arms" | "feet" }) {
   </svg>;
 }
 
-export function TabletMotorGuide({ band }: { band: string }) {
+export function TabletMotorGuide({ band, initiallyOpen = false }: { band: string; initiallyOpen?: boolean }) {
   const guide = motorGuideForBand(band);
   if (!guide) return null;
-  return <details className="rounded-xl border border-border bg-card" data-testid="tablet-motor-guide">
+  return <details className="rounded-xl border border-border bg-card" data-testid="tablet-motor-guide" open={initiallyOpen || undefined}>
     <summary className="cursor-pointer px-4 py-3 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">Observação motora opcional</summary>
     <div className="space-y-3 border-t px-4 py-3 text-sm">
       <div className="flex items-center gap-3">
