@@ -1,3 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
+import type { Appointment, OperationsDashboard } from "@shared/operations";
+import { TodayVisitWorkspace } from "@/components/clinical/TodayVisitWorkspace";
+import { dashboardKeyFor } from "@/lib/agendaProvider";
+import { resolveTodayVisit } from "@/lib/todayVisit";
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ClipboardCopy, ClipboardList, Info, MessageCircleQuestion } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
@@ -25,27 +30,51 @@ export default function ResumoPreConsultaPage() {
   // Inscreve-se nas duas formas de navegação com query que o app aceita.
   useHashLocation();
   useSearch();
-  const patientId = readRouteParam("patientId") || null;
+  const hintedPatientId = readRouteParam("patientId") || null;
+  const appointmentId = readRouteParam("appointmentId");
   const { accessMode, isAuthenticated, user } = useAuth();
-  const { activeClinicId, activeClinic } = useClinic();
+  const { activeClinicId, activeClinic, isLoading: loadingClinic } = useClinic();
   const [, navegar] = useLocation();
   const sessionEpoch = getAuthSessionEpoch();
   const remoto = accessMode === "remote";
+  const canReadVisit = Boolean(appointmentId && remoto && isAuthenticated && user?.id && activeClinicId
+    && !loadingClinic && activeClinic?.id === activeClinicId && activeClinic.status === "active"
+    && roleHasPermission(activeClinic.role, "clinical.read"));
+  const agenda = useQuery<OperationsDashboard>({
+    queryKey: ["consulta-de-hoje", user?.id, activeClinicId, sessionEpoch, appointmentId],
+    queryFn: async () => (await apiRequest("GET", dashboardKeyFor(null))).json(),
+    enabled: canReadVisit,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  const visit = resolveTodayVisit(agenda.data, appointmentId, {clinicId: activeClinicId, userId: user?.id}, hintedPatientId);
+  const patientId = appointmentId ? visit?.patientId ?? null : hintedPatientId;
   const prontoParaLer = accessMode === "local" || (remoto && isAuthenticated && Boolean(user?.id && activeClinicId));
   // Trechos e rascunhos não podem sobreviver à troca de paciente, conta,
   // clínica ou modo, inclusive enquanto a nova requisição estiver pendente.
-  const chave = JSON.stringify([accessMode, isAuthenticated, user?.id, activeClinicId, patientId, sessionEpoch]);
+  const chave = JSON.stringify([accessMode, isAuthenticated, user?.id, activeClinicId, patientId, sessionEpoch, appointmentId]);
   const podePreparar = prontoParaLer && remoto && user?.id && activeClinicId && patientId && activeClinic?.status === "active"
     && roleHasPermission(activeClinic.role, "clinical.write");
   const abrirCombinado = podePreparar ? (draft: PrevisitFollowupDraft) => {
     if (!stagePrevisitFollowupDraft({ userId: user.id, clinicId: activeClinicId, patientId, sessionEpoch }, draft)) return false;
-    navegar(`/prontuario?patientId=${encodeURIComponent(patientId)}&followupDraft=1`);
+    navegar(`/prontuario?patientId=${encodeURIComponent(patientId)}&followupDraft=1${appointmentId ? `&appointmentId=${encodeURIComponent(appointmentId)}` : ""}`);
     return true;
   } : undefined;
-  return <ResumoPreConsultaWorkspace key={chave} {...{ patientId, remoto, activeClinicId, prontoParaLer, abrirCombinado }} />;
+  // A revalidação de um vínculo já confirmado não deve desmontar a consulta
+  // enquanto a resposta chega. Erro, troca de identidade ou vínculo inválido
+  // continuam fechando o acesso abaixo e a chave não carrega notas entre visitas.
+  if (appointmentId && (loadingClinic || (canReadVisit && agenda.isPending))) return <p role="status">Conferindo vínculo da agenda…</p>;
+  if (appointmentId && (!canReadVisit || !visit || agenda.isError)) return <section data-testid="consulta-hoje-indisponivel">
+    <p role="alert">Não foi possível confirmar o vínculo nesta agenda. Nenhum prontuário foi aberto.</p>
+    {agenda.isError && canReadVisit && <Button onClick={() => void agenda.refetch()}>Tentar novamente</Button>}
+    <Link href="/agenda" className="underline">Voltar à agenda</Link>
+  </section>;
+  return <ResumoPreConsultaWorkspace key={chave} appointment={visit} canReview={Boolean(podePreparar)} {...{ patientId, remoto, activeClinicId, prontoParaLer, abrirCombinado }} />;
 }
 
-function ResumoPreConsultaWorkspace({ patientId, remoto, activeClinicId, prontoParaLer, abrirCombinado }: {
+function ResumoPreConsultaWorkspace({ appointment, canReview, patientId, remoto, activeClinicId, prontoParaLer, abrirCombinado }: {
+  appointment: Appointment | null;
+  canReview: boolean;
   patientId: string | null;
   remoto: boolean;
   activeClinicId: string | null;
@@ -97,7 +126,7 @@ function ResumoPreConsultaWorkspace({ patientId, remoto, activeClinicId, prontoP
     try { await navigator.clipboard.writeText(resumo.texto); setCopiado(true); setTimeout(() => setCopiado(false), 2000); } catch { /* clipboard indisponível */ }
   };
 
-  return (
+  const content = (
     <div className="space-y-5 pb-8" data-testid="page-resumo-pre-consulta">
       <PageHero icon={ClipboardList} eyebrow="antes da consulta" title="Resumo pré-consulta" subtitle="Histórico, o que mudou desde a última visita, pendências, evolução das escalas e perguntas sugeridas, só com dados já salvos." gradient="from-primary to-chart-2" />
       <div role="note" data-testid="resumo-aviso" className="flex gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
@@ -131,6 +160,7 @@ function ResumoPreConsultaWorkspace({ patientId, remoto, activeClinicId, prontoP
             {resumo.historico.queixa && <p className="text-sm"><strong>Queixa principal:</strong> {resumo.historico.queixa}</p>}
             {resumo.historico.anamnese.filter((a) => a.rotulo !== "Queixa principal").map((a) => <p key={a.rotulo} className="text-sm"><strong>{a.rotulo}:</strong> {a.texto}</p>)}
             {resumo.historico.marcosAlerta.map((m) => <p key={m} className="flex gap-2 text-sm text-red-700"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{m}</p>)}
+            {appointment && resumo.historico.medicacoes.length > 0 && <p className="text-xs text-muted-foreground">Fonte: medicações registradas no prontuário. Confira com a família o uso e a dose atuais antes de assumir que permanecem iguais.</p>}
             {([["Medicações", resumo.historico.medicacoes], ["Terapias", resumo.historico.terapias], ["Exames", resumo.historico.exames]] as const).map(([titulo, itens]) => itens.length > 0 && (
               <div key={titulo}><p className="text-xs font-semibold">{titulo}</p><ul className="list-disc pl-5 text-sm">{itens.map((i) => <li key={i}>{i}</li>)}</ul></div>
             ))}
@@ -163,4 +193,7 @@ function ResumoPreConsultaWorkspace({ patientId, remoto, activeClinicId, prontoP
       )}
     </div>
   );
+  return appointment && activeClinicId
+    ? <TodayVisitWorkspace appointment={appointment} clinicId={activeClinicId} canReview={canReview} summaryText={resumo?.texto ?? null}>{content}</TodayVisitWorkspace>
+    : content;
 }

@@ -42,7 +42,7 @@ function label(type: string): string {
   return "Documento";
 }
 
-export function LiveDocumentsPanel({ clinicId, patientId }: { clinicId: string; patientId: string }) {
+export function LiveDocumentsPanel({ clinicId, patientId, latestReportOnly = false }: { clinicId: string; patientId: string; latestReportOnly?: boolean }) {
   const [documents, setDocuments] = useState<LiveDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -52,7 +52,7 @@ export function LiveDocumentsPanel({ clinicId, patientId }: { clinicId: string; 
     setError("");
     try {
       const response = await authFetch(
-        `/api/live/documents?clinicId=${encodeURIComponent(clinicId)}&patientId=${encodeURIComponent(patientId)}`,
+        `/api/live/documents?clinicId=${encodeURIComponent(clinicId)}&patientId=${encodeURIComponent(patientId)}${latestReportOnly ? "&view=latest-published-report" : ""}`,
       );
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload?.error || "Falha ao carregar documentos LIVE.");
@@ -63,7 +63,7 @@ export function LiveDocumentsPanel({ clinicId, patientId }: { clinicId: string; 
     } finally {
       setLoading(false);
     }
-  }, [clinicId, patientId]);
+  }, [clinicId, patientId, latestReportOnly]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -84,7 +84,7 @@ export function LiveDocumentsPanel({ clinicId, patientId }: { clinicId: string; 
     <div className="space-y-4" data-testid="live-documents-panel">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-bold">Documentos clínicos arquivados</h2>
+          <h2 className="text-sm font-bold">{latestReportOnly ? "Último laudo ou relatório publicado" : "Documentos clínicos arquivados"}</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
             PDFs compactos ficam cifrados, versionados e auditados no Clinical Core LIVE.
           </p>
@@ -96,7 +96,7 @@ export function LiveDocumentsPanel({ clinicId, patientId }: { clinicId: string; 
 
       {error && <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">{error}</div>}
       {!loading && !error && documents.length === 0 && (
-        <Card className="border-dashed"><CardContent className="p-7 text-center text-sm text-muted-foreground">Nenhum documento clínico LIVE arquivado para este paciente.</CardContent></Card>
+        <Card className="border-dashed"><CardContent className="p-7 text-center text-sm text-muted-foreground">{latestReportOnly ? "Nenhum laudo ou relatório publicado encontrado nesta ficha." : "Nenhum documento clínico LIVE arquivado para este paciente."}</CardContent></Card>
       )}
       <div className="space-y-2">
         {documents.map((document) => {

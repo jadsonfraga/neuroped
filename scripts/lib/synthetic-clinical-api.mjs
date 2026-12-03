@@ -386,6 +386,7 @@ function operationsDashboard() {
       noShow30d: 0,
     },
     access: {
+      clinicId: CLINIC_PRIMARY.id,
       actorUserId: providerUserId,
       actorRole: "admin",
       providerUserId,

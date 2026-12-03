@@ -47,6 +47,8 @@ import {
   storeProvider,
 } from "@/lib/agendaProvider";
 import { canViewClinicDay } from "@/lib/agendaClinicDay";
+import { canOpenTodayVisit } from "@/lib/todayVisit";
+import { roleHasPermission } from "@shared/permissions";
 import {
   appointmentStatusLabel as statusLabel,
   formatMoneyBRL,
@@ -528,6 +530,18 @@ export default function AgendaPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-1">
+              {activeClinic?.status === "active" && activeClinic.id === clinicId && roleHasPermission(activeClinic.role, "clinical.read")
+                && actor?.id && data.access.actorUserId === actor.id && data.access.providerUserId === actor.id && !data.access.delegated && (
+                <section className="mb-3 space-y-2 rounded-xl border bg-background p-3" data-testid="agenda-consulta-hoje">
+                  <h2 className="text-sm font-semibold">Consulta de hoje</h2>
+                  <p className="text-xs text-muted-foreground">Atendimentos vinculados ao prontuário no dia selecionado.</p>
+                  {dayAppointments.filter(a => a.providerUserId === actor.id && canOpenTodayVisit(a)).map(a => (
+                    <Button key={a.id} size="sm" variant="outline" className="mr-2" asChild>
+                      <Link href={`/resumo-pre-consulta?appointmentId=${encodeURIComponent(a.id)}`}>Abrir consulta · {a.startsAtLocal.slice(11,16)} · {a.patientName || "Paciente vinculado"}</Link>
+                    </Button>
+                  ))}
+                </section>
+              )}
               <div className="grid grid-cols-[4.5rem_1fr] gap-2 border-b px-2 pb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                 <span>Hora</span><span>Paciente / situação</span>
               </div>
