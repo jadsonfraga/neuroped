@@ -3,10 +3,12 @@
  * POST/PUT/PATCH/DELETE fora de /api/auth reprova) e falha fechado sem
  * credenciais: sem login real não há "validação autenticada".
  * Verifica: SHA servido (deploy-check.json) quando EXPECTED_SHA é informado,
- * catálogo com os 4 capítulos da Trilha 365 na ordem do índice-mestre, cada
+ * catálogo com os capítulos publicados na ordem do índice-mestre, cada
  * capítulo único com fluxograma e estado de revisão médica, navegação por
  * cartão, link profundo após login e após recarregar, e celular sem rolagem
- * horizontal. */
+ * horizontal. Confere também a barreira das rotas de aplicação clínica para
+ * a conta reader. A aplicação com papéis autorizados é coberta pelo gate
+ * test:clinical-assistant-guide. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -58,7 +60,7 @@ if (expectedSha) {
 const browser = await chromium.launch(auditBrowserLaunchOptions());
 
 async function openSession(viewport) {
-  const context = await browser.newContext({ viewport, reducedMotion: "reduce" });
+  const context = await browser.newContext({ viewport, reducedMotion: "reduce", serviceWorkers: "block" });
   await context.addInitScript(() => {
     localStorage.setItem("neuroped:aviso-educativo-aceito-v1", "e2e-published");
     localStorage.setItem("neuroped:onboarding-seen", "1");
@@ -81,7 +83,14 @@ async function login(page, hash) {
   await page.getByTestId("login-form").waitFor({ timeout: 30000 });
   await page.locator("#login-email").fill(email);
   await page.locator("#login-password").fill(password);
+  const auth = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.origin === origin && url.pathname === "/api/auth/login" && response.request().method() === "POST";
+  });
   await page.getByRole("button", { name: /entrar com segurança/i }).click();
+  const response = await auth;
+  assert.equal(response.status(), 200, "a conta técnica precisa autenticar");
+  assert.ok((await response.json()).user?.role === "reader", "a conta técnica precisa ter papel reader");
   await page.locator(PAGE).waitFor({ timeout: 45000 });
 }
 
@@ -129,66 +138,33 @@ try {
     const blockedWrites = [];
     const noClinicalApi = async route => {
       const request = route.request();
-      const path = new URL(request.url()).pathname;
-      if (!["GET","HEAD"].includes(request.method())) {
-        blockedWrites.push(path);
+      const url = new URL(request.url());
+      if (url.origin !== origin) return route.abort();
+      if (!["GET", "HEAD"].includes(request.method())) {
+        blockedWrites.push(url.pathname);
         return route.abort();
       }
-      if (/^\/api\/(?:health|auth\/me|tenants)\/?$/.test(path)) return route.continue();
+      if (/^\/api\/(?:health|auth\/me|tenants)\/?$/.test(url.pathname)) return route.continue();
       return route.abort();
     };
     await page.route("**/api/**", noClinicalApi);
-    await page.goto(origin + "/#/exame-via-assistente", { waitUntil: "domcontentloaded" });
-    const guide = page.getByTestId("assistant-exam-guide");
-    await guide.waitFor({ timeout: 20000 });
-    await guide.getByRole("tab", { name: "Só tablet", exact: true }).click();
-    await guide.getByLabel("Faixa etária", { exact: true }).selectOption({ label: "3 anos" });
-    const panel = guide.getByRole("tabpanel", {name:"Só tablet",exact:true});
-    assert.equal(await panel.getByTestId("assistant-tablet-activity").count(), 2);
-    const neuro = panel.getByTestId("tablet-neuro-brief");
-    await neuro.locator("summary").click();
-    assert.equal(await neuro.getByText("Não examinado no tablet", {exact:true}).count(), 2);
-    await guide.getByRole("tab", {name:"Roteiro presencial",exact:true}).click();
-    await guide.getByTestId("exam-material-checklist").waitFor();
-    assert.deepEqual(blockedWrites, [], "o guia do tablet não inicia mutações");
-    await page.goto(origin + "/#/exame-neurologico-mental", { waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: "Exame neurológico e mental", exact: true }).waitFor();
-    const main = page.getByRole("main");
-    assert.equal(await main.getByRole("tablist", { name: "Seções do exame" }).count(), 0);
-    const nav = page.getByRole("navigation", { name: "Navegação principal em grupos recolhíveis" });
-    const socialLinks = [
-      ["Habilidades Sociais", "/habilidades-sociais", "Habilidades Sociais"],
-      ["Social Mind", "/social-mind", "NeuroPed Social Mind 2.0"],
-      ["Pragmática", "/pragmatica", "Pragmática"],
-    ];
-    for (const [label, path, title] of socialLinks) {
-      const item = nav.getByTestId("nav-" + label);
-      await item.waitFor();
-      assert.equal(await item.getAttribute("data-nav-href"), path);
-      await item.click();
-      await main.getByRole("heading", { name: title, exact: true }).waitFor();
-    }
-    assert.deepEqual(blockedWrites, [], "as guias sociais não iniciam mutações");
-    for (const [label, path] of [
-      ["Só tablet", "/so-tablet"], ["Observação Motora", "/observacao-motora"], ["Guia Neurológico", "/guia-neurologico"],
+    for (const path of [
+      "/exame-via-assistente", "/exame-neurologico-mental",
+      "/habilidades-sociais", "/social-mind", "/pragmatica",
+      "/so-tablet", "/observacao-motora", "/guia-neurologico",
     ]) {
-      const item = nav.getByTestId("nav-" + label);
-      await item.waitFor();
-      assert.equal(await item.getAttribute("data-nav-href"), path);
-      await item.click();
-      await main.getByRole("heading", { name: label, exact: true }).waitFor();
-      await main.getByLabel("Faixa etária", { exact: true }).selectOption({ label: "3 anos" });
-      if (path === "/so-tablet") assert.equal(await main.getByTestId("assistant-tablet-activity").count(), 2);
-      if (path === "/observacao-motora") await main.getByTestId("tablet-motor-guide").getByText("Sem oportunidade não significa incapacidade.", { exact: false }).waitFor();
-      if (path === "/guia-neurologico") assert.equal(await main.getByText("Não examinado no tablet", { exact: true }).count(), 2);
+      await page.goto(origin + "/#" + path, { waitUntil: "domcontentloaded" });
+      // Recarregar evita aceitar o aviso de acesso negado da rota anterior.
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.getByRole("heading", { name: "Acesso não autorizado", exact: true }).waitFor({ timeout: 20000 })
+        .catch(error => { throw new Error(`O perfil reader deve receber acesso negado em ${path}.`, { cause: error }); });
+      assert.equal(new URL(page.url()).hash, "#" + path);
+      check(`o perfil reader recebeu acesso negado em ${path}`);
     }
-    assert.deepEqual(blockedWrites, [], "as páginas próprias do tablet não iniciam mutações");
+    assert.deepEqual(blockedWrites, [], "o acesso protegido não inicia mutações");
     await page.unroute("**/api/**", noClinicalApi);
-    const afterExam = await fetch(origin + "/deploy-check.json", {cache:"no-store"}).then(r=>r.json());
-    assert.equal(afterExam.commit, expectedSha, "o SHA não mudou durante o teste do tablet");
-    check("Exame via Assistente autenticado no SHA: Só tablet, limites neurológicos e retorno ao Roteiro presencial; sem gravação");
-    check("Guias sociais autenticadas no SHA: três páginas próprias no menu principal; sem gravação");
-    check("Ferramentas do tablet autenticadas no SHA: Só tablet, Observação Motora e Guia Neurológico em páginas próprias; sem gravação");
+    const afterExam = await fetch(origin + "/deploy-check.json", { cache: "no-store" }).then(r => r.json());
+    assert.equal(afterExam.commit, expectedSha, "o SHA não mudou durante o teste de acesso");
   }
   await desktop.context.close();
 
