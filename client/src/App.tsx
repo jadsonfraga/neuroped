@@ -176,6 +176,7 @@ const AgendarPage = lazy(() => import("@/pages/agendar"));
 const MarcacaoPage = lazy(() => import("@/pages/marcacao"));
 const RecepcaoPage = lazy(() => import("@/pages/recepcao"));
 const ExamePorIdade = lazy(() => import("@/pages/exame-por-idade"));
+const HabilidadesSociais = lazy(() => import("@/pages/habilidades-sociais"));
 const ExameViaAssistente = lazy(() => import("@/pages/exame-via-assistente"));
 const Alfabeto = lazy(() => import("@/pages/alfabeto"));
 const Numeros = lazy(() => import("@/pages/numeros"));
@@ -379,7 +380,9 @@ function AppRouter() {
             <Route path="/testes-diretos" component={TestesDiretosPage} />
             <Route path="/testes-reconhecimento" component={TestesReconhecimentoPage} />
             <Route path="/testes-cognitivos" component={TestesCognitivosPage} />
-            <Route path="/social-mind" component={SocialMindPage} />
+            <Route path="/social-mind">{() => <SocialMindPage />}</Route>
+            <Route path="/habilidades-sociais" component={HabilidadesSociais} />
+            <Route path="/pragmatica">{() => <SocialMindPage pragmaticsOnly />}</Route>
             <Route path="/por-faixa-etaria" component={PorFaixaEtariaPage} />
             <Route path="/memoria-clinica" component={MemoriaClinicaPage} />
             <Route path="/inventarios-auto" component={InventariosAutoPage} />

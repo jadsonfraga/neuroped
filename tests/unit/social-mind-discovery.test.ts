@@ -27,9 +27,14 @@ test("Social Mind does not enter the catalog used to rank clinical scales", () =
   assert.ok(!mergeFilterableCatalog(allScales).some((scale) => scale.appRoute === "/social-mind"));
 });
 
-test("the existing age-test menu receives the highlight for Social Mind deep links", () => {
-  assert.equal(findNavigationMatch("/social-mind?months=72")?.item.href, "/testes-cognitivos");
-  assert.ok(!navigablePages.some((page) => page.href === "/social-mind"));
+test("the three social tools have their own highlighted navigation destinations", () => {
+  for (const path of ["/social-mind", "/habilidades-sociais", "/pragmatica"]) {
+    const match = findNavigationMatch(path + "?months=72");
+    assert.equal(match?.item.href, path);
+    assert.equal(match?.item.tone, "priority");
+    assert.equal(match?.section.title, "COMUNICAÇÃO E INTERAÇÃO");
+    assert.equal(navigablePages.filter((page) => page.href === path).length, 1);
+  }
 });
 
 test("clinical discovery distinguishes observation and direct application at exact month boundaries", () => {
@@ -96,11 +101,17 @@ test("the unsaved session guard treats patient and age changes as leaving", () =
   assert.equal(leavesSocialMindRoute("https://example.test/#/sessao-expirada", active, true), false);
 });
 
-test("the highlighted pragmatics entry keeps its focus scoped to Social Mind", () => {
-  const href = socialMindHref(null, undefined, "pragmatics");
-  assert.equal(socialMindRouteParam("focus", "#" + href, "?patientId=old"), "pragmatics");
-  assert.equal(socialMindRouteParam("patientId", "#" + href, "?patientId=old"), "");
-  assert.equal(socialMindRouteParam("focus", "#" + socialMindHref(), "?focus=pragmatics"), "");
-  assert.equal(socialMindRouteParam("focus", "#/testes-diretos", "?socialMind=1&focus=pragmatics"), "");
-  assert.equal(leavesSocialMindRoute("https://example.test/#" + href, "https://example.test/#" + socialMindHref(), false), true);
+test("own social-tool routes preserve the clinical access boundary", () => {
+  const remote = { accessMode: "remote" as const, isAuthenticated: true, isLoading: false };
+  for (const path of ["/habilidades-sociais", "/pragmatica"]) {
+    assert.equal(isKnownRoute(path), true);
+    assert.equal(isRouteSensitive(path), true);
+    assert.equal(decideRouteAccess({ ...remote, path, isAuthenticated: false }), "login");
+    for (const userRole of ["admin", "professional"] as const) {
+      assert.equal(decideRouteAccess({ ...remote, path, userRole }), "allow");
+    }
+    for (const userRole of ["visitor", "reader", "operator"] as const) {
+      assert.equal(decideRouteAccess({ ...remote, path, userRole }), "forbidden");
+    }
+  }
 });

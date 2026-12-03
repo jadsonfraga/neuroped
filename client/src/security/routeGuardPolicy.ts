@@ -47,6 +47,8 @@ export const SENSITIVE_ROUTES = [
   "/testes-reconhecimento",
   "/testes-cognitivos",
   "/social-mind",
+  "/habilidades-sociais",
+  "/pragmatica",
   "/por-faixa-etaria",
   "/epilepsia",
   "/cefaleia",

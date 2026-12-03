@@ -87,12 +87,11 @@ export function matchSocialMindDiscovery(
   return { mode: observation && direct ? "both" : observation ? "observation" : "direct", months };
 }
 
-export function socialMindHref(months?: number | null, patientId?: string, focus?: "pragmatics"): string {
+export function socialMindHref(months?: number | null, patientId?: string): string {
   // Wouter preserves the old search when a link has no query string.
   // Every entry replaces it, including entries without a patient or age.
   const query = new URLSearchParams({ [SOCIAL_MIND_ROUTE_SCOPE]: "1" });
   if (months != null && isSocialMindAge(months)) query.set("months", String(months));
   if (patientId) query.set("patientId", patientId);
-  if (focus) query.set("focus", focus);
   return `${SOCIAL_MIND_ROUTE}?${query.toString()}`;
 }

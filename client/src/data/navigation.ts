@@ -223,11 +223,21 @@ export const featuredNavigation: NavItem[] = [
   { href: "/conecta", label: "NeuroPed Conecta", icon: Activity, tone: "connection", description: "Portais e conexões" },
 ];
 
+export const SOCIAL_NAV_SECTION_TITLE = "COMUNICAÇÃO E INTERAÇÃO";
+
 export const navSections: NavSection[] = [
   { title: "PRÉ-CONSULTA GUIADA", items: [superNeuroPadNavigation, arenaNavigation, superNeuroPadNaoVerbalNavigation, obs10Navigation] },
   {
     title: "",
     items: [{ href: "/", label: "Início", icon: Home }],
+  },
+  {
+    title: SOCIAL_NAV_SECTION_TITLE,
+    items: [
+      { href: "/social-mind", label: "Social Mind", icon: Brain, tone: "priority", description: "Cognição social e comunicação" },
+      { href: "/habilidades-sociais", label: "Habilidades Sociais", icon: Users, tone: "priority", description: "Roteiro de interação · 17 faixas etárias" },
+      { href: "/pragmatica", label: "Pragmática", icon: MessageCircle, tone: "priority", description: "Uso da comunicação no contexto" },
+    ],
   },
   {
     title: "ATENDIMENTO",
@@ -397,10 +407,9 @@ const sondaOwnedRoutes = new Set(
 
 export function findNavigationMatch(pathname: string): NavigationMatch | undefined {
   const normalizedPath = normalizeNavigationPath(pathname);
-  const navigationPath = normalizedPath === "/social-mind" ? "/testes-cognitivos" : normalizedPath;
   const matches = allNavigationSections.flatMap((section) =>
     section.items
-      .filter((item) => matchesNavigationItem(navigationPath, item.href))
+      .filter((item) => matchesNavigationItem(normalizedPath, item.href))
       .map((item) => ({ section, item })),
   );
   // Destaques repetem destinos para acesso rápido; a seção real é quem deve
