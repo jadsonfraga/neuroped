@@ -40,3 +40,29 @@ test("o formulário sugerido indaga o resultado da tentativa sem ajuda", () => {
   assert.match(form.title,/conclusão do primeiro passo/i);
   assert.ok(form.questions.some(question => /tentou.*sem ajuda.*conseguiu concluí-lo/i.test(question)));
 });
+
+test("sinais distintos da mesma queixa são selecionados sem cobrir artificialmente o que não cabe na idade", () => {
+  const result = recommendParentReview({
+    age: age(80), complaints: ["sono"], signals: ["fam-sinal-145", "fam-sinal-120", "fam-sinal-052", "fam-sinal-145"],
+  });
+  assert.deepEqual(result.choices.map(x => x.id), ["fam-neuroped-145", "fam-neuroped-120"]);
+  assert.equal(result.questionCount, 6);
+  assert.deepEqual(result.uncoveredSignals, ["fam-sinal-052"]);
+});
+
+test("reconhece dois sinais afirmados, mas não confunde uma negação com a queixa", () => {
+  const criteria = {age: age(80), complaints: ["sono"]};
+  assert.deepEqual(recommendParentReview({...criteria, search: "demora a dormir e acorda muito cedo"}).choices.map(x => x.id),
+    ["fam-neuroped-145", "fam-neuroped-120"]);
+  assert.deepEqual(recommendParentReview({...criteria, search: "não demora a dormir, mas acorda muito cedo"}).choices.map(x => x.id),
+    ["fam-neuroped-120"]);
+  assert.deepEqual(recommendParentReview({...criteria, search: "não demora a dormir e acorda muito cedo"}).choices, []);
+});
+
+test("não promove correspondência só por palavra e mantém teto mesmo com mais de três sinais", () => {
+  assert.equal(recommendParentReview({age: age(80), complaints: ["sono"], search: "sono"}).choices.length, 0);
+  const result = recommendParentReview({age: age(80), complaints: [],
+    signals: ["fam-sinal-145", "fam-sinal-120", "fam-sinal-044", "fam-sinal-045"]});
+  assert.equal(result.questionCount, 9);
+  assert.deepEqual(result.uncoveredSignals, ["fam-sinal-045"]);
+});

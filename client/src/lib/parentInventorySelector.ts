@@ -41,7 +41,7 @@ const verifiedFirstLotContexts: Readonly<Record<string, string>> = {
 };
 
 type Criteria = {
-  age: ParentInventoryAge; complaints: readonly string[]; signal?: string; search?: string;
+  age: ParentInventoryAge; complaints: readonly string[]; signal?: string; signals?: readonly string[]; search?: string;
   setting?: string; respondent?: string; purpose?: string;
 };
 
@@ -75,24 +75,69 @@ export function selectParentInventories(input: Criteria): ParentInventory[] {
   return rows.sort((a,b) => b.match-a.match || (a.row.id < b.row.id ? -1 : a.row.id > b.row.id ? 1 : 0)).map(x => x.row);
 }
 
+// Only exact, reviewed labels and aliases create targets. Search by words still
+// serves catalog navigation; it is not evidence that a question covers a signal.
+const explicitParentSignals = new Map<string, Set<string>>();
+for (const row of parentInventoryBank.inventories) {
+  for (const phrase of [row.filterSignal.label, ...(phrases[row.id] ?? [])]) {
+    const key = normalized(phrase);
+    const matches = explicitParentSignals.get(key) ?? new Set<string>();
+    matches.add(row.filterSignal.id);
+    explicitParentSignals.set(key, matches);
+  }
+}
+
+function uniqueSignal(text: string): string | undefined {
+  const ids = explicitParentSignals.get(text);
+  return ids?.size === 1 ? ids.values().next().value : undefined;
+}
+
+function readParentSignals(search: string): string[] {
+  const exact = normalized(search);
+  const whole = uniqueSignal(exact);
+  if (whole) return [whole];
+  // Separate short entries, not free-form paragraphs. Never strip negation
+  // before matching: “não inicia sozinho” is itself a legitimate alias.
+  const clauses = search.split(/[,;\n]+|\s+mas\s+/iu)
+    .map(part => normalized(part).replace(/^mas /, "")).filter(Boolean);
+  const parts = clauses.flatMap(clause => uniqueSignal(clause) || /^(nao|sem) /.test(clause)
+    ? [clause] : clause.split(/ e /));
+  // If a clause cannot be resolved (or recognized as a negation), keep this
+  // as a catalog search rather than guessing the scope of the other words.
+  if (parts.some(part => !uniqueSignal(part) && !(
+    /^(nao|sem) /.test(part) && uniqueSignal(part.replace(/^(nao|sem) /, ""))
+  ))) return [];
+  return parts.flatMap(part => uniqueSignal(part) ?? []);
+}
+
 export const PARENT_REVIEW_QUESTION_CAP = 9;
 export function recommendParentReview(input: Criteria) {
-  const matched = selectParentInventories(input);
-  const targeted = Boolean(input.signal || normalized(input.search ?? ""));
+  const entered = [...new Set([...(input.signals ?? []), ...(input.signal ? [input.signal] : [])])];
+  const typed = readParentSignals(input.search ?? "");
+  const requested = [...new Set([...entered, ...typed])];
+  const targeted = Boolean(entered.length || normalized(input.search ?? ""));
+  const eligible = selectParentInventories({...input, signal: undefined, search: ""});
+  const bySignal = new Map(eligible.map(row => [row.filterSignal.id, row]));
+  const matched = requested.length
+    ? requested.flatMap(id => bySignal.get(id) ?? [])
+    : selectParentInventories({...input, signal: undefined});
+  const allowed = new Set(input.age.kind === "exact" ? requested : entered);
   const choices: ParentInventory[] = [];
   let questionCount = 0;
-  if (targeted && matched.length && (input.signal || input.age.kind === "exact")) {
-    const covered = new Set<string>();
-    for (const row of matched) {
-      const complaint = row.filterSignal.complaintId;
-      if (covered.has(complaint) || questionCount + row.questions.length > PARENT_REVIEW_QUESTION_CAP) continue;
-      choices.push(row);
-      covered.add(complaint);
-      questionCount += row.questions.length;
-    }
+  for (const row of matched) {
+    if (!allowed.has(row.filterSignal.id) || choices.length === 3 ||
+        questionCount + row.questions.length > PARENT_REVIEW_QUESTION_CAP) continue;
+    choices.push(row);
+    questionCount += row.questions.length;
   }
   const covered = new Set(choices.map(x => x.filterSignal.complaintId));
-  return { matched, choices, questionCount, targeted, uncovered: [...new Set(input.complaints)].filter(q => !covered.has(q)) };
+  const coveredSignals = new Set(choices.map(x => x.filterSignal.id));
+  return {
+    matched, choices, questionCount, targeted,
+    needsSpecificSignal: targeted && requested.length === 0 && eligible.length > 0,
+    uncoveredSignals: requested.filter(id => !coveredSignals.has(id)),
+    uncovered: [...new Set(input.complaints)].filter(q => !covered.has(q)),
+  };
 }
 
 export function parentInventoryAgeLabel(age: ParentInventoryAge): string {
