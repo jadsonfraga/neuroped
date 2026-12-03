@@ -42,11 +42,15 @@ try {
   const mind = page.getByTestId("social-mind");
   await mind.getByRole("heading", { name: "NeuroPed Social Mind 2.0" }).waitFor();
   assert.equal(await entry("Social Mind").getAttribute("data-active"), "true");
+  await mind.getByText("Etapa 1 de 3", { exact: true }).waitFor({ timeout: 3000 });
   await mind.getByLabel("Idade cronológica em meses").fill("96");
   assert.equal(await mind.getByLabel("Domínio clínico", { exact: true }).inputValue(), "", "Social Mind não restringe domínios");
   await entry("Pragmática").click();
   await mind.getByRole("heading", { name: "Pragmática", exact: true }).waitFor();
   assert.equal(await entry("Pragmática").getAttribute("data-active"), "true");
+  const focus = mind.getByRole("group", { name: "Foco da atividade" });
+  await focus.getByRole("button", { name: "Expressão", exact: true }).click();
+  assert.equal(await focus.getByRole("button", { name: "Expressão", exact: true }).getAttribute("aria-pressed"), "true");
   const mindAge = mind.getByLabel("Idade cronológica em meses");
   assert.equal(await mindAge.inputValue(), "", "as duas páginas não compartilham a sessão");
   assert.equal(await mindAge.getAttribute("min"), "12");
@@ -99,6 +103,7 @@ try {
   await social.getByRole("heading", { name: "Habilidades Sociais", exact: true }).waitFor();
   assert.equal(await entry("Habilidades Sociais").getAttribute("data-active"), "true");
   const socialAge = social.getByLabel("Faixa etária", { exact: true });
+  await social.getByRole("navigation", { name: "Etapas de Habilidades Sociais" }).getByRole("button", { name: "Escolher faixa", exact: true }).waitFor();
   const socialNote = social.getByLabel("Observação de habilidades sociais");
   const socialReview = social.getByRole("list", { name: "Registros de habilidades sociais" });
   const ages = await socialAge.locator("option").evaluateAll(options => options.slice(1).map(x=>x.textContent));
@@ -112,6 +117,9 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await social.getByLabel("Como foi observado").selectOption("assisted");
   await socialNote.fill("Registro social sintético, com apoio.");
+  assert.equal(await social.getByRole("button", { name: "Escolher faixa", exact: true }).isDisabled(), true);
+  await social.getByRole("navigation", { name: "Etapas de Habilidades Sociais" }).getByRole("button", { name: "Revisar", exact: true }).click();
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "social-review");
   assert.equal(await socialAge.isDisabled(), true);
   assert.match(await socialReview.innerText(), /Observado com apoio.*Registro social sintético/s);
   assert.equal(await records.count(), 0);

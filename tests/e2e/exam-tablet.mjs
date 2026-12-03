@@ -168,6 +168,7 @@ try {
   await visitTool("Só tablet", "/so-tablet");
   await age.selectOption({ label: "4 anos" });
   assert.equal(await guide.getByRole("tablist").count(), 0, "página própria sem subabas");
+  await guide.getByText("0 de 2 atividades com registro", { exact: true }).waitFor();
   assert.equal(await guide.getByTestId("assistant-tablet-activity").count(), 2);
   await button("Abrir: " + example.title).click();
   await button("Sem oportunidade de observar", card).click();
@@ -178,6 +179,7 @@ try {
   await leaving;
   assert.match(warn.message(), /anotações temporárias do Só tablet/);
   assert.match(await guide.getByRole("list", { name: "Observações temporárias" }).innerText(), /Sem oportunidade de observar/);
+  await guide.getByText("1 de 2 atividades com registro", { exact: true }).waitFor();
   page.once("dialog", dialog => dialog.accept());
   await button("Encerrar e limpar").click();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -186,12 +188,35 @@ try {
   assert.equal(await refAge.locator("option").count(), 18);
   await refAge.selectOption({ index: 1 });
   await page.getByTestId("tablet-motor-guide").getByText("Sem tela para o bebê.", { exact: false }).waitFor();
+  const routine = page.getByRole("navigation", { name: "Etapas do guia" });
+  const expectFocusedInViewport = async (target) => {
+    await target.waitFor();
+    await page.waitForFunction(element => {
+      const rect = element.getBoundingClientRect();
+      return document.activeElement === element && rect.top >= 55 && rect.bottom <= innerHeight;
+    }, await target.elementHandle(), { timeout: 2500 });
+  };
+  await page.setViewportSize({ width: 320, height: 390 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = "32px"; });
+
+  await routine.getByRole("button", { name: "Revisar limites", exact: true }).click();
+  await expectFocusedInViewport(page.getByRole("heading", { name: "Revisar limites", exact: true }));
+  await routine.getByRole("button", { name: "Preparar", exact: true }).press("Enter");
+  await expectFocusedInViewport(refAge);
+  await page.setViewportSize({ width: 844, height: 390 });
   await visitTool("Guia Neurológico", "/guia-neurologico");
   assert.equal(await refAge.inputValue(), "", "a referência abre como sessão independente");
   await refAge.selectOption({ label: "3 anos" });
   const neuroGuide = page.getByTestId("tablet-neuro-brief");
   assert.equal(await neuroGuide.getByText("Não examinado no tablet", { exact: true }).count(), 2);
   await neuroGuide.getByText("Não estimule a planta do pé.", { exact: false }).waitFor();
+  assert.equal(await routine.getByRole("button", { name: "Preparar", exact: true }).getAttribute("aria-current"), "step");
+  await routine.getByRole("button", { name: "Revisar limites", exact: true }).click();
+  assert.equal(await routine.getByRole("button", { name: "Revisar limites", exact: true }).getAttribute("aria-current"), "step");
+  await expectFocusedInViewport(page.getByRole("heading", { name: "Revisar limites", exact: true }));
+  await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await neuroGuide.getByText("Não examinado no tablet", { exact: true }).count(), 2);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
   assert.deepEqual(writes, [], "nenhuma gravação");
   assert.deepEqual(errors, []);
