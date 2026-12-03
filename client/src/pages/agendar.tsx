@@ -66,9 +66,13 @@ export default function AgendarPage() {
   const [profile, setProfile] = useState<PublicProviderProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [profileAttempt, setProfileAttempt] = useState(0);
   const [serviceId, setServiceId] = useState("");
   const [date, setDate] = useState(todayLocal());
   const [slots, setSlots] = useState<PublicSlot[]>([]);
+  const [slotsStatus, setSlotsStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const slotsController = useRef<AbortController | null>(null);
+  useEffect(() => () => { slotsController.current?.abort(); }, []);
   const [slot, setSlot] = useState<PublicSlot | null>(null);
   const [booking, setBooking] = useState({ guardianName: "", guardianPhone: "", guardianEmail: "", patientName: "", privacy: false });
   const [bookingToken, setBookingToken] = useState(() => {
@@ -87,12 +91,17 @@ export default function AgendarPage() {
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    setLoading(true);
+    setError("");
     async function load() {
       try {
         if (!providerSlug) {
-          const providersResponse = await apiRequest("GET", `/api/public-booking?action=providers${clinicQuery}`);
+          const providersResponse = await apiRequest("GET", `/api/public-booking?action=providers${clinicQuery}`, undefined, controller.signal);
           const providersPayload = await providersResponse.json() as { providers?: Array<{ slug: string; displayName: string; specialty: string; locationLabel: string | null }> };
-          const providers = providersPayload.providers ?? [];
+          if (!Array.isArray(providersPayload?.providers)) throw new Error("Resposta de profissionais inválida");
+          const providers = providersPayload.providers;
           if (!active) return;
           if (providers.length === 1) {
             setProviderSlug(providers[0].slug);
@@ -107,9 +116,10 @@ export default function AgendarPage() {
           setLoading(false);
           return;
         }
-        const response = await apiRequest("GET", `/api/public-booking?action=profile&provider=${encodeURIComponent(providerSlug)}${clinicQuery}`);
+        const response = await apiRequest("GET", `/api/public-booking?action=profile&provider=${encodeURIComponent(providerSlug)}${clinicQuery}`, undefined, controller.signal);
         const data = await response.json() as PublicProviderProfile;
         if (!active) return;
+        if (!Array.isArray(data?.services) || !Array.isArray(data?.reviews)) throw new Error("Resposta de perfil inválida");
         setProfile(data);
         setServiceId(data.services[0]?.id ?? "");
         // A agenda pertence ao fuso do profissional, não ao dispositivo da família.
@@ -118,12 +128,13 @@ export default function AgendarPage() {
       } catch {
         if (active) setError("O perfil de agendamento não está disponível agora.");
       } finally {
+        clearTimeout(timeout);
         if (active) setLoading(false);
       }
     }
     void load();
-    return () => { active = false; };
-  }, [providerSlug, clinicQuery]);
+    return () => { active = false; clearTimeout(timeout); controller.abort(); };
+  }, [providerSlug, clinicQuery, profileAttempt]);
 
   const selectedService = useMemo(() => profile?.services.find((item) => item.id === serviceId) ?? null, [profile, serviceId]);
   const averageRating = useMemo(() => {
@@ -132,21 +143,43 @@ export default function AgendarPage() {
   }, [profile]);
   const providerToday = profile ? dateInTimeZone(profile.timezone) : todayLocal();
 
+  function clearSlots() {
+    slotsController.current?.abort();
+    slotsController.current = null;
+    setSlots([]);
+    setSlot(null);
+    setSlotsStatus("idle");
+  }
+
   async function loadSlots() {
     if (!providerSlug || !serviceId || !date) return;
-    setBusy(true);
-    setSlot(null);
+    clearSlots();
+    const controller = new AbortController();
+    slotsController.current = controller;
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    setSlotsStatus("loading");
     try {
-      const response = await apiRequest("GET", `/api/public-booking?action=slots&provider=${encodeURIComponent(providerSlug)}&service=${encodeURIComponent(serviceId)}&date=${encodeURIComponent(date)}${clinicQuery}`);
-      const data = await response.json() as { slots: PublicSlot[] };
-      setSlots(data.slots ?? []);
-    } catch (err) {
-      setSlots([]);
-      toast({ title: "Não foi possível consultar horários.", description: userFacingErrorMessage(err, "Tente novamente em instantes."), variant: "destructive" });
+      const response = await apiRequest("GET", `/api/public-booking?action=slots&provider=${encodeURIComponent(providerSlug)}&service=${encodeURIComponent(serviceId)}&date=${encodeURIComponent(date)}${clinicQuery}`, undefined, controller.signal);
+      const data = await response.json() as { slots?: unknown };
+      const slotTime = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/;
+      if (!Array.isArray(data?.slots) || !data.slots.every(item =>
+        typeof item?.startsAtLocal === "string" && typeof item?.endsAtLocal === "string" &&
+        slotTime.test(item.startsAtLocal) && slotTime.test(item.endsAtLocal) &&
+        item.startsAtLocal.startsWith(`${date}T`) && item.endsAtLocal > item.startsAtLocal
+      )) throw new Error("Resposta de disponibilidade inválida");
+      if (slotsController.current !== controller) return;
+      if (controller.signal.aborted) throw new Error("Consulta de horários interrompida");
+      setSlots(data.slots);
+      setSlotsStatus("ready");
+    } catch {
+      if (slotsController.current === controller) setSlotsStatus("error");
     } finally {
-      setBusy(false);
+      clearTimeout(timeout);
+      if (slotsController.current === controller) slotsController.current = null;
     }
   }
+
+  const selectedSlotIsCurrent = slotsStatus === "ready" && slot !== null && slots.includes(slot);
 
   function clearAttempt() {
     // If removal fails, keep the recoverable proof rather than claiming it cleared.
@@ -162,7 +195,7 @@ export default function AgendarPage() {
   }
 
   async function submitBooking() {
-    if (!slot || !selectedService || pendingProof || submitting.current) return;
+    if (!slot || !selectedSlotIsCurrent || !selectedService || pendingProof || submitting.current) return;
     submitting.current = true;
     setBusy(true);
     let sent = false;
@@ -245,6 +278,7 @@ export default function AgendarPage() {
       const response = await apiRequest("POST", "/api/public-booking", { action: "manage", token: token.trim() });
       const data = await response.json() as { appointment: Appointment };
       setManaged(data.appointment);
+      if (data.appointment.serviceId !== serviceId) clearSlots();
       setServiceId(data.appointment.serviceId);
       setManageToken(token.trim());
     } catch (err) {
@@ -262,7 +296,7 @@ export default function AgendarPage() {
   }
 
   async function rescheduleBooking() {
-    if (!manageToken || !managed || !slot) return;
+    if (!manageToken || !managed || !slot || !selectedSlotIsCurrent) return;
     setBusy(true);
     try {
       await apiRequest("POST", "/api/public-booking", {
@@ -349,7 +383,7 @@ export default function AgendarPage() {
       </div>
     );
   }
-  if (error || !profile) return <div className="mx-auto max-w-2xl rounded-3xl border p-8 text-center"><h1 className="text-xl font-bold">Agendamento indisponível</h1><p className="mt-2 text-sm text-muted-foreground">{error || "Perfil não encontrado."}</p></div>;
+  if (error || !profile) return <div className="mx-auto max-w-2xl rounded-3xl border p-8 text-center"><h1 className="text-xl font-bold">Agendamento indisponível</h1><p className="mt-2 text-sm text-muted-foreground">{error || "Perfil não encontrado."}</p><Button type="button" variant="outline" className="mt-4" onClick={() => setProfileAttempt((attempt) => attempt + 1)}>Tentar novamente</Button></div>;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-16">
@@ -360,11 +394,11 @@ export default function AgendarPage() {
       {!profile.bookingEnabled ? (
         <Card><CardContent className="p-6"><h2 className="font-bold">Agendamento online ainda não está ativo</h2><p className="mt-2 text-sm text-muted-foreground">O perfil pode ser consultado, mas nenhum horário é oferecido enquanto a clínica não habilitar a agenda.</p></CardContent></Card>
       ) : (
-        <Card><CardContent className="space-y-5 p-5 sm:p-6"><div className="grid gap-4 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor="public-service">Serviço</Label><select id="public-service" value={serviceId} onChange={(e) => { setServiceId(e.target.value); setSlots([]); setSlot(null); }} className="min-h-11 w-full rounded-xl border bg-background px-3 text-sm">{profile.services.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.durationMinutes} min</option>)}</select></div><div className="space-y-1.5"><Label htmlFor="public-date">Data</Label><Input id="public-date" type="date" min={providerToday} value={date} onChange={(e) => { setDate(e.target.value); setSlots([]); setSlot(null); }} /></div></div>{selectedService && <div className="rounded-2xl border bg-muted/30 p-4 text-sm"><div className="flex flex-wrap items-center gap-3"><span className="flex items-center gap-1.5"><Clock3 className="h-4 w-4 text-primary" />{selectedService.durationMinutes} min</span><span>{selectedService.modality === "remote" ? "Atendimento remoto" : "Atendimento presencial"}</span><strong>{formatMoneyBRL(selectedService.priceCents)}</strong></div></div>}<Button onClick={loadSlots} disabled={busy || !serviceId || !date} className="gap-2"><CalendarClock className="h-4 w-4" />Consultar horários</Button>{slots.length > 0 && <div><Label>Horários disponíveis</Label><div className="mt-2 flex flex-wrap gap-2">{slots.map((item) => <button type="button" key={item.startsAtLocal} onClick={() => setSlot(item)} className={`min-h-11 rounded-xl border px-4 text-sm font-semibold ${slot?.startsAtLocal === item.startsAtLocal ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/40"}`}>{item.startsAtLocal.slice(11)}</button>)}</div></div>}{slots.length === 0 && !busy && <div className="rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">Nenhum horário carregado para esta data. Consulte os horários ou use a lista de espera.</div>}
+        <Card><CardContent className="space-y-5 p-5 sm:p-6"><div className="grid gap-4 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor="public-service">Serviço</Label><select id="public-service" value={serviceId} onChange={(e) => { clearSlots(); setServiceId(e.target.value); }} className="min-h-11 w-full rounded-xl border bg-background px-3 text-sm">{profile.services.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.durationMinutes} min</option>)}</select></div><div className="space-y-1.5"><Label htmlFor="public-date">Data</Label><Input id="public-date" type="date" min={providerToday} value={date} onChange={(e) => { clearSlots(); setDate(e.target.value); }} /></div></div>{selectedService && <div className="rounded-2xl border bg-muted/30 p-4 text-sm"><div className="flex flex-wrap items-center gap-3"><span className="flex items-center gap-1.5"><Clock3 className="h-4 w-4 text-primary" />{selectedService.durationMinutes} min</span><span>{selectedService.modality === "remote" ? "Atendimento remoto" : "Atendimento presencial"}</span><strong>{formatMoneyBRL(selectedService.priceCents)}</strong></div></div>}<Button onClick={loadSlots} disabled={busy || slotsStatus === "loading" || !serviceId || !date} className="gap-2"><CalendarClock className="h-4 w-4" />Consultar horários</Button>{slots.length > 0 && <div><Label>Horários disponíveis</Label><div className="mt-2 flex flex-wrap gap-2">{slots.map((item) => <button type="button" key={item.startsAtLocal} onClick={() => setSlot(item)} className={`min-h-11 rounded-xl border px-4 text-sm font-semibold ${slot?.startsAtLocal === item.startsAtLocal ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/40"}`}>{item.startsAtLocal.slice(11)}</button>)}</div></div>}{slots.length === 0 && <p role="status" className="rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">{slotsStatus === "loading" ? "Consultando horários…" : slotsStatus === "error" ? "Não foi possível consultar horários. Tente novamente." : slotsStatus === "ready" ? "Não há horários disponíveis para esta data." : "Consulte os horários para a data selecionada."}</p>}
 
           <div className="grid gap-4 sm:grid-cols-2"><Field label="Nome da criança"><Input maxLength={120} value={booking.patientName} onChange={(e) => setBooking((p) => ({ ...p, patientName: e.target.value }))} autoComplete="off" /></Field><Field label="Responsável"><Input maxLength={120} value={booking.guardianName} onChange={(e) => setBooking((p) => ({ ...p, guardianName: e.target.value }))} autoComplete="name" /></Field><Field label="Telefone"><Input maxLength={40} value={booking.guardianPhone} onChange={(e) => setBooking((p) => ({ ...p, guardianPhone: e.target.value }))} inputMode="tel" autoComplete="tel" /></Field><Field label="E-mail"><Input maxLength={180} value={booking.guardianEmail} onChange={(e) => setBooking((p) => ({ ...p, guardianEmail: e.target.value }))} type="email" autoComplete="email" /></Field></div>
           <label className="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 text-sm"><input type="checkbox" checked={booking.privacy} onChange={(e) => setBooking((p) => ({ ...p, privacy: e.target.checked }))} className="mt-1 h-4 w-4" /><span><strong>Aviso de privacidade do agendamento.</strong><span className="mt-1 block text-xs leading-relaxed text-muted-foreground">Concordo com o uso destes dados mínimos para solicitar, confirmar, remarcar ou cancelar a consulta. Não informe diagnóstico, medicação ou detalhes clínicos nesta etapa.</span></span></label>
-          <div className="flex flex-wrap gap-2"><Button disabled={busy || !!pendingProof || !slot || !booking.privacy || !booking.guardianName || !booking.patientName} onClick={submitBooking}>Solicitar este horário</Button><Button variant="outline" disabled={busy || !booking.privacy || !booking.guardianName || !booking.patientName} onClick={joinWaitlist}>Entrar na lista de espera</Button></div>
+          <div className="flex flex-wrap gap-2"><Button disabled={busy || !!pendingProof || !selectedSlotIsCurrent || !booking.privacy || !booking.guardianName || !booking.patientName} onClick={submitBooking}>Solicitar este horário</Button><Button variant="outline" disabled={busy || !booking.privacy || !booking.guardianName || !booking.patientName} onClick={joinWaitlist}>Entrar na lista de espera</Button></div>
         </CardContent></Card>
       )}
 
@@ -377,7 +411,7 @@ export default function AgendarPage() {
 
       {bookingToken && <Card className="border-emerald-500/25 bg-emerald-500/5"><CardContent className="p-5"><div className="flex gap-3"><CheckCircle2 className="mt-0.5 h-5 w-5 text-emerald-600" /><div className="min-w-0"><p className="font-bold">Código da reserva</p><p className="mt-1 break-all font-mono text-xs">{bookingToken}</p><p className="mt-2 text-xs text-muted-foreground">Guarde este código. Ele é a chave para consultar ou cancelar a reserva; não compartilhe em público.</p></div></div></CardContent></Card>}
 
-      <Card><CardContent className="space-y-4 p-5 sm:p-6"><div className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" /><h2 className="font-bold">Consultar minha reserva</h2></div><div className="flex flex-col gap-2 sm:flex-row"><Input value={manageToken} onChange={(e) => setManageToken(e.target.value)} placeholder="Cole o código da reserva" aria-label="Código da reserva" className="font-mono text-xs" /><Button onClick={() => manageBooking()} disabled={busy || !manageToken.trim()}>Consultar</Button></div>{managed && <div className="rounded-2xl border p-4"><div className="flex flex-wrap items-center gap-2"><Badge variant="outline">{appointmentStatusLabel[managed.status] ?? managed.status}</Badge><strong>{managed.serviceName}</strong></div><p className="mt-2 text-sm">{displayLocal(managed.startsAtLocal)}</p><p className="mt-1 text-xs text-muted-foreground">{managed.patientName} · responsável: {managed.guardianName}</p>{["requested", "confirmed"].includes(managed.status) && <div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" onClick={cancelBooking} disabled={busy}>Cancelar reserva</Button>{slot && slot.startsAtLocal !== managed.startsAtLocal && <Button onClick={rescheduleBooking} disabled={busy}>Remarcar para {displayLocal(slot.startsAtLocal)}</Button>}</div>}{managed.status === "completed" && <div className="mt-5 space-y-3 border-t pt-4"><h3 className="font-semibold">Avaliar atendimento</h3><div className="flex gap-2">{[1,2,3,4,5].map((n) => <button key={n} type="button" onClick={() => setReview((p) => ({ ...p, rating: String(n) }))} aria-label={`${n} estrelas`} className={review.rating === String(n) ? "text-amber-500" : "text-muted-foreground"}><Star className="h-6 w-6 fill-current" /></button>)}</div><Textarea aria-label="Comentário da avaliação (opcional)" value={review.comment} onChange={(e) => setReview((p) => ({ ...p, comment: e.target.value.slice(0, 600) }))} placeholder="Comentário opcional; evite dados clínicos sensíveis." /><Button onClick={sendReview} disabled={busy}>Enviar avaliação</Button></div>}</div>}</CardContent></Card>
+      <Card><CardContent className="space-y-4 p-5 sm:p-6"><div className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-primary" /><h2 className="font-bold">Consultar minha reserva</h2></div><div className="flex flex-col gap-2 sm:flex-row"><Input value={manageToken} onChange={(e) => setManageToken(e.target.value)} placeholder="Cole o código da reserva" aria-label="Código da reserva" className="font-mono text-xs" /><Button onClick={() => manageBooking()} disabled={busy || !manageToken.trim()}>Consultar</Button></div>{managed && <div className="rounded-2xl border p-4"><div className="flex flex-wrap items-center gap-2"><Badge variant="outline">{appointmentStatusLabel[managed.status] ?? managed.status}</Badge><strong>{managed.serviceName}</strong></div><p className="mt-2 text-sm">{displayLocal(managed.startsAtLocal)}</p><p className="mt-1 text-xs text-muted-foreground">{managed.patientName} · responsável: {managed.guardianName}</p>{["requested", "confirmed"].includes(managed.status) && <div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" onClick={cancelBooking} disabled={busy}>Cancelar reserva</Button>{selectedSlotIsCurrent && slot && slot.startsAtLocal !== managed.startsAtLocal && <Button onClick={rescheduleBooking} disabled={busy}>Remarcar para {displayLocal(slot.startsAtLocal)}</Button>}</div>}{managed.status === "completed" && <div className="mt-5 space-y-3 border-t pt-4"><h3 className="font-semibold">Avaliar atendimento</h3><div className="flex gap-2">{[1,2,3,4,5].map((n) => <button key={n} type="button" onClick={() => setReview((p) => ({ ...p, rating: String(n) }))} aria-label={`${n} estrelas`} className={review.rating === String(n) ? "text-amber-500" : "text-muted-foreground"}><Star className="h-6 w-6 fill-current" /></button>)}</div><Textarea aria-label="Comentário da avaliação (opcional)" value={review.comment} onChange={(e) => setReview((p) => ({ ...p, comment: e.target.value.slice(0, 600) }))} placeholder="Comentário opcional; evite dados clínicos sensíveis." /><Button onClick={sendReview} disabled={busy}>Enviar avaliação</Button></div>}</div>}</CardContent></Card>
 
       {profile.reviews.length > 0 && <section className="space-y-3"><h2 className="text-lg font-bold">Avaliações após consultas concluídas</h2><div className="grid gap-3 md:grid-cols-2">{profile.reviews.slice(0, 6).map((item, index) => <Card key={`${item.createdAt}-${index}`}><CardContent className="p-4"><div className="flex items-center gap-1 text-amber-500">{Array.from({ length: item.rating }).map((_, i) => <Star key={i} className="h-4 w-4 fill-current" />)}</div>{item.comment && <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{item.comment}</p>}</CardContent></Card>)}</div></section>}
     </div>

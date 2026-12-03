@@ -51,7 +51,8 @@ const server = createServer((req, res) => {
   if (url.pathname === "/api/public-booking" && req.method === "GET") {
     const action = url.searchParams.get("action");
     calls.push({ method: "GET", action });
-    if (action === "profile") return send(res, 200, profile);
+    if (action === "profile") return world.profile === "error"
+      ? send(res,503,{ error:"Perfil indisponível na fixture" }) : send(res,200,profile);
     if (action === "slots") return send(res, 200, { slots: slotsOf(url.searchParams.get("date")) });
     if (action === "providers") return send(res, 200, { providers: [{ slug: SLUG, displayName: profile.displayName, specialty: profile.specialty, locationLabel: profile.locationLabel }] });
     return send(res, 404, { error: "Ação desconhecida.", code: "UNKNOWN_ACTION" });
@@ -92,8 +93,8 @@ await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch(auditBrowserLaunchOptions());
 
-async function open() {
-  world = { manage: "ok", reschedule: "conflict" };
+async function open(profileMode = "ok") {
+  world = { manage: "ok", reschedule: "conflict", profile: profileMode };
   calls = [];
   const context = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
   const page = await context.newPage();
@@ -104,8 +105,10 @@ async function open() {
     for (const [key, value] of Object.entries({ "neuroped:aviso-educativo-aceito-v1": "synthetic", "neuroped:onboarding-seen": "1", np_tour_intro_v2: "done", np_tour_v2_done: "1" })) localStorage.setItem(key, value);
   });
   await page.goto(`${base}/#/agendar?provider=${SLUG}`, { waitUntil: "domcontentloaded" });
-  await page.locator("#public-date").waitFor();
-  await page.locator("#public-date").fill(DAY);
+  if (profileMode === "ok") {
+    await page.locator("#public-date").waitFor();
+    await page.locator("#public-date").fill(DAY);
+  }
   return { context, page, errors };
 }
 async function axeClean(page, selector, label) {
@@ -126,6 +129,64 @@ async function fillAndBook(page) {
 }
 
 try {
+  // Falha temporária do perfil não exige recarregar a página.
+  {
+    const { context, page } = await open("error");
+    try {
+      await page.getByRole("heading",{name:"Agendamento indisponível",exact:true}).waitFor();
+      world.profile="ok";
+      await page.getByRole("button",{name:"Tentar novamente",exact:true}).click({timeout:3000});
+      await page.getByRole("heading",{name:"Dra. Sintética",exact:true}).waitFor();
+      assert.equal(calls.filter(call => call.action === "profile").length,2);
+      assert.equal(calls.some(call => call.method === "POST"),false);
+    } finally { await context.close(); }
+  }
+
+  // Não permitir que resposta de outra data reponha horários na tela.
+  {
+    const { context, page } = await open();
+    let release;
+    let started;
+    const held = new Promise(resolve => { release = resolve; });
+    const received = new Promise(resolve => { started = resolve; });
+    let nextSlots = "empty";
+    await page.route("**/api/public-booking?*", async route => {
+      const url = new URL(route.request().url());
+      if (url.searchParams.get("action") !== "slots") return route.continue();
+      if (url.searchParams.get("date") === DAY) {
+        started();
+        await held;
+        return route.fulfill({ json: { slots: slotsOf(DAY) } }).catch(() => {});
+      }
+      if (nextSlots === "error") return route.fulfill({ status:503, json:{ error:"Indisponibilidade sintética" } });
+      if (nextSlots === "invalid") return route.fulfill({ json:{} });
+      return route.fulfill({ json: { slots: [] } });
+    });
+    try {
+      await page.getByRole("button", { name: "Consultar horários", exact: true }).click();
+      await received;
+      await page.locator("#public-date").fill(OTHER_DAY);
+      release();
+      await page.getByRole("button", { name: "Consultar horários", exact: true }).waitFor();
+      await page.getByText("Consulte os horários para a data selecionada.", { exact: true }).waitFor({ timeout: 3000 });
+      assert.equal(await page.getByRole("button",{name:"09:00",exact:true}).count(),0);
+      await page.getByRole("button", { name: "Consultar horários", exact: true }).click();
+      await page.getByText("Não há horários disponíveis para esta data.", { exact: true }).waitFor();
+      for (const mode of ["error","invalid"]) {
+        nextSlots = mode;
+        const response = page.waitForResponse(res => new URL(res.url()).searchParams.get("action") === "slots");
+        await page.getByRole("button", { name: "Consultar horários", exact: true }).click();
+        await response;
+        await page.getByText("Não foi possível consultar horários. Tente novamente.", { exact: true }).waitFor();
+        assert.equal(await page.getByText("Não há horários disponíveis para esta data.", { exact: true }).count(),0);
+      }
+      assert.equal(calls.some(call => call.method === "POST"),false);
+    } finally {
+      release();
+      await context.close();
+    }
+  }
+
   // ── 1. Reservar: o horário usado sai da lista; estado em português ───────
   {
     const { context, page, errors } = await open();
