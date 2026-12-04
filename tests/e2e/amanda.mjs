@@ -156,10 +156,23 @@ try {
   assert.equal(await childTrial.locator("img").count(), 0, "sem figura não verificada como estímulo");
   await childTrial.getByRole("button", { name: "Voltar à aplicadora" }).click();
   await page.unroute(assetPattern, unavailable);
+  const mismatched = route => route.fulfill({
+    status: 200, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>',
+  });
+  await page.route(assetPattern, mismatched);
+  await button("Mostrar estímulo à criança").click();
+  await childTrial.getByRole("alert").getByText("Não foi possível verificar as figuras.", { exact: false }).waitFor();
+  assert.equal(await childTrial.locator("img").count(), 0, "bytes de uma figura com SHA-256 incorreto não aparecem");
+  await childTrial.getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await page.unroute(assetPattern, mismatched);
   await button("Mostrar estímulo à criança").click();
   const native = page.getByTestId("amanda-native-visual");
   await native.getByText("Modelo", { exact: true }).waitFor();
   assert.equal(await native.locator("img.rv-art-kawaii").count(), 4);
+  const childViolations = (await new AxeBuilder({ page }).include('dialog[aria-label="Tela da criança"][open]')
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()).violations;
+  assert.deepEqual(childViolations.map(v => [v.id, v.nodes.map(n => n.target)]), [], "WCAG automatizado da prancha infantil");
+
   const firstFigure = native.getByRole("button", { name: "Figura 1" });
   await firstFigure.focus();
   await page.keyboard.press("Enter");
@@ -197,6 +210,25 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await reset();
   await page.clock.install();
+  await start(36);
+  await current.getByLabel("Resposta observada e apoio").fill("AMANDA_REVISAO_REVERSIVEL");
+  await page.clock.fastForward(6000);
+  await button("Encerrar e revisar").click();
+  await summary.getByText("Etapa não alcançada", { exact: true }).first().waitFor({ timeout: 3000 });
+  await summary.getByText("Anotação parcial · desfecho não registrado", { exact: true }).waitFor();
+  const reviewClock = panel.getByRole("timer");
+  const reviewTime = await reviewClock.textContent();
+  await page.clock.fastForward(20_000);
+  assert.equal(await reviewClock.textContent(), reviewTime);
+  await button("Voltar ao roteiro sem descartar").click();
+  await button("Retomar roteiro").waitFor();
+  await page.waitForFunction(() => document.activeElement?.textContent === "Retomar roteiro");
+  assert.equal(await reviewClock.textContent(), reviewTime);
+  await panel.getByRole("button", { name: "Retomar roteiro", exact: true }).press("Enter");
+  assert.equal(await current.getByLabel("Resposta observada e apoio").inputValue(), "AMANDA_REVISAO_REVERSIVEL");
+  await page.clock.fastForward(5000);
+  assert.notEqual(await reviewClock.textContent(), reviewTime);
+  await reset();
   await start(192);
   await button("Próxima etapa").click();
   await current.getByRole("heading", { name: "Negociar uma mudança de plano" }).waitFor();
@@ -248,6 +280,7 @@ try {
   assert.match(await lastEntry.innerText(), /MARCADOR_SINTETICO_LIMITE/);
   assert.equal(await summary.getByRole("button", { name: "Abrir tarefa DIRECT-5" }).count(), 0);
   assert.equal(await summary.getByRole("button", { name: "Próxima etapa" }).count(), 0);
+  assert.equal(await button("Voltar ao roteiro sem descartar").count(), 0, "limite não permite nova aplicação");
   assert.equal(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("MARCADOR_SINTETICO_LIMITE")), false);
   await button("Descartar e iniciar outro roteiro").click();
   await start(48);

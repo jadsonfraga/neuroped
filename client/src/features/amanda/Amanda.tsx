@@ -184,6 +184,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   const preview = chosen ? focusAmandaPlan(chosen, focus) : null;
   const elapsed = amandaElapsed(accumulated, since, now, (plan?.minutes ?? 45) * 60);
   const reached = Boolean(plan && elapsed >= plan.minutes * 60_000);
+  const canReturnFromReview = review && !reached;
   const step = plan?.steps[index];
   const record = step ? records[step.id] ?? blank : blank;
   useSondaExitGuard(Boolean(plan), "Sair descarta o roteiro e suas anotações nesta aba. Deseja sair?", leaveAmanda);
@@ -238,6 +239,11 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     onParticipantClose: () => { if (pausedBy === "participant") setPausedBy("team"); },
   };
   function finish() { freeze(); setPausedBy(null); setReview(true); }
+  function returnFromReview() {
+    if (!canReturnFromReview) return;
+    setPausedBy("team");
+    setReview(false);
+  }
   function withinTime() {
     if (!plan || since === null) return false;
     const t = Date.now();
@@ -365,6 +371,10 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
       {review && <div className="space-y-4" data-testid="amanda-review">
         <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">Revisão para o médico</h2>
         <p>Resumo temporário, não salvo. Sem classificação global.</p>
+        {canReturnFromReview && <div className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
+          <p className="text-sm">Revisão parcial. Você pode voltar à mesma etapa sem perder anotações. O tempo só volta a contar ao retomar.</p>
+          <Button variant="outline" className="min-h-11" onClick={returnFromReview}>Voltar ao roteiro sem descartar</Button>
+        </div>}
         <p className="text-sm">{plan.months} meses completos · {focus ? amandaDomains[focus] : "Sequência sugerida para a idade"}</p>
         {reached && step && !timedNoteComplete && (
           <fieldset className="space-y-3 rounded-lg border p-3">
@@ -378,11 +388,11 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
             }}>Concluir anotação</Button>
           </fieldset>
         )}
-        <ul className="space-y-3">{plan.steps.map(item => {
+        <ul className="space-y-3">{plan.steps.map((item, position) => {
           const entry = records[item.id];
           return <li key={item.id} className="break-words rounded-lg border p-3">
             <strong>{item.title}</strong> <span className="text-sm">· {item.source}</span>
-            <p>{amandaRecordState(entry)}</p>
+            <p>{amandaRecordState(entry, position <= furthest)}</p>
             {entry?.format && <p>Forma de resposta: {entry.format}</p>}
             {entry?.support && <p>Apoio: {entry.support}</p>}
             {entry?.access && <p>Compreensão: {entry.access}</p>}

@@ -110,10 +110,22 @@ test("missing and age-incompatible source tasks fail closed without throwing", (
 });
 
 test("review preserves every explicit outcome and never infers one from partial notes", () => {
-  assert.equal(amandaRecordState(), "Sem registro nesta etapa");
+  assert.equal(amandaRecordState(undefined), "Sem registro nesta etapa");
+  assert.equal(amandaRecordState(undefined, false), "Etapa não alcançada");
   assert.equal(amandaRecordState({ ...blankAmandaObservation, note: " " }), "Sem registro nesta etapa");
   assert.equal(amandaRecordState({ ...blankAmandaObservation, support: "Demonstração" }), "Anotação parcial · desfecho não registrado");
   for (const outcome of amandaOutcomes) {
     assert.equal(amandaRecordState({ ...blankAmandaObservation, outcome }), outcome);
+  }
+});
+
+
+test("specific language alternatives at 3 and 5 years come from their own compatible module", () => {
+  for (const [months, id, mode] of [[36, "d5-36-08", "touch"], [60, "d5-60-07", "observe"]] as const) {
+    const alternative = amandaSwaps(amandaPlan(String(months))!).find(s => s.slot === "direct")?.alternative;
+    assert.equal(alternative?.directTask?.id, id);
+    assert.equal(alternative?.directTask?.minMonths, months);
+    assert.equal(alternative?.directTask?.mode, mode);
+    assert.equal(alternative?.mode, "tablet");
   }
 });
