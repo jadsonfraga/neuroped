@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
   Accessibility,
@@ -41,7 +41,6 @@ import {
 
 const OPEN_TOUR_EVENT = "neuroped:open-tour";
 const OPEN_PREFERENCES_EVENT = "neuroped:open-preferences";
-const ASSISTANCE_HANDOFF_DELAY_MS = 220;
 
 interface ContextualHelp {
   title: string;
@@ -121,17 +120,14 @@ function Section({
 
 export function FloatingHelp() {
   const [open, setOpen] = useState(false);
+  const helpTriggerRef = useRef<HTMLButtonElement>(null);
+  const pendingSurfaceRef = useRef<string | null>(null);
   const [location] = useLocation();
   const contextual = contextualHelpFor(location);
 
   function openAuxiliarySurface(eventName: string) {
+    pendingSurfaceRef.current = eventName;
     setOpen(false);
-    // O Dialog do Radix restaura o foco ao gatilho ao concluir a saída.
-    // Só então abrimos a próxima superfície, evitando que essa restauração
-    // roube o foco do tour ou das preferências recém-montados.
-    window.setTimeout(() => {
-      window.dispatchEvent(new Event(eventName));
-    }, ASSISTANCE_HANDOFF_DELAY_MS);
   }
 
   return (
@@ -139,6 +135,7 @@ export function FloatingHelp() {
       <DialogTrigger asChild>
         <button
           type="button"
+          ref={helpTriggerRef}
           className="fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-border/80 bg-card/95 text-foreground shadow-[0_12px_30px_-16px_hsl(var(--foreground)/0.5)] backdrop-blur transition hover:-translate-y-0.5 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:right-5 print:hidden"
           aria-label="Abrir a central de assistência do NeuroPed"
           data-testid="button-floating-help"
@@ -149,6 +146,16 @@ export function FloatingHelp() {
       <DialogContent
         className="max-h-[85vh] max-w-md overflow-y-auto rounded-2xl"
         data-testid="help-dialog"
+        onCloseAutoFocus={(event) => {
+          const eventName = pendingSurfaceRef.current;
+          if (!eventName) return;
+
+          pendingSurfaceRef.current = null;
+          event.preventDefault();
+          // O gatilho vira o ponto de retorno da próxima superfície.
+          helpTriggerRef.current?.focus();
+          window.dispatchEvent(new Event(eventName));
+        }}
       >
         <DialogHeader>
           <DialogTitle>Central de assistência</DialogTitle>
