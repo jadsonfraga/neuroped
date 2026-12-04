@@ -38,3 +38,13 @@ test("estação avulsa não repete oportunidades já registradas nem altera as d
   assert.equal(direct5Rows(24, { [task.id]: { ...entry, presented: false } }).filter(row => row.answer === "Não aplicado nesta sessão").length, 10);
   assert.equal(canRecord(task, { ...entry, taps: Array(25).fill("🐱") }), false);
 });
+
+test("comandos receptivos exibem somente opções acionáveis, sem duplicação visual", () => {
+  const task24 = tasksForDirect5Age(24).find(task => task.id === "d5-24-08")!;
+  const task36 = tasksForDirect5Age(36).find(task => task.id === "d5-36-08")!;
+  for (const task of [task24, task36]) {
+    assert.equal(task.mode, "touch");
+    assert.equal(task.stimulus.length, 0);
+    assert.equal(task.choices.length, 3);
+  }
+});

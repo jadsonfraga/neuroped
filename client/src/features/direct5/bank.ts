@@ -126,11 +126,7 @@ export const direct5Bank: readonly Task[] = [
     "domain": "Linguagem verbal",
     "title": "Comando simples",
     "mode": "touch",
-    "stimulus": [
-      "🐶",
-      "🚗",
-      "🍌"
-    ],
+    "stimulus": [],
     "choices": [
       "🐶",
       "🚗",
@@ -280,11 +276,7 @@ export const direct5Bank: readonly Task[] = [
     "domain": "Linguagem verbal",
     "title": "Comando de duas etapas",
     "mode": "touch",
-    "stimulus": [
-      "🐶",
-      "🐱",
-      "🚗"
-    ],
+    "stimulus": [],
     "choices": [
       "🐱",
       "🚗",

@@ -49,6 +49,11 @@ try {
     ["Sequência visuomotora","Apoio unipodal","Perspectivas diferentes","Conflito de turnos","Organize a sequência","Causa e consequência","História curta","Pergunta causal","Pista gestual","Intenção de ajudar"],
   ];
   const names = ["Motricidade","Social","Cognição","Linguagem verbal","Comunicação não verbal"];
+  for (const [months, expected] of [[24,"Toque dirigido"],[35,"Toque dirigido"],[36,"Dois alvos"],[47,"Dois alvos"],[48,"Caminho de três alvos"],[59,"Caminho de três alvos"],[60,"Sequência visuomotora"],[71,"Sequência visuomotora"]]) {
+    await age.fill(String(months));
+    await stations.first().getByText(expected, { exact: true }).waitFor();
+    assert.equal(await stations.count(), 5);
+  }
   const touchIndices = [[0,4,5,7],[0,4,5,7],[0,4,5,9],[0,4,5]];
   async function apply(expected, touch, { pause = false } = {}) {
     await task.getByRole("heading", { name: expected, exact: true }).waitFor();
@@ -57,15 +62,28 @@ try {
     assert.equal(await panel.count(), 0, "orientações e prontuário não estão na tela da criança");
     assert.doesNotMatch(await child.innerText(), /resposta esperada|critério clínico|diagnóstico|prontuário/i);
     if (pause) {
-      await button("Pausar", child).click();
+      await page.keyboard.press("Escape");
       await child.getByRole("heading", { name: "Atividade em pausa" }).waitFor();
       assert.equal(await child.getByTestId("direct5-choice").count(), 0);
       await button("Retomar", child).click();
     }
     const hide = child.getByRole("button", { name: "Ocultar estímulo (aplicadora)" });
-    if (await hide.count()) await hide.click();
+    if (await hide.count()) {
+      assert.equal(await child.getByTestId("direct5-choice").count(), 0, "a resposta ainda não está disponível durante a memorização");
+      await hide.click();
+      const left = await child.getByRole("button", { name: "Esquerda", exact: true }).boundingBox();
+      const right = await child.getByRole("button", { name: "Direita", exact: true }).boundingBox();
+      assert.ok(left && right && left.x < right.x, "posições da memória espacial preservadas");
+    }
     const alternatives = child.getByTestId("direct5-choice");
-    if (touch) { assert.ok(await alternatives.count() >= 2); await alternatives.first().tap(); }
+    if (touch) {
+      assert.ok(await alternatives.count() >= 2);
+      if (expected === "Comando simples" || expected === "Comando de duas etapas") {
+        assert.equal(await child.getByLabel("Estímulo visual", { exact: true }).count(), 0, "não duplica alternativas de resposta em estímulos inertes");
+      }
+      if (pause) await alternatives.first().press("Enter");
+      else await alternatives.first().tap();
+    }
     else assert.equal(await alternatives.count(), 0);
     await button("Voltar à aplicadora", child).click();
     await task.waitFor();
@@ -99,14 +117,37 @@ try {
   await apply("Onde estava?", true);
   await stations.first().waitFor();
   assert.equal(await panel.getByText("2 de 10 oportunidades registradas", {exact:true}).count(),1);
+  assert.equal(await panel.getByRole("progressbar").getAttribute("value"), "2");
+  assert.equal(await stations.filter({ has: panel.getByRole("heading", {name:"Cognição",exact:true}) }).getByRole("button", {name:"Estação registrada",exact:true}).isDisabled(), true);
   await button("Revisar e encerrar").click();
   const review = panel.getByTestId("direct5-review");
   await review.waitFor();
   assert.equal(await review.getByText("Não aplicado nesta sessão", { exact: true }).count(), 8);
+  await button("Voltar às estações").click();
+  const social = stations.filter({ has: panel.getByRole("heading", { name: "Social", exact: true }) });
+  await social.getByRole("button", { name: "Aplicar estação", exact: true }).click();
+  await task.getByRole("heading", { name: "Interesse compartilhado", exact: true }).waitFor();
+  const note = panel.getByLabel("Resposta literal, ação, apoio e interferentes");
+  await note.fill("Criança sintética preferiu parar antes da apresentação.");
+  await panel.getByLabel("Controle de acesso e compreensão").selectOption({label:"Não foi possível verificar"});
+  await panel.getByLabel("Como respondeu?").selectOption({label:"Sem resposta"});
+  await panel.getByLabel("Preferiu não realizar ou parar", { exact: true }).check();
+  await button("Voltar às estações").click();
+  await social.getByRole("button", { name: "Aplicar estação", exact: true }).click();
+  assert.equal(await note.inputValue(), "Criança sintética preferiu parar antes da apresentação.");
+  assert.equal(await panel.getByLabel("Preferiu não realizar ou parar", {exact:true}).isChecked(), true);
+  await panel.getByTestId("direct5-register").click();
+  await task.getByRole("heading", { name: "Minha vez, sua vez", exact: true }).waitFor();
+  await button("Encerrar parcialmente").click();
+  await review.waitFor();
+  assert.equal(await review.getByText("Não aplicado nesta sessão", {exact:true}).count(), 7);
+  assert.match(await review.innerText(), /Preferiu não realizar ou parar; Estímulo aberto: não/);
+  assert.match(await review.innerText(), /Criança sintética preferiu parar antes da apresentação/);
   await button("Nova sessão").click();
   await age.waitFor();
   await page.setViewportSize({ width: 320, height: 740 });
   await age.fill("48");
+  await stations.first().waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "interface cabe em 320 px");
   await page.screenshot({ path: artifactDir + "/mobile.png" });
   assert.deepEqual(writes, [], "assistente não escreve em prontuário nem cria paciente");

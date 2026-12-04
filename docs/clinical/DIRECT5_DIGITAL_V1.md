@@ -4,3 +4,9 @@ Entrada própria: /direct5, em Destaques e Triagem e Ferramentas; acesso adicion
 Verificação requerida: testes de unidade, check, lint, build:client e aplicação sintética em navegador (toque/teclado, acessibilidade, saída, troca de sessão e clínica, registro parcial e persistência). Não liberar antes da revisão médica da matriz e evidência de CI.
 
 Teste de navegador dedicado: `node tests/e2e/direct5.mjs` (workflow DIRECT-5 digital). Exercita as 40 oportunidades em sessão de assistente sintética, tela infantil isolada, pausa, toque, registro parcial e ausência de escrita clínica. O teste sintético de interface não prova persistência real em D1. Exigir gate específico de persistência e revisão clínica antes de liberar. Sem acesso a clone ou Chromium neste ambiente: a execução deve ser comprovada pelo CI do SHA final.
+
+## Refinamento de interface e cobertura
+- Comandos receptivos apresentam somente alternativas acionáveis; não duplicam estímulos inertes que confundam o registro por toque.
+- Progresso exibe idade e cobertura separadamente. A aplicadora registra demonstração da habilidade-alvo, não a mera ocorrência de uma resposta.
+- O E2E também cobre as oito extremidades das quatro faixas, teclado, pausa, memória espacial, retorno à estação com rascunho preservado, recusa antes da apresentação, encerramento parcial e contagem fiel de oportunidades. O gate inclui regressão de destaque e de autorização de rota.
+- A CI e a revisão clínica seguem obrigatórias. A execução RED/GREEN e o E2E completo ainda não foram confirmados neste ambiente; não afirmar aprovação nem realizar merge/deploy sem evidência.

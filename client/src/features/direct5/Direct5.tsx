@@ -53,7 +53,7 @@ function ChildView({ task, taps, onTap, onBack }: { task: Task; taps: string[]; 
             <Visuals items={task.preview} fixedPositions />
             <Button type="button" variant="outline" onClick={() => setHidden(true)}>Ocultar estímulo (aplicadora)</Button>
           </> : <>
-            {!task.preview && <Visuals items={task.stimulus} />}
+            {!task.preview && task.stimulus.length > 0 && <Visuals items={task.stimulus} />}
             {task.mode === "touch" && <div className={task.preview ? "grid grid-cols-2 gap-3" : "grid grid-cols-2 gap-3 sm:grid-cols-3"} role="group" aria-label="Alternativas">
               {task.choices.map(choice => <button data-testid="direct5-choice" type="button" key={choice} aria-label={choice} disabled={taps.length >= 24} onClick={() => onTap(choice)} className="min-h-24 min-w-0 rounded-2xl border-2 border-border bg-card px-2 py-4 text-3xl font-semibold focus-visible:outline focus-visible:outline-2 active:bg-muted sm:text-5xl">{task.preview ? "⬜" : choice}</button>)}
             </div>}
@@ -151,7 +151,7 @@ function Direct5Session() {
       <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Avaliação direta · 24–71 meses · {DIRECT5_VERSION}</p>
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{TITLE}</h1>
       <p className="max-w-3xl text-sm text-muted-foreground">Cinco estações, dez oportunidades por faixa. Registro observacional autoral sem validação psicométrica. Não estabelece diagnóstico.</p>
-      {phase !== "setup" && <div className="space-y-1"><p className="text-sm font-medium">{months} meses · {count} de 10 oportunidades registradas</p><progress className="h-2 w-full accent-primary" aria-label="Progresso de registros, não é medida de desempenho" value={count} max={10} /></div>}
+      {phase !== "setup" && <div className="space-y-1"><p className="text-sm font-medium"><span>{months} meses</span> · <span>{count} de 10 oportunidades registradas</span></p><progress className="h-2 w-full accent-primary" aria-label="Progresso de registros, não é medida de desempenho" value={count} max={10} /></div>}
       {!saving && <Link href="/testes-cognitivos" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline">Voltar aos testes cognitivos</Link>}
     </header>
 
@@ -202,7 +202,7 @@ function Direct5Session() {
       {draft.taps.length > 0 && <p className="break-words text-sm">Seleções em ordem (inclui reapresentações): {draft.taps.join(" → ")}. Descreva separadamente as tentativas e a mediação.</p>}
       <label className="block text-sm font-semibold">Controle de acesso e compreensão<select value={draft.access} onChange={event => editDraft({ access: event.target.value })} className="mt-1 min-h-12 w-full rounded-lg border bg-background p-2"><option value="">Selecionar</option>{accessOptions.map(value => <option key={value}>{value}</option>)}</select></label>
       <label className="block text-sm font-semibold">Como respondeu?<select value={draft.modality} onChange={event => editDraft({ modality: event.target.value })} className="mt-1 min-h-12 w-full rounded-lg border bg-background p-2"><option value="">Selecionar</option>{modalities.filter(value => task.mode === "touch" || value !== modalities[0]).map(value => <option key={value}>{value}</option>)}</select></label>
-      <fieldset className="space-y-2"><legend className="text-sm font-semibold">Resultado observado</legend>
+      <fieldset className="space-y-2"><legend className="text-sm font-semibold">Resultado observado</legend><p className="text-xs text-muted-foreground">Classifique a demonstração da habilidade descrita no critério, não apenas a existência de uma resposta.</p>
         {outcomes.map(value => <label key={value} className="flex min-h-12 items-center gap-2 rounded-xl border p-3 text-sm"><input type="radio" name="direct5-outcome" checked={draft.outcome === value} onChange={() => editDraft({ outcome: value })} />{value}</label>)}
       </fieldset>
       <label className="block text-sm font-semibold">Resposta literal, ação, apoio e interferentes<textarea rows={3} maxLength={1000} value={draft.notes} onChange={event => editDraft({ notes: event.target.value })} className="mt-1 w-full rounded-lg border bg-background p-3" /></label>
