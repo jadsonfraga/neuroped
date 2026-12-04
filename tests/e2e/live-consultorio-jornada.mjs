@@ -234,7 +234,12 @@ async function runJourney(session, j) {
   await page.getByRole("button", { name: "Gerar laudo", exact: true }).click();
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "PDF sem assinar", exact: true }).click()]);
   step(`${j.label} · aguardando PDF baixado`);
-  const bytes = await readFile(await download.path());
+  const saved = await Promise.race([download.path(), pause(30_000).then(() => null)]);
+  if (!saved) {
+    const failure = await Promise.race([download.failure(), pause(5_000).then(() => "sem resposta de failure()")]);
+    throw new Error(`${j.label}: download do PDF não concluiu em 30 s (${download.suggestedFilename()}): ${failure}`);
+  }
+  const bytes = await readFile(saved);
   await download.delete();
   assert.match(bytes.subarray(0, 5).toString(), /^%PDF-/);
   const sha = createHash("sha256").update(bytes).digest("hex");
