@@ -14,7 +14,7 @@ import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, prepa
 import { Check, Compass, Flag, Map, Route, Sparkles } from "lucide-react";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
 import { amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation } from "./observation";
-import { JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
+import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
 import "./amanda.css";
 
 const formats = ["Toque da criança", "Escolha da criança registrada pela aplicadora", "Fala", "Gesto ou olhar", "CAA habitual", "Escrita", "Ação corporal", "Combinação de formas", "Sem resposta"] as const;
@@ -96,9 +96,9 @@ function CircuitMap({ plan, index, furthest, records }: { plan: AmandaPlan; inde
   </div>;
 }
 
-type ParticipantControl = { onPauseChange: (paused: boolean) => void; onParticipantClose: () => void };
+type ParticipantControl = { onPauseChange: (paused: boolean) => void; onParticipantClose: () => void; adultHold?: boolean };
 
-function Stimulus({ station, onPauseChange, onParticipantClose }: { station: AmandaStep } & ParticipantControl) {
+function Stimulus({ station, calm, onPauseChange, onParticipantClose, adultHold }: { station: AmandaStep; calm: boolean } & ParticipantControl) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -107,7 +107,8 @@ function Stimulus({ station, onPauseChange, onParticipantClose }: { station: Ama
     <Button ref={trigger} variant="outline" onClick={() => { setOpen(true); dialog.current?.showModal(); }}>Mostrar estímulo à criança</Button>
     <dialog ref={dialog} aria-label="Tela da criança" className="m-auto max-h-[92dvh] w-11/12 max-w-3xl overflow-auto rounded-2xl bg-background p-4 text-foreground backdrop:bg-slate-900"
       onClose={() => { setOpen(false); onParticipantClose(); trigger.current?.focus(); }}>
-      {open && <ParticipantPace onPauseChange={onPauseChange} closeLabel="Voltar à aplicadora" onClose={() => dialog.current?.close()}>
+      {open && <ParticipantPace onPauseChange={onPauseChange} adultHold={adultHold} closeLabel="Voltar à aplicadora" onClose={() => dialog.current?.close()}>
+        <ChildFrame calm={calm}>
         {station.mission && <EonSingleMission mission={station.mission} />}
         {station.visualTrial && <VerifiedPictures trial={station.visualTrial} />}
         {station.model && <div className="mx-auto mt-4 w-fit rounded-xl border p-4 text-center">
@@ -116,18 +117,19 @@ function Stimulus({ station, onPauseChange, onParticipantClose }: { station: Ama
         <div className="flex flex-wrap justify-center gap-4 py-6">
           {station.stimulus?.map((item, i) => <span key={i} className="rounded-xl border bg-card p-4 text-2xl font-semibold sm:text-4xl">{item}</span>)}
         </div>
+        </ChildFrame>
       </ParticipantPace>}
     </dialog>
   </>;
 }
 
-function DirectStimulus({ task, onPauseChange, onParticipantClose }: { task: NonNullable<AmandaStep["directTask"]> } & ParticipantControl) {
+function DirectStimulus({ task, onPauseChange, onParticipantClose, adultHold }: { task: NonNullable<AmandaStep["directTask"]> } & ParticipantControl) {
   const [open, setOpen] = useState(false);
   const [taps, setTaps] = useState<string[]>([]);
   const trigger = useRef<HTMLButtonElement>(null);
   return <>
     <Button ref={trigger} variant="outline" onClick={() => { setTaps([]); setOpen(true); }}>Abrir tarefa DIRECT-5</Button>
-    {open && <Direct5ChildView onPauseChange={onPauseChange} task={task} taps={taps} onTap={value => setTaps(previous => previous.length < 24 ? [...previous, value] : previous)}
+    {open && <Direct5ChildView onPauseChange={onPauseChange} adultHold={adultHold} task={task} taps={taps} onTap={value => setTaps(previous => previous.length < 24 ? [...previous, value] : previous)}
       onBack={() => { setOpen(false); setTaps([]); onParticipantClose(); requestAnimationFrame(() => trigger.current?.focus()); }} />}
   </>;
 }
@@ -239,6 +241,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
       setPausedBy("participant");
     },
     onParticipantClose: () => { if (pausedBy === "participant") setPausedBy("team"); },
+    adultHold: true,
   };
   function finish() { freeze(); setPausedBy(null); setReview(true); }
   function returnFromReview() {
@@ -355,7 +358,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">{step.title}</h2>
         <StepBrief step={step} modeLabel={modes[step.mode]} />
         {step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} {...participant} />}
-        {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} {...participant} />}
+        {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} {...participant} />}
         {step.directTask && <DirectStimulus task={step.directTask} {...participant} />}
         <AssistantAccess tablet={step.mode === "tablet"} />
         <ObservationFields record={record} update={update} />

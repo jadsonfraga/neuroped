@@ -88,7 +88,17 @@ try {
   const matching = page.getByRole("dialog", { name: "Tela da criança" });
   await matching.getByText("Modelo", { exact: true }).waitFor();
   assert.equal(await matching.getByText("🐱", { exact: true }).count(), 2, "um modelo, uma alternativa igual");
-  await matching.getByRole("button", { name: "Voltar à aplicadora" }).click();
+  // Pausa e Voltar da tela infantil: um toque não sai da tarefa; segurar sai; teclado ativa direto.
+  const childBack = matching.getByRole("button", { name: "Voltar à aplicadora" });
+  await childBack.tap();
+  await matching.getByText("Segure o botão por 1 segundo.", { exact: true }).waitFor();
+  assert.equal(await matching.isVisible(), true, "um toque não tira a criança da tarefa");
+  const backBox = await childBack.boundingBox();
+  await page.mouse.move(backBox.x + backBox.width / 2, backBox.y + backBox.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(1300);
+  await page.mouse.up();
+  await matching.waitFor({ state: "hidden" });
   await current.getByLabel("Apoio oferecido").selectOption("Mediação de acesso à resposta");
   assert.equal(await button("Pular sem aplicar").isDisabled(), true);
   await button("Encerrar e revisar").click();
@@ -129,9 +139,20 @@ try {
   await current.getByRole("heading", { name: "História em três cenas" }).waitFor();
   await current.getByRole("button", { name: "Mostrar estímulo à criança" }).click();
   const eonGame = page.getByTestId("eon-child-stage");
+  const eonScreen = page.getByRole("dialog", { name: "Tela da criança" });
+  await eonScreen.getByText("Vamos olhar juntos?", { exact: true }).waitFor();
+  assert.equal(await eonScreen.getByTestId("amanda-stars").count(), 0, "sem toque, sem estrela");
+  await eonGame.getByRole("button", { name: "Semente brotando" }).tap();
+  await eonScreen.getByText("Obrigado por participar!", { exact: true }).waitFor();
+  assert.equal(await eonScreen.getByTestId("amanda-stars").locator("li").count(), 1, "uma estrela por toque");
+  await eonGame.getByRole("button", { name: "Semente brotando" }).tap();
+  assert.equal(await eonScreen.getByTestId("amanda-stars").locator("li").count(), 2, "a estrela vale por participar, não pela escolha");
+  for (let i = 0; i < 6; i++) await eonGame.getByRole("button", { name: "Semente brotando" }).tap();
+  assert.equal(await eonScreen.getByTestId("amanda-stars").locator("li").count(), 5, "no máximo cinco estrelas");
+  assert.equal(await eonScreen.locator("audio, video").count(), 0, "sem som");
   await eonGame.getByRole("button", { name: "Semente brotando" }).tap();
   assert.equal(await eonGame.getByRole("button", { name: "Semente brotando" }).getAttribute("aria-pressed"), "true");
-  await page.getByRole("dialog", { name: "Tela da criança" }).getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await page.getByRole("dialog", { name: "Tela da criança" }).getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await button("Próxima etapa").click();
   await button("Próxima etapa").click();
   await button("Próxima etapa").click();
@@ -140,7 +161,10 @@ try {
   const direct = page.getByTestId("direct5-child");
   await direct.getByTestId("direct5-choice").first().tap();
   await direct.getByText("Toque registrado. Continue quando desejar.").waitFor();
-  await direct.getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await direct.getByRole("button", { name: "Voltar à aplicadora" }).tap();
+  await direct.getByText("Segure o botão por 1 segundo.", { exact: true }).waitFor();
+  assert.equal(await direct.isVisible(), true, "um toque não tira a criança do DIRECT-5");
+  await direct.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await choose(current, "Preferiu parar ou não realizar");
   await button("Encerrar e revisar").click();
   assert.match(await phaseNow(), /3\. Revisar/);
@@ -177,7 +201,8 @@ try {
   const childTrial = page.getByRole("dialog", { name: "Tela da criança" });
   await childTrial.getByRole("alert").getByText("Não foi possível verificar as figuras.", { exact: false }).waitFor();
   assert.equal(await childTrial.locator("img").count(), 0, "sem figura não verificada como estímulo");
-  await childTrial.getByRole("button", { name: "Voltar à aplicadora" }).click();
+  assert.equal(await childTrial.getByTestId("amanda-child-guide").count(), 0, "visual tranquilo não mostra guia nem estrelas");
+  await childTrial.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await page.unroute(assetPattern, unavailable);
   const mismatched = route => route.fulfill({
     status: 200, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>',
@@ -186,7 +211,7 @@ try {
   await button("Mostrar estímulo à criança").click();
   await childTrial.getByRole("alert").getByText("Não foi possível verificar as figuras.", { exact: false }).waitFor();
   assert.equal(await childTrial.locator("img").count(), 0, "bytes de uma figura com SHA-256 incorreto não aparecem");
-  await childTrial.getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await childTrial.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await page.unroute(assetPattern, mismatched);
   await button("Mostrar estímulo à criança").click();
   const native = page.getByTestId("amanda-native-visual");
@@ -203,7 +228,7 @@ try {
   await native.getByRole("button", { name: "Figura 2" }).tap();
   assert.equal(await firstFigure.getAttribute("aria-pressed"), "false");
   assert.doesNotMatch(await native.innerText(), /corret[ao]|errou|acertou|ponto/i);
-  await page.getByRole("dialog", { name: "Tela da criança" }).getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await page.getByRole("dialog", { name: "Tela da criança" }).getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   assert.equal(await chosen(current), "", "sem desfecho marcado automaticamente");
   await button("Encerrar e revisar").click();
   await summary.getByText("Reconhecimento Visual · banco ilustrado", { exact: false }).waitFor();
@@ -221,7 +246,7 @@ try {
   const child = page.getByRole("dialog", { name: "Tela da criança" });
   await child.getByText("● ● ●", { exact: true }).waitFor();
   assert.doesNotMatch(await child.innerText(), /prontuário|registro|escore/i);
-  await child.getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await child.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await page.waitForFunction(() => document.activeElement?.textContent === "Mostrar estímulo à criança");
   await page.setViewportSize({ width: 320, height: 640 });
   assert.equal(await panel.evaluate(node => node.scrollWidth <= node.clientWidth), true);
@@ -283,12 +308,12 @@ try {
   await current.getByRole("button", { name: "Abrir tarefa DIRECT-5" }).click();
   await direct.getByTestId("direct5-choice").first().tap();
   await direct.getByText("Toque registrado. Continue quando desejar.").waitFor();
-  await direct.getByRole("button", { name: "Pausar", exact: true }).click();
+  await direct.getByRole("button", { name: "Pausar", exact: true }).press("Enter");
   const clockText = panel.getByText(/\d+:\d+ \/ 45 min/);
   const held = await clockText.textContent();
   await page.clock.fastForward(15_000);
   assert.equal(await clockText.textContent(), held, "uma pausa na tela infantil congela o relógio da Amanda");
-  await direct.getByRole("button", { name: "Retomar", exact: true }).click();
+  await direct.getByRole("button", { name: "Retomar", exact: true }).press("Enter");
   await direct.getByText("Toque registrado. Continue quando desejar.").waitFor();
   await page.clock.fastForward(45 * 60_000 + 1000);
   await direct.waitFor({ state: "detached" });
@@ -310,11 +335,11 @@ try {
   await button("Próxima etapa").click();
   await button("Mostrar estímulo à criança").click();
   const eonDialog = page.getByRole("dialog", { name: "Tela da criança" });
-  await eonDialog.getByRole("button", { name: "Fazer uma pausa" }).click();
+  await eonDialog.getByRole("button", { name: "Fazer uma pausa" }).press("Enter");
   const heldEon = await clockText.textContent();
   await page.clock.fastForward(20_000);
   assert.equal(await clockText.textContent(), heldEon);
-  await eonDialog.getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await eonDialog.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await button("Retomar roteiro").waitFor();
   await page.clock.fastForward(20_000);
   assert.equal(await clockText.textContent(), heldEon, "fechar a tela em pausa não retoma o cronômetro");
@@ -352,12 +377,12 @@ try {
   await current.getByTestId("assistant-tablet-activity").locator("summary").click();
   await current.getByRole("button", { name: "Abrir figuras e demonstração" }).click();
   const tabletDialog = page.locator("dialog[open]");
-  await tabletDialog.getByRole("button", { name: "Fazer uma pausa" }).click();
+  await tabletDialog.getByRole("button", { name: "Fazer uma pausa" }).press("Enter");
   const heldTablet = await clockText.textContent();
   await page.clock.fastForward(15_000);
   assert.equal(await clockText.textContent(), heldTablet, "pausa no Só tablet congela o relógio");
-  await tabletDialog.getByRole("button", { name: "Voltar ao convite" }).click();
-  await tabletDialog.getByRole("button", { name: "Fechar proposta virtual" }).click();
+  await tabletDialog.getByRole("button", { name: "Voltar ao convite" }).press("Enter");
+  await tabletDialog.getByRole("button", { name: "Fechar proposta virtual" }).press("Enter");
   await current.getByLabel("Resposta observada e apoio").fill("AMANDA_TESTE_LOGOUT");
   await page.getByTestId("button-session-exit").filter({ visible: true }).click();
   assert.match(warnings.at(-1), /Encerrar a sessão descarta/);

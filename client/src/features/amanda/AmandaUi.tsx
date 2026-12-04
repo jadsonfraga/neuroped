@@ -1,5 +1,5 @@
-import { useId, type ReactNode } from "react";
-import { CircleCheck, CircleDashed, CircleDot, CirclePause, Circle, ClipboardList, Eye, Flag, HandHelping, MessageCircle, Pencil, SkipForward, Sparkles } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
+import { CircleCheck, CircleDashed, CircleDot, CirclePause, Circle, ClipboardList, Eye, Flag, HandHelping, MessageCircle, Pencil, SkipForward, Sparkles, Star } from "lucide-react";
 import type { AmandaStep } from "./plan";
 import { amandaOutcomeGroups, amandaSkippedOutcome } from "./observation";
 
@@ -68,4 +68,25 @@ export const StopIcon = ({ state }: { state: StopState }) => <span className="am
 /** Barra de avanço do roteiro. Mostra por onde a aplicação já passou, não desempenho. */
 export function JourneyBar({ position, total }: { position: number; total: number }) {
   return <div className="amanda-progress" aria-hidden="true"><span style={{ width: `${Math.round(((position + 1) / Math.max(total, 1)) * 100)}%` }} /></div>;
+}
+
+const maxStars = 5;
+/**
+ * Moldura lúdica da tela da criança: guia do NeuroPed e uma estrela por toque, até cinco.
+ * A estrela premia participar: não depende de qual figura foi tocada, é estática, sem som,
+ * não é guardada nem aparece na tela da equipe. No visual tranquilo, some.
+ */
+export function ChildFrame({ calm, children }: { calm: boolean; children: ReactNode }) {
+  const [touches, setTouches] = useState(0);
+  if (calm) return <>{children}</>;
+  return <div onClickCapture={event => { if ((event.target as Element).closest("button")) setTouches(count => Math.min(count + 1, maxStars)); }}>
+    <div className="amanda-child-guide" data-testid="amanda-child-guide">
+      <span className="amanda-mascot" aria-hidden="true" />
+      <p className="amanda-bubble" aria-live="polite">{touches === 0 ? "Vamos olhar juntos?" : "Obrigado por participar!"}</p>
+      {touches > 0 && <ul className="amanda-stars" data-testid="amanda-stars" aria-hidden="true">
+        {Array.from({ length: touches }, (_, i) => <li key={i}><Star size={26} /></li>)}
+      </ul>}
+    </div>
+    {children}
+  </div>;
 }
