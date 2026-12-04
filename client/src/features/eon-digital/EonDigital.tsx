@@ -9,6 +9,7 @@ import {
   EON_VERSION, eonResponsesForRecord, eonAgeForMonths, eonMissionsForAge, eonNeedsContext, eonRecordComplete,
   eonReport, freshEonRecord, type EonAge, type EonKind, type EonMission, type EonOption, type EonRecord, type EonResponse,
 } from "./protocol";
+import { EON_SINGLE_PIECE_LIMIT, adultEonPiece, removeEonPiece, revealEonSingle, selectEonPiece, type EonSingleState } from "./singleMission";
 import "./EonDigital.css";
 
 type Phase = "setup" | "guide" | "game" | "pause" | "record" | "review";
@@ -145,25 +146,24 @@ function Game({ mission, play, select, onStroke }: {
   </div>;
 }
 
-/** A missão selecionada, sem formulário, cronômetro, telemetria ou relatório do EON. */
-export function EonSingleMission({ mission }: { mission: EonMission }) {
-  const [play, setPlay] = useState<PlayState>(emptyPlay);
+/**
+ * A missão selecionada, sem formulário, cronômetro, telemetria ou relatório do EON.
+ * O estado é de quem aplica o roteiro: fechar a tela infantil não apaga o registro.
+ */
+export function EonSingleMission({ mission, state, onChange }: {
+  mission: EonMission; state: EonSingleState; onChange: (update: (previous: EonSingleState) => EonSingleState) => void;
+}) {
   if (mission.kind !== "turn" && mission.kind !== "reveal" && mission.kind !== "sequence") return null;
+  const play: PlayState = { ...emptyPlay(), selected: state.selected, assembled: state.assembled, revealed: state.revealed, adultTurn: state.adultTurn };
   return <div className="eon-workspace">
-    <Game mission={mission} play={play} onStroke={() => undefined} select={option => {
-      setPlay(old => {
-        if ((mission.kind === "turn" && old.adultTurn) || old.assembled.length >= 24) return old;
-        return { ...old, selected: option, adultTurn: mission.kind === "turn",
-          assembled: mission.kind === "reveal" ? old.assembled : [...old.assembled, option] };
-      });
-    }} />
+    <Game mission={mission} play={play} onStroke={() => undefined} select={option => onChange(old => selectEonPiece(old, mission.kind, option))} />
     <div className="flex flex-wrap gap-2">
-      {mission.kind === "reveal" && !play.revealed && <Button variant="outline" onClick={() => setPlay(old => ({ ...old, revealed: true }))}>Revelar pista (aplicadora)</Button>}
-      {mission.kind === "turn" && play.adultTurn && play.assembled.length < 24 && mission.second.map(option =>
-        <Button key={option.label} variant="outline" onClick={() => setPlay(old => ({ ...old, assembled: [...old.assembled, option], adultTurn: false }))}>
+      {mission.kind === "reveal" && !state.revealed && <Button variant="outline" onClick={() => onChange(revealEonSingle)}>Revelar pista (aplicadora)</Button>}
+      {mission.kind === "turn" && state.adultTurn && state.assembled.length < EON_SINGLE_PIECE_LIMIT && mission.second.map(option =>
+        <Button key={option.label} variant="outline" onClick={() => onChange(old => adultEonPiece(old, option))}>
           Minha vez: {option.label}
         </Button>)}
-      {play.assembled.length > 0 && <Button variant="outline" onClick={() => setPlay(old => ({ ...old, assembled: old.assembled.slice(0, -1), adultTurn: false }))}>
+      {state.assembled.length > 0 && <Button variant="outline" onClick={() => onChange(removeEonPiece)}>
         Retirar última peça (aplicadora)
       </Button>}
     </div>

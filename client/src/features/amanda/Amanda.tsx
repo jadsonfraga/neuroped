@@ -10,6 +10,9 @@ import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 import { getAuthSessionEpoch } from "@/lib/authClient";
 import { EonSingleMission } from "@/features/eon-digital/EonDigital";
 import { Direct5ChildView } from "@/features/direct5/Direct5";
+import { advanceDirectRound, directRules, emptyDirectCapture, openDirect, tapDirect, type DirectCapture } from "@/features/direct5/capture";
+import { emptyEonSingle, openEonSingle, type EonSingleState } from "@/features/eon-digital/singleMission";
+import { describeAmandaCapture, hasAmandaCapture, type AmandaCapture } from "./capture";
 import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
 import { Compass, Flag, Map, Route, Sparkles } from "lucide-react";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
@@ -71,13 +74,13 @@ function VerifiedPictures({ trial }: { trial: NonNullable<AmandaStep["visualTria
   </div>;
 }
 
-function CircuitMap({ plan, index, furthest, records }: { plan: AmandaPlan; index: number; furthest: number; records: Record<string, Observation> }) {
+function CircuitMap({ plan, index, furthest, records, captures }: { plan: AmandaPlan; index: number; furthest: number; records: Record<string, Observation>; captures: Record<string, AmandaCapture> }) {
   return <div className="amanda-map rounded-2xl border p-3" role="region" aria-label="Mapa do circuito">
     <p className="mb-2 flex items-center gap-2 text-sm font-semibold"><Route aria-hidden="true" size={17} /> Mapa da aplicação</p>
     <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {plan.steps.map((item, i) => {
         const entry = records[item.id];
-        const hasDetails = hasRecord(entry ?? blank);
+        const hasDetails = hasRecord(entry ?? blank) || hasAmandaCapture(captures[item.id]);
         const state = entry?.outcome === "Não aplicado · etapa pulada" ? "Pulada"
           : entry?.outcome ? entry.outcome
           : hasDetails ? "Anotação parcial" : i <= furthest ? "Sem anotação" : "A seguir";
@@ -92,17 +95,28 @@ function CircuitMap({ plan, index, furthest, records }: { plan: AmandaPlan; inde
 
 type ParticipantControl = { onPauseChange: (paused: boolean) => void; onParticipantClose: () => void };
 
-function Stimulus({ station, onPauseChange, onParticipantClose }: { station: AmandaStep } & ParticipantControl) {
+type EonControl = { eon: EonSingleState; onEon: (update: (previous: EonSingleState) => EonSingleState) => void };
+
+function CaptureSummary({ lines }: { lines: string[] }) {
+  if (!lines.length) return null;
+  return <div data-testid="amanda-capture" className="rounded-xl border p-3 text-sm">
+    <p className="font-semibold">Registro da tela infantil</p>
+    <p className="text-muted-foreground">Seleções e ações na tela compartilhada; a tela não distingue quem tocou. Não é desfecho nem pontuação.</p>
+    <ul className="mt-1 list-disc space-y-1 pl-5 break-words">{lines.map((line, i) => <li key={i}>{line}</li>)}</ul>
+  </div>;
+}
+
+function Stimulus({ station, eon, onEon, onPauseChange, onParticipantClose }: { station: AmandaStep } & EonControl & ParticipantControl) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   if (!station.stimulus && !station.mission && !station.visualTrial) return null;
   return <>
-    <Button ref={trigger} variant="outline" onClick={() => { setOpen(true); dialog.current?.showModal(); }}>Mostrar estímulo à criança</Button>
+    <Button ref={trigger} variant="outline" onClick={() => { if (station.mission) onEon(openEonSingle); setOpen(true); dialog.current?.showModal(); }}>Mostrar estímulo à criança</Button>
     <dialog ref={dialog} aria-label="Tela da criança" className="m-auto max-h-[92dvh] w-11/12 max-w-3xl overflow-auto rounded-2xl bg-background p-4 text-foreground backdrop:bg-slate-900"
       onClose={() => { setOpen(false); onParticipantClose(); trigger.current?.focus(); }}>
       {open && <ParticipantPace onPauseChange={onPauseChange} closeLabel="Voltar à aplicadora" onClose={() => dialog.current?.close()}>
-        {station.mission && <EonSingleMission mission={station.mission} />}
+        {station.mission && <EonSingleMission mission={station.mission} state={eon} onChange={onEon} />}
         {station.visualTrial && <VerifiedPictures trial={station.visualTrial} />}
         {station.model && <div className="mx-auto mt-4 w-fit rounded-xl border p-4 text-center">
           <p className="text-sm">Modelo</p><span className="text-4xl">{station.model}</span>
@@ -115,14 +129,15 @@ function Stimulus({ station, onPauseChange, onParticipantClose }: { station: Ama
   </>;
 }
 
-function DirectStimulus({ task, onPauseChange, onParticipantClose }: { task: NonNullable<AmandaStep["directTask"]> } & ParticipantControl) {
+function DirectStimulus({ task, capture, onCapture, onPauseChange, onParticipantClose }: { task: NonNullable<AmandaStep["directTask"]>; capture: DirectCapture; onCapture: (update: (previous: DirectCapture) => DirectCapture) => void } & ParticipantControl) {
   const [open, setOpen] = useState(false);
-  const [taps, setTaps] = useState<string[]>([]);
   const trigger = useRef<HTMLButtonElement>(null);
+  const rules = directRules[task.id];
   return <>
-    <Button ref={trigger} variant="outline" onClick={() => { setTaps([]); setOpen(true); }}>Abrir tarefa DIRECT-5</Button>
-    {open && <Direct5ChildView onPauseChange={onPauseChange} task={task} taps={taps} onTap={value => setTaps(previous => previous.length < 24 ? [...previous, value] : previous)}
-      onBack={() => { setOpen(false); setTaps([]); onParticipantClose(); requestAnimationFrame(() => trigger.current?.focus()); }} />}
+    <Button ref={trigger} variant="outline" onClick={() => { onCapture(openDirect); setOpen(true); }}>Abrir tarefa DIRECT-5</Button>
+    {open && <Direct5ChildView onPauseChange={onPauseChange} task={task} taps={capture.taps.map(tap => tap.value)} onTap={value => onCapture(previous => tapDirect(previous, value))}
+      rounds={rules ? { total: rules.length, current: capture.round, onAdvance: () => onCapture(previous => advanceDirectRound(previous, rules.length)) } : undefined}
+      onBack={() => { setOpen(false); onParticipantClose(); requestAnimationFrame(() => trigger.current?.focus()); }} />}
   </>;
 }
 
@@ -169,6 +184,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   const [pausedBy, setPausedBy] = useState<"team" | "participant" | null>(null);
   const [timedNoteComplete, setTimedNoteComplete] = useState(false);
   const [records, setRecords] = useState<Record<string, Observation>>({});
+  const [captures, setCaptures] = useState<Record<string, AmandaCapture>>({});
   const [accumulated, setAccumulated] = useState(0);
   const [since, setSince] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now);
@@ -251,6 +267,12 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     setNow(t);
     return false;
   }
+  function updateDirect(stepId: string, change: (previous: DirectCapture) => DirectCapture) {
+    setCaptures(prev => ({ ...prev, [stepId]: { ...prev[stepId], direct: change(prev[stepId]?.direct ?? emptyDirectCapture) } }));
+  }
+  function updateEon(stepId: string, change: (previous: EonSingleState) => EonSingleState) {
+    setCaptures(prev => ({ ...prev, [stepId]: { ...prev[stepId], eon: change(prev[stepId]?.eon ?? emptyEonSingle) } }));
+  }
   function update(fieldName: keyof Observation, value: string) {
     if (!step) return;
     setRecords(prev => ({ ...prev, [step.id]: { ...(prev[step.id] ?? blank), [fieldName]: value } }));
@@ -261,14 +283,14 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     else { setIndex(index + 1); setFurthest(previous => Math.max(previous, index + 1)); }
   }
   function skip() {
-    if (hasRecord(record) || !withinTime()) return;
+    if (hasRecord(record) || hasAmandaCapture(captures[step?.id ?? ""]) || !withinTime()) return;
     update("outcome", "Não aplicado · etapa pulada");
     advance();
   }
   function reset() {
     if (!window.confirm("Descartar as anotações e iniciar outro roteiro?")) return;
     setPlan(null); setAge(""); setFocus(""); setSwaps({}); setNeonatal(""); setReview(false); setTimedNoteComplete(false); setIndex(0); setFurthest(0);
-    setRecords({}); setSince(null); setPausedBy(null); setAccumulated(0);
+    setRecords({}); setCaptures({}); setSince(null); setPausedBy(null); setAccumulated(0);
     requestAnimationFrame(() => ageInput.current?.focus());
   }
   const displayMinutes = Math.floor(elapsed / 60_000);
@@ -343,7 +365,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
       </div>
       <span className="sr-only" role="status">{review ? "Revisão para o médico" : reached ? "Tempo ativo atingido" :
         pausedBy ? "Aplicação em pausa" : step ? `Etapa ${index + 1} de ${plan.steps.length}: ${step.title}` : ""}</span>
-      {!review && !reached && <CircuitMap plan={plan} index={index} furthest={furthest} records={records} />}
+      {!review && !reached && <CircuitMap plan={plan} index={index} furthest={furthest} records={records} captures={captures} />}
       {reached && !review && <p role="status" className="rounded-lg border p-3 font-medium">Tempo planejado atingido. Encerre e revise; você ainda pode anotar a última observação.</p>}
       {step && !review && !reached && pausedBy === "team" && <p role="status">Roteiro em pausa. Retome só quando a criança estiver disponível.</p>}
       {step && !review && !reached && pausedBy !== "team" && <div key={step.id} className="amanda-stage space-y-4 rounded-2xl border p-3 sm:p-5" data-testid="amanda-step">
@@ -356,13 +378,14 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         <p><strong>Observe: </strong>{step.observe}</p>
         <p className="rounded-lg bg-muted p-3 text-sm"><strong>Limite: </strong>{step.limit}</p>
         {step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} {...participant} />}
-        {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} {...participant} />}
-        {step.directTask && <DirectStimulus task={step.directTask} {...participant} />}
+        {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} eon={captures[step.id]?.eon ?? emptyEonSingle} onEon={change => updateEon(step.id, change)} {...participant} />}
+        {step.directTask && <DirectStimulus task={step.directTask} capture={captures[step.id]?.direct ?? emptyDirectCapture} onCapture={change => updateDirect(step.id, change)} {...participant} />}
+        <CaptureSummary lines={describeAmandaCapture(step, captures[step.id])} />
         <AssistantAccess tablet={step.mode === "tablet"} />
         <ObservationFields record={record} update={update} />
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" className="min-h-11" disabled={index === 0} onClick={() => { if (withinTime()) setIndex(index - 1); }}>Anterior</Button>
-          <Button variant="outline" className="min-h-11" onClick={skip} disabled={hasRecord(record)}>Pular sem aplicar</Button>
+          <Button variant="outline" className="min-h-11" onClick={skip} disabled={hasRecord(record) || hasAmandaCapture(captures[step.id])}>Pular sem aplicar</Button>
           <Button className="min-h-11" onClick={advance}>
             {index === plan.steps.length - 1 ? "Revisar roteiro" : "Próxima etapa"}
           </Button>
@@ -392,11 +415,12 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
           const entry = records[item.id];
           return <li key={item.id} className="break-words rounded-lg border p-3">
             <strong>{item.title}</strong> <span className="text-sm">· {item.source}</span>
-            <p>{amandaRecordState(entry, position <= furthest)}</p>
+            <p>{amandaRecordState(entry, position <= furthest, hasAmandaCapture(captures[item.id]))}</p>
             {entry?.format && <p>Forma de resposta: {entry.format}</p>}
             {entry?.support && <p>Apoio: {entry.support}</p>}
             {entry?.access && <p>Compreensão: {entry.access}</p>}
             {entry?.note && <p className="whitespace-pre-wrap">{entry.note}</p>}
+            <CaptureSummary lines={describeAmandaCapture(item, captures[item.id])} />
           </li>;
         })}</ul>
         <Button className="min-h-11" variant="outline" onClick={reset}>Descartar e iniciar outro roteiro</Button>

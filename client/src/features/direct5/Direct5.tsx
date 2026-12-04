@@ -32,7 +32,10 @@ function Visuals({ items, fixedPositions = false }: { items: string[]; fixedPosi
   </div>;
 }
 
-export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange }: { task: Task; taps: string[]; onTap: (value: string) => void; onBack: () => void; onPauseChange?: (paused: boolean) => void }) {
+/** Regras sucessivas de uma tarefa (ex.: "Mude a regra"). A aplicadora controla a troca de rodada. */
+export type Direct5Rounds = { total: number; current: number; onAdvance: () => void };
+
+export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, rounds }: { task: Task; taps: string[]; onTap: (value: string) => void; onBack: () => void; onPauseChange?: (paused: boolean) => void; rounds?: Direct5Rounds }) {
   const [hidden, setHidden] = useState(!task.preview);
   const [paused, setPaused] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -58,6 +61,12 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange }: {
             <Visuals items={task.preview} fixedPositions />
             <Button type="button" variant="outline" onClick={() => setHidden(true)}>Ocultar estímulo (aplicadora)</Button>
           </> : <>
+            {rounds && <div data-testid="direct5-child-round" className="flex flex-wrap items-center justify-center gap-3">
+              <p role="status" className="rounded-full border px-4 py-1 text-base font-semibold">Rodada {rounds.current + 1} de {rounds.total}</p>
+              {rounds.current + 1 < rounds.total && <Button type="button" variant="outline" onClick={rounds.onAdvance}>
+                {rounds.current === 0 && rounds.total === 2 ? "Iniciar segunda regra (aplicadora)" : `Iniciar rodada ${rounds.current + 2} (aplicadora)`}
+              </Button>}
+            </div>}
             {!task.preview && task.stimulus.length > 0 && <Visuals items={task.stimulus} />}
             {task.mode === "touch" && <div className={task.preview ? "grid grid-cols-2 gap-3" : "grid grid-cols-2 gap-3 sm:grid-cols-3"} role="group" aria-label="Alternativas">
               {task.choices.map(choice => <button data-testid="direct5-choice" type="button" key={choice} aria-label={choice} disabled={taps.length >= 24} onClick={() => onTap(choice)} className="min-h-24 min-w-0 rounded-2xl border-2 border-border bg-card px-2 py-4 text-3xl font-semibold focus-visible:outline focus-visible:outline-2 active:bg-muted sm:text-5xl">{task.preview ? "⬜" : choice}</button>)}
