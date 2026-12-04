@@ -102,7 +102,6 @@ const direct5Navigation: NavItem = {
   label: "DIRECT-5 · Estações digitais",
   icon: Target,
   tone: "priority",
-  hero: true,
   description: "2 a 5 anos · 5 estações · avaliação direta guiada",
 };
 

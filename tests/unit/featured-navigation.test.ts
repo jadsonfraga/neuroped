@@ -145,7 +145,11 @@ test("DIRECT-5 é uma estação clínica destacada com rota própria e sem dupli
   const featured = featuredNavigation.filter(item => item.href === "/direct5");
   assert.equal(featured.length, 1);
   assert.equal(featured[0].tone, "priority");
-  assert.equal(featured[0].hero, true);
+  assert.notEqual(featured[0].hero, true);
+  assert.equal(featuredNavigation.slice(0, 9).some(item => item.href === "/direct5"), false);
+  const heroes = featuredNavigation.filter(item => item.tone !== "connection")
+    .filter((item, index) => index === 0 || item.hero);
+  assert.deepEqual(heroes.map(item => item.href), ["/super-neuropad-game", "/dyslexia-risk"]);
   assert.equal(findNavigationMatch("/direct5")?.section.title, "TRIAGEM E FERRAMENTAS");
   assert.equal(navigablePages.filter(item => item.href === "/direct5").length, 1);
 });

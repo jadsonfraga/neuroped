@@ -33,6 +33,16 @@ try {
   const stations = page.getByTestId("direct5-station");
   const button = (name, scope = panel) => scope.getByRole("button", { name, exact: true });
   await panel.waitFor();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const sidebar = page.locator(".np-app-sidebar");
+  const direct5Tile = sidebar.locator('a[href="/direct5"] > .np-side-tile:visible');
+  await direct5Tile.waitFor();
+  assert.equal(await direct5Tile.count(), 1, "atalho clínico próprio em Destaques");
+  // A assistente não abre o jogo clínico de dislexia; o E2E de navegação
+  // profissional confere os dois heróis visíveis nessa outra permissão.
+  assert.deepEqual(await sidebar.locator(".np-side-hero:visible").evaluateAll(nodes =>
+    nodes.map(node => node.closest("a")?.getAttribute("href"))), ["/super-neuropad-game"]);
+  await page.setViewportSize({ width: 768, height: 1024 });
   page.on("request", request => {
     const path = new URL(request.url()).pathname;
     if (/\/api\/(?:live\/assessments|results|clinical-documents|live\/patients)/.test(path) && !["GET","HEAD","OPTIONS"].includes(request.method())) writes.push(path);
