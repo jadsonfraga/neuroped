@@ -118,11 +118,26 @@ try {
   await page.getByRole("button", { name: /^Abrir:/ }).first().click();
   await page.getByRole("textbox", { name: /O que aconteceu/ }).filter({ visible: true }).first().fill(note);
   await page.getByRole("button", { name: "Encerrar", exact: true }).click();
+  // Falha transitória ao ler o prontuário: a nota ainda não gravada precisa
+  // sobreviver ao "Tentar novamente" da própria tela.
+  let readFailed = false;
+  const readFault = url => url.pathname === "/api/live/events";
+  await page.route(readFault, route => {
+    if (route.request().method() !== "GET" || readFailed) return route.fallback();
+    readFailed = true;
+    return route.fulfill({ status: 503, contentType: "application/json", body: "{}" });
+  });
   await page.getByRole("link", { name: "Revisar no prontuário", exact: true }).click();
   await page.waitForURL(url => url.href.includes("/prontuario") && url.href.includes(appointment.id) && url.href.includes(patient));
+  const loadError = page.getByTestId("prontuario-load-error");
+  await loadError.waitFor();
+  assert.ok(readFailed);
+  await page.unroute(readFault);
+  await loadError.getByRole("button", { name: "Tentar novamente" }).click();
 
   const review = page.getByTestId("consulta-hoje-revisao");
   await review.getByText(note, { exact: false }).waitFor();
+  console.log("Consultório: falha de leitura do prontuário não descarta a nota da consulta.");
   const approve = review.getByRole("button", { name: "Aprovar e gravar observação" });
   let saved;
   await page.route("**/api/live/events", async route => {
