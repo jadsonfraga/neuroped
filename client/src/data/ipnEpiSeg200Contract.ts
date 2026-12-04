@@ -31,22 +31,13 @@ export interface IpnEpiSegModuleContract {
   scored: boolean; redFlagsOutsideScore: boolean;
 }
 
-const PDF_SHA256 = [
-  "326e2186e04cbdc36cc8b094c3d41fa4",
-  "97dd75133c2a3b95c21a36f2a09837c6",
-].join("");
-
 export const IPN_EPI_SEG_PROVENANCE = {
   slug: "ipn-epi-seg-200",
   title: "IPN-EPI/SEG 200 — Epilepsia, Eventos Paroxísticos e Segurança",
   version: "1.0", generatedAt: "2026-08-02",
-  sourcePdf: "2026-08-02 — Epilepsia, Eventos Paroxísticos e Segurança — NeuroPed.pdf",
   license: "autoral", validation: "Pendente de validação psicométrica formal",
   scoring: "Pontuação autoral de necessidade clínica; sem ponto de corte diagnóstico",
   redFlags: "Independentes do escore",
-  driveFileId: "1hY-9PY3WCIoaqUSmUQ5cLbRN5e5IidbB",
-  sha256: PDF_SHA256,
-  bytes: 904919, pages: 200,
 } as const;
 
 export const ipnEpiSegModules: IpnEpiSegModuleContract[] = [
