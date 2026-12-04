@@ -31,7 +31,7 @@ function Visuals({ items, fixedPositions = false }: { items: string[]; fixedPosi
   </div>;
 }
 
-export function Direct5ChildView({ task, taps, onTap, onBack }: { task: Task; taps: string[]; onTap: (value: string) => void; onBack: () => void }) {
+export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange }: { task: Task; taps: string[]; onTap: (value: string) => void; onBack: () => void; onPauseChange?: (paused: boolean) => void }) {
   const [hidden, setHidden] = useState(!task.preview);
   const [paused, setPaused] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -40,12 +40,12 @@ export function Direct5ChildView({ task, taps, onTap, onBack }: { task: Task; ta
       <Dialog.Overlay className="fixed inset-0 z-[100] bg-background" />
       <Dialog.Content data-testid="direct5-child" className="fixed inset-0 z-[101] flex flex-col overflow-auto bg-background p-4 text-foreground" aria-describedby={undefined}
         onInteractOutside={event => event.preventDefault()}
-        onEscapeKeyDown={event => { event.preventDefault(); setPaused(true); }}
+        onEscapeKeyDown={event => { event.preventDefault(); setPaused(true); onPauseChange?.(true); }}
         onOpenAutoFocus={event => { event.preventDefault(); heading.current?.focus(); }}
         onCloseAutoFocus={event => event.preventDefault()}>
         <div className="flex flex-wrap justify-between gap-2 border-b pb-3">
           <Button type="button" variant="outline" onClick={onBack}>Voltar à aplicadora</Button>
-          <Button type="button" variant="outline" onClick={() => setPaused(value => !value)}>{paused ? "Retomar" : "Pausar"}</Button>
+          <Button type="button" variant="outline" onClick={() => { setPaused(!paused); onPauseChange?.(!paused); }}>{paused ? "Retomar" : "Pausar"}</Button>
         </div>
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-5 py-5 text-center">
           <Dialog.Title ref={heading} tabIndex={-1} className="text-2xl font-semibold">{paused ? "Atividade em pausa" : "Sua vez"}</Dialog.Title>

@@ -31,8 +31,8 @@ export function AssistantAccess({ tablet = false }: { tablet?: boolean } = {}) {
 }
 
 // A pausa não grava uma resposta, não tem cronômetro e não encerra a atividade.
-export function ParticipantPace({ children, onClose, closeLabel }: {
-  children: ReactNode; onClose: () => void; closeLabel: string;
+export function ParticipantPace({ children, onClose, closeLabel, onPauseChange }: {
+  children: ReactNode; onClose: () => void; closeLabel: string; onPauseChange?: (paused: boolean) => void;
 }) {
   const [paused, setPaused] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -40,12 +40,10 @@ export function ParticipantPace({ children, onClose, closeLabel }: {
     {paused ? <div className="rounded-xl bg-muted p-5 text-center" role="status">
       <Pause aria-hidden="true" className="mx-auto mb-2 h-10 w-10" />
       <p className="text-2xl font-bold">Podemos fazer uma pausa.</p>
-    </div> : <>
-      <p className="text-sm text-muted-foreground">Agora: este convite. Depois: você pode escolher continuar ou parar.</p>
-      {children}
-    </>}
+    </div> : <p className="text-sm text-muted-foreground">Agora: este convite. Depois: você pode escolher continuar ou parar.</p>}
+    {onPauseChange ? <div hidden={paused}>{children}</div> : !paused && children}
     <div className="flex flex-wrap gap-2">
-      <button type="button" ref={toggle} className={button} onClick={() => { setPaused(!paused); toggle.current?.focus(); }}>
+      <button type="button" ref={toggle} className={button} onClick={() => { setPaused(!paused); onPauseChange?.(!paused); toggle.current?.focus(); }}>
         {paused ? "Voltar ao convite" : "Fazer uma pausa"}
       </button>
       <button type="button" className={button} onClick={onClose}>{closeLabel}</button>

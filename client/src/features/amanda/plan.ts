@@ -5,7 +5,7 @@ import { tasksForDirect5Age, type Task } from "@/features/direct5/bank";
 
 import { defaultArtStyle, eligibleItems, makeTrial, type Trial } from "@/features/visual-recognition/model";
 
-export const AMANDA_VERSION = "Amanda v1.2 · curadoria observacional não validada";
+export const AMANDA_VERSION = "Amanda v1.3 · curadoria observacional não validada";
 export const AMANDA_LIMIT_SECONDS = 45 * 60;
 export type NeonatalBand = "" | "early" | "later";
 export const amandaDomains = {
@@ -77,12 +77,16 @@ const preschool = {
   5: { eon: "social", direct: "d5-60-06", tablet: 0, visual: "Quais duas coisas você usaria para pentear e olhar o cabelo?", items: ["🪞", "🍎", "🪮", "⚽"], observe: "Registre a relação que a criança mostrou ou explicou; não complete a resposta." },
 } as const;
 
-function preschoolSteps(cards: readonly [TabletExamCard, TabletExamCard], months: number): AmandaStep[] {
-  const age = eonAgeForMonths(months);
-  if (!age) return [];
+type PreschoolAge = keyof typeof preschool;
+type ResourceBanks = {
+  missions: (age: PreschoolAge) => readonly EonMission[];
+  tasks: (months: number) => readonly Task[];
+};
+const defaultBanks: ResourceBanks = { missions: eonMissionsForAge, tasks: tasksForDirect5Age };
+type PlanPreparation = { plan: AmandaPlan | null; issue?: "AMANDA_EON_UNAVAILABLE" | "AMANDA_DIRECT_UNAVAILABLE" };
+
+function preschoolSteps(cards: readonly [TabletExamCard, TabletExamCard], age: PreschoolAge, eon: EonMission, task: Task): AmandaStep[] {
   const pick = preschool[age];
-  const eon = eonMissionsForAge(age).find(x => x.id === `eon-${age}-${pick.eon}`)!;
-  const task = tasksForDirect5Age(months).find(x => x.id === pick.direct)!;
   return [
     step("warmup", "Roteiro Amanda", "Combinar como responder", 5, "mediated",
       "Ofereça uma escolha simples e descubra como é mais fácil indicar a escolha.",
@@ -159,17 +163,32 @@ function schoolSteps(cards: readonly [TabletExamCard, TabletExamCard], band: str
   ];
 }
 
-export function amandaPlan(input: string, neonatal: NeonatalBand = ""): AmandaPlan | null {
-  if (!/^\d{1,3}$/.test(input)) return null;
+export function prepareAmandaPlan(input: string, neonatal: NeonatalBand = "", banks: ResourceBanks = defaultBanks): PlanPreparation {
+  if (!/^\d{1,3}$/.test(input)) return { plan: null };
   const months = Number(input);
   const band = months === 0
     ? neonatal === "early" ? "Nascimento a 27 dias" : neonatal === "later" ? "28 dias a 2 meses" : null
     : examBandForCompletedMonths(input);
-  if (!band) return null;
+  if (!band) return { plan: null };
   const cards = tabletExamCards[band];
-  if (!cards) return null;
-  const steps = months < 24 ? infantSteps(cards, months) : months < 72 ? preschoolSteps(cards, months) : schoolSteps(cards, band, months);
-  return { months, band, steps, minutes: steps.reduce((total, item) => total + item.minutes, 0) };
+  if (!cards) return { plan: null };
+  const age = eonAgeForMonths(months);
+  let steps: AmandaStep[];
+  if (age) {
+    const pick = preschool[age];
+    const eon = banks.missions(age).find(x => x.id === `eon-${age}-${pick.eon}` && x.age === age);
+    if (!eon) return { plan: null, issue: "AMANDA_EON_UNAVAILABLE" };
+    const task = banks.tasks(months).find(x => x.id === pick.direct && x.minMonths === age * 12);
+    if (!task) return { plan: null, issue: "AMANDA_DIRECT_UNAVAILABLE" };
+    steps = preschoolSteps(cards, age, eon, task);
+  } else {
+    steps = months < 24 ? infantSteps(cards, months) : schoolSteps(cards, band, months);
+  }
+  return { plan: { months, band, steps, minutes: steps.reduce((total, item) => total + item.minutes, 0) } };
+}
+
+export function amandaPlan(input: string, neonatal: NeonatalBand = ""): AmandaPlan | null {
+  return prepareAmandaPlan(input, neonatal).plan;
 }
 
 export function amandaFocusOptions(plan: AmandaPlan): AmandaFocus[] {
@@ -209,12 +228,12 @@ export function amandaSwaps(plan: AmandaPlan): AmandaSwap[] {
   }
   if (age) {
     const previousEon = plan.steps.find(s => s.id === "eon");
-    const mission = eonMissionsForAge(age).find(m => m.id === `eon-${age}-${extraEon[age]}`);
+    const mission = eonMissionsForAge(age).find(m => m.id === `eon-${age}-${extraEon[age]}` && m.age === age);
     if (previousEon && mission) swaps.push({ slot: "eon", alternative: step("eon", "EON Digital", mission.title,
       previousEon.minutes, "tablet", mission.invite, mission.guide,
       "Apresente apenas esta missão. Não atribua toques à criança automaticamente.", { mission, href: "/eon-digital" }) });
     const previousDirect = plan.steps.find(s => s.id === "direct");
-    const task = tasksForDirect5Age(plan.months).find(t => t.id === `d5-${age * 12}-${age <= 3 ? "08" : "07"}`);
+    const task = tasksForDirect5Age(plan.months).find(t => t.id === `d5-${age * 12}-${age <= 3 ? "08" : "07"}` && t.minMonths === age * 12);
     if (previousDirect && task) swaps.push({ slot: "direct", alternative: {
       ...step("direct", "DIRECT-5 · linguagem", task.title, previousDirect.minutes, "tablet", task.prompt, task.criterion,
         "Amostra isolada. Registre separadamente compreensão, forma de resposta e apoio; não use como classificação.", { directTask: task, href: "/direct5" }),

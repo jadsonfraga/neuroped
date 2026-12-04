@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { amandaPlan, amandaSwaps, swapAmandaStage, focusAmandaPlan, amandaFocusOptions, AMANDA_LIMIT_SECONDS, amandaElapsed } from "../../client/src/features/amanda/plan";
+import { amandaPlan, prepareAmandaPlan, amandaSwaps, swapAmandaStage, focusAmandaPlan, amandaFocusOptions, AMANDA_LIMIT_SECONDS, amandaElapsed } from "../../client/src/features/amanda/plan";
+import { eonMissionsForAge } from "../../client/src/features/eon-digital/protocol";
+import { tasksForDirect5Age } from "../../client/src/features/direct5/bank";
+import { amandaOutcomes, amandaRecordState, blankAmandaObservation } from "../../client/src/features/amanda/observation";
 import { decideRouteAccess } from "../../client/src/security/routeGuardPolicy";
 
 test("coverage uses 17 existing bands, distinct neonatal flows, no resources outside age", () => {
@@ -93,5 +96,24 @@ test("alternatives reuse compatible resources, replace one stop and never add sc
       if (alternative.directTask) assert.equal(alternative.directTask.minMonths, Math.floor(age / 12) * 12);
     }
     assert.equal(swapAmandaStage(base, "eon", "inventado"), base);
+  }
+});
+
+test("missing and age-incompatible source tasks fail closed without throwing", () => {
+  const defaults = { missions: eonMissionsForAge, tasks: tasksForDirect5Age };
+  assert.deepEqual(prepareAmandaPlan("48", "", { ...defaults, missions: () => [] }), { plan: null, issue: "AMANDA_EON_UNAVAILABLE" });
+  assert.deepEqual(prepareAmandaPlan("48", "", { ...defaults, missions: age => eonMissionsForAge(age).map(m => ({ ...m, age: 5 })) }), { plan: null, issue: "AMANDA_EON_UNAVAILABLE" });
+  assert.deepEqual(prepareAmandaPlan("48", "", { ...defaults, tasks: () => [] }), { plan: null, issue: "AMANDA_DIRECT_UNAVAILABLE" });
+  assert.deepEqual(prepareAmandaPlan("48", "", { ...defaults, tasks: age => tasksForDirect5Age(age).map(t => ({ ...t, minMonths: 60 })) }), { plan: null, issue: "AMANDA_DIRECT_UNAVAILABLE" });
+  assert.ok(prepareAmandaPlan("23", "", { missions: () => { throw Error("unexpected"); }, tasks: () => { throw Error("unexpected"); } }).plan);
+  assert.ok(prepareAmandaPlan("72", "", { missions: () => { throw Error("unexpected"); }, tasks: () => { throw Error("unexpected"); } }).plan);
+});
+
+test("review preserves every explicit outcome and never infers one from partial notes", () => {
+  assert.equal(amandaRecordState(), "Sem registro nesta etapa");
+  assert.equal(amandaRecordState({ ...blankAmandaObservation, note: " " }), "Sem registro nesta etapa");
+  assert.equal(amandaRecordState({ ...blankAmandaObservation, support: "Demonstração" }), "Anotação parcial · desfecho não registrado");
+  for (const outcome of amandaOutcomes) {
+    assert.equal(amandaRecordState({ ...blankAmandaObservation, outcome }), outcome);
   }
 });

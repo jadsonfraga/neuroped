@@ -106,8 +106,8 @@ function Scene({ card }: { card: Card }) {
   </div>;
 }
 
-export function TabletExamActivity({ card, note, onNote, showNotes = true }: {
-  card: Card; note: AssistantObservation; showNotes?: boolean; onNote: (key: keyof AssistantObservation, value: string) => void;
+export function TabletExamActivity({ card, note, onNote, showNotes = true, onPauseChange, onParticipantClose }: {
+  card: Card; note: AssistantObservation; showNotes?: boolean; onPauseChange?: (paused: boolean) => void; onParticipantClose?: () => void; onNote: (key: keyof AssistantObservation, value: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -129,6 +129,7 @@ export function TabletExamActivity({ card, note, onNote, showNotes = true }: {
       <dialog ref={dialog} aria-label={card.title + (adult ? " · somente para a equipe" : " · cena virtual")}
         onClose={() => {
           setOpen(false);
+          if (!adult) onParticipantClose?.();
           opener.current?.focus({ preventScroll: true });
         }}
         className="m-auto max-h-[90dvh] w-11/12 max-w-2xl overflow-auto rounded-2xl bg-background p-4 text-foreground backdrop:bg-slate-900">
@@ -138,7 +139,7 @@ export function TabletExamActivity({ card, note, onNote, showNotes = true }: {
             <p className="mb-3 rounded-lg border p-2 font-semibold">Somente para a equipe: não exiba a tela à criança.</p>
             <Scene card={card} />
             <button type="button" onClick={() => dialog.current?.close()} className={button + " mt-3"}>Fechar roteiro</button>
-          </> : <ParticipantPace closeLabel="Fechar proposta virtual" onClose={() => dialog.current?.close()}>
+          </> : <ParticipantPace onPauseChange={onPauseChange} closeLabel="Fechar proposta virtual" onClose={() => dialog.current?.close()}>
             <p className="text-xl">{card.say}</p>
             <Scene card={card} />
           </ParticipantPace>}

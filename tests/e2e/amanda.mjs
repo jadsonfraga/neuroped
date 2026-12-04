@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import AxeBuilder from "@axe-core/playwright";
 import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions, ensureClientBuild, startStaticServer } from "../../scripts/lib/browser-audit-runtime.mjs";
 import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts/lib/synthetic-clinical-api.mjs";
 
 const dist = ensureClientBuild(process.cwd(), "authenticated");
 const browser = await chromium.launch(auditBrowserLaunchOptions());
 async function open(role) {
-  const server = await startStaticServer(dist, { port: 0, apiHandler: createSyntheticClinicalApi({ patients: "empty", userRole: role }) });
+  const server = await startStaticServer(dist, { port: 0, apiHandler: createSyntheticClinicalApi({ patients: "empty", userRole: role, multiTenant: true }) });
   const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, reducedMotion: "reduce", serviceWorkers: "block" });
   await context.addInitScript(storage => {
     for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
@@ -27,8 +28,9 @@ try {
   const { page, context } = operator;
   const writes = [], errors = [];
   let acceptDialog = true;
+  const warnings = [];
   page.on("pageerror", error => errors.push(error.message));
-  page.on("dialog", dialog => acceptDialog ? dialog.accept() : dialog.dismiss());
+  page.on("dialog", dialog => { warnings.push(dialog.message()); return acceptDialog ? dialog.accept() : dialog.dismiss(); });
   context.on("request", request => {
     if (/\/api\//.test(new URL(request.url()).pathname) && !["GET", "HEAD", "OPTIONS"].includes(request.method()) && !/\/api\/auth\//.test(new URL(request.url()).pathname)) writes.push(request.url());
   });
@@ -57,6 +59,7 @@ try {
   await panel.getByLabel("Faixa nos primeiros dias").selectOption("early");
   await button("Iniciar roteiro").tap();
   await current.getByRole("heading", { name: "Uma voz familiar" }).waitFor();
+  assert.equal(await current.getByRole("button", { name: "Mostrar estímulo à criança" }).count(), 0);
   await current.getByText("Uma voz familiar", { exact: true }).last().click();
   await current.getByRole("button", { name: "Ver figuras do roteiro da equipe" }).click();
   await page.getByRole("dialog").getByText("Somente para a equipe: não exiba a tela à criança.").waitFor();
@@ -183,9 +186,28 @@ try {
   await child.getByText("● ● ●", { exact: true }).waitFor();
   assert.doesNotMatch(await child.innerText(), /prontuário|registro|escore/i);
   await child.getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await page.waitForFunction(() => document.activeElement?.textContent === "Mostrar estímulo à criança");
+  await page.setViewportSize({ width: 320, height: 640 });
+  assert.equal(await panel.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+  await page.setViewportSize({ width: 640, height: 850 });
+  await page.evaluate(() => { document.body.style.zoom = "2"; });
+  assert.equal(await panel.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+  await page.evaluate(() => { document.body.style.zoom = ""; });
+  await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await reset();
   await page.clock.install();
+  await start(192);
+  await button("Próxima etapa").click();
+  await current.getByRole("heading", { name: "Negociar uma mudança de plano" }).waitFor();
+  await button("Anterior").click();
+  await panel.getByRole("region", { name: "Mapa do circuito" }).getByRole("listitem")
+    .filter({ hasText: "Negociar uma mudança de plano" }).getByText("Sem anotação", { exact: true }).waitFor();
+  await button("Próxima etapa").click();
+  await button("Próxima etapa").click();
+  await button("Próxima etapa").click();
+  await current.getByText("Segunda amostra, só oral:", { exact: true }).waitFor();
+  await reset();
   await start(216);
   await button("Próxima etapa").click();
   await current.getByRole("heading", { name: "Pedir ajuste em uma situação nova" }).waitFor();
@@ -206,6 +228,13 @@ try {
   await current.getByRole("button", { name: "Abrir tarefa DIRECT-5" }).click();
   await direct.getByTestId("direct5-choice").first().tap();
   await direct.getByText("Toque registrado. Continue quando desejar.").waitFor();
+  await direct.getByRole("button", { name: "Pausar", exact: true }).click();
+  const clockText = panel.getByText(/\d+:\d+ \/ 45 min/);
+  const held = await clockText.textContent();
+  await page.clock.fastForward(15_000);
+  assert.equal(await clockText.textContent(), held, "uma pausa na tela infantil congela o relógio da Amanda");
+  await direct.getByRole("button", { name: "Retomar", exact: true }).click();
+  await direct.getByText("Toque registrado. Continue quando desejar.").waitFor();
   await page.clock.fastForward(45 * 60_000 + 1000);
   await direct.waitFor({ state: "detached" });
   await button("Encerrar e revisar").click();
@@ -220,13 +249,71 @@ try {
   assert.equal(await summary.getByRole("button", { name: "Abrir tarefa DIRECT-5" }).count(), 0);
   assert.equal(await summary.getByRole("button", { name: "Próxima etapa" }).count(), 0);
   assert.equal(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("MARCADOR_SINTETICO_LIMITE")), false);
+  await button("Descartar e iniciar outro roteiro").click();
+  await start(48);
+  await button("Próxima etapa").click();
+  await button("Mostrar estímulo à criança").click();
+  const eonDialog = page.getByRole("dialog", { name: "Tela da criança" });
+  await eonDialog.getByRole("button", { name: "Fazer uma pausa" }).click();
+  const heldEon = await clockText.textContent();
+  await page.clock.fastForward(20_000);
+  assert.equal(await clockText.textContent(), heldEon);
+  await eonDialog.getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await button("Retomar roteiro").waitFor();
+  await page.clock.fastForward(20_000);
+  assert.equal(await clockText.textContent(), heldEon, "fechar a tela em pausa não retoma o cronômetro");
+  await button("Retomar roteiro").click();
+  await current.getByRole("heading", { name: "História em três cenas" }).waitFor();
+  await current.getByLabel("Resposta observada e apoio").fill("AMANDA_TESTE_TRANSICAO");
+  const violations = (await new AxeBuilder({ page }).include('[data-testid="amanda-workspace"]')
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()).violations;
+  assert.deepEqual(violations.map(v => [v.id, v.nodes.map(n => n.target)]), [], "WCAG automatizado do painel ativo");
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const clinic = page.getByTestId("select-active-clinic").filter({ visible: true });
+  await clinic.waitFor();
+  acceptDialog = false;
+  const routeLink = page.locator('.np-app-sidebar a[href="#/configuracoes"]:visible').first();
+  await routeLink.click();
+  await current.getByLabel("Resposta observada e apoio").waitFor();
+  assert.match(warnings.at(-1), /Sair descarta o roteiro/);
+  await page.getByTestId("button-session-exit").filter({ visible: true }).click();
+  assert.match(warnings.at(-1), /Encerrar a sessão descarta/);
+  await clinic.selectOption("clinic-sintetica-beta");
+  assert.match(warnings.at(-1), /Trocar de clínica descarta/);
+  assert.equal(await clinic.inputValue(), "clinic-sintetica-alfa");
+  assert.equal(await current.getByLabel("Resposta observada e apoio").inputValue(), "AMANDA_TESTE_TRANSICAO");
+  acceptDialog = true;
+  await clinic.selectOption("clinic-sintetica-beta");
+  await page.waitForFunction(() => document.querySelector('[data-testid="select-active-clinic"]')?.value === "clinic-sintetica-beta" &&
+    !!document.querySelector('[data-testid="amanda-workspace"] input'));
+  assert.equal(await current.count(), 0);
+  assert.equal(await age.inputValue(), "");
+  assert.equal(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("AMANDA_TESTE_TRANSICAO")), false);
+  await start(72);
+  await button("Próxima etapa").click();
+  await button("Próxima etapa").click();
+  await current.getByTestId("assistant-tablet-activity").locator("summary").click();
+  await current.getByRole("button", { name: "Abrir figuras e demonstração" }).click();
+  const tabletDialog = page.locator("dialog[open]");
+  await tabletDialog.getByRole("button", { name: "Fazer uma pausa" }).click();
+  const heldTablet = await clockText.textContent();
+  await page.clock.fastForward(15_000);
+  assert.equal(await clockText.textContent(), heldTablet, "pausa no Só tablet congela o relógio");
+  await tabletDialog.getByRole("button", { name: "Voltar ao convite" }).click();
+  await tabletDialog.getByRole("button", { name: "Fechar proposta virtual" }).click();
+  await current.getByLabel("Resposta observada e apoio").fill("AMANDA_TESTE_LOGOUT");
+  await page.getByTestId("button-session-exit").filter({ visible: true }).click();
+  assert.match(warnings.at(-1), /Encerrar a sessão descarta/);
+  await panel.waitFor({ state: "detached" });
+  assert.equal(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("AMANDA_TESTE_LOGOUT")), false);
   assert.deepEqual(writes, [], "nenhuma gravação clínica");
   assert.deepEqual(errors, [], "nenhum erro JS");
 
   reader = await open("reader");
   await reader.page.getByRole("heading", { name: "Acesso não autorizado" }).waitFor();
   assert.equal(await reader.page.getByTestId("amanda-workspace").count(), 0);
-  console.log("Amanda: Destaques, neonatal mediado, aplicação aos 48/84/216 meses, estímulos nativos EON/DIRECT-5, pausa, prioridade por foco, trocas EON/DIRECT-5/Reconhecimento Visual, mapa, arte verificada, etapa pulada e anotação parcial distintas, CAA, resguardo de registro e reader bloqueado.");
+  console.log("Amanda: Destaques, neonatal mediado, aplicação aos 48/84/216 meses, estímulos nativos EON/DIRECT-5, pausas da equipe e da tela infantil, aviso de troca de contexto, axe/zoom, prioridade por foco, trocas EON/DIRECT-5/Reconhecimento Visual, mapa, arte verificada, etapa pulada e anotação parcial distintas, CAA, resguardo de registro e reader bloqueado.");
 } finally {
   for (const session of [reader, operator]) if (session) { await session.context.close(); await session.server.close(); }
   await browser.close();
