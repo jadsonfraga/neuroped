@@ -11,16 +11,46 @@ export type NeonatalBand = "" | "early" | "later";
 export const amandaDomains = {
   interacao: "Interação e comunicação",
   visual: "Reconhecimento e pareamento visual",
+  linguagem: "Linguagem e compreensão",
   aprendizagem: "Letras, leitura e aprendizagem",
   raciocinio: "Raciocínio e planejamento",
-  motor: "Movimento espontâneo",
+  motor: "Movimento e coordenação",
 } as const;
 export type AmandaFocus = keyof typeof amandaDomains;
 const domains: Partial<Record<string, AmandaFocus>> = {
-  eon: "interacao", social: "interacao", "early-interaction": "interacao", visual: "visual",
+  social: "interacao", "early-interaction": "interacao", visual: "visual",
   learning: "aprendizagem", numeral: "aprendizagem", quantity: "raciocinio", planning: "raciocinio",
-  direct: "raciocinio", motor: "motor",
+  motor: "motor",
 };
+
+
+const eonDomain: Partial<Record<string, AmandaFocus>> = {
+  "atenção compartilhada": "interacao", "cognição social e simbolismo": "interacao",
+  "comunicação funcional": "interacao", "interação social": "interacao",
+  "linguagem": "linguagem", "coordenação visuomotora": "motor",
+  "cognição e resolução de problemas": "raciocinio", "flexibilidade": "raciocinio",
+};
+const directDomain: Partial<Record<string, AmandaFocus>> = {
+  "Motricidade": "motor", "Social": "interacao", "Cognição": "raciocinio",
+  "Linguagem verbal": "linguagem", "Comunicação não verbal": "interacao",
+};
+/** Curadoria de navegação da Amanda, não classificação do instrumento nem escore. */
+const tabletDomains: Record<AmandaFocus, readonly string[]> = {
+  interacao: ["Uma voz familiar", "Olá e um silêncio", "O rosto na conversa", "Gesto ao alcance do olhar",
+    "Turno de voz", "Dois gestos do cuidador", "Tchau e pausa", "É a vez de quem?", "O gesto e a pausa",
+    "Desenho em turnos", "Escolher seu modo de responder", "Pedir que expliquem de outro jeito"],
+  visual: ["Uma mão perto do rosto"],
+  linguagem: ["História contada na voz", "Quem fez au-au?", "Inventar com garrafa e copo", "Uma manhã inventada",
+    "Ensinar um jogo a alguém novo", "Orientar alguém no primeiro dia", "Uma instrução, dois formatos"],
+  aprendizagem: [],
+  raciocinio: ["Bola e cesto no roteiro", "Gesto de pôr junto", "Um personagem vai descansar",
+    "Dois lugares para passear", "Objetos da mochila", "Mapa com dois caminhos", "Organizar uma tarefa fictícia",
+    "Dois passos no intervalo", "Compromisso fictício em duas etapas"],
+  motor: ["Mãos no colo", "Pés no campo de visão", "Minha marca no tablet", "Um risco de referência", "Reto ou ondulado"],
+};
+const tabletDomainByTitle = new Map<string, AmandaFocus>(
+  (Object.entries(tabletDomains) as [AmandaFocus, readonly string[]][]).flatMap(([domain, titles]) => titles.map(title => [title, domain])),
+);
 
 export type AmandaChoiceMode = "single" | "multiple";
 export type AmandaStep = {
@@ -33,8 +63,10 @@ export type AmandaStep = {
 };
 export type AmandaPlan = { months: number; band: string; minutes: number; steps: AmandaStep[] };
 const step = (id: string, source: string, title: string, minutes: number, mode: AmandaStep["mode"],
-  prompt: string, observe: string, limit: string, extra: Partial<Pick<AmandaStep, "href" | "card" | "stimulus" | "choiceMode" | "mission" | "directTask" | "model" | "spokenPrompt">> = {}): AmandaStep =>
-  ({ id, source, title, minutes, mode, prompt, observe, limit, domain: domains[id],
+  prompt: string, observe: string, limit: string, extra: Partial<Pick<AmandaStep, "href" | "card" | "domain" | "stimulus" | "choiceMode" | "mission" | "directTask" | "model" | "spokenPrompt">> = {}): AmandaStep =>
+  ({ id, source, title, minutes, mode, prompt, observe, limit, domain: extra.mission ? eonDomain[extra.mission.domain]
+    : extra.directTask ? directDomain[extra.directTask.domain]
+    : extra.card ? tabletDomainByTitle.get(extra.card.title) : domains[id],
     setup: extra.card?.prepare ?? (extra.mission
       ? "Compartilhe um tablet com a criança e combine os turnos; a tela não distingue quem tocou."
       : extra.directTask
@@ -100,7 +132,7 @@ function preschoolSteps(cards: readonly [TabletExamCard, TabletExamCard], age: P
     step("visual", "Reconhecimento Visual", pick.visual, 7, "tablet", pick.visual, pick.observe,
       "Confirme familiaridade, acesso visual e compreensão. Estímulos autorais inspirados no modo de reconhecimento; não use como norma.",
       { href: "/testes-reconhecimento", stimulus: pick.items, ...(age === 2 ? { model: "🐱" } : {}),
-        choiceMode: age === 4 ? undefined : age === 5 ? "multiple" : "single" }),
+        choiceMode: age === 4 ? undefined : age === 5 ? "multiple" : "single", ...(age === 4 ? { domain: "linguagem" as const } : {}) }),
     step("direct", "DIRECT-5", task.title, 9, task.mode === "touch" ? "tablet" : "mediated",
       task.prompt, task.criterion, "É uma amostra da estação Cognição, não o DIRECT-5 completo. Registre a estratégia, sem classificação.",
       { href: "/direct5", directTask: task }),
@@ -224,7 +256,7 @@ export function amandaSwaps(plan: AmandaPlan): AmandaSwap[] {
           sample.question, "Descreva a resposta e a familiaridade com a figura. Aceite a via habitual na atividade de reconhecimento ou pareamento.",
           "Sem devolutiva de acerto. Não interprete dificuldade de acesso ou desconhecimento da imagem como incapacidade global."),
         setup: "Use as figuras verificadas do próprio app. Confirme visão funcional e familiaridade sem nomear a resposta antes da proposta.",
-        visualTrial: sample, domain: "visual",
+        visualTrial: sample, domain: mode === "nomeacao" ? "linguagem" : "visual",
       } });
     }
   }
@@ -239,7 +271,6 @@ export function amandaSwaps(plan: AmandaPlan): AmandaSwap[] {
     if (previousDirect && task) swaps.push({ slot: "direct", alternative: {
       ...step("direct", "DIRECT-5 · linguagem", task.title, previousDirect.minutes, "tablet", task.prompt, task.criterion,
         "Amostra isolada. Registre separadamente compreensão, forma de resposta e apoio; não use como classificação.", { directTask: task, href: "/direct5" }),
-      domain: "interacao",
     } });
   }
   return swaps;

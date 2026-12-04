@@ -91,3 +91,6 @@ As seis pranchas autorais de escolha aceitam toque ou teclado: figuras aos 2, 3 
 
 ### Registro digital temporário de EON e DIRECT-5
 O histórico por etapa separa escolhas do tablet compartilhado e anotações da equipe. Uma nova apresentação não apaga os registros anteriores. Em “Mude a regra” (48–59 meses), a aplicadora inicia a segunda regra explicitamente; os toques conservam rodada, ordem e apresentação até o limite de 24 da etapa. No EON sequência, a revisão mostra a primeira escolha, a ordem final e cada retirada acionada pela aplicadora; a mesma figura não entra duas vezes simultaneamente. O histórico existe apenas na sessão em memória e é descartado com as anotações. Não identifica quem fez um toque, nem pontua ou grava no prontuário. Reversão por revert deste PR, sem migração.
+
+### Domínio como filtro de navegação
+O foco da Amanda usa o domínio declarado pela missão EON ou pela tarefa DIRECT-5 e a curadoria explícita de cada cartão Só tablet. Linguagem fica separada de interação: por exemplo, aos 48 meses “História em três cenas” e a descrição da figura são oportunidades de linguagem, “Reto ou ondulado” é coordenação e “Mude a regra” permanece em raciocínio. O foco só reordena o roteiro, sem alterar a primeira etapa, duplicar recursos, acrescentar tempo ou mudar instruções. Não é classificação clínica. Reversão por revert deste PR, sem migração.
