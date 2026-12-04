@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { amandaPlan } from "../../client/src/features/amanda/plan";
 import { describeAmandaCapture, hasAmandaCapture } from "../../client/src/features/amanda/capture";
-import { amandaRecordState } from "../../client/src/features/amanda/observation";
+import { amandaRecordState, amandaTally, amandaTallyLabel } from "../../client/src/features/amanda/observation";
 import {
   DIRECT_TAP_LIMIT, advanceDirectRound, describeDirect, directRules, emptyDirectCapture, hasDirectCapture, openDirect, tapDirect,
 } from "../../client/src/features/direct5/capture";
@@ -151,4 +151,13 @@ test("Amanda: registro da tela infantil sem anotação aparece como parcial, nun
   assert.equal(amandaRecordState(undefined, true, true), "Anotação parcial · desfecho não registrado");
   assert.equal(amandaRecordState(undefined, false), "Etapa não alcançada");
   assert.equal(amandaRecordState({ outcome: "Observado com apoio", format: "", access: "", support: "", note: "" }, true, true), "Observado com apoio");
+});
+
+test("Amanda: a contagem de preenchimento trata registro da tela infantil como anotação parcial", () => {
+  const ids = ["warmup", "eon", "tablet", "visual"];
+  const done = { warmup: { outcome: "Observado com apoio", format: "", access: "", support: "", note: "" } };
+  assert.equal(amandaTallyLabel(amandaTally(ids, done, 2)), "1 etapa com desfecho · 2 sem registro · 1 ainda por vir");
+  assert.equal(amandaTallyLabel(amandaTally(ids, done, 2, ["eon"])), "1 etapa com desfecho · 1 com anotação parcial · 1 sem registro · 1 ainda por vir");
+  const withOutcome = { eon: { outcome: "Observado após convite", format: "", access: "", support: "", note: "" } };
+  assert.equal(amandaTally(ids, withOutcome, 2, ["eon"]).partial, 0, "desfecho da aplicadora prevalece sobre o registro da tela");
 });
