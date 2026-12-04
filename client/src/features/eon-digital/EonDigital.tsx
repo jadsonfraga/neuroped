@@ -146,11 +146,17 @@ function Game({ mission, play, select, onStroke }: {
 }
 
 /** A missão selecionada, sem formulário, cronômetro, telemetria ou relatório do EON. */
-export function EonSingleMission({ mission }: { mission: EonMission }) {
-  const [play, setPlay] = useState<PlayState>(emptyPlay);
+export function EonSingleMission({ mission, sequence }: { mission: EonMission; sequence?: {
+  values: readonly string[]; onAdd: (value: string) => void; onRemove: () => void;
+} }) {
+  const [localPlay, setPlay] = useState<PlayState>(emptyPlay);
+  const controlled = mission.kind === "sequence" ? sequence : undefined;
+  const assembled = controlled?.values.flatMap(value => mission.options.filter(x => x.label === value)) ?? localPlay.assembled;
+  const play = controlled ? { ...localPlay, assembled, selected: assembled.at(-1) ?? null } : localPlay;
   if (mission.kind !== "turn" && mission.kind !== "reveal" && mission.kind !== "sequence") return null;
   return <div className="eon-workspace">
     <Game mission={mission} play={play} onStroke={() => undefined} select={option => {
+      if (controlled) { controlled.onAdd(option.label); return; }
       setPlay(old => {
         if ((mission.kind === "turn" && old.adultTurn) || old.assembled.length >= 24) return old;
         return { ...old, selected: option, adultTurn: mission.kind === "turn",
@@ -163,7 +169,7 @@ export function EonSingleMission({ mission }: { mission: EonMission }) {
         <Button key={option.label} variant="outline" onClick={() => setPlay(old => ({ ...old, assembled: [...old.assembled, option], adultTurn: false }))}>
           Minha vez: {option.label}
         </Button>)}
-      {play.assembled.length > 0 && <Button variant="outline" onClick={() => setPlay(old => ({ ...old, assembled: old.assembled.slice(0, -1), adultTurn: false }))}>
+      {play.assembled.length > 0 && <Button variant="outline" onClick={() => controlled ? controlled.onRemove() : setPlay(old => ({ ...old, assembled: old.assembled.slice(0, -1), adultTurn: false }))}>
         Retirar última peça (aplicadora)
       </Button>}
     </div>

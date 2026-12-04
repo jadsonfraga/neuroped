@@ -33,7 +33,7 @@ function Visuals({ items, fixedPositions = false }: { items: string[]; fixedPosi
   </div>;
 }
 
-export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adultHold = false }: { task: Task; taps: string[]; onTap: (value: string) => void; onBack: () => void; onPauseChange?: (paused: boolean) => void; adultHold?: boolean }) {
+export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adultHold = false, rule }: { task: Task; taps: string[]; onTap: (value: string) => void; onBack: () => void; onPauseChange?: (paused: boolean) => void; adultHold?: boolean; rule?: { current: 1 | 2; onNext: () => void } }) {
   const [hidden, setHidden] = useState(!task.preview);
   const [paused, setPaused] = useState(false);
   const hintId = useId();
@@ -56,6 +56,8 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adu
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-5 py-5 text-center">
           <Dialog.Title ref={heading} tabIndex={-1} className="text-2xl font-semibold">{paused ? "Atividade em pausa" : "Sua vez"}</Dialog.Title>
           {!paused && <ActivityPath label="Passos da oportunidade" steps={["Ver ou ouvir", "Sua vez", "Devolver a tela"]} current={!hidden && task.preview ? 0 : 1} />}
+          {!paused && rule && <p role="status" data-testid="direct5-rule" className="font-semibold">Regra {rule.current} · {rule.current === 1 ? "vermelho" : "azul"}</p>}
+          {!paused && rule?.current === 1 && taps.length < 24 && <Button type="button" variant="outline" onClick={rule.onNext}>Iniciar segunda regra</Button>}
           {!paused && <p data-testid="direct5-child-cue" className="mx-auto max-w-lg rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 text-base font-semibold sm:text-xl">
             {!hidden && task.preview ? "Veja em que lugar a figura apareceu. Espere a aplicadora esconder a figura." : task.childCue}
           </p>}
