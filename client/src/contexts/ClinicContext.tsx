@@ -1,3 +1,4 @@
+import { confirmWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { authFetch, getAuthSessionEpoch } from "@/lib/authClient";
 import { invalidateIssuerCache } from "@/lib/issuer";
@@ -159,7 +160,7 @@ export function ClinicProvider({ children }: { children: ReactNode }) {
     if (loadedScope !== authScope || isLoading) return;
     const epoch = getAuthSessionEpoch();
     if (!clinics.some((clinic) => clinic.id === clinicId && clinic.status === "active")) return;
-    if (clinicId === activeClinicId) return;
+    if (clinicId === activeClinicId || !confirmWorkspaceTransition("clinic")) return;
 
     // Troca de clínica é uma fronteira de segurança, não apenas uma preferência
     // de UI. Primeiro removemos o contexto antigo para que nenhuma nova query

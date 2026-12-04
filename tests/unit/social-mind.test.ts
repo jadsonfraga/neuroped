@@ -107,6 +107,17 @@ test("a representação infantil exclui critérios e distribui a posição das e
   assert.ok(positions.size >= 2);
 });
 
+test("aos 4 anos, escolhas têm figuras e brincadeiras com material têm preparo explícito", () => {
+  const tasks = tasksForAge(48);
+  assert.equal(tasks.length, 16);
+  for (const task of tasks) {
+    if (task.options?.length) assert.equal(task.optionVisuals?.length, task.options.length, task.id);
+  }
+  assert.deepEqual(tasks.filter(task => task.materials).map(task => task.id), [
+    "sm-48-pede-detalhe", "sm-48-sinal-de-recusa", "sm-48-como-chegar-centro", "sm-48-numero-visto-invertido",
+  ]);
+});
+
 test("falhas em controles e recusa ficam separadas de desempenho e aparecem no relatório", () => {
   const [task] = tasksForAge(60);
   const entry: AssessmentEntry = {

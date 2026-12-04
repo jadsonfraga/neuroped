@@ -36,7 +36,7 @@ class R2PrivateArtifactStore implements PrivateArtifactStore {
     });
   }
 
-  async get(key: string): Promise<Uint8Array | null> {
+  async get(key: string): Promise<Uint8Array<ArrayBuffer> | null> {
     const object = await this.bucket.get(key);
     if (!object) return null;
     return new Uint8Array(await object.arrayBuffer());

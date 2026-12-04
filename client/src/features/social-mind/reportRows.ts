@@ -15,6 +15,7 @@ function reportMetadata(months: number, profile?: PatientProfile) {
   return [
     socialMindDescription,
     `Versão do instrumento: ${SOCIAL_MIND_VERSION}. Idade cronológica: ${months} meses completos.`,
+    "Apresentação guiada · revisão de 4 de dezembro de 2026.",
     profile ? supportLabels[profile.support] : "",
     profile ? `Compreensão informada: ${profileLanguageLabels[profile.language]}.` : "",
     "Registro do que foi observado nas condições descritas. Sem normas, percentis, idade mental ou conclusão diagnóstica.",
@@ -47,6 +48,7 @@ export function buildSocialMindRows(months: number, entries: readonly Assessment
         `Modalidade: ${modalityLabels[observation.modality]}.`,
         observedText("Resposta apresentada", observation.response),
         observedText("Mediação recebida", observation.mediation),
+        ...(observation.sceneReplays ? ["Cenas revistas na tela · " + observation.sceneReplays] : []),
         observedText("Interferentes", observation.interference),
         observedText("Observações", observation.notes),
         ...controls,

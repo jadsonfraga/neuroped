@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { Users } from "lucide-react";
 import { AssistantAgeLookup, AssistantFirstAction } from "@/components/AssistantFirstAction";
+import { ActivityAgeContext } from "@/components/ActivityAgeContext";
+import { firstMonthOfExamBand } from "@/data/assistantAgeRouting";
 import { GuidedSteps } from "@/components/GuidedSteps";
 import { Button } from "@/components/ui/button";
 import { examBands } from "@/data/exame-por-idade";
@@ -76,6 +78,7 @@ export default function HabilidadesSociais() {
           if (index !== -1) chooseBand(String(index));
         }} />}
       </div>
+      {band && <ActivityAgeContext months={firstMonthOfExamBand(band.age)} />}
       {band && guide && !hasRecord && <AssistantFirstAction age={band.age} title="Uma interação por vez"
         instruction={guide.invitation} observation={guide.observation} action="Ir para a observação" onAction={() => {
           setStage("observe");

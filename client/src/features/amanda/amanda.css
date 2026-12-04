@@ -1,0 +1,52 @@
+.amanda-workspace {
+  --amanda-tint: hsl(var(--primary) / 0.09);
+  --amanda-outline: hsl(var(--primary) / 0.32);
+  --amanda-peach: hsl(24 90% 61% / 0.12);
+  --amanda-lilac: hsl(270 70% 66% / 0.15);
+}
+.amanda-hero {
+  background: radial-gradient(ellipse at top right, var(--amanda-peach), transparent 65%),
+    linear-gradient(115deg, var(--amanda-lilac), var(--amanda-tint)), hsl(var(--card));
+}
+.amanda-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .42rem .7rem;
+  border: 1px solid var(--amanda-outline);
+  border-radius: 999px;
+  background: hsl(var(--background));
+}
+.amanda-map { background: var(--amanda-tint); }
+.amanda-stop { background: hsl(var(--card)); }
+.amanda-stop[aria-current="step"] { border-color: hsl(var(--primary)); box-shadow: inset 0 0 0 1px hsl(var(--primary)); }
+.amanda-number {
+  display: grid;
+  place-items: center;
+  flex: 0 0 1.65rem;
+  height: 1.65rem;
+  border-radius: 50%;
+  background: var(--amanda-lilac);
+  font-weight: 700;
+}
+.amanda-stage { background: hsl(var(--card)); }
+.amanda-invite { background: var(--amanda-peach); }
+.amanda-workspace[data-palette="calm"] {
+  --amanda-tint: hsl(var(--muted));
+  --amanda-outline: hsl(var(--border));
+  --amanda-peach: transparent;
+  --amanda-lilac: transparent;
+}
+.amanda-picture {
+  display: grid;
+  place-items: center;
+  width: clamp(4.5rem, 20vw, 8rem);
+  aspect-ratio: 1;
+  padding: .45rem;
+  border: 2px solid hsl(var(--border));
+  border-radius: 1rem;
+  background: white;
+}
+.amanda-picture img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.amanda-picture[aria-pressed="true"] { border-color: hsl(var(--foreground)); }
+.amanda-picture:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 3px; }
