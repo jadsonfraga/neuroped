@@ -61,11 +61,11 @@ function TraceGame({ age, strokes, onStroke }: {
     role="img" aria-label="Área de traçado livre no caminho apresentado"
     onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish}
     onLostPointerCapture={finish}>
-    <rect width="600" height="260" rx="18" fill="#f5f8ef" />
-    <path d={tracePaths[age]} stroke="#adc8bf" strokeWidth={age === 2 ? 45 : 28} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    {age === 2 && [80, 300, 520].map(x => <circle key={x} cx={x} cy="150" r="24" fill="#e5b65b" stroke="#78582a" strokeWidth="3" />)}
-    {age !== 2 && <path d={tracePaths[age]} stroke="#416b62" strokeWidth="3" strokeDasharray="7 10" fill="none" />}
-    {[...strokes, draft].filter(Boolean).map((value, i) => <path key={i} d={value} stroke="#234e86" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
+    <rect width="600" height="260" rx="18" fill="var(--np-yellow-50)" />
+    <path d={tracePaths[age]} stroke="var(--np-teal-200)" strokeWidth={age === 2 ? 45 : 28} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    {age === 2 && [80, 300, 520].map(x => <circle key={x} cx={x} cy="150" r="24" fill="var(--np-yellow-400)" stroke="var(--np-teal-900)" strokeWidth="3" />)}
+    {age !== 2 && <path d={tracePaths[age]} stroke="var(--np-teal-700)" strokeWidth="3" strokeDasharray="7 10" fill="none" />}
+    {[...strokes, draft].filter(Boolean).map((value, i) => <path key={i} d={value} stroke="var(--np-blue-800)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
   </svg>;
 }
 
@@ -351,7 +351,10 @@ function EonWorkspace() {
           </div>)}
           <details><summary>Visualizar íntegra do registro</summary><pre className="eon-report">{report}</pre></details>
           <div className="eon-export">
-            <Button onClick={async () => setMessage(await copyText(report) ? "Registro copiado. Cole somente em ambiente clínico autorizado." : "Não foi possível copiar. Use Baixar registro.")}>Copiar registro</Button>
+            <Button onClick={async () => {
+              const copied = await copyText(report);
+              setMessage(copied ? "Registro copiado. Cole somente em ambiente clínico autorizado." : "Não foi possível copiar. Use Baixar registro.");
+            }}>Copiar registro</Button>
             <Button variant="outline" onClick={() => {
               try { downloadTextDocument(report, "eon-digital-registro.txt"); setMessage("Download solicitado ao dispositivo; confira o arquivo antes de sair."); }
               catch { setMessage("Não foi possível iniciar o download."); }

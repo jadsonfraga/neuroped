@@ -20,15 +20,15 @@
 .eon-progress li[data-state=current] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 .eon-progress li[data-state=complete] { border: 2px solid hsl(var(--primary)); color: hsl(var(--foreground)); }
 .eon-game-heading { display: grid; gap: .4rem; }
-.eon-stage { background: #e6f0e9; color: #183b3a; border: 1px solid #adc8bf; border-radius: 1.3rem; padding: clamp(.6rem, 2.5vw, 1.6rem); display: grid; gap: 1rem; min-height: 250px; align-content: center; overflow-wrap: anywhere; }
+.eon-stage { background: var(--np-teal-50); color: var(--np-teal-900); border: 1px solid var(--np-teal-200); border-radius: 1.3rem; padding: clamp(.6rem, 2.5vw, 1.6rem); display: grid; gap: 1rem; min-height: 250px; align-content: center; overflow-wrap: anywhere; }
 .eon-scene { font-size: clamp(1.05rem, 2.5vw, 1.5rem); text-align: center; font-weight: 700; }
 .eon-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr)); gap: clamp(.5rem, 1.5vw, 1rem); }
-.eon-tile { border: 2px solid #9ab7ae; border-radius: 1rem; padding: .75rem .35rem; min-height: clamp(85px, 15vw, 146px); display: grid; gap: .35rem; place-items: center; background: #fffdf6; color: #183b3a; font-size: clamp(2.2rem, 7vw, 4.3rem); line-height: 1.25; touch-action: manipulation; overflow-wrap: anywhere; }
-.eon-tile[aria-pressed=true] { border-color: #234e86; box-shadow: inset 0 0 0 2px #234e86; }
+.eon-tile { border: 2px solid var(--np-teal-700); border-radius: 1rem; padding: .75rem .35rem; min-height: clamp(85px, 15vw, 146px); display: grid; gap: .35rem; place-items: center; background: var(--np-yellow-50); color: var(--np-teal-900); font-size: clamp(2.2rem, 7vw, 4.3rem); line-height: 1.25; touch-action: manipulation; overflow-wrap: anywhere; }
+.eon-tile[aria-pressed=true] { border-color: var(--np-blue-800); box-shadow: inset 0 0 0 2px var(--np-blue-800); }
 .eon-tile:disabled { opacity: .6; cursor: not-allowed; }
-.eon-tile:focus-visible { outline: 3px solid #234e86; outline-offset: 3px; }
+.eon-tile:focus-visible { outline: 3px solid var(--np-blue-800); outline-offset: 3px; }
 .eon-tile-label { font-size: clamp(.72rem, 1.9vw, .95rem); font-weight: 600; text-align: center; }
-.eon-model, .eon-assembly { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; min-height: 3.5rem; padding: .65rem; border-radius: .75rem; background: #f8f8f0; color: #183b3a; border: 1px solid #b6c6bd; font-size: clamp(1.55rem, 4vw, 2.4rem); }
+.eon-model, .eon-assembly { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; min-height: 3.5rem; padding: .65rem; border-radius: .75rem; background: var(--np-gray-50); color: var(--np-teal-900); border: 1px solid var(--np-teal-700); font-size: clamp(1.55rem, 4vw, 2.4rem); }
 .eon-assembly p { font-size: .95rem; align-self: center; }
 .eon-cover, .eon-hidden { display: grid; justify-items: center; gap: .8rem; min-height: 150px; }
 .eon-cover > .eon-tile { width: min(100%, 290px); min-height: 150px; }

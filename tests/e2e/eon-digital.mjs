@@ -96,7 +96,12 @@ try {
         await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
         await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + 55, y: y + 14 }] });
         await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-        await board.locator('path[stroke="#234e86"]').first().waitFor();
+        const trace = board.locator('path[stroke-width="8"]');
+        await trace.first().waitFor();
+        assert.equal(await trace.first().evaluate(el => {
+          const stroke = getComputedStyle(el).stroke;
+          return stroke !== "none" && CSS.supports("color", stroke);
+        }), true, "o traço do participante tem uma cor resolvida e visível");
       } else {
         await tiles().first().click();
         if (await tiles().count() > 1) await tiles().nth(1).click();
@@ -114,6 +119,27 @@ try {
     assert.ok(report.includes("Idade cronológica: " + age * 12 + " meses completos."));
     assert.ok(report.includes("Traço digital registrado"));
     assert.ok(!report.split("\n").some(line => line.endsWith(": Não registrado")), "nenhum indicador sem resposta na jornada integral");
+    if (age === 2) {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: server.origin });
+      await button("Copiar registro").click();
+      await root.getByText("Registro copiado. Cole somente em ambiente clínico autorizado.", { exact: true }).waitFor();
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()),
+        (await root.locator(".eon-report").textContent()).trim(), "o clipboard deve receber o texto integral");
+      await page.evaluate(() => navigator.clipboard.writeText(""));
+      await page.evaluate(() => {
+        const originalWrite = navigator.clipboard.writeText;
+        const originalCommand = document.execCommand;
+        navigator.clipboard.writeText = async () => { throw new DOMException("Permissão indisponível", "NotAllowedError"); };
+        document.execCommand = command => command === "copy" ? false : originalCommand.call(document, command);
+        window.restoreEonClipboardTest = () => {
+          navigator.clipboard.writeText = originalWrite;
+          document.execCommand = originalCommand;
+        };
+      });
+      await button("Copiar registro").click();
+      await root.getByText("Não foi possível copiar. Use Baixar registro.", { exact: true }).waitFor();
+      await page.evaluate(() => window.restoreEonClipboardTest());
+    }
     const download = page.waitForEvent("download");
     await button("Baixar registro").click();
     const file = await download;
