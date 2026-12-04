@@ -3,7 +3,7 @@ import test from "node:test";
 import { amandaPlan, prepareAmandaPlan, amandaSwaps, swapAmandaStage, focusAmandaPlan, amandaFocusOptions, AMANDA_LIMIT_SECONDS, amandaElapsed } from "../../client/src/features/amanda/plan";
 import { eonMissionsForAge } from "../../client/src/features/eon-digital/protocol";
 import { tasksForDirect5Age } from "../../client/src/features/direct5/bank";
-import { amandaOutcomes, amandaRecordState, blankAmandaObservation } from "../../client/src/features/amanda/observation";
+import { amandaOutcomeGroups, amandaOutcomes, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, blankAmandaObservation } from "../../client/src/features/amanda/observation";
 import { decideRouteAccess } from "../../client/src/security/routeGuardPolicy";
 
 test("coverage uses 17 existing bands, distinct neonatal flows, no resources outside age", () => {
@@ -128,4 +128,27 @@ test("specific language alternatives at 3 and 5 years come from their own compat
     assert.equal(alternative?.directTask?.mode, mode);
     assert.equal(alternative?.mode, "tablet");
   }
+});
+
+test("os chips de desfecho cobrem cada desfecho uma vez, em palavras neutras e sem pontuação", () => {
+  const grouped = amandaOutcomeGroups.flatMap(group => [...group.options]);
+  assert.deepEqual([...grouped, amandaSkippedOutcome].sort(), [...amandaOutcomes].sort());
+  assert.equal(new Set(grouped).size, grouped.length);
+  const wording = [...amandaOutcomeGroups.map(group => group.label), ...amandaOutcomes].join(" ");
+  assert.doesNotMatch(wording, /corret[ao]|errou|acertou|ponto|escore|\bnota\b|falhou|reprovad|aprovad/iu);
+});
+
+test("a contagem de preenchimento separa desfecho, pulada, parcial, sem registro e etapa não alcançada", () => {
+  const ids = ["a", "b", "c", "d", "e", "f"];
+  const records = {
+    a: { ...blankAmandaObservation, outcome: "Observado com apoio" },
+    b: { ...blankAmandaObservation, outcome: amandaSkippedOutcome },
+    c: { ...blankAmandaObservation, note: "só uma nota" },
+  };
+  const tally = amandaTally(ids, records, 3);
+  assert.deepEqual(tally, { total: 6, recorded: 1, skipped: 1, partial: 1, missing: 1, ahead: 2 });
+  assert.equal(amandaTallyLabel(tally), "1 etapa com desfecho · 1 pulada · 1 com anotação parcial · 1 sem registro · 2 ainda por vir");
+  assert.equal(amandaTallyLabel(amandaTally(ids, {}, 0)), "0 etapas com desfecho · 1 sem registro · 5 ainda por vir");
+  assert.equal(amandaTally(ids, records, 3).recorded + 0, 1);
+  assert.doesNotMatch(amandaTallyLabel(tally), /escore|\bpontos?\b|%|\bnota\b/iu, "contagem de registro não vira escore");
 });
