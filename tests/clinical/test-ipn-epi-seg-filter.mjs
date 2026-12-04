@@ -2,6 +2,7 @@
 /** Contrato integral, filtros e segurança do IPN-EPI/SEG 200. */
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
+import { IPN_EPI_SEG_SOURCE_PROVENANCE } from "../../scripts/guards/lib/ipn-epi-seg-source-provenance.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, "..", "..");
@@ -42,9 +43,12 @@ for (const [id, expected] of Object.entries(EXPECTED)) {
 ok(total === 200 && ipnEpiSegItems.length === 200, `total integral: ${total}/200`);
 ok(new Set(ipnEpiSegItems.map((item) => item.id)).size === 200, "IDs únicos");
 ok(new Set(ipnEpiSegItems.map((item) => item.prompt)).size === 200, "prompts únicos");
-ok(IPN_EPI_SEG_PROVENANCE.pages === 200 && IPN_EPI_SEG_PROVENANCE.bytes === 904919, "páginas e tamanho do PDF registrados");
-ok(IPN_EPI_SEG_PROVENANCE.driveFileId === "1hY-9PY3WCIoaqUSmUQ5cLbRN5e5IidbB", "ID recuperável do Drive registrado");
-ok(IPN_EPI_SEG_PROVENANCE.sha256.length === 64 && IPN_EPI_SEG_PROVENANCE.sha256.startsWith("326e2186") && IPN_EPI_SEG_PROVENANCE.sha256.endsWith("9837c6"), "SHA-256 do PDF registrado e reconstruído");
+ok(IPN_EPI_SEG_SOURCE_PROVENANCE.pages === 200 && IPN_EPI_SEG_SOURCE_PROVENANCE.bytes === 904919, "páginas e tamanho do PDF registrados");
+ok(IPN_EPI_SEG_SOURCE_PROVENANCE.driveFileId === "1hY-9PY3WCIoaqUSmUQ5cLbRN5e5IidbB", "ID recuperável do Drive registrado");
+ok(IPN_EPI_SEG_SOURCE_PROVENANCE.sha256.length === 64 && IPN_EPI_SEG_SOURCE_PROVENANCE.sha256.startsWith("326e2186") && IPN_EPI_SEG_SOURCE_PROVENANCE.sha256.endsWith("9837c6"), "SHA-256 do PDF registrado e reconstruído");
+
+const offlineSourceFields = ["sourcePdf", "driveFileId", "sha256", "bytes", "pages"];
+ok(offlineSourceFields.every(field => !Object.hasOwn(IPN_EPI_SEG_PROVENANCE, field)), "metadados técnicos do PDF ficam fora do contrato do navegador");
 
 head("B) Idade, informante e finalidade");
 const family0 = run({ ageMonths: 0, respondente: "pais", assessmentUse: "triagem" });
