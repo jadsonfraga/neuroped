@@ -1,4 +1,4 @@
-# Amanda v1.1 — curadoria observacional da avaliação direta
+# Amanda v1.2 — curadoria observacional da avaliação direta
 
 **Estado:** piloto técnico para revisão médica; sem validação psicométrica. Não é bateria padronizada, examinação médica nem protocolo que exija aplicar todos os itens.
 
@@ -49,6 +49,16 @@ A previsão inclui apresentação e observação/contextualização; não é med
 Antes de iniciar, a assistente pode priorizar um objetivo que tenha atividade elegível, sem alterar o teto nem duplicar tarefas. O roteiro mostra modo de aplicação e preparação, preserva a etapa inicial e permite pular sem aplicar. Uma etapa com anotações não é descartada por esse atalho. A revisão identifica anotações parciais, distingue ausência de oportunidade de etapa pulada e separa ajuda oferecida de modo de resposta e compreensão.
 
 Foram mantidos fora do roteiro exames presenciais, fluxos de prontuário, fichas com escores e jogos de treino com feedback. Não equiparar as tarefas autorais às abas de referência. Crianças que dependem de materiais físicos ou de procedimentos específicos devem seguir o roteiro próprio, fora da Amanda. Duração real, concordância entre aplicadores e uso em tablet físico não foram medidos.
+
+## Circuito visual e alternância de atividades
+
+A assistente monta o roteiro, acompanha o mapa de atividades e revisa as anotações. O mapa mostra avanço do processo, nunca desempenho. O botão Visual tranquilo reduz os adornos do painel da equipe, não muda a tarefa mostrada à criança e não registra uma preferência. A interface não acrescenta tempo de exposição, recompensa, som, animação ou comparação de resultados.
+
+- **2–5 anos:** permite trocar até três blocos, sem adicionar etapas: uma missão EON da mesma idade, uma tarefa DIRECT-5 de linguagem da faixa e uma amostra do banco de Reconhecimento Visual. As missões alternativas focam atenção compartilhada, comunicação, interação ou flexibilidade conforme a idade.
+- **6–19 anos:** oferece uma prancha opcional do banco de Reconhecimento Visual no lugar de um bloco Só tablet; mantém leitura, quantidade e demais propostas do roteiro. Prefere figuras de objetos cotidianos e visual sóbrio.
+- **Menores de 2 anos:** não oferece essas substituições digitais. Mantém mediação, sem tela para o bebê.
+- A prancha usa o banco e o verificador de integridade de figuras do NeuroPed. Até 59 meses usa o estilo kawaii; depois usa o sóbrio, conforme a regra do banco. Se as figuras não carregarem ou não forem verificadas, não são exibidas. A marca visual de seleção é idêntica nas alternativas, sem pista de acerto e sem preencher observações.
+- As trocas são definidas antes de iniciar e preservam a duração e os identificadores de cada posição. Não alteram o catálogo, as funções originais nem o estatuto de validação. O resumo identifica a atividade efetivamente selecionada.
 
 ## Fonte, registro e limites
 

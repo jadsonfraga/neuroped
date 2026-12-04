@@ -129,6 +129,49 @@ try {
   acceptDialog = true;
   await button("Descartar e iniciar outro roteiro").click();
 
+  await age.fill("24");
+  await panel.getByText("Trocar atividades, sem aumentar o tempo", { exact: true }).click();
+  await panel.getByLabel("Alternativa para Ache a figura igual").selectOption("Prancha de figuras");
+  await panel.getByLabel("Alternativa para Torre dos amigos").selectOption({ index: 1 });
+  await panel.getByLabel("Alternativa para Onde estava?").selectOption("Comando simples");
+  await panel.getByLabel("O que você quer observar primeiro?").selectOption("visual");
+  const visualToggle = button("Visual tranquilo");
+  await visualToggle.click();
+  assert.equal(await panel.getAttribute("data-palette"), "calm");
+  await button("Iniciar roteiro").tap();
+  const map = panel.locator('[aria-label="Mapa do circuito"]');
+  await map.locator('[aria-current="step"]').getByText("Combinar como responder").waitFor();
+  await button("Pular sem aplicar").click();
+  await map.locator('[aria-current="step"]').getByText("Prancha de figuras").waitFor();
+  await map.getByText("Pulada", { exact: true }).waitFor();
+  const assetPattern = "**/recognition-v3/*.svg";
+  const unavailable = route => route.fulfill({ status: 404 });
+  await page.route(assetPattern, unavailable);
+  await button("Mostrar estímulo à criança").click();
+  const childTrial = page.getByRole("dialog", { name: "Tela da criança" });
+  await childTrial.getByRole("alert").getByText("Não foi possível verificar as figuras.", { exact: false }).waitFor();
+  assert.equal(await childTrial.locator("img").count(), 0, "sem figura não verificada como estímulo");
+  await childTrial.getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await page.unroute(assetPattern, unavailable);
+  await button("Mostrar estímulo à criança").click();
+  const native = page.getByTestId("amanda-native-visual");
+  await native.getByText("Modelo", { exact: true }).waitFor();
+  assert.equal(await native.locator("img.rv-art-kawaii").count(), 4);
+  const firstFigure = native.getByRole("button", { name: "Figura 1" });
+  await firstFigure.focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await firstFigure.getAttribute("aria-pressed"), "true");
+  await native.getByRole("button", { name: "Figura 2" }).tap();
+  assert.equal(await firstFigure.getAttribute("aria-pressed"), "false");
+  assert.doesNotMatch(await native.innerText(), /corret[ao]|errou|acertou|ponto/i);
+  await page.getByRole("dialog", { name: "Tela da criança" }).getByRole("button", { name: "Voltar à aplicadora" }).click();
+  assert.equal(await current.getByLabel("O que aconteceu").inputValue(), "");
+  await button("Encerrar e revisar").click();
+  await summary.getByText("Reconhecimento Visual · banco ilustrado", { exact: false }).waitFor();
+  await summary.getByText("Comando simples", { exact: true }).waitFor();
+  assert.equal(await summary.getByText("Torre dos amigos", { exact: true }).count(), 0);
+  await button("Descartar e iniciar outro roteiro").click();
+
   await start(84);
   await button("Próxima etapa").click();
   await current.getByRole("heading", { name: "Reparar um mal-entendido" }).waitFor();
@@ -183,7 +226,7 @@ try {
   reader = await open("reader");
   await reader.page.getByRole("heading", { name: "Acesso não autorizado" }).waitFor();
   assert.equal(await reader.page.getByTestId("amanda-workspace").count(), 0);
-  console.log("Amanda: Destaques, neonatal mediado, aplicação aos 48/84/216 meses, estímulos nativos EON/DIRECT-5, pausa, prioridade por foco, etapa pulada e anotação parcial distintas, CAA, resguardo de registro e reader bloqueado.");
+  console.log("Amanda: Destaques, neonatal mediado, aplicação aos 48/84/216 meses, estímulos nativos EON/DIRECT-5, pausa, prioridade por foco, trocas EON/DIRECT-5/Reconhecimento Visual, mapa, arte verificada, etapa pulada e anotação parcial distintas, CAA, resguardo de registro e reader bloqueado.");
 } finally {
   for (const session of [reader, operator]) if (session) { await session.context.close(); await session.server.close(); }
   await browser.close();

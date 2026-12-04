@@ -3,7 +3,9 @@ import { tabletExamCards, type TabletExamCard } from "@/data/assistantTabletExam
 import { eonAgeForMonths, eonMissionsForAge, type EonMission } from "@/features/eon-digital/protocol";
 import { tasksForDirect5Age, type Task } from "@/features/direct5/bank";
 
-export const AMANDA_VERSION = "Amanda v1.1 · curadoria observacional não validada";
+import { defaultArtStyle, eligibleItems, makeTrial, type Trial } from "@/features/visual-recognition/model";
+
+export const AMANDA_VERSION = "Amanda v1.2 · curadoria observacional não validada";
 export const AMANDA_LIMIT_SECONDS = 45 * 60;
 export type NeonatalBand = "" | "early" | "later";
 export const amandaDomains = {
@@ -24,7 +26,7 @@ export type AmandaStep = {
   id: string; source: string; title: string; minutes: number;
   mode: "mediated" | "tablet" | "mixed";
   prompt: string; observe: string; limit: string; setup: string; domain?: AmandaFocus;
-  model?: string; spokenPrompt?: string;
+  model?: string; spokenPrompt?: string; visualTrial?: Trial;
   href?: string; card?: TabletExamCard;
   stimulus?: readonly string[]; mission?: EonMission; directTask?: Task;
 };
@@ -179,6 +181,52 @@ export function focusAmandaPlan(plan: AmandaPlan, focus: AmandaFocus | ""): Aman
   const index = plan.steps.findIndex((s, i) => i > 0 && s.domain === focus);
   if (index <= 1) return plan;
   return { ...plan, steps: [plan.steps[0], plan.steps[index], ...plan.steps.slice(1, index), ...plan.steps.slice(index + 1)] };
+}
+
+type AmandaSwap = { slot: string; alternative: AmandaStep };
+const extraEon = { 2: "attention", 3: "communication", 4: "social", 5: "flexibility" } as const;
+
+export function amandaSwaps(plan: AmandaPlan): AmandaSwap[] {
+  if (plan.months < 24) return [];
+  const swaps: AmandaSwap[] = [];
+  const age = eonAgeForMonths(plan.months);
+  const visual = plan.steps.find(s => s.id === (age ? "visual" : "tablet"));
+  if (visual) {
+    const style = defaultArtStyle(plan.months);
+    const mode = plan.months < 36 ? "pareamento" : plan.months < 48 ? "receptivo" : "nomeacao";
+    const pool = eligibleItems(plan.months, mode, style)
+      .filter(item => item.art === "symbol" && (plan.months < 60 ? item.category === "animais" : item.category === "objetos"));
+    if (pool.length >= 3) {
+      const sample = makeTrial(pool[0].id, mode, pool, 3, plan.months * 307, 0, style);
+      swaps.push({ slot: visual.id, alternative: {
+        ...step(visual.id, "Reconhecimento Visual · banco ilustrado", "Prancha de figuras", visual.minutes, "tablet",
+          sample.question, "Descreva a resposta e a familiaridade com a figura. Aceite a via habitual na atividade de reconhecimento ou pareamento.",
+          "Sem devolutiva de acerto. Não interprete dificuldade de acesso ou desconhecimento da imagem como incapacidade global."),
+        setup: "Use as figuras verificadas do próprio app. Confirme visão funcional e familiaridade sem nomear a resposta antes da proposta.",
+        visualTrial: sample, domain: "visual",
+      } });
+    }
+  }
+  if (age) {
+    const previousEon = plan.steps.find(s => s.id === "eon");
+    const mission = eonMissionsForAge(age).find(m => m.id === `eon-${age}-${extraEon[age]}`);
+    if (previousEon && mission) swaps.push({ slot: "eon", alternative: step("eon", "EON Digital", mission.title,
+      previousEon.minutes, "tablet", mission.invite, mission.guide,
+      "Apresente apenas esta missão. Não atribua toques à criança automaticamente.", { mission, href: "/eon-digital" }) });
+    const previousDirect = plan.steps.find(s => s.id === "direct");
+    const task = tasksForDirect5Age(plan.months).find(t => t.id === `d5-${age * 12}-${age <= 3 ? "08" : "07"}`);
+    if (previousDirect && task) swaps.push({ slot: "direct", alternative: {
+      ...step("direct", "DIRECT-5 · linguagem", task.title, previousDirect.minutes, "tablet", task.prompt, task.criterion,
+        "Amostra isolada. Registre separadamente compreensão, forma de resposta e apoio; não use como classificação.", { directTask: task, href: "/direct5" }),
+      domain: "interacao",
+    } });
+  }
+  return swaps;
+}
+
+export function swapAmandaStage(plan: AmandaPlan, slot: string, choice: string): AmandaPlan {
+  const swap = amandaSwaps(plan).find(x => x.slot === slot && x.alternative.title === choice);
+  return swap ? { ...plan, steps: plan.steps.map(s => s.id === slot ? swap.alternative : s) } : plan;
 }
 
 export function amandaElapsed(accumulatedMs: number, runningSince: number | null, now: number, limitSeconds = AMANDA_LIMIT_SECONDS): number {

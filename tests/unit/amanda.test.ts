@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { amandaPlan, focusAmandaPlan, amandaFocusOptions, AMANDA_LIMIT_SECONDS, amandaElapsed } from "../../client/src/features/amanda/plan";
+import { amandaPlan, amandaSwaps, swapAmandaStage, focusAmandaPlan, amandaFocusOptions, AMANDA_LIMIT_SECONDS, amandaElapsed } from "../../client/src/features/amanda/plan";
 import { decideRouteAccess } from "../../client/src/security/routeGuardPolicy";
 
 test("coverage uses 17 existing bands, distinct neonatal flows, no resources outside age", () => {
@@ -75,4 +75,23 @@ test("illustrated samples identify a separate model and avoid invisible material
   assert.equal(amandaPlan("24")?.steps.find(s => s.id === "visual")?.model, "🐱");
   assert.match(amandaPlan("108")!.steps.find(s => s.id === "learning")!.prompt, /sem executar/);
   assert.ok(amandaPlan("180")!.steps.find(s => s.id === "learning")?.spokenPrompt);
+});
+
+test("alternatives reuse compatible resources, replace one stop and never add screen activity for babies", () => {
+  for (let age = 0; age <= 239; age++) {
+    const base = amandaPlan(String(age), "early")!;
+    const choices = amandaSwaps(base);
+    assert.equal(choices.length, age < 24 ? 0 : age < 72 ? 3 : 1);
+    for (const {slot, alternative} of choices) {
+      const next = swapAmandaStage(base, slot, alternative.title);
+      assert.equal(next.minutes, base.minutes);
+      assert.deepEqual(next.steps.map(s => s.id), base.steps.map(s => s.id));
+      assert.equal(next.steps.filter((s,i) => s !== base.steps[i]).length, 1);
+      assert.ok(!base.steps.some(s => s.title === alternative.title));
+      if (alternative.visualTrial) assert.equal(alternative.visualTrial.artStyle, age < 60 ? "kawaii" : "sobrio");
+      if (alternative.mission) assert.equal(alternative.mission.age, Math.floor(age / 12));
+      if (alternative.directTask) assert.equal(alternative.directTask.minMonths, Math.floor(age / 12) * 12);
+    }
+    assert.equal(swapAmandaStage(base, "eon", "inventado"), base);
+  }
 });
