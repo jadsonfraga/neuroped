@@ -31,7 +31,7 @@ function Visuals({ items, fixedPositions = false }: { items: string[]; fixedPosi
   </div>;
 }
 
-function ChildView({ task, taps, onTap, onBack }: { task: Task; taps: string[]; onTap: (value: string) => void; onBack: () => void }) {
+export function Direct5ChildView({ task, taps, onTap, onBack }: { task: Task; taps: string[]; onTap: (value: string) => void; onBack: () => void }) {
   const [hidden, setHidden] = useState(!task.preview);
   const [paused, setPaused] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -142,7 +142,7 @@ function Direct5Session() {
   }
   const items = direct5Rows(months, records);
 
-  if (phase === "child" && task) return <ChildView key={task.id} task={task} taps={draft.taps}
+  if (phase === "child" && task) return <Direct5ChildView key={task.id} task={task} taps={draft.taps}
     onTap={value => editDraft(previous => ({ ...previous, taps: previous.taps.length < 24 ? [...previous.taps, value] : previous.taps }))}
     onBack={() => setPhase("apply")} />;
 

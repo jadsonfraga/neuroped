@@ -123,6 +123,31 @@ function Game({ mission, play, select, onStroke }: {
   </div>;
 }
 
+/** A missão selecionada, sem formulário, cronômetro, telemetria ou relatório do EON. */
+export function EonSingleMission({ mission }: { mission: EonMission }) {
+  const [play, setPlay] = useState<PlayState>(emptyPlay);
+  if (mission.kind !== "turn" && mission.kind !== "reveal" && mission.kind !== "sequence") return null;
+  return <div className="eon-workspace">
+    <Game mission={mission} play={play} onStroke={() => undefined} select={option => {
+      setPlay(old => {
+        if ((mission.kind === "turn" && old.adultTurn) || old.assembled.length >= 24) return old;
+        return { ...old, selected: option, adultTurn: mission.kind === "turn",
+          assembled: mission.kind === "reveal" ? old.assembled : [...old.assembled, option] };
+      });
+    }} />
+    <div className="flex flex-wrap gap-2">
+      {mission.kind === "reveal" && !play.revealed && <Button variant="outline" onClick={() => setPlay(old => ({ ...old, revealed: true }))}>Revelar pista (aplicadora)</Button>}
+      {mission.kind === "turn" && play.adultTurn && play.assembled.length < 24 && mission.second.map(option =>
+        <Button key={option.label} variant="outline" onClick={() => setPlay(old => ({ ...old, assembled: [...old.assembled, option], adultTurn: false }))}>
+          Minha vez: {option.label}
+        </Button>)}
+      {play.assembled.length > 0 && <Button variant="outline" onClick={() => setPlay(old => ({ ...old, assembled: old.assembled.slice(0, -1), adultTurn: false }))}>
+        Retirar última peça (aplicadora)
+      </Button>}
+    </div>
+  </div>;
+}
+
 export default function EonDigital() {
   const { user, accessMode, isAuthenticated } = useAuth();
   const { activeClinicId } = useClinic();

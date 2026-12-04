@@ -106,8 +106,8 @@ function Scene({ card }: { card: Card }) {
   </div>;
 }
 
-export function TabletExamActivity({ card, note, onNote }: {
-  card: Card; note: AssistantObservation; onNote: (key: keyof AssistantObservation, value: string) => void;
+export function TabletExamActivity({ card, note, onNote, showNotes = true }: {
+  card: Card; note: AssistantObservation; showNotes?: boolean; onNote: (key: keyof AssistantObservation, value: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -146,6 +146,7 @@ export function TabletExamActivity({ card, note, onNote }: {
       </dialog>
       <p className="text-sm"><strong>3. Observe. </strong>{card.observe}</p>
       <p className="rounded-lg border bg-muted/30 p-3 text-sm"><strong>Limite da atividade. </strong>{card.limit}</p>
+      {showNotes && <>
       <label className="block text-sm font-medium">O que aconteceu · {card.title}
         <textarea className="mt-1 block w-full rounded-lg border bg-background p-3" value={note.reaction} rows={2}
           onChange={event => onNote("reaction", event.target.value)} />
@@ -163,6 +164,7 @@ export function TabletExamActivity({ card, note, onNote }: {
               aria-pressed={note.outcome === outcome} onClick={() => onNote("outcome", note.outcome === outcome ? "" : outcome)}>{label.slice(0, -1)}</button>)}
         </div>
       </fieldset>
+      </>}
     </div>
   </details>;
 }

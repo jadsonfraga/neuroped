@@ -202,7 +202,7 @@ for (const route of READER_CLINICAL_ROUTES) {
 // já autorizadas para assistentes, sem acesso às rotas do exame médico.
 const operatorClinicalRoutes = new Set([
   "/recepcao", "/exame-via-assistente", "/so-tablet", "/observacao-motora",
-  "/guia-neurologico", "/eon-digital", "/alfabeto", "/numeros", "/agenda", "/super-neuropad-game",
+  "/guia-neurologico", "/eon-digital", "/amanda", "/alfabeto", "/numeros", "/agenda", "/super-neuropad-game",
   "/super-neuropad-nao-verbal", "/neuropad-arena", "/testes-diretos",
   "/testes-reconhecimento", "/testes-cognitivos", "/direct5", "/por-faixa-etaria",
   "/avaliacao-pre-consulta-faixa-etaria",
