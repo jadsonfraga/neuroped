@@ -25,13 +25,18 @@ assert.match(
 );
 assert.match(
   floatingHelp,
-  /const ASSISTANCE_HANDOFF_DELAY_MS = 220/,
-  "o handoff deve aguardar a saída do Dialog antes de abrir outra superfície",
+  /pendingSurfaceRef\.current = eventName;\s*setOpen\(false\);/,
+  "a nova superfície deve aguardar o fechamento do diálogo",
 );
 assert.match(
   floatingHelp,
-  /window\.setTimeout\([\s\S]{0,180}dispatchEvent\(new Event\(eventName\)\);[\s\S]{0,100}ASSISTANCE_HANDOFF_DELAY_MS/,
-  "o evento auxiliar deve ser emitido somente após a restauração de foco do Dialog",
+  /onCloseAutoFocus=\{[\s\S]{0,400}event\.preventDefault\(\);[\s\S]{0,160}helpTriggerRef\.current\?\.focus\(\);\s*window\.dispatchEvent\(new Event\(nextSurface\)\);/,
+  "o fechamento deve devolver o foco ao gatilho antes de abrir tour ou preferências",
+);
+assert.doesNotMatch(
+  floatingHelp,
+  /ASSISTANCE_HANDOFF_DELAY_MS/,
+  "a troca de superfície não deve depender da duração da animação",
 );
 assert.match(
   floatingHelp,
