@@ -147,14 +147,14 @@ export function FloatingHelp() {
         className="max-h-[85vh] max-w-md overflow-y-auto rounded-2xl"
         data-testid="help-dialog"
         onCloseAutoFocus={(event) => {
-          const nextSurface = pendingSurfaceRef.current;
-          if (!nextSurface) return;
+          const eventName = pendingSurfaceRef.current;
+          if (!eventName) return;
 
           pendingSurfaceRef.current = null;
           event.preventDefault();
           // O gatilho vira o ponto de retorno da próxima superfície.
           helpTriggerRef.current?.focus();
-          window.dispatchEvent(new Event(nextSurface));
+          window.dispatchEvent(new Event(eventName));
         }}
       >
         <DialogHeader>
