@@ -15,6 +15,9 @@ on:
       - 'client/src/lib/todayVisit.ts'
       - 'functions/api/live/documents/index.ts'
       - 'tests/**/*consulta-hoje*'
+      - 'tests/e2e/live-consultorio-jornada.mjs'
+      - 'tests/e2e/fixtures/live-patient-discovery.mts'
+      - 'client/src/pages/laudo-neuroped.tsx'
       - 'scripts/lib/synthetic-clinical-api.mjs'
       - '.github/workflows/consulta-hoje-pr.yml'
 permissions:
@@ -22,7 +25,7 @@ permissions:
 jobs:
   agenda-to-encounter-synthetic:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -42,3 +45,4 @@ jobs:
           VITE_ZONE: full
       - run: node tests/e2e/consulta-hoje.mjs && node tests/e2e/resumo-pre-consulta.mjs
       - run: node tests/e2e/prontuario-release-gate.mjs --consulta-hoje
+      - run: node tests/e2e/prontuario-release-gate.mjs --consultorio-jornada

@@ -671,8 +671,10 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
   const [todayReview, setTodayReview] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!todayReviewRequested || recordLoading) return;
-    if (recordLoadError || !isRemoteClinical || !userId || !activeClinicId || !patientId || !appointmentId
+    // Falha de leitura é transitória e tem "Tentar novamente": a nota da
+    // consulta continua só em memória, presa ao escopo e ao TTL do handoff.
+    if (!todayReviewRequested || recordLoading || recordLoadError) return;
+    if (!isRemoteClinical || !userId || !activeClinicId || !patientId || !appointmentId
       || activeClinic?.id !== activeClinicId || activeClinic.status !== "active"
       || !roleHasPermission(activeClinic.role, "clinical.write")) {
       clearTodayVisitHandoff();

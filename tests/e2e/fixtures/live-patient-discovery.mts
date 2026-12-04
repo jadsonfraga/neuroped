@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { backup } from "node:sqlite";
-import { fixture, ALFA } from "../../unit/_multiclinic-fixture";
+import { fixture, ALFA, BETA } from "../../unit/_multiclinic-fixture";
 import { encryptClinicalJson } from "../../../functions/api/tenant/_crypto";
 import { hashPassword } from "../../../functions/api/auth/_crypto";
 
@@ -30,6 +30,15 @@ try {
     const name = i === 0 ? "Paciente Remoto Sintético Distante" : "Paciente fictício " + i;
     const profile = await encryptClinicalJson(fixtureEnv, ALFA, "patient-profile:" + id, { name });
     insert.run(id, ALFA, profile, new Date(Date.UTC(2024, 0, i + 1)).toISOString());
+  }
+  if (process.env.CONSULTORIO_JOURNEY_FIXTURE === "1") {
+    // Segunda clínica com o mesmo profissional e um paciente próprio, para a
+    // jornada costurada provar que a troca de contexto não reaproveita dados.
+    f.raw.prepare("INSERT INTO clinic_memberships (clinic_id,user_id,role) VALUES ('clinica-beta-sintetica','owner-a','professional')").run();
+    const id = "jornada-beta-001";
+    const profile = await encryptClinicalJson(fixtureEnv, BETA, "patient-profile:" + id, { name: "Paciente fictício da clínica Beta" });
+    f.raw.prepare("INSERT INTO live_patients(id,clinic_id,created_by_user_id,profile_encrypted,created_at) VALUES(?,?,'owner-a',?,?)")
+      .run(id, BETA, profile, "2024-06-01T00:00:00.000Z");
   }
   if (process.env.LIVE_DISCOVERY_PRONTUARIO_LEGACY === "1") {
     const id = "prontuario-legado-ficticio";
