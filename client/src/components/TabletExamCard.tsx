@@ -106,8 +106,8 @@ function Scene({ card }: { card: Card }) {
   </div>;
 }
 
-export function TabletExamActivity({ card, note, onNote, showNotes = true, initiallyExpanded, staffReturn, onPauseChange, onParticipantClose }: {
-  card: Card; note: AssistantObservation; showNotes?: boolean; initiallyExpanded?: boolean; staffReturn?: boolean; onPauseChange?: (paused: boolean) => void; onParticipantClose?: () => void; onNote: (key: keyof AssistantObservation, value: string) => void;
+export function TabletExamActivity({ card, note, onNote, showNotes = true, initiallyExpanded, onPauseChange, onParticipantClose, adultHold = false }: {
+  card: Card; note: AssistantObservation; showNotes?: boolean; initiallyExpanded?: boolean; onPauseChange?: (paused: boolean) => void; onParticipantClose?: () => void; adultHold?: boolean; onNote: (key: keyof AssistantObservation, value: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -139,7 +139,7 @@ export function TabletExamActivity({ card, note, onNote, showNotes = true, initi
             <p className="mb-3 rounded-lg border p-2 font-semibold">Somente para a equipe: não exiba a tela à criança.</p>
             <Scene card={card} />
             <button type="button" onClick={() => dialog.current?.close()} className={button + " mt-3"}>Fechar roteiro</button>
-          </> : <ParticipantPace staffReturn={staffReturn} onPauseChange={onPauseChange} closeLabel="Fechar proposta virtual" onClose={() => dialog.current?.close()}>
+          </> : <ParticipantPace onPauseChange={onPauseChange} adultHold={adultHold} closeLabel="Fechar proposta virtual" onClose={() => dialog.current?.close()}>
             <p className="text-xl">{card.say}</p>
             <Scene card={card} />
           </ParticipantPace>}

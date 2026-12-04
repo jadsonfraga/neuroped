@@ -1,4 +1,5 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { adultHoldHint, useAdultHold } from "@/hooks/useAdultHold";
 import { Eye, Hand, MessageCircle, Pause, VolumeX } from "lucide-react";
 
 const supports = [
@@ -30,20 +31,17 @@ export function AssistantAccess({ tablet = false }: { tablet?: boolean } = {}) {
   </details>;
 }
 
-/** Exige uma escolha deliberada da aplicadora, sem bloquear a pausa da criança. */
-export function StaffReturn({ label, onClose }: { label: string; onClose: () => void }) {
-  return <details className="rounded-xl border border-border bg-background px-3 text-sm">
-    <summary className="flex min-h-12 cursor-pointer items-center font-medium">Controles da aplicadora</summary>
-    <button type="button" className={button + " mb-3"} onClick={onClose}>{label}</button>
-  </details>;
-}
-
 // A pausa não grava uma resposta, não tem cronômetro e não encerra a atividade.
-export function ParticipantPace({ children, onClose, closeLabel, onPauseChange, staffReturn }: {
-  children: ReactNode; onClose: () => void; closeLabel: string; onPauseChange?: (paused: boolean) => void; staffReturn?: boolean;
+export function ParticipantPace({ children, onClose, closeLabel, onPauseChange, adultHold = false }: {
+  children: ReactNode; onClose: () => void; closeLabel: string; onPauseChange?: (paused: boolean) => void;
+  /** Só a Amanda liga: Pausa e Voltar exigem segurar o botão, para a criança não sair da tarefa sem querer. */
+  adultHold?: boolean;
 }) {
   const [paused, setPaused] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+  const hintId = useId();
+  const pause = useAdultHold(() => { setPaused(!paused); onPauseChange?.(!paused); toggle.current?.focus(); }, adultHold);
+  const close = useAdultHold(onClose, adultHold);
   return <div className="space-y-4">
     {paused ? <div className="rounded-xl bg-muted p-5 text-center" role="status">
       <Pause aria-hidden="true" className="mx-auto mb-2 h-10 w-10" />
@@ -51,10 +49,11 @@ export function ParticipantPace({ children, onClose, closeLabel, onPauseChange, 
     </div> : <p className="text-sm text-muted-foreground">Agora: este convite. Depois: você pode escolher continuar ou parar.</p>}
     {onPauseChange ? <div hidden={paused}>{children}</div> : !paused && children}
     <div className="flex flex-wrap gap-2">
-      <button type="button" ref={toggle} className={button} onClick={() => { setPaused(!paused); onPauseChange?.(!paused); toggle.current?.focus(); }}>
+      <button type="button" ref={toggle} className={button} aria-describedby={adultHold ? hintId : undefined} {...pause.props}>
         {paused ? "Voltar ao convite" : "Fazer uma pausa"}
       </button>
-      {staffReturn ? <StaffReturn label={closeLabel} onClose={onClose} /> : <button type="button" className={button} onClick={onClose}>{closeLabel}</button>}
+      <button type="button" className={button} aria-describedby={adultHold ? hintId : undefined} {...close.props}>{closeLabel}</button>
     </div>
+    {adultHold && <p id={hintId} aria-live="polite" className="text-xs text-muted-foreground">{adultHoldHint(pause.state !== "idle" ? pause.state : close.state)}</p>}
   </div>;
 }
