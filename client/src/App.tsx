@@ -179,6 +179,7 @@ const RecepcaoPage = lazy(() => import("@/pages/recepcao"));
 const ExamePorIdade = lazy(() => import("@/pages/exame-por-idade"));
 const HabilidadesSociais = lazy(() => import("@/pages/habilidades-sociais"));
 const ExameViaAssistente = lazy(() => import("@/pages/exame-via-assistente"));
+const AvaliarDireto = lazy(() => import("@/pages/avaliar-direto"));
 const TabletToolsPage = lazy(() => import("@/pages/ferramenta-tablet"));
 const Alfabeto = lazy(() => import("@/pages/alfabeto"));
 const Numeros = lazy(() => import("@/pages/numeros"));
@@ -445,6 +446,7 @@ function AppRouter() {
             <Route path="/avaliacao-pre-consulta-faixa-etaria" component={PreConsultaObs10Page} />
             <Route path="/exame-neurologico-mental"><RouteGuard roles={["admin", "professional"]}><ExamePorIdade /></RouteGuard></Route>
             <Route path="/exame-via-assistente" component={ExameViaAssistente} />
+            <Route path="/avaliar-direto" component={AvaliarDireto} />
             <Route path="/so-tablet">{() => <TabletToolsPage tool="tablet" />}</Route>
             <Route path="/eon-digital" component={EonDigitalPage} />
             <Route path="/observacao-motora">{() => <TabletToolsPage tool="motor" />}</Route>
