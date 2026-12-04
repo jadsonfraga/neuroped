@@ -107,24 +107,46 @@ try {
     assert.equal(await report.getByTestId("direct5-report-item").count(), 10);
     assert.doesNotMatch(await report.innerText(), /Não aplicado nesta sessão/);
     assert.equal(await panel.getByText("Registro salvo no prontuário.", { exact: true }).count(), 0);
+    assert.equal(await panel.getByTestId("button-whatsapp-report").count(), 0);
+    assert.equal(await panel.getByTestId("button-send-email").count(), 0);
+    // Record the app's native Blob without replacing the browser's download.
+    // Some headless shells cancel writing the artifact after the event fires.
+    await page.evaluate(() => {
+      window.direct5ExportedText = null;
+      if (window.direct5BlobObserved) return;
+      window.direct5BlobObserved = true;
+      const createObjectURL = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = blob => {
+        if (blob.type.startsWith("text/plain")) window.direct5ExportedText = blob.text();
+        return createObjectURL(blob);
+      };
+    });
+    const download = page.waitForEvent("download");
+    await panel.getByTestId("button-download-report").click();
+    const file = await download;
+    assert.match(file.suggestedFilename(), /direct-5.*respostas-completas\.txt$/i);
+    const exported = await page.evaluate(() => window.direct5ExportedText);
+    assert.equal(typeof exported, "string");
+    for (const title of titles[i]) assert.ok(exported.includes(title), "exportação inclui " + title);
+    assert.match(exported, /sem validação psicométrica/i);
     await button("Nova sessão").click();
     await age.waitFor();
   }
   // Navegabilidade, estação avulsa, relatório parcial sem inventar observações.
   await age.fill("24");
-  await stations.filter({ has: panel.getByRole("heading", {name:"Cognição",exact:true}) }).getByRole("button", { name: "Aplicar estação", exact: true }).click();
+  await stations.filter({ has: page.getByRole("heading", {name:"Cognição",exact:true}) }).getByRole("button", { name: "Aplicar estação", exact: true }).click();
   await apply("Encontre o igual", true);
   await apply("Onde estava?", true);
   await stations.first().waitFor();
   assert.equal(await panel.getByText("2 de 10 oportunidades registradas", {exact:true}).count(),1);
   assert.equal(await panel.getByRole("progressbar").getAttribute("value"), "2");
-  assert.equal(await stations.filter({ has: panel.getByRole("heading", {name:"Cognição",exact:true}) }).getByRole("button", {name:"Estação registrada",exact:true}).isDisabled(), true);
+  assert.equal(await stations.filter({ has: page.getByRole("heading", {name:"Cognição",exact:true}) }).getByRole("button", {name:"Estação registrada",exact:true}).isDisabled(), true);
   await button("Revisar e encerrar").click();
   const review = panel.getByTestId("direct5-review");
   await review.waitFor();
   assert.equal(await review.getByText("Não aplicado nesta sessão", { exact: true }).count(), 8);
   await button("Voltar às estações").click();
-  const social = stations.filter({ has: panel.getByRole("heading", { name: "Social", exact: true }) });
+  const social = stations.filter({ has: page.getByRole("heading", { name: "Social", exact: true }) });
   await social.getByRole("button", { name: "Aplicar estação", exact: true }).click();
   await task.getByRole("heading", { name: "Interesse compartilhado", exact: true }).waitFor();
   const note = panel.getByLabel("Resposta literal, ação, apoio e interferentes");
