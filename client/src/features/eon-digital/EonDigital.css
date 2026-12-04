@@ -1,0 +1,47 @@
+.eon-workspace { max-width: 1120px; margin-inline: auto; padding: clamp(.75rem, 2vw, 1.75rem); display: grid; gap: 1rem; }
+.eon-hero, .eon-panel { border: 1px solid hsl(var(--border)); border-radius: 1.25rem; background: hsl(var(--card)); color: hsl(var(--card-foreground)); padding: clamp(1rem, 3vw, 1.6rem); }
+.eon-hero { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.eon-hero h1 { font-size: clamp(1.6rem, 4vw, 2.65rem); font-weight: 800; line-height: 1.12; margin-block: .4rem .7rem; }
+.eon-hero h1 span { display: block; font-size: .63em; font-weight: 500; }
+.eon-eyebrow { display: block; font-size: .75rem; font-weight: 750; letter-spacing: .09em; }
+.eon-limit { margin-top: .8rem; font-size: .85rem; }
+.eon-panel { display: grid; gap: .85rem; }
+.eon-panel h2, .eon-game-heading h2 { font-size: clamp(1.25rem, 3vw, 1.75rem); font-weight: 750; line-height: 1.15; }
+.eon-panel label { font-size: .92rem; font-weight: 650; }
+.eon-panel :is(input:not([type=checkbox]), select, textarea) { width: 100%; border: 1px solid hsl(var(--border)); border-radius: .65rem; background: hsl(var(--background)); color: hsl(var(--foreground)); padding: .75rem; min-height: 48px; font: inherit; }
+.eon-panel textarea { resize: vertical; }
+.eon-check { display: flex; gap: .7rem; align-items: start; }
+.eon-check input { inline-size: 1.25rem; block-size: 1.25rem; flex: none; margin-top: .15rem; }
+.eon-panel blockquote { background: hsl(var(--muted)); color: hsl(var(--foreground)); border-radius: .75rem; padding: 1rem; font-size: 1.15rem; font-weight: 650; }
+.eon-progress { display: grid; gap: .55rem; }
+.eon-progress > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; font-size: .85rem; }
+.eon-progress ol { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: .35rem; }
+.eon-progress li { display: grid; place-items: center; min-height: 2.15rem; border-radius: .55rem; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); font-weight: 700; font-size: .85rem; }
+.eon-progress li[data-state=current] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.eon-progress li[data-state=complete] { border: 2px solid hsl(var(--primary)); color: hsl(var(--foreground)); }
+.eon-game-heading { display: grid; gap: .4rem; }
+.eon-stage { background: #e6f0e9; color: #183b3a; border: 1px solid #adc8bf; border-radius: 1.3rem; padding: clamp(.6rem, 2.5vw, 1.6rem); display: grid; gap: 1rem; min-height: 250px; align-content: center; overflow-wrap: anywhere; }
+.eon-scene { font-size: clamp(1.05rem, 2.5vw, 1.5rem); text-align: center; font-weight: 700; }
+.eon-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr)); gap: clamp(.5rem, 1.5vw, 1rem); }
+.eon-tile { border: 2px solid #9ab7ae; border-radius: 1rem; padding: .75rem .35rem; min-height: clamp(85px, 15vw, 146px); display: grid; gap: .35rem; place-items: center; background: #fffdf6; color: #183b3a; font-size: clamp(2.2rem, 7vw, 4.3rem); line-height: 1.25; touch-action: manipulation; overflow-wrap: anywhere; }
+.eon-tile[aria-pressed=true] { border-color: #234e86; box-shadow: inset 0 0 0 2px #234e86; }
+.eon-tile:disabled { opacity: .6; cursor: not-allowed; }
+.eon-tile:focus-visible { outline: 3px solid #234e86; outline-offset: 3px; }
+.eon-tile-label { font-size: clamp(.72rem, 1.9vw, .95rem); font-weight: 600; text-align: center; }
+.eon-model, .eon-assembly { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; min-height: 3.5rem; padding: .65rem; border-radius: .75rem; background: #f8f8f0; color: #183b3a; border: 1px solid #b6c6bd; font-size: clamp(1.55rem, 4vw, 2.4rem); }
+.eon-assembly p { font-size: .95rem; align-self: center; }
+.eon-cover, .eon-hidden { display: grid; justify-items: center; gap: .8rem; min-height: 150px; }
+.eon-cover > .eon-tile { width: min(100%, 290px); min-height: 150px; }
+.eon-reward, .eon-reveal { display: grid; justify-items: center; align-content: center; gap: .5rem; min-height: 130px; padding: .7rem; }
+.eon-reward > span, .eon-reveal > span { font-size: clamp(4rem, 12vw, 7rem); line-height: 1.05; }
+.eon-reward p, .eon-reveal p, .eon-hidden p, .eon-turn { text-align: center; font-size: 1rem; font-weight: 650; }
+.eon-trace { width: 100%; height: clamp(190px, 35vw, 340px); touch-action: none; user-select: none; cursor: crosshair; }
+.eon-adult-controls, .eon-export { display: flex; flex-wrap: wrap; gap: .5rem; }
+.eon-adult-controls { border: 1px solid hsl(var(--border)); border-radius: .85rem; padding: .6rem; }
+.eon-adult-controls button, .eon-export button { min-height: 44px; white-space: normal; height: auto; flex: 1 1 180px; }
+.eon-field { display: grid; gap: .3rem; }
+.eon-review-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding-block: .6rem; border-bottom: 1px solid hsl(var(--border)); }
+.eon-review-row p { font-size: .85rem; color: hsl(var(--muted-foreground)); }
+.eon-report { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .85rem; padding: .7rem; max-height: 22rem; overflow-y: auto; }
+.eon-footer { font-size: .78rem; color: hsl(var(--muted-foreground)); }
+@media (prefers-reduced-motion: reduce) { .eon-workspace *, .eon-workspace *::before, .eon-workspace *::after { animation: none !important; transition: none !important; } }
