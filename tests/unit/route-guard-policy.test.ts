@@ -204,7 +204,7 @@ const operatorClinicalRoutes = new Set([
   "/recepcao", "/exame-via-assistente", "/so-tablet", "/observacao-motora",
   "/guia-neurologico", "/eon-digital", "/alfabeto", "/numeros", "/agenda", "/super-neuropad-game",
   "/super-neuropad-nao-verbal", "/neuropad-arena", "/testes-diretos",
-  "/testes-reconhecimento", "/testes-cognitivos", "/por-faixa-etaria",
+  "/testes-reconhecimento", "/testes-cognitivos", "/direct5", "/por-faixa-etaria",
   "/avaliacao-pre-consulta-faixa-etaria",
 ]);
 
@@ -333,7 +333,7 @@ assert.equal(
 
 // Testes cognitivos por faixa etária: superfície própria com a mesma política
 // dos testes diretos; o bookmark antigo herda a política do novo destino.
-for (const path of ["/testes-cognitivos", "/avaliacao-cognitiva-infantil"]) {
+for (const path of ["/testes-cognitivos", "/avaliacao-cognitiva-infantil", "/direct5"]) {
   assert.equal(
     decideRouteAccess({
       path,
@@ -599,6 +599,7 @@ for (const path of ["/avaliacao-pre-consulta-faixa-etaria/interno", "/avaliacao-
     "/recepcao",
     "/exame-via-assistente",
     "/testes-diretos",
+    "/direct5",
     "/super-neuropad-game",
     "/medicamentos",
     "/calculadora-dose",

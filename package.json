@@ -105,7 +105,7 @@
     "test:eon-digital": "node --import tsx --test tests/unit/eon-digital.test.ts",
     "test:e2e:eon-digital": "node tests/e2e/eon-digital.mjs",
     "test:social-mind": "node --import tsx --test tests/unit/social-mind.test.ts tests/unit/social-mind-discovery.test.ts",
-    "test:direct-track": "node --import tsx --test tests/unit/direct-track-tabs.test.ts && node --import tsx --test tests/unit/aventura-gamification-static.test.mjs && node --import tsx --test tests/unit/modo-facil.test.ts && node --import tsx --test tests/unit/cognitive-age-bank.test.ts && node --import tsx --test tests/unit/objective-bank.test.ts && npm run test:super-neuropad",
+    "test:direct-track": "node --import tsx --test tests/unit/direct-track-tabs.test.ts && node --import tsx --test tests/unit/aventura-gamification-static.test.mjs && node --import tsx --test tests/unit/modo-facil.test.ts && node --import tsx --test tests/unit/cognitive-age-bank.test.ts && node --import tsx --test tests/unit/objective-bank.test.ts && npm run test:super-neuropad && node --import tsx --test tests/unit/direct5.test.ts",
     "test:e2e:visitor-scales": "node tests/e2e/visitor-scales-only.mjs",
     "test:e2e:snap-answers": "node tests/e2e/snap-native-answers.mjs",
     "test:e2e:modo-facil": "node tests/e2e/modo-facil.mjs",
