@@ -3,7 +3,8 @@ import test from "node:test";
 import { amandaPlan, prepareAmandaPlan, amandaSwaps, swapAmandaStage, focusAmandaPlan, amandaFocusOptions, AMANDA_LIMIT_SECONDS, amandaElapsed } from "../../client/src/features/amanda/plan";
 import { eonMissionsForAge } from "../../client/src/features/eon-digital/protocol";
 import { tasksForDirect5Age } from "../../client/src/features/direct5/bank";
-import { amandaOutcomeGroups, amandaOutcomes, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, blankAmandaObservation } from "../../client/src/features/amanda/observation";
+import { amandaOutcomeGroups, amandaOutcomes, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, blankAmandaObservation, hasAmandaRecord } from "../../client/src/features/amanda/observation";
+import { amendInteraction, hasScreenResponse, sequenceDisplayOrder, DRAWING_CAPTURE_LIMIT, DRAWING_PATH_LIMIT, VISUAL_CHOICE_LIMIT } from "../../client/src/features/amanda/interaction";
 import { decideRouteAccess } from "../../client/src/security/routeGuardPolicy";
 
 test("coverage uses 17 existing bands, distinct neonatal flows, no resources outside age", () => {
@@ -63,7 +64,8 @@ test("focus prioritizes one eligible block without duplicating resources or chan
     for (const focus of options) {
       const plan = focusAmandaPlan(base, focus);
       assert.equal(plan.steps[0].id, base.steps[0].id);
-      assert.equal(plan.steps[1].domain, focus);
+      const prioritised = plan.steps[0].domain === focus ? plan.steps[0] : plan.steps[1];
+      assert.ok(prioritised.domain === focus || prioritised.focusAlso?.includes(focus), `${months}:${focus}`);
       assert.equal(plan.minutes, base.minutes);
       assert.deepEqual(plan.steps.map(s => s.id).sort(), base.steps.map(s => s.id).sort());
       assert.ok(plan.steps.every(s => s.setup.length > 10));
@@ -84,7 +86,8 @@ test("alternatives reuse compatible resources, replace one stop and never add sc
   for (let age = 0; age <= 239; age++) {
     const base = amandaPlan(String(age), "early")!;
     const choices = amandaSwaps(base);
-    assert.equal(choices.length, age < 24 ? 0 : age < 72 ? 3 : 1);
+    const expectedSlots = age < 24 ? [] : age >= 72 ? ["tablet"] : ["direct", "eon", "visual"];
+    assert.deepEqual(choices.map(x => x.slot).sort(), expectedSlots, "trocas renderizáveis aos " + age);
     for (const {slot, alternative} of choices) {
       const next = swapAmandaStage(base, slot, alternative.title);
       assert.equal(next.minutes, base.minutes);
@@ -102,6 +105,8 @@ test("alternatives reuse compatible resources, replace one stop and never add sc
 test("missing and age-incompatible source tasks fail closed without throwing", () => {
   const defaults = { missions: eonMissionsForAge, tasks: tasksForDirect5Age };
   assert.deepEqual(prepareAmandaPlan("48", "", { ...defaults, missions: () => [] }), { plan: null, issue: "AMANDA_EON_UNAVAILABLE" });
+  assert.deepEqual(prepareAmandaPlan("48", "", { ...defaults, missions: age => eonMissionsForAge(age).map(m => ({ ...m, kind: "trace" })) }), { plan: null, issue: "AMANDA_EON_UNAVAILABLE" });
+  assert.deepEqual(prepareAmandaPlan("48", "", { ...defaults, missions: age => eonMissionsForAge(age).map(m => ({ ...m, kind: "switch", second: [] })) }), { plan: null, issue: "AMANDA_EON_UNAVAILABLE" });
   assert.deepEqual(prepareAmandaPlan("48", "", { ...defaults, missions: age => eonMissionsForAge(age).map(m => ({ ...m, age: 5 })) }), { plan: null, issue: "AMANDA_EON_UNAVAILABLE" });
   assert.deepEqual(prepareAmandaPlan("48", "", { ...defaults, tasks: () => [] }), { plan: null, issue: "AMANDA_DIRECT_UNAVAILABLE" });
   assert.deepEqual(prepareAmandaPlan("48", "", { ...defaults, tasks: age => tasksForDirect5Age(age).map(t => ({ ...t, minMonths: 60 })) }), { plan: null, issue: "AMANDA_DIRECT_UNAVAILABLE" });
@@ -167,4 +172,182 @@ test("only authored choice opportunities expose a touch selection", () => {
       assert.ok(step.stimulus && step.stimulus.length > 1 && !step.mission && !step.visualTrial);
     }
   }
+});
+
+test("registros digitais independentes por etapa, rodada e reapresentação", async () => {
+  let state = amendInteraction({}, "direct", { type: "open-direct" });
+  state = amendInteraction(state, "direct", { type: "tap", value: "🔴" });
+  state = amendInteraction(state, "direct", { type: "second-rule" });
+  state = amendInteraction(state, "direct", { type: "tap", value: "🔵" });
+  state = amendInteraction(state, "direct", { type: "open-direct" });
+  state = amendInteraction(state, "direct", { type: "tap", value: "🟡" });
+  assert.deepEqual(state.direct?.direct?.taps, [
+    { rodada: 1, valor: "🔴", ordem: 1, presentation: 1 },
+    { rodada: 2, valor: "🔵", ordem: 2, presentation: 1 },
+    { rodada: 1, valor: "🟡", ordem: 3, presentation: 2 },
+  ]);
+  for (let i = 0; i < 40; i++) state = amendInteraction(state, "direct", { type: "tap", value: "🔵" });
+  assert.equal(state.direct?.direct?.taps.length, 24);
+  state = amendInteraction(state, "eon", { type: "open-sequence", order: ["B", "C", "A"] });
+  state = amendInteraction(state, "eon", { type: "add", value: "A" });
+  state = amendInteraction(state, "eon", { type: "add", value: "A" });
+  assert.deepEqual(state.eon?.sequence?.final, ["A"]);
+  state = amendInteraction(state, "eon", { type: "add", value: "B" });
+  state = amendInteraction(state, "eon", { type: "remove" });
+  state = amendInteraction(state, "eon", { type: "open-sequence", order: ["C", "A", "B"] });
+  state = amendInteraction(state, "eon", { type: "add", value: "C" });
+  assert.deepEqual(state.eon?.sequence, { presentations: 2, order: ["B", "C", "A"], first: "A", final: ["A", "C"], removed: [{ value: "B", presentation: 1 }], repeated: [{ value: "A", presentation: 1 }] });
+  assert.equal(state.eon?.direct, undefined);
+});
+
+test("domínios seguem os recursos escolhidos, inclusive o roteiro Só tablet, em todas as idades", () => {
+  for (let m = 0; m <= 239; m++) {
+    const plan = amandaPlan(String(m), m === 0 ? "early" : "");
+    assert.ok(plan);
+    const first = plan.steps[0];
+    assert.ok(plan.steps.filter(x => x.card).every(x => x.domain), "Só tablet sem domínio aos " + m);
+    for (const swap of amandaSwaps(plan)) {
+      const changed = swapAmandaStage(plan, swap.slot, swap.alternative.title);
+      assert.equal(changed.minutes, plan.minutes);
+      assert.equal(changed.steps[0], first);
+      assert.equal(new Set(changed.steps.map(x => x.id)).size, changed.steps.length);
+      const resourceIds = changed.steps.flatMap(s => s.mission ? [s.mission.id] : s.directTask ? [s.directTask.id] : s.card ? [s.card.title] : []);
+      assert.equal(new Set(resourceIds).size, resourceIds.length);
+    }
+  }
+  const preschool = amandaPlan("48")!;
+  assert.equal(preschool.steps.find(x => x.mission)?.domain, "linguagem");
+  assert.equal(preschool.steps.find(x => x.id === "visual")?.domain, "linguagem");
+  assert.equal(preschool.steps.find(x => x.directTask)?.domain, "raciocinio");
+  assert.equal(preschool.steps.find(x => x.card)?.domain, "motor");
+  assert.equal(amandaSwaps(preschool).find(x => x.slot === "direct")?.alternative.domain, "linguagem");
+  assert.equal(amandaSwaps(amandaPlan("24")!).find(x => x.slot === "direct")?.alternative.domain, "linguagem");
+  assert.equal(focusAmandaPlan(preschool, "linguagem").steps[1].mission?.domain, "linguagem");
+});
+
+test("trocas EON não oferecem tipos que o modo Amanda não renderiza", () => {
+  const expected = [[24, "reveal"], [36, "wrong"], [48, "turn"], [60, "switch"]] as const;
+  for (const [months, kind] of expected) {
+    const plan = amandaPlan(String(months))!;
+    assert.equal(amandaSwaps(plan).find(s => s.slot === "eon")?.alternative.mission?.kind, kind, String(months));
+    assert.ok(["turn", "reveal", "sequence"].includes(plan.steps.find(s => s.id === "eon")?.mission?.kind ?? ""));
+  }
+});
+
+test("sequência EON tem ordem determinística por semente e preserva todas as figuras", () => {
+  const labels = ["A", "B", "C"];
+  const orders = Array.from({ length: 16 }, (_, seed) => sequenceDisplayOrder(labels, seed));
+  assert.ok(new Set(orders.map(order => order.join())).size > 1);
+  for (const [seed, order] of orders.entries()) {
+    assert.deepEqual(order, sequenceDisplayOrder(labels, seed));
+    assert.deepEqual([...order].sort(), labels);
+  }
+});
+
+test("trocas EON preservam a escolha trocada e as respostas por rodada após reabrir", () => {
+  let state = amendInteraction({}, "pedido", { type: "open-challenge", kind: "wrong" });
+  assert.equal(amendInteraction(state, "pedido", { type: "reveal-challenge" }), state);
+  state = amendInteraction(state, "pedido", { type: "choose-challenge", value: "Carro" });
+  assert.equal(amendInteraction(state, "pedido", { type: "choose-challenge", value: "Urso" }), state);
+  state = amendInteraction(state, "pedido", { type: "reveal-challenge" });
+  state = amendInteraction(state, "pedido", { type: "open-challenge", kind: "wrong" });
+  assert.deepEqual(state.pedido.challenge, { kind: "wrong", presentations: 2, round: 1, revealed: true,
+    choices: [{ round: 1, value: "Carro" }] });
+  state = amendInteraction(state, "regras", { type: "open-challenge", kind: "switch" });
+  state = amendInteraction(state, "regras", { type: "choose-challenge", value: "Sol" });
+  state = amendInteraction(state, "regras", { type: "next-challenge" });
+  state = amendInteraction(state, "regras", { type: "choose-challenge", value: "Lua" });
+  state = amendInteraction(state, "regras", { type: "open-challenge", kind: "switch" });
+  assert.equal(state.regras.challenge?.round, 2);
+  assert.deepEqual(state.regras.challenge?.choices, [{ round: 1, value: "Sol" }, { round: 2, value: "Lua" }]);
+});
+
+test("registros da tela contam como parciais sem preencher o desfecho de uma etapa", () => {
+  let interactions = amendInteraction({}, "observada", { type: "open-direct" });
+  interactions = amendInteraction(interactions, "aberta", { type: "open-direct" });
+  interactions = amendInteraction(interactions, "observada", { type: "tap", value: "🔴" });
+  assert.deepEqual(amandaTally(["observada", "aberta"], {}, 1, interactions),
+    { total: 2, recorded: 0, skipped: 0, partial: 1, missing: 1, ahead: 0 });
+  assert.equal(amandaRecordState(undefined, true, interactions.observada), "Anotação parcial · desfecho não registrado");
+  assert.equal(amandaRecordState(undefined, true, interactions.aberta), "Sem registro nesta etapa");
+  const note = { ...blankAmandaObservation, outcome: "Preferiu parar ou não realizar" };
+  assert.equal(amandaRecordState(note, true, interactions.observada), note.outcome);
+});
+
+test("cada mês de 48 a 59 mantém as seis posições de tempo e separa as oportunidades de observação", () => {
+  for (let months = 48; months <= 59; months++) {
+    const plan = amandaPlan(String(months))!;
+    assert.equal(plan.minutes, 45);
+    assert.deepEqual(plan.steps.map(step => step.minutes), [5, 9, 7, 7, 9, 8]);
+    assert.deepEqual(plan.steps.map(step => step.domain), ["interacao", "linguagem", "motor", "linguagem", "raciocinio", "motor"]);
+    assert.deepEqual(plan.steps[0].probes?.map(probe => probe.id), ["initiative", "turns"]);
+    assert.deepEqual(plan.steps[1].probes?.map(probe => probe.id), ["temporal", "narrative"]);
+    assert.deepEqual(plan.steps[2].probes?.map(probe => probe.id), ["digital", "bimanual"]);
+    assert.deepEqual(plan.steps[3].probes?.map(probe => probe.id), ["receptive", "gesture"]);
+    assert.deepEqual(plan.steps[4].probes?.map(probe => probe.id), ["rule-1", "rule-2"]);
+    assert.deepEqual(plan.steps[5].probes?.map(probe => probe.id), ["balance", "coordination"]);
+    assert.equal(plan.steps[2].recordsDrawing, true);
+    assert.equal(plan.steps.filter(step => step.recordsDrawing).length, 1);
+    assert.equal(plan.steps[3].visualTrial?.mode, "receptivo");
+    assert.equal(plan.steps[3].visualTrial?.optionIds.length, 3);
+    assert.equal(plan.steps[3].visualTrial?.artStyle, "kawaii");
+    assert.equal(plan.steps[3].stimulus, undefined, "sem composição de emojis não verificada");
+    assert.equal(focusAmandaPlan(plan, "interacao").steps[1].id, "visual");
+    assert.equal(plan.steps[4].directTask?.id, "d5-48-06");
+    assert.match(plan.steps[5].limit, /Não retire apoio/);
+    assert.equal(amandaSwaps(plan).find(swap => swap.slot === "direct")?.alternative.domain, "linguagem");
+    assert.deepEqual(plan.steps[1].mission?.options.map(option => option.label), ["Plantar a semente", "Regar a terra", "Planta crescida"]);
+  }
+  for (const age of [24, 36, 60, 72]) {
+    assert.ok(amandaPlan(String(age))!.steps.every(step => !step.probes && !step.recordsDrawing), `${age} meses fora do roteiro de 4 anos`);
+  }
+});
+
+test("o roteiro de 4 anos exige uma missão EON de sequência", () => {
+  const defaults = { missions: eonMissionsForAge, tasks: tasksForDirect5Age };
+  const turn = prepareAmandaPlan("48", "", { ...defaults, missions: age => eonMissionsForAge(age).map(m => m.id === "eon-4-language" ? { ...m, kind: "turn" as const, second: m.options } : m) });
+  assert.deepEqual(turn, { plan: null, issue: "AMANDA_EON_UNAVAILABLE" });
+});
+
+test("anotações das oportunidades contam como registro parcial, sem desfecho", () => {
+  const probe = { ...blankAmandaObservation, probes: { gesture: "Apontou para compartilhar." } };
+  assert.equal(hasAmandaRecord(probe), true);
+  assert.equal(hasAmandaRecord({ ...blankAmandaObservation, probes: { gesture: "   " } }), false);
+  assert.equal(amandaRecordState(probe), "Anotação parcial · desfecho não registrado");
+  assert.deepEqual(amandaTally(["a", "b"], { a: probe }, 1), { total: 2, recorded: 0, skipped: 0, partial: 1, missing: 1, ahead: 0 });
+});
+
+test("prancha de figuras guarda ordem e toques só depois de verificada, sem indicar acerto", () => {
+  let state = amendInteraction({}, "visual", { type: "open-visual", order: ["Caneca", "Bola", "Escova"] });
+  assert.equal(amendInteraction(state, "visual", { type: "choose-visual", value: "Bola" }), state, "figura ainda não verificada");
+  assert.equal(hasScreenResponse(state.visual), false);
+  state = amendInteraction(state, "visual", { type: "visual-ready" });
+  assert.equal(amendInteraction(state, "visual", { type: "visual-ready" }), state);
+  assert.equal(amendInteraction(state, "visual", { type: "choose-visual", value: "Girafa" }), state, "figura que não estava na prancha");
+  state = amendInteraction(state, "visual", { type: "choose-visual", value: "Bola" });
+  state = amendInteraction(state, "visual", { type: "open-visual", order: ["Escova", "Caneca", "Bola"] });
+  assert.equal(state.visual.visual?.ready, false, "reapresentação exige nova verificação");
+  assert.deepEqual(state.visual.visual?.order, ["Caneca", "Bola", "Escova"], "mantém a ordem da primeira apresentação");
+  state = amendInteraction(state, "visual", { type: "visual-ready" });
+  state = amendInteraction(state, "visual", { type: "choose-visual", value: "Caneca" });
+  assert.deepEqual(state.visual.visual?.choices, [{ value: "Bola", presentation: 1 }, { value: "Caneca", presentation: 2 }]);
+  assert.equal(hasScreenResponse(state.visual), true);
+  for (let i = 0; i < 40; i++) state = amendInteraction(state, "visual", { type: "choose-visual", value: "Bola" });
+  assert.equal(state.visual.visual?.choices.length, VISUAL_CHOICE_LIMIT);
+});
+
+test("captura explícita do traçado é limitada, vetorial e conta como registro da tela", () => {
+  const stroke = "M10.0 20.0 L40.5 31.2";
+  assert.equal(hasScreenResponse({ drawing: { captures: [] } }), false);
+  let state = amendInteraction({}, "tablet", { type: "capture-drawing", paths: [] });
+  assert.deepEqual(state, {}, "traçado vazio não entra no registro");
+  assert.deepEqual(amendInteraction({}, "tablet", { type: "capture-drawing", paths: Array(DRAWING_PATH_LIMIT + 1).fill(stroke) }), {});
+  state = amendInteraction(state, "tablet", { type: "capture-drawing", paths: [stroke] });
+  state = amendInteraction(state, "tablet", { type: "capture-drawing", paths: [stroke, stroke] });
+  assert.deepEqual(state.tablet.drawing?.captures, [[stroke], [stroke, stroke]]);
+  assert.equal(hasScreenResponse(state.tablet), true);
+  assert.equal(amandaRecordState(undefined, true, state.tablet), "Anotação parcial · desfecho não registrado");
+  for (let i = 0; i < 10; i++) state = amendInteraction(state, "tablet", { type: "capture-drawing", paths: [stroke] });
+  assert.equal(state.tablet.drawing?.captures.length, DRAWING_CAPTURE_LIMIT);
+  assert.equal(state.tablet.direct, undefined);
 });

@@ -63,7 +63,7 @@ jobs:
       - run: npm ci
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
-      - run: node --import tsx --test tests/unit/direct5.test.ts tests/unit/amanda.test.ts tests/unit/amanda-capture.test.ts tests/unit/featured-navigation.test.ts
+      - run: node --import tsx --test tests/unit/direct5.test.ts tests/unit/amanda.test.ts tests/unit/featured-navigation.test.ts
       - run: npm run test:known-routes
       - run: node --import tsx tests/unit/route-guard-policy.test.ts
       - run: npm run check

@@ -49,7 +49,7 @@ function Figures({ icons, selected, onSelect }: {
   </ul>;
 }
 
-function Scene({ card }: { card: Card }) {
+function Scene({ card, onCaptureDrawing }: { card: Card; onCaptureDrawing?: (lines: readonly string[]) => boolean }) {
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
@@ -102,11 +102,14 @@ function Scene({ card }: { card: Card }) {
         }
       }}>{playing ? "Parar animação" : "Ver animação curta"}</button>}
     </div>
-    {card.draw && <DrawingBoard allowUndo instructions="Desenhe com o dedo ou mouse, ou responda sem tocar. O desenho não é salvo." />}
+    {card.draw && <DrawingBoard allowUndo onCapture={onCaptureDrawing} instructions={onCaptureDrawing
+      ? "Você pode desenhar com o dedo ou indicar sem tocar. A aplicadora pode registrar o traçado para revisar nesta sessão."
+      : "Desenhe com o dedo ou mouse, ou responda sem tocar. O desenho não é salvo."} />}
   </div>;
 }
 
-export function TabletExamActivity({ card, note, onNote, showNotes = true, initiallyExpanded, onPauseChange, onParticipantClose, adultHold = false }: {
+export function TabletExamActivity({ card, note, onNote, showNotes = true, initiallyExpanded, onPauseChange, onParticipantClose, adultHold = false, onCaptureDrawing }: {
+  onCaptureDrawing?: (lines: readonly string[]) => boolean;
   card: Card; note: AssistantObservation; showNotes?: boolean; initiallyExpanded?: boolean; onPauseChange?: (paused: boolean) => void; onParticipantClose?: () => void; adultHold?: boolean; onNote: (key: keyof AssistantObservation, value: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -141,7 +144,7 @@ export function TabletExamActivity({ card, note, onNote, showNotes = true, initi
             <button type="button" onClick={() => dialog.current?.close()} className={button + " mt-3"}>Fechar roteiro</button>
           </> : <ParticipantPace onPauseChange={onPauseChange} adultHold={adultHold} closeLabel="Fechar proposta virtual" onClose={() => dialog.current?.close()}>
             <p className="text-xl">{card.say}</p>
-            <Scene card={card} />
+            <Scene card={card} onCaptureDrawing={onCaptureDrawing} />
           </ParticipantPace>}
         </>}
       </dialog>

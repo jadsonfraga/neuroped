@@ -10,15 +10,15 @@ import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 import { getAuthSessionEpoch } from "@/lib/authClient";
 import { EonSingleMission } from "@/features/eon-digital/EonDigital";
 import { Direct5ChildView } from "@/features/direct5/Direct5";
-import { advanceDirectRound, directRules, emptyDirectCapture, openDirect, tapDirect, type DirectCapture } from "@/features/direct5/capture";
-import { emptyEonSingle, openEonSingle, type EonSingleState } from "@/features/eon-digital/singleMission";
-import { describeAmandaCapture, hasAmandaCapture, type AmandaCapture } from "./capture";
-import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
+import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaProbe, type AmandaStep, type NeonatalBand } from "./plan";
 import { Check, Compass, Flag, Map, Route, Sparkles } from "lucide-react";
+import { itemFor } from "@/features/visual-recognition/model";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
-import { amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation } from "./observation";
+import { amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaNoteField, type AmandaObservation as Observation } from "./observation";
 import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
 import { ChoiceCards } from "./ChoiceCards";
+import { amendInteraction, hasScreenResponse, sequenceDisplayOrder, type InteractionEvent, type StepInteraction } from "./interaction";
+import { InteractionReview } from "./InteractionReview";
 import "./amanda.css";
 
 const formats = ["Toque da criança", "Escolha da criança registrada pela aplicadora", "Fala", "Gesto ou olhar", "CAA habitual", "Escrita", "Ação corporal", "Combinação de formas", "Sem resposta"] as const;
@@ -42,10 +42,14 @@ export default function Amanda() {
 }
 
 
-function VerifiedPictures({ trial }: { trial: NonNullable<AmandaStep["visualTrial"]> }) {
+function VerifiedPictures({ trial, onChoose, onReady }: {
+  trial: NonNullable<AmandaStep["visualTrial"]>; onChoose: (label: string) => void; onReady: () => void;
+}) {
   const [state, setState] = useState<{ urls?: Record<string, string>; failed?: boolean }>({});
   const [choice, setChoice] = useState<number | null>(null);
   const style = trial.artStyle ?? "sobrio";
+  const didLoad = useRef(onReady);
+  didLoad.current = onReady;
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
@@ -54,6 +58,7 @@ function VerifiedPictures({ trial }: { trial: NonNullable<AmandaStep["visualTria
       if (!active) { Object.values(urls).forEach(URL.revokeObjectURL); return; }
       loaded = urls;
       setState({ urls });
+      didLoad.current();
     }, () => { if (active) setState({ failed: true }); });
     return () => {
       active = false;
@@ -72,20 +77,23 @@ function VerifiedPictures({ trial }: { trial: NonNullable<AmandaStep["visualTria
       {trial.optionIds.map((id, i) => trial.mode === "nomeacao"
         ? <div key={id} className="amanda-picture">{picture(id)}</div>
         : <button key={id} type="button" className="amanda-picture" aria-label={`Figura ${i + 1}`}
-            aria-pressed={choice === i} onClick={() => setChoice(i)}>{picture(id)}</button>)}
+            aria-pressed={choice === i} onClick={() => { setChoice(i); onChoose(itemFor(id).label); }}>{picture(id)}</button>)}
     </div>
   </div>;
 }
 
-function CircuitMap({ plan, index, furthest, records, captures }: { plan: AmandaPlan; index: number; furthest: number; records: Record<string, Observation>; captures: Record<string, AmandaCapture> }) {
-  const tally = amandaTally(plan.steps.map(item => item.id), records, furthest, plan.steps.filter(item => hasAmandaCapture(captures[item.id])).map(item => item.id));
+function CircuitMap({ plan, index, furthest, records, interactions }: {
+  plan: AmandaPlan; index: number; furthest: number; records: Record<string, Observation>;
+  interactions: Record<string, StepInteraction>;
+}) {
+  const tally = amandaTally(plan.steps.map(item => item.id), records, furthest, interactions);
   return <div className="amanda-map rounded-2xl border p-3" role="region" aria-label="Mapa do circuito">
     <p className="mb-1 flex items-center gap-2 text-sm font-semibold"><Route aria-hidden="true" size={17} /> Mapa da aplicação</p>
     <p className="mb-2 text-xs" data-testid="amanda-tally">{amandaTallyLabel(tally)}</p>
     <ol className="amanda-map-grid grid gap-2">
       {plan.steps.map((item, i) => {
         const entry = records[item.id];
-        const hasDetails = hasRecord(entry ?? blank) || hasAmandaCapture(captures[item.id]);
+        const hasDetails = hasRecord(entry) || hasScreenResponse(interactions[item.id]);
         const state = entry?.outcome === amandaSkippedOutcome ? "Pulada"
           : entry?.outcome ? entry.outcome
           : hasDetails ? "Anotação parcial" : i <= furthest ? "Sem anotação" : "A seguir";
@@ -102,30 +110,44 @@ function CircuitMap({ plan, index, furthest, records, captures }: { plan: Amanda
 
 type ParticipantControl = { onPauseChange: (paused: boolean) => void; onParticipantClose: () => void; adultHold?: boolean };
 
-type EonControl = { eon: EonSingleState; onEon: (update: (previous: EonSingleState) => EonSingleState) => void };
-
-function CaptureSummary({ lines }: { lines: string[] }) {
-  if (!lines.length) return null;
-  return <div data-testid="amanda-capture" className="rounded-xl border p-3 text-sm">
-    <p className="font-semibold">Registro da tela infantil</p>
-    <p className="text-muted-foreground">Seleções e ações na tela compartilhada; a tela não distingue quem tocou. Não é desfecho nem pontuação.</p>
-    <ul className="mt-1 list-disc space-y-1 pl-5 break-words">{lines.map((line, i) => <li key={i}>{line}</li>)}</ul>
-  </div>;
-}
-
-function Stimulus({ station, calm, eon, onEon, onPauseChange, onParticipantClose, adultHold }: { station: AmandaStep; calm: boolean } & EonControl & ParticipantControl) {
+function Stimulus({ station, calm, onPauseChange, onParticipantClose, adultHold, data, dispatch }: { station: AmandaStep; calm: boolean; data?: StepInteraction; dispatch: (event: InteractionEvent) => void } & ParticipantControl) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   if (!station.stimulus && !station.mission && !station.visualTrial) return null;
+  function openStimulus() {
+    const mission = station.mission;
+    if (mission?.kind === "sequence") {
+      const order = data?.sequence?.order ?? sequenceDisplayOrder(mission.options.map(option => option.label), Math.floor(Math.random() * 2 ** 32));
+      dispatch({ type: "open-sequence", order });
+    }
+    if (mission?.kind === "wrong" || mission?.kind === "switch") dispatch({ type: "open-challenge", kind: mission.kind });
+    if (station.visualTrial) dispatch({ type: "open-visual", order: station.visualTrial.optionIds.map(id => itemFor(id).label) });
+    setOpen(true);
+    dialog.current?.showModal();
+  }
   return <>
-    <Button ref={trigger} className="amanda-launch min-h-12" onClick={() => { if (station.mission) onEon(openEonSingle); setOpen(true); dialog.current?.showModal(); }}>Mostrar estímulo à criança</Button>
+    <Button ref={trigger} className="amanda-launch min-h-12" onClick={openStimulus}>Mostrar estímulo à criança</Button>
     <dialog ref={dialog} aria-label="Tela da criança" className="m-auto max-h-[92dvh] w-11/12 max-w-3xl overflow-auto rounded-2xl bg-background p-4 text-foreground backdrop:bg-slate-900"
       onClose={() => { setOpen(false); onParticipantClose(); trigger.current?.focus(); }}>
       {open && <ParticipantPace onPauseChange={onPauseChange} adultHold={adultHold} closeLabel="Voltar à aplicadora" onClose={() => dialog.current?.close()}>
         <ChildFrame calm={calm} neutral={Boolean(station.choiceMode)}>
-        {station.mission && <EonSingleMission mission={station.mission} state={eon} onChange={onEon} />}
-        {station.visualTrial && <VerifiedPictures trial={station.visualTrial} />}
+        {station.mission && <EonSingleMission mission={station.mission} sequence={data?.sequence && {
+          order: data.sequence.order,
+          values: data.sequence.final,
+          onAdd: value => dispatch({ type: "add", value }),
+          onRemove: () => dispatch({ type: "remove" }),
+        }} challenge={data?.challenge && {
+          round: data.challenge.round,
+          selected: data.challenge.choices.findLast(choice => choice.round === data.challenge?.round)?.value,
+          revealed: data.challenge.revealed,
+          onChoose: value => dispatch({ type: "choose-challenge", value }),
+          onAdvance: () => dispatch({ type: "next-challenge" }),
+          onReveal: () => dispatch({ type: "reveal-challenge" }),
+        }} />}
+        {station.visualTrial && <VerifiedPictures trial={station.visualTrial}
+          onReady={() => dispatch({ type: "visual-ready" })}
+          onChoose={value => dispatch({ type: "choose-visual", value })} />}
         {station.model && <div className="mx-auto mt-4 w-fit rounded-xl border p-4 text-center">
           <p className="text-sm">Modelo</p><span className="text-4xl">{station.model}</span>
         </div>}
@@ -140,19 +162,32 @@ function Stimulus({ station, calm, eon, onEon, onPauseChange, onParticipantClose
   </>;
 }
 
-function DirectStimulus({ task, capture, onCapture, onPauseChange, onParticipantClose, adultHold }: { task: NonNullable<AmandaStep["directTask"]>; capture: DirectCapture; onCapture: (update: (previous: DirectCapture) => DirectCapture) => void } & ParticipantControl) {
+function DirectStimulus({ task, onPauseChange, onParticipantClose, adultHold, data, dispatch }: { task: NonNullable<AmandaStep["directTask"]>; data?: StepInteraction; dispatch: (event: InteractionEvent) => void } & ParticipantControl) {
   const [open, setOpen] = useState(false);
+  const direct = data?.direct;
   const trigger = useRef<HTMLButtonElement>(null);
-  const rules = directRules[task.id];
   return <>
-    <Button ref={trigger} className="amanda-launch min-h-12" onClick={() => { onCapture(openDirect); setOpen(true); }}>Abrir tarefa DIRECT-5</Button>
-    {open && <Direct5ChildView onPauseChange={onPauseChange} adultHold={adultHold} task={task} taps={capture.taps.map(tap => tap.value)} onTap={value => onCapture(previous => tapDirect(previous, value))}
-      rounds={rules ? { total: rules.length, current: capture.round, onAdvance: () => onCapture(previous => advanceDirectRound(previous, rules.length)) } : undefined}
+    <Button ref={trigger} className="amanda-launch min-h-12" onClick={() => { dispatch({ type: "open-direct" }); setOpen(true); }}>Abrir tarefa DIRECT-5</Button>
+    {open && <Direct5ChildView onPauseChange={onPauseChange} adultHold={adultHold} task={task} taps={direct?.taps.map(t => t.valor) ?? []}
+      rule={task.id === "d5-48-06" && direct ? { current: direct.round, onNext: () => dispatch({ type: "second-rule" }) } : undefined}
+      onTap={value => dispatch({ type: "tap", value })}
       onBack={() => { setOpen(false); onParticipantClose(); requestAnimationFrame(() => trigger.current?.focus()); }} />}
   </>;
 }
 
-function ObservationFields({ record, update }: { record: Observation; update: (fieldName: keyof Observation, value: string) => void }) {
+function ProbeFields({ probes, record, onNote }: {
+  probes: readonly AmandaProbe[]; record: Observation; onNote: (probe: string, value: string) => void;
+}) {
+  return <div className="space-y-2" aria-label="Oportunidades de observação">
+    {probes.map(probe => <label key={probe.id} className="block rounded-lg border p-2 text-sm font-medium">{probe.label}
+      <span className="mt-1 block font-normal text-muted-foreground">{probe.invite}</span>
+      <textarea aria-label={probe.label} className={field} rows={2} maxLength={300}
+        value={record.probes?.[probe.id] ?? ""} onChange={event => onNote(probe.id, event.target.value)} />
+    </label>)}
+  </div>;
+}
+
+function ObservationFields({ record, update }: { record: Observation; update: (fieldName: AmandaNoteField, value: string) => void }) {
   return (
     <div className="amanda-observation-fields grid gap-3">
       <OutcomeChips value={record.outcome} onChange={value => update("outcome", value)} />
@@ -191,7 +226,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   const [pausedBy, setPausedBy] = useState<"team" | "participant" | null>(null);
   const [timedNoteComplete, setTimedNoteComplete] = useState(false);
   const [records, setRecords] = useState<Record<string, Observation>>({});
-  const [captures, setCaptures] = useState<Record<string, AmandaCapture>>({});
+  const [interactions, setInteractions] = useState<Record<string, StepInteraction>>({});
   const [accumulated, setAccumulated] = useState(0);
   const [since, setSince] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now);
@@ -210,6 +245,10 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   const canReturnFromReview = review && !reached;
   const step = plan?.steps[index];
   const record = step ? records[step.id] ?? blank : blank;
+  const digital = step ? interactions[step.id] : undefined;
+  function dispatch(event: InteractionEvent) {
+    if (step && withinTime()) setInteractions(previous => amendInteraction(previous, step.id, event));
+  }
   useSondaExitGuard(Boolean(plan), "Sair descarta o roteiro e suas anotações nesta aba. Deseja sair?", leaveAmanda);
   useLayoutEffect(() => {
     if (!plan) return;
@@ -275,15 +314,20 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     setNow(t);
     return false;
   }
-  function updateDirect(stepId: string, change: (previous: DirectCapture) => DirectCapture) {
-    setCaptures(prev => ({ ...prev, [stepId]: { ...prev[stepId], direct: change(prev[stepId]?.direct ?? emptyDirectCapture) } }));
-  }
-  function updateEon(stepId: string, change: (previous: EonSingleState) => EonSingleState) {
-    setCaptures(prev => ({ ...prev, [stepId]: { ...prev[stepId], eon: change(prev[stepId]?.eon ?? emptyEonSingle) } }));
-  }
-  function update(fieldName: keyof Observation, value: string) {
+  function update(fieldName: AmandaNoteField, value: string) {
     if (!step) return;
     setRecords(prev => ({ ...prev, [step.id]: { ...(prev[step.id] ?? blank), [fieldName]: value } }));
+  }
+  function noteProbe(id: string, value: string) {
+    if (!step) return;
+    setRecords(prev => ({ ...prev, [step.id]: { ...(prev[step.id] ?? blank), probes: { ...prev[step.id]?.probes, [id]: value } } }));
+  }
+  function captureDrawing(paths: readonly string[]): boolean {
+    if (!step || !withinTime()) return false;
+    const next = amendInteraction(interactions, step.id, { type: "capture-drawing", paths });
+    if (next === interactions) return false;
+    setInteractions(next);
+    return true;
   }
   function advance() {
     if (!plan || !withinTime()) return;
@@ -291,14 +335,14 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     else { setIndex(index + 1); setFurthest(previous => Math.max(previous, index + 1)); }
   }
   function skip() {
-    if (hasRecord(record) || hasAmandaCapture(captures[step?.id ?? ""]) || !withinTime()) return;
+    if (hasRecord(record) || digital || !withinTime()) return;
     update("outcome", amandaSkippedOutcome);
     advance();
   }
   function reset() {
     if (!window.confirm("Descartar as anotações e iniciar outro roteiro?")) return;
     setPlan(null); setAge(""); setFocus(""); setSwaps({}); setNeonatal(""); setReview(false); setTimedNoteComplete(false); setIndex(0); setFurthest(0);
-    setRecords({}); setCaptures({}); setSince(null); setPausedBy(null); setAccumulated(0);
+    setRecords({}); setInteractions({}); setSince(null); setPausedBy(null); setAccumulated(0);
     requestAnimationFrame(() => ageInput.current?.focus());
   }
   const phase = !plan ? 0 : review ? 2 : 1;
@@ -384,26 +428,28 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">{step.title}</h2>
         <p className="text-sm">{plan.steps[index + 1] ? <>A seguir: <strong>{plan.steps[index + 1].title}</strong></> : "Ao terminar, revise as anotações com o médico."}</p>
         <div className="amanda-actions amanda-step-controls" role="group" aria-label="Navegar pelo roteiro">
-          <p className="amanda-actions-note text-sm" aria-live="polite">{record.outcome ? `Registro: ${record.outcome}` : hasRecord(record) || hasAmandaCapture(captures[step.id]) ? "Anotação parcial, sem desfecho" : "Sem registro nesta etapa ainda"}</p>
+          <p className="amanda-actions-note text-sm" aria-live="polite">{record.outcome ? `Registro: ${record.outcome}` : hasRecord(record) || hasScreenResponse(digital) ? "Anotação parcial, sem desfecho" : "Sem registro nesta etapa ainda"}</p>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" className="min-h-11" disabled={index === 0} onClick={() => { if (withinTime()) setIndex(index - 1); }}>Anterior</Button>
-            <Button variant="outline" className="min-h-11" onClick={skip} disabled={hasRecord(record) || hasAmandaCapture(captures[step.id])}>Pular sem aplicar</Button>
+            <Button variant="outline" className="min-h-11" onClick={skip} disabled={hasRecord(record) || Boolean(digital)}>Pular sem aplicar</Button>
             <Button className="min-h-11" onClick={advance}>
               {index === plan.steps.length - 1 ? "Revisar roteiro" : "Próxima etapa"}
             </Button>
           </div>
         </div>
         <StepBrief step={step} modeLabel={modes[step.mode]} />
-        {step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} initiallyExpanded {...participant} />}
-        {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} eon={captures[step.id]?.eon ?? emptyEonSingle} onEon={change => updateEon(step.id, change)} {...participant} />}
-        {step.directTask && <DirectStimulus task={step.directTask} capture={captures[step.id]?.direct ?? emptyDirectCapture} onCapture={change => updateDirect(step.id, change)} {...participant} />}
-        <CaptureSummary lines={describeAmandaCapture(step, captures[step.id])} />
+        {step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} initiallyExpanded
+          onCaptureDrawing={step.recordsDrawing ? captureDrawing : undefined} {...participant} />}
+        {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} data={digital} dispatch={dispatch} {...participant} />}
+        {step.directTask && <DirectStimulus task={step.directTask} data={digital} dispatch={dispatch} {...participant} />}
         <AssistantAccess tablet={step.mode === "tablet"} />
         <ObservationFields record={record} update={update} />
+        {step.probes && <ProbeFields probes={step.probes} record={record} onNote={noteProbe} />}
+
       </div>}
       {!review && !reached && <details className="rounded-xl border px-3 pb-2">
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Ver mapa completo</summary>
-        <CircuitMap plan={plan} index={index} furthest={furthest} records={records} captures={captures} />
+        <CircuitMap plan={plan} index={index} furthest={furthest} records={records} interactions={interactions} />
       </details>}
       {review && <div className="space-y-4" data-testid="amanda-review">
         <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">Revisão para o médico</h2>
@@ -413,13 +459,14 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
           <Button variant="outline" className="min-h-11" onClick={returnFromReview}>Voltar ao roteiro sem descartar</Button>
         </div>}
         <p className="text-sm">{plan.months} meses completos · {focus ? amandaDomains[focus] : "Sequência sugerida para a idade"}</p>
-        <p className="text-sm" data-testid="amanda-tally">Preenchimento do registro: {amandaTallyLabel(amandaTally(plan.steps.map(item => item.id), records, furthest, plan.steps.filter(item => hasAmandaCapture(captures[item.id])).map(item => item.id)))}. É só contagem de registro, não avalia a criança.</p>
+        <p className="text-sm" data-testid="amanda-tally">Preenchimento do registro: {amandaTallyLabel(amandaTally(plan.steps.map(item => item.id), records, furthest, interactions))}. É só contagem de registro, não avalia a criança.</p>
         {reached && step && !timedNoteComplete && (
           <fieldset className="space-y-3 rounded-lg border p-3">
             <legend className="px-1 font-semibold">Completar o registro da última atividade</legend>
             <p><strong>{step.title}</strong></p>
             <p className="text-sm">A aplicação terminou. Anote só o que já observou ou deixe sem registro. Não reapresente o estímulo.</p>
             <ObservationFields record={record} update={update} />
+            {step.probes && <ProbeFields probes={step.probes} record={record} onNote={noteProbe} />}
             <Button variant="outline" className="min-h-11" onClick={() => {
               setTimedNoteComplete(true);
               heading.current?.focus();
@@ -430,12 +477,15 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
           const entry = records[item.id];
           return <li key={item.id} className="break-words rounded-lg border p-3">
             <strong>{item.title}</strong> <span className="text-sm">· {item.source}</span>
-            <p>{amandaRecordState(entry, position <= furthest, hasAmandaCapture(captures[item.id]))}</p>
+            <p>{amandaRecordState(entry, position <= furthest, interactions[item.id])}</p>
             {entry?.format && <p>Forma de resposta: {entry.format}</p>}
             {entry?.support && <p>Apoio: {entry.support}</p>}
             {entry?.access && <p>Compreensão: {entry.access}</p>}
             {entry?.note && <p className="whitespace-pre-wrap">{entry.note}</p>}
-            <CaptureSummary lines={describeAmandaCapture(item, captures[item.id])} />
+            {item.probes?.map(probe => entry?.probes?.[probe.id] && <p key={probe.id} className="whitespace-pre-wrap">
+              <strong>{probe.label}: </strong>{entry.probes?.[probe.id]}
+            </p>)}
+            {interactions[item.id] && <InteractionReview data={interactions[item.id]} />}
           </li>;
         })}</ul>
         <Button className="min-h-11" variant="outline" onClick={reset}>Descartar e iniciar outro roteiro</Button>

@@ -33,16 +33,13 @@ function Visuals({ items, fixedPositions = false }: { items: string[]; fixedPosi
   </div>;
 }
 
-/** Regras sucessivas de uma tarefa (ex.: "Mude a regra"). A aplicadora controla a troca de rodada. */
-export type Direct5Rounds = { total: number; current: number; onAdvance: () => void };
-
-export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adultHold = false, rounds }: { task: Task; taps: string[]; onTap: (value: string) => void; onBack: () => void; onPauseChange?: (paused: boolean) => void; adultHold?: boolean; rounds?: Direct5Rounds }) {
+export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adultHold = false, rule }: { task: Task; taps: string[]; onTap: (value: string) => void; onBack: () => void; onPauseChange?: (paused: boolean) => void; adultHold?: boolean; rule?: { current: 1 | 2; onNext: () => void } }) {
   const [hidden, setHidden] = useState(!task.preview);
   const [paused, setPaused] = useState(false);
   const hintId = useId();
   const back = useAdultHold(onBack, adultHold);
   const pause = useAdultHold(() => { setPaused(!paused); onPauseChange?.(!paused); }, adultHold);
-  const advanceRound = useAdultHold(() => rounds?.onAdvance(), adultHold);
+  const advanceRule = useAdultHold(() => rule?.onNext(), adultHold);
   const heading = useRef<HTMLHeadingElement>(null);
   return <Dialog.Root open>
     <Dialog.Portal>
@@ -56,10 +53,12 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adu
           <Button type="button" variant="outline" aria-describedby={adultHold ? hintId : undefined} {...back.props}>Voltar à aplicadora</Button>
           <Button type="button" variant="outline" aria-describedby={adultHold ? hintId : undefined} {...pause.props}>{paused ? "Retomar" : "Pausar"}</Button>
         </div>
-        {adultHold && <p id={hintId} aria-live="polite" className="pt-2 text-xs text-muted-foreground">{adultHoldHint([back.state, pause.state, advanceRound.state].find(state => state !== "idle") ?? "idle")}</p>}
+        {adultHold && <p id={hintId} aria-live="polite" className="pt-2 text-xs text-muted-foreground">{adultHoldHint(back.state !== "idle" ? back.state : pause.state !== "idle" ? pause.state : advanceRule.state)}</p>}
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-5 py-5 text-center">
           <Dialog.Title ref={heading} tabIndex={-1} className="text-2xl font-semibold">{paused ? "Atividade em pausa" : "Sua vez"}</Dialog.Title>
           {!paused && <ActivityPath label="Passos da oportunidade" steps={["Ver ou ouvir", "Sua vez", "Devolver a tela"]} current={!hidden && task.preview ? 0 : 1} />}
+          {!paused && rule && <p role="status" data-testid="direct5-rule" className="font-semibold">Regra {rule.current} · {rule.current === 1 ? "vermelho" : "azul"}</p>}
+          {!paused && rule?.current === 1 && taps.length < 24 && <Button type="button" variant="outline" aria-describedby={adultHold ? hintId : undefined} {...advanceRule.props}>Iniciar segunda regra</Button>}
           {!paused && <p data-testid="direct5-child-cue" className="mx-auto max-w-lg rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 text-base font-semibold sm:text-xl">
             {!hidden && task.preview ? "Veja em que lugar a figura apareceu. Espere a aplicadora esconder a figura." : task.childCue}
           </p>}
@@ -67,12 +66,6 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adu
             <Visuals items={task.preview} fixedPositions />
             <Button type="button" variant="outline" onClick={() => setHidden(true)}>Ocultar estímulo (aplicadora)</Button>
           </> : <>
-            {rounds && <div data-testid="direct5-child-round" className="flex flex-wrap items-center justify-center gap-3">
-              <p role="status" className="rounded-full border px-4 py-1 text-base font-semibold">Rodada {rounds.current + 1} de {rounds.total}</p>
-              {rounds.current + 1 < rounds.total && <Button type="button" variant="outline" aria-describedby={adultHold ? hintId : undefined} {...advanceRound.props}>
-                {rounds.current === 0 && rounds.total === 2 ? "Iniciar segunda regra (aplicadora)" : `Iniciar rodada ${rounds.current + 2} (aplicadora)`}
-              </Button>}
-            </div>}
             {!task.preview && task.stimulus.length > 0 && <Visuals items={task.stimulus} />}
             {task.mode === "touch" && <div className={task.preview ? "grid grid-cols-2 gap-3" : "grid grid-cols-2 gap-3 sm:grid-cols-3"} role="group" aria-label="Alternativas">
               {task.choices.map(choice => <button data-testid="direct5-choice" type="button" key={choice} aria-label={choice} disabled={taps.length >= 24} onClick={() => onTap(choice)} className="min-h-24 min-w-0 rounded-2xl border-2 border-border bg-card px-2 py-4 text-3xl font-semibold focus-visible:outline focus-visible:outline-2 active:bg-muted sm:text-5xl">{task.preview ? "⬜" : choice}</button>)}
