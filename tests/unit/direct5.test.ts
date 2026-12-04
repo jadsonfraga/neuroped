@@ -14,8 +14,10 @@ test("faixas contíguas, dois itens por domínio, identificadores estáveis", ()
 });
 test("não confunde acesso não confirmado, ausência de oportunidade ou recusa com incapacidade", () => {
   const task = tasksForDirect5Age(24)[0];
-  const entry = { outcome: outcomes[0], access: accessOptions[0], modality: modalities[0], taps: ["🔵"], notes: "" };
+  const entry = { outcome: outcomes[0], access: accessOptions[0], modality: modalities[0], taps: ["🔵"], notes: "", presented: true };
   assert.equal(canRecord(task, entry), true);
+  assert.equal(canRecord(task, { ...entry, presented: false }), false);
+  assert.equal(canRecord(task, { ...entry, outcome: outcomes[5], notes: "Apontou antes do convite" }), true);
   assert.equal(canRecord(task, { ...entry, access: accessOptions[1] }), false);
   assert.equal(canRecord(task, { ...entry, outcome: outcomes[2], access: accessOptions[2] }), false);
   assert.equal(canRecord(task, { ...entry, taps: ["inventado"] }), false);

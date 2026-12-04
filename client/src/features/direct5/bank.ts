@@ -91,7 +91,7 @@ export const direct5Bank: readonly Task[] = [
       "Esquerda",
       "Direita"
     ],
-    "prompt": "Olhe onde está o gato. Após ocultar, pergunte: Onde estava?",
+    "prompt": "Mostre a posição do gato, depois oculte. Pergunte: Onde estava? A criança toca um dos dois cartões, sem exigir leitura.",
     "criterion": "Localiza a posição previamente apresentada. Registrar interferência de atenção.",
     "preview": [
       "🐱",
@@ -639,28 +639,29 @@ export const direct5Bank: readonly Task[] = [
 export function tasksForDirect5Age(months: number): readonly Task[] {
   return Number.isInteger(months) && months >= 24 && months <= 71 ? direct5Bank.filter(task => months >= task.minMonths && months < task.minMonths + 12) : [];
 }
-export const outcomes = ["Após convite inicial", "Após pista ou demonstração adicional", "Não demonstrado nesta oportunidade", "Não avaliável", "Preferiu não realizar ou parar"] as const;
+export const outcomes = ["Após convite inicial", "Após pista ou demonstração adicional", "Não demonstrado nesta oportunidade", "Não avaliável", "Preferiu não realizar ou parar", "Espontaneamente, antes do convite"] as const;
 export const accessOptions = ["Acesso e compreensão suficientes para esta tarefa", "Acesso ou compreensão não confirmados", "Não foi possível verificar"] as const;
 export const modalities = ["Toque direto pela criança", "Escolha da criança registrada pela aplicadora", "Fala", "Gesto, olhar ou comunicação alternativa", "Ação corporal", "Combinação de modalidades", "Sem resposta"] as const;
-export type Observation = { outcome: string; access: string; modality: string; taps: string[]; notes: string };
+export type Observation = { outcome: string; access: string; modality: string; taps: string[]; notes: string; presented: boolean };
 export function canRecord(task: Task, entry: Observation): boolean {
   if (!outcomes.some(value => value === entry.outcome) || !accessOptions.some(value => value === entry.access) || !modalities.some(value => value === entry.modality)) return false;
   if (entry.taps.some(value => !task.choices.includes(value))) return false;
-  const evaluable = outcomes.slice(0,3).some(value => value === entry.outcome);
+  const evaluable = outcomes.slice(0,3).some(value => value === entry.outcome) || entry.outcome === outcomes[5];
+  if (evaluable && !entry.presented) return false;
   if (evaluable && entry.access !== accessOptions[0]) return false;
-  if (entry.outcome === outcomes[0] || entry.outcome === outcomes[1]) {
+  if (entry.outcome === outcomes[0] || entry.outcome === outcomes[1] || entry.outcome === outcomes[5]) {
     if (entry.modality === modalities[6]) return false;
   }
   if (entry.modality === modalities[0] && task.mode !== "touch") return false;
   if (entry.modality === modalities[0] && !entry.taps.length && entry.outcome !== outcomes[2]) return false;
-  return Boolean(entry.notes.trim() || (entry.taps.length && (entry.modality === modalities[0] || entry.modality === modalities[1]) && entry.outcome === outcomes[0]));
+  return Boolean(entry.notes.trim() || (entry.taps.length && entry.modality === modalities[0] && entry.outcome === outcomes[0]));
 }
 export function direct5Rows(months: number, records: Readonly<Record<string, Observation>>) {
   return [
     { id: "direct5-context", question: "Natureza e versão", answer: DIRECT5_VERSION + " · Registro observacional autoral sem validação psicométrica. Idade cronológica: " + months + " meses completos. Interpretar exclusivamente com a avaliação médica." },
     ...tasksForDirect5Age(months).map(task => {
       const entry = records[task.id];
-      return { id: task.id, question: task.domain + " — " + task.title, answer: entry ? [entry.outcome, "Controle: " + entry.access, "Modalidade: " + entry.modality, "Seleções registradas: " + (entry.taps.join(" → ") || "nenhuma"), "Observação: " + (entry.notes.trim() || "sem observação adicional")].join("; ") : "Não aplicado nesta sessão" };
+      return { id: task.id, question: task.domain + " — " + task.title, answer: entry ? [entry.outcome, "Estímulo aberto: " + (entry.presented ? "sim" : "não"), "Controle: " + entry.access, "Modalidade: " + entry.modality, "Seleções registradas: " + (entry.taps.join(" → ") || "nenhuma"), "Observação: " + (entry.notes.trim() || "sem observação adicional")].join("; ") : "Não aplicado nesta sessão" };
     }),
   ];
 }

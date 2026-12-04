@@ -12,7 +12,7 @@ import { DIRECT5_VERSION, tasksForDirect5Age, canRecord, direct5Rows, outcomes, 
 
 const TITLE = "NeuroPed DIRECT-5 Digital";
 const EXIT = "Sair descarta o registro observacional não salvo. Deseja sair?";
-const blank = (): Observation => ({ outcome: "", access: "", modality: "", taps: [], notes: "" });
+const blank = (): Observation => ({ outcome: "", access: "", modality: "", taps: [], notes: "", presented: false });
 
 export default function Direct5({ onClose }: { onClose: () => void }) {
   const { user, accessMode, isAuthenticated } = useAuth();
@@ -41,10 +41,10 @@ function ChildView({ task, taps, onTap, onBack }: { task: Task; taps: string[]; 
           <Button type="button" variant="outline" onClick={() => setHidden(true)}>Ocultar estímulo (aplicadora)</Button>
         </> : <>
           <Visuals items={task.stimulus} />
-          {task.mode === "touch" && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="group" aria-label="Alternativas">
-            {task.choices.map(choice => <button type="button" key={choice} onClick={() => onTap(choice)} className="min-h-24 rounded-2xl border-2 border-border bg-card px-3 py-4 text-3xl font-semibold focus-visible:outline focus-visible:outline-2 active:bg-muted sm:text-5xl">{choice}</button>)}
+          {task.mode === "touch" && <div className={task.preview ? "grid grid-cols-2 gap-3" : "grid grid-cols-2 gap-3 sm:grid-cols-3"} role="group" aria-label="Alternativas">
+            {task.choices.map(choice => <button type="button" key={choice} aria-label={choice} disabled={taps.length >= 24} onClick={() => onTap(choice)} className="min-h-24 rounded-2xl border-2 border-border bg-card px-3 py-4 text-3xl font-semibold focus-visible:outline focus-visible:outline-2 active:bg-muted sm:text-5xl">{task.preview ? "⬜" : choice}</button>)}
           </div>}
-          {task.mode === "touch" && taps.length > 0 && <p role="status" className="text-sm text-muted-foreground">Toque registrado. Continue quando desejar.</p>}
+          {task.mode === "touch" && taps.length > 0 && <p role="status" className="text-sm text-muted-foreground">{taps.length >= 24 ? "Limite de 24 seleções registrado; devolva o dispositivo à aplicadora." : "Toque registrado. Continue quando desejar."}</p>}
         </>}
       </>}
     </div>
@@ -89,8 +89,8 @@ function Direct5Session({ onClose }: { onClose: () => void }) {
     if (!saving && (!dirty || window.confirm(EXIT))) onClose();
   }
   const items = direct5Rows(months, records);
+  if (phase === "child" && task) return <ChildView key={task.id} task={task} taps={draft.taps} onTap={value => setDraft(previous => ({ ...previous, taps: previous.taps.length < 24 ? [...previous.taps, value] : previous.taps }))} onBack={() => setPhase("apply")} />;
   return <main className="mx-auto max-w-4xl space-y-4 pb-12">
-    {phase === "child" && task && <ChildView key={task.id} task={task} taps={draft.taps} onTap={value => setDraft(previous => ({ ...previous, taps: previous.taps.length < 24 ? [...previous.taps, value] : previous.taps }))} onBack={() => setPhase("apply")} />}
     <div className="space-y-2 rounded-3xl border bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-7">
       <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Avaliação direta · 24–71 meses · {DIRECT5_VERSION}</p>
       <h1 className="text-3xl font-bold">{TITLE}</h1>
@@ -109,9 +109,9 @@ function Direct5Session({ onClose }: { onClose: () => void }) {
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{task.domain} · oportunidade {index % 2 + 1} de 2</p><p className="text-sm text-muted-foreground">{count}/{tasks.length} registradas</p></div>
       <h2 className="text-2xl font-bold">{task.title}</h2>
       <div className="rounded-xl border bg-muted/40 p-4"><p className="font-semibold">Convite e procedimento</p><p>{task.prompt}</p></div>
-      <div className="rounded-xl border p-4"><p className="font-semibold">O que observar</p><p>{task.criterion}</p><p className="mt-2 text-sm text-muted-foreground">Ofereça primeiro o convite sem pista extra. Se necessário, faça uma repetição ou demonstração adicional e registre essa mediação. Se não houver acesso ou compreensão suficientes, não interprete como falha.</p></div>
-      <Button type="button" onClick={() => setPhase("child")}>Abrir tela da criança</Button>
-      {draft.taps.length > 0 && <div className="flex flex-wrap items-center gap-2"><p className="break-all text-sm">Seleções: {draft.taps.join(" → ")}</p><Button type="button" variant="outline" onClick={() => setDraft(previous => ({ ...previous, taps: [] }))}>Limpar seleções (repetição)</Button></div>}
+      <div className="rounded-xl border p-4"><p className="font-semibold">O que observar</p><p>{task.criterion}</p><p className="mt-2 text-sm text-muted-foreground">Observe reações espontâneas antes do convite, quando cabível. Ofereça primeiro o convite sem pista extra. Se necessário, faça uma repetição ou demonstração adicional e registre essa mediação. Se não houver acesso ou compreensão suficientes, não interprete como falha.</p></div>
+      <Button type="button" onClick={() => { setDraft(previous => ({ ...previous, presented: true })); setPhase("child"); }}>{draft.presented ? "Reapresentar estímulo" : "Abrir tela da criança"}</Button>
+      {draft.taps.length > 0 && <p className="break-all text-sm">Seleções em ordem (inclui reapresentações): {draft.taps.join(" → ")}. Descreva separadamente as tentativas e a mediação nas observações.</p>}
       <label className="block text-sm font-semibold">Controle de acesso e compreensão<select value={draft.access} onChange={event => { advancing.current = false; setDraft(previous => ({ ...previous, access: event.target.value })); }} className="mt-1 min-h-12 w-full rounded-lg border bg-background p-2"><option value="">Selecionar</option>{accessOptions.map(value => <option key={value}>{value}</option>)}</select></label>
       <label className="block text-sm font-semibold">Como respondeu?<select value={draft.modality} onChange={event => setDraft(previous => ({ ...previous, modality: event.target.value }))} className="mt-1 min-h-12 w-full rounded-lg border bg-background p-2"><option value="">Selecionar</option>{modalities.filter(value => task.mode === "touch" || value !== modalities[0]).map(value => <option key={value}>{value}</option>)}</select></label>
       <fieldset className="space-y-2"><legend className="text-sm font-semibold">Resultado observado</legend>
