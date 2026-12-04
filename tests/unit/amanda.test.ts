@@ -84,7 +84,9 @@ test("alternatives reuse compatible resources, replace one stop and never add sc
   for (let age = 0; age <= 239; age++) {
     const base = amandaPlan(String(age), "early")!;
     const choices = amandaSwaps(base);
-    assert.equal(choices.length, age < 24 ? 0 : age < 72 ? 3 : 1);
+    const expectedSlots = age < 24 ? [] : age >= 72 ? ["tablet"]
+      : age < 36 || (age >= 48 && age < 60) ? ["direct", "eon", "visual"] : ["direct", "visual"];
+    assert.deepEqual(choices.map(x => x.slot).sort(), expectedSlots, "trocas renderizáveis aos " + age);
     for (const {slot, alternative} of choices) {
       const next = swapAmandaStage(base, slot, alternative.title);
       assert.equal(next.minutes, base.minutes);
@@ -102,6 +104,7 @@ test("alternatives reuse compatible resources, replace one stop and never add sc
 test("missing and age-incompatible source tasks fail closed without throwing", () => {
   const defaults = { missions: eonMissionsForAge, tasks: tasksForDirect5Age };
   assert.deepEqual(prepareAmandaPlan("48", "", { ...defaults, missions: () => [] }), { plan: null, issue: "AMANDA_EON_UNAVAILABLE" });
+  assert.deepEqual(prepareAmandaPlan("48", "", { ...defaults, missions: age => eonMissionsForAge(age).map(m => ({ ...m, kind: "switch" })) }), { plan: null, issue: "AMANDA_EON_UNAVAILABLE" });
   assert.deepEqual(prepareAmandaPlan("48", "", { ...defaults, missions: age => eonMissionsForAge(age).map(m => ({ ...m, age: 5 })) }), { plan: null, issue: "AMANDA_EON_UNAVAILABLE" });
   assert.deepEqual(prepareAmandaPlan("48", "", { ...defaults, tasks: () => [] }), { plan: null, issue: "AMANDA_DIRECT_UNAVAILABLE" });
   assert.deepEqual(prepareAmandaPlan("48", "", { ...defaults, tasks: age => tasksForDirect5Age(age).map(t => ({ ...t, minMonths: 60 })) }), { plan: null, issue: "AMANDA_DIRECT_UNAVAILABLE" });
@@ -218,4 +221,13 @@ test("domínios seguem os recursos escolhidos, inclusive o roteiro Só tablet, e
   assert.equal(amandaSwaps(preschool).find(x => x.slot === "direct")?.alternative.domain, "linguagem");
   assert.equal(amandaSwaps(amandaPlan("24")!).find(x => x.slot === "direct")?.alternative.domain, "linguagem");
   assert.equal(focusAmandaPlan(preschool, "linguagem").steps[1].mission?.domain, "linguagem");
+});
+
+test("trocas EON não oferecem tipos que o modo Amanda não renderiza", () => {
+  const expected = [[24, "reveal"], [36, undefined], [48, "turn"], [60, undefined]] as const;
+  for (const [months, kind] of expected) {
+    const plan = amandaPlan(String(months))!;
+    assert.equal(amandaSwaps(plan).find(s => s.slot === "eon")?.alternative.mission?.kind, kind, String(months));
+    assert.ok(["turn", "reveal", "sequence"].includes(plan.steps.find(s => s.id === "eon")?.mission?.kind ?? ""));
+  }
 });

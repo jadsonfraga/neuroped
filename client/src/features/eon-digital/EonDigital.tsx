@@ -1,3 +1,4 @@
+import { supportsEmbeddedEon } from "@/features/amanda/eonEmbedding";
 import { useRef, useState, type PointerEvent } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
@@ -153,7 +154,7 @@ export function EonSingleMission({ mission, sequence }: { mission: EonMission; s
   const controlled = mission.kind === "sequence" ? sequence : undefined;
   const assembled = controlled?.values.flatMap(value => mission.options.filter(x => x.label === value)) ?? localPlay.assembled;
   const play = controlled ? { ...localPlay, assembled, selected: assembled.at(-1) ?? null } : localPlay;
-  if (mission.kind !== "turn" && mission.kind !== "reveal" && mission.kind !== "sequence") return null;
+  if (!supportsEmbeddedEon(mission.kind)) return null;
   return <div className="eon-workspace">
     <Game mission={mission} play={play} onStroke={() => undefined} select={option => {
       if (controlled) { controlled.onAdd(option.label); return; }

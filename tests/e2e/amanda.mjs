@@ -491,6 +491,30 @@ try {
   assert.equal(await current.count(), 0);
   assert.equal(await age.inputValue(), "");
   assert.equal(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("AMANDA_TESTE_TRANSICAO")), false);
+  for (const item of [
+    { months: 24, original: "Torre dos amigos", alternate: "Animal escondido" },
+    { months: 36, original: "Detetive da floresta", alternate: null },
+    { months: 48, original: "História em três cenas", alternate: "Arquiteto em dupla" },
+    { months: 60, original: "Equipe do mapa", alternate: null },
+  ]) {
+    await age.fill(String(item.months));
+    await panel.getByText("Trocar atividades, sem aumentar o tempo", { exact: true }).click();
+    const swap = panel.getByLabel("Alternativa para " + item.original);
+    if (item.alternate) await swap.selectOption(item.alternate);
+    else assert.equal(await swap.count(), 0, "missão sem renderizador não aparece aos " + item.months + " meses");
+    await button("Iniciar roteiro").tap();
+    await button("Próxima etapa").click();
+    await current.getByRole("heading", { name: item.alternate ?? item.original, exact: true }).waitFor();
+    await button("Mostrar estímulo à criança").click();
+    const eon = page.getByRole("dialog", { name: "Tela da criança" });
+    await eon.getByTestId("eon-child-stage").getByTestId("eon-next-action").waitFor();
+    if (item.months === 24 || item.months === 36) {
+      await eon.getByRole("button", { name: "Revelar pista (aplicadora)" }).click();
+    }
+    await eon.getByTestId("eon-child-stage").getByRole("button").first().waitFor();
+    await eon.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
+    await reset();
+  }
   await start(72);
   await button("Próxima etapa").click();
   await button("Próxima etapa").click();
