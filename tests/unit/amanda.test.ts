@@ -194,3 +194,28 @@ test("registros digitais independentes por etapa, rodada e reapresentação", as
   assert.deepEqual(state.eon?.sequence, { presentations: 2, first: "A", final: ["A", "C"], removed: [{ value: "B", presentation: 1 }] });
   assert.equal(state.eon?.direct, undefined);
 });
+
+test("domínios seguem os recursos escolhidos, inclusive o roteiro Só tablet, em todas as idades", () => {
+  for (let m = 0; m <= 239; m++) {
+    const plan = amandaPlan(String(m), m === 0 ? "early" : "");
+    assert.ok(plan);
+    const first = plan.steps[0];
+    assert.ok(plan.steps.filter(x => x.card).every(x => x.domain), "Só tablet sem domínio aos " + m);
+    for (const swap of amandaSwaps(plan)) {
+      const changed = swapAmandaStage(plan, swap.slot, swap.alternative.title);
+      assert.equal(changed.minutes, plan.minutes);
+      assert.equal(changed.steps[0], first);
+      assert.equal(new Set(changed.steps.map(x => x.id)).size, changed.steps.length);
+      const resourceIds = changed.steps.flatMap(s => s.mission ? [s.mission.id] : s.directTask ? [s.directTask.id] : s.card ? [s.card.title] : []);
+      assert.equal(new Set(resourceIds).size, resourceIds.length);
+    }
+  }
+  const preschool = amandaPlan("48")!;
+  assert.equal(preschool.steps.find(x => x.mission)?.domain, "linguagem");
+  assert.equal(preschool.steps.find(x => x.id === "visual")?.domain, "linguagem");
+  assert.equal(preschool.steps.find(x => x.directTask)?.domain, "raciocinio");
+  assert.equal(preschool.steps.find(x => x.card)?.domain, "motor");
+  assert.equal(amandaSwaps(preschool).find(x => x.slot === "direct")?.alternative.domain, "linguagem");
+  assert.equal(amandaSwaps(amandaPlan("24")!).find(x => x.slot === "direct")?.alternative.domain, "linguagem");
+  assert.equal(focusAmandaPlan(preschool, "linguagem").steps[1].mission?.domain, "linguagem");
+});
