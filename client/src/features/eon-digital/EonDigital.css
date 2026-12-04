@@ -34,7 +34,7 @@
 .eon-cover > .eon-tile { width: min(100%, 290px); min-height: 150px; }
 .eon-reward, .eon-reveal { display: grid; justify-items: center; align-content: center; gap: .5rem; min-height: 130px; padding: .7rem; }
 .eon-reward > span, .eon-reveal > span { font-size: clamp(4rem, 12vw, 7rem); line-height: 1.05; }
-.eon-reward p, .eon-reveal p, .eon-hidden p, .eon-turn { text-align: center; font-size: 1rem; font-weight: 650; }
+.eon-reward p, .eon-reveal p, .eon-hidden p { text-align: center; font-size: 1rem; font-weight: 650; }
 .eon-trace { width: 100%; height: clamp(190px, 35vw, 340px); touch-action: none; user-select: none; cursor: crosshair; }
 .eon-adult-controls, .eon-export { display: flex; flex-wrap: wrap; gap: .5rem; }
 .eon-adult-controls { border: 1px solid hsl(var(--border)); border-radius: .85rem; padding: .6rem; }
@@ -45,3 +45,5 @@
 .eon-report { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .85rem; padding: .7rem; max-height: 22rem; overflow-y: auto; }
 .eon-footer { font-size: .78rem; color: hsl(var(--muted-foreground)); }
 @media (prefers-reduced-motion: reduce) { .eon-workspace *, .eon-workspace *::before, .eon-workspace *::after { animation: none !important; transition: none !important; } }
+
+.eon-next-action { margin: .55rem auto .85rem; max-width: 34rem; border: 1px solid hsl(var(--border)); border-radius: 1rem; padding: .6rem .85rem; background: hsl(var(--card)); color: hsl(var(--foreground)); text-align: center; font-size: clamp(1rem, 3vw, 1.35rem); font-weight: 700; }
