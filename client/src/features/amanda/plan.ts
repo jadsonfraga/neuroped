@@ -5,7 +5,7 @@ import { tasksForDirect5Age, type Task } from "@/features/direct5/bank";
 
 import { defaultArtStyle, eligibleItems, makeTrial, type Trial } from "@/features/visual-recognition/model";
 
-export const AMANDA_VERSION = "Amanda v1.4 · curadoria observacional não validada";
+export const AMANDA_VERSION = "Amanda v1.5 · curadoria observacional não validada";
 export const AMANDA_LIMIT_SECONDS = 45 * 60;
 export type NeonatalBand = "" | "early" | "later";
 export const amandaDomains = {

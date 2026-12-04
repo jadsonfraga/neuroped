@@ -59,8 +59,11 @@ try {
   await panel.getByLabel("Faixa nos primeiros dias").selectOption("early");
   await button("Iniciar roteiro").tap();
   await current.getByRole("heading", { name: "Uma voz familiar" }).waitFor();
+  await current.getByText("Só a equipe usa a tela", { exact: true }).waitFor({ timeout: 4000 });
+  await current.getByRole("heading", { name: "1. Prepare e convide" }).waitFor();
+  await current.getByRole("heading", { name: "2. Apresente e observe" }).waitFor();
+  await current.getByRole("heading", { name: "3. Registre o que viu" }).waitFor();
   assert.equal(await current.getByRole("button", { name: "Mostrar estímulo à criança" }).count(), 0);
-  await current.getByText("Uma voz familiar", { exact: true }).last().click();
   await current.getByRole("button", { name: "Ver figuras do roteiro da equipe" }).click();
   await page.getByRole("dialog").getByText("Somente para a equipe: não exiba a tela à criança.").waitFor();
   await page.getByRole("button", { name: "Fechar roteiro" }).click();
@@ -84,6 +87,9 @@ try {
   await button("Mostrar estímulo à criança").click();
   const matching = page.getByRole("dialog", { name: "Tela da criança" });
   await matching.getByText("Modelo", { exact: true }).waitFor();
+  await matching.getByText("Sua vez de explorar", { exact: true }).waitFor();
+  assert.equal(await matching.locator('[data-child-style="playful"]').count(), 1);
+  assert.doesNotMatch(await matching.innerText(), /próxima etapa|pontos|acertou|resposta correta/i);
   assert.equal(await matching.getByText("🐱", { exact: true }).count(), 2, "um modelo, uma alternativa igual");
   await matching.getByRole("button", { name: "Voltar à aplicadora" }).click();
   await current.getByLabel("Apoio oferecido").selectOption("Mediação de acesso à resposta");
@@ -100,7 +106,11 @@ try {
   await button("Pausar roteiro").click();
   assert.equal(await current.count(), 0);
   await button("Retomar roteiro").click();
-  await current.getByLabel("O que aconteceu").selectOption("Observado com apoio");
+  const quickSupport = current.getByRole("button", { name: "Com apoio", exact: true });
+  assert.equal(await current.getByLabel("O que aconteceu").inputValue(), "");
+  await quickSupport.tap();
+  assert.equal(await quickSupport.getAttribute("aria-pressed"), "true");
+  assert.equal(await current.getByLabel("O que aconteceu").inputValue(), "Observado com apoio");
   await current.getByLabel("Forma de resposta observada").selectOption("CAA habitual");
   await current.getByLabel("Compreensão da instrução").selectOption("Compreensão não confirmada");
   await current.getByLabel("Resposta observada e apoio").fill("MARCADOR_SINTETICO_AMANDA: apontou depois da demonstração.");
@@ -143,6 +153,8 @@ try {
   assert.equal(await panel.getAttribute("data-palette"), "calm");
   await button("Iniciar roteiro").tap();
   const map = panel.locator('[aria-label="Mapa do circuito"]');
+  assert.equal(await map.isVisible(), false, "mapa completo não empurra a etapa para baixo");
+  await panel.getByText("Ver mapa completo", { exact: true }).click();
   await map.locator('[aria-current="step"]').getByText("Combinar como responder").waitFor();
   await button("Pular sem aplicar").click();
   await map.locator('[aria-current="step"]').getByText("Prancha de figuras").waitFor();
@@ -168,6 +180,8 @@ try {
   await button("Mostrar estímulo à criança").click();
   const native = page.getByTestId("amanda-native-visual");
   await native.getByText("Modelo", { exact: true }).waitFor();
+  assert.equal(await childTrial.locator('[data-child-style="plain"]').count(), 1, "visual tranquilo não mantém a moldura lúdica");
+  assert.equal(await childTrial.locator('[data-child-style="playful"]').count(), 0);
   assert.equal(await native.locator("img.rv-art-kawaii").count(), 4);
   const childViolations = (await new AxeBuilder({ page }).include('dialog[aria-label="Tela da criança"][open]')
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()).violations;
@@ -197,6 +211,8 @@ try {
   await current.getByRole("button", { name: "Mostrar estímulo à criança" }).click();
   const child = page.getByRole("dialog", { name: "Tela da criança" });
   await child.getByText("● ● ●", { exact: true }).waitFor();
+  await child.getByText("Sua vez", { exact: true }).waitFor();
+  assert.equal(await child.locator('[data-child-style="plain"]').count(), 1);
   assert.doesNotMatch(await child.innerText(), /prontuário|registro|escore/i);
   await child.getByRole("button", { name: "Voltar à aplicadora" }).click();
   await page.waitForFunction(() => document.activeElement?.textContent === "Mostrar estímulo à criança");
@@ -233,6 +249,7 @@ try {
   await button("Próxima etapa").click();
   await current.getByRole("heading", { name: "Negociar uma mudança de plano" }).waitFor();
   await button("Anterior").click();
+  await panel.getByText("Ver mapa completo", { exact: true }).click();
   await panel.getByRole("region", { name: "Mapa do circuito" }).getByRole("listitem")
     .filter({ hasText: "Negociar uma mudança de plano" }).getByText("Sem anotação", { exact: true }).waitFor();
   await button("Próxima etapa").click();
@@ -326,7 +343,6 @@ try {
   await start(72);
   await button("Próxima etapa").click();
   await button("Próxima etapa").click();
-  await current.getByTestId("assistant-tablet-activity").locator("summary").click();
   await current.getByRole("button", { name: "Abrir figuras e demonstração" }).click();
   const tabletDialog = page.locator("dialog[open]");
   await tabletDialog.getByRole("button", { name: "Fazer uma pausa" }).click();

@@ -106,8 +106,8 @@ function Scene({ card }: { card: Card }) {
   </div>;
 }
 
-export function TabletExamActivity({ card, note, onNote, showNotes = true, onPauseChange, onParticipantClose }: {
-  card: Card; note: AssistantObservation; showNotes?: boolean; onPauseChange?: (paused: boolean) => void; onParticipantClose?: () => void; onNote: (key: keyof AssistantObservation, value: string) => void;
+export function TabletExamActivity({ card, note, onNote, showNotes = true, initiallyExpanded, onPauseChange, onParticipantClose }: {
+  card: Card; note: AssistantObservation; showNotes?: boolean; initiallyExpanded?: boolean; onPauseChange?: (paused: boolean) => void; onParticipantClose?: () => void; onNote: (key: keyof AssistantObservation, value: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -117,7 +117,7 @@ export function TabletExamActivity({ card, note, onNote, showNotes = true, onPau
     if (open) title.current?.focus({ preventScroll: true });
   }, [open]);
   const adult = card.audience === "adult";
-  return <details className="scroll-mt-24 rounded-xl border bg-card" data-testid="assistant-tablet-activity">
+  return <details open={initiallyExpanded} className="scroll-mt-24 rounded-xl border bg-card" data-testid="assistant-tablet-activity">
     <summary className="cursor-pointer rounded-xl px-4 py-3 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{card.title}</summary>
     <div className="space-y-4 border-t p-4">
       <p className="text-sm"><strong>1. Prepare. </strong>{card.prepare}</p>

@@ -50,3 +50,22 @@
 .amanda-picture img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .amanda-picture[aria-pressed="true"] { border-color: hsl(var(--foreground)); }
 .amanda-picture:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 3px; }
+
+.amanda-guide { background: hsl(var(--background)); }
+.amanda-guide-title {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.amanda-guide-title svg { flex: none; width: 1.15rem; height: 1.15rem; }
+.amanda-track { display: flex; gap: .35rem; }
+.amanda-track li { flex: 1; min-width: 0; height: .45rem; border-radius: 1rem; background: hsl(var(--muted)); }
+.amanda-track li[aria-current="step"] { background: hsl(var(--primary)); outline: 1px solid hsl(var(--foreground)); }
+.amanda-quick[aria-pressed="true"] { box-shadow: inset 0 0 0 2px hsl(var(--primary)); }
+.amanda-child-banner { background: hsl(var(--muted)); }
+.amanda-child-banner[data-child-style="playful"] {
+  background: radial-gradient(ellipse at top left, var(--amanda-lilac), transparent 70%),
+    radial-gradient(ellipse at bottom right, var(--amanda-peach), transparent 70%), hsl(var(--muted));
+}
