@@ -12,3 +12,8 @@ export function examBandForCompletedMonths(value: string): string | null {
   if (!/^\d{1,3}$/.test(value) || Number(value) < 1) return null;
   return endingByLabel.find(([end]) => Number(value) <= end)?.[1] ?? null;
 }
+
+export function firstMonthOfExamBand(label: string): number {
+  const index = endingByLabel.findIndex(([, band]) => band === label);
+  return index > 0 ? endingByLabel[index - 1][0] + 1 : index === 0 ? 1 : 0;
+}
