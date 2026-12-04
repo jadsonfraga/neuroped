@@ -23,6 +23,13 @@ const journeys = [
   { clinic: "clinica-beta-sintetica", patient: "jornada-beta-001", profileName: "Paciente fictício da clínica Beta", label: "Jornada fictícia Beta", time: "09:00", note: "Nota sintética da jornada Beta, sem finalidade clínica." },
 ];
 const path = r => new URL(r.url()).pathname;
+const startedAt = Date.now();
+let currentStep = "início";
+const step = name => { currentStep = name; console.log(`[jornada +${((Date.now() - startedAt) / 1000).toFixed(1)}s] ${name}`); };
+// Uma espera sem prazo (ex.: download) não pode consumir o timeout do gate
+// em silêncio: registra a etapa e falha antes.
+const watchdog = setTimeout(() => { console.error(`[jornada] watchdog: parada em "${currentStep}"`); process.exit(1); }, 240_000);
+watchdog.unref();
 const browser = await chromium.launch(auditBrowserLaunchOptions());
 const openPages = [];
 const VERIFIER_IP = "198.51.100.7";
@@ -50,7 +57,9 @@ const debugDir = process.env.JOURNEY_DEBUG_DIR;
 
 async function signIn() {
   const context = await browser.newContext({ serviceWorkers: "block", acceptDownloads: true });
-  await context.route("**/*", route => new URL(route.request().url()).origin === base.origin ? route.continue() : route.abort());
+  // Uma rota de página (falha injetada) pode já ter atendido a requisição.
+  const handled = error => { if (!/already handled/i.test(String(error?.message))) throw error; };
+  await context.route("**/*", route => (new URL(route.request().url()).origin === base.origin ? route.continue() : route.abort()).catch(handled));
   await context.addInitScript(st => { for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v); }, ACCEPTED_FIRST_VISIT_STORAGE);
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
@@ -123,6 +132,7 @@ async function runJourney(session, j) {
   const serviceId = (await setup.json()).services.find(s => s.name === service)?.id;
   assert.ok(serviceId);
 
+  step(`${j.label} · agendamento`);
   // 1. Agendamento pelo formulário, com duplo clique deliberado.
   await page.goto(new URL("/#/agenda", base).href);
   await page.getByTestId("agenda-shell").waitFor();
@@ -153,6 +163,7 @@ async function runJourney(session, j) {
   assert.equal(appointment.startsAtLocal, `${day}T${j.time}`);
   console.log(`[${j.label}] agendamento ${appointment.id}; requisições de criação observadas: ${creates.length} (${creates.map(r => r.status()).join(",")})`);
 
+  step(`${j.label} · pré-consulta`);
   // 2. Pré-consulta aberta pelo atendimento do dia na própria agenda.
   await page.locator("#agenda-date").fill(day);
   await page.getByTestId("agenda-consulta-hoje").getByRole("link", { name: new RegExp(`Abrir consulta · ${j.time} · ${j.label}`) }).click();
@@ -164,6 +175,7 @@ async function runJourney(session, j) {
     assert.equal(await page.getByText(other.note, { exact: false }).count(), 0);
   }
 
+  step(`${j.label} · observação e revisão`);
   // 3. Observação em memória e revisão no prontuário do mesmo paciente e consulta.
   await page.getByRole("button", { name: "Avaliar", exact: true }).click();
   await page.locator("#assistant-exam-age").selectOption("0");
@@ -212,6 +224,7 @@ async function runJourney(session, j) {
   assert.equal(events.length, 1, "uma única observação gravada");
   const recordUrl = page.url();
 
+  step(`${j.label} · rascunho de documento`);
   // 4. Rascunho de documento a partir da ficha do mesmo paciente.
   await page.goto(new URL(`/#/paciente/${j.patient}`, base).href);
   await page.getByTestId("button-open-laudo").click();
@@ -220,6 +233,7 @@ async function runJourney(session, j) {
   await page.getByTestId("textarea-motivoAvaliacao").fill("SIMULAÇÃO DE SOFTWARE. Sem finalidade clínica, sem assinatura e sem emissão.");
   await page.getByRole("button", { name: "Gerar laudo", exact: true }).click();
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "PDF sem assinar", exact: true }).click()]);
+  step(`${j.label} · aguardando PDF baixado`);
   const bytes = await readFile(await download.path());
   await download.delete();
   assert.match(bytes.subarray(0, 5).toString(), /^%PDF-/);
@@ -246,6 +260,7 @@ try {
   for (const j of journeys) done.push(await runJourney(session, j));
   await logout(session);
 
+  step("nova sessão e releitura");
   // 5. Nova sessão: releitura de cada clínica pela interface e pela API.
   const fresh = await signIn();
   for (const d of done) {
