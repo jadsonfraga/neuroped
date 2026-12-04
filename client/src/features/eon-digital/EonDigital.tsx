@@ -9,16 +9,10 @@ import {
   EON_VERSION, eonResponsesForRecord, eonAgeForMonths, eonMissionsForAge, eonNeedsContext, eonRecordComplete,
   eonReport, freshEonRecord, type EonAge, type EonKind, type EonMission, type EonOption, type EonRecord, type EonResponse,
 } from "./protocol";
+import { advanceEonPlay, canEmbedEonMission, emptyEonPlay as emptyPlay, eonSinglePlay, type EonPlay as PlayState, type EonSingleEvent } from "./singleMission";
 import "./EonDigital.css";
 
 type Phase = "setup" | "guide" | "game" | "pause" | "record" | "review";
-type PlayState = {
-  round: 0 | 1; selected: EonOption | null; assembled: EonOption[];
-  revealed: boolean; hidden: boolean; adultTurn: boolean; strokes: string[];
-};
-const emptyPlay = (): PlayState => ({
-  round: 0, selected: null, assembled: [], revealed: false, hidden: false, adultTurn: false, strokes: [],
-});
 const tracePaths: Record<EonAge, string> = {
   2: "M80 150 L300 150 L520 150",
   3: "M55 180 Q170 15 300 130 T550 85",
@@ -99,8 +93,8 @@ function nextAction(mission: EonMission, play: PlayState): string {
   return mission.stagePrompts?.[play.round] ?? firstAction[mission.kind] ?? mission.prompt;
 }
 
-function Game({ mission, play, select, onStroke }: {
-  mission: EonMission; play: PlayState; select: (o: EonOption) => void; onStroke: (s: string) => void;
+function Game({ mission, play, select, onStroke, uniqueSequence = false }: {
+  mission: EonMission; play: PlayState; select: (o: EonOption) => void; onStroke: (s: string) => void; uniqueSequence?: boolean;
 }) {
   const kind = mission.kind;
   const options = play.round === 1 && mission.second.length && (kind === "switch" || kind === "choice") ? mission.second : mission.options;
@@ -135,7 +129,7 @@ function Game({ mission, play, select, onStroke }: {
             <>
               {kind === "build" && <div className="eon-model" aria-label={"Modelo: " + mission.second.map(o => o.label).join(", ")}>{mission.second.map(o => <span key={o.label}>{o.art}</span>)}</div>}
               <div className="eon-tiles">{options.map(o => <Tile key={o.label} option={o}
-                selected={play.selected?.label === o.label} disabled={kind === "turn" && play.adultTurn}
+                selected={play.selected?.label === o.label} disabled={(kind === "turn" && play.adultTurn) || (uniqueSequence && kind === "sequence" && play.assembled.some(piece => piece.label === o.label))}
                 onClick={() => select(o)} />)}</div>
             </>}
         {assembly && <div className="eon-assembly" aria-label="Peças escolhidas">
@@ -145,27 +139,31 @@ function Game({ mission, play, select, onStroke }: {
   </div>;
 }
 
-/** A missão selecionada, sem formulário, cronômetro, telemetria ou relatório do EON. */
-export function EonSingleMission({ mission }: { mission: EonMission }) {
-  const [play, setPlay] = useState<PlayState>(emptyPlay);
-  if (mission.kind !== "turn" && mission.kind !== "reveal" && mission.kind !== "sequence") return null;
+/** A missão selecionada com registro controlado pela sessão da Amanda. */
+export function EonSingleMission({ mission, events, onEvent }: {
+  mission: EonMission; events: readonly EonSingleEvent[]; onEvent: (event: EonSingleEvent) => void;
+}) {
+  if (!canEmbedEonMission(mission)) return <p role="alert">Esta missão não está disponível nesta atividade. Volte à aplicadora.</p>;
+  const play = eonSinglePlay(mission, events);
+  const send = (event: EonSingleEvent) => {
+    if (advanceEonPlay(mission, play, event) !== play) onEvent(event);
+  };
   return <div className="eon-workspace">
-    <Game mission={mission} play={play} onStroke={() => undefined} select={option => {
-      setPlay(old => {
-        if ((mission.kind === "turn" && old.adultTurn) || old.assembled.length >= 24) return old;
-        return { ...old, selected: option, adultTurn: mission.kind === "turn",
-          assembled: mission.kind === "reveal" ? old.assembled : [...old.assembled, option] };
-      });
-    }} />
+    {mission.kind === "switch" && <p className="font-semibold">Condição {play.round + 1} de 2</p>}
+    <Game mission={mission} play={play} uniqueSequence onStroke={() => undefined}
+      select={option => send({ kind: "select", label: option.label })} />
     <div className="flex flex-wrap gap-2">
-      {mission.kind === "reveal" && !play.revealed && <Button variant="outline" onClick={() => setPlay(old => ({ ...old, revealed: true }))}>Revelar pista (aplicadora)</Button>}
-      {mission.kind === "turn" && play.adultTurn && play.assembled.length < 24 && mission.second.map(option =>
-        <Button key={option.label} variant="outline" onClick={() => setPlay(old => ({ ...old, assembled: [...old.assembled, option], adultTurn: false }))}>
+      {advanceEonPlay(mission, play, { kind: "reveal" }) !== play && <Button variant="outline"
+        onClick={() => send({ kind: "reveal" })}>{mission.kind === "wrong" ? "Mostrar a escolha original (aplicadora)" : "Revelar pista (aplicadora)"}</Button>}
+      {mission.kind === "turn" && play.adultTurn && mission.second.map(option =>
+        <Button key={option.label} variant="outline" onClick={() => send({ kind: "adult", label: option.label })}>
           Minha vez: {option.label}
         </Button>)}
-      {play.assembled.length > 0 && <Button variant="outline" onClick={() => setPlay(old => ({ ...old, assembled: old.assembled.slice(0, -1), adultTurn: false }))}>
+      {play.assembled.length > 0 && <Button variant="outline" onClick={() => send({ kind: "remove" })}>
         Retirar última peça (aplicadora)
       </Button>}
+      {advanceEonPlay(mission, play, { kind: "next" }) !== play && <Button variant="outline"
+        onClick={() => send({ kind: "next" })}>Apresentar segunda condição (aplicadora)</Button>}
     </div>
   </div>;
 }

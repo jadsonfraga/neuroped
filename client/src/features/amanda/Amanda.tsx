@@ -10,10 +10,14 @@ import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 import { getAuthSessionEpoch } from "@/lib/authClient";
 import { EonSingleMission } from "@/features/eon-digital/EonDigital";
 import { Direct5ChildView } from "@/features/direct5/Direct5";
-import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
+import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaProbe, type AmandaStep, type NeonatalBand } from "./plan";
 import { Compass, Flag, Map, Route, Sparkles } from "lucide-react";
+import { presentEonMission } from "@/features/eon-digital/singleMission";
+import { itemFor } from "@/features/visual-recognition/model";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
-import { amandaOutcomes as outcomes, amandaRecordState, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation } from "./observation";
+import { amandaOutcomes as outcomes, amandaRecordState, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, addAmandaDirectTap, addAmandaEonEvent, showAmandaSecondCondition,
+  type AmandaAttempt, type AmandaNoteField, type AmandaObservation as Observation } from "./observation";
+import { AttemptRecords } from "./AttemptRecords";
 import "./amanda.css";
 
 const formats = ["Toque da criança", "Escolha da criança registrada pela aplicadora", "Fala", "Gesto ou olhar", "CAA habitual", "Escrita", "Ação corporal", "Combinação de formas", "Sem resposta"] as const;
@@ -36,10 +40,14 @@ export default function Amanda() {
 }
 
 
-function VerifiedPictures({ trial }: { trial: NonNullable<AmandaStep["visualTrial"]> }) {
+function VerifiedPictures({ trial, onChoose, onReady }: {
+  trial: NonNullable<AmandaStep["visualTrial"]>; onChoose: (label: string) => void; onReady: () => void;
+}) {
   const [state, setState] = useState<{ urls?: Record<string, string>; failed?: boolean }>({});
   const [choice, setChoice] = useState<number | null>(null);
   const style = trial.artStyle ?? "sobrio";
+  const didLoad = useRef(onReady);
+  didLoad.current = onReady;
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
@@ -48,6 +56,7 @@ function VerifiedPictures({ trial }: { trial: NonNullable<AmandaStep["visualTria
       if (!active) { Object.values(urls).forEach(URL.revokeObjectURL); return; }
       loaded = urls;
       setState({ urls });
+      didLoad.current();
     }, () => { if (active) setState({ failed: true }); });
     return () => {
       active = false;
@@ -66,7 +75,7 @@ function VerifiedPictures({ trial }: { trial: NonNullable<AmandaStep["visualTria
       {trial.optionIds.map((id, i) => trial.mode === "nomeacao"
         ? <div key={id} className="amanda-picture">{picture(id)}</div>
         : <button key={id} type="button" className="amanda-picture" aria-label={`Figura ${i + 1}`}
-            aria-pressed={choice === i} onClick={() => setChoice(i)}>{picture(id)}</button>)}
+            aria-pressed={choice === i} onClick={() => { setChoice(i); onChoose(itemFor(id).label); }}>{picture(id)}</button>)}
     </div>
   </div>;
 }
@@ -91,42 +100,91 @@ function CircuitMap({ plan, index, furthest, records }: { plan: AmandaPlan; inde
 }
 
 type ParticipantControl = { onPauseChange: (paused: boolean) => void; onParticipantClose: () => void };
+type AttemptControl = {
+  attempts: readonly AmandaAttempt[];
+  startAttempt: (attempt: AmandaAttempt) => number | null;
+  changeAttempt: (index: number, change: (attempt: AmandaAttempt) => AmandaAttempt) => void;
+};
 
-function Stimulus({ station, onPauseChange, onParticipantClose }: { station: AmandaStep } & ParticipantControl) {
+function Stimulus({ station, onPauseChange, onParticipantClose, attempts, startAttempt, changeAttempt }: {
+  station: AmandaStep;
+} & ParticipantControl & AttemptControl) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState<number | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const attempt = active === null ? undefined : attempts[active];
   if (!station.stimulus && !station.mission && !station.visualTrial) return null;
+  function openStimulus() {
+    if (station.mission) {
+      const index = startAttempt({ kind: "eon", mission: presentEonMission(station.mission), events: [] });
+      if (index === null) return;
+      setActive(index);
+    } else if (station.visualTrial) {
+      const index = startAttempt({ kind: "visual", order: station.visualTrial.optionIds.map(id => itemFor(id).label), choices: [] });
+      if (index === null) return;
+      setActive(index);
+    }
+    setOpen(true);
+    dialog.current?.showModal();
+  }
   return <>
-    <Button ref={trigger} variant="outline" onClick={() => { setOpen(true); dialog.current?.showModal(); }}>Mostrar estímulo à criança</Button>
+    <Button ref={trigger} variant="outline" onClick={openStimulus}>Mostrar estímulo à criança</Button>
     <dialog ref={dialog} aria-label="Tela da criança" className="m-auto max-h-[92dvh] w-11/12 max-w-3xl overflow-auto rounded-2xl bg-background p-4 text-foreground backdrop:bg-slate-900"
-      onClose={() => { setOpen(false); onParticipantClose(); trigger.current?.focus(); }}>
+      onClose={() => { setOpen(false); setActive(null); onParticipantClose(); trigger.current?.focus(); }}>
       {open && <ParticipantPace onPauseChange={onPauseChange} closeLabel="Voltar à aplicadora" onClose={() => dialog.current?.close()}>
-        {station.mission && <EonSingleMission mission={station.mission} />}
-        {station.visualTrial && <VerifiedPictures trial={station.visualTrial} />}
+        {active !== null && attempt?.kind === "eon" && <EonSingleMission mission={attempt.mission} events={attempt.events}
+          onEvent={event => changeAttempt(active, previous => addAmandaEonEvent(previous, event))} />}
+        {station.visualTrial && active !== null && attempt?.kind === "visual" && <VerifiedPictures trial={station.visualTrial}
+          onReady={() => changeAttempt(active, previous => previous.kind === "visual" ? { ...previous, ready: true } : previous)}
+          onChoose={label => changeAttempt(active, previous => previous.kind === "visual"
+            ? { ...previous, ready: true, choices: [...previous.choices, label] } : previous)} />}
         {station.model && <div className="mx-auto mt-4 w-fit rounded-xl border p-4 text-center">
           <p className="text-sm">Modelo</p><span className="text-4xl">{station.model}</span>
         </div>}
-        <div className="flex flex-wrap justify-center gap-4 py-6">
-          {station.stimulus?.map((item, i) => <span key={i} className="rounded-xl border bg-card p-4 text-2xl font-semibold sm:text-4xl">{item}</span>)}
-        </div>
+        {station.stimulus && <div className="flex flex-wrap justify-center gap-4 py-6">
+          {station.stimulus.map((item, i) => <span key={i} className="rounded-xl border bg-card p-4 text-2xl font-semibold sm:text-4xl">{item}</span>)}
+        </div>}
       </ParticipantPace>}
     </dialog>
   </>;
 }
 
-function DirectStimulus({ task, onPauseChange, onParticipantClose }: { task: NonNullable<AmandaStep["directTask"]> } & ParticipantControl) {
-  const [open, setOpen] = useState(false);
-  const [taps, setTaps] = useState<string[]>([]);
+function DirectStimulus({ task, onPauseChange, onParticipantClose, attempts, startAttempt, changeAttempt }: {
+  task: NonNullable<AmandaStep["directTask"]>;
+} & ParticipantControl & AttemptControl) {
+  const [active, setActive] = useState<number | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const attempt = active === null ? undefined : attempts[active];
+  const twoConditions = task.id === "d5-48-06";
+  const second = attempt?.kind === "direct" && attempt.conditions.length === 2;
   return <>
-    <Button ref={trigger} variant="outline" onClick={() => { setTaps([]); setOpen(true); }}>Abrir tarefa DIRECT-5</Button>
-    {open && <Direct5ChildView onPauseChange={onPauseChange} task={task} taps={taps} onTap={value => setTaps(previous => previous.length < 24 ? [...previous, value] : previous)}
-      onBack={() => { setOpen(false); setTaps([]); onParticipantClose(); requestAnimationFrame(() => trigger.current?.focus()); }} />}
+    <Button ref={trigger} variant="outline" onClick={() => setActive(startAttempt({ kind: "direct", conditions: [[]], twoConditions }))}>Abrir tarefa DIRECT-5</Button>
+    {active !== null && attempt?.kind === "direct" && <Direct5ChildView onPauseChange={onPauseChange} task={task}
+      taps={[...(attempt.conditions.at(-1) ?? [])]}
+      condition={twoConditions ? {
+        label: second ? "Condição 2 de 2" : "Condição 1 de 2",
+        cue: second ? "Agora toque no azul, mesmo se o vermelho aparecer." : "Nesta vez, toque no vermelho.",
+        onNext: second ? undefined : () => changeAttempt(active, showAmandaSecondCondition),
+      } : undefined}
+      onTap={value => changeAttempt(active, previous => addAmandaDirectTap(previous, value))}
+      onBack={() => { setActive(null); onParticipantClose(); requestAnimationFrame(() => trigger.current?.focus()); }} />}
   </>;
 }
 
-function ObservationFields({ record, update }: { record: Observation; update: (fieldName: keyof Observation, value: string) => void }) {
+function ProbeFields({ probes, record, onNote }: {
+  probes: readonly AmandaProbe[]; record: Observation; onNote: (probe: string, value: string) => void;
+}) {
+  return <div className="space-y-2" aria-label="Oportunidades de observação">
+    {probes.map(probe => <label key={probe.id} className="block rounded-lg border p-2 text-sm font-medium">{probe.label}
+      <span className="mt-1 block font-normal text-muted-foreground">{probe.invite}</span>
+      <textarea aria-label={probe.label} className={field} rows={2} maxLength={300}
+        value={record.probes?.[probe.id] ?? ""} onChange={event => onNote(probe.id, event.target.value)} />
+    </label>)}
+  </div>;
+}
+
+function ObservationFields({ record, update }: { record: Observation; update: (fieldName: AmandaNoteField, value: string) => void }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="block text-sm font-medium">O que aconteceu
@@ -251,10 +309,35 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     setNow(t);
     return false;
   }
-  function update(fieldName: keyof Observation, value: string) {
+  function editRecord(edit: (current: Observation) => Observation) {
     if (!step) return;
-    setRecords(prev => ({ ...prev, [step.id]: { ...(prev[step.id] ?? blank), [fieldName]: value } }));
+    const id = step.id;
+    setRecords(previous => ({ ...previous, [id]: edit(previous[id] ?? blank) }));
   }
+  function update(fieldName: AmandaNoteField, value: string) {
+    editRecord(current => ({ ...current, [fieldName]: value }));
+  }
+  function noteProbe(id: string, value: string) {
+    editRecord(current => ({ ...current, probes: { ...current.probes, [id]: value } }));
+  }
+  function editAttempt(index: number, edit: (attempt: AmandaAttempt) => AmandaAttempt) {
+    editRecord(current => ({ ...current, attempts: current.attempts?.map((attempt, i) => i === index ? edit(attempt) : attempt) }));
+  }
+  function noteAttempt(index: number, key: string, value: string) {
+    editAttempt(index, attempt => ({ ...attempt, notes: { ...attempt.notes, [key]: value } }));
+  }
+  const attemptControl: AttemptControl = {
+    attempts: record.attempts ?? [],
+    startAttempt: attempt => {
+      if (!withinTime()) return null;
+      const index = record.attempts?.length ?? 0;
+      editRecord(current => ({ ...current, attempts: [...(current.attempts ?? []), attempt] }));
+      return index;
+    },
+    changeAttempt: (index, edit) => {
+      if (withinTime()) editAttempt(index, edit);
+    },
+  };
   function advance() {
     if (!plan || !withinTime()) return;
     if (index === plan.steps.length - 1) finish();
@@ -326,7 +409,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
             {focusOptions.map(domain => <option key={domain} value={domain}>{amandaDomains[domain]}</option>)}
           </select>
         </label>
-        <p className="text-sm text-muted-foreground">O foco muda a ordem, não a idade indicada nem o tempo máximo. A primeira etapa é mantida.</p>
+        <p className="text-sm text-muted-foreground">O foco pode antecipar uma atividade após a preparação. A primeira etapa, a faixa e o tempo máximo permanecem.</p>
         <ol aria-label="Sequência do roteiro" className="list-decimal space-y-1 pl-5 text-sm">{preview.steps.map(item =>
           <li key={item.id}>{item.title} · {item.minutes} min · {modes[item.mode]}</li>)}</ol>
       </div>}
@@ -355,11 +438,15 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         {step.spokenPrompt && <p><strong>Segunda amostra, só oral: </strong>Feche o estímulo antes de ler em voz alta: “{step.spokenPrompt}”</p>}
         <p><strong>Observe: </strong>{step.observe}</p>
         <p className="rounded-lg bg-muted p-3 text-sm"><strong>Limite: </strong>{step.limit}</p>
-        {step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} {...participant} />}
-        {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} {...participant} />}
-        {step.directTask && <DirectStimulus task={step.directTask} {...participant} />}
+        {step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false}
+          onCaptureDrawing={step.domain === "visuomotora" ? paths => attemptControl.startAttempt({ kind: "drawing", paths }) !== null : undefined}
+          {...participant} />}
+        {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} {...participant} {...attemptControl} />}
+        {step.directTask && <DirectStimulus task={step.directTask} {...participant} {...attemptControl} />}
         <AssistantAccess tablet={step.mode === "tablet"} />
         <ObservationFields record={record} update={update} />
+        {step.probes && <ProbeFields probes={step.probes} record={record} onNote={noteProbe} />}
+        <AttemptRecords attempts={attemptControl.attempts} onNote={noteAttempt} />
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" className="min-h-11" disabled={index === 0} onClick={() => { if (withinTime()) setIndex(index - 1); }}>Anterior</Button>
           <Button variant="outline" className="min-h-11" onClick={skip} disabled={hasRecord(record)}>Pular sem aplicar</Button>
@@ -382,6 +469,8 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
             <p><strong>{step.title}</strong></p>
             <p className="text-sm">A aplicação terminou. Anote só o que já observou ou deixe sem registro. Não reapresente o estímulo.</p>
             <ObservationFields record={record} update={update} />
+            {step.probes && <ProbeFields probes={step.probes} record={record} onNote={noteProbe} />}
+            <AttemptRecords attempts={attemptControl.attempts} onNote={noteAttempt} />
             <Button variant="outline" className="min-h-11" onClick={() => {
               setTimedNoteComplete(true);
               heading.current?.focus();
@@ -397,6 +486,10 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
             {entry?.support && <p>Apoio: {entry.support}</p>}
             {entry?.access && <p>Compreensão: {entry.access}</p>}
             {entry?.note && <p className="whitespace-pre-wrap">{entry.note}</p>}
+            {item.probes?.map(probe => entry?.probes?.[probe.id] && <p key={probe.id} className="whitespace-pre-wrap">
+              <strong>{probe.label}: </strong>{entry.probes[probe.id]}
+            </p>)}
+            <AttemptRecords attempts={entry?.attempts ?? []} />
           </li>;
         })}</ul>
         <Button className="min-h-11" variant="outline" onClick={reset}>Descartar e iniciar outro roteiro</Button>

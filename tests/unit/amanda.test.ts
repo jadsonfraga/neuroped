@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { amandaPlan, prepareAmandaPlan, amandaSwaps, swapAmandaStage, focusAmandaPlan, amandaFocusOptions, AMANDA_LIMIT_SECONDS, amandaElapsed } from "../../client/src/features/amanda/plan";
 import { eonMissionsForAge } from "../../client/src/features/eon-digital/protocol";
+import { canEmbedEonMission, eonSinglePlay, presentEonMission } from "../../client/src/features/eon-digital/singleMission";
 import { tasksForDirect5Age } from "../../client/src/features/direct5/bank";
-import { amandaOutcomes, amandaRecordState, blankAmandaObservation } from "../../client/src/features/amanda/observation";
+import { addAmandaDirectTap, addAmandaEonEvent, amandaOutcomes, amandaRecordState, blankAmandaObservation, showAmandaSecondCondition, type AmandaAttempt } from "../../client/src/features/amanda/observation";
 import { decideRouteAccess } from "../../client/src/security/routeGuardPolicy";
 
 test("coverage uses 17 existing bands, distinct neonatal flows, no resources outside age", () => {
@@ -63,7 +64,8 @@ test("focus prioritizes one eligible block without duplicating resources or chan
     for (const focus of options) {
       const plan = focusAmandaPlan(base, focus);
       assert.equal(plan.steps[0].id, base.steps[0].id);
-      assert.equal(plan.steps[1].domain, focus);
+      const prioritised = plan.steps[0].domain === focus ? plan.steps[0] : plan.steps[1];
+      assert.ok(prioritised.domain === focus || prioritised.focusAlso?.includes(focus));
       assert.equal(plan.minutes, base.minutes);
       assert.deepEqual(plan.steps.map(s => s.id).sort(), base.steps.map(s => s.id).sort());
       assert.ok(plan.steps.every(s => s.setup.length > 10));
@@ -128,4 +130,52 @@ test("specific language alternatives at 3 and 5 years come from their own compat
     assert.equal(alternative?.directTask?.mode, mode);
     assert.equal(alternative?.mode, "tablet");
   }
+});
+
+test("every month from 48 to 59 separates observation domains within the six original time slots", () => {
+  for (let months = 48; months <= 59; months++) {
+    const plan = amandaPlan(String(months))!;
+    assert.equal(plan.minutes, 45);
+    assert.deepEqual(plan.steps.map(step => step.minutes), [5, 9, 7, 7, 9, 8]);
+    assert.deepEqual(plan.steps.map(step => step.domain), ["interacao", "expressiva", "visuomotora", "receptiva", "raciocinio", "motor"]);
+    assert.deepEqual(plan.steps[0].probes?.map(probe => probe.id), ["initiative", "turns"]);
+    assert.deepEqual(plan.steps[3].probes?.map(probe => probe.id), ["receptive", "gesture"]);
+    assert.equal(plan.steps[3].visualTrial?.mode, "receptivo");
+    assert.equal(plan.steps[3].visualTrial?.optionIds.length, 3);
+    assert.equal(focusAmandaPlan(plan, "naoVerbal").steps[1].id, "visual");
+    assert.equal(plan.steps[4].directTask?.id, "d5-48-06");
+    assert.match(plan.steps[5].limit, /Não retire apoio/);
+    assert.equal(amandaSwaps(plan).find(swap => swap.slot === "direct")?.alternative.domain, "expressiva");
+  }
+});
+
+test("embedded EON keeps the first touch and the corrected sequence, rejects duplicate scenes", () => {
+  const mission = amandaPlan("48")!.steps[1].mission!;
+  const arrange = presentEonMission(mission, () => 0);
+  assert.notDeepEqual(arrange.options, mission.options);
+  assert.deepEqual([...arrange.options].sort((a, b) => a.label.localeCompare(b.label)),
+    [...mission.options].sort((a, b) => a.label.localeCompare(b.label)));
+  const [first, second] = arrange.options;
+  const started: AmandaAttempt = { kind: "eon", mission: arrange, events: [] };
+  const firstTouch = addAmandaEonEvent(started, { kind: "select", label: first.label });
+  assert.equal(addAmandaEonEvent(firstTouch, { kind: "select", label: first.label }), firstTouch);
+  const removed = addAmandaEonEvent(firstTouch, { kind: "remove" });
+  const finished = addAmandaEonEvent(removed, { kind: "select", label: second.label });
+  assert.equal(finished.kind, "eon");
+  assert.deepEqual(finished.events.map(event => event.kind), ["select", "remove", "select"]);
+  assert.deepEqual(eonSinglePlay(arrange, finished.events).assembled, [second]);
+  for (const age of [24, 36, 48, 60]) {
+    const alternative = amandaSwaps(amandaPlan(String(age))!).find(item => item.slot === "eon");
+    assert.ok(alternative?.alternative.mission && canEmbedEonMission(alternative.alternative.mission));
+  }
+});
+
+test("DIRECT-5 stores ordered touches separately and does not infer an outcome", () => {
+  const started: AmandaAttempt = { kind: "direct", conditions: [[]], twoConditions: true };
+  const first = addAmandaDirectTap(addAmandaDirectTap(started, "vermelho"), "azul");
+  const next = showAmandaSecondCondition(first);
+  const response = addAmandaDirectTap(next, "azul");
+  assert.deepEqual(response, { kind: "direct", conditions: [["vermelho", "azul"], ["azul"]], twoConditions: true });
+  assert.equal(showAmandaSecondCondition(response), response);
+  assert.equal(amandaRecordState({ ...blankAmandaObservation, attempts: [response] }), "Anotação parcial · desfecho não registrado");
 });
