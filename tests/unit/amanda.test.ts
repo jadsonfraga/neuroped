@@ -85,7 +85,9 @@ test("alternatives reuse compatible resources, replace one stop and never add sc
   for (let age = 0; age <= 239; age++) {
     const base = amandaPlan(String(age), "early")!;
     const choices = amandaSwaps(base);
-    const expectedSlots = age < 24 ? [] : age >= 72 ? ["tablet"] : ["direct", "eon", "visual"];
+    // A partir de 72 meses a única alternativa era nomear uma figura infantil ("bola"), trocando a
+    // finalidade do cartão da idade; essa troca foi retirada até existir alternativa com a mesma pergunta clínica.
+    const expectedSlots = age < 24 ? [] : age >= 72 ? [] : ["direct", "eon", "visual"];
     assert.deepEqual(choices.map(x => x.slot).sort(), expectedSlots, "trocas renderizáveis aos " + age);
     for (const {slot, alternative} of choices) {
       const next = swapAmandaStage(base, slot, alternative.title);

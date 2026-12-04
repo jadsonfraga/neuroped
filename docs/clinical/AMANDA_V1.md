@@ -104,3 +104,26 @@ Na missão de sequência, a Amanda sorteia a ordem das figuras com uma semente a
 ### Proteção da segunda regra e registro parcial
 
 Na tela compartilhada da Amanda, a aplicadora precisa segurar o botão para iniciar a segunda regra por toque ou mouse. Teclado e leitor de tela mantêm a ativação direta. Toques em uma figura EON que já está na montagem ficam no resumo como toques repetidos e a figura segue em uma única posição. O mapa e a contagem indicam anotação parcial quando há resposta na tela sem desfecho da aplicadora. Abrir a tela sem responder mantém a etapa sem registro. A contagem descreve o preenchimento. Reversão por revert do incremento, sem migração.
+
+## Auditoria idade por idade · v1.8 (04/12/2026)
+
+Inventário reproduzível: `npx tsx scripts/amanda-matrix.mts` gera `docs/clinical/amanda-matriz.csv` (241 configurações: 0 a 239 meses, com os dois ramos neonatais no mês 0; 240 meses é recusado). Em 86bf8feb a matriz tinha 1.863 linhas; na v1.8 tem 1.695 (168 linhas de alternativa retiradas, 270 alteradas, nenhuma etapa padrão removida).
+
+| Defeito (86bf8feb) | Correção v1.8 |
+|---|---|
+| D1 · Dos 6 aos 19 anos a única alternativa era "Prancha de figuras · O que é isto?" com alvo fixo "bola", trocando a finalidade do cartão da idade. | Troca retirada a partir de 72 meses até existir alternativa com a mesma pergunta clínica. Antes dos 6 anos, o alvo varia por mês completo (reprodutível). |
+| D2 · "Onde estava?" (DIRECT-5 d5-24-06) com o gato sempre à esquerda. | Na Amanda o lado alterna por mês completo (par: esquerda; ímpar: direita) e o critério cita o lado efetivo. O banco DIRECT-5 original não muda. |
+| D3 · "Mostre o copo" com 🥛, legível como leite. | **Proposta para revisão clínica:** "Mostre o sapato" entre 🪥, 👟 e 🧸. |
+| D4 · "Planejar com quantidades" (12–14 anos) mostrava os dois lotes já divididos. | **Proposta:** seis fichas num só grupo, a dividir igualmente entre três pessoas. |
+| D5 · Convite de 15–17 anos chamava a segunda instrução de "equivalente". | Retirada a palavra; a segunda instrução é apenas "outra instrução curta". |
+| D6 · Aos 15–19 anos a etapa "Planejamento · faixa" exibia cartões de formato de resposta ou de pedido de esclarecimento. | A etapa mostra o título e o domínio reais do cartão (linguagem aos 15–17; interação aos 18–19). Tarefas de planejamento com restrição real para essas idades ficam pendentes de autoria clínica. |
+| D7 · Cartão de lactente "Bola e cesto no roteiro" sem bola nem cesto. | Renomeado "A mão que se abre", domínio interação. |
+| D8 · Era possível marcar "Observado" sem descrever nada; não havia "barreira de acesso" nem "interrompido". | Novos desfechos "Barreira de acesso à resposta" e "Interrompido antes de concluir". "Observado" exige fato descrito; "com apoio" exige o apoio; "Não demonstrou" exige compreensão confirmada. Pendências aparecem na etapa e na revisão, sem bloquear a aplicação. |
+
+### Prévia "Observação direta — Amanda"
+
+Na revisão, só registros elegíveis (fato descrito; não demonstração com compreensão confirmada) podem ser selecionados. O texto reúne atividade, desfecho, fato, forma de resposta, apoio, compreensão, autoria ("observação da equipe neste encontro") e o limite ("frequência em outros contextos indeterminada"). Toques de tela sem autor confirmado não são atribuídos à criança. A prévia é editável, fica só em memória e não grava, copia nem envia; o médico decide o que levar ao laudo. Lacunas e registros fora da prévia aparecem com o motivo.
+
+### Pendente (não implementado nesta versão)
+
+Variantes por ano dentro dos blocos escolares; tarefas de planejamento com restrição real aos 15–19; consolidação das observações repetidas de lactentes; a moldura com estrela por toque na tela da criança (decisão de produto da #1578) frente à regra de coleta sem pista; teste em tablet físico e leitor de tela; validação independente.

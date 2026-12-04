@@ -6,7 +6,7 @@ import { tasksForDirect5Age, type Task } from "@/features/direct5/bank";
 
 import { defaultArtStyle, eligibleItems, makeTrial, type Trial } from "@/features/visual-recognition/model";
 
-export const AMANDA_VERSION = "Amanda v1.7 · curadoria observacional não validada";
+export const AMANDA_VERSION = "Amanda v1.8 · curadoria observacional não validada";
 export const AMANDA_LIMIT_SECONDS = 45 * 60;
 export type NeonatalBand = "" | "early" | "later";
 export const amandaDomains = {
@@ -37,14 +37,14 @@ const directDomain: Partial<Record<string, AmandaFocus>> = {
 };
 /** Curadoria de navegação da Amanda, não classificação do instrumento nem escore. */
 const tabletDomains: Record<AmandaFocus, readonly string[]> = {
-  interacao: ["Uma voz familiar", "Olá e um silêncio", "O rosto na conversa", "Gesto ao alcance do olhar",
+  interacao: ["A mão que se abre", "Uma voz familiar", "Olá e um silêncio", "O rosto na conversa", "Gesto ao alcance do olhar",
     "Turno de voz", "Dois gestos do cuidador", "Tchau e pausa", "É a vez de quem?", "O gesto e a pausa",
     "Desenho em turnos", "Escolher seu modo de responder", "Pedir que expliquem de outro jeito"],
   visual: ["Uma mão perto do rosto"],
   linguagem: ["História contada na voz", "Quem fez au-au?", "Inventar com garrafa e copo", "Uma manhã inventada",
     "Ensinar um jogo a alguém novo", "Orientar alguém no primeiro dia", "Uma instrução, dois formatos"],
   aprendizagem: [],
-  raciocinio: ["Bola e cesto no roteiro", "Gesto de pôr junto", "Um personagem vai descansar",
+  raciocinio: ["Gesto de pôr junto", "Um personagem vai descansar",
     "Dois lugares para passear", "Objetos da mochila", "Mapa com dois caminhos", "Organizar uma tarefa fictícia",
     "Dois passos no intervalo", "Compromisso fictício em duas etapas"],
   motor: ["Mãos no colo", "Pés no campo de visão", "Minha marca no tablet", "Um risco de referência", "Reto ou ondulado"],
@@ -106,7 +106,8 @@ function infantSteps(cards: readonly [TabletExamCard, TabletExamCard], months: n
 
 const preschool = {
   2: { eon: "social", direct: "d5-24-06", tablet: 1, visual: "Ache a figura igual", items: ["🐶", "🐱", "🐰"], observe: "Pareamento visual; não exigir nomeação." },
-  3: { eon: "attention", direct: "d5-36-06", tablet: 0, visual: "Mostre o copo", items: ["🪥", "🥛", "🧸"], observe: "Identificação receptiva; anote se o adulto tocou pelo apontamento da criança." },
+  // 🥛 podia ser lido como "leite"; as três figuras abaixo não têm leitura dupla (proposta para revisão clínica).
+  3: { eon: "attention", direct: "d5-36-06", tablet: 0, visual: "Mostre o sapato", items: ["🪥", "👟", "🧸"], observe: "Identificação receptiva; anote se o adulto tocou pelo apontamento da criança." },
   4: { eon: "language", direct: "d5-48-06", tablet: 1, visual: "O que está acontecendo nesta figura?", items: ["🧒 💧 🌱"], observe: "Descrição ou indicação de uma ação; mantenha reconhecimento e nomeação separados." },
   5: { eon: "social", direct: "d5-60-06", tablet: 0, visual: "Quais duas coisas você usaria para pentear e olhar o cabelo?", items: ["🪞", "🍎", "🪮", "⚽"], observe: "Registre a relação que a criança mostrou ou explicou; não complete a resposta." },
 } as const;
@@ -119,8 +120,22 @@ type ResourceBanks = {
 const defaultBanks: ResourceBanks = { missions: eonMissionsForAge, tasks: tasksForDirect5Age };
 type PlanPreparation = { plan: AmandaPlan | null; issue?: "AMANDA_EON_UNAVAILABLE" | "AMANDA_DIRECT_UNAVAILABLE" };
 
-function preschoolSteps(cards: readonly [TabletExamCard, TabletExamCard], age: PreschoolAge, eon: EonMission, task: Task): AmandaStep[] {
+/**
+ * "Onde estava?" (DIRECT-5 d5-24-06) mostrava o gato sempre à esquerda. Na Amanda, o lado alterna
+ * por mês completo (par: esquerda; ímpar: direita), de forma reproduzível, e o critério cita o lado efetivo.
+ */
+export function balancedDirectTask(task: Task, months: number): Task {
+  if (task.id !== "d5-24-06" || months % 2 === 0) return task;
+  return {
+    ...task,
+    preview: task.preview ? [...task.preview].reverse() : task.preview,
+    criterion: task.criterion.replace("(esquerda)", "(direita)"),
+  };
+}
+
+function preschoolSteps(cards: readonly [TabletExamCard, TabletExamCard], age: PreschoolAge, eon: EonMission, rawTask: Task, months: number): AmandaStep[] {
   const pick = preschool[age];
+  const task = balancedDirectTask(rawTask, months);
   return [
     step("warmup", "Roteiro Amanda", "Combinar como responder", 5, "mediated",
       "Ofereça uma escolha simples e descubra como é mais fácil indicar a escolha.",
@@ -163,13 +178,13 @@ function schoolSteps(cards: readonly [TabletExamCard, TabletExamCard], band: str
     ? ["Leitura funcional", "Leia um aviso curto e explique o que ele pede e qual informação está faltando.", "Registre leitura, localização da informação e explicação sem misturar os resultados.", "/testes-cognitivos", ["A oficina foi adiada para sexta, na mesma sala. O horário será informado amanhã."]]
     : adult
     ? ["Leitura de uma orientação prática", "Leia uma instrução de quatro passos e mostre qual passo depende de confirmar uma informação.", "Descreva o que localizou, o que inferiu e se precisou reler.", "/testes-cognitivos", ["Confira a sala. Verifique se o horário mudou. Avise o grupo quando confirmar. Depois, reúna os materiais."]]
-    : ["Orientação escrita e falada", "Leia uma instrução curta e explique-a; depois ouça outra equivalente e indique os passos.", "Descreva separadamente cada amostra e o apoio; não trate as duas como formas equivalentes de teste.", "/testes-cognitivos", ["Separe a lista dos materiais. Depois, confira o horário e destaque o que depende de confirmação."]];
+    : ["Orientação escrita e falada", "Leia uma instrução curta e explique-a; depois ouça uma segunda instrução curta e indique os passos.", "Descreva separadamente cada amostra e o apoio; não trate as duas como formas equivalentes de teste.", "/testes-cognitivos", ["Separe a lista dos materiais. Depois, confira o horário e destaque o que depende de confirmação."]];
   const quantitative: [string, string, string, string[]] = earlySchool
     ? ["Quantos, não qual número", "Qual grupo tem três pontos? Depois: “Conte os pontos deste grupo, indicando cada um”.", "Registre associação a conjunto e contagem separadamente, sem concluir cardinalidade com um único item.", ["● ●", "● ● ●", "● ● ● ●"]]
     : laterSchool
     ? ["Comparar quantidades com uma justificativa", "Cada círculo é uma ficha. Qual grupo tem mais e como você organizaria para comparar?", "Observe contagem, pareamento e a justificativa usada.", ["● ● ● ●", "● ● ● ● ●", "● ● ●"]]
     : youngerTeen
-    ? ["Planejar com quantidades", "Você tem dois lotes de três fichas e precisa dividir entre duas pessoas. Mostre um jeito e explique.", "Registre estratégia, organização e revisão, além da resposta.", ["● ● ●", "● ● ●"]]
+    ? ["Planejar com quantidades", "Estas seis fichas serão divididas igualmente entre três pessoas. Mostre um jeito de dividir e explique.", "Registre estratégia, organização e revisão, além da resposta. O estímulo não mostra a divisão pronta.", ["● ● ● ● ● ●"]]
     : adult
     ? ["Conferir distribuição", "Você tem três compromissos de 15 minutos e uma janela de 40. Explique o que precisaria ajustar.", "Descreva como compara o total com o tempo disponível e como verifica a solução.", ["15 min", "15 min", "15 min", "40 min"]]
     : ["Resolver um imprevisto de horário", "Duas etapas levam 12 e 18 minutos. Se você tem 25, o que muda no plano e por quê?", "Separe cálculo, leitura da restrição e estratégia para ajustar o plano.", ["12 min", "18 min", "25 min"]];
@@ -189,7 +204,9 @@ function schoolSteps(cards: readonly [TabletExamCard, TabletExamCard], band: str
     earlySchool
       ? step("numeral", "Números", "Identificar um numeral", 6, "tablet", "Mostre o 3 entre os cartões. Em outro momento, se pertinente, convide a nomeá-lo.",
         "Registre reconhecimento de símbolo e nomeação como respostas diferentes.", "Reconhecer um numeral não demonstra compreensão de quantidade.", { href: "/numeros", stimulus: ["6", "3", "8", "1", "0", "5"], choiceMode: "single" })
-      : step("planning", "Só tablet", `Planejamento · ${band}`, 6, "tablet",
+      // O cartão mantém o próprio título e domínio: aos 15–19 anos ele observa formato de resposta
+      // ou pedido de esclarecimento, não planejamento.
+      : step("planning", "Só tablet", cards[1].title, 6, "tablet",
         cards[1].say, cards[1].observe, cards[1].limit, { card: cards[1] }),
     step("quantity", "Roteiro Amanda · raciocínio", quantitative[0], 7, "tablet",
       quantitative[1], quantitative[2], "Amostra descritiva; adapte à escolarização e registre a ajuda.",
@@ -215,7 +232,7 @@ export function prepareAmandaPlan(input: string, neonatal: NeonatalBand = "", ba
     if (!eon || !supportsEmbeddedEon(eon)) return { plan: null, issue: "AMANDA_EON_UNAVAILABLE" };
     const task = banks.tasks(months).find(x => x.id === pick.direct && x.minMonths === age * 12);
     if (!task) return { plan: null, issue: "AMANDA_DIRECT_UNAVAILABLE" };
-    steps = preschoolSteps(cards, age, eon, task);
+    steps = preschoolSteps(cards, age, eon, task, months);
   } else {
     steps = months < 24 ? infantSteps(cards, months) : schoolSteps(cards, band, months);
   }
@@ -240,18 +257,22 @@ export function focusAmandaPlan(plan: AmandaPlan, focus: AmandaFocus | ""): Aman
 type AmandaSwap = { slot: string; alternative: AmandaStep };
 const extraEon = { 2: "attention", 3: "communication", 4: "social", 5: "flexibility" } as const;
 
+/** A partir de 6 anos a prancha ilustrada só oferecia nomear uma figura infantil ("bola"), trocando a finalidade do cartão. */
+export const AMANDA_PICTURE_SWAP_MAX_MONTHS = 71;
+
 export function amandaSwaps(plan: AmandaPlan): AmandaSwap[] {
   if (plan.months < 24) return [];
   const swaps: AmandaSwap[] = [];
   const age = eonAgeForMonths(plan.months);
   const visual = plan.steps.find(s => s.id === (age ? "visual" : "tablet"));
-  if (visual) {
+  if (visual && plan.months <= AMANDA_PICTURE_SWAP_MAX_MONTHS) {
     const style = defaultArtStyle(plan.months);
     const mode = plan.months < 36 ? "pareamento" : plan.months < 48 ? "receptivo" : "nomeacao";
     const pool = eligibleItems(plan.months, mode, style)
       .filter(item => item.art === "symbol" && (plan.months < 60 ? item.category === "animais" : item.category === "objetos"));
     if (pool.length >= 3) {
-      const sample = makeTrial(pool[0].id, mode, pool, 3, plan.months * 307, 0, style);
+      // Alvo varia por mês completo (reprodutível), em vez de sempre o primeiro item do banco.
+      const sample = makeTrial(pool[plan.months % pool.length].id, mode, pool, 3, plan.months * 307, 0, style);
       swaps.push({ slot: visual.id, alternative: {
         ...step(visual.id, "Reconhecimento Visual · banco ilustrado", "Prancha de figuras", visual.minutes, "tablet",
           sample.question, "Descreva a resposta e a familiaridade com a figura. Aceite a via habitual na atividade de reconhecimento ou pareamento.",
