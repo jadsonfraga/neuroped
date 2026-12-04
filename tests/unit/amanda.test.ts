@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { amandaPlan, AMANDA_LIMIT_SECONDS, amandaElapsed } from "../../client/src/features/amanda/plan";
+import { amandaPlan, focusAmandaPlan, amandaFocusOptions, AMANDA_LIMIT_SECONDS, amandaElapsed } from "../../client/src/features/amanda/plan";
 import { decideRouteAccess } from "../../client/src/security/routeGuardPolicy";
 
 test("coverage uses 17 existing bands, distinct neonatal flows, no resources outside age", () => {
@@ -51,4 +51,28 @@ test("clinical route permits assistant without opening reader, visitor or local 
   for (const userRole of ["reader", "visitor"] as const) assert.equal(decideRouteAccess({ ...state, userRole }), "forbidden");
   assert.equal(decideRouteAccess({ ...state, isAuthenticated: false }), "login");
   assert.equal(decideRouteAccess({ ...state, accessMode: "local", localPinConfigured: true, localPinUnlocked: true }), "forbidden");
+});
+
+test("focus prioritizes one eligible block without duplicating resources or changing duration", () => {
+  for (const months of [0, 12, 23, 24, 36, 48, 60, 72, 108, 144, 180, 216, 239]) {
+    const base = amandaPlan(String(months), "early")!;
+    const options = amandaFocusOptions(base);
+    for (const focus of options) {
+      const plan = focusAmandaPlan(base, focus);
+      assert.equal(plan.steps[0].id, base.steps[0].id);
+      assert.equal(plan.steps[1].domain, focus);
+      assert.equal(plan.minutes, base.minutes);
+      assert.deepEqual(plan.steps.map(s => s.id).sort(), base.steps.map(s => s.id).sort());
+      assert.ok(plan.steps.every(s => s.setup.length > 10));
+      if (months < 24) assert.ok(plan.steps.every(s => s.mode === "mediated"));
+    }
+  }
+  const base = amandaPlan("12")!;
+  assert.equal(focusAmandaPlan(base, "aprendizagem"), base);
+});
+
+test("illustrated samples identify a separate model and avoid invisible materials", () => {
+  assert.equal(amandaPlan("24")?.steps.find(s => s.id === "visual")?.model, "🐱");
+  assert.match(amandaPlan("108")!.steps.find(s => s.id === "learning")!.prompt, /sem executar/);
+  assert.ok(amandaPlan("180")!.steps.find(s => s.id === "learning")?.spokenPrompt);
 });

@@ -1,4 +1,4 @@
-# Amanda v1 — curadoria observacional da avaliação direta
+# Amanda v1.1 — curadoria observacional da avaliação direta
 
 **Estado:** piloto técnico para revisão médica; sem validação psicométrica. Não é bateria padronizada, examinação médica nem protocolo que exija aplicar todos os itens.
 
@@ -23,6 +23,32 @@ O dossiê operacional de 04/12/2026 é a fonte de curadoria; os nomes das 17 fai
 | 18–19 anos | 45 min | Comunicação funcional autoral, orientação escrita e planejamento de compromissos. Não abre nem extrapola o banco de Pragmática. |
 
 A previsão inclui apresentação e observação/contextualização; não é medida de latência. Interromper ao recusar ou quando não houver oportunidade. A sessão pode ser pausada, encerrada cedo e revisada mesmo incompleta. Ao atingir o limite, o estímulo é encerrado. A revisão permite completar manualmente o registro da última atividade sem reabrir o estímulo, interpretar toques ou atribuir nota de desempenho. Nos menores, as janelas são tetos operacionais, não recomendação de exposição nem duração mínima.
+
+## Revisão operacional com o dossiê (04/12/2026)
+
+| Idade | Oportunidade que fica no roteiro | Proteção contra interpretação indevida |
+| --- | --- | --- |
+| Nascimento–27 dias | Voz familiar e mãos em interação habitual | Não provocar resposta nem testar reflexos. |
+| 28 dias–2 meses | Fala com pausa e pés já visíveis | Sem manobra, tela ou retirada de apoio. |
+| 3–5 meses | Olhar após fala e gesto do cuidador | Olhar observado não é exame de visão. |
+| 6–8 meses | Gesto e alternância de vocalizações | Não testar alcance pelo tablet. |
+| 9–11 meses | Aceno e gestos familiares | Não exigir imitação. |
+| 12–14 meses | Gesto, narrativa curta e troca com cuidador | Não exigir que a criança opere a tela. |
+| 15–17 meses | Turno de voz ou gesto familiar | Não confundir falta de oportunidade com falha. |
+| 18–23 meses | Juntar mãos e ouvir convite breve | Não inferir encaixe com objeto real. |
+| 2 anos | EON social, marca livre e pareamento | Separar modelo e alternativas; não exigir nomeação. |
+| 3 anos | EON atenção compartilhada, traço e reconhecimento | Anotar se a assistente tocou pela criança. |
+| 4 anos | EON narrativa, cena visual e mudança de regra | Não misturar descrição, identificação e nomeação. |
+| 5 anos | EON negociação, desenho em turnos e causa/consequência | Reconhecer mediação e não completar a resposta. |
+| 6–8 anos | Reparo comunicativo, letras, numerais e conjuntos | Letra, som, numeral e quantidade são amostras distintas. |
+| 9–11 anos | Instrução escrita e comparação de grupos | A instrução de leitura agora pede explicação sem execução nem material fictício. |
+| 12–14 anos | Ambiguidade, leitura funcional e divisão de grupos | Registrar escolarização, compreensão e apoio. |
+| 15–17 anos | Negociação, leitura e orientação oral | Segundo enunciado explícito só para o adulto ler; amostras não equivalentes. |
+| 18–19 anos | Comunicação e planejamento de situação prática | Amostra autoral, sem ampliar o banco de Pragmática. |
+
+Antes de iniciar, a assistente pode priorizar um objetivo que tenha atividade elegível, sem alterar o teto nem duplicar tarefas. O roteiro mostra modo de aplicação e preparação, preserva a etapa inicial e permite pular sem aplicar. Uma etapa com anotações não é descartada por esse atalho. A revisão identifica anotações parciais, distingue ausência de oportunidade de etapa pulada e separa ajuda oferecida de modo de resposta e compreensão.
+
+Foram mantidos fora do roteiro exames presenciais, fluxos de prontuário, fichas com escores e jogos de treino com feedback. Não equiparar as tarefas autorais às abas de referência. Crianças que dependem de materiais físicos ou de procedimentos específicos devem seguir o roteiro próprio, fora da Amanda. Duração real, concordância entre aplicadores e uso em tablet físico não foram medidos.
 
 ## Fonte, registro e limites
 

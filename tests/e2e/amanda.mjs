@@ -63,6 +63,36 @@ try {
   await page.getByRole("button", { name: "Fechar roteiro" }).click();
   await reset();
 
+  await age.fill("24");
+  const focus = panel.getByLabel("O que você quer observar primeiro?");
+  await focus.selectOption("visual");
+  const preview = panel.getByRole("list", { name: "Sequência do roteiro" });
+  assert.match(await preview.getByRole("listitem").nth(1).innerText(), /Ache a figura igual/);
+  await age.fill("12");
+  assert.equal(await focus.inputValue(), "");
+  assert.equal(await focus.getByRole("option", { name: "Reconhecimento e pareamento visual" }).count(), 0);
+  await age.fill("24");
+  await focus.selectOption("visual");
+  await button("Iniciar roteiro").tap();
+  await current.getByRole("heading", { name: "Combinar como responder" }).waitFor();
+  await button("Pular sem aplicar").click();
+  await current.getByRole("heading", { name: "Ache a figura igual" }).waitFor();
+  await current.getByText("Prepare:", { exact: true }).waitFor();
+  await button("Mostrar estímulo à criança").click();
+  const matching = page.getByRole("dialog", { name: "Tela da criança" });
+  await matching.getByText("Modelo", { exact: true }).waitFor();
+  assert.equal(await matching.getByText("🐱", { exact: true }).count(), 2, "um modelo, uma alternativa igual");
+  await matching.getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await current.getByLabel("Apoio oferecido").selectOption("Mediação de acesso à resposta");
+  assert.equal(await button("Pular sem aplicar").isDisabled(), true);
+  await button("Encerrar e revisar").click();
+  await summary.getByText("Não aplicado · etapa pulada", { exact: true }).waitFor();
+  const visualEntry = summary.getByRole("listitem").filter({ hasText: "Ache a figura igual" });
+  await visualEntry.getByText("Anotação parcial · desfecho não registrado", { exact: true }).waitFor();
+  await visualEntry.getByText("Apoio: Mediação de acesso à resposta", { exact: true }).waitFor();
+  assert.match(await summary.innerText(), /24 meses completos · Reconhecimento e pareamento visual/);
+  await button("Descartar e iniciar outro roteiro").click();
+
   await start(48);
   await button("Pausar roteiro").click();
   assert.equal(await current.count(), 0);
@@ -153,7 +183,7 @@ try {
   reader = await open("reader");
   await reader.page.getByRole("heading", { name: "Acesso não autorizado" }).waitFor();
   assert.equal(await reader.page.getByTestId("amanda-workspace").count(), 0);
-  console.log("Amanda: Destaques, neonatal mediado, aplicação aos 48/84/216 meses, estímulos nativos EON/DIRECT-5, pausa, revisão parcial, CAA, resguardo de registro e reader bloqueado.");
+  console.log("Amanda: Destaques, neonatal mediado, aplicação aos 48/84/216 meses, estímulos nativos EON/DIRECT-5, pausa, prioridade por foco, etapa pulada e anotação parcial distintas, CAA, resguardo de registro e reader bloqueado.");
 } finally {
   for (const session of [reader, operator]) if (session) { await session.context.close(); await session.server.close(); }
   await browser.close();
