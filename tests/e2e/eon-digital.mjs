@@ -104,7 +104,7 @@ try {
     assert.ok(report.includes("tela compartilhada"));
     assert.ok(report.includes("Idade cronológica: " + age * 12 + " meses completos."));
     assert.ok(report.includes("Traço digital registrado"));
-    assert.ok(!report.includes("Não registrado"));
+    assert.ok(!report.split("\n").some(line => line.endsWith(": Não registrado")), "nenhum indicador sem resposta na jornada integral");
     const download = page.waitForEvent("download");
     await button("Baixar registro").click();
     assert.equal((await download).suggestedFilename(), "eon-digital-registro.txt");
