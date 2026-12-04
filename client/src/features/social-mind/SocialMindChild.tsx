@@ -1,11 +1,12 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   ArrowLeft, ArrowRight, BookOpen, Box, Circle, Clock, DoorOpen, Eye, Gamepad2,
-  Gift, Hand, Heart, MessageCircle, Moon, Pause, Pencil, Play, Smartphone,
+  Gift, Hand, Heart, Leaf, MessageCircle, Moon, Pause, Pencil, Play, Smartphone,
   Sparkles, Users, Volume2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ActivityPath } from "@/components/ActivityAgeContext";
 import type { childTask } from "./bank";
 
 type ChildTask = ReturnType<typeof childTask>;
@@ -71,14 +72,17 @@ function stopNarration() {
   if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
 }
 
-export function SocialMindChild({ task, older, sensory, onSensoryChange, onRelease }: {
+export function SocialMindChild({ task, months, sensory, onSensoryChange, onRelease }: {
   task: ChildTask;
-  older: boolean;
+  months: number;
   sensory: SensoryPreferences;
   onSensoryChange: (preferences: SensoryPreferences) => void;
-  onRelease: (code: string, choice?: string) => boolean;
+  onRelease: (code: string, response: { choice?: string; replays: number }) => boolean;
 }) {
   const [frameIndex, setFrameIndex] = useState(0);
+  const [replays, setReplays] = useState(0);
+  const [practicing, setPracticing] = useState(false);
+  const [practiceTouched, setPracticeTouched] = useState(false);
   const [choice, setChoice] = useState<string>();
   const [status, setStatus] = useState<"active" | "paused" | "done">("active");
   const [handoff, setHandoff] = useState("");
@@ -86,10 +90,16 @@ export function SocialMindChild({ task, older, sensory, onSensoryChange, onRelea
   const stageHeading = useRef<HTMLHeadingElement>(null);
   const frame = task.frames[frameIndex];
   const atQuestion = frameIndex === task.frames.length;
+  const older = months >= 120;
+  const responseHint = task.options.length
+    ? months < 72 ? "Toque na sua escolha ou mostre com o dedo. Se quiser, peça que leiam as opções."
+      : "Selecione uma opção ou indique sua escolha à pessoa que está com você."
+    : "Você pode falar, apontar, fazer um gesto ou usar o seu jeito de se comunicar.";
   const heading = status === "paused"
     ? "Atividade em pausa"
     : status === "done"
       ? "Obrigado por participar!"
+      : practicing ? "Vamos experimentar o toque"
       : atQuestion
         ? "Sua vez"
         : older ? "Uma situação social" : "Vamos ver uma história";
@@ -100,11 +110,11 @@ export function SocialMindChild({ task, older, sensory, onSensoryChange, onRelea
     const container = stageHeading.current?.closest("[data-testid='social-mind-child']");
     container?.scrollTo({ top: 0 });
     return stopNarration;
-  }, [frameIndex, status]);
+  }, [frameIndex, status, practicing]);
 
   function narrate() {
     stopNarration();
-    const text = frame?.scene ?? [task.instruction, ...task.options.map((option) => option.label)].join(". ");
+    const text = frame?.scene ?? [task.instruction, responseHint, ...task.options.map((option) => option.label)].join(" ");
     const audio = new SpeechSynthesisUtterance(text);
     audio.lang = "pt-BR";
     audio.rate = 0.9;
@@ -155,13 +165,13 @@ export function SocialMindChild({ task, older, sensory, onSensoryChange, onRelea
                   <span className="sm-child-break-icon" aria-hidden="true">
                     {status === "done" ? <Heart /> : <Pause />}
                   </span>
-                  {status === "done" && <p>Você pode entregar a tela de volta.</p>}
+                  {status === "done" && <><ActivityPath label="Passos da atividade" steps={["Ver a cena", "Sua vez", "Devolver a tela"]} current={2} /><p>Você pode entregar a tela de volta.</p></>}
                   {status === "paused" && (
                     <Button type="button" onClick={() => { setHandoff(""); setCodeError(false); setStatus("active"); }}><Play aria-hidden="true" /> Continuar</Button>
                   )}
                   <form className="sm-child-handoff" onSubmit={(event) => {
                     event.preventDefault();
-                    if (!onRelease(handoff, choice)) { setCodeError(true); setHandoff(""); }
+                    if (!onRelease(handoff, { choice, replays })) { setCodeError(true); setHandoff(""); }
                   }}>
                     <label>
                       <span>Código profissional</span>
@@ -173,8 +183,17 @@ export function SocialMindChild({ task, older, sensory, onSensoryChange, onRelea
                     <Button type="submit" variant="outline" className="sm-child-secondary">Abrir painel do profissional</Button>
                   </form>
                 </div>
+              ) : practicing ? (
+                <div className="sm-child-break">
+                  <p>Toque na folha para ver como funciona a tela.</p>
+                  <Button type="button" variant="outline" className="sm-child-secondary"
+                    onClick={() => setPracticeTouched(true)}><Leaf aria-hidden="true" /> Tocar na folha</Button>
+                  {practiceTouched && <p role="status">Toque recebido.</p>}
+                  <Button type="button" onClick={() => setPracticing(false)}>Voltar à história</Button>
+                </div>
               ) : (
                 <>
+                  <ActivityPath label="Passos da atividade" steps={["Ver a cena", "Sua vez", "Devolver a tela"]} current={atQuestion ? 1 : 0} />
                   <p className="sm-child-stage" aria-live="polite">
                     {atQuestion ? "Fim da história" : `Cena ${frameIndex + 1} de ${task.frames.length}`}
                   </p>
@@ -186,7 +205,8 @@ export function SocialMindChild({ task, older, sensory, onSensoryChange, onRelea
                   ) : (
                     <div className="sm-child-question">
                       <p>{task.instruction}</p>
-                      {task.options.length > 0 ? (
+                      <p className="sm-child-hint">{responseHint}</p>
+                      {task.options.length > 0 && (
                         <div className="sm-child-options" role="group" aria-label="Opções de resposta">
                           {task.options.map((option, index) => (
                             <Button
@@ -199,28 +219,31 @@ export function SocialMindChild({ task, older, sensory, onSensoryChange, onRelea
                             </Button>
                           ))}
                         </div>
-                      ) : (
-                        <p className="sm-child-hint">Você pode falar, apontar, fazer um gesto ou usar o seu jeito de se comunicar.</p>
                       )}
                     </div>
                   )}
                   <div className="sm-child-actions">
+                    {atQuestion ? (
+                      <Button type="button" className="sm-child-primary" onClick={() => setStatus("done")}>
+                        Concluir história <ArrowRight aria-hidden="true" />
+                      </Button>
+                    ) : (
+                      <Button type="button" className="sm-child-primary" onClick={() => setFrameIndex(frameIndex + 1)}>
+                        {frameIndex + 1 < task.frames.length ? "Avançar cena" : "Ver pergunta"} <ArrowRight aria-hidden="true" />
+                      </Button>
+                    )}
+                    {months < 72 && frameIndex === 0 && (
+                      <Button type="button" variant="outline" className="sm-child-secondary" onClick={() => { setPracticeTouched(false); setPracticing(true); }}>
+                        <Hand aria-hidden="true" /> Experimentar o toque
+                      </Button>
+                    )}
                     {frameIndex > 0 && (
-                      <Button type="button" variant="outline" className="sm-child-secondary" onClick={() => setFrameIndex(frameIndex - 1)}>
+                      <Button type="button" variant="outline" className="sm-child-secondary" onClick={() => { setReplays(replays + 1); setFrameIndex(frameIndex - 1); }}>
                         <ArrowLeft aria-hidden="true" /> Voltar uma cena
                       </Button>
                     )}
                     {sensory.sound && !sensory.low && narrationAvailable && (
                       <Button type="button" variant="outline" className="sm-child-secondary" onClick={narrate}><Volume2 aria-hidden="true" /> Ouvir</Button>
-                    )}
-                    {atQuestion ? (
-                      <Button type="button" onClick={() => setStatus("done")}>
-                        Concluir história <ArrowRight aria-hidden="true" />
-                      </Button>
-                    ) : (
-                      <Button type="button" onClick={() => setFrameIndex(frameIndex + 1)}>
-                        {frameIndex + 1 < task.frames.length ? "Avançar cena" : "Ver pergunta"} <ArrowRight aria-hidden="true" />
-                      </Button>
                     )}
                   </div>
                 </>
