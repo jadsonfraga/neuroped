@@ -24,7 +24,7 @@ export function selectSpecificClinicalChoices(pool: readonly RefinedScaleMatch[]
   const candidates = pool.flatMap(match => {
     const s = match.scale;
     const questions = getQuestionCountInfo(s).count;
-    if (!s.appRoute || match.isBroadbandFallback || match.licenseRestricted || match.implementationStatus !== "complete" ||
+    if (s.manualSelectionOnly || !s.appRoute || match.isBroadbandFallback || match.licenseRestricted || match.implementationStatus !== "complete" ||
         s.pendente_validacao_clinica || !s.respondente.includes(respondent) || s.ageMin > age || s.ageMax < age ||
         (ctx.assessmentUse && getAssessmentUse(s) !== ctx.assessmentUse) ||
         questions === null || questions > PODIUM_QUESTION_CAP) return [];

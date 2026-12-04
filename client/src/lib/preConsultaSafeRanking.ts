@@ -57,7 +57,7 @@ export function safePrevisitRecommendations(catalog: ScaleEntry[], input: Input,
   const base = catalog.filter((scale) => {
     if (seen.has(scale.id)) return false;
     seen.add(scale.id);
-    if (!scale.appRoute || getImplementationStatus(scale) !== "complete" || isLicenseRestricted(scale) || isSuicideInstrument(scale) || isPsychosisInstrument(scale)) return false;
+    if (scale.manualSelectionOnly || !scale.appRoute || getImplementationStatus(scale) !== "complete" || isLicenseRestricted(scale) || isSuicideInstrument(scale) || isPsychosisInstrument(scale)) return false;
     return getAssessmentUse(scale) !== "psicoeducacao";
   });
   // Idade, respondente, modo de aplicação, licença, segurança e teto de 15 min nunca relaxam;
