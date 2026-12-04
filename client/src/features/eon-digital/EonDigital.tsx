@@ -145,25 +145,26 @@ function Game({ mission, play, select, onStroke }: {
   </div>;
 }
 
-/** A missão selecionada, sem formulário, cronômetro, telemetria ou relatório do EON. */
-export function EonSingleMission({ mission }: { mission: EonMission }) {
-  const [play, setPlay] = useState<PlayState>(emptyPlay);
+export type EonSingleState = Omit<PlayState, "hidden" | "strokes">;
+export type EonSingleAction =
+  | { kind: "select" | "adult"; label: string }
+  | { kind: "reveal" | "remove" };
+
+/** A missão selecionada, controlada pela Amanda, sem iniciar o roteiro do EON. */
+export function EonSingleMission({ mission, state, onAction }: {
+  mission: EonMission; state: EonSingleState; onAction: (action: EonSingleAction) => void;
+}) {
   if (mission.kind !== "turn" && mission.kind !== "reveal" && mission.kind !== "sequence") return null;
   return <div className="eon-workspace">
-    <Game mission={mission} play={play} onStroke={() => undefined} select={option => {
-      setPlay(old => {
-        if ((mission.kind === "turn" && old.adultTurn) || old.assembled.length >= 24) return old;
-        return { ...old, selected: option, adultTurn: mission.kind === "turn",
-          assembled: mission.kind === "reveal" ? old.assembled : [...old.assembled, option] };
-      });
-    }} />
+    <Game mission={mission} play={{ ...emptyPlay(), ...state }} onStroke={() => undefined}
+      select={option => onAction({ kind: "select", label: option.label })} />
     <div className="flex flex-wrap gap-2">
-      {mission.kind === "reveal" && !play.revealed && <Button variant="outline" onClick={() => setPlay(old => ({ ...old, revealed: true }))}>Revelar pista (aplicadora)</Button>}
-      {mission.kind === "turn" && play.adultTurn && play.assembled.length < 24 && mission.second.map(option =>
-        <Button key={option.label} variant="outline" onClick={() => setPlay(old => ({ ...old, assembled: [...old.assembled, option], adultTurn: false }))}>
+      {mission.kind === "reveal" && !state.revealed && <Button variant="outline" onClick={() => onAction({ kind: "reveal" })}>Revelar pista (aplicadora)</Button>}
+      {mission.kind === "turn" && state.adultTurn && state.assembled.length < 24 && mission.second.map(option =>
+        <Button key={option.label} variant="outline" onClick={() => onAction({ kind: "adult", label: option.label })}>
           Minha vez: {option.label}
         </Button>)}
-      {play.assembled.length > 0 && <Button variant="outline" onClick={() => setPlay(old => ({ ...old, assembled: old.assembled.slice(0, -1), adultTurn: false }))}>
+      {state.assembled.length > 0 && <Button variant="outline" onClick={() => onAction({ kind: "remove" })}>
         Retirar última peça (aplicadora)
       </Button>}
     </div>

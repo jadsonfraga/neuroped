@@ -6,6 +6,9 @@ import { tasksForDirect5Age } from "../../client/src/features/direct5/bank";
 import { amandaOutcomeGroups, amandaOutcomes, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, blankAmandaObservation } from "../../client/src/features/amanda/observation";
 import { decideRouteAccess } from "../../client/src/security/routeGuardPolicy";
 
+import { appendPresentation, newDirectPresentation, newEonPresentation, recordDirectTap, recordEonAction,
+  startSecondRule, updatePresentation, type ScreenRecords } from "../../client/src/features/amanda/screenRecords";
+
 test("coverage uses 17 existing bands, distinct neonatal flows, no resources outside age", () => {
   const bands = new Set<string>();
   for (let m = 0; m <= 239; m++) {
@@ -167,4 +170,42 @@ test("only authored choice opportunities expose a touch selection", () => {
       assert.ok(step.stimulus && step.stimulus.length > 1 && !step.mission && !step.visualTrial);
     }
   }
+});
+
+test("screen records retain both DIRECT-5 rounds, limit and re-presentations by step", () => {
+  let records: ScreenRecords = appendPresentation({}, "direct", newDirectPresentation(true));
+  const tap = (value: string) => updatePresentation(records, "direct", 0, item => recordDirectTap(item, value));
+  records = tap("🔴");
+  records = updatePresentation(records, "direct", 0, startSecondRule);
+  records = tap("🔵");
+  const first = records.direct[0];
+  assert.equal(first.kind, "direct");
+  assert.deepEqual(first.taps, [{ rodada: 1, valor: "🔴", ordem: 1 }, { rodada: 2, valor: "🔵", ordem: 2 }]);
+  assert.equal(startSecondRule(first), first);
+  for (let index = 0; index < 30; index++) records = tap("🟡");
+  const capped = records.direct[0];
+  assert.equal(capped.kind, "direct");
+  assert.equal(capped.taps.length, 24);
+  assert.equal(capped.taps.at(-1)?.ordem, 24);
+  records = appendPresentation(records, "direct", newDirectPresentation(true));
+  const mission = eonMissionsForAge(4).find(item => item.kind === "sequence")!;
+  records = appendPresentation(records, "eon", newEonPresentation(mission));
+  assert.equal(records.direct[0], capped);
+  assert.deepEqual(records.direct[1], newDirectPresentation(true));
+  assert.equal(records.eon.length, 1);
+  assert.equal(updatePresentation(records, "missing", 0, startSecondRule), records);
+});
+
+test("EON aggregates first selection, sequence and withdrawals without duplicate figures", () => {
+  const mission = eonMissionsForAge(4).find(item => item.kind === "sequence")!;
+  const [first, second, third] = mission.options;
+  let item = recordEonAction(newEonPresentation(mission), { kind: "select", label: first.label });
+  assert.equal(recordEonAction(item, { kind: "select", label: first.label }), item);
+  item = recordEonAction(item, { kind: "remove" });
+  item = recordEonAction(item, { kind: "select", label: third.label });
+  item = recordEonAction(item, { kind: "select", label: second.label });
+  assert.equal(item.kind, "eon");
+  assert.equal(item.firstChoice, first.label);
+  assert.deepEqual(item.play.assembled, [third, second]);
+  assert.deepEqual(item.removals, [first.label]);
 });

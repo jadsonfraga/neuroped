@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { adultHoldHint, useAdultHold } from "@/hooks/useAdultHold";
 import { Link } from "wouter";
 import { Brain, Eye, Hand, MessageCircle, Users, CheckCircle2, ArrowRight } from "lucide-react";
@@ -33,13 +33,23 @@ function Visuals({ items, fixedPositions = false }: { items: string[]; fixedPosi
   </div>;
 }
 
-export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adultHold = false }: { task: Task; taps: string[]; onTap: (value: string) => void; onBack: () => void; onPauseChange?: (paused: boolean) => void; adultHold?: boolean }) {
+export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adultHold = false, amandaRound }: {
+  task: Task; taps: readonly string[]; onTap: (value: string) => void; onBack: () => void;
+  onPauseChange?: (paused: boolean) => void; adultHold?: boolean;
+  amandaRound?: { number: 1 | 2; onSecond: () => void };
+}) {
   const [hidden, setHidden] = useState(!task.preview);
   const [paused, setPaused] = useState(false);
   const hintId = useId();
   const back = useAdultHold(onBack, adultHold);
   const pause = useAdultHold(() => { setPaused(!paused); onPauseChange?.(!paused); }, adultHold);
+  const secondRule = useAdultHold(() => amandaRound?.onSecond(), adultHold);
   const heading = useRef<HTMLHeadingElement>(null);
+  const roundStatus = useRef<HTMLParagraphElement>(null);
+  const roundNumber = amandaRound?.number;
+  useEffect(() => {
+    if (roundNumber === 2) roundStatus.current?.focus({ preventScroll: true });
+  }, [roundNumber]);
   return <Dialog.Root open>
     <Dialog.Portal>
       <Dialog.Overlay className="fixed inset-0 z-[100] bg-background" />
@@ -52,12 +62,13 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adu
           <Button type="button" variant="outline" aria-describedby={adultHold ? hintId : undefined} {...back.props}>Voltar à aplicadora</Button>
           <Button type="button" variant="outline" aria-describedby={adultHold ? hintId : undefined} {...pause.props}>{paused ? "Retomar" : "Pausar"}</Button>
         </div>
-        {adultHold && <p id={hintId} aria-live="polite" className="pt-2 text-xs text-muted-foreground">{adultHoldHint(back.state !== "idle" ? back.state : pause.state)}</p>}
+        {adultHold && <p id={hintId} aria-live="polite" className="pt-2 text-xs text-muted-foreground">{adultHoldHint(back.state !== "idle" ? back.state : pause.state !== "idle" ? pause.state : secondRule.state)}</p>}
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-5 py-5 text-center">
           <Dialog.Title ref={heading} tabIndex={-1} className="text-2xl font-semibold">{paused ? "Atividade em pausa" : "Sua vez"}</Dialog.Title>
+          {!paused && roundNumber && <p ref={roundStatus} tabIndex={-1} className="text-sm font-semibold">Rodada {roundNumber} de 2</p>}
           {!paused && <ActivityPath label="Passos da oportunidade" steps={["Ver ou ouvir", "Sua vez", "Devolver a tela"]} current={!hidden && task.preview ? 0 : 1} />}
           {!paused && <p data-testid="direct5-child-cue" className="mx-auto max-w-lg rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 text-base font-semibold sm:text-xl">
-            {!hidden && task.preview ? "Veja em que lugar a figura apareceu. Espere a aplicadora esconder a figura." : task.childCue}
+            {!hidden && task.preview ? "Veja em que lugar a figura apareceu. Espere a aplicadora esconder a figura." : roundNumber === 1 ? "Toque no vermelho." : roundNumber === 2 ? "Agora toque no azul." : task.childCue}
           </p>}
           {!paused && (!hidden && task.preview ? <>
             <Visuals items={task.preview} fixedPositions />
@@ -69,6 +80,9 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adu
             </div>}
             {task.mode === "touch" && taps.length > 0 && <p role="status" className="text-sm text-muted-foreground">{taps.length >= 24 ? "Limite de 24 seleções registrado; devolva o dispositivo à aplicadora." : "Toque registrado. Continue quando desejar."}</p>}
           </>)}
+          {!paused && roundNumber === 1 && <Button type="button" variant="outline" aria-describedby={adultHold ? hintId : undefined} {...secondRule.props}>
+            Iniciar segunda regra
+          </Button>}
         </div>
       </Dialog.Content>
     </Dialog.Portal>

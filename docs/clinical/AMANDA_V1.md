@@ -74,6 +74,14 @@ A assistente monta o roteiro, acompanha o mapa de atividades e revisa as anotaç
 - As notas permanecem em estado React da sessão corrente, sem API, armazenamento no navegador, prontuário, mídia, identificação ou envio. Não informe nome ou documento no texto livre. Sair voluntariamente, trocar de clínica ou encerrar a sessão pede confirmação antes de descartar o roteiro. Revogação/expiração de sessão ou perda do vínculo não pode ser bloqueada: por segurança, limpa as notas sem tentar recuperá-las. O aviso de saída do navegador depende dos controles do navegador; fechamento forçado e queda de energia não oferecem recuperação.
 - Os recursos de origem continuam disponíveis nas abas próprias; nenhuma tabela D1, escala validada, papel de escrita, lançamento clínico ou banner público foi alterado.
 
+### Registro da tela na revisão
+
+A sessão mantém as apresentações por etapa em memória. Reabrir uma tarefa acrescenta uma reapresentação. A revisão separa esse registro da tela compartilhada das observações da aplicadora. A tela não distingue quem tocou e não preenche o desfecho.
+
+Em Mude a regra, a aplicadora apresenta primeiro o vermelho e inicia explicitamente a segunda rodada, azul. A ordem dos toques continua entre as rodadas, com até 24 por apresentação. A revisão diferencia uma rodada sem toque de outra que não foi apresentada. Na sequência EON, ficam a primeira escolha, a sequência final e as retiradas. Uma figura só pode aparecer uma vez na sequência atual.
+
+Reset, troca de conta ou de clínica descartam os registros da tela junto das outras anotações. A mudança não usa armazenamento, não envia registros e não muda os módulos independentes. Reversão por revert do PR de registro da tela, sem migração.
+
 ## Falhas de recurso e acessibilidade
 
 Um recurso obrigatório ausente ou fora da faixa bloqueia o início com código técnico sem dados de paciente (`AMANDA_EON_UNAVAILABLE` ou `AMANDA_DIRECT_UNAVAILABLE`). Não é substituído automaticamente. Uma alternativa que deixou de ser elegível não é oferecida. Se uma figura não passar na verificação local, ela não aparece e a falha não é registrada como resposta. A seleção só tem indicação neutra; foco e ordem são independentes do gabarito.
