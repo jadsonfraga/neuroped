@@ -24,7 +24,7 @@ concurrency:
 jobs:
   smoke:
     name: Biblioteca publicada (sessão autenticada)
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -54,7 +54,7 @@ jobs:
           PUBLISHED_ORIGIN: https://neuroped.pages.dev
           PUBLISHED_E2E_EMAIL: ${{ secrets.NEUROPED_E2E_EMAIL }}
           PUBLISHED_E2E_PASSWORD: ${{ secrets.NEUROPED_E2E_PASSWORD }}
-          EXPECTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          EXPECTED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: npm run test:e2e:published-biblioteca
 
       - name: Upload evidence
