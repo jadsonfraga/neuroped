@@ -30,7 +30,7 @@ assert.match(
 );
 assert.match(
   floatingHelp,
-  /onCloseAutoFocus=\{[\s\S]{0,400}event\.preventDefault\(\);[\s\S]{0,160}helpTriggerRef\.current\?\.focus\(\);\s*window\.dispatchEvent\(new Event\(nextSurface\)\);/,
+  /onCloseAutoFocus=\{[\s\S]{0,400}event\.preventDefault\(\);[\s\S]{0,160}helpTriggerRef\.current\?\.focus\(\);\s*window\.dispatchEvent\(new Event\(eventName\)\);/,
   "o fechamento deve devolver o foco ao gatilho antes de abrir tour ou preferências",
 );
 assert.doesNotMatch(
