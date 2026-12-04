@@ -1,3 +1,14 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link, useSearch } from "wouter";
+import { useHashLocation } from "wouter/use-hash-location";
+import { useAuth } from "@/contexts/AuthContext";
+import { useClinic } from "@/contexts/ClinicContext";
+import { dashboardKeyFor } from "@/lib/agendaProvider";
+import { getAuthSessionEpoch } from "@/lib/authClient";
+import { apiRequest } from "@/lib/queryClient";
+import { resolveTodayVisit } from "@/lib/todayVisit";
+import type { OperationsDashboard } from "@shared/operations";
+import { roleHasPermission } from "@shared/permissions";
 import { useEffect, useMemo, useState } from "react";
 import { FileText, Printer, RefreshCw, PenSquare, Sparkles, Copy, ClipboardPaste, CheckCircle2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -170,6 +181,44 @@ const ENTRADA_VAZIA: EntradaLaudo = {
 };
 
 export default function LaudoNeuropedPage() {
+  useHashLocation();
+  useSearch();
+  const patientId = readRouteParam("patientId") || null;
+  const appointmentId = readRouteParam("appointmentId");
+  const clinicId = readRouteParam("clinicId");
+  const { user, isAuthenticated, accessMode } = useAuth();
+  const { activeClinicId, activeClinic, isLoading } = useClinic();
+  const sessionEpoch = getAuthSessionEpoch();
+  const linked = Boolean(appointmentId || clinicId);
+  const canCheck = Boolean(linked && appointmentId && patientId && clinicId && clinicId === activeClinicId
+    && isAuthenticated && accessMode === "remote" && user?.id && !isLoading
+    && activeClinic?.id === clinicId && activeClinic.status === "active"
+    && roleHasPermission(activeClinic.role, "clinical.write"));
+  const agenda = useQuery<OperationsDashboard>({
+    queryKey: ["consulta-de-hoje", user?.id, activeClinicId, sessionEpoch, appointmentId],
+    queryFn: async () => (await apiRequest("GET", dashboardKeyFor(null))).json(),
+    enabled: canCheck,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  const appointment = canCheck && !agenda.isError
+    && resolveTodayVisit(agenda.data, appointmentId, { clinicId: activeClinicId, userId: user?.id }, patientId);
+  if (linked && (isLoading || (canCheck && agenda.isPending))) return <p role="status">Conferindo vínculo do atendimento…</p>;
+  if (linked && !appointment) return <div role="alert">
+    <p>Não foi possível confirmar o vínculo do laudo com este atendimento.</p>
+    <Link href="/agenda" className="underline">Voltar à agenda</Link>
+  </div>;
+
+  const scope = JSON.stringify([user?.id, sessionEpoch, activeClinicId, patientId, appointmentId]);
+  return <LaudoNeuropedForm key={scope} patientId={patientId} sessionEpoch={sessionEpoch}
+    appointment={appointment ? { id: appointment.id, clinicId } : undefined} />;
+}
+
+function LaudoNeuropedForm({ patientId, sessionEpoch, appointment }: {
+  patientId: string | null;
+  sessionEpoch: ReturnType<typeof getAuthSessionEpoch>;
+  appointment?: { id: string; clinicId: string };
+}) {
   const { issuer } = useIssuer();
   const [entrada, setEntrada] = useState<EntradaLaudo>(ENTRADA_VAZIA);
   const [texto, setTexto] = useState("");
@@ -177,7 +226,6 @@ export default function LaudoNeuropedPage() {
   const [showPreview, setShowPreview] = useState(false);
   const [copiado, setCopiado] = useState(false);
 
-  const patientId = readRouteParam("patientId") || null;
   const { source: patientSource, ready: patientSourceReady } = usePatientDataSource();
 
   // Aberto a partir de um paciente, o laudo já nasce identificado. Antes, o
@@ -284,10 +332,19 @@ export default function LaudoNeuropedPage() {
         icon={FileText}
         eyebrow="documento clínico"
         title="Laudo Neuropediátrico"
-        subtitle="Geração assistida embutida (100% local, sem API externa): preencha os dados clínicos, gere o laudo na estrutura PANT com QA automático de doutrina, revise e emita com assinatura ICP-Brasil."
+        subtitle={appointment
+          ? "Revise e guarde um rascunho privado no prontuário deste atendimento."
+          : "Geração assistida embutida (100% local, sem API externa): preencha os dados clínicos, gere o laudo na estrutura PANT com QA automático de doutrina, revise e emita com assinatura ICP-Brasil."}
         gradient="from-primary to-chart-2"
       >
         <div className="flex flex-wrap gap-2">
+          {appointment && patientId && (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/prontuario?${new URLSearchParams({ patientId, appointmentId: appointment.id })}`}>
+                Voltar ao prontuário do atendimento
+              </Link>
+            </Button>
+          )}
           <Button onClick={() => setEditando((v) => !v)} variant={editando ? "default" : "outline"} size="sm" className="gap-2">
             <ClipboardPaste className="h-4 w-4" />
             {editando ? "Preenchendo" : "Voltar ao preenchimento"}
@@ -299,9 +356,11 @@ export default function LaudoNeuropedPage() {
             <FileText className="h-4 w-4" />
             {showPreview ? "Fechar prévia" : "Visualizar"}
           </Button>
-          <Button onClick={handlePrint} size="sm" className="gap-2" disabled={!texto}>
-            <Printer className="h-4 w-4" /> Imprimir / Salvar PDF
-          </Button>
+          {!appointment && (
+            <Button onClick={handlePrint} size="sm" className="gap-2" disabled={!texto}>
+              <Printer className="h-4 w-4" /> Imprimir / Salvar PDF
+            </Button>
+          )}
           {printError && <span className="text-sm text-destructive" role="alert">{printError}</span>}
           <Button variant="secondary" size="sm" className="gap-2" onClick={() => { setEntrada(ENTRADA_VAZIA); setTexto(""); setShowPreview(false); }}>
             <RefreshCw className="h-4 w-4" /> Limpar
@@ -392,13 +451,18 @@ export default function LaudoNeuropedPage() {
           location={issuerCityLine(issuer) || undefined}
           reason="Laudo Neuropediatrico"
           healthDocument={{ kind: "relatorio", credentialsLine: issuer.credentialsLine }}
+          signingBlockedReason={appointment ? "O laudo deste atendimento será arquivado como rascunho privado." : undefined}
           archivePdf={async (bytes, meta) => {
+            if (appointment && getAuthSessionEpoch() !== sessionEpoch) {
+              throw new Error("A sessão do atendimento mudou. Reabra o laudo pelo prontuário.");
+            }
             return archiveClinicalPdf({
               bytes,
               filename,
               documentType: "laudo",
               title: "Laudo Médico Neuropediátrico",
               patientId,
+              appointment,
               signatureStatus: meta.signatureStatus,
               signatureType: meta.signatureType,
               signatureAlgorithm: meta.signatureAlgorithm,
@@ -409,11 +473,12 @@ export default function LaudoNeuropedPage() {
             });
           }}
           buildPdf={async () => {
+            if (appointment && !texto.trim()) throw new Error("Gere o texto do laudo antes de baixar o PDF.");
             const { buildDocumentPdf } = await import("@/lib/documentPdf");
             return buildDocumentPdf({
-              includeOwnerFacsimile: true,
+              includeOwnerFacsimile: !appointment,
               title: "Laudo Medico Neuropediatrico",
-              subtitle: "Gerado pela assistente embarcada NeuroPed EDJ",
+              subtitle: appointment ? "Rascunho privado do atendimento" : "Gerado pela assistente embarcada NeuroPed EDJ",
               credentials: [
                 [issuer.doctorName, issuerCredentials(issuer)].filter(Boolean).join(" - "),
                 issuer.specialty,
@@ -423,7 +488,7 @@ export default function LaudoNeuropedPage() {
               sections: [
                 { heading: "Conteudo integral do laudo", body: texto.trim() || "Sem conteudo informado." },
               ],
-              footer:
+              footer: appointment ? "Rascunho sem assinatura. Uso restrito ao prontuário." :
                 "Documento emitido eletronicamente pela plataforma NeuroPed EDJ. Quando assinado, " +
                 "contem assinatura digital ICP-Brasil em padrao PAdES-BES com certificado A1 (.p12/.pfx), " +
                 "anexada ao proprio PDF e conferivel em validador oficial.",
@@ -466,7 +531,7 @@ export default function LaudoNeuropedPage() {
             <Button variant="ghost" size="sm" onClick={() => setShowPreview(false)}>✕</Button>
           </div>
           <iframe
-            srcDoc={buildPrintHtml(texto, issuer)}
+            srcDoc={buildPrintHtml(appointment ? `Rascunho privado do atendimento\n\n${texto}` : texto, issuer)}
             className="w-full"
             style={{ height: "680px", border: "none" }}
             title="Laudo Preview"

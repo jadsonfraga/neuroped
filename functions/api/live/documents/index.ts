@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getContextUser } from "../../auth/_authorization";
+import { canWriteClinicalData, getContextUser } from "../../auth/_authorization";
 import { requireBillingEntitlement } from "../../billing/_guard";
 import {
   clinicalLiveEnabled,
@@ -24,6 +24,9 @@ const STATUSES = new Set(["draft", "published"]);
 const OPAQUE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/;
 const ISO_INSTANT = z.string().datetime({ offset: true });
 const MAX_CONTENT_BYTES = 250_000;
+const APPOINTMENT_MATCH = `SELECT 1 FROM appointments
+  WHERE id = ? AND clinic_id = ? AND patient_id = ? AND provider_user_id = ?
+    AND status IN ('confirmed', 'checked_in', 'in_care', 'completed')`;
 
 interface LiveDocumentRow {
   id: string;
@@ -294,6 +297,7 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
   }
 
+  let appointmentId: string | null = null;
   // Clinical PDF publication requires a trusted server-side signature verdict.
   // A client-provided status or signature object is not evidence.
   if (isPlainJsonObject(content)) {
@@ -310,6 +314,23 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
         "SIGNATURE_VERIFIER_UNAVAILABLE", 503,
       );
     }
+    const metadata = content.metadata;
+    if (isPlainJsonObject(metadata) && Object.hasOwn(metadata, "appointmentId")) {
+      if (typeof metadata.appointmentId !== "string" || !OPAQUE_ID.test(metadata.appointmentId)
+        || documentType !== "report" || origin !== "clinician" || status !== "draft" || familyVisibility
+        || content.schema !== "neuroped.live-pdf.v1" || !isPlainJsonObject(signature) || signature.status !== "unsigned") {
+        return tenantError("Vínculo inválido para este rascunho de laudo.", "DOCUMENT_APPOINTMENT_INVALID", 400);
+      }
+      if (!canWriteClinicalData(user)) {
+        return tenantError("Apenas o profissional responsável pode vincular o rascunho à consulta.", "DOCUMENT_APPOINTMENT_CLINICIAN_REQUIRED", 403);
+      }
+      appointmentId = metadata.appointmentId;
+    }
+  }
+  const appointmentArgs = appointmentId ? [appointmentId, clinicId, patientId, user.id] : [];
+  const invalidAppointment = () => tenantError("O vínculo deste atendimento não foi confirmado.", "DOCUMENT_APPOINTMENT_REQUIRED", 404);
+  if (appointmentId && !(await db.prepare(APPOINTMENT_MATCH).bind(...appointmentArgs).first())) {
+    return invalidAppointment();
   }
 
   let existing: {
@@ -401,6 +422,9 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     );
   }
 
+  // If the appointment becomes invalid before the transaction starts, the
+  // tenant trigger rejects a NULL clinic here and D1 rolls back the whole batch.
+  const versionClinic = appointmentId ? `CASE WHEN EXISTS (${APPOINTMENT_MATCH}) THEN ? ELSE NULL END` : "?";
   statements.push(
     db
       .prepare(
@@ -408,10 +432,11 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
           (id, clinic_id, document_id, patient_id, author_user_id, version,
            content_encrypted, encryption_version, origin, issued_at, status,
            family_visibility, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ${versionClinic}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         versionId,
+        ...appointmentArgs,
         clinicId,
         id,
         patientId,
@@ -454,6 +479,9 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
       return tenantError("Documento mudou durante a edição. Recarregue antes de publicar.", "DOCUMENT_STALE", 409);
     }
   } catch (error) {
+    if (appointmentId && String(error).includes("LIVE_DOCUMENT_VERSION_TENANT_MISMATCH")) {
+      return invalidAppointment();
+    }
     console.error("[live.documents.POST] DB error", error);
     return tenantError("Não foi possível registrar o documento LIVE.", "DB_ERROR", 500);
   }
