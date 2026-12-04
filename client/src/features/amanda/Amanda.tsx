@@ -16,7 +16,7 @@ import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visua
 import { amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation } from "./observation";
 import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
 import { ChoiceCards } from "./ChoiceCards";
-import { amendInteraction, type InteractionEvent, type StepInteraction } from "./interaction";
+import { amendInteraction, sequenceDisplayOrder, type InteractionEvent, type StepInteraction } from "./interaction";
 import { InteractionReview } from "./InteractionReview";
 import "./amanda.css";
 
@@ -106,16 +106,34 @@ function Stimulus({ station, calm, onPauseChange, onParticipantClose, adultHold,
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   if (!station.stimulus && !station.mission && !station.visualTrial) return null;
+  function openStimulus() {
+    const mission = station.mission;
+    if (mission?.kind === "sequence") {
+      const order = data?.sequence?.order ?? sequenceDisplayOrder(mission.options.map(option => option.label), Math.floor(Math.random() * 2 ** 32));
+      dispatch({ type: "open-sequence", order });
+    }
+    if (mission?.kind === "wrong" || mission?.kind === "switch") dispatch({ type: "open-challenge", kind: mission.kind });
+    setOpen(true);
+    dialog.current?.showModal();
+  }
   return <>
-    <Button ref={trigger} className="amanda-launch min-h-12" onClick={() => { if (station.mission?.kind === "sequence") dispatch({ type: "open-sequence" }); setOpen(true); dialog.current?.showModal(); }}>Mostrar estímulo à criança</Button>
+    <Button ref={trigger} className="amanda-launch min-h-12" onClick={openStimulus}>Mostrar estímulo à criança</Button>
     <dialog ref={dialog} aria-label="Tela da criança" className="m-auto max-h-[92dvh] w-11/12 max-w-3xl overflow-auto rounded-2xl bg-background p-4 text-foreground backdrop:bg-slate-900"
       onClose={() => { setOpen(false); onParticipantClose(); trigger.current?.focus(); }}>
       {open && <ParticipantPace onPauseChange={onPauseChange} adultHold={adultHold} closeLabel="Voltar à aplicadora" onClose={() => dialog.current?.close()}>
         <ChildFrame calm={calm} neutral={Boolean(station.choiceMode)}>
         {station.mission && <EonSingleMission mission={station.mission} sequence={data?.sequence && {
+          order: data.sequence.order,
           values: data.sequence.final,
           onAdd: value => dispatch({ type: "add", value }),
           onRemove: () => dispatch({ type: "remove" }),
+        }} challenge={data?.challenge && {
+          round: data.challenge.round,
+          selected: data.challenge.choices.findLast(choice => choice.round === data.challenge?.round)?.value,
+          revealed: data.challenge.revealed,
+          onChoose: value => dispatch({ type: "choose-challenge", value }),
+          onAdvance: () => dispatch({ type: "next-challenge" }),
+          onReveal: () => dispatch({ type: "reveal-challenge" }),
         }} />}
         {station.visualTrial && <VerifiedPictures trial={station.visualTrial} />}
         {station.model && <div className="mx-auto mt-4 w-fit rounded-xl border p-4 text-center">

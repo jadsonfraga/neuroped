@@ -94,3 +94,8 @@ O histórico por etapa separa escolhas do tablet compartilhado e anotações da 
 
 ### Domínio como filtro de navegação
 O foco da Amanda usa o domínio declarado pela missão EON ou pela tarefa DIRECT-5 e a curadoria explícita de cada cartão Só tablet. Linguagem fica separada de interação: por exemplo, aos 48 meses “História em três cenas” e a descrição da figura são oportunidades de linguagem, “Reto ou ondulado” é coordenação e “Mude a regra” permanece em raciocínio. O foco só reordena o roteiro, sem alterar a primeira etapa, duplicar recursos, acrescentar tempo ou mudar instruções. Não é classificação clínica. Reversão por revert deste PR, sem migração.
+
+### Trocas EON compatíveis com a modalidade Amanda
+O seletor e a tela infantil compartilham o contrato de formatos compatíveis. Aos 36 meses, “Pedido trocado” permite mostrar a escolha original uma vez após o equívoco. Aos 60 meses, “Mestre das mudanças” separa as duas rodadas e preserva os toques de cada uma na revisão. As trocas de 24 e 48 meses continuam disponíveis. Um formato ou banco incompatível fica fora das alternativas. Se faltar a missão obrigatória, o circuito bloqueia o início.
+
+Na missão de sequência, a Amanda sorteia a ordem das figuras com uma semente ao abrir pela primeira vez. A ordem permanece na reapresentação e aparece na revisão junto da sequência construída. As instruções e estímulos de origem, a duração e o EON independente permanecem intactos. Os registros continuam em memória, sem atribuição automática de autoria ou desfecho. Reversão por revert deste incremento, sem migração.

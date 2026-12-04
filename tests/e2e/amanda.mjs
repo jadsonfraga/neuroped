@@ -185,6 +185,9 @@ try {
   const eonScreen = page.getByRole("dialog", { name: "Tela da criança" });
   await eonScreen.getByText("Vamos olhar juntos?", { exact: true }).waitFor();
   assert.equal(await eonScreen.getByTestId("amanda-stars").count(), 0, "sem toque, sem estrela");
+  const sceneLabels = () => eonGame.getByRole("button").evaluateAll(tiles => tiles.map(tile => tile.getAttribute("aria-label")));
+  const sceneOrder = await sceneLabels();
+  assert.deepEqual([...sceneOrder].sort(), ["Planta crescida", "Regar a planta", "Semente brotando"]);
   await eonGame.getByRole("button", { name: "Semente brotando" }).tap();
   await eonScreen.getByText("Obrigado por participar!", { exact: true }).waitFor();
   assert.equal(await eonScreen.getByTestId("amanda-stars").locator("li").count(), 1, "uma estrela por toque");
@@ -202,6 +205,7 @@ try {
   await eonScreen.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await current.getByRole("button", { name: "Mostrar estímulo à criança" }).click();
   assert.equal(await assembled.locator("span").count(), 1, "sequência preservada após reapresentação");
+  assert.deepEqual(await sceneLabels(), sceneOrder, "ordem apresentada preservada na reapresentação");
   await eonGame.getByRole("button", { name: "Planta crescida", exact: true }).tap();
   await eonScreen.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await button("Próxima etapa").click();
@@ -228,6 +232,7 @@ try {
   await button("Encerrar e revisar").click();
   assert.match(await phaseNow(), /3\. Revisar/);
   const eonReview = summary.getByRole("listitem").filter({ hasText: "História em três cenas" }).getByRole("region", { name: "Registro digital temporário" });
+  await eonReview.getByText("Ordem apresentada: " + sceneOrder.join(" → "), { exact: true }).waitFor();
   await eonReview.getByText("Primeira escolha: Semente brotando").waitFor();
   await eonReview.getByText("Sequência final: Semente brotando → Planta crescida").waitFor();
   await eonReview.getByText("Retirada pela aplicadora (Apresentação 1): Regar a planta").waitFor();
@@ -491,6 +496,54 @@ try {
   assert.equal(await current.count(), 0);
   assert.equal(await age.inputValue(), "");
   assert.equal(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("AMANDA_TESTE_TRANSICAO")), false);
+  for (const item of [
+    { months: 24, original: "Torre dos amigos", alternate: "Animal escondido" },
+    { months: 36, original: "Detetive da floresta", alternate: "Pedido trocado" },
+    { months: 48, original: "História em três cenas", alternate: "Arquiteto em dupla" },
+    { months: 60, original: "Equipe do mapa", alternate: "Mestre das mudanças" },
+  ]) {
+    await age.fill(String(item.months));
+    await panel.getByText("Trocar atividades, sem aumentar o tempo", { exact: true }).click();
+    const swap = panel.getByLabel("Alternativa para " + item.original);
+    await swap.selectOption(item.alternate);
+    await button("Iniciar roteiro").tap();
+    await button("Próxima etapa").click();
+    await current.getByRole("heading", { name: item.alternate, exact: true }).waitFor();
+    await button("Mostrar estímulo à criança").click();
+    const eon = page.getByRole("dialog", { name: "Tela da criança" });
+    await eon.getByTestId("eon-child-stage").getByTestId("eon-next-action").waitFor();
+    if (item.months === 24) {
+      await eon.getByRole("button", { name: "Revelar pista (aplicadora)" }).click();
+    }
+    const game = eon.getByTestId("eon-child-stage");
+    await game.getByRole("button").first().waitFor();
+    if (item.months === 36) {
+      await game.getByRole("button", { name: "Carro", exact: true }).tap();
+      await game.getByText("Urso", { exact: true }).waitFor();
+      await eon.getByRole("button", { name: "Mostrar escolha original (aplicadora)" }).press("Enter");
+      await game.getByText("Carro", { exact: true }).waitFor();
+      assert.equal(await eon.getByRole("button", { name: "Mostrar escolha original (aplicadora)" }).count(), 0);
+    }
+    if (item.months === 60) {
+      await eon.getByText("Rodada 1 de 2", { exact: true }).waitFor();
+      await game.getByRole("button", { name: "Sol", exact: true }).tap();
+      await eon.getByRole("button", { name: "Apresentar segunda situação (aplicadora)" }).press("Enter");
+      await eon.getByText("Rodada 2 de 2", { exact: true }).waitFor();
+      await game.getByTestId("eon-next-action").getByText("Agora toque na outra figura.").waitFor();
+      await game.getByRole("button", { name: "Lua", exact: true }).tap();
+    }
+    await eon.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
+    await button("Encerrar e revisar").click();
+    if (item.months === 36) {
+      await summary.getByText("Escolha na tela: Carro", { exact: true }).waitFor();
+      await summary.getByText("Escolha original mostrada pela aplicadora.", { exact: true }).waitFor();
+    }
+    if (item.months === 60) {
+      await summary.getByText("Rodada 1: Sol", { exact: true }).waitFor();
+      await summary.getByText("Rodada 2: Lua", { exact: true }).waitFor();
+    }
+    await button("Descartar e iniciar outro roteiro").click();
+  }
   await start(72);
   await button("Próxima etapa").click();
   await button("Próxima etapa").click();

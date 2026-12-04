@@ -1,3 +1,4 @@
+import { supportsEmbeddedEon } from "./eonEmbedding";
 import { examBandForCompletedMonths } from "@/data/assistantAgeRouting";
 import { tabletExamCards, type TabletExamCard } from "@/data/assistantTabletExam";
 import { eonAgeForMonths, eonMissionsForAge, type EonMission } from "@/features/eon-digital/protocol";
@@ -211,7 +212,7 @@ export function prepareAmandaPlan(input: string, neonatal: NeonatalBand = "", ba
   if (age) {
     const pick = preschool[age];
     const eon = banks.missions(age).find(x => x.id === `eon-${age}-${pick.eon}` && x.age === age);
-    if (!eon) return { plan: null, issue: "AMANDA_EON_UNAVAILABLE" };
+    if (!eon || !supportsEmbeddedEon(eon)) return { plan: null, issue: "AMANDA_EON_UNAVAILABLE" };
     const task = banks.tasks(months).find(x => x.id === pick.direct && x.minMonths === age * 12);
     if (!task) return { plan: null, issue: "AMANDA_DIRECT_UNAVAILABLE" };
     steps = preschoolSteps(cards, age, eon, task);
@@ -263,7 +264,7 @@ export function amandaSwaps(plan: AmandaPlan): AmandaSwap[] {
   if (age) {
     const previousEon = plan.steps.find(s => s.id === "eon");
     const mission = eonMissionsForAge(age).find(m => m.id === `eon-${age}-${extraEon[age]}` && m.age === age);
-    if (previousEon && mission) swaps.push({ slot: "eon", alternative: step("eon", "EON Digital", mission.title,
+    if (previousEon && mission && supportsEmbeddedEon(mission)) swaps.push({ slot: "eon", alternative: step("eon", "EON Digital", mission.title,
       previousEon.minutes, "tablet", mission.invite, mission.guide,
       "Apresente apenas esta missão. Não atribua toques à criança automaticamente.", { mission, href: "/eon-digital" }) });
     const previousDirect = plan.steps.find(s => s.id === "direct");

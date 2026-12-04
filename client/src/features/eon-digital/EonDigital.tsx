@@ -1,3 +1,4 @@
+import { supportsEmbeddedEon } from "@/features/amanda/eonEmbedding";
 import { useRef, useState, type PointerEvent } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
@@ -146,17 +147,28 @@ function Game({ mission, play, select, onStroke }: {
 }
 
 /** A missão selecionada, sem formulário, cronômetro, telemetria ou relatório do EON. */
-export function EonSingleMission({ mission, sequence }: { mission: EonMission; sequence?: {
-  values: readonly string[]; onAdd: (value: string) => void; onRemove: () => void;
-} }) {
+export function EonSingleMission({ mission, sequence, challenge }: {
+  mission: EonMission;
+  sequence?: { order: readonly string[]; values: readonly string[]; onAdd: (value: string) => void; onRemove: () => void };
+  challenge?: {
+    round: 1 | 2; selected?: string; revealed: boolean;
+    onChoose: (value: string) => void; onAdvance: () => void; onReveal: () => void;
+  };
+}) {
   const [localPlay, setPlay] = useState<PlayState>(emptyPlay);
   const controlled = mission.kind === "sequence" ? sequence : undefined;
   const assembled = controlled?.values.flatMap(value => mission.options.filter(x => x.label === value)) ?? localPlay.assembled;
-  const play = controlled ? { ...localPlay, assembled, selected: assembled.at(-1) ?? null } : localPlay;
-  if (mission.kind !== "turn" && mission.kind !== "reveal" && mission.kind !== "sequence") return null;
+  const renderedMission = controlled ? { ...mission, options: controlled.order.flatMap(label => mission.options.filter(option => option.label === label)) } : mission;
+  const challengeOptions = challenge?.round === 2 ? mission.second : mission.options;
+  const play = challenge ? { ...localPlay, round: challenge.round === 2 ? 1 as const : 0 as const,
+    selected: challengeOptions.find(option => option.label === challenge.selected) ?? null, revealed: challenge.revealed }
+    : controlled ? { ...localPlay, assembled, selected: assembled.at(-1) ?? null } : localPlay;
+  if (!supportsEmbeddedEon(renderedMission)) return null;
   return <div className="eon-workspace">
-    <Game mission={mission} play={play} onStroke={() => undefined} select={option => {
+    {mission.kind === "switch" && challenge && <p className="font-semibold">Rodada {challenge.round} de 2</p>}
+    <Game mission={renderedMission} play={play} onStroke={() => undefined} select={option => {
       if (controlled) { controlled.onAdd(option.label); return; }
+      if (challenge) { challenge.onChoose(option.label); return; }
       setPlay(old => {
         if ((mission.kind === "turn" && old.adultTurn) || old.assembled.length >= 24) return old;
         return { ...old, selected: option, adultTurn: mission.kind === "turn",
@@ -164,6 +176,10 @@ export function EonSingleMission({ mission, sequence }: { mission: EonMission; s
       });
     }} />
     <div className="flex flex-wrap gap-2">
+      {mission.kind === "wrong" && challenge && play.selected && !challenge.revealed &&
+        <Button variant="outline" onClick={challenge.onReveal}>Mostrar escolha original (aplicadora)</Button>}
+      {mission.kind === "switch" && challenge?.round === 1 &&
+        <Button variant="outline" onClick={challenge.onAdvance}>Apresentar segunda situação (aplicadora)</Button>}
       {mission.kind === "reveal" && !play.revealed && <Button variant="outline" onClick={() => setPlay(old => ({ ...old, revealed: true }))}>Revelar pista (aplicadora)</Button>}
       {mission.kind === "turn" && play.adultTurn && play.assembled.length < 24 && mission.second.map(option =>
         <Button key={option.label} variant="outline" onClick={() => setPlay(old => ({ ...old, assembled: [...old.assembled, option], adultTurn: false }))}>
