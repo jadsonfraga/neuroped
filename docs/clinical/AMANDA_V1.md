@@ -22,7 +22,7 @@ O dossiê operacional de 04/12/2026 é a fonte de curadoria; os nomes das 17 fai
 | 15–17 anos | 45 min | Negociar mudanças, comparar amostras escrita e oral separadamente, planejar e ajustar tempo. |
 | 18–19 anos | 45 min | Comunicação funcional autoral, orientação escrita e planejamento de compromissos. Não abre nem extrapola o banco de Pragmática. |
 
-A previsão inclui apresentação e observação/contextualização; não é medida de latência. Interromper ao recusar ou quando não houver oportunidade. A sessão pode ser pausada, encerrada cedo e revisada mesmo incompleta. O limite do cronômetro leva à revisão, não expõe uma nota de desempenho. Nos menores, as janelas são tetos operacionais, não recomendação de exposição nem duração mínima.
+A previsão inclui apresentação e observação/contextualização; não é medida de latência. Interromper ao recusar ou quando não houver oportunidade. A sessão pode ser pausada, encerrada cedo e revisada mesmo incompleta. Ao atingir o limite, o estímulo é encerrado. A revisão permite completar manualmente o registro da última atividade sem reabrir o estímulo, interpretar toques ou atribuir nota de desempenho. Nos menores, as janelas são tetos operacionais, não recomendação de exposição nem duração mínima.
 
 ## Fonte, registro e limites
 
@@ -34,4 +34,4 @@ A previsão inclui apresentação e observação/contextualização; não é med
 
 ## Validação e reversão
 
-Cobertura de contratos: plano para cada um dos 240 meses elegíveis, faixas neonatais separadas, limites de EON/DIRECT/Pragmática, tempo e acesso. Jornada sintética Chromium: entrada em Destaques, neonatal mediado, seleção das tarefas aos 48/84/216 meses, pausa, retorno ao registro após estímulo, revisão parcial, ausência de persistência ou escrita e bloqueio reader. O painel Amanda usa apenas front-end e não tem fluxo D1 a testar. Revisão clínica, tablet físico e implantação não integram esta prova. Reversão: reverter este PR; não há migração nem dado persistido a desfazer.
+Cobertura de contratos: plano para cada um dos 240 meses elegíveis, faixas neonatais separadas, limites de EON/DIRECT/Pragmática, tempo e acesso. Jornada sintética Chromium: entrada em Destaques, neonatal mediado, seleção das tarefas aos 48/84/216 meses, pausa, retorno ao registro após estímulo, fechamento do estímulo DIRECT-5 no limite e conclusão manual do registro na revisão, revisão parcial, ausência de persistência ou escrita e bloqueio reader. O painel Amanda usa apenas front-end e não tem fluxo D1 a testar. Revisão clínica, tablet físico e implantação não integram esta prova. Reversão: reverter este PR; não há migração nem dado persistido a desfazer.

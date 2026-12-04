@@ -126,6 +126,27 @@ try {
   assert.equal(await current.count(), 0);
   await button("Encerrar e revisar").click();
   await summary.getByText("Resumo temporário, não salvo.", { exact: false }).waitFor();
+  await button("Descartar e iniciar outro roteiro").click();
+  await start(48);
+  for (let i = 0; i < 4; i++) await button("Próxima etapa").click();
+  await current.getByRole("heading", { name: "Mude a regra" }).waitFor();
+  await current.getByRole("button", { name: "Abrir tarefa DIRECT-5" }).click();
+  await direct.getByTestId("direct5-choice").first().tap();
+  await direct.getByText("Toque registrado. Continue quando desejar.").waitFor();
+  await page.clock.fastForward(45 * 60_000 + 1000);
+  await direct.waitFor({ state: "detached" });
+  await button("Encerrar e revisar").click();
+  const timed = summary.getByRole("group", { name: "Completar o registro da última atividade" });
+  assert.equal(await timed.getByLabel("O que aconteceu").inputValue({ timeout: 3000 }), "", "toque não é interpretado automaticamente");
+  await timed.getByLabel("O que aconteceu").selectOption("Observado com apoio");
+  await timed.getByLabel("Resposta observada e apoio").fill("MARCADOR_SINTETICO_LIMITE: fez a escolha após demonstração.");
+  await summary.getByRole("button", { name: "Concluir anotação" }).click();
+  const lastEntry = summary.getByRole("listitem").filter({ hasText: "Mude a regra" });
+  assert.match(await lastEntry.innerText(), /Observado com apoio/);
+  assert.match(await lastEntry.innerText(), /MARCADOR_SINTETICO_LIMITE/);
+  assert.equal(await summary.getByRole("button", { name: "Abrir tarefa DIRECT-5" }).count(), 0);
+  assert.equal(await summary.getByRole("button", { name: "Próxima etapa" }).count(), 0);
+  assert.equal(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("MARCADOR_SINTETICO_LIMITE")), false);
   assert.deepEqual(writes, [], "nenhuma gravação clínica");
   assert.deepEqual(errors, [], "nenhum erro JS");
 

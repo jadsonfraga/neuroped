@@ -62,12 +62,38 @@ function DirectStimulus({ task }: { task: NonNullable<AmandaStep["directTask"]> 
   </>;
 }
 
+function ObservationFields({ record, update }: { record: Observation; update: (fieldName: keyof Observation, value: string) => void }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="block text-sm font-medium">O que aconteceu
+        <select className={field} value={record.outcome} onChange={e => update("outcome", e.target.value)}>
+          <option value="">Sem registro nesta etapa</option>{outcomes.map(x => <option key={x}>{x}</option>)}
+        </select>
+      </label>
+      <label className="block text-sm font-medium">Forma de resposta observada
+        <select className={field} value={record.format} onChange={e => update("format", e.target.value)}>
+          <option value="">Não registrada</option>{formats.map(x => <option key={x}>{x}</option>)}
+        </select>
+      </label>
+      <label className="block text-sm font-medium sm:col-span-2">Compreensão da instrução
+        <select className={field} value={record.access} onChange={e => update("access", e.target.value)}>
+          <option value="">Não registrada</option>{understanding.map(x => <option key={x}>{x}</option>)}
+        </select>
+      </label>
+      <label className="block text-sm font-medium sm:col-span-2">Resposta observada e apoio
+        <textarea className={field} rows={2} maxLength={600} value={record.note} onChange={e => update("note", e.target.value)} placeholder="Descreva o que ocorreu e o apoio efetivo, sem nomes." />
+      </label>
+    </div>
+  );
+}
+
 function AmandaSession() {
   const [age, setAge] = useState("");
   const [neonatal, setNeonatal] = useState<NeonatalBand>("");
   const [plan, setPlan] = useState<AmandaPlan | null>(null);
   const [index, setIndex] = useState(0);
   const [review, setReview] = useState(false);
+  const [timedNoteComplete, setTimedNoteComplete] = useState(false);
   const [records, setRecords] = useState<Record<string, Observation>>({});
   const [accumulated, setAccumulated] = useState(0);
   const [since, setSince] = useState<number | null>(null);
@@ -110,7 +136,7 @@ function AmandaSession() {
   }
   function reset() {
     if (!window.confirm("Descartar as anotações e iniciar outro roteiro?")) return;
-    setPlan(null); setAge(""); setNeonatal(""); setReview(false); setIndex(0);
+    setPlan(null); setAge(""); setNeonatal(""); setReview(false); setTimedNoteComplete(false); setIndex(0);
     setRecords({}); setSince(null); setAccumulated(0);
   }
   const displayMinutes = Math.floor(elapsed / 60_000);
@@ -149,7 +175,7 @@ function AmandaSession() {
           <Button variant="outline" className="min-h-11" onClick={finish}>Encerrar e revisar</Button>
         </div>}
       </div>
-      {reached && !review && <p role="status" className="rounded-lg border p-3 font-medium">Tempo planejado atingido. Encerre e revise; não é preciso completar as outras atividades.</p>}
+      {reached && !review && <p role="status" className="rounded-lg border p-3 font-medium">Tempo planejado atingido. Encerre e revise; você ainda pode anotar a última observação.</p>}
       {step && !review && !reached && since === null && <p role="status">Roteiro em pausa. Retome só quando a criança estiver disponível.</p>}
       {step && !review && !reached && since !== null && <div key={step.id} className="space-y-4" data-testid="amanda-step">
         <p className="text-sm text-muted-foreground">Etapa {index + 1} de {plan.steps.length} · {step.source} · {step.minutes} min previstos</p>
@@ -161,26 +187,7 @@ function AmandaSession() {
         {step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} />}
         {(step.stimulus || step.mission) && <Stimulus station={step} />}
         {step.directTask && <DirectStimulus task={step.directTask} />}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm font-medium">O que aconteceu
-            <select className={field} value={record.outcome} onChange={e => update("outcome", e.target.value)}>
-              <option value="">Sem registro nesta etapa</option>{outcomes.map(x => <option key={x}>{x}</option>)}
-            </select>
-          </label>
-          <label className="block text-sm font-medium">Forma de resposta observada
-            <select className={field} value={record.format} onChange={e => update("format", e.target.value)}>
-              <option value="">Não registrada</option>{formats.map(x => <option key={x}>{x}</option>)}
-            </select>
-          </label>
-          <label className="block text-sm font-medium sm:col-span-2">Compreensão da instrução
-            <select className={field} value={record.access} onChange={e => update("access", e.target.value)}>
-              <option value="">Não registrada</option>{understanding.map(x => <option key={x}>{x}</option>)}
-            </select>
-          </label>
-          <label className="block text-sm font-medium sm:col-span-2">Resposta observada e apoio
-            <textarea className={field} rows={2} maxLength={600} value={record.note} onChange={e => update("note", e.target.value)} placeholder="Descreva o que ocorreu e o apoio efetivo, sem nomes." />
-          </label>
-        </div>
+        <ObservationFields record={record} update={update} />
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" className="min-h-11" disabled={index === 0} onClick={() => setIndex(index - 1)}>Anterior</Button>
           <Button className="min-h-11" onClick={() => index === plan.steps.length - 1 ? finish() : setIndex(index + 1)}>
@@ -191,6 +198,18 @@ function AmandaSession() {
       {review && <div className="space-y-4" data-testid="amanda-review">
         <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">Revisão para o médico</h2>
         <p>Resumo temporário, não salvo. Sem classificação global.</p>
+        {reached && step && !timedNoteComplete && (
+          <fieldset className="space-y-3 rounded-lg border p-3">
+            <legend className="px-1 font-semibold">Completar o registro da última atividade</legend>
+            <p><strong>{step.title}</strong></p>
+            <p className="text-sm">A aplicação terminou. Anote só o que já observou ou deixe sem registro. Não reapresente o estímulo.</p>
+            <ObservationFields record={record} update={update} />
+            <Button variant="outline" className="min-h-11" onClick={() => {
+              setTimedNoteComplete(true);
+              heading.current?.focus();
+            }}>Concluir anotação</Button>
+          </fieldset>
+        )}
         <ul className="space-y-3">{plan.steps.map(item => {
           const entry = records[item.id];
           return <li key={item.id} className="break-words rounded-lg border p-3">
