@@ -1,5 +1,13 @@
 // DIRECT-5 · protocolo observacional autoral, sem normas psicométricas.
 export const DIRECT5_VERSION = "direct5-2026-v1";
+export const direct5Stations = [
+  { domain: "Motricidade", name: "Motor Lab", focus: "Coordenação, precisão, imitação e equilíbrio" },
+  { domain: "Social", name: "Social Lab", focus: "Reciprocidade, cooperação e interação" },
+  { domain: "Cognição", name: "Cognitive Lab", focus: "Memória, raciocínio e flexibilidade" },
+  { domain: "Linguagem verbal", name: "Language Lab", focus: "Compreensão, expressão e narrativa" },
+  { domain: "Comunicação não verbal", name: "Nonverbal Lab", focus: "Gestos, intenção e atenção compartilhada" },
+] as const;
+export type Direct5Domain = typeof direct5Stations[number]["domain"];
 export type Task = { id: string; minMonths: number; domain: string; title: string; mode: "touch" | "observe"; stimulus: string[]; choices: string[]; prompt: string; criterion: string; preview?: string[] };
 export const direct5Bank: readonly Task[] = [
   {
@@ -16,8 +24,8 @@ export const direct5Bank: readonly Task[] = [
       "🟠",
       "🟢"
     ],
-    "prompt": "Toque na bola azul.",
-    "criterion": "Localiza o alvo e realiza toque intencional; observar mão, precisão e compensações."
+    "prompt": "Mostre a bola de referência e diga: toque na igual. Se a criança não compreender, demonstre em tentativa separada.",
+    "criterion": "Observe se localiza o alvo e realiza toque intencional; registre mão, precisão, tentativas e compensações. A dificuldade de pareamento visual não é evidência isolada de dificuldade motora."
   },
   {
     "id": "d5-24-02",
@@ -75,7 +83,7 @@ export const direct5Bank: readonly Task[] = [
       "🐟"
     ],
     "prompt": "Mostre o igual.",
-    "criterion": "Pareia a figura de referência por semelhança visual."
+    "criterion": "Pareia a figura de referência (gato) por semelhança visual. Registre escolhas e necessidade de pista, sem exigir nomeação."
   },
   {
     "id": "d5-24-06",
@@ -92,7 +100,7 @@ export const direct5Bank: readonly Task[] = [
       "Direita"
     ],
     "prompt": "Mostre a posição do gato, depois oculte. Pergunte: Onde estava? A criança toca um dos dois cartões, sem exigir leitura.",
-    "criterion": "Localiza a posição previamente apresentada. Registrar interferência de atenção.",
+    "criterion": "Localiza a posição previamente apresentada (esquerda). Registre se observou o estímulo antes da ocultação, se houve repetição e eventual interferência de atenção.",
     "preview": [
       "🐱",
       "⬜"
@@ -129,7 +137,7 @@ export const direct5Bank: readonly Task[] = [
       "🍌"
     ],
     "prompt": "Mostre o cachorro.",
-    "criterion": "Compreende uma instrução verbal simples sem pista gestual."
+    "criterion": "Observe se seleciona o cachorro sem pista gestual. Registre compreensão auditiva, familiaridade com a figura e forma de resposta."
   },
   {
     "id": "d5-24-09",
@@ -175,7 +183,7 @@ export const direct5Bank: readonly Task[] = [
       "🔴"
     ],
     "prompt": "Toque primeiro no vermelho e depois no azul.",
-    "criterion": "Coordenação visuomotora e sequência de dois toques; separar compreensão verbal de execução."
+    "criterion": "Observe sequência vermelho → azul, precisão, mão utilizada e compensações. Se necessário, apresente o modelo visual; registre o apoio e separe compreensão verbal de execução."
   },
   {
     "id": "d5-36-02",
@@ -233,7 +241,7 @@ export const direct5Bank: readonly Task[] = [
       "🟢"
     ],
     "prompt": "Qual tem a mesma forma?",
-    "criterion": "Discrimina a forma sem exigir nomeá-la."
+    "criterion": "Identifica o triângulo de referência sem exigir nomeá-lo; registre se usou o modelo visual."
   },
   {
     "id": "d5-36-06",
@@ -250,7 +258,7 @@ export const direct5Bank: readonly Task[] = [
       "🚗"
     ],
     "prompt": "Qual você usa para escovar os dentes?",
-    "criterion": "Associação funcional; considerar familiaridade com o objeto."
+    "criterion": "Observe seleção da escova de dentes; considerar familiaridade com o objeto e compreensão do pedido."
   },
   {
     "id": "d5-36-07",
@@ -283,7 +291,7 @@ export const direct5Bank: readonly Task[] = [
       "🐶"
     ],
     "prompt": "Mostre o gato e depois o carro.",
-    "criterion": "Registra ordem e compreensão de duas etapas sem gesto adicional."
+    "criterion": "Observe seleção do gato seguida do carro, sem gesto adicional. Registre separadamente se compreendeu cada etapa."
   },
   {
     "id": "d5-36-09",
@@ -329,7 +337,7 @@ export const direct5Bank: readonly Task[] = [
       "🔴"
     ],
     "prompt": "Toque vermelho, amarelo e azul, nesta ordem.",
-    "criterion": "Precisão do toque, planejamento de sequência e compensações; não atribuir dificuldade verbal ao motor."
+    "criterion": "Observe a ordem vermelho → amarelo → azul, precisão, mão e compensações; não atribua dificuldade verbal ao motor."
   },
   {
     "id": "d5-48-02",
@@ -393,7 +401,7 @@ export const direct5Bank: readonly Task[] = [
       "🟡"
     ],
     "prompt": "Qual vem agora?",
-    "criterion": "Identifica padrão alternado de duas figuras."
+    "criterion": "Observe se seleciona azul para continuar a alternância azul–amarelo. Registre a estratégia, não só a escolha."
   },
   {
     "id": "d5-48-06",
@@ -412,7 +420,7 @@ export const direct5Bank: readonly Task[] = [
       "🟡"
     ],
     "prompt": "Primeiro toque o vermelho. Depois diga: agora toque o azul, mesmo se o vermelho aparecer.",
-    "criterion": "Registra escolhas nas duas instruções e flexibilidade; checar compreensão de cores."
+    "criterion": "Registre separadamente as seleções sob a primeira regra (vermelho) e a segunda (azul). Confirme distinção visual e compreensão das duas instruções; não conclua rigidez por um item isolado."
   },
   {
     "id": "d5-48-07",
@@ -493,7 +501,7 @@ export const direct5Bank: readonly Task[] = [
       "🟢"
     ],
     "prompt": "Toque azul, verde, amarelo e vermelho nesta ordem.",
-    "criterion": "Coordenação fina e organização sequencial; checar compreensão, não usar tempo como norma."
+    "criterion": "Observe ordem azul → verde → amarelo → vermelho, precisão, mão e compensações. Confirme compreensão e não use tempo como norma."
   },
   {
     "id": "d5-60-02",
@@ -574,7 +582,7 @@ export const direct5Bank: readonly Task[] = [
       "🪥"
     ],
     "prompt": "Vai chover. Qual objeto ajudaria a pessoa a não se molhar?",
-    "criterion": "Associação causal funcional considerando o contexto e compreensão."
+    "criterion": "Observe a seleção do guarda-chuva ou alternativa funcional justificada. Considere compreensão do contexto."
   },
   {
     "id": "d5-60-07",
@@ -639,13 +647,16 @@ export const direct5Bank: readonly Task[] = [
 export function tasksForDirect5Age(months: number): readonly Task[] {
   return Number.isInteger(months) && months >= 24 && months <= 71 ? direct5Bank.filter(task => months >= task.minMonths && months < task.minMonths + 12) : [];
 }
+export function pendingDirect5Tasks(months: number, records: Readonly<Record<string, Observation>>, domain?: Direct5Domain): readonly Task[] {
+  return tasksForDirect5Age(months).filter(task => (!domain || task.domain === domain) && !Object.hasOwn(records, task.id));
+}
 export const outcomes = ["Após convite inicial", "Após pista ou demonstração adicional", "Não demonstrado nesta oportunidade", "Não avaliável", "Preferiu não realizar ou parar", "Espontaneamente, antes do convite"] as const;
 export const accessOptions = ["Acesso e compreensão suficientes para esta tarefa", "Acesso ou compreensão não confirmados", "Não foi possível verificar"] as const;
 export const modalities = ["Toque direto pela criança", "Escolha da criança registrada pela aplicadora", "Fala", "Gesto, olhar ou comunicação alternativa", "Ação corporal", "Combinação de modalidades", "Sem resposta"] as const;
 export type Observation = { outcome: string; access: string; modality: string; taps: string[]; notes: string; presented: boolean };
 export function canRecord(task: Task, entry: Observation): boolean {
   if (!outcomes.some(value => value === entry.outcome) || !accessOptions.some(value => value === entry.access) || !modalities.some(value => value === entry.modality)) return false;
-  if (entry.taps.some(value => !task.choices.includes(value))) return false;
+  if (entry.taps.length > 24 || entry.notes.length > 1000 || entry.taps.some(value => !task.choices.includes(value))) return false;
   const evaluable = outcomes.slice(0,3).some(value => value === entry.outcome) || entry.outcome === outcomes[5];
   if (evaluable && !entry.presented) return false;
   if (evaluable && entry.access !== accessOptions[0]) return false;
@@ -660,7 +671,8 @@ export function direct5Rows(months: number, records: Readonly<Record<string, Obs
   return [
     { id: "direct5-context", question: "Natureza e versão", answer: DIRECT5_VERSION + " · Registro observacional autoral sem validação psicométrica. Idade cronológica: " + months + " meses completos. Interpretar exclusivamente com a avaliação médica." },
     ...tasksForDirect5Age(months).map(task => {
-      const entry = records[task.id];
+      const candidate = records[task.id];
+      const entry = candidate && canRecord(task, candidate) ? candidate : undefined;
       return { id: task.id, question: task.domain + " — " + task.title, answer: entry ? [entry.outcome, "Estímulo aberto: " + (entry.presented ? "sim" : "não"), "Controle: " + entry.access, "Modalidade: " + entry.modality, "Seleções registradas: " + (entry.taps.join(" → ") || "nenhuma"), "Observação: " + (entry.notes.trim() || "sem observação adicional")].join("; ") : "Não aplicado nesta sessão" };
     }),
   ];

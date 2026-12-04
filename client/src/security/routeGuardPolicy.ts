@@ -47,6 +47,7 @@ export const SENSITIVE_ROUTES = [
   "/inventarios-escola",
   "/testes-diretos",
   "/testes-reconhecimento",
+  "/direct5",
   "/testes-cognitivos",
   "/social-mind",
   "/habilidades-sociais",
@@ -277,6 +278,7 @@ const CLINICAL_ROLE_OVERRIDES: ReadonlyArray<{
   { route: "/testes-diretos", roles: DIRECT_TEST_ROLES },
   { route: "/testes-reconhecimento", roles: DIRECT_TEST_ROLES },
   { route: "/testes-cognitivos", roles: DIRECT_TEST_ROLES },
+  { route: "/direct5", roles: DIRECT_TEST_ROLES },
   { route: "/por-faixa-etaria", roles: DIRECT_TEST_ROLES },
   { route: "/avaliacao-pre-consulta-faixa-etaria", roles: DIRECT_TEST_ROLES },
   // As origens de redirect legado da Sonda Dez herdam a política do destino:
