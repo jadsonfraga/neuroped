@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft, ArrowRight, AudioLines, Baby, BookOpen, CalendarDays, Circle, CirclePause,
   ClipboardList, Clock3, Dog, DoorOpen, Droplet, Eye, Footprints, GlassWater, Hand, House, Map,
@@ -110,22 +110,30 @@ export function TabletExamActivity({ card, note, onNote }: {
   card: Card; note: AssistantObservation; onNote: (key: keyof AssistantObservation, value: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const [open, setOpen] = useState(false);
+  useLayoutEffect(() => {
+    if (open) title.current?.focus({ preventScroll: true });
+  }, [open]);
   const adult = card.audience === "adult";
   return <details className="scroll-mt-24 rounded-xl border bg-card" data-testid="assistant-tablet-activity">
     <summary className="cursor-pointer rounded-xl px-4 py-3 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{card.title}</summary>
     <div className="space-y-4 border-t p-4">
       <p className="text-sm"><strong>1. Prepare. </strong>{card.prepare}</p>
       <p className="rounded-lg bg-primary/5 p-3"><strong>2. Convide. </strong>“{card.say}”</p>
-      <button type="button" className={button} onClick={() => {
+      <button ref={opener} type="button" className={button} onClick={() => {
         dialog.current?.showModal();
         setOpen(true);
       }}>{adult ? "Ver figuras do roteiro da equipe" : "Abrir figuras e demonstração"}</button>
       <dialog ref={dialog} aria-label={card.title + (adult ? " · somente para a equipe" : " · cena virtual")}
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          setOpen(false);
+          opener.current?.focus({ preventScroll: true });
+        }}
         className="m-auto max-h-[90dvh] w-11/12 max-w-2xl overflow-auto rounded-2xl bg-background p-4 text-foreground backdrop:bg-slate-900">
         {open && <>
-          <h3 className="mb-2 text-xl font-bold">{card.title}</h3>
+          <h3 ref={title} tabIndex={-1} className="mb-2 text-xl font-bold">{card.title}</h3>
           {adult ? <>
             <p className="mb-3 rounded-lg border p-2 font-semibold">Somente para a equipe: não exiba a tela à criança.</p>
             <Scene card={card} />

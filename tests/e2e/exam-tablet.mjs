@@ -75,9 +75,12 @@ try {
       const card = guide.getByTestId("assistant-tablet-activity").filter({ hasText: exercise.title });
       assert.equal(await card.locator("summary").evaluate(el => el === document.activeElement), true, exercise.title);
       const adult = exercise.audience === "adult";
-      await button(adult ? "Ver figuras do roteiro da equipe" : "Abrir figuras e demonstração", card).click();
+      const opener = button(adult ? "Ver figuras do roteiro da equipe" : "Abrir figuras e demonstração", card);
+      await opener.click();
       const modal = page.getByRole("dialog", { name: exercise.title + (adult ? " · somente para a equipe" : " · cena virtual"), exact: true });
       await modal.waitFor();
+      const heading = modal.getByRole("heading", { name: exercise.title, exact: true });
+      assert.equal(await heading.evaluate(el => el === document.activeElement), true, "ao abrir, o foco deve anunciar o título da atividade");
       assert.equal(await modal.getByText("Somente para a equipe: não exiba a tela à criança.", { exact: true }).count(), adult ? 1 : 0);
       assert.equal(await modal.getByTestId("exam-drawing-board").count(), exercise.draw ? 1 : 0);
       assert.equal(await button("Ver animação curta", modal).count(), 0);
@@ -90,6 +93,7 @@ try {
       assert.ok((await modal.locator("figcaption").textContent()).includes("Cena 2 de"));
       await page.keyboard.press("Escape");
       await modal.waitFor({ state: "hidden" });
+      assert.equal(await opener.evaluate(el => el === document.activeElement), true, "Escape devolve o foco ao botão da atividade");
       assert.equal(await age.isEnabled(), true, "ver estímulo não registra nada");
       assert.equal(await guide.getByRole("list", { name: "Observações temporárias" }).count(), 0);
     }
@@ -139,7 +143,9 @@ try {
   await modal.getByText("Cena 2 de 2", { exact: true }).waitFor();
   await button("Fazer uma pausa", modal).click();
   assert.equal(await modal.getByTestId("exam-drawing-board").count(), 0);
-  await button("Fechar proposta virtual", modal).click();
+  await button("Fechar proposta virtual", modal).tap();
+  assert.equal(await button("Abrir figuras e demonstração", card).evaluate(el => el === document.activeElement), true,
+    "fechar com toque devolve o foco ao botão da atividade");
   await button("Sem oportunidade de observar", card).click();
   let review = await guide.getByRole("list", { name: "Observações temporárias" }).innerText();
   assert.ok(review.includes("Sem oportunidade de observar.") && review.includes(example.limit));
