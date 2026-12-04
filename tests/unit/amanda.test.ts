@@ -168,3 +168,29 @@ test("only authored choice opportunities expose a touch selection", () => {
     }
   }
 });
+
+test("registros digitais independentes por etapa, rodada e reapresentação", async () => {
+  const { amendInteraction } = await import("../../client/src/features/amanda/interaction");
+  let state = amendInteraction({}, "direct", { type: "open-direct" });
+  state = amendInteraction(state, "direct", { type: "tap", value: "🔴" });
+  state = amendInteraction(state, "direct", { type: "second-rule" });
+  state = amendInteraction(state, "direct", { type: "tap", value: "🔵" });
+  state = amendInteraction(state, "direct", { type: "open-direct" });
+  state = amendInteraction(state, "direct", { type: "tap", value: "🟡" });
+  assert.deepEqual(state.direct?.direct?.taps, [
+    { rodada: 1, valor: "🔴", ordem: 1, presentation: 1 },
+    { rodada: 2, valor: "🔵", ordem: 2, presentation: 1 },
+    { rodada: 1, valor: "🟡", ordem: 3, presentation: 2 },
+  ]);
+  for (let i = 0; i < 40; i++) state = amendInteraction(state, "direct", { type: "tap", value: "🔵" });
+  assert.equal(state.direct?.direct?.taps.length, 24);
+  state = amendInteraction(state, "eon", { type: "open-sequence" });
+  state = amendInteraction(state, "eon", { type: "add", value: "A" });
+  assert.equal(amendInteraction(state, "eon", { type: "add", value: "A" }), state);
+  state = amendInteraction(state, "eon", { type: "add", value: "B" });
+  state = amendInteraction(state, "eon", { type: "remove" });
+  state = amendInteraction(state, "eon", { type: "open-sequence" });
+  state = amendInteraction(state, "eon", { type: "add", value: "C" });
+  assert.deepEqual(state.eon?.sequence, { presentations: 2, first: "A", final: ["A", "C"], removed: [{ value: "B", presentation: 1 }] });
+  assert.equal(state.eon?.direct, undefined);
+});

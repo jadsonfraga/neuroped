@@ -16,6 +16,8 @@ import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visua
 import { amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation } from "./observation";
 import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
 import { ChoiceCards } from "./ChoiceCards";
+import { amendInteraction, type InteractionEvent, type StepInteraction } from "./interaction";
+import { InteractionReview } from "./InteractionReview";
 import "./amanda.css";
 
 const formats = ["Toque da criança", "Escolha da criança registrada pela aplicadora", "Fala", "Gesto ou olhar", "CAA habitual", "Escrita", "Ação corporal", "Combinação de formas", "Sem resposta"] as const;
@@ -99,18 +101,22 @@ function CircuitMap({ plan, index, furthest, records }: { plan: AmandaPlan; inde
 
 type ParticipantControl = { onPauseChange: (paused: boolean) => void; onParticipantClose: () => void; adultHold?: boolean };
 
-function Stimulus({ station, calm, onPauseChange, onParticipantClose, adultHold }: { station: AmandaStep; calm: boolean } & ParticipantControl) {
+function Stimulus({ station, calm, onPauseChange, onParticipantClose, adultHold, data, dispatch }: { station: AmandaStep; calm: boolean; data?: StepInteraction; dispatch: (event: InteractionEvent) => void } & ParticipantControl) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   if (!station.stimulus && !station.mission && !station.visualTrial) return null;
   return <>
-    <Button ref={trigger} className="amanda-launch min-h-12" onClick={() => { setOpen(true); dialog.current?.showModal(); }}>Mostrar estímulo à criança</Button>
+    <Button ref={trigger} className="amanda-launch min-h-12" onClick={() => { if (station.mission?.kind === "sequence") dispatch({ type: "open-sequence" }); setOpen(true); dialog.current?.showModal(); }}>Mostrar estímulo à criança</Button>
     <dialog ref={dialog} aria-label="Tela da criança" className="m-auto max-h-[92dvh] w-11/12 max-w-3xl overflow-auto rounded-2xl bg-background p-4 text-foreground backdrop:bg-slate-900"
       onClose={() => { setOpen(false); onParticipantClose(); trigger.current?.focus(); }}>
       {open && <ParticipantPace onPauseChange={onPauseChange} adultHold={adultHold} closeLabel="Voltar à aplicadora" onClose={() => dialog.current?.close()}>
         <ChildFrame calm={calm} neutral={Boolean(station.choiceMode)}>
-        {station.mission && <EonSingleMission mission={station.mission} />}
+        {station.mission && <EonSingleMission mission={station.mission} sequence={data?.sequence && {
+          values: data.sequence.final,
+          onAdd: value => dispatch({ type: "add", value }),
+          onRemove: () => dispatch({ type: "remove" }),
+        }} />}
         {station.visualTrial && <VerifiedPictures trial={station.visualTrial} />}
         {station.model && <div className="mx-auto mt-4 w-fit rounded-xl border p-4 text-center">
           <p className="text-sm">Modelo</p><span className="text-4xl">{station.model}</span>
@@ -126,14 +132,16 @@ function Stimulus({ station, calm, onPauseChange, onParticipantClose, adultHold 
   </>;
 }
 
-function DirectStimulus({ task, onPauseChange, onParticipantClose, adultHold }: { task: NonNullable<AmandaStep["directTask"]> } & ParticipantControl) {
+function DirectStimulus({ task, onPauseChange, onParticipantClose, adultHold, data, dispatch }: { task: NonNullable<AmandaStep["directTask"]>; data?: StepInteraction; dispatch: (event: InteractionEvent) => void } & ParticipantControl) {
   const [open, setOpen] = useState(false);
-  const [taps, setTaps] = useState<string[]>([]);
+  const direct = data?.direct;
   const trigger = useRef<HTMLButtonElement>(null);
   return <>
-    <Button ref={trigger} className="amanda-launch min-h-12" onClick={() => { setTaps([]); setOpen(true); }}>Abrir tarefa DIRECT-5</Button>
-    {open && <Direct5ChildView onPauseChange={onPauseChange} adultHold={adultHold} task={task} taps={taps} onTap={value => setTaps(previous => previous.length < 24 ? [...previous, value] : previous)}
-      onBack={() => { setOpen(false); setTaps([]); onParticipantClose(); requestAnimationFrame(() => trigger.current?.focus()); }} />}
+    <Button ref={trigger} className="amanda-launch min-h-12" onClick={() => { dispatch({ type: "open-direct" }); setOpen(true); }}>Abrir tarefa DIRECT-5</Button>
+    {open && <Direct5ChildView onPauseChange={onPauseChange} adultHold={adultHold} task={task} taps={direct?.taps.map(t => t.valor) ?? []}
+      rule={task.id === "d5-48-06" && direct ? { current: direct.round, onNext: () => dispatch({ type: "second-rule" }) } : undefined}
+      onTap={value => dispatch({ type: "tap", value })}
+      onBack={() => { setOpen(false); onParticipantClose(); requestAnimationFrame(() => trigger.current?.focus()); }} />}
   </>;
 }
 
@@ -176,6 +184,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   const [pausedBy, setPausedBy] = useState<"team" | "participant" | null>(null);
   const [timedNoteComplete, setTimedNoteComplete] = useState(false);
   const [records, setRecords] = useState<Record<string, Observation>>({});
+  const [interactions, setInteractions] = useState<Record<string, StepInteraction>>({});
   const [accumulated, setAccumulated] = useState(0);
   const [since, setSince] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now);
@@ -194,6 +203,10 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   const canReturnFromReview = review && !reached;
   const step = plan?.steps[index];
   const record = step ? records[step.id] ?? blank : blank;
+  const digital = step ? interactions[step.id] : undefined;
+  function dispatch(event: InteractionEvent) {
+    if (step && withinTime()) setInteractions(previous => amendInteraction(previous, step.id, event));
+  }
   useSondaExitGuard(Boolean(plan), "Sair descarta o roteiro e suas anotações nesta aba. Deseja sair?", leaveAmanda);
   useLayoutEffect(() => {
     if (!plan) return;
@@ -269,14 +282,14 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     else { setIndex(index + 1); setFurthest(previous => Math.max(previous, index + 1)); }
   }
   function skip() {
-    if (hasRecord(record) || !withinTime()) return;
+    if (hasRecord(record) || digital || !withinTime()) return;
     update("outcome", amandaSkippedOutcome);
     advance();
   }
   function reset() {
     if (!window.confirm("Descartar as anotações e iniciar outro roteiro?")) return;
     setPlan(null); setAge(""); setFocus(""); setSwaps({}); setNeonatal(""); setReview(false); setTimedNoteComplete(false); setIndex(0); setFurthest(0);
-    setRecords({}); setSince(null); setPausedBy(null); setAccumulated(0);
+    setRecords({}); setInteractions({}); setSince(null); setPausedBy(null); setAccumulated(0);
     requestAnimationFrame(() => ageInput.current?.focus());
   }
   const phase = !plan ? 0 : review ? 2 : 1;
@@ -365,7 +378,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
           <p className="amanda-actions-note text-sm" aria-live="polite">{record.outcome ? `Registro: ${record.outcome}` : hasRecord(record) ? "Anotação parcial, sem desfecho" : "Sem registro nesta etapa ainda"}</p>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" className="min-h-11" disabled={index === 0} onClick={() => { if (withinTime()) setIndex(index - 1); }}>Anterior</Button>
-            <Button variant="outline" className="min-h-11" onClick={skip} disabled={hasRecord(record)}>Pular sem aplicar</Button>
+            <Button variant="outline" className="min-h-11" onClick={skip} disabled={hasRecord(record) || Boolean(digital)}>Pular sem aplicar</Button>
             <Button className="min-h-11" onClick={advance}>
               {index === plan.steps.length - 1 ? "Revisar roteiro" : "Próxima etapa"}
             </Button>
@@ -373,8 +386,8 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         </div>
         <StepBrief step={step} modeLabel={modes[step.mode]} />
         {step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} initiallyExpanded {...participant} />}
-        {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} {...participant} />}
-        {step.directTask && <DirectStimulus task={step.directTask} {...participant} />}
+        {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} data={digital} dispatch={dispatch} {...participant} />}
+        {step.directTask && <DirectStimulus task={step.directTask} data={digital} dispatch={dispatch} {...participant} />}
         <AssistantAccess tablet={step.mode === "tablet"} />
         <ObservationFields record={record} update={update} />
 
@@ -413,6 +426,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
             {entry?.support && <p>Apoio: {entry.support}</p>}
             {entry?.access && <p>Compreensão: {entry.access}</p>}
             {entry?.note && <p className="whitespace-pre-wrap">{entry.note}</p>}
+            {interactions[item.id] && <InteractionReview data={interactions[item.id]} />}
           </li>;
         })}</ul>
         <Button className="min-h-11" variant="outline" onClick={reset}>Descartar e iniciar outro roteiro</Button>

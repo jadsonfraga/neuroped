@@ -195,7 +195,15 @@ try {
   assert.equal(await eonScreen.locator("audio, video").count(), 0, "sem som");
   await eonGame.getByRole("button", { name: "Semente brotando" }).tap();
   assert.equal(await eonGame.getByRole("button", { name: "Semente brotando" }).getAttribute("aria-pressed"), "true");
-  await page.getByRole("dialog", { name: "Tela da criança" }).getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
+  const assembled = eonGame.getByLabel("Peças escolhidas");
+  assert.equal(await assembled.locator("span").count(), 1, "figura repetida não entra duas vezes");
+  await eonGame.getByRole("button", { name: "Regar a planta", exact: true }).tap();
+  await eonScreen.getByRole("button", { name: "Retirar última peça (aplicadora)" }).tap();
+  await eonScreen.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
+  await current.getByRole("button", { name: "Mostrar estímulo à criança" }).click();
+  assert.equal(await assembled.locator("span").count(), 1, "sequência preservada após reapresentação");
+  await eonGame.getByRole("button", { name: "Planta crescida", exact: true }).tap();
+  await eonScreen.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await button("Próxima etapa").click();
   await button("Próxima etapa").click();
   await button("Próxima etapa").click();
@@ -204,13 +212,30 @@ try {
   const direct = page.getByTestId("direct5-child");
   await direct.getByTestId("direct5-choice").first().tap();
   await direct.getByText("Toque registrado. Continue quando desejar.").waitFor();
+  await direct.getByTestId("direct5-rule").getByText("Regra 1 · vermelho").waitFor();
+  await direct.getByRole("button", { name: "Iniciar segunda regra" }).tap();
+  await direct.getByTestId("direct5-rule").getByText("Regra 2 · azul").waitFor();
+  await direct.getByRole("button", { name: "🔵", exact: true }).tap();
   await direct.getByRole("button", { name: "Voltar à aplicadora" }).tap();
   await direct.getByText("Segure o botão por 1 segundo.", { exact: true }).waitFor();
   assert.equal(await direct.isVisible(), true, "um toque não tira a criança do DIRECT-5");
   await direct.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
+  await current.getByRole("button", { name: "Abrir tarefa DIRECT-5" }).click();
+  await direct.getByTestId("direct5-rule").getByText("Regra 1 · vermelho").waitFor();
+  await direct.getByRole("button", { name: "🟡", exact: true }).tap();
+  await direct.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await choose(current, "Preferiu parar ou não realizar");
   await button("Encerrar e revisar").click();
   assert.match(await phaseNow(), /3\. Revisar/);
+  const eonReview = summary.getByRole("listitem").filter({ hasText: "História em três cenas" }).getByRole("region", { name: "Registro digital temporário" });
+  await eonReview.getByText("Primeira escolha: Semente brotando").waitFor();
+  await eonReview.getByText("Sequência final: Semente brotando → Planta crescida").waitFor();
+  await eonReview.getByText("Retirada pela aplicadora (Apresentação 1): Regar a planta").waitFor();
+  await eonReview.getByText("Reapresentação 1", { exact: true }).waitFor();
+  const directReview = summary.getByRole("listitem").filter({ hasText: "Mude a regra" }).getByRole("region", { name: "Registro digital temporário" });
+  for (const line of ["Regra 1 · toque 1: 🔴", "Regra 2 · toque 2: 🔵", "Regra 1 · toque 3: 🟡", "Reapresentação 1", "Registrado pela tela compartilhada; não distingue quem tocou."]) {
+    await directReview.getByText(line, { exact: true }).waitFor();
+  }
   assert.match(await summary.getByTestId("amanda-tally").innerText(), /^Preenchimento do registro: 2 etapas com desfecho · 3 sem registro · 1 ainda por vir\. É só contagem de registro, não avalia a criança\.$/);
   for (const value of ["CAA habitual", "Compreensão não confirmada", "MARCADOR_SINTETICO_AMANDA", "Preferiu parar ou não realizar", "Sem registro nesta etapa"]) {
     assert.ok((await summary.innerText()).includes(value));
