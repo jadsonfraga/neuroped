@@ -16,7 +16,7 @@ import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visua
 import { amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation } from "./observation";
 import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
 import { ChoiceCards } from "./ChoiceCards";
-import { amendInteraction, sequenceDisplayOrder, type InteractionEvent, type StepInteraction } from "./interaction";
+import { amendInteraction, hasScreenResponse, sequenceDisplayOrder, type InteractionEvent, type StepInteraction } from "./interaction";
 import { InteractionReview } from "./InteractionReview";
 import "./amanda.css";
 
@@ -76,15 +76,18 @@ function VerifiedPictures({ trial }: { trial: NonNullable<AmandaStep["visualTria
   </div>;
 }
 
-function CircuitMap({ plan, index, furthest, records }: { plan: AmandaPlan; index: number; furthest: number; records: Record<string, Observation> }) {
-  const tally = amandaTally(plan.steps.map(item => item.id), records, furthest);
+function CircuitMap({ plan, index, furthest, records, interactions }: {
+  plan: AmandaPlan; index: number; furthest: number; records: Record<string, Observation>;
+  interactions: Record<string, StepInteraction>;
+}) {
+  const tally = amandaTally(plan.steps.map(item => item.id), records, furthest, interactions);
   return <div className="amanda-map rounded-2xl border p-3" role="region" aria-label="Mapa do circuito">
     <p className="mb-1 flex items-center gap-2 text-sm font-semibold"><Route aria-hidden="true" size={17} /> Mapa da aplicação</p>
     <p className="mb-2 text-xs" data-testid="amanda-tally">{amandaTallyLabel(tally)}</p>
     <ol className="amanda-map-grid grid gap-2">
       {plan.steps.map((item, i) => {
         const entry = records[item.id];
-        const hasDetails = hasRecord(entry ?? blank);
+        const hasDetails = hasRecord(entry) || hasScreenResponse(interactions[item.id]);
         const state = entry?.outcome === amandaSkippedOutcome ? "Pulada"
           : entry?.outcome ? entry.outcome
           : hasDetails ? "Anotação parcial" : i <= furthest ? "Sem anotação" : "A seguir";
@@ -393,7 +396,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">{step.title}</h2>
         <p className="text-sm">{plan.steps[index + 1] ? <>A seguir: <strong>{plan.steps[index + 1].title}</strong></> : "Ao terminar, revise as anotações com o médico."}</p>
         <div className="amanda-actions amanda-step-controls" role="group" aria-label="Navegar pelo roteiro">
-          <p className="amanda-actions-note text-sm" aria-live="polite">{record.outcome ? `Registro: ${record.outcome}` : hasRecord(record) ? "Anotação parcial, sem desfecho" : "Sem registro nesta etapa ainda"}</p>
+          <p className="amanda-actions-note text-sm" aria-live="polite">{record.outcome ? `Registro: ${record.outcome}` : hasRecord(record) || hasScreenResponse(digital) ? "Anotação parcial, sem desfecho" : "Sem registro nesta etapa ainda"}</p>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" className="min-h-11" disabled={index === 0} onClick={() => { if (withinTime()) setIndex(index - 1); }}>Anterior</Button>
             <Button variant="outline" className="min-h-11" onClick={skip} disabled={hasRecord(record) || Boolean(digital)}>Pular sem aplicar</Button>
@@ -412,7 +415,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
       </div>}
       {!review && !reached && <details className="rounded-xl border px-3 pb-2">
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Ver mapa completo</summary>
-        <CircuitMap plan={plan} index={index} furthest={furthest} records={records} />
+        <CircuitMap plan={plan} index={index} furthest={furthest} records={records} interactions={interactions} />
       </details>}
       {review && <div className="space-y-4" data-testid="amanda-review">
         <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">Revisão para o médico</h2>
@@ -422,7 +425,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
           <Button variant="outline" className="min-h-11" onClick={returnFromReview}>Voltar ao roteiro sem descartar</Button>
         </div>}
         <p className="text-sm">{plan.months} meses completos · {focus ? amandaDomains[focus] : "Sequência sugerida para a idade"}</p>
-        <p className="text-sm" data-testid="amanda-tally">Preenchimento do registro: {amandaTallyLabel(amandaTally(plan.steps.map(item => item.id), records, furthest))}. É só contagem de registro, não avalia a criança.</p>
+        <p className="text-sm" data-testid="amanda-tally">Preenchimento do registro: {amandaTallyLabel(amandaTally(plan.steps.map(item => item.id), records, furthest, interactions))}. É só contagem de registro, não avalia a criança.</p>
         {reached && step && !timedNoteComplete && (
           <fieldset className="space-y-3 rounded-lg border p-3">
             <legend className="px-1 font-semibold">Completar o registro da última atividade</legend>
@@ -439,7 +442,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
           const entry = records[item.id];
           return <li key={item.id} className="break-words rounded-lg border p-3">
             <strong>{item.title}</strong> <span className="text-sm">· {item.source}</span>
-            <p>{amandaRecordState(entry, position <= furthest)}</p>
+            <p>{amandaRecordState(entry, position <= furthest, interactions[item.id])}</p>
             {entry?.format && <p>Forma de resposta: {entry.format}</p>}
             {entry?.support && <p>Apoio: {entry.support}</p>}
             {entry?.access && <p>Compreensão: {entry.access}</p>}

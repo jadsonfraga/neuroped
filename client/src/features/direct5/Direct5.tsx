@@ -39,6 +39,7 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adu
   const hintId = useId();
   const back = useAdultHold(onBack, adultHold);
   const pause = useAdultHold(() => { setPaused(!paused); onPauseChange?.(!paused); }, adultHold);
+  const advanceRule = useAdultHold(() => rule?.onNext(), adultHold);
   const heading = useRef<HTMLHeadingElement>(null);
   return <Dialog.Root open>
     <Dialog.Portal>
@@ -52,12 +53,12 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adu
           <Button type="button" variant="outline" aria-describedby={adultHold ? hintId : undefined} {...back.props}>Voltar à aplicadora</Button>
           <Button type="button" variant="outline" aria-describedby={adultHold ? hintId : undefined} {...pause.props}>{paused ? "Retomar" : "Pausar"}</Button>
         </div>
-        {adultHold && <p id={hintId} aria-live="polite" className="pt-2 text-xs text-muted-foreground">{adultHoldHint(back.state !== "idle" ? back.state : pause.state)}</p>}
+        {adultHold && <p id={hintId} aria-live="polite" className="pt-2 text-xs text-muted-foreground">{adultHoldHint(back.state !== "idle" ? back.state : pause.state !== "idle" ? pause.state : advanceRule.state)}</p>}
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-5 py-5 text-center">
           <Dialog.Title ref={heading} tabIndex={-1} className="text-2xl font-semibold">{paused ? "Atividade em pausa" : "Sua vez"}</Dialog.Title>
           {!paused && <ActivityPath label="Passos da oportunidade" steps={["Ver ou ouvir", "Sua vez", "Devolver a tela"]} current={!hidden && task.preview ? 0 : 1} />}
           {!paused && rule && <p role="status" data-testid="direct5-rule" className="font-semibold">Regra {rule.current} · {rule.current === 1 ? "vermelho" : "azul"}</p>}
-          {!paused && rule?.current === 1 && taps.length < 24 && <Button type="button" variant="outline" onClick={rule.onNext}>Iniciar segunda regra</Button>}
+          {!paused && rule?.current === 1 && taps.length < 24 && <Button type="button" variant="outline" aria-describedby={adultHold ? hintId : undefined} {...advanceRule.props}>Iniciar segunda regra</Button>}
           {!paused && <p data-testid="direct5-child-cue" className="mx-auto max-w-lg rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 text-base font-semibold sm:text-xl">
             {!hidden && task.preview ? "Veja em que lugar a figura apareceu. Espere a aplicadora esconder a figura." : task.childCue}
           </p>}

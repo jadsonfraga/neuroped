@@ -189,12 +189,13 @@ test("registros digitais independentes por etapa, rodada e reapresentação", as
   assert.equal(state.direct?.direct?.taps.length, 24);
   state = amendInteraction(state, "eon", { type: "open-sequence", order: ["B", "C", "A"] });
   state = amendInteraction(state, "eon", { type: "add", value: "A" });
-  assert.equal(amendInteraction(state, "eon", { type: "add", value: "A" }), state);
+  state = amendInteraction(state, "eon", { type: "add", value: "A" });
+  assert.deepEqual(state.eon?.sequence?.final, ["A"]);
   state = amendInteraction(state, "eon", { type: "add", value: "B" });
   state = amendInteraction(state, "eon", { type: "remove" });
   state = amendInteraction(state, "eon", { type: "open-sequence", order: ["C", "A", "B"] });
   state = amendInteraction(state, "eon", { type: "add", value: "C" });
-  assert.deepEqual(state.eon?.sequence, { presentations: 2, order: ["B", "C", "A"], first: "A", final: ["A", "C"], removed: [{ value: "B", presentation: 1 }] });
+  assert.deepEqual(state.eon?.sequence, { presentations: 2, order: ["B", "C", "A"], first: "A", final: ["A", "C"], removed: [{ value: "B", presentation: 1 }], repeated: [{ value: "A", presentation: 1 }] });
   assert.equal(state.eon?.direct, undefined);
 });
 
@@ -258,4 +259,16 @@ test("trocas EON preservam a escolha trocada e as respostas por rodada após rea
   state = amendInteraction(state, "regras", { type: "open-challenge", kind: "switch" });
   assert.equal(state.regras.challenge?.round, 2);
   assert.deepEqual(state.regras.challenge?.choices, [{ round: 1, value: "Sol" }, { round: 2, value: "Lua" }]);
+});
+
+test("registros da tela contam como parciais sem preencher o desfecho de uma etapa", () => {
+  let interactions = amendInteraction({}, "observada", { type: "open-direct" });
+  interactions = amendInteraction(interactions, "aberta", { type: "open-direct" });
+  interactions = amendInteraction(interactions, "observada", { type: "tap", value: "🔴" });
+  assert.deepEqual(amandaTally(["observada", "aberta"], {}, 1, interactions),
+    { total: 2, recorded: 0, skipped: 0, partial: 1, missing: 1, ahead: 0 });
+  assert.equal(amandaRecordState(undefined, true, interactions.observada), "Anotação parcial · desfecho não registrado");
+  assert.equal(amandaRecordState(undefined, true, interactions.aberta), "Sem registro nesta etapa");
+  const note = { ...blankAmandaObservation, outcome: "Preferiu parar ou não realizar" };
+  assert.equal(amandaRecordState(note, true, interactions.observada), note.outcome);
 });

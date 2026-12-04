@@ -1,3 +1,5 @@
+import { hasScreenResponse, type StepInteraction } from "./interaction";
+
 export const amandaOutcomes = [
   "Observado após convite", "Observado espontaneamente", "Observado com apoio",
   "Não demonstrou nesta oportunidade", "Sem oportunidade de observar",
@@ -13,19 +15,19 @@ export const amandaOutcomeGroups = [
 export type AmandaObservation = { outcome: string; format: string; access: string; support: string; note: string };
 export const blankAmandaObservation: AmandaObservation = { outcome: "", format: "", access: "", support: "", note: "" };
 export const hasAmandaRecord = (entry?: AmandaObservation) => Boolean(entry && Object.values(entry).some(value => value.trim() !== ""));
-export function amandaRecordState(entry: AmandaObservation | undefined, visited = true): string {
-  return entry?.outcome || (hasAmandaRecord(entry) ? "Anotação parcial · desfecho não registrado" : visited ? "Sem registro nesta etapa" : "Etapa não alcançada");
+export function amandaRecordState(entry: AmandaObservation | undefined, visited = true, screen?: StepInteraction): string {
+  return entry?.outcome || (hasAmandaRecord(entry) || hasScreenResponse(screen) ? "Anotação parcial · desfecho não registrado" : visited ? "Sem registro nesta etapa" : "Etapa não alcançada");
 }
 
 export type AmandaTally = { total: number; recorded: number; skipped: number; partial: number; missing: number; ahead: number };
-/** Contagem de preenchimento do registro pela aplicadora. Não é escore, nem avalia a criança. */
-export function amandaTally(stepIds: readonly string[], records: Record<string, AmandaObservation>, furthest: number): AmandaTally {
+/** Contagem de preenchimento da etapa, incluindo registros da tela. Não é escore, nem avalia a criança. */
+export function amandaTally(stepIds: readonly string[], records: Record<string, AmandaObservation>, furthest: number, interactions: Readonly<Record<string, StepInteraction>> = {}): AmandaTally {
   const tally: AmandaTally = { total: stepIds.length, recorded: 0, skipped: 0, partial: 0, missing: 0, ahead: 0 };
   stepIds.forEach((id, position) => {
     const entry = records[id];
     if (entry?.outcome === amandaSkippedOutcome) tally.skipped++;
     else if (entry?.outcome) tally.recorded++;
-    else if (hasAmandaRecord(entry)) tally.partial++;
+    else if (hasAmandaRecord(entry) || hasScreenResponse(interactions[id])) tally.partial++;
     else if (position <= furthest) tally.missing++;
     else tally.ahead++;
   });

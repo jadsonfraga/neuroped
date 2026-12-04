@@ -16,6 +16,7 @@ export type SequenceInteraction = {
   first: string | null;
   final: string[];
   removed: { value: string; presentation: number }[];
+  repeated: { value: string; presentation: number }[];
 };
 export type EonChallengeInteraction = {
   kind: EonChallengeKind;
@@ -25,6 +26,11 @@ export type EonChallengeInteraction = {
   choices: readonly { round: 1 | 2; value: string }[];
 };
 export type StepInteraction = { direct?: DirectInteraction; sequence?: SequenceInteraction; challenge?: EonChallengeInteraction };
+
+export function hasScreenResponse(data?: StepInteraction): boolean {
+  return Boolean(data?.direct?.taps.length || data?.sequence?.first || data?.challenge?.choices.length);
+}
+
 type Event =
   | { type: "open-direct" | "second-rule" | "remove" | "next-challenge" | "reveal-challenge" }
   | { type: "tap" | "add" | "choose-challenge"; value: string }
@@ -50,10 +56,15 @@ export function amendInteraction(state: Record<string, StepInteraction>, stepId:
       next = { ...entry, direct: { ...direct, taps: [...direct.taps, { rodada: direct.round, valor: event.value, ordem: direct.taps.length + 1, presentation: direct.presentations }] } };
       break;
     case "open-sequence":
-      next = { ...entry, sequence: { order: sequence?.order ?? event.order, first: sequence?.first ?? null, final: sequence?.final ?? [], removed: sequence?.removed ?? [], presentations: (sequence?.presentations ?? 0) + 1 } };
+      next = { ...entry, sequence: { order: sequence?.order ?? event.order, first: sequence?.first ?? null, final: sequence?.final ?? [], removed: sequence?.removed ?? [], repeated: sequence?.repeated ?? [], presentations: (sequence?.presentations ?? 0) + 1 } };
       break;
     case "add":
-      if (!sequence || !sequence.order.includes(event.value) || sequence.final.includes(event.value) || sequence.final.length >= 24) return state;
+      if (!sequence || !sequence.order.includes(event.value)) return state;
+      if (sequence.final.includes(event.value)) {
+        next = { ...entry, sequence: { ...sequence, repeated: [...sequence.repeated, { value: event.value, presentation: sequence.presentations }] } };
+        break;
+      }
+      if (sequence.final.length >= 24) return state;
       next = { ...entry, sequence: { ...sequence, first: sequence.first ?? event.value, final: [...sequence.final, event.value] } };
       break;
     case "open-challenge":
