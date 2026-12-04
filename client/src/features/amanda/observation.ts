@@ -2,14 +2,17 @@ import { hasScreenResponse, type StepInteraction } from "./interaction";
 
 export const amandaOutcomes = [
   "Observado após convite", "Observado espontaneamente", "Observado com apoio",
-  "Não demonstrou nesta oportunidade", "Sem oportunidade de observar",
-  "Preferiu parar ou não realizar", "Não aplicado · etapa pulada",
+  "Não demonstrou nesta oportunidade", "Sem oportunidade de observar", "Barreira de acesso à resposta",
+  "Interrompido antes de concluir", "Preferiu parar ou não realizar", "Não aplicado · etapa pulada",
 ] as const;
+export const amandaObservedOutcomes = ["Observado após convite", "Observado espontaneamente", "Observado com apoio"] as const;
+export const amandaNotDemonstrated = "Não demonstrou nesta oportunidade";
+export const amandaUnderstandingConfirmed = "Compreensão suficiente nesta tarefa";
 export const amandaSkippedOutcome = "Não aplicado · etapa pulada";
 /** Agrupa só para facilitar a leitura na tela; todos os desfechos continuam neutros e sem pontuação. */
 export const amandaOutcomeGroups = [
   { label: "Observei", options: ["Observado após convite", "Observado espontaneamente", "Observado com apoio"] },
-  { label: "Não observei nesta vez", options: ["Não demonstrou nesta oportunidade", "Sem oportunidade de observar"] },
+  { label: "Não observei nesta vez", options: ["Não demonstrou nesta oportunidade", "Sem oportunidade de observar", "Barreira de acesso à resposta", "Interrompido antes de concluir"] },
   { label: "Respeitar a escolha", options: ["Preferiu parar ou não realizar"] },
 ] as const;
 export type AmandaObservation = { outcome: string; format: string; access: string; support: string; note: string };
@@ -42,4 +45,52 @@ export function amandaTallyLabel(t: AmandaTally): string {
     t.missing && plural(t.missing, "sem registro", "sem registro"),
     t.ahead && plural(t.ahead, "ainda por vir", "ainda por vir"),
   ].filter(Boolean).join(" · ");
+}
+
+/**
+ * Pendências que impedem um registro de entrar na prévia do laudo. Não bloqueiam a aplicação:
+ * a aplicadora pode seguir, e a revisão médica mostra o que falta.
+ */
+export function amandaRecordIssues(entry?: AmandaObservation): string[] {
+  if (!entry?.outcome) return [];
+  const issues: string[] = [];
+  const observed = (amandaObservedOutcomes as readonly string[]).includes(entry.outcome);
+  if (observed && !entry.note.trim()) issues.push("Descreva o que a criança fez: um fato observável.");
+  if (entry.outcome === "Observado com apoio" && (!entry.support || entry.support === "Sem apoio adicional")) {
+    issues.push("Registre qual apoio foi oferecido.");
+  }
+  if (entry.outcome === amandaNotDemonstrated && entry.access !== amandaUnderstandingConfirmed) {
+    issues.push("Confirme a compreensão da instrução; se não foi possível, registre barreira de acesso ou ausência de oportunidade.");
+  }
+  if (entry.outcome === amandaNotDemonstrated && !entry.note.trim()) issues.push("Descreva a oportunidade oferecida e o que ocorreu.");
+  return issues;
+}
+
+/** Só observação com fato descrito, ou não demonstração com oportunidade e compreensão confirmadas, vira achado elegível. */
+export function amandaFindingEligible(entry?: AmandaObservation): boolean {
+  if (!entry?.outcome) return false;
+  const kind = (amandaObservedOutcomes as readonly string[]).includes(entry.outcome) || entry.outcome === amandaNotDemonstrated;
+  return kind && amandaRecordIssues(entry).length === 0;
+}
+
+const sentence = (text: string) => {
+  const t = text.trim().replace(/\s+/g, " ");
+  return t ? (/[.!?]$/.test(t) ? t : t + ".") : "";
+};
+
+/**
+ * Texto de prévia de um achado para revisão médica: atividade, desfecho, fato descrito, forma de resposta,
+ * apoio, compreensão, autoria e limite de interpretação. Sem rótulo diagnóstico, escore ou generalização.
+ */
+export function amandaFindingText(step: { title: string; source: string }, entry: AmandaObservation, screenEventsWithoutAuthor = false): string {
+  const parts = [
+    `${step.title} (${step.source}): ${entry.outcome.charAt(0).toLowerCase()}${entry.outcome.slice(1)}.`,
+    sentence(entry.note),
+    entry.format ? `Forma de resposta: ${entry.format.toLowerCase()}.` : "",
+    entry.support ? `Apoio: ${entry.support.toLowerCase()}.` : "",
+    entry.access ? `Compreensão da instrução: ${entry.access.toLowerCase()}.` : "",
+    screenEventsWithoutAuthor ? "Toques na tela sem autor confirmado não foram atribuídos à criança." : "",
+    "Observação da equipe neste encontro; a frequência em outros contextos permanece indeterminada.",
+  ];
+  return parts.filter(Boolean).join(" ");
 }

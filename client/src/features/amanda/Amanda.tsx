@@ -13,7 +13,8 @@ import { Direct5ChildView } from "@/features/direct5/Direct5";
 import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
 import { Check, Compass, Flag, Map, Route, Sparkles } from "lucide-react";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
-import { amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation } from "./observation";
+import { amandaFindingEligible, amandaFindingText, amandaRecordIssues, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation } from "./observation";
+import { AmandaFindingsPreview } from "./FindingsPreview";
 import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
 import { ChoiceCards } from "./ChoiceCards";
 import { amendInteraction, hasScreenResponse, sequenceDisplayOrder, type InteractionEvent, type StepInteraction } from "./interaction";
@@ -21,7 +22,7 @@ import { InteractionReview } from "./InteractionReview";
 import "./amanda.css";
 
 const formats = ["Toque da criança", "Escolha da criança registrada pela aplicadora", "Fala", "Gesto ou olhar", "CAA habitual", "Escrita", "Ação corporal", "Combinação de formas", "Sem resposta"] as const;
-const understanding = ["Compreensão suficiente nesta tarefa", "Precisou de demonstração ou reformulação", "Compreensão não confirmada", "Não foi possível verificar"] as const;
+const understanding = [amandaUnderstandingConfirmed, "Precisou de demonstração ou reformulação", "Compreensão não confirmada", "Não foi possível verificar"] as const;
 const supportTypes = ["Sem apoio adicional", "Repetição ou reformulação", "Demonstração", "Mediação de acesso à resposta", "Mais de um tipo de apoio"] as const;
 const modes = { mediated: "Mediada · tablet só como guia", tablet: "Atividade no tablet", mixed: "Conversa ou atividade guiada" };
 const phases = [{ label: "Montar roteiro", Icon: Map }, { label: "Apresentar e observar", Icon: Sparkles }, { label: "Revisar", Icon: Flag }];
@@ -166,6 +167,15 @@ function DirectStimulus({ task, onPauseChange, onParticipantClose, adultHold, da
   </>;
 }
 
+function RecordIssues({ entry }: { entry?: Observation }) {
+  const issues = amandaRecordIssues(entry);
+  if (!issues.length) return null;
+  return <div className="amanda-field-wide rounded-lg border border-dashed p-2 text-sm" role="status" data-testid="amanda-record-issues">
+    <p className="font-medium">Para este registro entrar na prévia do laudo:</p>
+    <ul className="list-disc pl-5">{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>
+  </div>;
+}
+
 function ObservationFields({ record, update }: { record: Observation; update: (fieldName: keyof Observation, value: string) => void }) {
   return (
     <div className="amanda-observation-fields grid gap-3">
@@ -188,6 +198,7 @@ function ObservationFields({ record, update }: { record: Observation; update: (f
       <label className="block text-sm font-medium amanda-field-wide">Resposta observada e apoio
         <textarea className={field} rows={2} maxLength={600} value={record.note} onChange={e => update("note", e.target.value)} placeholder="Descreva o que ocorreu e o apoio efetivo, sem nomes." />
       </label>
+      <RecordIssues entry={record} />
     </div>
   );
 }
@@ -447,9 +458,21 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
             {entry?.support && <p>Apoio: {entry.support}</p>}
             {entry?.access && <p>Compreensão: {entry.access}</p>}
             {entry?.note && <p className="whitespace-pre-wrap">{entry.note}</p>}
+            <RecordIssues entry={entry} />
             {interactions[item.id] && <InteractionReview data={interactions[item.id]} />}
           </li>;
         })}</ul>
+        <AmandaFindingsPreview key={plan.steps.map(item => item.id).join()} findings={plan.steps.flatMap(item => {
+          const entry = records[item.id];
+          return entry && amandaFindingEligible(entry)
+            ? [{ id: item.id, title: item.title, text: amandaFindingText(item, entry, hasScreenResponse(interactions[item.id])) }]
+            : [];
+        })} gaps={plan.steps.flatMap((item, position) => {
+          const entry = records[item.id];
+          if (entry && amandaFindingEligible(entry)) return [];
+          const issues = amandaRecordIssues(entry);
+          return [{ id: item.id, title: item.title, reason: issues.length ? issues.join(" ") : amandaRecordState(entry, position <= furthest, interactions[item.id]) }];
+        })} />
         <Button className="min-h-11" variant="outline" onClick={reset}>Descartar e iniciar outro roteiro</Button>
       </div>}
     </div>}

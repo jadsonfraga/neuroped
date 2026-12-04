@@ -161,7 +161,7 @@ try {
   assert.match(await phaseNow(), /2\. Apresentar e observar/);
   assert.equal(await panel.getByText("Uma seleção de atividades por idade", { exact: false }).count(), 0, "cabeçalho compacto durante a aplicação");
   const bar = panel.getByRole("group", { name: "Navegar pelo roteiro" });
-  assert.equal(await outcome(current).getByRole("radio").count(), 8);
+  assert.equal(await outcome(current).getByRole("radio").count(), 10);
   assert.equal(await chosen(current), "");
   assert.match(await bar.innerText(), /Sem registro nesta etapa ainda/);
   const tally = (await openMap()).getByTestId("amanda-tally");
@@ -178,6 +178,10 @@ try {
   await current.getByLabel("Forma de resposta observada").selectOption("CAA habitual");
   await current.getByLabel("Compreensão da instrução").selectOption("Compreensão não confirmada");
   await current.getByLabel("Resposta observada e apoio").fill("MARCADOR_SINTETICO_AMANDA: apontou depois da demonstração.");
+  // "Observado com apoio" sem o apoio informado fica fora da prévia do laudo até ser completado.
+  await current.getByTestId("amanda-record-issues").getByText("Registre qual apoio foi oferecido.").waitFor();
+  await current.getByLabel("Apoio oferecido").selectOption("Demonstração");
+  assert.equal(await current.getByTestId("amanda-record-issues").count(), 0, "registro completo sem pendência");
   await button("Próxima etapa").click();
   await current.getByRole("heading", { name: "História em três cenas" }).waitFor();
   await current.getByRole("button", { name: "Mostrar estímulo à criança" }).click();
@@ -253,6 +257,23 @@ try {
   for (const value of ["CAA habitual", "Compreensão não confirmada", "MARCADOR_SINTETICO_AMANDA", "Preferiu parar ou não realizar", "Sem registro nesta etapa"]) {
     assert.ok((await summary.innerText()).includes(value));
   }
+  // Prévia "Observação direta — Amanda": só o achado com fato descrito é selecionável; o texto preserva apoio,
+  // compreensão, autoria e limite; "Preferiu parar" e etapas sem registro aparecem como lacunas.
+  const findings = summary.getByTestId("amanda-findings");
+  const findingText = findings.getByTestId("amanda-findings-text");
+  assert.equal(await findingText.inputValue(), "", "nada selecionado por padrão");
+  assert.equal(await findings.getByRole("checkbox").count(), 1);
+  await findings.getByRole("checkbox", { name: "Combinar como responder" }).check();
+  const draft = await findingText.inputValue();
+  for (const piece of ["Combinar como responder (Roteiro Amanda): observado com apoio.", "MARCADOR_SINTETICO_AMANDA: apontou depois da demonstração.",
+    "Apoio: demonstração.", "Compreensão da instrução: compreensão não confirmada.", "Observação da equipe neste encontro; a frequência em outros contextos permanece indeterminada."]) {
+    assert.ok(draft.includes(piece), piece);
+  }
+  assert.doesNotMatch(draft, /\b(TEA|autis|déficit|atraso|escore|percentil)/i);
+  await findingText.fill(draft + " Revisado.");
+  assert.match(await findingText.inputValue(), /Revisado\.$/);
+  await findings.getByText("Lacunas e registros fora da prévia", { exact: false }).click();
+  assert.ok((await findings.getByTestId("amanda-findings-gaps").innerText()).includes("Preferiu parar ou não realizar"));
   assert.equal(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("MARCADOR_SINTETICO_AMANDA")), false);
   acceptDialog = false;
   await button("Descartar e iniciar outro roteiro").click();

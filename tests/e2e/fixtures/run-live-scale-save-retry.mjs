@@ -38,15 +38,14 @@ assert.ok(!loseAgendaResponse || (agendaSuite && !operatorSuite));
 let agendaCreateCount = 0;
 const childOpeningSuite = process.argv[2] === "--child-opening";
 const doseSuite = process.argv[2] === "--prontuario-dose";
+const consultorioSuite = process.argv[2] === "--consultorio";
 const todayVisitSuite = process.argv[2] === "--consulta-hoje";
 const socialMindSuite = process.argv[2] === "--social-mind";
 const direct5Suite = process.argv[2] === "--direct5";
-const journeySuite = process.argv[2] === "--consultorio-jornada";
-let journeyRequests = 0;
-const prontuarioSuite = todayVisitSuite || process.argv[2] === "--prontuario" || doseSuite || childOpeningSuite;
-assert.ok(process.argv.length === 2 || (process.argv.length === 3 && (agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || scaleSafetySuite || socialMindSuite || direct5Suite || journeySuite)));
+const prontuarioSuite = consultorioSuite || todayVisitSuite || process.argv[2] === "--prontuario" || doseSuite || childOpeningSuite;
+assert.ok(process.argv.length === 2 || (process.argv.length === 3 && (agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || scaleSafetySuite || socialMindSuite || direct5Suite)));
 const fault = process.env.SCALE_RETRY_FAULT;
-assert.ok(!(agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || scaleSafetySuite || socialMindSuite || direct5Suite || journeySuite) || !fault, "Não combine outros fluxos com falhas de escalas");
+assert.ok(!(agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || scaleSafetySuite || socialMindSuite || direct5Suite) || !fault, "Não combine outros fluxos com falhas de escalas");
 let nextFault = fault;
 const prontuarioFault = process.env.PRONTUARIO_FAULT_LOST_RESPONSE;
 assert.ok([undefined, "create", "correct"].includes(prontuarioFault));
@@ -74,9 +73,9 @@ try {
   assert.equal(await run(["--import", "tsx", "tests/e2e/fixtures/live-patient-discovery.mts", dbPath], {
     ...env, ...(portalSuite ? { LIVE_PORTAL_PICKER_FIXTURE: "1" } : {}), LIVE_DISCOVERY_FIXTURE_DATA_KEY: clinicalDataKey,
     ...((operatorSuite || examSuite || childOpeningSuite || direct5Suite) ? { LIVE_AGENDA_OPERATOR_FIXTURE: "1" } : {}),
-    ...(prontuarioSuite ? { LIVE_DISCOVERY_PRONTUARIO_LEGACY: "1" } : {}),
+    ...(prontuarioSuite && !consultorioSuite ? { LIVE_DISCOVERY_PRONTUARIO_LEGACY: "1" } : {}),
+    ...(consultorioSuite ? { LIVE_CONSULTORIO_FIXTURE: "1" } : {}),
     ...(archiveSuite ? { ARCHIVE_AUDIT_SCOPE_FIXTURE: "1" } : {}),
-    ...(journeySuite ? { CONSULTORIO_JOURNEY_FIXTURE: "1" } : {}),
   }), 0);
   const operationsKey = randomBytes(48).toString("base64url");
   let outboundAttempted = false;
@@ -86,11 +85,11 @@ try {
     compatibilityDate: "2024-11-01",
     compatibilityFlags: ["nodejs_compat"],
     d1Databases: { DB: "scale-retry-synthetic" },
-    ...((prontuarioSuite || operatorSuite || loseAgendaResponse || portalSuite || archiveSuite || scaleSafetySuite || socialMindSuite || direct5Suite || journeySuite || fault === "assessment-response") ? { outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); } } : {}),
+    ...((prontuarioSuite || operatorSuite || loseAgendaResponse || portalSuite || archiveSuite || scaleSafetySuite || socialMindSuite || direct5Suite || fault === "assessment-response") ? { outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); } } : {}),
     bindings: {
       ENVIRONMENT: "production",
       CLINICAL_LIVE_ENABLED: "true",
-      ...((agendaSuite || prontuarioSuite || journeySuite) ? { OPERATIONAL_DATA_KEY: operationsKey } : {}),
+      ...((agendaSuite || prontuarioSuite) ? { OPERATIONAL_DATA_KEY: operationsKey } : {}),
       NEUROPED_JWT_SECRET: randomBytes(48).toString("base64url"),
       CLINICAL_DATA_KEY: clinicalDataKey,
       CLINICAL_DATA_KEY_ID: "k-mc-1",
@@ -127,6 +126,12 @@ try {
     raw.close();
   }
 
+  let documentFailurePending = consultorioSuite;
+  if (documentFailurePending) {
+    await d1.prepare(`CREATE TRIGGER test_consultorio_document_failure
+      BEFORE INSERT ON live_documents WHEN NEW.document_type = 'report'
+      BEGIN SELECT RAISE(ABORT, 'synthetic document write failure'); END`).run();
+  }
   if (fault === "db") {
     await d1.prepare("CREATE TRIGGER test_scale_document_failure BEFORE INSERT ON live_documents WHEN NEW.document_type = 'scale' BEGIN SELECT RAISE(ABORT, 'synthetic document write failure'); END").run();
   }
@@ -136,14 +141,25 @@ try {
     const url = new URL(req.url, server.origin);
     if (loseAgendaResponse && req.method === "POST" && url.pathname === "/api/operations"
       && JSON.parse(Buffer.concat(chunks).toString()).action === "create_appointment") agendaCreateCount += 1;
-    // A jornada do consultório prova persistência e contexto, não o limite
-    // global por IP do middleware: cada requisição recebe um IP sintético
-    // próprio para o gate não depender da velocidade do runner.
-    const forwarded = journeySuite ? { ...req.headers, "cf-connecting-ip": `198.18.${(journeyRequests >> 8) & 255}.${journeyRequests++ & 255}` } : req.headers;
     const response = await mf.dispatchFetch(url.href, {
-      method: req.method, headers: forwarded,
+      method: req.method, headers: req.headers,
       body: /^(GET|HEAD)$/.test(req.method) ? undefined : Buffer.concat(chunks),
     });
+    if (documentFailurePending && req.method === "POST" && url.pathname === "/api/live/documents") {
+      assert.equal(response.status, 500);
+      const result = await response.json();
+      assert.equal(result.code, "DB_ERROR");
+      assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM live_documents").first("n"), 0);
+      assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM live_document_versions").first("n"), 0);
+      await d1.prepare("DROP TRIGGER test_consultorio_document_failure").run();
+      documentFailurePending = false;
+      const headers = Object.fromEntries(response.headers);
+      delete headers["content-length"];
+      delete headers["content-encoding"];
+      res.writeHead(response.status, headers);
+      res.end(JSON.stringify(result));
+      return true;
+    }
     if (portalOpeningSuite && req.method === "POST" && url.pathname === "/api/public-family-portal") {
       opens.push(response.status);
       if (dropOpening && opens.length === 1) {
@@ -251,7 +267,7 @@ try {
     res.end(Buffer.from(await response.arrayBuffer()));
     return true;
   }});
-  const test = journeySuite ? "tests/e2e/live-consultorio-jornada.mjs" : direct5Suite ? "tests/e2e/live-direct5.mjs" : socialMindSuite ? "tests/e2e/live-social-mind.mjs" : todayVisitSuite ? "tests/e2e/live-consulta-hoje.mjs" : childOpeningSuite ? "tests/e2e/live-child-encounter-opening.mjs" : scaleSafetySuite ? "tests/e2e/live-scale-safety-partial.mjs" : archiveSuite ? "tests/e2e/audit-archive-pdf.mjs" : portalOpeningSuite ? "tests/e2e/live-portal-opening.mjs" : portalSuite ? "tests/e2e/live-portal-picker.mjs" : c1Suite ? "tests/e2e/live-c1-unverified-block.mjs" : examSuite ? "tests/e2e/exame-via-assistente.mjs" : operatorSuite ? "tests/e2e/live-agenda-operator-draft.mjs" : agendaSuite ? "tests/e2e/live-agenda.mjs" : doseSuite ? "tests/e2e/live-prontuario-dose-unit.mjs" : prontuarioSuite ? "tests/e2e/live-prontuario-save.mjs" : "tests/e2e/live-scale-save-retry.mjs";
+  const test = consultorioSuite ? "tests/e2e/live-consultorio.mjs" : direct5Suite ? "tests/e2e/live-direct5.mjs" : socialMindSuite ? "tests/e2e/live-social-mind.mjs" : todayVisitSuite ? "tests/e2e/live-consulta-hoje.mjs" : childOpeningSuite ? "tests/e2e/live-child-encounter-opening.mjs" : scaleSafetySuite ? "tests/e2e/live-scale-safety-partial.mjs" : archiveSuite ? "tests/e2e/audit-archive-pdf.mjs" : portalOpeningSuite ? "tests/e2e/live-portal-opening.mjs" : portalSuite ? "tests/e2e/live-portal-picker.mjs" : c1Suite ? "tests/e2e/live-c1-unverified-block.mjs" : examSuite ? "tests/e2e/exame-via-assistente.mjs" : operatorSuite ? "tests/e2e/live-agenda-operator-draft.mjs" : agendaSuite ? "tests/e2e/live-agenda.mjs" : doseSuite ? "tests/e2e/live-prontuario-dose-unit.mjs" : prontuarioSuite ? "tests/e2e/live-prontuario-save.mjs" : "tests/e2e/live-scale-save-retry.mjs";
   process.exitCode = await run([test], {
     ...env,
     LIVE_DISCOVERY_URL: server.origin,
@@ -274,7 +290,6 @@ try {
   if (scaleSafetySuite) assert.equal(outboundAttempted, false, "o Worker de escalas não pode tentar tráfego externo no ensaio");
   if (socialMindSuite) assert.equal(outboundAttempted, false, "o Worker não pode tentar tráfego externo no ensaio Social Mind");
   if (direct5Suite) assert.equal(outboundAttempted, false, "o Worker não pode tentar tráfego externo no ensaio DIRECT-5");
-  if (journeySuite) assert.equal(outboundAttempted, false, "a jornada do consultório não pode tentar tráfego externo");
   if (process.exitCode === 0) {
     assert.equal(loseChildOpeningResponse, false, "a falha local da abertura deve ser exercitada");
     assert.equal(nextFault, undefined, "a falha solicitada não foi exercitada");
@@ -291,6 +306,14 @@ try {
     assert.equal(outboundAttempted, false);
     assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM live_assessments WHERE clinic_id=?").bind("clinica-alfa-sintetica").first("n"), 1);
     assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM live_documents WHERE clinic_id=? AND document_type='scale'").bind("clinica-alfa-sintetica").first("n"), 1);
+  }
+  if (process.exitCode === 0 && consultorioSuite) {
+    assert.equal(documentFailurePending, false, "o erro real de escrita deve ter sido exercitado");
+    assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM live_documents").first("n"), 1);
+    const stored = await d1.prepare("SELECT clinic_id, patient_id, status, family_visibility FROM live_document_versions").all();
+    assert.deepEqual(stored.results, [{
+      clinic_id: "clinica-alfa-sintetica", patient_id: "audit-patient-000", status: "draft", family_visibility: 0,
+    }]);
   }
   if (process.exitCode === 0 && archiveSuite) {
     assert.equal(outboundAttempted, false);

@@ -22,6 +22,7 @@ interface LiveDocument {
       sizeBytes?: number;
       sha256?: string;
       pdfBase64?: string;
+      metadata?: { appointmentId?: string };
       signature?: { status?: string; signerName?: string | null };
     };
   };
@@ -42,7 +43,12 @@ function label(type: string): string {
   return "Documento";
 }
 
-export function LiveDocumentsPanel({ clinicId, patientId, latestReportOnly = false }: { clinicId: string; patientId: string; latestReportOnly?: boolean }) {
+export function LiveDocumentsPanel({ clinicId, patientId, appointmentId, latestReportOnly = false }: {
+  clinicId: string;
+  patientId: string;
+  appointmentId?: string;
+  latestReportOnly?: boolean;
+}) {
   const [documents, setDocuments] = useState<LiveDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -111,6 +117,9 @@ export function LiveDocumentsPanel({ clinicId, patientId, latestReportOnly = fal
                     <FileText className="h-4 w-4 text-primary" />
                     <strong className="truncate text-sm">{content?.title || label(document.documentType)}</strong>
                     <Badge variant="outline">{label(document.documentType)}</Badge>
+                    {appointmentId && content?.metadata?.appointmentId === appointmentId && (
+                      <Badge variant="outline">Deste atendimento</Badge>
+                    )}
                     {signed && <Badge className="gap-1"><ShieldCheck className="h-3 w-3" />Assinado</Badge>}
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">

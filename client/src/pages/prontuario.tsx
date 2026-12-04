@@ -34,7 +34,7 @@ import { loadProntuarioActiveEvents } from "@/lib/prontuarioActiveEvents";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
 import { issuerCredentials, useIssuer, type DocumentIssuer } from "@/lib/issuer";
-import { useSearch } from "wouter";
+import { Link, useSearch } from "wouter";
 import { useHashLocation } from "wouter/use-hash-location";
 import { readRouteParam } from "@/lib/routeQuery";
 import { FollowupAgreements } from "@/components/followup/FollowupAgreements";
@@ -1929,7 +1929,15 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
 
           {isRemoteClinical && activeClinicId && patientId && (
             <TabsContent value="documentos" className="space-y-4">
-              <LiveDocumentsPanel clinicId={activeClinicId} patientId={patientId} />
+              {appointmentId && !remoteReadBlocked && activeClinic?.id === activeClinicId
+                && activeClinic.status === "active" && roleHasPermission(activeClinic.role, "clinical.write") && (
+                <Button asChild variant="outline">
+                  <Link href={`/laudo-neuroped?${new URLSearchParams({ patientId, appointmentId, clinicId: activeClinicId })}`}>
+                    Preparar laudo do atendimento
+                  </Link>
+                </Button>
+              )}
+              <LiveDocumentsPanel clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId} />
             </TabsContent>
           )}
 
