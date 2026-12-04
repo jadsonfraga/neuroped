@@ -43,6 +43,9 @@ try {
   const summary = page.getByTestId("amanda-review");
   const age = panel.getByLabel("Idade em meses completos");
   const button = name => panel.getByRole("button", { name, exact: true });
+  const outcome = scope => scope.getByRole("radiogroup", { name: "O que aconteceu", exact: true });
+  const choose = (scope, label) => outcome(scope).getByRole("radio", { name: label, exact: true }).check();
+  const chosen = scope => outcome(scope).locator("input:checked").inputValue({ timeout: 3000 });
   async function reset() {
     await button("Encerrar e revisar").click();
     await button("Descartar e iniciar outro roteiro").click();
@@ -100,7 +103,25 @@ try {
   await button("Pausar roteiro").click();
   assert.equal(await current.count(), 0);
   await button("Retomar roteiro").click();
-  await current.getByLabel("O que aconteceu").selectOption("Observado com apoio");
+  // Aplicadora: fase atual, cabeçalho compacto, registro por toque e resumo ao lado da navegação.
+  const phaseNow = () => panel.locator('[role="group"][aria-label="Como aplicar"] [aria-current="step"]').innerText();
+  assert.match(await phaseNow(), /2\. Apresentar e observar/);
+  assert.equal(await panel.getByText("Uma seleção de atividades por idade", { exact: false }).count(), 0, "cabeçalho compacto durante a aplicação");
+  const bar = panel.getByRole("group", { name: "Navegar pelo roteiro" });
+  assert.equal(await outcome(current).getByRole("radio").count(), 8);
+  assert.equal(await chosen(current), "");
+  assert.match(await bar.innerText(), /Sem registro nesta etapa ainda/);
+  const tally = panel.getByRole("region", { name: "Mapa do circuito" }).getByTestId("amanda-tally");
+  assert.match(await tally.innerText(), /^0 etapas com desfecho/);
+  await choose(current, "Observado espontaneamente");
+  await choose(current, "Observado após convite");
+  assert.equal(await outcome(current).locator("input:checked").count(), 1, "um único desfecho por etapa");
+  assert.match(await bar.innerText(), /Registro: Observado após convite/);
+  assert.match(await tally.innerText(), /^1 etapa com desfecho/);
+  await choose(current, "Sem registro nesta etapa");
+  assert.equal(await chosen(current), "");
+  assert.match(await tally.innerText(), /^0 etapas com desfecho/);
+  await choose(current, "Observado com apoio");
   await current.getByLabel("Forma de resposta observada").selectOption("CAA habitual");
   await current.getByLabel("Compreensão da instrução").selectOption("Compreensão não confirmada");
   await current.getByLabel("Resposta observada e apoio").fill("MARCADOR_SINTETICO_AMANDA: apontou depois da demonstração.");
@@ -120,8 +141,10 @@ try {
   await direct.getByTestId("direct5-choice").first().tap();
   await direct.getByText("Toque registrado. Continue quando desejar.").waitFor();
   await direct.getByRole("button", { name: "Voltar à aplicadora" }).click();
-  await current.getByLabel("O que aconteceu").selectOption("Preferiu parar ou não realizar");
+  await choose(current, "Preferiu parar ou não realizar");
   await button("Encerrar e revisar").click();
+  assert.match(await phaseNow(), /3\. Revisar/);
+  assert.match(await summary.getByTestId("amanda-tally").innerText(), /^Preenchimento do registro: 2 etapas com desfecho · 3 sem registro · 1 ainda por vir\. É só contagem de registro, não avalia a criança\.$/);
   for (const value of ["CAA habitual", "Compreensão não confirmada", "MARCADOR_SINTETICO_AMANDA", "Preferiu parar ou não realizar", "Sem registro nesta etapa"]) {
     assert.ok((await summary.innerText()).includes(value));
   }
@@ -181,7 +204,7 @@ try {
   assert.equal(await firstFigure.getAttribute("aria-pressed"), "false");
   assert.doesNotMatch(await native.innerText(), /corret[ao]|errou|acertou|ponto/i);
   await page.getByRole("dialog", { name: "Tela da criança" }).getByRole("button", { name: "Voltar à aplicadora" }).click();
-  assert.equal(await current.getByLabel("O que aconteceu").inputValue(), "");
+  assert.equal(await chosen(current), "", "sem desfecho marcado automaticamente");
   await button("Encerrar e revisar").click();
   await summary.getByText("Reconhecimento Visual · banco ilustrado", { exact: false }).waitFor();
   await summary.getByText("Comando simples", { exact: true }).waitFor();
@@ -271,8 +294,8 @@ try {
   await direct.waitFor({ state: "detached" });
   await button("Encerrar e revisar").click();
   const timed = summary.getByRole("group", { name: "Completar o registro da última atividade" });
-  assert.equal(await timed.getByLabel("O que aconteceu").inputValue({ timeout: 3000 }), "", "toque não é interpretado automaticamente");
-  await timed.getByLabel("O que aconteceu").selectOption("Observado com apoio");
+  assert.equal(await chosen(timed), "", "toque não é interpretado automaticamente");
+  await choose(timed, "Observado com apoio");
   await timed.getByLabel("Resposta observada e apoio").fill("MARCADOR_SINTETICO_LIMITE: fez a escolha após demonstração.");
   await summary.getByRole("button", { name: "Concluir anotação" }).click();
   const lastEntry = summary.getByRole("listitem").filter({ hasText: "Mude a regra" });
