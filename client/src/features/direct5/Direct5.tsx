@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Brain, Eye, Hand, MessageCircle, Users, CheckCircle2, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,10 +32,19 @@ function Visuals({ items, fixedPositions = false }: { items: string[]; fixedPosi
   </div>;
 }
 
-export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange }: { task: Task; taps: string[]; onTap: (value: string) => void; onBack: () => void; onPauseChange?: (paused: boolean) => void }) {
+export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, condition }: {
+  task: Task; taps: string[]; onTap: (value: string) => void; onBack: () => void;
+  onPauseChange?: (paused: boolean) => void;
+  condition?: { label: string; cue: string; onNext?: () => void };
+}) {
   const [hidden, setHidden] = useState(!task.preview);
   const [paused, setPaused] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const conditionHeading = useRef<HTMLParagraphElement>(null);
+  const conditionLabel = condition?.label;
+  useEffect(() => {
+    if (conditionLabel) conditionHeading.current?.focus({ preventScroll: true });
+  }, [conditionLabel]);
   return <Dialog.Root open>
     <Dialog.Portal>
       <Dialog.Overlay className="fixed inset-0 z-[100] bg-background" />
@@ -50,9 +59,10 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange }: {
         </div>
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-5 py-5 text-center">
           <Dialog.Title ref={heading} tabIndex={-1} className="text-2xl font-semibold">{paused ? "Atividade em pausa" : "Sua vez"}</Dialog.Title>
+          {!paused && condition && <p ref={conditionHeading} tabIndex={-1} className="text-sm font-semibold">{condition.label}</p>}
           {!paused && <ActivityPath label="Passos da oportunidade" steps={["Ver ou ouvir", "Sua vez", "Devolver a tela"]} current={!hidden && task.preview ? 0 : 1} />}
           {!paused && <p data-testid="direct5-child-cue" className="mx-auto max-w-lg rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 text-base font-semibold sm:text-xl">
-            {!hidden && task.preview ? "Veja em que lugar a figura apareceu. Espere a aplicadora esconder a figura." : task.childCue}
+            {!hidden && task.preview ? "Veja em que lugar a figura apareceu. Espere a aplicadora esconder a figura." : condition?.cue ?? task.childCue}
           </p>}
           {!paused && (!hidden && task.preview ? <>
             <Visuals items={task.preview} fixedPositions />
@@ -64,6 +74,9 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange }: {
             </div>}
             {task.mode === "touch" && taps.length > 0 && <p role="status" className="text-sm text-muted-foreground">{taps.length >= 24 ? "Limite de 24 seleções registrado; devolva o dispositivo à aplicadora." : "Toque registrado. Continue quando desejar."}</p>}
           </>)}
+          {!paused && condition?.onNext && <Button type="button" variant="outline" onClick={condition.onNext}>
+            Apresentar segunda condição (aplicadora)
+          </Button>}
         </div>
       </Dialog.Content>
     </Dialog.Portal>

@@ -1,15 +1,20 @@
 import { examBandForCompletedMonths } from "@/data/assistantAgeRouting";
 import { tabletExamCards, type TabletExamCard } from "@/data/assistantTabletExam";
 import { eonAgeForMonths, eonMissionsForAge, type EonMission } from "@/features/eon-digital/protocol";
+import { canEmbedEonMission } from "@/features/eon-digital/singleMission";
 import { tasksForDirect5Age, type Task } from "@/features/direct5/bank";
 
 import { defaultArtStyle, eligibleItems, makeTrial, type Trial } from "@/features/visual-recognition/model";
 
-export const AMANDA_VERSION = "Amanda v1.4 · curadoria observacional não validada";
+export const AMANDA_VERSION = "Amanda v1.5 · curadoria observacional não validada";
 export const AMANDA_LIMIT_SECONDS = 45 * 60;
 export type NeonatalBand = "" | "early" | "later";
 export const amandaDomains = {
   interacao: "Interação e comunicação",
+  naoVerbal: "Comunicação não verbal",
+  receptiva: "Compreensão de linguagem",
+  expressiva: "Linguagem expressiva e narrativa",
+  visuomotora: "Coordenação visuomotora e manipulação",
   visual: "Reconhecimento e pareamento visual",
   aprendizagem: "Letras, leitura e aprendizagem",
   raciocinio: "Raciocínio e planejamento",
@@ -22,17 +27,19 @@ const domains: Partial<Record<string, AmandaFocus>> = {
   direct: "raciocinio", motor: "motor",
 };
 
+export type AmandaProbe = { id: string; label: string; invite: string };
 export type AmandaStep = {
   id: string; source: string; title: string; minutes: number;
   mode: "mediated" | "tablet" | "mixed";
   prompt: string; observe: string; limit: string; setup: string; domain?: AmandaFocus;
   model?: string; spokenPrompt?: string; visualTrial?: Trial;
+  probes?: readonly AmandaProbe[]; focusAlso?: readonly AmandaFocus[];
   href?: string; card?: TabletExamCard;
   stimulus?: readonly string[]; mission?: EonMission; directTask?: Task;
 };
 export type AmandaPlan = { months: number; band: string; minutes: number; steps: AmandaStep[] };
 const step = (id: string, source: string, title: string, minutes: number, mode: AmandaStep["mode"],
-  prompt: string, observe: string, limit: string, extra: Partial<Pick<AmandaStep, "href" | "card" | "stimulus" | "mission" | "directTask" | "model" | "spokenPrompt">> = {}): AmandaStep =>
+  prompt: string, observe: string, limit: string, extra: Partial<Pick<AmandaStep, "href" | "card" | "stimulus" | "mission" | "directTask" | "model" | "spokenPrompt" | "domain" | "probes" | "focusAlso" | "visualTrial">> = {}): AmandaStep =>
   ({ id, source, title, minutes, mode, prompt, observe, limit, domain: domains[id],
     setup: extra.card?.prepare ?? (extra.mission
       ? "Compartilhe um tablet com a criança e combine os turnos; a tela não distingue quem tocou."
@@ -73,7 +80,7 @@ function infantSteps(cards: readonly [TabletExamCard, TabletExamCard], months: n
 const preschool = {
   2: { eon: "social", direct: "d5-24-06", tablet: 1, visual: "Ache a figura igual", items: ["🐶", "🐱", "🐰"], observe: "Pareamento visual; não exigir nomeação." },
   3: { eon: "attention", direct: "d5-36-06", tablet: 0, visual: "Mostre o copo", items: ["🪥", "🥛", "🧸"], observe: "Identificação receptiva; anote se o adulto tocou pelo apontamento da criança." },
-  4: { eon: "language", direct: "d5-48-06", tablet: 1, visual: "O que está acontecendo nesta figura?", items: ["🧒 💧 🌱"], observe: "Descrição ou indicação de uma ação; mantenha reconhecimento e nomeação separados." },
+  4: { eon: "language", direct: "d5-48-06", tablet: 1 },
   5: { eon: "social", direct: "d5-60-06", tablet: 0, visual: "Quais duas coisas você usaria para pentear e olhar o cabelo?", items: ["🪞", "🍎", "🪮", "⚽"], observe: "Registre a relação que a criança mostrou ou explicou; não complete a resposta." },
 } as const;
 
@@ -85,7 +92,8 @@ type ResourceBanks = {
 const defaultBanks: ResourceBanks = { missions: eonMissionsForAge, tasks: tasksForDirect5Age };
 type PlanPreparation = { plan: AmandaPlan | null; issue?: "AMANDA_EON_UNAVAILABLE" | "AMANDA_DIRECT_UNAVAILABLE" };
 
-function preschoolSteps(cards: readonly [TabletExamCard, TabletExamCard], age: PreschoolAge, eon: EonMission, task: Task): AmandaStep[] {
+function preschoolSteps(cards: readonly [TabletExamCard, TabletExamCard], age: PreschoolAge, eon: EonMission, task: Task, months: number): AmandaStep[] {
+  if (age === 4) return fourYearSteps(cards[1], eon, task, months);
   const pick = preschool[age];
   return [
     step("warmup", "Roteiro Amanda", "Combinar como responder", 5, "mediated",
@@ -94,7 +102,7 @@ function preschoolSteps(cards: readonly [TabletExamCard, TabletExamCard], age: P
       "Não use essa escolha como teste; não ensine a resposta da estação seguinte."),
     step("eon", "EON Digital", eon.title, 9, "tablet", eon.invite, eon.guide,
       "Use só esta missão do módulo etário. O tempo do tablet não é medida clínica normativa.",
-      { href: "/eon-digital", mission: eon }),
+      { href: "/eon-digital", mission: eon, domain: eonFocus(eon) }),
     tablet(cards[pick.tablet], 7),
     step("visual", "Reconhecimento Visual", pick.visual, 7, "tablet", pick.visual, pick.observe,
       "Confirme familiaridade, acesso visual e compreensão. Estímulos autorais inspirados no modo de reconhecimento; não use como norma.",
@@ -103,6 +111,71 @@ function preschoolSteps(cards: readonly [TabletExamCard, TabletExamCard], age: P
       task.prompt, task.criterion, "É uma amostra da estação Cognição, não o DIRECT-5 completo. Registre a estratégia, sem classificação.",
       { href: "/direct5", directTask: task }),
     spontaneous(8, false),
+  ];
+}
+
+function eonFocus(mission: EonMission): AmandaFocus {
+  if (mission.domain === "linguagem") return "expressiva";
+  if (mission.kind === "switch") return "raciocinio";
+  return "interacao";
+}
+
+function fourYearSteps(card: TabletExamCard, eon: EonMission, task: Task, months: number): AmandaStep[] {
+  const style = defaultArtStyle(months);
+  const pictures = eligibleItems(months, "receptivo", style).filter(item => ["caneca", "bola", "escova"].includes(item.id));
+  const trial = makeTrial("caneca", "receptivo", pictures, 3, months * 307, 0, style);
+  const story: EonMission = { ...eon,
+    invite: "Olhe as três cenas. Mostre a que vem primeiro e continue a história.",
+    prompt: "Escolha uma cena por vez. Depois, conte ou mostre o que aconteceu.",
+    guide: "Abra as cenas em ordem embaralhada. Aguarde a primeira escolha. Depois da sequência, ofereça tempo para contar ou mostrar a história.",
+    options: [
+      { art: "🌰", label: "Plantar a semente" },
+      { art: "🚿", label: "Regar a terra" },
+      { art: "🌻", label: "Planta crescida" },
+    ],
+  };
+  return [
+    step("warmup", "Roteiro Amanda", "Combinar como responder", 5, "mediated",
+      "Ofereça duas opções familiares. Depois convide: “Vamos fazer um pouco cada um?” e aguarde.",
+      "Descreva a via de resposta, iniciativas espontâneas, pedidos de ajuda e como a criança compartilha interesse ou alterna a vez.",
+      "Aceite fala, gesto, apontamento, olhar interpretado com cautela ou CAA habitual. Não peça contato visual. Registre se não houve oportunidade.", {
+        domain: "interacao",
+        probes: [
+          { id: "initiative", label: "Iniciativa espontânea ou pedido de ajuda", invite: "Antes de sugerir uma resposta, aguarde e observe se inicia contato, mostra algo ou pede ajuda." },
+          { id: "turns", label: "Reciprocidade, alternância e interesse compartilhado", invite: "Ofereça sua vez e devolva a vez. Observe como a criança participa na modalidade que já usa." },
+        ],
+      }),
+    step("eon", "EON Digital · adaptação Amanda", story.title, 9, "tablet", story.invite,
+      "Observe separadamente a ordem das escolhas, a compreensão temporal e a narrativa espontânea. Aceite organizar ou contar por gesto, apontamento, fala ou CAA.",
+      "Registre repetições, demonstração e quem tocou. Não corrija a sequência na hora nem trate a ausência de fala como falha temporal.",
+      { href: "/eon-digital", mission: story, domain: "expressiva" }),
+    { ...tablet(card, 7), domain: "visuomotora",
+      limit: "A aplicadora pode registrar o rascunho nesta sessão. Descreva o que ocorreu. O traçado digital não mede pega, pressão, precisão em papel ou dominância.",
+      probes: [
+        { id: "digital", label: "Coordenação visuomotora no tablet", invite: "Anote o traço escolhido e o que a criança fez, inclusive se indicou sem desenhar." },
+        { id: "bimanual", label: "Manipulação em atividade habitual", invite: "Se for confortável e houver papel e lápis familiares, observe se uma mão firma o papel enquanto a outra desenha. Sem forçar a mão nem comparar com o traço digital." },
+      ] },
+    step("visual", "Amanda · figuras verificadas do Reconhecimento Visual", "Mostre o que usamos para beber", 7, "mixed",
+      "Com a prancha, diga: “Mostre o que usamos para beber.” Aceite apontar, tocar, gesticular ou falar. Faça a proposta sem gesto de referência primeiro.",
+      "Separe a compreensão do pedido falado da resposta ao gesto. Observe se a criança indica algo para dividir interesse, inclusive sem falar.",
+      "Uma escolha isolada não mede acuidade visual nem estabelece compreensão geral. Familiaridade, acesso e apoio devem constar do registro.", {
+        href: "/testes-reconhecimento", domain: "receptiva", focusAlso: ["naoVerbal"], visualTrial: trial,
+        probes: [
+          { id: "receptive", label: "Compreensão do pedido falado", invite: "Anote o que indicou e se precisou repetir, descrever as figuras ou oferecer outro acesso." },
+          { id: "gesture", label: "Comunicação não verbal e referência compartilhada", invite: "Em outro momento e sem nomear, aponte para um objeto familiar próximo e aguarde. Depois ofereça uma oportunidade de a criança mostrar, apontar, imitar um gesto ou usar CAA. Anote o que foi espontâneo e o que veio depois do modelo." },
+        ],
+      }),
+    step("direct", "DIRECT-5 · oportunidade isolada", task.title, 9, "tablet", task.prompt, task.criterion,
+      "Observe as duas condições sem pontuar. Ausência de toque não confirma ausência de compreensão.",
+      { href: "/direct5", directTask: task, domain: "raciocinio" }),
+    { ...spontaneous(8, false),
+      prompt: "Observe no espaço habitual, durante uma brincadeira ou transição que já ia acontecer.",
+      observe: "Descreva como inicia, para, muda de direção e usa o apoio habitual. Se surgirem, anote coordenação bilateral e como planejou o movimento.",
+      limit: "Não retire apoio, não provoque desequilíbrio, saltos ou apoio unipodal. Registre apenas oportunidades espontâneas e seguras. Não substitui avaliação motora completa.",
+      probes: [
+        { id: "balance", label: "Equilíbrio e deslocamento no apoio habitual", invite: "Se já acontecerem, descreva deslocamento, paradas, mudanças de direção e apoios usados." },
+        { id: "coordination", label: "Coordenação e planejamento no movimento espontâneo", invite: "Em uma atividade familiar, observe alternância de lados, coordenação das duas mãos ou dos dois pés e ajustes espontâneos. Se não ocorrerem, anote a ausência de oportunidade." },
+      ] },
   ];
 }
 
@@ -177,10 +250,10 @@ export function prepareAmandaPlan(input: string, neonatal: NeonatalBand = "", ba
   if (age) {
     const pick = preschool[age];
     const eon = banks.missions(age).find(x => x.id === `eon-${age}-${pick.eon}` && x.age === age);
-    if (!eon) return { plan: null, issue: "AMANDA_EON_UNAVAILABLE" };
+    if (!eon || !canEmbedEonMission(eon) || (age === 4 && eon.kind !== "sequence")) return { plan: null, issue: "AMANDA_EON_UNAVAILABLE" };
     const task = banks.tasks(months).find(x => x.id === pick.direct && x.minMonths === age * 12);
     if (!task) return { plan: null, issue: "AMANDA_DIRECT_UNAVAILABLE" };
-    steps = preschoolSteps(cards, age, eon, task);
+    steps = preschoolSteps(cards, age, eon, task, months);
   } else {
     steps = months < 24 ? infantSteps(cards, months) : schoolSteps(cards, band, months);
   }
@@ -192,12 +265,12 @@ export function amandaPlan(input: string, neonatal: NeonatalBand = ""): AmandaPl
 }
 
 export function amandaFocusOptions(plan: AmandaPlan): AmandaFocus[] {
-  return [...new Set(plan.steps.slice(1).flatMap(s => s.domain ? [s.domain] : []))];
+  return [...new Set(plan.steps.flatMap(s => s.domain ? [s.domain, ...(s.focusAlso ?? [])] : []))];
 }
 
 export function focusAmandaPlan(plan: AmandaPlan, focus: AmandaFocus | ""): AmandaPlan {
   if (!focus) return plan;
-  const index = plan.steps.findIndex((s, i) => i > 0 && s.domain === focus);
+  const index = plan.steps.findIndex((s, position) => position > 0 && (s.domain === focus || s.focusAlso?.includes(focus)));
   if (index <= 1) return plan;
   return { ...plan, steps: [plan.steps[0], plan.steps[index], ...plan.steps.slice(1, index), ...plan.steps.slice(index + 1)] };
 }
@@ -212,7 +285,7 @@ export function amandaSwaps(plan: AmandaPlan): AmandaSwap[] {
   const visual = plan.steps.find(s => s.id === (age ? "visual" : "tablet"));
   if (visual) {
     const style = defaultArtStyle(plan.months);
-    const mode = plan.months < 36 ? "pareamento" : plan.months < 48 ? "receptivo" : "nomeacao";
+    const mode = plan.months < 36 ? "pareamento" : plan.months < 60 ? "receptivo" : "nomeacao";
     const pool = eligibleItems(plan.months, mode, style)
       .filter(item => item.art === "symbol" && (plan.months < 60 ? item.category === "animais" : item.category === "objetos"));
     if (pool.length >= 3) {
@@ -229,15 +302,15 @@ export function amandaSwaps(plan: AmandaPlan): AmandaSwap[] {
   if (age) {
     const previousEon = plan.steps.find(s => s.id === "eon");
     const mission = eonMissionsForAge(age).find(m => m.id === `eon-${age}-${extraEon[age]}` && m.age === age);
-    if (previousEon && mission) swaps.push({ slot: "eon", alternative: step("eon", "EON Digital", mission.title,
+    if (previousEon && mission && canEmbedEonMission(mission)) swaps.push({ slot: "eon", alternative: step("eon", "EON Digital", mission.title,
       previousEon.minutes, "tablet", mission.invite, mission.guide,
-      "Apresente apenas esta missão. Não atribua toques à criança automaticamente.", { mission, href: "/eon-digital" }) });
+      "Apresente apenas esta missão. Não atribua toques à criança automaticamente.", { mission, href: "/eon-digital", domain: eonFocus(mission) }) });
     const previousDirect = plan.steps.find(s => s.id === "direct");
     const task = tasksForDirect5Age(plan.months).find(t => t.id === `d5-${age * 12}-${age <= 3 ? "08" : "07"}` && t.minMonths === age * 12);
     if (previousDirect && task) swaps.push({ slot: "direct", alternative: {
       ...step("direct", "DIRECT-5 · linguagem", task.title, previousDirect.minutes, "tablet", task.prompt, task.criterion,
         "Amostra isolada. Registre separadamente compreensão, forma de resposta e apoio; não use como classificação.", { directTask: task, href: "/direct5" }),
-      domain: "interacao",
+      domain: age <= 3 ? "receptiva" : "expressiva",
     } });
   }
   return swaps;
