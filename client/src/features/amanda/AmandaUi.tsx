@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
-import { CircleCheck, CircleDashed, CircleDot, CirclePause, Circle, ClipboardList, Eye, Flag, HandHelping, MessageCircle, Pencil, SkipForward, Sparkles, Star } from "lucide-react";
+import { CircleCheck, CircleDashed, CircleDot, CirclePause, CircleSlash, CircleStop, Circle, ClipboardList, Eye, Flag, HandHelping, MessageCircle, Pencil, SkipForward, Sparkles, Star } from "lucide-react";
 import type { AmandaStep } from "./plan";
 import { amandaOutcomeGroups, amandaSkippedOutcome } from "./observation";
 
@@ -9,6 +9,8 @@ const outcomeIcons: Record<string, ReactNode> = {
   "Observado com apoio": <HandHelping aria-hidden="true" size={17} />,
   "Não demonstrou nesta oportunidade": <CircleDashed aria-hidden="true" size={17} />,
   "Sem oportunidade de observar": <Circle aria-hidden="true" size={17} />,
+  "Barreira de acesso à resposta": <CircleSlash aria-hidden="true" size={17} />,
+  "Interrompido antes de concluir": <CircleStop aria-hidden="true" size={17} />,
   "Preferiu parar ou não realizar": <CirclePause aria-hidden="true" size={17} />,
   [amandaSkippedOutcome]: <SkipForward aria-hidden="true" size={17} />,
 };

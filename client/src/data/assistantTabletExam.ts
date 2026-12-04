@@ -71,7 +71,7 @@ export const tabletExamCards: Record<string, Pair> = {
     ]),
   ],
   "12 a 14 meses": [
-    adult("Bola e cesto no roteiro", "A animação mostra o material apenas à equipe. Sem objetos, convide a observar a mão do cuidador se abrindo; não solicite encaixe.", "Vou abrir minha mão. Quer olhar?", "Descreva se voltou o olhar ou indicou o gesto; registre expressamente que não houve bola ou cesto na aplicação.", "Colocar a bola no cesto, preensão e soltura dirigidas ficam não avaliados.", [
+    adult("A mão que se abre", "A animação mostra o material apenas à equipe. Sem objetos, convide a observar a mão do cuidador se abrindo; não solicite encaixe.", "Vou abrir minha mão. Quer olhar?", "Descreva se voltou o olhar ou indicou o gesto; registre expressamente que não houve bola ou cesto na aplicação.", "Colocar a bola no cesto, preensão e soltura dirigidas ficam não avaliados.", [
       frame("Exemplo ilustrado para o adulto: bola perto do cesto.", "ball", "basket"),
       frame("Na aplicação sem objetos, mostre só a mão aberta.", "person", "hand"),
     ]),
