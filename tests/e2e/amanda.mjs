@@ -217,7 +217,11 @@ try {
   await direct.getByTestId("direct5-choice").first().tap();
   await direct.getByText("Toque registrado. Continue quando desejar.").waitFor();
   await direct.getByTestId("direct5-rule").getByText("Regra 1 · vermelho").waitFor();
-  await direct.getByRole("button", { name: "Iniciar segunda regra" }).tap();
+  const secondRule = direct.getByRole("button", { name: "Iniciar segunda regra" });
+  await secondRule.tap();
+  await direct.getByText("Segure o botão por 1 segundo.", { exact: true }).waitFor();
+  await direct.getByTestId("direct5-rule").getByText("Regra 1 · vermelho").waitFor();
+  await secondRule.press("Enter");
   await direct.getByTestId("direct5-rule").getByText("Regra 2 · azul").waitFor();
   await direct.getByRole("button", { name: "🔵", exact: true }).tap();
   await direct.getByRole("button", { name: "Voltar à aplicadora" }).tap();
@@ -229,6 +233,8 @@ try {
   await direct.getByRole("button", { name: "🟡", exact: true }).tap();
   await direct.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await choose(current, "Preferiu parar ou não realizar");
+  const eonMap = (await openMap()).getByRole("listitem").filter({ hasText: "História em três cenas" });
+  await eonMap.getByText("Anotação parcial", { exact: true }).waitFor();
   await button("Encerrar e revisar").click();
   assert.match(await phaseNow(), /3\. Revisar/);
   const eonReview = summary.getByRole("listitem").filter({ hasText: "História em três cenas" }).getByRole("region", { name: "Registro digital temporário" });
@@ -237,11 +243,13 @@ try {
   await eonReview.getByText("Sequência final: Semente brotando → Planta crescida").waitFor();
   await eonReview.getByText("Retirada pela aplicadora (Apresentação 1): Regar a planta").waitFor();
   await eonReview.getByText("Reapresentação 1", { exact: true }).waitFor();
+  await eonReview.getByText("Toques repetidos em figura já colocada: 8.", { exact: true }).waitFor();
+  assert.equal(await eonReview.getByRole("list", { name: "Toques repetidos" }).getByRole("listitem").count(), 8);
   const directReview = summary.getByRole("listitem").filter({ hasText: "Mude a regra" }).getByRole("region", { name: "Registro digital temporário" });
   for (const line of ["Regra 1 · toque 1: 🔴", "Regra 2 · toque 2: 🔵", "Regra 1 · toque 3: 🟡", "Reapresentação 1", "Registrado pela tela compartilhada; não distingue quem tocou."]) {
     await directReview.getByText(line, { exact: true }).waitFor();
   }
-  assert.match(await summary.getByTestId("amanda-tally").innerText(), /^Preenchimento do registro: 2 etapas com desfecho · 3 sem registro · 1 ainda por vir\. É só contagem de registro, não avalia a criança\.$/);
+  assert.match(await summary.getByTestId("amanda-tally").innerText(), /^Preenchimento do registro: 2 etapas com desfecho · 1 com anotação parcial · 2 sem registro · 1 ainda por vir\. É só contagem de registro, não avalia a criança\.$/);
   for (const value of ["CAA habitual", "Compreensão não confirmada", "MARCADOR_SINTETICO_AMANDA", "Preferiu parar ou não realizar", "Sem registro nesta etapa"]) {
     assert.ok((await summary.innerText()).includes(value));
   }
@@ -559,7 +567,9 @@ try {
   await page.getByTestId("button-session-exit").filter({ visible: true }).click();
   assert.match(warnings.at(-1), /Encerrar a sessão descarta/);
   await panel.waitFor({ state: "detached" });
-  assert.equal(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("AMANDA_TESTE_LOGOUT")), false);
+  // O logout pode recarregar a página entre a desmontagem e a leitura dos storages.
+  await page.waitForFunction(() => !JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("AMANDA_TESTE_LOGOUT"),
+    null, { timeout: 15000 });
   assert.deepEqual(writes, [], "nenhuma gravação clínica");
   assert.deepEqual(errors, [], "nenhum erro JS");
 

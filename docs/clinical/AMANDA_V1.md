@@ -99,3 +99,8 @@ O foco da Amanda usa o domínio declarado pela missão EON ou pela tarefa DIRECT
 O seletor e a tela infantil compartilham o contrato de formatos compatíveis. Aos 36 meses, “Pedido trocado” permite mostrar a escolha original uma vez após o equívoco. Aos 60 meses, “Mestre das mudanças” separa as duas rodadas e preserva os toques de cada uma na revisão. As trocas de 24 e 48 meses continuam disponíveis. Um formato ou banco incompatível fica fora das alternativas. Se faltar a missão obrigatória, o circuito bloqueia o início.
 
 Na missão de sequência, a Amanda sorteia a ordem das figuras com uma semente ao abrir pela primeira vez. A ordem permanece na reapresentação e aparece na revisão junto da sequência construída. As instruções e estímulos de origem, a duração e o EON independente permanecem intactos. Os registros continuam em memória, sem atribuição automática de autoria ou desfecho. Reversão por revert deste incremento, sem migração.
+
+
+### Proteção da segunda regra e registro parcial
+
+Na tela compartilhada da Amanda, a aplicadora precisa segurar o botão para iniciar a segunda regra por toque ou mouse. Teclado e leitor de tela mantêm a ativação direta. Toques em uma figura EON que já está na montagem ficam no resumo como toques repetidos e a figura segue em uma única posição. O mapa e a contagem indicam anotação parcial quando há resposta na tela sem desfecho da aplicadora. Abrir a tela sem responder mantém a etapa sem registro. A contagem descreve o preenchimento. Reversão por revert do incremento, sem migração.

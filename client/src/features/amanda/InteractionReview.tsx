@@ -18,6 +18,12 @@ export function InteractionReview({ data }: { data: StepInteraction }) {
       <p>Ordem apresentada: {sequence.order.join(" → ")}</p>
       <p>Primeira escolha: {sequence.first ?? "não registrada"}</p>
       <p>Sequência final: {sequence.final.length ? sequence.final.join(" → ") : "nenhuma figura na sequência"}</p>
+      {sequence.repeated.length > 0 && <>
+        <p>Toques repetidos em figura já colocada: {sequence.repeated.length}.</p>
+        <ol aria-label="Toques repetidos">
+          {sequence.repeated.map((item, i) => <li key={i}>{label(item.presentation)} · {item.value}</li>)}
+        </ol>
+      </>}
       {sequence.removed.length > 0 && <ul aria-label="Retiradas">
         {sequence.removed.map((item, i) => <li key={i}>Retirada pela aplicadora ({label(item.presentation)}): {item.value}</li>)}
       </ul>}
