@@ -289,10 +289,11 @@ try {
     assert.ok(source?.includes("appointmentId=" + d.appointmentId), "o histórico aponta para a consulta de origem");
   }
   await fresh.context.close();
+  assert.equal(rateLimitRecoveries, 0, "o harness isola o limite por IP; um 429 aqui indica outra causa");
   console.log(JSON.stringify({
     journey: "agenda→pre-consulta→prontuario→rascunho→nova-sessao",
     clinics: done.map(d => ({ clinic: d.clinic, patient: d.patient, appointments: 1, events: 1, privateDrafts: 1, exactBytes: true })),
-    writeFailureNotAnnounced: true, readFailurePreservesNote: true, rateLimitRecoveries, doubleClickSingleWrite: true, crossClinicLeak: false, tokenRevokedOnLogout: true,
+    writeFailureNotAnnounced: true, readFailurePreservesNote: true, doubleClickSingleWrite: true, crossClinicLeak: false, tokenRevokedOnLogout: true,
   }));
 } catch (error) {
   if (debugDir) for (const [i, p] of openPages.entries()) await p.screenshot({ path: `${debugDir}/jornada-falha-${i}.png`, fullPage: true }).catch(() => {});

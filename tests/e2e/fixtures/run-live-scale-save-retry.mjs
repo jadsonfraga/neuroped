@@ -42,6 +42,7 @@ const todayVisitSuite = process.argv[2] === "--consulta-hoje";
 const socialMindSuite = process.argv[2] === "--social-mind";
 const direct5Suite = process.argv[2] === "--direct5";
 const journeySuite = process.argv[2] === "--consultorio-jornada";
+let journeyRequests = 0;
 const prontuarioSuite = todayVisitSuite || process.argv[2] === "--prontuario" || doseSuite || childOpeningSuite;
 assert.ok(process.argv.length === 2 || (process.argv.length === 3 && (agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || scaleSafetySuite || socialMindSuite || direct5Suite || journeySuite)));
 const fault = process.env.SCALE_RETRY_FAULT;
@@ -135,8 +136,12 @@ try {
     const url = new URL(req.url, server.origin);
     if (loseAgendaResponse && req.method === "POST" && url.pathname === "/api/operations"
       && JSON.parse(Buffer.concat(chunks).toString()).action === "create_appointment") agendaCreateCount += 1;
+    // A jornada do consultório prova persistência e contexto, não o limite
+    // global por IP do middleware: cada requisição recebe um IP sintético
+    // próprio para o gate não depender da velocidade do runner.
+    const forwarded = journeySuite ? { ...req.headers, "cf-connecting-ip": `198.18.${(journeyRequests >> 8) & 255}.${journeyRequests++ & 255}` } : req.headers;
     const response = await mf.dispatchFetch(url.href, {
-      method: req.method, headers: req.headers,
+      method: req.method, headers: forwarded,
       body: /^(GET|HEAD)$/.test(req.method) ? undefined : Buffer.concat(chunks),
     });
     if (portalOpeningSuite && req.method === "POST" && url.pathname === "/api/public-family-portal") {
