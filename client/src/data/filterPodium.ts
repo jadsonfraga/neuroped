@@ -158,7 +158,8 @@ export function selectPodiumDetailed(
     direct: undefined,
     school: undefined,
   };
-  if (refinedMatches.length === 0) return { podium: empty, redundancy: [] };
+  const recommendationPool = refinedMatches.filter(match => !match.scale.manualSelectionOnly);
+  if (recommendationPool.length === 0) return { podium: empty, redundancy: [] };
 
   // Preferred minimum score for a medal. If every safe candidate is below this
   // threshold, the podium still shows the best safe option instead of going empty.
@@ -173,7 +174,7 @@ export function selectPodiumDetailed(
     if (curatedTiers.bronze) curatedPriority.set(curatedTiers.bronze, 1);
   }
 
-  const sorted = [...refinedMatches].sort((a, b) => {
+  const sorted = [...recommendationPool].sort((a, b) => {
     const diff = b.relevanceScore - a.relevanceScore;
     if (Math.abs(diff) > 2) return diff;
     return (curatedPriority.get(b.scale.id) ?? 0) - (curatedPriority.get(a.scale.id) ?? 0);

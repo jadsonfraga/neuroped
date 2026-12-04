@@ -27,7 +27,7 @@ export const firstLineByQueixa: Record<string, string[]> = {
   ansiedade: ["/generic-scale/na-ansiedade-autorrelato", "/generic-scale/na-ansiedade-seguimento-pais", "/generic-scale/na-perfil-emocional-comportamental-pais", "/testes-diretos"],
   depressao: ["/generic-scale/na-humor-crianca-autorrelato", "/phqa", "/cssrs", "/generic-scale/na-perfil-emocional-comportamental-pais"],
   suicidio: ["/cssrs", "/phqa"],
-  aprendizagem: ["/tde2", "/testes-diretos"],
+  aprendizagem: ["/testes-diretos"],
   linguagem: [SWYC_MARCOS, "/testes-diretos"],
   atraso: [SWYC_MARCOS, "/generic-scale/na-comportamento-adaptativo-pais", "/pant"],
   comportamento: ["/generic-scale/na-perfil-emocional-comportamental-pais", "/generic-scale/swyc-ppsc", "/generic-scale/na-atencao-atividade-pais", "/generic-scale/na-perfil-emocional-comportamental-professor", "/eaah"],
@@ -43,7 +43,7 @@ export const firstLineByQueixa: Record<string, string[]> = {
 export const firstLineByCrossed: Record<string, string[]> = {
   "tdah+tea": ["/generic-scale/na-sinais-precoces-tea-pais", "/snap", "/generic-scale/na-atencao-atividade-pais", "/generic-scale/na-comportamento-adaptativo-pais", "/generic-scale/na-perfil-emocional-comportamental-pais"],
   "ansiedade+tdah": ["/snap", "/generic-scale/na-ansiedade-autorrelato", "/generic-scale/na-ansiedade-seguimento-pais", "/generic-scale/na-perfil-emocional-comportamental-pais"],
-  "aprendizagem+tdah": ["/snap", "/testes-diretos", "/tde2"],
+  "aprendizagem+tdah": ["/snap", "/testes-diretos"],
   "ansiedade+depressao": ["/generic-scale/na-ansiedade-autorrelato", "/generic-scale/na-humor-crianca-autorrelato", "/phqa", "/cssrs"],
   "depressao+suicidio": ["/cssrs", "/phqa", "/generic-scale/na-humor-crianca-autorrelato"],
   "linguagem+tea": ["/generic-scale/na-sinais-precoces-tea-pais", SWYC_MARCOS, "/testes-diretos"],
