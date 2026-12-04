@@ -225,8 +225,12 @@ async function runJourney(session, j) {
   const recordUrl = page.url();
 
   step(`${j.label} · rascunho de documento`);
-  // 4. Rascunho de documento a partir da ficha do mesmo paciente.
+  // 4. Rascunho de documento a partir da ficha do mesmo paciente. Navegação
+  // completa antes do documento: o Chrome atual pode reter um segundo
+  // download automático no mesmo documento à espera de permissão.
   await page.goto(new URL(`/#/paciente/${j.patient}`, base).href);
+  await page.reload();
+  await useClinic(page, j.clinic);
   await page.getByTestId("button-open-laudo").click();
   await page.waitForURL(u => u.href.includes("/laudo-neuroped") && u.href.includes(`patientId=${j.patient}`));
   await page.getByTestId("input-paciente").fill(j.profileName.toUpperCase());
@@ -316,8 +320,10 @@ try {
     writeFailureNotAnnounced: true, readFailurePreservesNote: true, doubleClickSingleWrite: true, crossClinicLeak: false, tokenRevokedOnLogout: true,
   }));
 } catch (error) {
+  console.error("[jornada] falha em", currentStep, error);
   if (debugDir) for (const [i, p] of openPages.entries()) await p.screenshot({ path: `${debugDir}/jornada-falha-${i}.png`, fullPage: true }).catch(() => {});
   throw error;
 } finally {
-  await browser.close();
+  // Um download pendente não pode prender o encerramento em silêncio.
+  await Promise.race([browser.close(), pause(10_000)]);
 }
