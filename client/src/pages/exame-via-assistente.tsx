@@ -9,6 +9,8 @@ import { TabletExamActivity } from "@/components/TabletExamCard";
 import { tabletExamCards, tabletReviewLines } from "@/data/assistantTabletExam";
 import { ExamWelcome } from "@/components/ExamWelcome";
 import { ExamSessionTrail } from "@/components/ExamSessionTrail";
+import { ActivityAgeContext } from "@/components/ActivityAgeContext";
+import { firstMonthOfExamBand } from "@/data/assistantAgeRouting";
 import { AssistantAgeLookup, AssistantFirstAction } from "@/components/AssistantFirstAction";
 import { AssistantAccess } from "@/components/AssistantAccess";
 import { AssistantScope, ClinicalAssistantCard } from "@/components/ClinicalAssistantCards";
@@ -96,6 +98,7 @@ export function AssistantExamSession({ onReviewText, standaloneTablet = false }:
           if (index !== -1) { setYears(""); setBand(index); }
         }} />}
       </div>
+      {ageLabel && <ActivityAgeContext months={firstMonthOfExamBand(ageLabel)} />}
       {standaloneTablet && startingCard && !hasRecords && <AssistantFirstAction
         age={ageLabel} title={startingCard.title}
         instruction={startingCard.audience === "adult"
