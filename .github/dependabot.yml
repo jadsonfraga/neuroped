@@ -20,6 +20,12 @@ updates:
       # cn(). Remover esta regra junto com a migração do Tailwind para v4.
       - dependency-name: "tailwind-merge"
         update-types: ["version-update:semver-major"]
+      # typescript 5.8 -> 7.x (#1543) quebrou a CI já na instalação das
+      # dependências: ERESOLVE com @typescript-eslint/eslint-plugin@8.x, que não
+      # aceita a v7 como par. Versão maior exige migração planejada da cadeia de
+      # lint/tipagem; remover esta regra junto com ela.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

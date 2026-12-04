@@ -123,6 +123,7 @@ const TestesReconhecimentoPage = lazy(() => import("@/pages/teste-reconhecimento
 const TestesCognitivosPage = lazy(() => import("@/pages/testes-cognitivos-faixa-etaria"));
 const Direct5Page = lazy(() => import("@/features/direct5/Direct5"));
 const SocialMindPage = lazy(() => import("@/features/social-mind/SocialMind"));
+const EonDigitalPage = lazy(() => import("@/features/eon-digital/EonDigital"));
 const PorFaixaEtariaPage = lazy(() => import("@/pages/por-faixa-etaria"));
 const InventariosAutoPage = lazy(() => import("@/pages/inventarios-auto"));
 const AjudaPage = lazy(() => import("@/pages/ajuda"));
@@ -447,6 +448,7 @@ function AppRouter() {
             <Route path="/exame-neurologico-mental"><RouteGuard roles={["admin", "professional"]}><ExamePorIdade /></RouteGuard></Route>
             <Route path="/exame-via-assistente" component={ExameViaAssistente} />
             <Route path="/so-tablet">{() => <TabletToolsPage tool="tablet" />}</Route>
+            <Route path="/eon-digital" component={EonDigitalPage} />
             <Route path="/observacao-motora">{() => <TabletToolsPage tool="motor" />}</Route>
             <Route path="/guia-neurologico">{() => <TabletToolsPage tool="neuro" />}</Route>
             <Route path="/alfabeto" component={Alfabeto} />

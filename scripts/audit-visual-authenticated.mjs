@@ -54,11 +54,21 @@ const PATIENT_TWO = SYNTHETIC_PATIENTS.second.id;
 
 /** Espera curta e determinística usada depois de interações locais. */
 const settle = (page, ms = 350) => page.waitForTimeout(ms);
-/** Escala dedicada (SNAP-IV): marca a primeira opção de cada item e conclui. */
+/** Escala dedicada (SNAP-IV): espera o formulário, responde cada item e conclui. */
 async function answerAllAndSubmit(page) {
-  const primeiras = page.locator('label[for$="-o0"]');
-  const total = await primeiras.count();
-  for (let index = 0; index < total; index += 1) await primeiras.nth(index).click();
+  await page.getByTestId("card-question-0").waitFor({ state: "visible", timeout: 15_000 });
+  const progress = page.getByRole("progressbar", { name: /^Progresso da escala:/ });
+  const total = Number(await progress.getAttribute("aria-valuemax"));
+  const options = page.locator('label[for$="-o0"]');
+  const rendered = await options.count();
+  if (!Number.isSafeInteger(total) || total <= 0 || total !== rendered) {
+    throw new Error(`SNAP-IV: formulário retornou ${rendered} itens de ${total} esperados`);
+  }
+  for (let index = 0; index < total; index += 1) {
+    const question = page.getByTestId(`card-question-${index}`);
+    await question.locator('label[for$="-o0"]').click();
+    await question.getByRole("radio", { checked: true }).waitFor({ state: "attached", timeout: 5_000 });
+  }
   await page.getByTestId("button-submit").click();
   await page.getByTestId("button-reset").waitFor({ state: "visible", timeout: 15_000 });
 }
