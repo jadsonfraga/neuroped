@@ -24,7 +24,7 @@ function Chip({ name, value, current, onChange, muted, children }: { name: strin
 export function OutcomeChips({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const name = useId();
   const labelId = `${name}-label`;
-  return <div role="radiogroup" aria-labelledby={labelId} className="amanda-outcomes space-y-2 sm:col-span-2">
+  return <div role="radiogroup" aria-labelledby={labelId} className="amanda-outcomes space-y-2 amanda-field-wide">
     <p id={labelId} className="text-sm font-medium">O que aconteceu</p>
     {amandaOutcomeGroups.map(group => <div key={group.label} className="space-y-1">
       <p aria-hidden="true" className="amanda-outcome-caption">{group.label}</p>
@@ -76,9 +76,9 @@ const maxStars = 5;
  * A estrela premia participar: não depende de qual figura foi tocada, é estática, sem som,
  * não é guardada nem aparece na tela da equipe. No visual tranquilo, some.
  */
-export function ChildFrame({ calm, children }: { calm: boolean; children: ReactNode }) {
+export function ChildFrame({ calm, neutral = false, children }: { calm: boolean; neutral?: boolean; children: ReactNode }) {
   const [touches, setTouches] = useState(0);
-  if (calm) return <>{children}</>;
+  if (calm || neutral) return <>{children}</>;
   return <div onClickCapture={event => { if ((event.target as Element).closest("button")) setTouches(count => Math.min(count + 1, maxStars)); }}>
     <div className="amanda-child-guide" data-testid="amanda-child-guide">
       <span className="amanda-mascot" aria-hidden="true" />

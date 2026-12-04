@@ -46,6 +46,11 @@ try {
   const outcome = scope => scope.getByRole("radiogroup", { name: "O que aconteceu", exact: true });
   const choose = (scope, label) => outcome(scope).getByRole("radio", { name: label, exact: true }).check();
   const chosen = scope => outcome(scope).locator("input:checked").inputValue({ timeout: 3000 });
+  async function openMap() {
+    const map = panel.getByRole("region", { name: "Mapa do circuito" });
+    if (!(await map.isVisible())) await panel.getByText("Ver mapa completo", { exact: true }).click();
+    return map;
+  }
   async function reset() {
     await button("Encerrar e revisar").click();
     await button("Descartar e iniciar outro roteiro").click();
@@ -63,7 +68,6 @@ try {
   await button("Iniciar roteiro").tap();
   await current.getByRole("heading", { name: "Uma voz familiar" }).waitFor();
   assert.equal(await current.getByRole("button", { name: "Mostrar estímulo à criança" }).count(), 0);
-  await current.getByText("Uma voz familiar", { exact: true }).last().click();
   await current.getByRole("button", { name: "Ver figuras do roteiro da equipe" }).click();
   await page.getByRole("dialog").getByText("Somente para a equipe: não exiba a tela à criança.").waitFor();
   await page.getByRole("button", { name: "Fechar roteiro" }).click();
@@ -81,6 +85,24 @@ try {
   await focus.selectOption("visual");
   await button("Iniciar roteiro").tap();
   await current.getByRole("heading", { name: "Combinar como responder" }).waitFor();
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.getByTestId("page-mascot-decor").waitFor({ state: "attached" });
+  assert.equal(await page.locator('[data-mascot-id="dr-jadson-guide"]').count(), 0, "sem ornamento sobre o roteiro");
+  const nav = current.getByRole("group", { name: "Navegar pelo roteiro" });
+  const advanceInNav = nav.getByRole("button", { name: "Próxima etapa" });
+  const preparation = current.getByText("Prepare:", { exact: true });
+  for (const viewport of [{ width: 768, height: 1024 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await preparation.evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" }));
+    const inViewport = await advanceInNav.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const top = document.querySelector(".np-app-mobile-header");
+      const headerBottom = top?.getBoundingClientRect().bottom ?? 0;
+      return r.top >= Math.max(0, headerBottom) && r.bottom < innerHeight &&
+        el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    });
+    assert.equal(inViewport, true, `avanço acessível em ${viewport.width}×${viewport.height}`);
+  }
   await button("Pular sem aplicar").click();
   await current.getByRole("heading", { name: "Ache a figura igual" }).waitFor();
   await current.getByText("Prepare:", { exact: true }).waitFor();
@@ -88,6 +110,23 @@ try {
   const matching = page.getByRole("dialog", { name: "Tela da criança" });
   await matching.getByText("Modelo", { exact: true }).waitFor();
   assert.equal(await matching.getByText("🐱", { exact: true }).count(), 2, "um modelo, uma alternativa igual");
+  const choiceGroup = matching.getByRole("group", { name: "Cartões para escolher" });
+  const choiceOne = choiceGroup.getByRole("button", { name: "Opção 1", exact: true });
+  const choiceTwo = choiceGroup.getByRole("button", { name: "Opção 2", exact: true });
+  assert.equal(await choiceGroup.getByRole("button").count(), 3, "só as alternativas, não o modelo, são tocáveis");
+  await choiceOne.tap();
+  assert.equal(await choiceOne.getAttribute("aria-pressed"), "true");
+  await choiceTwo.press("Enter");
+  assert.equal(await choiceTwo.getAttribute("aria-pressed"), "true");
+  assert.equal(await choiceOne.getAttribute("aria-pressed"), "false");
+  await matching.getByRole("button", { name: "Fazer uma pausa" }).press("Enter");
+  await matching.getByRole("button", { name: "Voltar ao convite" }).press("Enter");
+  assert.equal(await choiceTwo.getAttribute("aria-pressed"), "true", "pausa preserva seleção transitória");
+  const choiceViolations = (await new AxeBuilder({ page }).include('dialog[aria-label="Tela da criança"][open]')
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()).violations;
+  assert.deepEqual(choiceViolations.map(v => [v.id, v.nodes.map(n => n.target)]), [], "WCAG automatizado dos cartões de escolha");
+
+  assert.equal(await matching.getByTestId("amanda-stars").count(), 0, "sem recompensa nos cartões de escolha");
   // Pausa e Voltar da tela infantil: um toque não sai da tarefa; segurar sai; teclado ativa direto.
   const childBack = matching.getByRole("button", { name: "Voltar à aplicadora" });
   await childBack.tap();
@@ -99,6 +138,10 @@ try {
   await page.waitForTimeout(1300);
   await page.mouse.up();
   await matching.waitFor({ state: "hidden" });
+  assert.equal(await chosen(current), "", "tocar opção não registra observação");
+  await button("Mostrar estímulo à criança").click();
+  assert.equal(await choiceTwo.getAttribute("aria-pressed"), "false", "fechar limpa seleção transitória");
+  await childBack.press("Enter");
   await current.getByLabel("Apoio oferecido").selectOption("Mediação de acesso à resposta");
   assert.equal(await button("Pular sem aplicar").isDisabled(), true);
   await button("Encerrar e revisar").click();
@@ -121,7 +164,7 @@ try {
   assert.equal(await outcome(current).getByRole("radio").count(), 8);
   assert.equal(await chosen(current), "");
   assert.match(await bar.innerText(), /Sem registro nesta etapa ainda/);
-  const tally = panel.getByRole("region", { name: "Mapa do circuito" }).getByTestId("amanda-tally");
+  const tally = (await openMap()).getByTestId("amanda-tally");
   assert.match(await tally.innerText(), /^0 etapas com desfecho/);
   await choose(current, "Observado espontaneamente");
   await choose(current, "Observado após convite");
@@ -189,7 +232,7 @@ try {
   await visualToggle.click();
   assert.equal(await panel.getAttribute("data-palette"), "calm");
   await button("Iniciar roteiro").tap();
-  const map = panel.locator('[aria-label="Mapa do circuito"]');
+  const map = await openMap();
   await map.locator('[aria-current="step"]').getByText("Combinar como responder").waitFor();
   await button("Pular sem aplicar").click();
   await map.locator('[aria-current="step"]').getByText("Prancha de figuras").waitFor();
@@ -236,6 +279,20 @@ try {
   assert.equal(await summary.getByText("Torre dos amigos", { exact: true }).count(), 0);
   await button("Descartar e iniciar outro roteiro").click();
 
+  await start(60);
+  await panel.getByRole("button", { name: "Próxima etapa", exact: true }).click();
+  await button("Próxima etapa").click();
+  await button("Próxima etapa").click();
+  await button("Mostrar estímulo à criança").click();
+  const many = page.getByRole("dialog", { name: "Tela da criança" }).getByRole("group", { name: "Cartões para escolher" });
+  await many.getByRole("button", { name: "Opção 1", exact: true }).tap();
+  await many.getByRole("button", { name: "Opção 3", exact: true }).tap();
+  assert.equal(await many.locator('[aria-pressed="true"]').count(), 2);
+  await many.getByRole("button", { name: "Opção 1", exact: true }).tap();
+  assert.equal(await many.locator('[aria-pressed="true"]').count(), 1);
+  await page.getByRole("dialog", { name: "Tela da criança" }).getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
+  await reset();
+
   await start(84);
   await button("Próxima etapa").click();
   await current.getByRole("heading", { name: "Reparar um mal-entendido" }).waitFor();
@@ -245,6 +302,7 @@ try {
   await current.getByRole("button", { name: "Mostrar estímulo à criança" }).click();
   const child = page.getByRole("dialog", { name: "Tela da criança" });
   await child.getByText("● ● ●", { exact: true }).waitFor();
+  await child.getByRole("group", { name: "Cartões para escolher" }).getByRole("button", { name: "Opção 2" }).tap();
   assert.doesNotMatch(await child.innerText(), /prontuário|registro|escore/i);
   await child.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await page.waitForFunction(() => document.activeElement?.textContent === "Mostrar estímulo à criança");
@@ -252,7 +310,39 @@ try {
   assert.equal(await panel.evaluate(node => node.scrollWidth <= node.clientWidth), true);
   await page.setViewportSize({ width: 640, height: 850 });
   await page.evaluate(() => { document.body.style.zoom = "2"; });
-  assert.equal(await panel.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+  const launchUnderZoom = current.getByRole("button", { name: "Mostrar estímulo à criança", exact: true });
+  const launchFits = await launchUnderZoom.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const parent = el.parentElement.getBoundingClientRect();
+    return rect.left >= parent.left && rect.right <= parent.right && el.scrollWidth <= el.clientWidth;
+  });
+  assert.equal(launchFits, true, "o botão de apresentar precisa caber no próprio cartão com zoom de 200%");
+  const zoomLayout = await panel.evaluate(node => {
+    const panelRect = node.getBoundingClientRect();
+    const sample = element => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return { tag: element.tagName, className: element.getAttribute("class"), sw: element.scrollWidth, cw: element.clientWidth,
+        left: Math.round(rect.left), right: Math.round(rect.right), display: style.display, position: style.position,
+        overflowX: style.overflowX, font: style.fontSize, zoom: style.zoom };
+    };
+    const candidates = node.scrollWidth > node.clientWidth ? Array.from(node.querySelectorAll("*"))
+      .filter(element => element.getClientRects().length && element instanceof HTMLElement && element.clientWidth > 1
+        && (element.scrollWidth > element.clientWidth || element.getBoundingClientRect().right > panelRect.right))
+      .map(sample).slice(0, 40) : [];
+    return { panel: sample(node), viewport: [innerWidth, innerHeight], candidates };
+  });
+  assert.ok(zoomLayout.panel.sw <= zoomLayout.panel.cw, `Amanda no zoom 200%: ${JSON.stringify(zoomLayout)}`);
+  const zoomMap = await openMap();
+  const narrowGroups = [
+    outcome(current),
+    zoomMap.getByRole("list"),
+  ];
+  for (const group of narrowGroups) {
+    assert.equal(await group.evaluate(node => node.scrollWidth <= node.clientWidth), true,
+      "controles e texto precisam caber dentro do próprio grupo com zoom de 200%");
+  }
+  assert.equal(await panel.evaluate(node => node.scrollWidth <= node.clientWidth), true, "mapa aberto cabe no zoom");
   await page.evaluate(() => { document.body.style.zoom = ""; });
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -281,12 +371,17 @@ try {
   await button("Próxima etapa").click();
   await current.getByRole("heading", { name: "Negociar uma mudança de plano" }).waitFor();
   await button("Anterior").click();
-  await panel.getByRole("region", { name: "Mapa do circuito" }).getByRole("listitem")
+  await (await openMap()).getByRole("listitem")
     .filter({ hasText: "Negociar uma mudança de plano" }).getByText("Sem anotação", { exact: true }).waitFor();
   await button("Próxima etapa").click();
   await button("Próxima etapa").click();
   await button("Próxima etapa").click();
   await current.getByText("Segunda amostra, só oral:", { exact: true }).waitFor();
+  await button("Mostrar estímulo à criança").click();
+  const reading = page.getByRole("dialog", { name: "Tela da criança" });
+  await reading.getByText("Separe a lista dos materiais.", { exact: false }).waitFor();
+  assert.equal(await reading.getByRole("group", { name: "Cartões para escolher" }).count(), 0);
+  await reading.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await reset();
   await start(216);
   await button("Próxima etapa").click();
@@ -374,7 +469,6 @@ try {
   await start(72);
   await button("Próxima etapa").click();
   await button("Próxima etapa").click();
-  await current.getByTestId("assistant-tablet-activity").locator("summary").click();
   await current.getByRole("button", { name: "Abrir figuras e demonstração" }).click();
   const tabletDialog = page.locator("dialog[open]");
   await tabletDialog.getByRole("button", { name: "Fazer uma pausa" }).press("Enter");

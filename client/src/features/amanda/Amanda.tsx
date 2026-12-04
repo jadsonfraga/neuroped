@@ -15,6 +15,7 @@ import { Check, Compass, Flag, Map, Route, Sparkles } from "lucide-react";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
 import { amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation } from "./observation";
 import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
+import { ChoiceCards } from "./ChoiceCards";
 import "./amanda.css";
 
 const formats = ["Toque da criança", "Escolha da criança registrada pela aplicadora", "Fala", "Gesto ou olhar", "CAA habitual", "Escrita", "Ação corporal", "Combinação de formas", "Sem resposta"] as const;
@@ -78,7 +79,7 @@ function CircuitMap({ plan, index, furthest, records }: { plan: AmandaPlan; inde
   return <div className="amanda-map rounded-2xl border p-3" role="region" aria-label="Mapa do circuito">
     <p className="mb-1 flex items-center gap-2 text-sm font-semibold"><Route aria-hidden="true" size={17} /> Mapa da aplicação</p>
     <p className="mb-2 text-xs" data-testid="amanda-tally">{amandaTallyLabel(tally)}</p>
-    <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <ol className="amanda-map-grid grid gap-2">
       {plan.steps.map((item, i) => {
         const entry = records[item.id];
         const hasDetails = hasRecord(entry ?? blank);
@@ -104,19 +105,21 @@ function Stimulus({ station, calm, onPauseChange, onParticipantClose, adultHold 
   const trigger = useRef<HTMLButtonElement>(null);
   if (!station.stimulus && !station.mission && !station.visualTrial) return null;
   return <>
-    <Button ref={trigger} variant="outline" onClick={() => { setOpen(true); dialog.current?.showModal(); }}>Mostrar estímulo à criança</Button>
+    <Button ref={trigger} className="amanda-launch min-h-12" onClick={() => { setOpen(true); dialog.current?.showModal(); }}>Mostrar estímulo à criança</Button>
     <dialog ref={dialog} aria-label="Tela da criança" className="m-auto max-h-[92dvh] w-11/12 max-w-3xl overflow-auto rounded-2xl bg-background p-4 text-foreground backdrop:bg-slate-900"
       onClose={() => { setOpen(false); onParticipantClose(); trigger.current?.focus(); }}>
       {open && <ParticipantPace onPauseChange={onPauseChange} adultHold={adultHold} closeLabel="Voltar à aplicadora" onClose={() => dialog.current?.close()}>
-        <ChildFrame calm={calm}>
+        <ChildFrame calm={calm} neutral={Boolean(station.choiceMode)}>
         {station.mission && <EonSingleMission mission={station.mission} />}
         {station.visualTrial && <VerifiedPictures trial={station.visualTrial} />}
         {station.model && <div className="mx-auto mt-4 w-fit rounded-xl border p-4 text-center">
           <p className="text-sm">Modelo</p><span className="text-4xl">{station.model}</span>
         </div>}
-        <div className="flex flex-wrap justify-center gap-4 py-6">
-          {station.stimulus?.map((item, i) => <span key={i} className="rounded-xl border bg-card p-4 text-2xl font-semibold sm:text-4xl">{item}</span>)}
-        </div>
+        {station.stimulus && (station.choiceMode
+          ? <ChoiceCards items={station.stimulus} mode={station.choiceMode} />
+          : <div className="flex flex-wrap justify-center gap-4 py-6">
+            {station.stimulus.map((item, i) => <span key={i} className="rounded-xl border bg-card p-4 text-2xl font-semibold sm:text-4xl">{item}</span>)}
+          </div>)}
         </ChildFrame>
       </ParticipantPace>}
     </dialog>
@@ -128,7 +131,7 @@ function DirectStimulus({ task, onPauseChange, onParticipantClose, adultHold }: 
   const [taps, setTaps] = useState<string[]>([]);
   const trigger = useRef<HTMLButtonElement>(null);
   return <>
-    <Button ref={trigger} variant="outline" onClick={() => { setTaps([]); setOpen(true); }}>Abrir tarefa DIRECT-5</Button>
+    <Button ref={trigger} className="amanda-launch min-h-12" onClick={() => { setTaps([]); setOpen(true); }}>Abrir tarefa DIRECT-5</Button>
     {open && <Direct5ChildView onPauseChange={onPauseChange} adultHold={adultHold} task={task} taps={taps} onTap={value => setTaps(previous => previous.length < 24 ? [...previous, value] : previous)}
       onBack={() => { setOpen(false); setTaps([]); onParticipantClose(); requestAnimationFrame(() => trigger.current?.focus()); }} />}
   </>;
@@ -136,24 +139,24 @@ function DirectStimulus({ task, onPauseChange, onParticipantClose, adultHold }: 
 
 function ObservationFields({ record, update }: { record: Observation; update: (fieldName: keyof Observation, value: string) => void }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="amanda-observation-fields grid gap-3">
       <OutcomeChips value={record.outcome} onChange={value => update("outcome", value)} />
       <label className="block text-sm font-medium">Forma de resposta observada
         <select className={field} value={record.format} onChange={e => update("format", e.target.value)}>
           <option value="">Não registrada</option>{formats.map(x => <option key={x}>{x}</option>)}
         </select>
       </label>
-      <label className="block text-sm font-medium sm:col-span-2">Compreensão da instrução
+      <label className="block text-sm font-medium amanda-field-wide">Compreensão da instrução
         <select className={field} value={record.access} onChange={e => update("access", e.target.value)}>
           <option value="">Não registrada</option>{understanding.map(x => <option key={x}>{x}</option>)}
         </select>
       </label>
-      <label className="block text-sm font-medium sm:col-span-2">Apoio oferecido
+      <label className="block text-sm font-medium amanda-field-wide">Apoio oferecido
         <select className={field} value={record.support} onChange={e => update("support", e.target.value)}>
           <option value="">Não registrado</option>{supportTypes.map(x => <option key={x}>{x}</option>)}
         </select>
       </label>
-      <label className="block text-sm font-medium sm:col-span-2">Resposta observada e apoio
+      <label className="block text-sm font-medium amanda-field-wide">Resposta observada e apoio
         <textarea className={field} rows={2} maxLength={600} value={record.note} onChange={e => update("note", e.target.value)} placeholder="Descreva o que ocorreu e o apoio efetivo, sem nomes." />
       </label>
     </div>
@@ -341,6 +344,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     {plan && <div className="space-y-4 rounded-2xl border p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-medium" role="timer" aria-label="Tempo ativo da aplicação">{plan.band} · {displayMinutes}:{displaySeconds} / {plan.minutes} min</p>
+        <progress aria-hidden="true" className="amanda-time-track h-2 w-full" max={plan.minutes * 60_000} value={elapsed} />
         <p className="basis-full text-sm text-muted-foreground">Os minutos por etapa são estimativas. O limite geral conta só o tempo ativo; pausas da equipe e da tela infantil não contam.</p>
         {!review && <div className="flex flex-wrap gap-2">
           {!reached && <Button ref={resumeButton} variant="outline" className="min-h-11" onClick={pausedBy === "team" ? resume : pause}>{pausedBy === "team" ? "Retomar roteiro" : "Pausar roteiro"}</Button>}
@@ -349,20 +353,15 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
       </div>
       <span className="sr-only" role="status">{review ? "Revisão para o médico" : reached ? "Tempo ativo atingido" :
         pausedBy ? "Aplicação em pausa" : step ? `Etapa ${index + 1} de ${plan.steps.length}: ${step.title}` : ""}</span>
-      {!review && !reached && <CircuitMap plan={plan} index={index} furthest={furthest} records={records} />}
+
       {reached && !review && <p role="status" className="rounded-lg border p-3 font-medium">Tempo planejado atingido. Encerre e revise; você ainda pode anotar a última observação.</p>}
       {step && !review && !reached && pausedBy === "team" && <p role="status">Roteiro em pausa. Retome só quando a criança estiver disponível.</p>}
       {step && !review && !reached && pausedBy !== "team" && <div key={step.id} className="amanda-stage space-y-4 rounded-2xl border p-3 sm:p-5" data-testid="amanda-step">
         <JourneyBar position={index} total={plan.steps.length} />
         <p className="text-sm text-muted-foreground">Etapa {index + 1} de {plan.steps.length} · {step.source} · {step.minutes} min previstos</p>
         <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">{step.title}</h2>
-        <StepBrief step={step} modeLabel={modes[step.mode]} />
-        {step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} {...participant} />}
-        {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} {...participant} />}
-        {step.directTask && <DirectStimulus task={step.directTask} {...participant} />}
-        <AssistantAccess tablet={step.mode === "tablet"} />
-        <ObservationFields record={record} update={update} />
-        <div className="amanda-actions" role="group" aria-label="Navegar pelo roteiro">
+        <p className="text-sm">{plan.steps[index + 1] ? <>A seguir: <strong>{plan.steps[index + 1].title}</strong></> : "Ao terminar, revise as anotações com o médico."}</p>
+        <div className="amanda-actions amanda-step-controls" role="group" aria-label="Navegar pelo roteiro">
           <p className="amanda-actions-note text-sm" aria-live="polite">{record.outcome ? `Registro: ${record.outcome}` : hasRecord(record) ? "Anotação parcial, sem desfecho" : "Sem registro nesta etapa ainda"}</p>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" className="min-h-11" disabled={index === 0} onClick={() => { if (withinTime()) setIndex(index - 1); }}>Anterior</Button>
@@ -372,7 +371,18 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
             </Button>
           </div>
         </div>
+        <StepBrief step={step} modeLabel={modes[step.mode]} />
+        {step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} initiallyExpanded {...participant} />}
+        {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} {...participant} />}
+        {step.directTask && <DirectStimulus task={step.directTask} {...participant} />}
+        <AssistantAccess tablet={step.mode === "tablet"} />
+        <ObservationFields record={record} update={update} />
+
       </div>}
+      {!review && !reached && <details className="rounded-xl border px-3 pb-2">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Ver mapa completo</summary>
+        <CircuitMap plan={plan} index={index} furthest={furthest} records={records} />
+      </details>}
       {review && <div className="space-y-4" data-testid="amanda-review">
         <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">Revisão para o médico</h2>
         <p>Resumo temporário, não salvo. Sem classificação global.</p>

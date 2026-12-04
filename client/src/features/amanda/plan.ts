@@ -5,7 +5,7 @@ import { tasksForDirect5Age, type Task } from "@/features/direct5/bank";
 
 import { defaultArtStyle, eligibleItems, makeTrial, type Trial } from "@/features/visual-recognition/model";
 
-export const AMANDA_VERSION = "Amanda v1.4 · curadoria observacional não validada";
+export const AMANDA_VERSION = "Amanda v1.7 · curadoria observacional não validada";
 export const AMANDA_LIMIT_SECONDS = 45 * 60;
 export type NeonatalBand = "" | "early" | "later";
 export const amandaDomains = {
@@ -22,17 +22,18 @@ const domains: Partial<Record<string, AmandaFocus>> = {
   direct: "raciocinio", motor: "motor",
 };
 
+export type AmandaChoiceMode = "single" | "multiple";
 export type AmandaStep = {
   id: string; source: string; title: string; minutes: number;
   mode: "mediated" | "tablet" | "mixed";
   prompt: string; observe: string; limit: string; setup: string; domain?: AmandaFocus;
   model?: string; spokenPrompt?: string; visualTrial?: Trial;
   href?: string; card?: TabletExamCard;
-  stimulus?: readonly string[]; mission?: EonMission; directTask?: Task;
+  stimulus?: readonly string[]; choiceMode?: AmandaChoiceMode; mission?: EonMission; directTask?: Task;
 };
 export type AmandaPlan = { months: number; band: string; minutes: number; steps: AmandaStep[] };
 const step = (id: string, source: string, title: string, minutes: number, mode: AmandaStep["mode"],
-  prompt: string, observe: string, limit: string, extra: Partial<Pick<AmandaStep, "href" | "card" | "stimulus" | "mission" | "directTask" | "model" | "spokenPrompt">> = {}): AmandaStep =>
+  prompt: string, observe: string, limit: string, extra: Partial<Pick<AmandaStep, "href" | "card" | "stimulus" | "choiceMode" | "mission" | "directTask" | "model" | "spokenPrompt">> = {}): AmandaStep =>
   ({ id, source, title, minutes, mode, prompt, observe, limit, domain: domains[id],
     setup: extra.card?.prepare ?? (extra.mission
       ? "Compartilhe um tablet com a criança e combine os turnos; a tela não distingue quem tocou."
@@ -98,7 +99,8 @@ function preschoolSteps(cards: readonly [TabletExamCard, TabletExamCard], age: P
     tablet(cards[pick.tablet], 7),
     step("visual", "Reconhecimento Visual", pick.visual, 7, "tablet", pick.visual, pick.observe,
       "Confirme familiaridade, acesso visual e compreensão. Estímulos autorais inspirados no modo de reconhecimento; não use como norma.",
-      { href: "/testes-reconhecimento", stimulus: pick.items, ...(age === 2 ? { model: "🐱" } : {}) }),
+      { href: "/testes-reconhecimento", stimulus: pick.items, ...(age === 2 ? { model: "🐱" } : {}),
+        choiceMode: age === 4 ? undefined : age === 5 ? "multiple" : "single" }),
     step("direct", "DIRECT-5", task.title, 9, task.mode === "touch" ? "tablet" : "mediated",
       task.prompt, task.criterion, "É uma amostra da estação Cognição, não o DIRECT-5 completo. Registre a estratégia, sem classificação.",
       { href: "/direct5", directTask: task }),
@@ -148,17 +150,17 @@ function schoolSteps(cards: readonly [TabletExamCard, TabletExamCard], band: str
     tablet(cards[0], 7),
     step("learning", earlySchool ? "Alfabeto" : "Testes Cognitivos por Faixa Etária", learning[0], 8, "tablet",
       learning[1], learning[2], "Amostra dependente da escolarização e da exposição; não tire conclusões normativas.",
-      { href: learning[3], stimulus: learning[4], ...(months >= 180 && months < 216 ? {
+      { href: learning[3], stimulus: learning[4], choiceMode: earlySchool ? "single" : undefined, ...(months >= 180 && months < 216 ? {
         spokenPrompt: "Guarde a ficha na pasta. Depois, confira a sala e avise se o local ainda não foi confirmado.",
       } : {}) }),
     earlySchool
       ? step("numeral", "Números", "Identificar um numeral", 6, "tablet", "Mostre o 3 entre os cartões. Em outro momento, se pertinente, convide a nomeá-lo.",
-        "Registre reconhecimento de símbolo e nomeação como respostas diferentes.", "Reconhecer um numeral não demonstra compreensão de quantidade.", { href: "/numeros", stimulus: ["6", "3", "8", "1", "0", "5"] })
+        "Registre reconhecimento de símbolo e nomeação como respostas diferentes.", "Reconhecer um numeral não demonstra compreensão de quantidade.", { href: "/numeros", stimulus: ["6", "3", "8", "1", "0", "5"], choiceMode: "single" })
       : step("planning", "Só tablet", `Planejamento · ${band}`, 6, "tablet",
         cards[1].say, cards[1].observe, cards[1].limit, { card: cards[1] }),
     step("quantity", "Roteiro Amanda · raciocínio", quantitative[0], 7, "tablet",
       quantitative[1], quantitative[2], "Amostra descritiva; adapte à escolarização e registre a ajuda.",
-      { stimulus: quantitative[3] }),
+      { stimulus: quantitative[3], choiceMode: earlySchool || laterSchool ? "single" : undefined }),
     spontaneous(4, false),
   ];
 }

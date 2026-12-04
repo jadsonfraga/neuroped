@@ -186,3 +186,53 @@
 }
 .amanda-stars { display: flex; gap: .2rem; margin: 0 0 0 auto; padding: 0; list-style: none; color: hsl(var(--primary)); }
 .amanda-stars svg { fill: currentColor; }
+
+.amanda-step-controls {
+  position: sticky;
+  top: calc(3.5rem + .25rem);
+  z-index: 15;
+  background: hsl(var(--card));
+  box-shadow: 0 .25rem .7rem hsl(var(--foreground) / 0.10);
+}
+.amanda-time-track { accent-color: hsl(var(--primary)); }
+@media (min-width: 1024px) {
+  .amanda-step-controls { top: .25rem; }
+}
+@media (max-height: 400px) {
+  .amanda-step-controls { position: static; }
+}
+
+.amanda-choice {
+  min-width: 4rem;
+  min-height: 4rem;
+  border-color: hsl(var(--border));
+  max-width: 100%;
+}
+.amanda-choice[aria-pressed="true"] {
+  border-color: hsl(var(--foreground));
+  box-shadow: inset 0 0 0 1px hsl(var(--foreground));
+}
+.amanda-choice:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 3px;
+}
+
+/* Os breakpoints da janela não representam a largura útil no zoom de 200%. */
+.amanda-map-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+.amanda-observation-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.amanda-observation-fields > label { min-inline-size: 0; }
+.amanda-field-wide { grid-column: 1 / -1; }
+.amanda-launch,
+.amanda-step-controls button,
+.amanda-workspace .assistant-access-options button {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.amanda-stop > span:last-child,
+.amanda-observation-fields label { overflow-wrap: anywhere; }
+
+.amanda-chip { max-inline-size: 100%; min-inline-size: 0; }
+.amanda-chip-face { max-inline-size: 100%; overflow-wrap: anywhere; }
+.amanda-chip-face svg { flex-shrink: 0; }
