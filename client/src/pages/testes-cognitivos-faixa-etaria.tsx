@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { ClinicalReport } from "@/components/ClinicalReport";
 import { SaveToPatient } from "@/components/SaveToPatient";
 import { SocialMindEntry } from "@/components/SocialMindEntry";
+import Direct5 from "@/features/direct5/Direct5";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { celebrate } from "@/lib/confetti";
@@ -719,6 +720,7 @@ export default function TestesCognitivosFaixaEtariaPage() {
   const [sensorialDirty, setSensorialDirty] = useState(false);
   useEffect(() => setSensorialDirty(false), [sensorialScope]);
   const [confirmed, setConfirmed] = useState(false);
+  const [direct5Open, setDirect5Open] = useState(false);
   const [hero, setHero] = useState<Hero | null>(null);
   const [screen, setScreen] = useState<"hero" | "map" | "world">("hero");
   const [track, setTrack] = useState<"easy" | "guided" | "direct">("guided");
@@ -786,6 +788,8 @@ export default function TestesCognitivosFaixaEtariaPage() {
   }
 
   const easySteps = easy && confirmed && validDigitalAge ? easyStepsFor(age) : [];
+
+  if (direct5Open) return <Direct5 onClose={() => setDirect5Open(false)} />;
 
   return (
     <div className="space-y-5 pb-8">
@@ -911,6 +915,8 @@ export default function TestesCognitivosFaixaEtariaPage() {
           </p>
         )}
       </header>
+
+      {!confirmed && <Card><CardContent className="flex flex-wrap items-center justify-between gap-4 p-5"><div><h2 className="text-lg font-semibold">DIRECT-5 Digital · 2 a 5 anos</h2><p className="text-sm text-muted-foreground">Cinco estações de avaliação observacional guiada, sem materiais externos.</p></div><Button type="button" onClick={() => setDirect5Open(true)}>Abrir DIRECT-5</Button></CardContent></Card>}
 
       {showSocialMind && (
         <SocialMindEntry
