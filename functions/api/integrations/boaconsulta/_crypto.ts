@@ -9,7 +9,7 @@ const encoder = new TextEncoder();
 const HKDF_SALT = encoder.encode("NeuroPed/BoaConsulta/import/v1");
 let keyedStringHashKey: CryptoKey | null = null;
 
-function base64UrlToBytes(value: string): Uint8Array {
+function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
   let binary: string;

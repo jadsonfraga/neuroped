@@ -22,7 +22,7 @@ const MAX_PERSISTENT_PLAINTEXT_BYTES = 2_000_000;
 
 interface PersistentEnvelope {
   v: 1;
-  iv: Uint8Array;
+  iv: Uint8Array<ArrayBuffer>;
   ct: ArrayBuffer;
   savedAt: number;
 }

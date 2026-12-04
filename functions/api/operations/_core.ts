@@ -297,7 +297,7 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function base64ToBytes(value: string): Uint8Array {
+function base64ToBytes(value: string): Uint8Array<ArrayBuffer> {
   const binary = atob(value);
   const out = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) out[i] = binary.charCodeAt(i);
@@ -441,7 +441,7 @@ async function operationalKey(
  * AAD do envelope v2. `field` é o nome da coluna: é o que impede que o
  * ciphertext do e-mail seja lido como se fosse o nome.
  */
-function operationalAad(keyId: string, field: string): Uint8Array {
+function operationalAad(keyId: string, field: string): Uint8Array<ArrayBuffer> {
   return new TextEncoder().encode(`neuroped-operational-v2|${keyId}|${field}`);
 }
 
@@ -475,7 +475,7 @@ async function tentarDecifrar(
   descriptor: OperationalKeyDescriptor,
   iv: string,
   cipher: string,
-  aad: Uint8Array | undefined,
+  aad: Uint8Array<ArrayBuffer> | undefined,
 ): Promise<string | null> {
   try {
     const key = await operationalKey(env, descriptor);

@@ -20,7 +20,7 @@ export interface VaultUser {
 interface VaultRecord {
   key: string;
   wrapKey: CryptoKey;
-  iv: Uint8Array;
+  iv: Uint8Array<ArrayBuffer>;
   ciphertext: ArrayBuffer;
   fileName: string;
   savedAt: string;
@@ -139,14 +139,14 @@ function encodeBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function decodeBase64(value: string): Uint8Array {
+function decodeBase64(value: string): Uint8Array<ArrayBuffer> {
   const binary = atob(value);
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
   return bytes;
 }
 
-function certificateAad(userId: string): Uint8Array {
+function certificateAad(userId: string): Uint8Array<ArrayBuffer> {
   return new TextEncoder().encode(`neuroped:certificate-vault:v${CERTIFICATE_VAULT_FORMAT_VERSION}:${userId}`);
 }
 
@@ -158,7 +158,7 @@ function acceptedIterations(value: unknown): value is number {
 
 async function passwordWrapKey(
   password: string,
-  salt: Uint8Array,
+  salt: Uint8Array<ArrayBuffer>,
   iterations: number = CERTIFICATE_VAULT_KDF_ITERATIONS,
 ): Promise<CryptoKey> {
   if (!password) throw new Error("Informe a senha correta do certificado.");

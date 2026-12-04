@@ -6,7 +6,7 @@ export const LGPD_EXPORT_SCHEMA_VERSION = "neuroped-lgpd-export-v1";
 
 export interface PrivateArtifactStore {
   put(key: string, value: Uint8Array): Promise<void>;
-  get(key: string): Promise<Uint8Array | null>;
+  get(key: string): Promise<Uint8Array<ArrayBuffer> | null>;
   delete(key: string): Promise<void>;
 }
 
@@ -73,7 +73,7 @@ function bytesEqual(left: Uint8Array, right: Uint8Array): boolean {
   return true;
 }
 
-async function sha256Hex(value: Uint8Array): Promise<string> {
+async function sha256Hex(value: Uint8Array<ArrayBuffer>): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", value);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
@@ -173,7 +173,7 @@ export async function executeEncryptedExport(
       return null;
     }
 
-    let stored: Uint8Array | null;
+    let stored: Uint8Array<ArrayBuffer> | null;
     try {
       stored = await params.store.get(key);
     } catch {
