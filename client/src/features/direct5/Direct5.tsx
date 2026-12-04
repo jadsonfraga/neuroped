@@ -1,3 +1,4 @@
+import { StaffReturn } from "@/components/AssistantAccess";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useRef, useState } from "react";
 import { Link } from "wouter";
@@ -32,7 +33,7 @@ function Visuals({ items, fixedPositions = false }: { items: string[]; fixedPosi
   </div>;
 }
 
-export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange }: { task: Task; taps: string[]; onTap: (value: string) => void; onBack: () => void; onPauseChange?: (paused: boolean) => void }) {
+export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, staffReturn }: { task: Task; taps: string[]; onTap: (value: string) => void; onBack: () => void; onPauseChange?: (paused: boolean) => void; staffReturn?: boolean }) {
   const [hidden, setHidden] = useState(!task.preview);
   const [paused, setPaused] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -45,7 +46,7 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange }: {
         onOpenAutoFocus={event => { event.preventDefault(); heading.current?.focus(); }}
         onCloseAutoFocus={event => event.preventDefault()}>
         <div className="flex flex-wrap justify-between gap-2 border-b pb-3">
-          <Button type="button" variant="outline" onClick={onBack}>Voltar à aplicadora</Button>
+          {staffReturn ? <StaffReturn label="Voltar à aplicadora" onClose={onBack} /> : <Button type="button" variant="outline" onClick={onBack}>Voltar à aplicadora</Button>}
           <Button type="button" variant="outline" onClick={() => { setPaused(!paused); onPauseChange?.(!paused); }}>{paused ? "Retomar" : "Pausar"}</Button>
         </div>
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-5 py-5 text-center">

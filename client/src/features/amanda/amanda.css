@@ -69,3 +69,18 @@
   background: radial-gradient(ellipse at top left, var(--amanda-lilac), transparent 70%),
     radial-gradient(ellipse at bottom right, var(--amanda-peach), transparent 70%), hsl(var(--muted));
 }
+
+.amanda-step-controls {
+  position: sticky;
+  top: calc(3.5rem + .25rem);
+  z-index: 15;
+  background: hsl(var(--card));
+  box-shadow: 0 .25rem .7rem hsl(var(--foreground) / 0.10);
+}
+.amanda-time-track { accent-color: hsl(var(--primary)); }
+@media (min-width: 1024px) {
+  .amanda-step-controls { top: .25rem; }
+}
+@media (max-height: 400px) {
+  .amanda-step-controls { position: static; }
+}

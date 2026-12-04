@@ -108,7 +108,7 @@ function Stimulus({ station, playful, onPauseChange, onParticipantClose }: { sta
     <Button ref={trigger} className="min-h-12" onClick={() => { setOpen(true); dialog.current?.showModal(); }}>Mostrar estímulo à criança</Button>
     <dialog ref={dialog} aria-label="Tela da criança" className="amanda-child m-auto max-h-[92dvh] w-11/12 max-w-3xl overflow-auto rounded-3xl bg-background p-4 text-foreground backdrop:bg-slate-900 sm:p-6"
       onClose={() => { setOpen(false); onParticipantClose(); trigger.current?.focus(); }}>
-      {open && <ParticipantPace onPauseChange={onPauseChange} closeLabel="Voltar à aplicadora" onClose={() => dialog.current?.close()}>
+      {open && <ParticipantPace staffReturn onPauseChange={onPauseChange} closeLabel="Voltar à aplicadora" onClose={() => dialog.current?.close()}>
         <div className="amanda-child-banner mb-4 rounded-2xl px-4 py-3 text-center" data-child-style={playful ? "playful" : "plain"}>
           <h3 className="text-xl font-bold sm:text-2xl">{playful ? "Sua vez de explorar" : "Sua vez"}</h3>
           {!station.mission && <p className="mt-1 text-sm">A aplicadora vai mostrar ou explicar o convite. Responda do seu jeito.</p>}
@@ -132,7 +132,7 @@ function DirectStimulus({ task, onPauseChange, onParticipantClose }: { task: Non
   const trigger = useRef<HTMLButtonElement>(null);
   return <>
     <Button ref={trigger} className="min-h-12" onClick={() => { setTaps([]); setOpen(true); }}>Abrir tarefa DIRECT-5</Button>
-    {open && <Direct5ChildView onPauseChange={onPauseChange} task={task} taps={taps} onTap={value => setTaps(previous => previous.length < 24 ? [...previous, value] : previous)}
+    {open && <Direct5ChildView staffReturn onPauseChange={onPauseChange} task={task} taps={taps} onTap={value => setTaps(previous => previous.length < 24 ? [...previous, value] : previous)}
       onBack={() => { setOpen(false); setTaps([]); onParticipantClose(); requestAnimationFrame(() => trigger.current?.focus()); }} />}
   </>;
 }
@@ -347,9 +347,10 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     {plan && <div className="space-y-4 rounded-2xl border p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-medium" role="timer" aria-label="Tempo ativo da aplicação">{plan.band} · {displayMinutes}:{displaySeconds} / {plan.minutes} min</p>
+        <progress aria-hidden="true" className="amanda-time-track h-2 w-full" max={plan.minutes * 60_000} value={elapsed} />
         <p className="basis-full text-sm text-muted-foreground">Os minutos por etapa são estimativas. O limite geral conta só o tempo ativo; pausas da equipe e da tela infantil não contam.</p>
         {!review && <div className="flex flex-wrap gap-2">
-          {!reached && <Button ref={resumeButton} variant="outline" className="min-h-11" onClick={pausedBy === "team" ? resume : pause}>{pausedBy === "team" ? "Retomar roteiro" : "Pausar roteiro"}</Button>}
+          {!reached && pausedBy === "team" && <Button ref={resumeButton} variant="outline" className="min-h-11" onClick={resume}>Retomar roteiro</Button>}
           <Button ref={finishButton} variant="outline" className="min-h-11" onClick={finish}>Encerrar e revisar</Button>
         </div>}
       </div>
@@ -371,6 +372,14 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
           </ol>
           <p className="text-sm">{next ? <>A seguir: <strong>{next.title}</strong></> : "Ao terminar, revise as anotações com o médico."}</p>
         </div>
+        <nav className="amanda-step-controls flex flex-wrap items-center gap-2 rounded-xl border p-2" aria-label="Controles da etapa">
+          <Button variant="outline" className="min-h-11" disabled={index === 0} onClick={() => { if (withinTime()) setIndex(index - 1); }}>Anterior</Button>
+          <Button variant="outline" className="min-h-11" onClick={pause}>Pausar roteiro</Button>
+          <Button variant="outline" className="min-h-11" onClick={skip} disabled={hasRecord(record)}>Pular sem aplicar</Button>
+          <Button className="min-h-11" onClick={advance}>
+            {index === plan.steps.length - 1 ? "Revisar roteiro" : "Próxima etapa"} <ArrowRight aria-hidden="true" size={16} />
+          </Button>
+        </nav>
         <div className="amanda-guide space-y-2 rounded-2xl border p-3 sm:p-4">
           <h3 className="amanda-guide-title"><MessageCircle aria-hidden="true" />1. Prepare e convide</h3>
           <p><strong>Prepare: </strong>{step.setup}</p>
@@ -379,7 +388,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         <div className="amanda-guide space-y-3 rounded-2xl border p-3 sm:p-4">
           <h3 className="amanda-guide-title"><Eye aria-hidden="true" />2. Apresente e observe</h3>
           <p className="text-sm font-medium">{plan.months < 24 ? "Só a equipe usa a tela" : modes[step.mode]}</p>
-          {step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} initiallyExpanded {...participant} />}
+          {step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} initiallyExpanded staffReturn {...participant} />}
           {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} playful={plan.months < 60 && !calm} {...participant} />}
           {step.directTask && <DirectStimulus task={step.directTask} {...participant} />}
           {step.spokenPrompt && <p><strong>Segunda amostra, só oral: </strong>Feche o estímulo antes de ler em voz alta: “{step.spokenPrompt}”</p>}
@@ -396,13 +405,6 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
               className="amanda-quick min-h-12 whitespace-normal" onClick={() => update("outcome", value)}>{label}</Button>)}
           </div>
           <ObservationFields record={record} update={update} />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="min-h-11" disabled={index === 0} onClick={() => { if (withinTime()) setIndex(index - 1); }}>Anterior</Button>
-          <Button variant="outline" className="min-h-11" onClick={skip} disabled={hasRecord(record)}>Pular sem aplicar</Button>
-          <Button className="min-h-11" onClick={advance}>
-            {index === plan.steps.length - 1 ? "Revisar roteiro" : "Próxima etapa"} <ArrowRight aria-hidden="true" size={16} />
-          </Button>
         </div>
       </div>}
       {!review && !reached && <details className="rounded-xl border px-3 pb-2">

@@ -43,6 +43,12 @@ try {
   const summary = page.getByTestId("amanda-review");
   const age = panel.getByLabel("Idade em meses completos");
   const button = name => panel.getByRole("button", { name, exact: true });
+  async function staffClose(scope, label = "Voltar à aplicadora") {
+    const close = scope.getByRole("button", { name: label, exact: true });
+    assert.equal(await close.count(), 0, "o botão de saída não deve estar na área ativa da criança");
+    await scope.getByText("Controles da aplicadora", { exact: true }).tap();
+    await close.tap();
+  }
   async function reset() {
     await button("Encerrar e revisar").click();
     await button("Descartar e iniciar outro roteiro").click();
@@ -81,6 +87,24 @@ try {
   await focus.selectOption("visual");
   await button("Iniciar roteiro").tap();
   await current.getByRole("heading", { name: "Combinar como responder" }).waitFor();
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.getByTestId("page-mascot-decor").waitFor({ state: "attached" });
+  assert.equal(await page.locator('[data-mascot-id="dr-jadson-guide"]').count(), 0, "sem ornamento sobre o roteiro");
+  const nav = current.getByRole("navigation", { name: "Controles da etapa" });
+  const advanceInNav = nav.getByRole("button", { name: "Próxima etapa" });
+  const preparation = current.getByRole("heading", { name: "1. Prepare e convide" });
+  for (const viewport of [{ width: 768, height: 1024 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await preparation.evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" }));
+    const inViewport = await advanceInNav.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const top = document.querySelector(".np-app-mobile-header");
+      const headerBottom = top?.getBoundingClientRect().bottom ?? 0;
+      return r.top >= Math.max(0, headerBottom) && r.bottom < innerHeight &&
+        el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    });
+    assert.equal(inViewport, true, `avanço acessível em ${viewport.width}×${viewport.height}`);
+  }
   await button("Pular sem aplicar").click();
   await current.getByRole("heading", { name: "Ache a figura igual" }).waitFor();
   await current.getByText("Prepare:", { exact: true }).waitFor();
@@ -91,7 +115,7 @@ try {
   assert.equal(await matching.locator('[data-child-style="playful"]').count(), 1);
   assert.doesNotMatch(await matching.innerText(), /próxima etapa|pontos|acertou|resposta correta/i);
   assert.equal(await matching.getByText("🐱", { exact: true }).count(), 2, "um modelo, uma alternativa igual");
-  await matching.getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await staffClose(matching);
   await current.getByLabel("Apoio oferecido").selectOption("Mediação de acesso à resposta");
   assert.equal(await button("Pular sem aplicar").isDisabled(), true);
   await button("Encerrar e revisar").click();
@@ -120,7 +144,7 @@ try {
   const eonGame = page.getByTestId("eon-child-stage");
   await eonGame.getByRole("button", { name: "Semente brotando" }).tap();
   assert.equal(await eonGame.getByRole("button", { name: "Semente brotando" }).getAttribute("aria-pressed"), "true");
-  await page.getByRole("dialog", { name: "Tela da criança" }).getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await staffClose(page.getByRole("dialog", { name: "Tela da criança" }));
   await button("Próxima etapa").click();
   await button("Próxima etapa").click();
   await button("Próxima etapa").click();
@@ -129,7 +153,7 @@ try {
   const direct = page.getByTestId("direct5-child");
   await direct.getByTestId("direct5-choice").first().tap();
   await direct.getByText("Toque registrado. Continue quando desejar.").waitFor();
-  await direct.getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await staffClose(direct);
   await current.getByLabel("O que aconteceu").selectOption("Preferiu parar ou não realizar");
   await button("Encerrar e revisar").click();
   for (const value of ["CAA habitual", "Compreensão não confirmada", "MARCADOR_SINTETICO_AMANDA", "Preferiu parar ou não realizar", "Sem registro nesta etapa"]) {
@@ -166,7 +190,7 @@ try {
   const childTrial = page.getByRole("dialog", { name: "Tela da criança" });
   await childTrial.getByRole("alert").getByText("Não foi possível verificar as figuras.", { exact: false }).waitFor();
   assert.equal(await childTrial.locator("img").count(), 0, "sem figura não verificada como estímulo");
-  await childTrial.getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await staffClose(childTrial);
   await page.unroute(assetPattern, unavailable);
   const mismatched = route => route.fulfill({
     status: 200, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>',
@@ -175,7 +199,7 @@ try {
   await button("Mostrar estímulo à criança").click();
   await childTrial.getByRole("alert").getByText("Não foi possível verificar as figuras.", { exact: false }).waitFor();
   assert.equal(await childTrial.locator("img").count(), 0, "bytes de uma figura com SHA-256 incorreto não aparecem");
-  await childTrial.getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await staffClose(childTrial);
   await page.unroute(assetPattern, mismatched);
   await button("Mostrar estímulo à criança").click();
   const native = page.getByTestId("amanda-native-visual");
@@ -194,7 +218,7 @@ try {
   await native.getByRole("button", { name: "Figura 2" }).tap();
   assert.equal(await firstFigure.getAttribute("aria-pressed"), "false");
   assert.doesNotMatch(await native.innerText(), /corret[ao]|errou|acertou|ponto/i);
-  await page.getByRole("dialog", { name: "Tela da criança" }).getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await staffClose(page.getByRole("dialog", { name: "Tela da criança" }));
   assert.equal(await current.getByLabel("O que aconteceu").inputValue(), "");
   await button("Encerrar e revisar").click();
   await summary.getByText("Reconhecimento Visual · banco ilustrado", { exact: false }).waitFor();
@@ -214,7 +238,7 @@ try {
   await child.getByText("Sua vez", { exact: true }).waitFor();
   assert.equal(await child.locator('[data-child-style="plain"]').count(), 1);
   assert.doesNotMatch(await child.innerText(), /prontuário|registro|escore/i);
-  await child.getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await staffClose(child);
   await page.waitForFunction(() => document.activeElement?.textContent === "Mostrar estímulo à criança");
   await page.setViewportSize({ width: 320, height: 640 });
   assert.equal(await panel.evaluate(node => node.scrollWidth <= node.clientWidth), true);
@@ -308,7 +332,7 @@ try {
   const heldEon = await clockText.textContent();
   await page.clock.fastForward(20_000);
   assert.equal(await clockText.textContent(), heldEon);
-  await eonDialog.getByRole("button", { name: "Voltar à aplicadora" }).click();
+  await staffClose(eonDialog);
   await button("Retomar roteiro").waitFor();
   await page.clock.fastForward(20_000);
   assert.equal(await clockText.textContent(), heldEon, "fechar a tela em pausa não retoma o cronômetro");
@@ -350,7 +374,7 @@ try {
   await page.clock.fastForward(15_000);
   assert.equal(await clockText.textContent(), heldTablet, "pausa no Só tablet congela o relógio");
   await tabletDialog.getByRole("button", { name: "Voltar ao convite" }).click();
-  await tabletDialog.getByRole("button", { name: "Fechar proposta virtual" }).click();
+  await staffClose(tabletDialog, "Fechar proposta virtual");
   await current.getByLabel("Resposta observada e apoio").fill("AMANDA_TESTE_LOGOUT");
   await page.getByTestId("button-session-exit").filter({ visible: true }).click();
   assert.match(warnings.at(-1), /Encerrar a sessão descarta/);

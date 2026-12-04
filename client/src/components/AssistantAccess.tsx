@@ -30,9 +30,17 @@ export function AssistantAccess({ tablet = false }: { tablet?: boolean } = {}) {
   </details>;
 }
 
+/** Exige uma escolha deliberada da aplicadora, sem bloquear a pausa da criança. */
+export function StaffReturn({ label, onClose }: { label: string; onClose: () => void }) {
+  return <details className="rounded-xl border border-border bg-background px-3 text-sm">
+    <summary className="flex min-h-12 cursor-pointer items-center font-medium">Controles da aplicadora</summary>
+    <button type="button" className={button + " mb-3"} onClick={onClose}>{label}</button>
+  </details>;
+}
+
 // A pausa não grava uma resposta, não tem cronômetro e não encerra a atividade.
-export function ParticipantPace({ children, onClose, closeLabel, onPauseChange }: {
-  children: ReactNode; onClose: () => void; closeLabel: string; onPauseChange?: (paused: boolean) => void;
+export function ParticipantPace({ children, onClose, closeLabel, onPauseChange, staffReturn }: {
+  children: ReactNode; onClose: () => void; closeLabel: string; onPauseChange?: (paused: boolean) => void; staffReturn?: boolean;
 }) {
   const [paused, setPaused] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -46,7 +54,7 @@ export function ParticipantPace({ children, onClose, closeLabel, onPauseChange }
       <button type="button" ref={toggle} className={button} onClick={() => { setPaused(!paused); onPauseChange?.(!paused); toggle.current?.focus(); }}>
         {paused ? "Voltar ao convite" : "Fazer uma pausa"}
       </button>
-      <button type="button" className={button} onClick={onClose}>{closeLabel}</button>
+      {staffReturn ? <StaffReturn label={closeLabel} onClose={onClose} /> : <button type="button" className={button} onClick={onClose}>{closeLabel}</button>}
     </div>
   </div>;
 }

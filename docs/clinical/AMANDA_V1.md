@@ -62,6 +62,8 @@ Na v1.5, a tela da aplicadora mostra a etapa atual e a seguinte; o mapa completo
 - A prancha usa o banco e o verificador de integridade de figuras do NeuroPed. Até 59 meses usa o estilo kawaii; depois usa o sóbrio, conforme a regra do banco. Se as figuras não carregarem ou não forem verificadas, não são exibidas. A marca visual de seleção é idêntica nas alternativas, sem pista de acerto e sem preencher observações.
 - As trocas são definidas antes de iniciar e preservam a duração e os identificadores de cada posição. Não alteram o catálogo, as funções originais nem o estatuto de validação. O resumo identifica a atividade efetivamente selecionada.
 
+Na v1.6, a faixa de ações da aplicadora mantém avanço, retorno, pausa e pulo ao alcance durante a rolagem. Em telas muito baixas, a faixa não é fixa para não encobrir o conteúdo. O relógio ganhou barra de tempo só para a aplicadora; não indica desempenho e não aparece para a criança. O ornamento flutuante global não é montado na rota Amanda. Nos estímulos da Amanda, a pausa continua disponível em um toque; a ação de devolver a tela fica dentro de **Controles da aplicadora**, fechada por padrão. Não é uma trava de acesso, só evita saídas por toque direto. Os módulos de origem e os cartões para a equipe abaixo dos 24 meses mantêm sua interação anterior.
+
 ## Fonte, registro e limites
 
 - Integra o mesmo cartão ilustrado do **Só tablet**, a superfície de uma missão do **EON** e o painel de estímulo de uma tarefa **DIRECT-5** para as quatro idades elegíveis. Não inicia as baterias de origem, importa “pontuação”, atribui automaticamente toques à criança ou usa a gravação clínica do DIRECT-5.
