@@ -279,7 +279,22 @@ try {
   assert.equal(await panel.evaluate(node => node.scrollWidth <= node.clientWidth), true);
   await page.setViewportSize({ width: 640, height: 850 });
   await page.evaluate(() => { document.body.style.zoom = "2"; });
-  assert.equal(await panel.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+  const zoomLayout = await panel.evaluate(node => {
+    const panelRect = node.getBoundingClientRect();
+    const sample = element => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return { tag: element.tagName, className: element.getAttribute("class"), sw: element.scrollWidth, cw: element.clientWidth,
+        left: Math.round(rect.left), right: Math.round(rect.right), display: style.display, position: style.position,
+        overflowX: style.overflowX, font: style.fontSize, zoom: style.zoom };
+    };
+    const candidates = node.scrollWidth > node.clientWidth ? Array.from(node.querySelectorAll("*"))
+      .filter(element => element.getClientRects().length && element instanceof HTMLElement && element.clientWidth > 1
+        && (element.scrollWidth > element.clientWidth || element.getBoundingClientRect().right > panelRect.right))
+      .map(sample).slice(0, 40) : [];
+    return { panel: sample(node), viewport: [innerWidth, innerHeight], candidates };
+  });
+  assert.ok(zoomLayout.panel.sw <= zoomLayout.panel.cw, `Amanda no zoom 200%: ${JSON.stringify(zoomLayout)}`);
   const zoomMap = panel.getByRole("region", { name: "Mapa do circuito" });
   if (!(await zoomMap.isVisible())) await panel.getByText("Ver mapa completo", { exact: true }).click();
   const narrowGroups = [
