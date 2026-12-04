@@ -1,4 +1,4 @@
-# Amanda v1.4 — curadoria observacional da avaliação direta
+# Amanda v1.8 — curadoria observacional da avaliação direta
 
 **Estado:** piloto técnico para revisão médica; sem validação psicométrica. Não é bateria padronizada, examinação médica nem protocolo que exija aplicar todos os itens.
 
@@ -14,7 +14,7 @@ O dossiê operacional de 04/12/2026 é a fonte de curadoria; os nomes das 17 fai
 | 12–23 meses, 3 faixas | 22 min | Cartões mediados do Só tablet, observação motora, oportunidade breve de troca inspirada na Sonda. A equipe pode encerrar antes e não exige tela, toque, fala ou desempenho. |
 | 2 anos | 45 min | Torre dos amigos, marcação livre, pareamento, amostra de memória visoespacial do DIRECT-5 e observação do movimento espontâneo. |
 | 3 anos | 45 min | Detetive da floresta, traço-modelo, compreensão visual, amostra de função de objetos do DIRECT-5 e observação espontânea. |
-| 4 anos | 45 min | História em três cenas, escolha de traços, ação em figura, mudança de regra do DIRECT-5 e observação espontânea. |
+| 48–59 meses | 45 min | Combinar como responder, história em três cenas, coordenação visuomotora e manipulação, compreensão visual e gesto, mudança de regra do DIRECT-5 e movimento espontâneo. |
 | 5 anos | 45 min | Equipe do mapa, desenho em turnos, relação funcional entre figuras, situação de causa e consequência do DIRECT-5 e observação espontânea. |
 | 6–8 anos | 45 min | Reparo de comunicação, Só tablet, pranchas distintas de letras, numerais e conjuntos, observação espontânea. |
 | 9–11 anos | 45 min | Explicar a pista que faltava, Só tablet, instrução escrita, planejamento e comparação de conjuntos. |
@@ -38,7 +38,7 @@ Os minutos de cada etapa orientam a equipe e não encerram aquela tarefa isolada
 | 18–23 meses | Juntar mãos e ouvir convite breve | Não inferir encaixe com objeto real. |
 | 2 anos | EON social, marca livre e pareamento | Separar modelo e alternativas; não exigir nomeação. |
 | 3 anos | EON atenção compartilhada, traço e reconhecimento | Anotar se a assistente tocou pela criança. |
-| 4 anos | EON narrativa, cena visual e mudança de regra | Não misturar descrição, identificação e nomeação. |
+| 48–59 meses | Iniciativa e reciprocidade, narrativa EON, compreensão e gesto, mudança de regra e amostras motoras | Separar iniciativa, compreensão, modalidade, apoios e cada condição. |
 | 5 anos | EON negociação, desenho em turnos e causa/consequência | Reconhecer mediação e não completar a resposta. |
 | 6–8 anos | Reparo comunicativo, letras, numerais e conjuntos | Letra, som, numeral e quantidade são amostras distintas. |
 | 9–11 anos | Instrução escrita e comparação de grupos | A instrução de leitura agora pede explicação sem execução nem material fictício. |
@@ -82,18 +82,30 @@ O mapa e a revisão separam etapa aberta sem anotação de etapa nunca alcançad
 
 ## Validação e reversão
 
-Cobertura de contratos: plano para cada um dos 240 meses elegíveis, faixas neonatais separadas, limites de EON/DIRECT/Pragmática, tempo e acesso. Jornada sintética Chromium: entrada em Destaques, neonatal mediado, seleção das tarefas aos 48/84/216 meses, pausa, retorno ao registro após estímulo, fechamento do estímulo DIRECT-5 no limite e conclusão manual do registro na revisão, revisão parcial, pausa infantil e da equipe, indisponibilidade de figura, troca voluntária de clínica e saída canceladas/confirmadas, ausência de persistência ou escrita e bloqueio reader. Verificação automatizada de acessibilidade com axe no painel ativo e na prancha infantil, teclado, toque emulado, 320 px, zoom de 200% e movimento reduzido não substitui ensaio manual com leitor de tela nem tablet físico. O painel Amanda usa apenas front-end e não tem fluxo D1 a testar. Revisão clínica, tablet físico e implantação não integram esta prova. Reversão: reverter este PR; não há migração nem dado persistido a desfazer.
+Cobertura de contratos: plano para cada um dos 240 meses elegíveis, faixas neonatais separadas, limites de EON/DIRECT/Pragmática, tempo e acesso. Jornada sintética Chromium: entrada em Destaques, neonatal mediado, seleção das tarefas aos 48/84/216 meses, sondas, captura temporária de traçado e toques em figuras verificadas aos 48 meses, pausa, retorno ao registro após estímulo, fechamento do estímulo DIRECT-5 no limite e conclusão manual do registro na revisão, revisão parcial, pausa infantil e da equipe, indisponibilidade de figura, troca voluntária de clínica e saída canceladas/confirmadas, ausência de persistência ou escrita e bloqueio reader. Verificação automatizada de acessibilidade com axe no painel ativo e na prancha infantil, teclado, toque emulado, 320 px, zoom de 200% e movimento reduzido não substitui ensaio manual com leitor de tela nem tablet físico. O painel Amanda usa apenas front-end e não tem fluxo D1 a testar. Revisão clínica, tablet físico e implantação não integram esta prova. Reversão: reverter este PR; não há migração nem dado persistido a desfazer.
 
 ### Reconciliação dos controles e das pranchas
 Mantidos os cartões de desfecho, a contagem de registros e os controles adultos do #1578. A Amanda recupera a navegação acessível durante rolagem, mostra a próxima etapa, oferece mapa sob demanda, barra de tempo privativa da equipe e abre o roteiro Só tablet sem um clique extra. O mascote global não flutua sobre essa rota. Atalhos, botões e mapa quebram linha de acordo com a largura disponível no zoom de 200%, sem recortar conteúdo.
 
-As seis pranchas autorais de escolha aceitam toque ou teclado: figuras aos 2, 3 e 5 anos, letras e numerais aos 6–8 e quantidades aos 6–11. Seleção não produz estrelas, recompensa, som, gabarito, avanço ou anotação. A pausa mantém a seleção, e fechar a tela a limpa. A leitura, a descrição espontânea aos 4 anos e os problemas abertos não viraram múltipla escolha. As demais atividades conservaram o comportamento do predecessor; nenhuma está clinicamente validada por esta entrega.
+As seis pranchas autorais de escolha aceitam toque ou teclado: figuras aos 2, 3 e 5 anos, letras e numerais aos 6–8 e quantidades aos 6–11. Seleção não produz estrelas, recompensa, som, gabarito, avanço ou anotação. A pausa mantém a seleção, e fechar a tela a limpa. A leitura e os problemas abertos não viraram múltipla escolha. As demais atividades conservaram o comportamento do predecessor; nenhuma está clinicamente validada por esta entrega.
 
 ### Registro digital temporário de EON e DIRECT-5
 O histórico por etapa separa escolhas do tablet compartilhado e anotações da equipe. Uma nova apresentação não apaga os registros anteriores. Em “Mude a regra” (48–59 meses), a aplicadora inicia a segunda regra explicitamente; os toques conservam rodada, ordem e apresentação até o limite de 24 da etapa. No EON sequência, a revisão mostra a primeira escolha, a ordem final e cada retirada acionada pela aplicadora; a mesma figura não entra duas vezes simultaneamente. O histórico existe apenas na sessão em memória e é descartado com as anotações. Não identifica quem fez um toque, nem pontua ou grava no prontuário. Reversão por revert deste PR, sem migração.
 
+### Roteiro de 48 a 59 meses
+| Etapa | Minutos previstos | Registro |
+| --- | ---: | --- |
+| Combinar como responder | 5 | Iniciativa ou pedido de ajuda e reciprocidade em campos separados. Aceita comunicação habitual, sem exigir contato visual. |
+| História em três cenas | 9 | Ordem sorteada uma vez, primeira seleção, sequência final e histórico de toques e retiradas. As cenas “Plantar a semente”, “Regar a terra” e “Planta crescida” têm uma posição de escolha cada. A equipe anota compreensão temporal e narrativa espontânea em campos próprios. |
+| Reto ou ondulado | 7 | Observação visuomotora digital. A aplicadora pode capturar o traçado apenas na sessão. A manipulação com papel e lápis, quando fizer parte da rotina disponível, recebe anotação separada. |
+| Mostre o que usamos para beber | 7 | Compreensão de um pedido com três figuras verificadas do Reconhecimento Visual. Em outro momento, comunicação não verbal e referência compartilhada por gesto, apontamento, imitação ou CAA. |
+| Mude a regra | 9 | Uma condição para vermelho e outra para azul, com observação e apoio por condição. A aplicadora muda a condição explicitamente. |
+| Movimento no apoio habitual | 8 | Amostras separadas de equilíbrio e deslocamento e de coordenação e planejamento espontâneos. Usa somente oportunidades seguras que já ocorreriam. |
+
+A figura composta por emojis usada antes para descrever uma ação foi retirada: não era figura verificada pelo banco do Reconhecimento Visual, e a descrição passa a ser observada na compreensão do pedido e no gesto. As anotações de oportunidade fazem parte do registro parcial da etapa. A prancha de figuras guarda a ordem exibida e os toques somente depois que as figuras foram verificadas, sem marcar acerto. O traçado só entra no registro quando a aplicadora o captura; é vetorial, limitado a cinco capturas por etapa, temporário e não comparado a modelo. Ele não mede pressão, pega, precisão em papel nem dominância. A revisão descreve o movimento observado e não substitui exame motor completo. O roteiro segue experimental: a observação de uma oportunidade isolada, a ausência de ação ou uma recusa não estabelecem atraso, diagnóstico nem capacidade global. A revisão clínica do conteúdo continua pendente.
+
 ### Domínio como filtro de navegação
-O foco da Amanda usa o domínio declarado pela missão EON ou pela tarefa DIRECT-5 e a curadoria explícita de cada cartão Só tablet. Linguagem fica separada de interação: por exemplo, aos 48 meses “História em três cenas” e a descrição da figura são oportunidades de linguagem, “Reto ou ondulado” é coordenação e “Mude a regra” permanece em raciocínio. O foco só reordena o roteiro, sem alterar a primeira etapa, duplicar recursos, acrescentar tempo ou mudar instruções. Não é classificação clínica. Reversão por revert deste PR, sem migração.
+O foco da Amanda usa o domínio declarado pela missão EON ou pela tarefa DIRECT-5 e a curadoria explícita de cada cartão Só tablet. Linguagem fica separada de interação: por exemplo, aos 48 meses “História em três cenas” e “Mostre o que usamos para beber” são oportunidades de linguagem (esta também aparece no foco de interação, pela observação do gesto e da referência compartilhada), “Reto ou ondulado” é coordenação e “Mude a regra” permanece em raciocínio. O foco só reordena o roteiro, sem alterar a primeira etapa, duplicar recursos, acrescentar tempo ou mudar instruções. Não é classificação clínica. Reversão por revert deste PR, sem migração.
 
 ### Trocas EON compatíveis com a modalidade Amanda
 O seletor e a tela infantil compartilham o contrato de formatos compatíveis. Aos 36 meses, “Pedido trocado” permite mostrar a escolha original uma vez após o equívoco. Aos 60 meses, “Mestre das mudanças” separa as duas rodadas e preserva os toques de cada uma na revisão. As trocas de 24 e 48 meses continuam disponíveis. Um formato ou banco incompatível fica fora das alternativas. Se faltar a missão obrigatória, o circuito bloqueia o início.

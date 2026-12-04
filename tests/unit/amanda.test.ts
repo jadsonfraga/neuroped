@@ -3,8 +3,8 @@ import test from "node:test";
 import { amandaPlan, prepareAmandaPlan, amandaSwaps, swapAmandaStage, focusAmandaPlan, amandaFocusOptions, AMANDA_LIMIT_SECONDS, amandaElapsed } from "../../client/src/features/amanda/plan";
 import { eonMissionsForAge } from "../../client/src/features/eon-digital/protocol";
 import { tasksForDirect5Age } from "../../client/src/features/direct5/bank";
-import { amandaOutcomeGroups, amandaOutcomes, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, blankAmandaObservation } from "../../client/src/features/amanda/observation";
-import { amendInteraction, sequenceDisplayOrder } from "../../client/src/features/amanda/interaction";
+import { amandaOutcomeGroups, amandaOutcomes, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, blankAmandaObservation, hasAmandaRecord } from "../../client/src/features/amanda/observation";
+import { amendInteraction, hasScreenResponse, sequenceDisplayOrder, DRAWING_CAPTURE_LIMIT, DRAWING_PATH_LIMIT, VISUAL_CHOICE_LIMIT } from "../../client/src/features/amanda/interaction";
 import { decideRouteAccess } from "../../client/src/security/routeGuardPolicy";
 
 test("coverage uses 17 existing bands, distinct neonatal flows, no resources outside age", () => {
@@ -64,7 +64,8 @@ test("focus prioritizes one eligible block without duplicating resources or chan
     for (const focus of options) {
       const plan = focusAmandaPlan(base, focus);
       assert.equal(plan.steps[0].id, base.steps[0].id);
-      assert.equal(plan.steps[1].domain, focus);
+      const prioritised = plan.steps[0].domain === focus ? plan.steps[0] : plan.steps[1];
+      assert.ok(prioritised.domain === focus || prioritised.focusAlso?.includes(focus), `${months}:${focus}`);
       assert.equal(plan.minutes, base.minutes);
       assert.deepEqual(plan.steps.map(s => s.id).sort(), base.steps.map(s => s.id).sort());
       assert.ok(plan.steps.every(s => s.setup.length > 10));
@@ -271,4 +272,82 @@ test("registros da tela contam como parciais sem preencher o desfecho de uma eta
   assert.equal(amandaRecordState(undefined, true, interactions.aberta), "Sem registro nesta etapa");
   const note = { ...blankAmandaObservation, outcome: "Preferiu parar ou não realizar" };
   assert.equal(amandaRecordState(note, true, interactions.observada), note.outcome);
+});
+
+test("cada mês de 48 a 59 mantém as seis posições de tempo e separa as oportunidades de observação", () => {
+  for (let months = 48; months <= 59; months++) {
+    const plan = amandaPlan(String(months))!;
+    assert.equal(plan.minutes, 45);
+    assert.deepEqual(plan.steps.map(step => step.minutes), [5, 9, 7, 7, 9, 8]);
+    assert.deepEqual(plan.steps.map(step => step.domain), ["interacao", "linguagem", "motor", "linguagem", "raciocinio", "motor"]);
+    assert.deepEqual(plan.steps[0].probes?.map(probe => probe.id), ["initiative", "turns"]);
+    assert.deepEqual(plan.steps[1].probes?.map(probe => probe.id), ["temporal", "narrative"]);
+    assert.deepEqual(plan.steps[2].probes?.map(probe => probe.id), ["digital", "bimanual"]);
+    assert.deepEqual(plan.steps[3].probes?.map(probe => probe.id), ["receptive", "gesture"]);
+    assert.deepEqual(plan.steps[4].probes?.map(probe => probe.id), ["rule-1", "rule-2"]);
+    assert.deepEqual(plan.steps[5].probes?.map(probe => probe.id), ["balance", "coordination"]);
+    assert.equal(plan.steps[2].recordsDrawing, true);
+    assert.equal(plan.steps.filter(step => step.recordsDrawing).length, 1);
+    assert.equal(plan.steps[3].visualTrial?.mode, "receptivo");
+    assert.equal(plan.steps[3].visualTrial?.optionIds.length, 3);
+    assert.equal(plan.steps[3].visualTrial?.artStyle, "kawaii");
+    assert.equal(plan.steps[3].stimulus, undefined, "sem composição de emojis não verificada");
+    assert.equal(focusAmandaPlan(plan, "interacao").steps[1].id, "visual");
+    assert.equal(plan.steps[4].directTask?.id, "d5-48-06");
+    assert.match(plan.steps[5].limit, /Não retire apoio/);
+    assert.equal(amandaSwaps(plan).find(swap => swap.slot === "direct")?.alternative.domain, "linguagem");
+    assert.deepEqual(plan.steps[1].mission?.options.map(option => option.label), ["Plantar a semente", "Regar a terra", "Planta crescida"]);
+  }
+  for (const age of [24, 36, 60, 72]) {
+    assert.ok(amandaPlan(String(age))!.steps.every(step => !step.probes && !step.recordsDrawing), `${age} meses fora do roteiro de 4 anos`);
+  }
+});
+
+test("o roteiro de 4 anos exige uma missão EON de sequência", () => {
+  const defaults = { missions: eonMissionsForAge, tasks: tasksForDirect5Age };
+  const turn = prepareAmandaPlan("48", "", { ...defaults, missions: age => eonMissionsForAge(age).map(m => m.id === "eon-4-language" ? { ...m, kind: "turn" as const, second: m.options } : m) });
+  assert.deepEqual(turn, { plan: null, issue: "AMANDA_EON_UNAVAILABLE" });
+});
+
+test("anotações das oportunidades contam como registro parcial, sem desfecho", () => {
+  const probe = { ...blankAmandaObservation, probes: { gesture: "Apontou para compartilhar." } };
+  assert.equal(hasAmandaRecord(probe), true);
+  assert.equal(hasAmandaRecord({ ...blankAmandaObservation, probes: { gesture: "   " } }), false);
+  assert.equal(amandaRecordState(probe), "Anotação parcial · desfecho não registrado");
+  assert.deepEqual(amandaTally(["a", "b"], { a: probe }, 1), { total: 2, recorded: 0, skipped: 0, partial: 1, missing: 1, ahead: 0 });
+});
+
+test("prancha de figuras guarda ordem e toques só depois de verificada, sem indicar acerto", () => {
+  let state = amendInteraction({}, "visual", { type: "open-visual", order: ["Caneca", "Bola", "Escova"] });
+  assert.equal(amendInteraction(state, "visual", { type: "choose-visual", value: "Bola" }), state, "figura ainda não verificada");
+  assert.equal(hasScreenResponse(state.visual), false);
+  state = amendInteraction(state, "visual", { type: "visual-ready" });
+  assert.equal(amendInteraction(state, "visual", { type: "visual-ready" }), state);
+  assert.equal(amendInteraction(state, "visual", { type: "choose-visual", value: "Girafa" }), state, "figura que não estava na prancha");
+  state = amendInteraction(state, "visual", { type: "choose-visual", value: "Bola" });
+  state = amendInteraction(state, "visual", { type: "open-visual", order: ["Escova", "Caneca", "Bola"] });
+  assert.equal(state.visual.visual?.ready, false, "reapresentação exige nova verificação");
+  assert.deepEqual(state.visual.visual?.order, ["Caneca", "Bola", "Escova"], "mantém a ordem da primeira apresentação");
+  state = amendInteraction(state, "visual", { type: "visual-ready" });
+  state = amendInteraction(state, "visual", { type: "choose-visual", value: "Caneca" });
+  assert.deepEqual(state.visual.visual?.choices, [{ value: "Bola", presentation: 1 }, { value: "Caneca", presentation: 2 }]);
+  assert.equal(hasScreenResponse(state.visual), true);
+  for (let i = 0; i < 40; i++) state = amendInteraction(state, "visual", { type: "choose-visual", value: "Bola" });
+  assert.equal(state.visual.visual?.choices.length, VISUAL_CHOICE_LIMIT);
+});
+
+test("captura explícita do traçado é limitada, vetorial e conta como registro da tela", () => {
+  const stroke = "M10.0 20.0 L40.5 31.2";
+  assert.equal(hasScreenResponse({ drawing: { captures: [] } }), false);
+  let state = amendInteraction({}, "tablet", { type: "capture-drawing", paths: [] });
+  assert.deepEqual(state, {}, "traçado vazio não entra no registro");
+  assert.deepEqual(amendInteraction({}, "tablet", { type: "capture-drawing", paths: Array(DRAWING_PATH_LIMIT + 1).fill(stroke) }), {});
+  state = amendInteraction(state, "tablet", { type: "capture-drawing", paths: [stroke] });
+  state = amendInteraction(state, "tablet", { type: "capture-drawing", paths: [stroke, stroke] });
+  assert.deepEqual(state.tablet.drawing?.captures, [[stroke], [stroke, stroke]]);
+  assert.equal(hasScreenResponse(state.tablet), true);
+  assert.equal(amandaRecordState(undefined, true, state.tablet), "Anotação parcial · desfecho não registrado");
+  for (let i = 0; i < 10; i++) state = amendInteraction(state, "tablet", { type: "capture-drawing", paths: [stroke] });
+  assert.equal(state.tablet.drawing?.captures.length, DRAWING_CAPTURE_LIMIT);
+  assert.equal(state.tablet.direct, undefined);
 });

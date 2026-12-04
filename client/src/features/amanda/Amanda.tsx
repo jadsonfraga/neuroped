@@ -10,10 +10,11 @@ import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 import { getAuthSessionEpoch } from "@/lib/authClient";
 import { EonSingleMission } from "@/features/eon-digital/EonDigital";
 import { Direct5ChildView } from "@/features/direct5/Direct5";
-import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
+import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaProbe, type AmandaStep, type NeonatalBand } from "./plan";
 import { Check, Compass, Flag, Map, Route, Sparkles } from "lucide-react";
+import { itemFor } from "@/features/visual-recognition/model";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
-import { amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation } from "./observation";
+import { amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaNoteField, type AmandaObservation as Observation } from "./observation";
 import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
 import { ChoiceCards } from "./ChoiceCards";
 import { amendInteraction, hasScreenResponse, sequenceDisplayOrder, type InteractionEvent, type StepInteraction } from "./interaction";
@@ -41,10 +42,14 @@ export default function Amanda() {
 }
 
 
-function VerifiedPictures({ trial }: { trial: NonNullable<AmandaStep["visualTrial"]> }) {
+function VerifiedPictures({ trial, onChoose, onReady }: {
+  trial: NonNullable<AmandaStep["visualTrial"]>; onChoose: (label: string) => void; onReady: () => void;
+}) {
   const [state, setState] = useState<{ urls?: Record<string, string>; failed?: boolean }>({});
   const [choice, setChoice] = useState<number | null>(null);
   const style = trial.artStyle ?? "sobrio";
+  const didLoad = useRef(onReady);
+  didLoad.current = onReady;
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
@@ -53,6 +58,7 @@ function VerifiedPictures({ trial }: { trial: NonNullable<AmandaStep["visualTria
       if (!active) { Object.values(urls).forEach(URL.revokeObjectURL); return; }
       loaded = urls;
       setState({ urls });
+      didLoad.current();
     }, () => { if (active) setState({ failed: true }); });
     return () => {
       active = false;
@@ -71,7 +77,7 @@ function VerifiedPictures({ trial }: { trial: NonNullable<AmandaStep["visualTria
       {trial.optionIds.map((id, i) => trial.mode === "nomeacao"
         ? <div key={id} className="amanda-picture">{picture(id)}</div>
         : <button key={id} type="button" className="amanda-picture" aria-label={`Figura ${i + 1}`}
-            aria-pressed={choice === i} onClick={() => setChoice(i)}>{picture(id)}</button>)}
+            aria-pressed={choice === i} onClick={() => { setChoice(i); onChoose(itemFor(id).label); }}>{picture(id)}</button>)}
     </div>
   </div>;
 }
@@ -116,6 +122,7 @@ function Stimulus({ station, calm, onPauseChange, onParticipantClose, adultHold,
       dispatch({ type: "open-sequence", order });
     }
     if (mission?.kind === "wrong" || mission?.kind === "switch") dispatch({ type: "open-challenge", kind: mission.kind });
+    if (station.visualTrial) dispatch({ type: "open-visual", order: station.visualTrial.optionIds.map(id => itemFor(id).label) });
     setOpen(true);
     dialog.current?.showModal();
   }
@@ -138,7 +145,9 @@ function Stimulus({ station, calm, onPauseChange, onParticipantClose, adultHold,
           onAdvance: () => dispatch({ type: "next-challenge" }),
           onReveal: () => dispatch({ type: "reveal-challenge" }),
         }} />}
-        {station.visualTrial && <VerifiedPictures trial={station.visualTrial} />}
+        {station.visualTrial && <VerifiedPictures trial={station.visualTrial}
+          onReady={() => dispatch({ type: "visual-ready" })}
+          onChoose={value => dispatch({ type: "choose-visual", value })} />}
         {station.model && <div className="mx-auto mt-4 w-fit rounded-xl border p-4 text-center">
           <p className="text-sm">Modelo</p><span className="text-4xl">{station.model}</span>
         </div>}
@@ -166,7 +175,19 @@ function DirectStimulus({ task, onPauseChange, onParticipantClose, adultHold, da
   </>;
 }
 
-function ObservationFields({ record, update }: { record: Observation; update: (fieldName: keyof Observation, value: string) => void }) {
+function ProbeFields({ probes, record, onNote }: {
+  probes: readonly AmandaProbe[]; record: Observation; onNote: (probe: string, value: string) => void;
+}) {
+  return <div className="space-y-2" aria-label="Oportunidades de observação">
+    {probes.map(probe => <label key={probe.id} className="block rounded-lg border p-2 text-sm font-medium">{probe.label}
+      <span className="mt-1 block font-normal text-muted-foreground">{probe.invite}</span>
+      <textarea aria-label={probe.label} className={field} rows={2} maxLength={300}
+        value={record.probes?.[probe.id] ?? ""} onChange={event => onNote(probe.id, event.target.value)} />
+    </label>)}
+  </div>;
+}
+
+function ObservationFields({ record, update }: { record: Observation; update: (fieldName: AmandaNoteField, value: string) => void }) {
   return (
     <div className="amanda-observation-fields grid gap-3">
       <OutcomeChips value={record.outcome} onChange={value => update("outcome", value)} />
@@ -293,9 +314,20 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     setNow(t);
     return false;
   }
-  function update(fieldName: keyof Observation, value: string) {
+  function update(fieldName: AmandaNoteField, value: string) {
     if (!step) return;
     setRecords(prev => ({ ...prev, [step.id]: { ...(prev[step.id] ?? blank), [fieldName]: value } }));
+  }
+  function noteProbe(id: string, value: string) {
+    if (!step) return;
+    setRecords(prev => ({ ...prev, [step.id]: { ...(prev[step.id] ?? blank), probes: { ...prev[step.id]?.probes, [id]: value } } }));
+  }
+  function captureDrawing(paths: readonly string[]): boolean {
+    if (!step || !withinTime()) return false;
+    const next = amendInteraction(interactions, step.id, { type: "capture-drawing", paths });
+    if (next === interactions) return false;
+    setInteractions(next);
+    return true;
   }
   function advance() {
     if (!plan || !withinTime()) return;
@@ -406,11 +438,13 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
           </div>
         </div>
         <StepBrief step={step} modeLabel={modes[step.mode]} />
-        {step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} initiallyExpanded {...participant} />}
+        {step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} initiallyExpanded
+          onCaptureDrawing={step.recordsDrawing ? captureDrawing : undefined} {...participant} />}
         {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} data={digital} dispatch={dispatch} {...participant} />}
         {step.directTask && <DirectStimulus task={step.directTask} data={digital} dispatch={dispatch} {...participant} />}
         <AssistantAccess tablet={step.mode === "tablet"} />
         <ObservationFields record={record} update={update} />
+        {step.probes && <ProbeFields probes={step.probes} record={record} onNote={noteProbe} />}
 
       </div>}
       {!review && !reached && <details className="rounded-xl border px-3 pb-2">
@@ -432,6 +466,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
             <p><strong>{step.title}</strong></p>
             <p className="text-sm">A aplicação terminou. Anote só o que já observou ou deixe sem registro. Não reapresente o estímulo.</p>
             <ObservationFields record={record} update={update} />
+            {step.probes && <ProbeFields probes={step.probes} record={record} onNote={noteProbe} />}
             <Button variant="outline" className="min-h-11" onClick={() => {
               setTimedNoteComplete(true);
               heading.current?.focus();
@@ -447,6 +482,9 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
             {entry?.support && <p>Apoio: {entry.support}</p>}
             {entry?.access && <p>Compreensão: {entry.access}</p>}
             {entry?.note && <p className="whitespace-pre-wrap">{entry.note}</p>}
+            {item.probes?.map(probe => entry?.probes?.[probe.id] && <p key={probe.id} className="whitespace-pre-wrap">
+              <strong>{probe.label}: </strong>{entry.probes?.[probe.id]}
+            </p>)}
             {interactions[item.id] && <InteractionReview data={interactions[item.id]} />}
           </li>;
         })}</ul>

@@ -12,9 +12,15 @@ export const amandaOutcomeGroups = [
   { label: "Não observei nesta vez", options: ["Não demonstrou nesta oportunidade", "Sem oportunidade de observar"] },
   { label: "Respeitar a escolha", options: ["Preferiu parar ou não realizar"] },
 ] as const;
-export type AmandaObservation = { outcome: string; format: string; access: string; support: string; note: string };
+export type AmandaObservation = {
+  outcome: string; format: string; access: string; support: string; note: string;
+  /** Anotações das oportunidades de observação do bloco, por identificador. */
+  probes?: Readonly<Record<string, string>>;
+};
+export type AmandaNoteField = "outcome" | "format" | "access" | "support" | "note";
 export const blankAmandaObservation: AmandaObservation = { outcome: "", format: "", access: "", support: "", note: "" };
-export const hasAmandaRecord = (entry?: AmandaObservation) => Boolean(entry && Object.values(entry).some(value => value.trim() !== ""));
+export const hasAmandaRecord = (entry?: AmandaObservation) => Boolean(entry && [entry.outcome, entry.format, entry.access, entry.support, entry.note,
+  ...Object.values(entry.probes ?? {})].some(value => value.trim() !== ""));
 export function amandaRecordState(entry: AmandaObservation | undefined, visited = true, screen?: StepInteraction): string {
   return entry?.outcome || (hasAmandaRecord(entry) || hasScreenResponse(screen) ? "Anotação parcial · desfecho não registrado" : visited ? "Sem registro nesta etapa" : "Etapa não alcançada");
 }

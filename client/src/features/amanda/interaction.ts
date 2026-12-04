@@ -25,15 +25,33 @@ export type EonChallengeInteraction = {
   revealed: boolean;
   choices: readonly { round: 1 | 2; value: string }[];
 };
-export type StepInteraction = { direct?: DirectInteraction; sequence?: SequenceInteraction; challenge?: EonChallengeInteraction };
+/** Prancha de figuras verificadas: ordem exibida e toques, sem indicar acerto. */
+export type VisualInteraction = {
+  presentations: number;
+  order: readonly string[];
+  ready: boolean;
+  choices: { value: string; presentation: number }[];
+};
+/** Traçado capturado explicitamente pela aplicadora; vetorial, só na sessão e sem comparação automática. */
+export type DrawingInteraction = { captures: readonly (readonly string[])[] };
+export const VISUAL_CHOICE_LIMIT = 24;
+export const DRAWING_CAPTURE_LIMIT = 5;
+export const DRAWING_PATH_LIMIT = 64;
+export type StepInteraction = {
+  direct?: DirectInteraction; sequence?: SequenceInteraction; challenge?: EonChallengeInteraction;
+  visual?: VisualInteraction; drawing?: DrawingInteraction;
+};
 
 export function hasScreenResponse(data?: StepInteraction): boolean {
-  return Boolean(data?.direct?.taps.length || data?.sequence?.first || data?.challenge?.choices.length);
+  return Boolean(data?.direct?.taps.length || data?.sequence?.first || data?.challenge?.choices.length
+    || data?.visual?.choices.length || data?.drawing?.captures.length);
 }
 
 type Event =
-  | { type: "open-direct" | "second-rule" | "remove" | "next-challenge" | "reveal-challenge" }
-  | { type: "tap" | "add" | "choose-challenge"; value: string }
+  | { type: "open-direct" | "second-rule" | "remove" | "next-challenge" | "reveal-challenge" | "visual-ready" }
+  | { type: "tap" | "add" | "choose-challenge" | "choose-visual"; value: string }
+  | { type: "open-visual"; order: readonly string[] }
+  | { type: "capture-drawing"; paths: readonly string[] }
   | { type: "open-sequence"; order: readonly string[] }
   | { type: "open-challenge"; kind: EonChallengeKind };
 
@@ -42,6 +60,8 @@ export function amendInteraction(state: Record<string, StepInteraction>, stepId:
   const direct = entry.direct;
   const sequence = entry.sequence;
   const challenge = entry.challenge;
+  const visual = entry.visual;
+  const drawing = entry.drawing;
   let next: StepInteraction;
   switch (event.type) {
     case "open-direct":
@@ -67,6 +87,23 @@ export function amendInteraction(state: Record<string, StepInteraction>, stepId:
       if (sequence.final.length >= 24) return state;
       next = { ...entry, sequence: { ...sequence, first: sequence.first ?? event.value, final: [...sequence.final, event.value] } };
       break;
+    case "open-visual":
+      next = { ...entry, visual: { order: visual?.order ?? event.order, ready: false, choices: visual?.choices ?? [], presentations: (visual?.presentations ?? 0) + 1 } };
+      break;
+    case "visual-ready":
+      if (!visual || visual.ready) return state;
+      next = { ...entry, visual: { ...visual, ready: true } };
+      break;
+    case "choose-visual":
+      if (!visual || !visual.ready || !visual.order.includes(event.value) || visual.choices.length >= VISUAL_CHOICE_LIMIT) return state;
+      next = { ...entry, visual: { ...visual, choices: [...visual.choices, { value: event.value, presentation: visual.presentations }] } };
+      break;
+    case "capture-drawing": {
+      const captures = drawing?.captures ?? [];
+      if (!event.paths.length || event.paths.length > DRAWING_PATH_LIMIT || captures.length >= DRAWING_CAPTURE_LIMIT) return state;
+      next = { ...entry, drawing: { captures: [...captures, [...event.paths]] } };
+      break;
+    }
     case "open-challenge":
       next = { ...entry, challenge: challenge
         ? { ...challenge, presentations: challenge.presentations + 1 }
