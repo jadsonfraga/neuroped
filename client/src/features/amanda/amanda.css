@@ -107,6 +107,7 @@
 .amanda-observation-fields > label { min-inline-size: 0; }
 .amanda-field-wide { grid-column: 1 / -1; }
 .amanda-quick,
+.amanda-launch,
 .amanda-step-controls button,
 .amanda-workspace .assistant-access-options button {
   min-inline-size: 0;

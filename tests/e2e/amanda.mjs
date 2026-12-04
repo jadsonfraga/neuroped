@@ -279,6 +279,13 @@ try {
   assert.equal(await panel.evaluate(node => node.scrollWidth <= node.clientWidth), true);
   await page.setViewportSize({ width: 640, height: 850 });
   await page.evaluate(() => { document.body.style.zoom = "2"; });
+  const launchUnderZoom = current.getByRole("button", { name: "Mostrar estímulo à criança", exact: true });
+  const launchFits = await launchUnderZoom.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const parent = el.parentElement.getBoundingClientRect();
+    return rect.left >= parent.left && rect.right <= parent.right && el.scrollWidth <= el.clientWidth;
+  });
+  assert.equal(launchFits, true, "o botão de apresentar precisa caber no próprio cartão com zoom de 200%");
   const zoomLayout = await panel.evaluate(node => {
     const panelRect = node.getBoundingClientRect();
     const sample = element => {
