@@ -184,6 +184,7 @@ export const featuredNavigation: NavItem[] = [
     href: "/receita-b1", label: "Receita B1", icon: Pill, tone: "priority",
     description: "Notificação física B · número fornecido pela VISA",
   },
+  { href: "/avaliar-direto", label: "Avaliar direto", icon: Target, tone: "priority", description: "Por idade, objetivo e forma de resposta" },
   { href: "/eon-digital", label: "EON Digital · Tablet único", icon: Gamepad2, tone: "priority", description: "32 missões mediadas · 2–5 anos · registro observacional" },
   {
     href: "/renderizador",
@@ -262,6 +263,7 @@ export const navSections: NavSection[] = [
       amandaNavigation,
       { href: "/exame-neurologico-mental", label: "Exame neurológico e mental", icon: Brain, description: "Roteiro de exame por faixa etária" },
       { href: "/exame-via-assistente", label: "Exame via assistente", icon: ClipboardCheck, description: "Guia observacional temporário" },
+      { href: "/avaliar-direto", label: "Avaliar direto", icon: Target, tone: "priority", description: "Por idade, objetivo e forma de resposta" },
       { href: "/eon-digital", label: "EON Digital · Tablet único", icon: Gamepad2, tone: "priority", description: "32 missões mediadas · 2–5 anos · registro observacional" },
       { href: "/so-tablet", label: "Só tablet", icon: Tablet, tone: "priority", description: "34 atividades virtuais · 17 faixas" },
       { href: "/observacao-motora", label: "Observação Motora", icon: Activity, tone: "priority", description: "O que observar no movimento espontâneo" },

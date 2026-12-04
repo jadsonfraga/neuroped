@@ -14,6 +14,7 @@ import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, prepa
 import { ArrowRight, ClipboardList, Compass, Eye, Flag, Map, MessageCircle, Route, Sparkles } from "lucide-react";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
 import { amandaOutcomes as outcomes, amandaRecordState, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation } from "./observation";
+import { ChoiceCards } from "./ChoiceCards";
 import "./amanda.css";
 
 const formats = ["Toque da criança", "Escolha da criança registrada pela aplicadora", "Fala", "Gesto ou olhar", "CAA habitual", "Escrita", "Ação corporal", "Combinação de formas", "Sem resposta"] as const;
@@ -118,9 +119,11 @@ function Stimulus({ station, playful, onPauseChange, onParticipantClose }: { sta
         {station.model && <div className="mx-auto mt-4 w-fit rounded-xl border p-4 text-center">
           <p className="text-sm">Modelo</p><span className="text-4xl">{station.model}</span>
         </div>}
-        <div className="flex flex-wrap justify-center gap-4 py-6">
-          {station.stimulus?.map((item, i) => <span key={i} className="rounded-xl border bg-card p-4 text-2xl font-semibold sm:text-4xl">{item}</span>)}
-        </div>
+        {station.stimulus && (station.choiceMode
+          ? <ChoiceCards items={station.stimulus} mode={station.choiceMode} />
+          : <div className="flex flex-wrap justify-center gap-4 py-6">
+            {station.stimulus.map((item, i) => <span key={i} className="rounded-xl border bg-card p-4 text-2xl font-semibold sm:text-4xl">{item}</span>)}
+          </div>)}
       </ParticipantPace>}
     </dialog>
   </>;

@@ -112,9 +112,29 @@ try {
   const matching = page.getByRole("dialog", { name: "Tela da criança" });
   await matching.getByText("Modelo", { exact: true }).waitFor();
   await matching.getByText("Sua vez de explorar", { exact: true }).waitFor();
+  const choiceGroup = matching.getByRole("group", { name: "Cartões para escolher" });
+  const choiceOne = choiceGroup.getByRole("button", { name: "Opção 1", exact: true });
+  const choiceTwo = choiceGroup.getByRole("button", { name: "Opção 2", exact: true });
+  assert.equal(await choiceGroup.getByRole("button").count(), 3, "só as alternativas, não o modelo, são tocáveis");
+  await choiceOne.tap();
+  assert.equal(await choiceOne.getAttribute("aria-pressed"), "true");
+  await choiceTwo.press("Enter");
+  assert.equal(await choiceTwo.getAttribute("aria-pressed"), "true");
+  assert.equal(await choiceOne.getAttribute("aria-pressed"), "false");
+  await matching.getByRole("button", { name: "Fazer uma pausa" }).tap();
+  await matching.getByRole("button", { name: "Voltar ao convite" }).tap();
+  assert.equal(await choiceTwo.getAttribute("aria-pressed"), "true", "pausa preserva seleção transitória");
+  const choiceViolations = (await new AxeBuilder({ page }).include('dialog[aria-label="Tela da criança"][open]')
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()).violations;
+  assert.deepEqual(choiceViolations.map(v => [v.id, v.nodes.map(n => n.target)]), [], "WCAG automatizado dos cartões de escolha");
+
   assert.equal(await matching.locator('[data-child-style="playful"]').count(), 1);
   assert.doesNotMatch(await matching.innerText(), /próxima etapa|pontos|acertou|resposta correta/i);
   assert.equal(await matching.getByText("🐱", { exact: true }).count(), 2, "um modelo, uma alternativa igual");
+  await staffClose(matching);
+  assert.equal(await current.getByLabel("O que aconteceu").inputValue(), "", "tocar opção não registra observação");
+  await button("Mostrar estímulo à criança").click();
+  assert.equal(await choiceTwo.getAttribute("aria-pressed"), "false", "fechar a prancha limpa a seleção transitória");
   await staffClose(matching);
   await current.getByLabel("Apoio oferecido").selectOption("Mediação de acesso à resposta");
   assert.equal(await button("Pular sem aplicar").isDisabled(), true);
@@ -226,6 +246,20 @@ try {
   assert.equal(await summary.getByText("Torre dos amigos", { exact: true }).count(), 0);
   await button("Descartar e iniciar outro roteiro").click();
 
+  await start(60);
+  await panel.getByRole("button", { name: "Próxima etapa", exact: true }).click();
+  await button("Próxima etapa").click();
+  await button("Próxima etapa").click();
+  await button("Mostrar estímulo à criança").click();
+  const many = page.getByRole("dialog", { name: "Tela da criança" }).getByRole("group", { name: "Cartões para escolher" });
+  await many.getByRole("button", { name: "Opção 1", exact: true }).tap();
+  await many.getByRole("button", { name: "Opção 3", exact: true }).tap();
+  assert.equal(await many.locator('[aria-pressed="true"]').count(), 2);
+  await many.getByRole("button", { name: "Opção 1", exact: true }).tap();
+  assert.equal(await many.locator('[aria-pressed="true"]').count(), 1);
+  await staffClose(page.getByRole("dialog", { name: "Tela da criança" }));
+  await reset();
+
   await start(84);
   await button("Próxima etapa").click();
   await current.getByRole("heading", { name: "Reparar um mal-entendido" }).waitFor();
@@ -235,6 +269,7 @@ try {
   await current.getByRole("button", { name: "Mostrar estímulo à criança" }).click();
   const child = page.getByRole("dialog", { name: "Tela da criança" });
   await child.getByText("● ● ●", { exact: true }).waitFor();
+  await child.getByRole("group", { name: "Cartões para escolher" }).getByRole("button", { name: "Opção 2" }).tap();
   await child.getByText("Sua vez", { exact: true }).waitFor();
   assert.equal(await child.locator('[data-child-style="plain"]').count(), 1);
   assert.doesNotMatch(await child.innerText(), /prontuário|registro|escore/i);
@@ -280,6 +315,11 @@ try {
   await button("Próxima etapa").click();
   await button("Próxima etapa").click();
   await current.getByText("Segunda amostra, só oral:", { exact: true }).waitFor();
+  await button("Mostrar estímulo à criança").click();
+  const reading = page.getByRole("dialog", { name: "Tela da criança" });
+  await reading.getByText("Separe a lista dos materiais.", { exact: false }).waitFor();
+  assert.equal(await reading.getByRole("group", { name: "Cartões para escolher" }).count(), 0, "leitura não vira múltipla escolha");
+  await staffClose(reading);
   await reset();
   await start(216);
   await button("Próxima etapa").click();
@@ -386,7 +426,7 @@ try {
   reader = await open("reader");
   await reader.page.getByRole("heading", { name: "Acesso não autorizado" }).waitFor();
   assert.equal(await reader.page.getByTestId("amanda-workspace").count(), 0);
-  console.log("Amanda: Destaques, neonatal mediado, aplicação aos 48/84/216 meses, estímulos nativos EON/DIRECT-5, pausas da equipe e da tela infantil, aviso de troca de contexto, axe/zoom, prioridade por foco, trocas EON/DIRECT-5/Reconhecimento Visual, mapa, arte verificada, etapa pulada e anotação parcial distintas, CAA, resguardo de registro e reader bloqueado.");
+  console.log("Amanda: Destaques, neonatal mediado, aplicação aos 48/84/216 meses, estímulos nativos EON/DIRECT-5, pausas da equipe e da tela infantil, aviso de troca de contexto, axe/zoom, prioridade por foco, cartões de escolha única e múltipla, leitura sem opções, trocas EON/DIRECT-5/Reconhecimento Visual, mapa, arte verificada, etapa pulada e anotação parcial distintas, CAA, resguardo de registro e reader bloqueado.");
 } finally {
   for (const session of [reader, operator]) if (session) { await session.context.close(); await session.server.close(); }
   await browser.close();

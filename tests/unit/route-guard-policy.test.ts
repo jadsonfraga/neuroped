@@ -201,7 +201,7 @@ for (const route of READER_CLINICAL_ROUTES) {
 // Matrix independente do código de produção: apenas as páginas observacionais
 // já autorizadas para assistentes, sem acesso às rotas do exame médico.
 const operatorClinicalRoutes = new Set([
-  "/recepcao", "/exame-via-assistente", "/so-tablet", "/observacao-motora",
+  "/recepcao", "/exame-via-assistente", "/avaliar-direto", "/so-tablet", "/observacao-motora",
   "/guia-neurologico", "/eon-digital", "/amanda", "/alfabeto", "/numeros", "/agenda", "/super-neuropad-game",
   "/super-neuropad-nao-verbal", "/neuropad-arena", "/testes-diretos",
   "/testes-reconhecimento", "/testes-cognitivos", "/direct5", "/por-faixa-etaria",

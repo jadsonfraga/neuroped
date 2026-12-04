@@ -84,3 +84,18 @@
 @media (max-height: 400px) {
   .amanda-step-controls { position: static; }
 }
+
+.amanda-choice {
+  min-width: 4rem;
+  min-height: 4rem;
+  border-color: hsl(var(--border));
+  max-width: 100%;
+}
+.amanda-choice[aria-pressed="true"] {
+  border-color: hsl(var(--foreground));
+  box-shadow: inset 0 0 0 1px hsl(var(--foreground));
+}
+.amanda-choice:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 3px;
+}

@@ -7,7 +7,7 @@ export type RouteUserRole = "admin" | "professional" | "reader" | "operator" | "
 export type RouteAccessDecision = "allow" | "checking" | "login" | "forbidden";
 
 const ASSISTANT_EXAM_ROUTES = [
-  "/exame-via-assistente", "/so-tablet", "/observacao-motora", "/guia-neurologico", "/eon-digital", "/amanda",
+  "/exame-via-assistente", "/avaliar-direto", "/so-tablet", "/observacao-motora", "/guia-neurologico", "/eon-digital", "/amanda",
 ] as const;
 
 export const SENSITIVE_ROUTES = [

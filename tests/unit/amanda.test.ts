@@ -129,3 +129,19 @@ test("specific language alternatives at 3 and 5 years come from their own compat
     assert.equal(alternative?.mode, "tablet");
   }
 });
+
+test("only authored choice opportunities expose a touch selection", () => {
+  for (let months = 1; months <= 239; months++) {
+    const plan = prepareAmandaPlan(String(months)).plan;
+    assert.ok(plan);
+    const expected = months >= 24 && months < 48 ? ["visual:single"]
+      : months >= 60 && months < 72 ? ["visual:multiple"]
+      : months >= 72 && months < 108 ? ["learning:single", "numeral:single", "quantity:single"]
+      : months >= 108 && months < 144 ? ["quantity:single"] : [];
+    assert.deepEqual(plan.steps.filter(step => step.choiceMode).map(step => step.id + ":" + step.choiceMode), expected, String(months));
+    for (const step of plan.steps.filter(step => step.choiceMode)) {
+      assert.equal(step.mode, "tablet");
+      assert.ok(step.stimulus && step.stimulus.length > 1 && !step.mission && !step.visualTrial);
+    }
+  }
+});
