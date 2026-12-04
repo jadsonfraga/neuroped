@@ -56,7 +56,58 @@ async function rootState(page) {
   });
 }
 
+/**
+ * Espera a rolagem do documento parar de verdade, inércia de um gesto anterior
+ * incluída: a posição precisa ficar idêntica por vários frames seguidos e por
+ * um tempo mínimo. Um `touchEnd` deixa um fling no compositor; sem esperar por
+ * ele, o `scrollTo(0, 0)` seguinte é empurrado de volta (timeout em resetRoot
+ * ou "lock não bloqueou wheel" com avanço constante de ~155 px, que não é o
+ * wheel). Com o root travado a posição não muda, então a espera é imediata.
+ */
+async function waitForScrollIdle(
+  page,
+  { frames = 8, minMs = 150, timeoutMs = 8000 } = {},
+) {
+  await page.evaluate(
+    ({ frames, minMs, timeoutMs }) =>
+      new Promise((resolve, reject) => {
+        const root = document.scrollingElement;
+        if (!(root instanceof HTMLElement)) {
+          reject(new Error("document.scrollingElement ausente"));
+          return;
+        }
+        const started = performance.now();
+        let last = root.scrollTop;
+        let stable = 0;
+        let stableSince = started;
+        const tick = () => {
+          const now = performance.now();
+          const top = root.scrollTop;
+          if (top === last) {
+            stable += 1;
+          } else {
+            stable = 0;
+            stableSince = now;
+            last = top;
+          }
+          if (stable >= frames && now - stableSince >= minMs) {
+            resolve(top);
+            return;
+          }
+          if (now - started > timeoutMs) {
+            reject(new Error(`rolagem não estabilizou (scrollTop=${top})`));
+            return;
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+    { frames, minMs, timeoutMs },
+  );
+}
+
 async function resetRoot(page) {
+  await waitForScrollIdle(page);
   await page.evaluate(() => {
     const root = document.scrollingElement;
     if (!(root instanceof HTMLElement))
@@ -68,6 +119,7 @@ async function resetRoot(page) {
   await page.waitForFunction(
     () => (document.scrollingElement?.scrollTop ?? -1) <= 1,
   );
+  await waitForScrollIdle(page);
   await settleFrames(page);
 }
 
