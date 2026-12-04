@@ -309,7 +309,7 @@ export default function PacienteDetalhePage() {
         footer:
           "PDF reconstruído exclusivamente a partir do snapshot clínico já salvo. As respostas acima correspondem ao registro persistido do paciente.",
       });
-      const blob = new Blob([bytes], { type: "application/pdf" });
+      const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       try {
         const anchor = document.createElement("a");

@@ -59,10 +59,17 @@ try {
   }
 
   await workspace.getByRole("button", { name: "Usar tarefa sugerida", exact: true }).waitFor();
+  await workspace.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Qual dos dois?", exact: true }) })
+    .getByRole("button", { name: "Selecionar tarefa", exact: true }).click();
+  await workspace.getByRole("heading", { name: "Brincadeira mediada fora da tela", exact: true }).waitFor();
+  await workspace.getByText("Duas fichas redondas grandes, de cores ou texturas diferentes.", { exact: false }).waitFor();
+  assert.equal(await workspace.getByRole("button", { name: "Abrir tela da criança", exact: true }).count(), 0);
+  await workspace.getByRole("button", { name: "Preparar sessão", exact: true }).click();
   await workspace.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "O laço no cesto", exact: true }) })
     .getByRole("button", { name: "Selecionar tarefa", exact: true }).click();
   const handoffCode = (await workspace.getByTestId("social-mind-handoff-code").innerText()).trim();
   assert.match(handoffCode, /^\d{6}$/);
+  await workspace.getByLabel("Mediação e pistas").fill("Leitura feita pela assistente sintética.");
   await workspace.getByRole("button", { name: "Abrir tela da criança", exact: true }).press("Enter");
   const child = page.getByTestId("social-mind-child");
   await child.waitFor();
@@ -70,6 +77,13 @@ try {
   assert.equal(await child.getByText(handoffCode, { exact: true }).count(), 0, "o código não é renderizado na atividade");
   assert.doesNotMatch(await child.innerText(), /gabarito|resposta esperada|pontuação|incorret/i);
   assert.equal(await child.getByRole("heading", { name: "Vamos ver uma história" }).count(), 1);
+  await child.getByRole("button", { name: "Experimentar o toque", exact: true }).click();
+  await child.getByRole("button", { name: "Tocar na folha", exact: true }).click();
+  await child.getByText("Toque recebido.", { exact: true }).waitFor();
+  await child.getByRole("button", { name: "Voltar à história", exact: true }).click();
+  await child.getByText("Cena 1 de 2", { exact: true }).waitFor();
+  const nextScene = await child.getByRole("button", { name: "Avançar cena", exact: true }).boundingBox();
+  assert.ok(nextScene && nextScene.y + nextScene.height <= 740, "a ação principal aparece sem rolagem no primeiro quadro em 320 px");
   if (artifacts) await page.screenshot({ path: resolve(artifacts, "02-atividade-infantil-320px.png") });
   await child.getByRole("button", { name: "Baixa estimulação", exact: true }).click();
   assert.equal(await child.getByRole("button", { name: "Baixa estimulação", exact: true }).getAttribute("aria-pressed"), "true");
@@ -81,6 +95,10 @@ try {
   await child.getByRole("button", { name: "Avançar cena", exact: true }).press("Enter");
   await child.getByText("Cena 2 de 2", { exact: true }).waitFor();
   await child.getByRole("button", { name: "Ver pergunta", exact: true }).press("Enter");
+  await child.getByText("Toque ou mostre a caixa que a Lia pediu.", { exact: true }).waitFor();
+  await child.getByRole("button", { name: "Voltar uma cena", exact: true }).click();
+  await child.getByText("Cena 2 de 2", { exact: true }).waitFor();
+  await child.getByRole("button", { name: "Ver pergunta", exact: true }).click();
   const option = child.getByRole("group", { name: "Opções de resposta" }).getByRole("button", { name: "A caixa de laço liso do cesto", exact: true });
   await option.press("Enter");
   assert.equal(await option.getAttribute("aria-pressed"), "true");
@@ -99,6 +117,8 @@ try {
   await workspace.waitFor();
   assert.equal(await workspace.getByLabel("Resposta apresentada").inputValue(), "A caixa de laço liso do cesto");
   assert.equal(await workspace.getByLabel("Modalidade apresentada").inputValue(), "visual");
+  await workspace.getByText("Cenas revistas na tela · 1", { exact: true }).waitFor();
+  assert.equal(await workspace.getByLabel("Mediação e pistas").inputValue(), "Leitura feita pela assistente sintética.");
 
   await workspace.getByRole("combobox", { name: "Resultado da tarefa" }).selectOption("independent");
   await workspace.getByRole("combobox", { name: /Resultado do controle/ }).first().selectOption("fail");

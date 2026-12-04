@@ -32,6 +32,7 @@ export interface TaskSeed {
   alternatives: string;
   controls: readonly { kind: ControlKind; prompt: string; expected: string }[];
   mediation: string;
+  materials?: string;
 }
 
 export interface SocialMindTask extends TaskSeed {
@@ -66,4 +67,5 @@ export interface AssessmentEntry {
   notes: string;
   controlResults: readonly ControlResult[];
   presentation?: "standard" | "simplified";
+  sceneReplays?: number;
 }

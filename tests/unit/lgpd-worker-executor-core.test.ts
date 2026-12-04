@@ -39,7 +39,7 @@ class MemoryStore implements PrivateArtifactStore {
     this.objects.set(key, new Uint8Array(value));
   }
 
-  async get(key: string): Promise<Uint8Array | null> {
+  async get(key: string): Promise<Uint8Array<ArrayBuffer> | null> {
     const value = this.objects.get(key);
     if (!value) return null;
     if (!this.tamperReadback) return new Uint8Array(value);

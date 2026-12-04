@@ -6,6 +6,7 @@ export type EonOption = { art: string; label: string };
 export type EonMission = {
   id: string; age: EonAge; title: string; domain: string; kind: EonKind;
   invite: string; guide: string; support: string; prompt: string; scene: string;
+  stagePrompts?: readonly [first: string, second: string];
   options: EonOption[]; second: EonOption[]; indicators: string[];
 };
 export const EON_MISSIONS: EonMission[] = [
@@ -126,6 +127,7 @@ export const EON_MISSIONS: EonMission[] = [
     "guide": "Diga: “Toque no gato”. Depois de registrar a oportunidade, avance para a segunda tela e diga: “Toque na bola”.",
     "support": "Se necessário, repita uma vez e aponte para a área de opções, sem mostrar a resposta.",
     "prompt": "Toque no gato. Depois: toque na bola.",
+    "stagePrompts": ["Toque no gato.", "Agora toque na bola."],
     "scene": "📦 Escolha o objeto",
     "options": [
       {
@@ -760,6 +762,7 @@ export const EON_MISSIONS: EonMission[] = [
     "guide": "Primeiro diga: “Escolha as figuras azuis”. Confirme compreensão sem pontuar. Depois anuncie: “Agora escolha os círculos”, mantendo as mesmas alternativas.",
     "support": "Demonstre a nova regra apenas se necessário; registre o apoio e compreensão da primeira regra.",
     "prompt": "Primeiro por cor. Depois por forma.",
+    "stagePrompts": ["Escolha as figuras azuis.", "Agora escolha os círculos."],
     "scene": "🔷 Figuras para organizar",
     "options": [
       {
@@ -1084,6 +1087,7 @@ export const EON_MISSIONS: EonMission[] = [
     "guide": "Diga: “Quando eu falar sol, toque na lua; quando eu falar lua, toque no sol” somente na segunda etapa. Na primeira, diga sol e lua pedindo o correspondente. Registre se compreendeu a primeira regra antes de mudar.",
     "support": "Reapresente ou demonstre a regra quando necessário. Não interprete inversão sem compreensão prévia.",
     "prompt": "Primeiro toque no que eu disser. Agora toque no outro.",
+    "stagePrompts": ["Toque na figura que a assistente disser.", "Agora toque na outra figura."],
     "scene": "☀️ e 🌙 Jogo de comandos",
     "options": [
       {

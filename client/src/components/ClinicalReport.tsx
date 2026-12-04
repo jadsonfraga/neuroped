@@ -258,7 +258,7 @@ export function ClinicalReport(rawProps: ClinicalReportProps) {
         footer:
           "PDF premium gerado pelo NeuroPed. Contém todas as informações apresentadas no resultado desta aplicação.",
       });
-      const blob = new Blob([bytes], { type: "application/pdf" });
+      const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;

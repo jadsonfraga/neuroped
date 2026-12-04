@@ -97,6 +97,19 @@ const dyslexiaRiskNavigation: NavItem = {
   description: "Jogo: ditado, leitura e aritmética · 5 a 18 anos · até 15 min · PDF · ICED-8 incluso",
 };
 
+const amandaNavigation: NavItem = {
+  href: "/amanda", label: "Amanda", icon: ClipboardList, tone: "priority",
+  description: "Avaliação direta guiada por idade · até 45 min",
+};
+
+const direct5Navigation: NavItem = {
+  href: "/direct5",
+  label: "DIRECT-5 · Estações digitais",
+  icon: Target,
+  tone: "priority",
+  description: "2 a 5 anos · 5 estações · avaliação direta guiada",
+};
+
 const obs10Navigation: NavItem = {
   href: "/avaliacao-pre-consulta-faixa-etaria",
   label: "OBS-10 · Pré-Consulta",
@@ -161,6 +174,8 @@ export const featuredNavigation: NavItem[] = [
     tone: "priority",
     description: "Receita de Controle Especial · Lista C1",
   },
+  amandaNavigation,
+  direct5Navigation,
   {
     href: "/receita-a1", label: "Receita A1", icon: Pill, tone: "priority",
     description: "Notificação física A · número fornecido pela VISA",
@@ -245,6 +260,7 @@ export const navSections: NavSection[] = [
   {
     title: "ATENDIMENTO",
     items: [
+      amandaNavigation,
       { href: "/exame-neurologico-mental", label: "Exame neurológico e mental", icon: Brain, description: "Roteiro de exame por faixa etária" },
       { href: "/exame-via-assistente", label: "Exame via assistente", icon: ClipboardCheck, description: "Guia observacional temporário" },
       { href: "/avaliar-direto", label: "Avaliar direto", icon: Target, tone: "priority", description: "Por idade, objetivo e forma de resposta" },
@@ -281,6 +297,7 @@ export const navSections: NavSection[] = [
   {
     title: "TRIAGEM E FERRAMENTAS",
     items: [
+      direct5Navigation,
       { href: "/filtro-escalas", label: "Triar sem cadastrar", icon: Filter, tone: "priority" },
       {
         href: "/testes-reconhecimento",

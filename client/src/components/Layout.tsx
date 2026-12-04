@@ -1,3 +1,4 @@
+import { confirmWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 // Navegação clínica com destaque por frequência e motion reduzido quando necessário.
 import { Link, useLocation } from "wouter";
 import { normalizePath } from "@/lib/publicRoutes";
@@ -547,6 +548,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       );
 
   async function handleSessionAction() {
+    if (accessMode === "remote" && !confirmWorkspaceTransition("logout")) return;
     softTap();
     haptic.tap();
     if (accessMode === "local") {
