@@ -1,5 +1,6 @@
 /** EON Digital: four complete tablet journeys; synthetic account and no clinical writes. */
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions, ensureClientBuild, startStaticServer } from "../../scripts/lib/browser-audit-runtime.mjs";
 import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts/lib/synthetic-clinical-api.mjs";
@@ -42,6 +43,10 @@ try {
   await root.getByLabel("Idade em meses completos (24–71)").fill("23");
   assert.ok(await button("Iniciar jornada de oito missões").isDisabled());
   await root.getByLabel(/A participação foi explicada/).check();
+  assert.ok(await button("Iniciar jornada de oito missões").isDisabled(), "23 meses fica fora mesmo com aceite");
+  await root.getByLabel("Idade em meses completos (24–71)").fill("72");
+  assert.ok(await button("Iniciar jornada de oito missões").isDisabled(), "72 meses fica fora mesmo com aceite");
+  const touch = await context.newCDPSession(page);
 
   for (const age of [2, 3, 4, 5]) {
     await root.getByLabel("Idade em meses completos (24–71)").fill(String(age * 12));
@@ -81,13 +86,17 @@ try {
         await tiles().first().click();
       } else if (station === 6) {
         const board = child.locator("svg.eon-trace");
+        await board.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
         const rect = await board.boundingBox();
         assert.ok(rect);
-        await page.mouse.move(rect.x + 35, rect.y + 60);
-        await page.mouse.down();
-        await page.mouse.move(rect.x + 95, rect.y + 75, { steps: 8 });
-        await page.mouse.up();
-        assert.ok(await board.locator('path[stroke="#234e86"]').count() > 0);
+        const x = Math.round(rect.x + rect.width / 3);
+        const y = Math.round(rect.y + rect.height / 2);
+        assert.ok(await board.evaluate((el, point) => el.contains(document.elementFromPoint(point.x, point.y)), { x, y }),
+          "o toque começa na área de traçado, não no cabeçalho fixo");
+        await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+        await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + 55, y: y + 14 }] });
+        await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await board.locator('path[stroke="#234e86"]').first().waitFor();
       } else {
         await tiles().first().click();
         if (await tiles().count() > 1) await tiles().nth(1).click();
@@ -107,7 +116,10 @@ try {
     assert.ok(!report.split("\n").some(line => line.endsWith(": Não registrado")), "nenhum indicador sem resposta na jornada integral");
     const download = page.waitForEvent("download");
     await button("Baixar registro").click();
-    assert.equal((await download).suggestedFilename(), "eon-digital-registro.txt");
+    const file = await download;
+    assert.equal(file.suggestedFilename(), "eon-digital-registro.txt");
+    const exported = await readFile(await file.path(), "utf8");
+    assert.equal(exported, await root.locator(".eon-report").textContent(), "o arquivo deve reproduzir o registro exibido");
     page.once("dialog", dialog => dialog.accept());
     await button("Nova sessão (descartar registro atual)").click();
     if (age !== 5) await root.getByLabel(/A participação foi explicada/).check();
@@ -115,6 +127,14 @@ try {
   await root.getByLabel("Idade em meses completos (24–71)").fill("24");
   await root.getByLabel(/A participação foi explicada/).check();
   await button("Iniciar jornada de oito missões").click();
+  await button("Pular e registrar motivo").click();
+  const skipped = root.locator(".eon-field select").first();
+  assert.deepEqual(await skipped.locator("option").allTextContents(),
+    ["Não registrado", "Sem oportunidade adequada", "Preferiu parar"],
+    "missão não aplicada não aceita achados observados ou não observados com oportunidade");
+  await skipped.selectOption("Sem oportunidade adequada");
+  await root.locator("#eon-notes").fill("Sem ocasião de aplicar a primeira missão.");
+  await button("Próxima missão").click();
   await button("Abrir atividade infantil").click();
   await button("Parar atividade").click();
   await root.locator(".eon-field select").first().selectOption("Preferiu parar");
@@ -123,6 +143,15 @@ try {
   await root.getByText("Visualizar íntegra do registro", { exact: true }).click();
   const partial = await root.locator(".eon-report").innerText();
   assert.ok(partial.includes("Preferiu parar"));
+  assert.ok(partial.includes("Estado: Não aplicada"), "a missão pulada tem estado próprio");
+  assert.ok(partial.includes("Estado: Interrompida"), "interrupção depois de iniciar é separada da missão pulada");
+  assert.equal(await page.evaluate(() => [localStorage, sessionStorage].some(store =>
+    Object.values(store).some(value => value.includes("Recusa sintética; atividade interrompida.")))), false);
+  const beforeReset = page.waitForEvent("dialog");
+  const discard = button("Nova sessão (descartar registro atual)").click();
+  await (await beforeReset).dismiss();
+  await discard;
+  assert.ok((await root.locator(".eon-report").innerText()).includes("Recusa sintética; atividade interrompida."));
   assert.ok(partial.includes("Não iniciada"));
   assert.ok(partial.includes("Não registrado"));
   assert.deepEqual(writes, [], "o modo assistente não deve acessar prontuário");

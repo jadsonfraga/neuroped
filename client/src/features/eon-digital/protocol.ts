@@ -1198,8 +1198,10 @@ export function eonAgeForMonths(months: number): EonAge | undefined {
 export const eonMissionsForAge = (age: EonAge) => EON_MISSIONS.filter(m => m.age === age);
 export const eonNeedsContext = (record: EonRecord) => Object.values(record.answers).some(v =>
   v === "Observado com apoio" || v === "Não observado em oportunidade adequada" || v === "Sem oportunidade adequada" || v === "Preferiu parar");
+export const eonResponsesForRecord = (record: EonRecord | undefined): readonly EonResponse[] =>
+  record?.opened ? EON_RESPONSES : ["Sem oportunidade adequada", "Preferiu parar"];
 export const eonRecordComplete = (record: EonRecord | undefined) => !!record?.ended &&
-  [0, 1, 2].every(i => EON_RESPONSES.some(v => v === record.answers[i])) &&
+  [0, 1, 2].every(i => eonResponsesForRecord(record).some(v => v === record.answers[i])) &&
   (!eonNeedsContext(record) || !!record.notes.trim());
 export function eonReport(months: number, records: Record<string, EonRecord>, startedAt: string, context: string, moduleAge?: EonAge): string {
   const chronologicalAge = eonAgeForMonths(months);
@@ -1217,8 +1219,9 @@ export function eonReport(months: number, records: Record<string, EonRecord>, st
       return [
         (i + 1) + ". " + m.title + " — " + m.domain,
         "Situação: " + m.guide,
-        "Estado: " + (!r?.opened ? "Não iniciada" : r.interrupted ? "Interrompida" : r.ended ? "Encerrada" : "Em aberto"),
-        ...m.indicators.map((label, j) => label + ": " + (r?.answers[j] || "Não registrado")),
+        "Estado: " + (!r?.opened ? (r?.ended ? "Não aplicada" : "Não iniciada") : r.interrupted ? "Interrompida" : r.ended ? "Encerrada" : "Em aberto"),
+        ...m.indicators.map((label, j) =>
+          label + ": " + (eonResponsesForRecord(r).find(value => value === r?.answers[j]) ?? "Não registrado")),
         "Observações: " + (r?.notes.trim() || "Não registradas."),
         ...(r && eonNeedsContext(r) && !r.notes.trim() ? ["Contexto obrigatório pendente; não interpretar ausência de habilidade."] : []),
         "Eventos digitais: " + (r?.events.length ? r.events.map(e => e.elapsedMs + " ms · " + e.actor + " · " + e.action).join(" | ") : "Nenhum registrado."),

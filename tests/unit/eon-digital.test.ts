@@ -54,3 +54,18 @@ test("route is known, sensitive and highlighted; operator only in authenticated 
   assert.equal(decideRouteAccess({ ...remote, isAuthenticated: false, userRole: "operator" }), "login");
   assert.equal(decideRouteAccess({ ...remote, accessMode: "local", localPinConfigured: true, localPinUnlocked: true, userRole: "operator" }), "forbidden");
 });
+
+
+test("uma missão pulada não produz achado observado ou ausência em oportunidade adequada", () => {
+  const r = freshEonRecord();
+  r.ended = true;
+  r.interrupted = true;
+  r.notes = "Atividade não aplicada.";
+  r.answers = { 0: EON_RESPONSES[0], 1: EON_RESPONSES[3], 2: EON_RESPONSES[4] };
+  assert.equal(eonRecordComplete(r), false);
+  const report = eonReport(24, { [eonMissionsForAge(2)[0].id]: r }, "", "", 2);
+  assert.ok(report.includes("Estado: Não aplicada"));
+  assert.ok(report.includes("Sem oportunidade adequada"));
+  assert.ok(!report.includes("Observado espontaneamente"));
+  assert.ok(!report.includes("Não observado em oportunidade adequada"));
+});

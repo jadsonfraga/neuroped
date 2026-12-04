@@ -5,7 +5,7 @@ import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { copyText, downloadTextDocument } from "@/lib/shareText";
 import { Button } from "@/components/ui/button";
 import {
-  EON_VERSION, EON_RESPONSES, eonAgeForMonths, eonMissionsForAge, eonNeedsContext, eonRecordComplete,
+  EON_VERSION, eonResponsesForRecord, eonAgeForMonths, eonMissionsForAge, eonNeedsContext, eonRecordComplete,
   eonReport, freshEonRecord, type EonAge, type EonMission, type EonOption, type EonRecord, type EonResponse,
 } from "./protocol";
 import "./EonDigital.css";
@@ -324,13 +324,13 @@ function EonWorkspace() {
               const value = e.target.value;
               update(r => {
                 const answers = { ...r.answers };
-                if (value && EON_RESPONSES.some(v => v === value)) answers[i] = value as EonResponse;
+                if (value && eonResponsesForRecord(r).some(v => v === value)) answers[i] = value as EonResponse;
                 else delete answers[i];
                 return { ...r, answers };
               });
             }}>
               <option value="">Não registrado</option>
-              {EON_RESPONSES.map(response => <option key={response} value={response}>{response}</option>)}
+              {eonResponsesForRecord(record).map(response => <option key={response} value={response}>{response}</option>)}
             </select>
           </div>)}
           <label htmlFor="eon-notes">Comportamentos, gestos, falas, apoio, oportunidade e motivo de interrupção (sem identificadores)</label>
