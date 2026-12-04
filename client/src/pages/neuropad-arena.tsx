@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { DESCRIPTIVE_NOTICE } from "@/lib/descriptiveNotice";
 import { useSpeech } from "@/hooks/useSpeech";
+import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
+import { useAuth } from "@/contexts/AuthContext";
+import { useClinic } from "@/contexts/ClinicContext";
+import { getAuthSessionEpoch } from "@/lib/authClient";
 import {
   ARENA_STORAGE_KEY,
   BANDS,
@@ -76,20 +80,31 @@ function storage(): Storage | null {
   }
 }
 
+const ARENA_EXIT_PROMPT =
+  "Sair descarta a rodada temporária da Arena. Abra Leitura para baixar o registro antes de sair. Deseja sair mesmo assim?";
+
 export default function NeuroPadArenaPage() {
+  const { accessMode, isAuthenticated, user } = useAuth();
+  const { activeClinicId } = useClinic();
+  const scope = JSON.stringify([accessMode, isAuthenticated, user?.id, activeClinicId, getAuthSessionEpoch()]);
+  return <ArenaWorkspace key={scope} persistLocally={accessMode === "local"} />;
+}
+
+function ArenaWorkspace({ persistLocally }: { persistLocally: boolean }) {
   const [ficha, setFicha] = useState<Ficha>(() => emptyFicha());
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState("");
   const [armedClear, setArmedClear] = useState(false);
   const { speak } = useSpeech();
+  useSondaExitGuard(!persistLocally && Boolean(ficha.startedAt), ARENA_EXIT_PROMPT);
 
   useEffect(() => {
-    setFicha(loadFicha(storage()));
+    if (persistLocally) setFicha(loadFicha(storage()));
     setReady(true);
-  }, []);
+  }, [persistLocally]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !persistLocally) return;
     const box = storage();
     if (!box) return;
     try {
@@ -97,7 +112,7 @@ export default function NeuroPadArenaPage() {
     } catch {
       setStatus("A ficha continua nesta tela. O aparelho não guardou a cópia.");
     }
-  }, [ficha, ready]);
+  }, [ficha, ready, persistLocally]);
 
   useEffect(() => {
     const onHide = () => {
@@ -177,16 +192,16 @@ export default function NeuroPadArenaPage() {
     anchor.click();
     anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setStatus("JSON desta rodada baixado neste aparelho.");
+    setStatus("Download da rodada solicitado. Confira o arquivo antes de sair.");
   }
 
   function erase() {
     if (!armedClear) {
       setArmedClear(true);
-      setStatus("Toque de novo para apagar a ficha deste aparelho.");
+      setStatus(persistLocally ? "Toque de novo para apagar a ficha deste aparelho." : "Toque de novo para descartar a rodada desta tela.");
       return;
     }
-    const box = storage();
+    const box = persistLocally ? storage() : null;
     if (box) {
       try {
         clearStoredFicha(box);
@@ -196,7 +211,7 @@ export default function NeuroPadArenaPage() {
     }
     setFicha(emptyFicha());
     setArmedClear(false);
-    setStatus("Ficha apagada deste aparelho.");
+    setStatus(persistLocally ? "Ficha apagada deste aparelho." : "Rodada descartada desta tela.");
   }
 
   return (
@@ -205,6 +220,12 @@ export default function NeuroPadArenaPage() {
       <h1>Arena</h1>
       <p className="arena-lead">Um céu de cinco brincadeiras curtas. No fim, a leitura descreve esta rodada para a família e para o consultório.</p>
       <p className="arena-note">{DESCRIPTIVE_NOTICE}</p>
+      {!persistLocally && (
+        <p className="arena-note" data-testid="arena-temporary-notice">
+          A rodada fica apenas nesta tela. Para guardar o registro, abra Leitura e baixe o JSON antes de sair.
+          Fechar, recarregar ou trocar de sessão descarta a rodada. Nada é salvo automaticamente no prontuário.
+        </p>
+      )}
       <div role="tablist" aria-label="Arena" className="arena-tabs">
         <button type="button" role="tab" className="arena-tab" aria-selected={ficha.tab === "missao"} data-testid="tab-missao" onClick={() => setFicha((current) => openTab(current, "missao"))}>Missão</button>
         <button type="button" role="tab" className="arena-tab" aria-selected={ficha.tab === "leitura"} data-testid="tab-leitura" onClick={() => setFicha((current) => openTab(current, "leitura"))}>Leitura</button>
@@ -229,7 +250,10 @@ export default function NeuroPadArenaPage() {
               <p>O céu desta rodada fechou.</p>
               <div className="arena-actions">
                 <button type="button" className="arena-primary" onClick={() => setFicha((current) => openTab(current, "leitura"))}>Ver a leitura</button>
-                <button type="button" className="arena-quiet" onClick={() => setFicha(emptyFicha(ficha.band))}>Nova rodada</button>
+                <button type="button" className="arena-quiet" onClick={() => {
+                  if (!persistLocally && !window.confirm("Iniciar nova rodada descarta a rodada atual. Baixe o registro antes de continuar, se necessário.")) return;
+                  setFicha(emptyFicha(ficha.band));
+                }}>Nova rodada</button>
               </div>
             </div>
           ) : null}
