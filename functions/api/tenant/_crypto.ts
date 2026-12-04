@@ -15,7 +15,7 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function base64ToBytes(value: string): Uint8Array {
+function base64ToBytes(value: string): Uint8Array<ArrayBuffer> {
   const binary = atob(value);
   const out = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) {
@@ -175,7 +175,7 @@ async function blindIndexKey(env: TenantEnv): Promise<CryptoKey> {
   );
 }
 
-function aad(clinicId: string, purpose: string, keyVersion: string): Uint8Array {
+function aad(clinicId: string, purpose: string, keyVersion: string): Uint8Array<ArrayBuffer> {
   return new TextEncoder().encode(`${CRYPTO_FAMILY}:${keyVersion}:${clinicId}:${purpose}`);
 }
 

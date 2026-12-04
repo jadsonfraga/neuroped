@@ -4,6 +4,8 @@ import { Activity, BrainCog } from "lucide-react";
 import { AssistantAgeLookup, AssistantFirstAction } from "@/components/AssistantFirstAction";
 import { motorGuideForBand } from "@/data/assistantTabletMotor";
 import { briefNeuroForBand } from "@/data/assistantTabletNeuro";
+import { ActivityAgeContext } from "@/components/ActivityAgeContext";
+import { firstMonthOfExamBand } from "@/data/assistantAgeRouting";
 import { GuidedSteps } from "@/components/GuidedSteps";
 import { Button } from "@/components/ui/button";
 import { TabletMotorGuide } from "@/components/TabletMotorGuide";
@@ -58,6 +60,7 @@ function TabletReference({ tool }: { tool: "motor" | "neuro" }) {
         </select>
         <AssistantAgeLookup onChoose={chooseBand} />
       </div>
+      {band && <ActivityAgeContext months={firstMonthOfExamBand(band)} staffOnly />}
       {band && motor && motorGuide && <AssistantFirstAction age={band} title={motorGuide.title}
         instruction={motorGuide.mode === "spontaneous" ? "Use o tablet apenas como guia da equipe. Não mostre a tela ao bebê." : "Aproveite a atividade em curso. Não peça esforço adicional."}
         observation={motorGuide.observe} action="Ir para o roteiro motor" onAction={() => goTo("observe")} />}
@@ -69,6 +72,7 @@ function TabletReference({ tool }: { tool: "motor" | "neuro" }) {
         <p className="text-sm text-muted-foreground">{stage === "review"
           ? motor ? "Se for anotar, descreva lado visível, apoio e contexto. Não registre ausência de habilidade sem oportunidade." : "Tônus e cutâneo-plantar não são examinados no tablet. A íntegra do guia permanece disponível abaixo."
           : stage === "observe" ? "Use o roteiro da faixa abaixo. Encerre se houver desconforto ou recusa." : "Selecione uma faixa. Para bebês, o tablet serve à equipe, não à criança."}</p>
+        {stage === "observe" && <Button type="button" variant="outline" onClick={() => goTo("review")}>Avançar à revisão dos limites</Button>}
       </section>
       {band && (motor ? <TabletMotorGuide key={band} band={band} initiallyOpen /> : <TabletNeuroBrief key={band} band={band} initiallyOpen />)}
       <Button asChild variant="outline"><Link href="/so-tablet">Abrir atividades do Só tablet</Link></Button>

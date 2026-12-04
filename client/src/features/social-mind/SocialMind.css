@@ -282,7 +282,7 @@
 .sm-art--help .sm-character--indigo { transform: rotate(-9deg); }
 .sm-art--visual { display: grid; align-items: center; }
 .sm-visual-panel { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.19rem, 2vw, .7rem); padding-inline: clamp(.4rem, 5vw, 3rem); }
-.sm-visual-panel span { display: grid; place-items: center; min-width: 0; min-height: clamp(3.7rem, 12vw, 8.5rem); border: 1px solid var(--sm-scene-glyph-border); border-radius: .85rem; background: var(--sm-scene-glyph-bg); color: var(--sm-scene-glyph-ink); text-align: center; font-size: clamp(1.65rem, 7vw, 4.8rem); line-height: 1.1; }
+.sm-visual-panel span { display: grid; place-items: center; min-width: 0; min-height: clamp(3.7rem, 12vw, 8.5rem); border: 1px solid var(--sm-scene-glyph-border); border-radius: .85rem; background: var(--sm-scene-glyph-bg); color: var(--sm-scene-glyph-ink); text-align: center; white-space: pre-line; font-size: clamp(1.65rem, 7vw, 4.8rem); line-height: 1.1; }
 .sm-visual-panel span:empty { border-color: transparent; background: transparent; }
 .sm-hero .sm-hero-art {
   --sm-art-base: var(--sm-cover-art-bg);
@@ -387,6 +387,10 @@
   .sm-hero-content { padding: 1rem; }
   .sm-task-grid, .sm-form-grid, .sm-control-row, .sm-child-options { grid-template-columns: minmax(0, 1fr); }
   .sm-recommendation button { grid-column: 1 / -1; justify-self: stretch; }
+  .sm-child-tools { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sm-child-tools button { justify-content: flex-start; padding-inline: .4rem; text-align: start; }
+  .sm-child-frame .sm-art { min-height: clamp(7.75rem, 20vh, 11rem); }
+  .sm-child-primary { flex-basis: 100%; }
 }
 
 @media (forced-colors: active) {

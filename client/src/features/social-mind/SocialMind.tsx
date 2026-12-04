@@ -1,3 +1,4 @@
+import { ActivityAgeContext } from "@/components/ActivityAgeContext";
 import { cloneElement, useEffect, useId, useRef, useState, type ReactElement, type RefObject } from "react";
 import { useSearch } from "wouter";
 import { useHashLocation } from "wouter/use-hash-location";
@@ -234,16 +235,17 @@ function SocialMindSession({ initialAge, pragmaticsOnly, patientId, invalidPatie
     return (
       <SocialMindChild
         task={childTask(current, currentSimplified)}
-        older={months >= 120}
+        months={months}
         sensory={sensory}
         onSensoryChange={setSensory}
-        onRelease={(code, choice) => {
+        onRelease={(code, { choice, replays }) => {
           if (code !== handoffCode) return false;
-          if (choice) {
+          if (choice || replays > 0) {
             editDraft(current, {
               ...currentDraft,
-              modality: current.modalities.includes("visual") ? "visual" : currentDraft.modality,
-              response: choice,
+              modality: choice && current.modalities.includes("visual") ? "visual" : currentDraft.modality,
+              response: choice ?? currentDraft.response,
+              sceneReplays: ((currentDraft.sceneReplays ?? 0) + replays) || undefined,
             });
           }
           goTo("apply");
@@ -512,7 +514,7 @@ function TaskApplication({
   onSave: (outcome: Outcome) => void;
   onChild: () => void;
 }) {
-  const canSkip = !draft.response.trim() && !draft.mediation.trim() && draft.controlResults.every((result) => result === "not-tested");
+  const canSkip = !draft.response.trim() && !draft.mediation.trim() && !draft.sceneReplays && draft.controlResults.every((result) => result === "not-tested");
   const outcome = draft.outcome && (draft.outcome !== "not-administered" || canSkip)
     ? normalizeEntry(task, { ...draft, outcome: draft.outcome }).outcome : "";
   const failedControl = draft.controlResults.includes("fail");
@@ -520,6 +522,7 @@ function TaskApplication({
   const missingResponse = !draft.response.trim();
   const invalidatedPerformance = outcome === "not-evaluable" && draft.outcome !== "not-evaluable";
   const isObservation = task.kind === "observation";
+  const usesChildScreen = !isObservation && !task.materials;
 
   return (
     <div className="sm-application">
@@ -534,14 +537,17 @@ function TaskApplication({
             <div><dt>Pré-requisito linguístico</dt><dd>{languageLabels[task.language]}</dd></div>
             <div><dt>Modalidades</dt><dd>{task.modalities.map((modality) => modalityLabels[modality]).join(", ")}</dd></div>
           </dl>
-          {!isObservation && (
+          <ActivityAgeContext months={task.minMonths} staffOnly={isObservation} />
+          {usesChildScreen && (
             <div className="sm-launch-panel">
+              <p className="sm-muted">Mostre uma cena por vez. Leia a história e as opções em voz neutra se a criança precisar. Na pergunta, deixe que ela responda do jeito habitual.</p>
               <p className="sm-handoff-code"><span>Código para voltar ao painel</span><strong data-testid="social-mind-handoff-code">{handoffCode}</strong></p>
               <Button type="button" className="sm-child-launch" onClick={onChild}><MonitorPlay aria-hidden="true" /> Abrir tela da criança <ArrowRight aria-hidden="true" /></Button>
             </div>
           )}
           <div className="sm-instruction">
-            <h3>{isObservation ? "Orientação para observação mediada" : "Instrução ao participante"}</h3>
+            <h3>{isObservation ? "Orientação para observação mediada" : task.materials ? "Brincadeira mediada fora da tela" : "Convite à criança"}</h3>
+            {task.materials && <p><strong>Material</strong> · {task.materials}</p>}
             <p>{simplified ? task.accessibleInstruction : task.instruction}</p>
             <label className="sm-check"><input type="checkbox" checked={simplified} onChange={(event) => onSimplifiedChange(event.currentTarget.checked)} /> Aplicar com linguagem acessível</label>
           </div>
@@ -558,7 +564,7 @@ function TaskApplication({
             {!isObservation && !task.options?.length && <div className="sm-disclosure-content"><p>Registre apontamento, gesto, CAA ou ação do participante no painel profissional.</p></div>}
           </details>
         </Card>
-        {!isObservation && <Card className="sm-card">
+        {usesChildScreen && <Card className="sm-card">
           <div className="sm-card-heading"><Eye aria-hidden="true" /><h2>Ajustes da tela da criança</h2></div>
           <div className="sm-field-stack">
             <label className="sm-check"><input type="checkbox" checked={sensory.low} onChange={(event) => onSensoryChange({ ...sensory, low: event.currentTarget.checked })} /> Baixa estimulação</label>
@@ -611,7 +617,7 @@ function TaskApplication({
             <Field label="Resposta apresentada" help="Registre a fala, o gesto, a escolha ou a ação observada. Este campo e os controles atendidos são necessários para interpretar o desempenho." className="sm-form-wide">
               <textarea rows={3} maxLength={1200} value={draft.response} onChange={(event) => onEdit({ ...draft, response: event.currentTarget.value })} />
             </Field>
-            <Field label="Mediação e pistas">
+            <Field label="Mediação e pistas" help={draft.sceneReplays ? "Cenas revistas na tela · " + draft.sceneReplays : undefined}>
               <textarea rows={2} maxLength={1000} placeholder="Ex. repetição neutra ou uso de objetos" value={draft.mediation} onChange={(event) => onEdit({ ...draft, mediation: event.currentTarget.value })} />
             </Field>
             <Field label="Interferentes observados">

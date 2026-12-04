@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { ClinicalReport } from "@/components/ClinicalReport";
 import { SaveToPatient } from "@/components/SaveToPatient";
 import { SocialMindEntry } from "@/components/SocialMindEntry";
+import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { celebrate } from "@/lib/confetti";
@@ -787,6 +788,7 @@ export default function TestesCognitivosFaixaEtariaPage() {
 
   const easySteps = easy && confirmed && validDigitalAge ? easyStepsFor(age) : [];
 
+
   return (
     <div className="space-y-5 pb-8">
       {/* Header do profissional */}
@@ -911,6 +913,8 @@ export default function TestesCognitivosFaixaEtariaPage() {
           </p>
         )}
       </header>
+
+      {!confirmed && <Card><CardContent className="flex flex-wrap items-center justify-between gap-4 p-5"><div><h2 className="text-lg font-semibold">DIRECT-5 Digital · 2 a 5 anos</h2><p className="text-sm text-muted-foreground">Cinco estações de avaliação observacional guiada, sem materiais externos.</p></div><Button asChild><Link href="/direct5">Abrir DIRECT-5</Link></Button></CardContent></Card>}
 
       {showSocialMind && (
         <SocialMindEntry

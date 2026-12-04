@@ -129,7 +129,7 @@ async function getSessionKey(): Promise<CryptoKey> {
 async function getLegacySessionKey(): Promise<CryptoKey | null> {
   const sessionSalt = readStorage(getSessionStorage(), SESSION_SALT_KEY);
   if (!sessionSalt) return null;
-  let saltBytes: Uint8Array;
+  let saltBytes: Uint8Array<ArrayBuffer>;
   try {
     saltBytes = unb64(sessionSalt);
   } catch {
@@ -169,7 +169,7 @@ function b64(buf: ArrayBuffer | Uint8Array): string {
   return btoa(binary);
 }
 
-function unb64(str: string): Uint8Array {
+function unb64(str: string): Uint8Array<ArrayBuffer> {
   const binary = atob(str);
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) {

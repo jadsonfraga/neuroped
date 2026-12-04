@@ -1,0 +1,253 @@
+import { examBandForCompletedMonths } from "@/data/assistantAgeRouting";
+import { tabletExamCards, type TabletExamCard } from "@/data/assistantTabletExam";
+import { eonAgeForMonths, eonMissionsForAge, type EonMission } from "@/features/eon-digital/protocol";
+import { tasksForDirect5Age, type Task } from "@/features/direct5/bank";
+
+import { defaultArtStyle, eligibleItems, makeTrial, type Trial } from "@/features/visual-recognition/model";
+
+export const AMANDA_VERSION = "Amanda v1.3 · curadoria observacional não validada";
+export const AMANDA_LIMIT_SECONDS = 45 * 60;
+export type NeonatalBand = "" | "early" | "later";
+export const amandaDomains = {
+  interacao: "Interação e comunicação",
+  visual: "Reconhecimento e pareamento visual",
+  aprendizagem: "Letras, leitura e aprendizagem",
+  raciocinio: "Raciocínio e planejamento",
+  motor: "Movimento espontâneo",
+} as const;
+export type AmandaFocus = keyof typeof amandaDomains;
+const domains: Partial<Record<string, AmandaFocus>> = {
+  eon: "interacao", social: "interacao", "early-interaction": "interacao", visual: "visual",
+  learning: "aprendizagem", numeral: "aprendizagem", quantity: "raciocinio", planning: "raciocinio",
+  direct: "raciocinio", motor: "motor",
+};
+
+export type AmandaStep = {
+  id: string; source: string; title: string; minutes: number;
+  mode: "mediated" | "tablet" | "mixed";
+  prompt: string; observe: string; limit: string; setup: string; domain?: AmandaFocus;
+  model?: string; spokenPrompt?: string; visualTrial?: Trial;
+  href?: string; card?: TabletExamCard;
+  stimulus?: readonly string[]; mission?: EonMission; directTask?: Task;
+};
+export type AmandaPlan = { months: number; band: string; minutes: number; steps: AmandaStep[] };
+const step = (id: string, source: string, title: string, minutes: number, mode: AmandaStep["mode"],
+  prompt: string, observe: string, limit: string, extra: Partial<Pick<AmandaStep, "href" | "card" | "stimulus" | "mission" | "directTask" | "model" | "spokenPrompt">> = {}): AmandaStep =>
+  ({ id, source, title, minutes, mode, prompt, observe, limit, domain: domains[id],
+    setup: extra.card?.prepare ?? (extra.mission
+      ? "Compartilhe um tablet com a criança e combine os turnos; a tela não distingue quem tocou."
+      : extra.directTask
+      ? "Abra somente esta tarefa e confirme se a instrução foi compreendida antes de observar a resposta."
+      : extra.stimulus
+      ? "Deixe o estímulo visível sem indicar a resposta. Aceite a via habitual da criança quando a proposta permitir."
+      : id === "motor"
+      ? "Mantenha a posição e o apoio habituais. Não use a tela como estímulo."
+      : mode === "mediated"
+      ? "Sem tela para a criança. Use a interação habitual e aguarde uma oportunidade confortável."
+      : "Apresente a situação oralmente ou na via habitual, sem antecipar a solução."),
+    ...extra });
+
+function tablet(card: TabletExamCard, minutes: number, id = "tablet") {
+  return step(id, "Só tablet", card.title, minutes, card.audience === "adult" ? "mediated" : "tablet",
+    card.say, card.observe, card.limit, { card });
+}
+
+function spontaneous(minutes: number, infant: boolean) {
+  return step("motor", "Observação Motora", "Movimento no apoio habitual", minutes, "mediated",
+    infant ? "Enquanto o cuidador interage, observe o movimento que já acontece." : "Observe o movimento espontâneo durante uma troca de atividade.",
+    "Descreva posição, apoio habitual, lateralidade visível e movimento que realmente ocorreu.",
+    "Não retire apoio, não peça esforço e não faça manobras. Tônus e cutâneo-plantar não são examinados aqui.",
+    { href: "/observacao-motora" });
+}
+
+function infantSteps(cards: readonly [TabletExamCard, TabletExamCard], months: number): AmandaStep[] {
+  if (months < 12) return [tablet(cards[0], 4), spontaneous(5, true), tablet(cards[1], 5, "tablet-second")];
+  return [tablet(cards[0], 5), spontaneous(6, true), tablet(cards[1], 6, "tablet-second"),
+    step("early-interaction", "Sonda 10 · observação mediada", "Uma troca com o cuidador", 5, "mediated",
+      "Peça ao cuidador que use um convite familiar e espere, sem pedir que a criança toque no tablet.",
+      "Registre o gesto, olhar ou som que ocorreu e se já havia iniciativa antes do convite.",
+      "Não houve oportunidade se a criança não estava confortável ou disponível; não insista.",
+      { href: "/testes-diretos" })];
+}
+
+const preschool = {
+  2: { eon: "social", direct: "d5-24-06", tablet: 1, visual: "Ache a figura igual", items: ["🐶", "🐱", "🐰"], observe: "Pareamento visual; não exigir nomeação." },
+  3: { eon: "attention", direct: "d5-36-06", tablet: 0, visual: "Mostre o copo", items: ["🪥", "🥛", "🧸"], observe: "Identificação receptiva; anote se o adulto tocou pelo apontamento da criança." },
+  4: { eon: "language", direct: "d5-48-06", tablet: 1, visual: "O que está acontecendo nesta figura?", items: ["🧒 💧 🌱"], observe: "Descrição ou indicação de uma ação; mantenha reconhecimento e nomeação separados." },
+  5: { eon: "social", direct: "d5-60-06", tablet: 0, visual: "Quais duas coisas você usaria para pentear e olhar o cabelo?", items: ["🪞", "🍎", "🪮", "⚽"], observe: "Registre a relação que a criança mostrou ou explicou; não complete a resposta." },
+} as const;
+
+type PreschoolAge = keyof typeof preschool;
+type ResourceBanks = {
+  missions: (age: PreschoolAge) => readonly EonMission[];
+  tasks: (months: number) => readonly Task[];
+};
+const defaultBanks: ResourceBanks = { missions: eonMissionsForAge, tasks: tasksForDirect5Age };
+type PlanPreparation = { plan: AmandaPlan | null; issue?: "AMANDA_EON_UNAVAILABLE" | "AMANDA_DIRECT_UNAVAILABLE" };
+
+function preschoolSteps(cards: readonly [TabletExamCard, TabletExamCard], age: PreschoolAge, eon: EonMission, task: Task): AmandaStep[] {
+  const pick = preschool[age];
+  return [
+    step("warmup", "Roteiro Amanda", "Combinar como responder", 5, "mediated",
+      "Ofereça uma escolha simples e descubra como é mais fácil indicar a escolha.",
+      "Anote fala, gesto, olhar, toque, escrita ou CAA habitual, e se a instrução ficou clara.",
+      "Não use essa escolha como teste; não ensine a resposta da estação seguinte."),
+    step("eon", "EON Digital", eon.title, 9, "tablet", eon.invite, eon.guide,
+      "Use só esta missão do módulo etário. O tempo do tablet não é medida clínica normativa.",
+      { href: "/eon-digital", mission: eon }),
+    tablet(cards[pick.tablet], 7),
+    step("visual", "Reconhecimento Visual", pick.visual, 7, "tablet", pick.visual, pick.observe,
+      "Confirme familiaridade, acesso visual e compreensão. Estímulos autorais inspirados no modo de reconhecimento; não use como norma.",
+      { href: "/testes-reconhecimento", stimulus: pick.items, ...(age === 2 ? { model: "🐱" } : {}) }),
+    step("direct", "DIRECT-5", task.title, 9, task.mode === "touch" ? "tablet" : "mediated",
+      task.prompt, task.criterion, "É uma amostra da estação Cognição, não o DIRECT-5 completo. Registre a estratégia, sem classificação.",
+      { href: "/direct5", directTask: task }),
+    spontaneous(8, false),
+  ];
+}
+
+function schoolSteps(cards: readonly [TabletExamCard, TabletExamCard], band: string, months: number): AmandaStep[] {
+  const earlySchool = months < 108;
+  const laterSchool = months < 144;
+  const youngerTeen = months < 180;
+  const adult = months >= 216;
+  const social = earlySchool
+    ? ["Reparar um mal-entendido", "Se a pessoa entendeu a regra errada, como você explicaria de outro jeito?", "Observe se esclarece o que mudou, por fala, gesto ou demonstração."]
+    : laterSchool
+    ? ["Explicar a pista que faltava", "Seu colega conhece o jogo, mas não viu o começo. O que ele precisa saber?", "Descreva se ajustou a informação ao que o outro já sabia."]
+    : youngerTeen
+    ? ["Duas leituras de um mesmo pedido", "Alguém diz: ‘Você pode ver isso depois?’. Que interpretações fariam sentido e como você confirmaria?", "Observe se propõe alternativas e busca esclarecer o contexto."]
+    : adult
+    ? ["Pedir ajuste em uma situação nova", "Você recebeu duas orientações diferentes para o mesmo compromisso. Como confirmaria qual vale?", "Descreva como identifica a divergência, pede esclarecimento e confirma o próximo passo."]
+    : ["Negociar uma mudança de plano", "Dois colegas receberam prioridades diferentes. Como você explicaria o conflito e tentaria combinar um plano?", "Observe se diferencia intenções, regras e informações que ainda faltam."];
+  const learning: [string, string, string, string, string[]] = earlySchool
+    ? ["Letras fora de ordem", "Aponte a letra M. Em outra rodada, diga o nome ou o som da letra que eu mostrar.", "Registre apontamento, nome e som separadamente.", "/alfabeto", ["S", "M", "P", "A", "G", "V"]]
+    : laterSchool
+    ? ["Leitura e instrução escrita", "Leia uma instrução curta e explique o primeiro passo, sem executar.", "Registre a leitura e o que explicou. A execução da instrução não é observada nesta amostra.", "/testes-cognitivos", ["Abra o caderno na página indicada. Depois, desenhe duas formas diferentes."]]
+    : youngerTeen
+    ? ["Leitura funcional", "Leia um aviso curto e explique o que ele pede e qual informação está faltando.", "Registre leitura, localização da informação e explicação sem misturar os resultados.", "/testes-cognitivos", ["A oficina foi adiada para sexta, na mesma sala. O horário será informado amanhã."]]
+    : adult
+    ? ["Leitura de uma orientação prática", "Leia uma instrução de quatro passos e mostre qual passo depende de confirmar uma informação.", "Descreva o que localizou, o que inferiu e se precisou reler.", "/testes-cognitivos", ["Confira a sala. Verifique se o horário mudou. Avise o grupo quando confirmar. Depois, reúna os materiais."]]
+    : ["Orientação escrita e falada", "Leia uma instrução curta e explique-a; depois ouça outra equivalente e indique os passos.", "Descreva separadamente cada amostra e o apoio; não trate as duas como formas equivalentes de teste.", "/testes-cognitivos", ["Separe a lista dos materiais. Depois, confira o horário e destaque o que depende de confirmação."]];
+  const quantitative: [string, string, string, string[]] = earlySchool
+    ? ["Quantos, não qual número", "Qual grupo tem três pontos? Depois: “Conte os pontos deste grupo, indicando cada um”.", "Registre associação a conjunto e contagem separadamente, sem concluir cardinalidade com um único item.", ["● ●", "● ● ●", "● ● ● ●"]]
+    : laterSchool
+    ? ["Comparar quantidades com uma justificativa", "Cada círculo é uma ficha. Qual grupo tem mais e como você organizaria para comparar?", "Observe contagem, pareamento e a justificativa usada.", ["● ● ● ●", "● ● ● ● ●", "● ● ●"]]
+    : youngerTeen
+    ? ["Planejar com quantidades", "Você tem dois lotes de três fichas e precisa dividir entre duas pessoas. Mostre um jeito e explique.", "Registre estratégia, organização e revisão, além da resposta.", ["● ● ●", "● ● ●"]]
+    : adult
+    ? ["Conferir distribuição", "Você tem três compromissos de 15 minutos e uma janela de 40. Explique o que precisaria ajustar.", "Descreva como compara o total com o tempo disponível e como verifica a solução.", ["15 min", "15 min", "15 min", "40 min"]]
+    : ["Resolver um imprevisto de horário", "Duas etapas levam 12 e 18 minutos. Se você tem 25, o que muda no plano e por quê?", "Separe cálculo, leitura da restrição e estratégia para ajustar o plano.", ["12 min", "18 min", "25 min"]];
+  return [
+    step("start", "Roteiro Amanda", "Combinar o formato", 5, "mediated", "Prefere responder apontando, falando, escrevendo ou de outro jeito?",
+      "Registre a modalidade habitual e se a instrução inicial foi compreendida.", "A via de resposta não mede capacidade nem precisa ser única."),
+    step("social", adult ? "Roteiro Amanda · comunicação funcional" : "Amanda · referência Pragmática / Social Mind", social[0], 8, "mixed",
+      social[1], social[2], adult ? "Amostra descritiva Amanda. O banco de Pragmática termina aos 215 meses."
+        : "Convite autoral da Amanda. Usa a mesma finalidade descritiva, sem reproduzir o banco ou mudar as permissões de Pragmática.",
+      adult ? {} : { href: "/pragmatica" }),
+    tablet(cards[0], 7),
+    step("learning", earlySchool ? "Alfabeto" : "Testes Cognitivos por Faixa Etária", learning[0], 8, "tablet",
+      learning[1], learning[2], "Amostra dependente da escolarização e da exposição; não tire conclusões normativas.",
+      { href: learning[3], stimulus: learning[4], ...(months >= 180 && months < 216 ? {
+        spokenPrompt: "Guarde a ficha na pasta. Depois, confira a sala e avise se o local ainda não foi confirmado.",
+      } : {}) }),
+    earlySchool
+      ? step("numeral", "Números", "Identificar um numeral", 6, "tablet", "Mostre o 3 entre os cartões. Em outro momento, se pertinente, convide a nomeá-lo.",
+        "Registre reconhecimento de símbolo e nomeação como respostas diferentes.", "Reconhecer um numeral não demonstra compreensão de quantidade.", { href: "/numeros", stimulus: ["6", "3", "8", "1", "0", "5"] })
+      : step("planning", "Só tablet", `Planejamento · ${band}`, 6, "tablet",
+        cards[1].say, cards[1].observe, cards[1].limit, { card: cards[1] }),
+    step("quantity", "Roteiro Amanda · raciocínio", quantitative[0], 7, "tablet",
+      quantitative[1], quantitative[2], "Amostra descritiva; adapte à escolarização e registre a ajuda.",
+      { stimulus: quantitative[3] }),
+    spontaneous(4, false),
+  ];
+}
+
+export function prepareAmandaPlan(input: string, neonatal: NeonatalBand = "", banks: ResourceBanks = defaultBanks): PlanPreparation {
+  if (!/^\d{1,3}$/.test(input)) return { plan: null };
+  const months = Number(input);
+  const band = months === 0
+    ? neonatal === "early" ? "Nascimento a 27 dias" : neonatal === "later" ? "28 dias a 2 meses" : null
+    : examBandForCompletedMonths(input);
+  if (!band) return { plan: null };
+  const cards = tabletExamCards[band];
+  if (!cards) return { plan: null };
+  const age = eonAgeForMonths(months);
+  let steps: AmandaStep[];
+  if (age) {
+    const pick = preschool[age];
+    const eon = banks.missions(age).find(x => x.id === `eon-${age}-${pick.eon}` && x.age === age);
+    if (!eon) return { plan: null, issue: "AMANDA_EON_UNAVAILABLE" };
+    const task = banks.tasks(months).find(x => x.id === pick.direct && x.minMonths === age * 12);
+    if (!task) return { plan: null, issue: "AMANDA_DIRECT_UNAVAILABLE" };
+    steps = preschoolSteps(cards, age, eon, task);
+  } else {
+    steps = months < 24 ? infantSteps(cards, months) : schoolSteps(cards, band, months);
+  }
+  return { plan: { months, band, steps, minutes: steps.reduce((total, item) => total + item.minutes, 0) } };
+}
+
+export function amandaPlan(input: string, neonatal: NeonatalBand = ""): AmandaPlan | null {
+  return prepareAmandaPlan(input, neonatal).plan;
+}
+
+export function amandaFocusOptions(plan: AmandaPlan): AmandaFocus[] {
+  return [...new Set(plan.steps.slice(1).flatMap(s => s.domain ? [s.domain] : []))];
+}
+
+export function focusAmandaPlan(plan: AmandaPlan, focus: AmandaFocus | ""): AmandaPlan {
+  if (!focus) return plan;
+  const index = plan.steps.findIndex((s, i) => i > 0 && s.domain === focus);
+  if (index <= 1) return plan;
+  return { ...plan, steps: [plan.steps[0], plan.steps[index], ...plan.steps.slice(1, index), ...plan.steps.slice(index + 1)] };
+}
+
+type AmandaSwap = { slot: string; alternative: AmandaStep };
+const extraEon = { 2: "attention", 3: "communication", 4: "social", 5: "flexibility" } as const;
+
+export function amandaSwaps(plan: AmandaPlan): AmandaSwap[] {
+  if (plan.months < 24) return [];
+  const swaps: AmandaSwap[] = [];
+  const age = eonAgeForMonths(plan.months);
+  const visual = plan.steps.find(s => s.id === (age ? "visual" : "tablet"));
+  if (visual) {
+    const style = defaultArtStyle(plan.months);
+    const mode = plan.months < 36 ? "pareamento" : plan.months < 48 ? "receptivo" : "nomeacao";
+    const pool = eligibleItems(plan.months, mode, style)
+      .filter(item => item.art === "symbol" && (plan.months < 60 ? item.category === "animais" : item.category === "objetos"));
+    if (pool.length >= 3) {
+      const sample = makeTrial(pool[0].id, mode, pool, 3, plan.months * 307, 0, style);
+      swaps.push({ slot: visual.id, alternative: {
+        ...step(visual.id, "Reconhecimento Visual · banco ilustrado", "Prancha de figuras", visual.minutes, "tablet",
+          sample.question, "Descreva a resposta e a familiaridade com a figura. Aceite a via habitual na atividade de reconhecimento ou pareamento.",
+          "Sem devolutiva de acerto. Não interprete dificuldade de acesso ou desconhecimento da imagem como incapacidade global."),
+        setup: "Use as figuras verificadas do próprio app. Confirme visão funcional e familiaridade sem nomear a resposta antes da proposta.",
+        visualTrial: sample, domain: "visual",
+      } });
+    }
+  }
+  if (age) {
+    const previousEon = plan.steps.find(s => s.id === "eon");
+    const mission = eonMissionsForAge(age).find(m => m.id === `eon-${age}-${extraEon[age]}` && m.age === age);
+    if (previousEon && mission) swaps.push({ slot: "eon", alternative: step("eon", "EON Digital", mission.title,
+      previousEon.minutes, "tablet", mission.invite, mission.guide,
+      "Apresente apenas esta missão. Não atribua toques à criança automaticamente.", { mission, href: "/eon-digital" }) });
+    const previousDirect = plan.steps.find(s => s.id === "direct");
+    const task = tasksForDirect5Age(plan.months).find(t => t.id === `d5-${age * 12}-${age <= 3 ? "08" : "07"}` && t.minMonths === age * 12);
+    if (previousDirect && task) swaps.push({ slot: "direct", alternative: {
+      ...step("direct", "DIRECT-5 · linguagem", task.title, previousDirect.minutes, "tablet", task.prompt, task.criterion,
+        "Amostra isolada. Registre separadamente compreensão, forma de resposta e apoio; não use como classificação.", { directTask: task, href: "/direct5" }),
+      domain: "interacao",
+    } });
+  }
+  return swaps;
+}
+
+export function swapAmandaStage(plan: AmandaPlan, slot: string, choice: string): AmandaPlan {
+  const swap = amandaSwaps(plan).find(x => x.slot === slot && x.alternative.title === choice);
+  return swap ? { ...plan, steps: plan.steps.map(s => s.id === slot ? swap.alternative : s) } : plan;
+}
+
+export function amandaElapsed(accumulatedMs: number, runningSince: number | null, now: number, limitSeconds = AMANDA_LIMIT_SECONDS): number {
+  return Math.min(limitSeconds * 1000, accumulatedMs + (runningSince === null ? 0 : Math.max(0, now - runningSince)));
+}
