@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'client/src/features/direct5/**'
+      - 'client/src/features/amanda/**'
+      - 'client/src/features/eon-digital/**'
+      - 'client/src/components/TabletExamCard.tsx'
       - 'client/src/App.tsx'
       - 'client/src/data/navigation.ts'
       - 'client/src/security/**'
@@ -11,6 +14,7 @@ on:
       - 'client/src/components/SaveToPatient.tsx'
       - 'client/src/components/ClinicalReport.tsx'
       - 'tests/**/*direct5*'
+      - 'tests/**/*amanda*'
       - 'tests/e2e/fixtures/live-patient-discovery.mts'
       - 'tests/e2e/fixtures/run-live-scale-save-retry.mjs'
       - 'tests/unit/_multiclinic-fixture.ts'
@@ -23,6 +27,9 @@ on:
     branches: [main]
     paths:
       - 'client/src/features/direct5/**'
+      - 'client/src/features/amanda/**'
+      - 'client/src/features/eon-digital/**'
+      - 'client/src/components/TabletExamCard.tsx'
       - 'client/src/App.tsx'
       - 'client/src/data/navigation.ts'
       - 'client/src/security/**'
@@ -30,6 +37,7 @@ on:
       - 'client/src/components/SaveToPatient.tsx'
       - 'client/src/components/ClinicalReport.tsx'
       - 'tests/**/*direct5*'
+      - 'tests/**/*amanda*'
       - 'tests/e2e/fixtures/live-patient-discovery.mts'
       - 'tests/e2e/fixtures/run-live-scale-save-retry.mjs'
       - 'tests/unit/_multiclinic-fixture.ts'
@@ -55,12 +63,13 @@ jobs:
       - run: npm ci
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
-      - run: node --import tsx --test tests/unit/direct5.test.ts tests/unit/featured-navigation.test.ts
+      - run: node --import tsx --test tests/unit/direct5.test.ts tests/unit/amanda.test.ts tests/unit/featured-navigation.test.ts
       - run: npm run test:known-routes
       - run: node --import tsx tests/unit/route-guard-policy.test.ts
       - run: npm run check
       - run: npx playwright install --with-deps chromium
       - run: node tests/e2e/direct5.mjs
+      - run: node tests/e2e/amanda.mjs
       - name: Gravação e releitura reais em Pages Functions e D1 sintético
         env:
           WRANGLER_SEND_METRICS: 'false'

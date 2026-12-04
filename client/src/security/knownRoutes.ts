@@ -171,6 +171,7 @@ export const KNOWN_ROUTE_PATTERNS: readonly string[] = [
   "/termos",
   "/termos-de-uso",
   "/direct5",
+  "/amanda",
   "/testes-cognitivos",
   "/testes-diretos",
   "/testes-reconhecimento",
