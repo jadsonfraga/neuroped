@@ -1,4 +1,5 @@
 import type { ScaleEntry } from "@/data/scaleFilter";
+import { PEDAGOGICAL_TITLE, PEDAGOGICAL_LIMITS } from "@/lib/fichaPedagogicaAutoral";
 import { applyUploadedInstrumentOverridesForApp } from "@/data/uploadedInstrumentFilterBridge";
 import { PENDING_AUTHORIAL_SOURCE_IDS } from "@/data/pendingAuthorialScaleIntake";
 import { CANONICAL_ALIAS_IDS, effectiveLicencaUso } from "@/data/scaleLicenseRegistry";
@@ -80,8 +81,9 @@ export const supplementalFilterableInstruments: ScaleEntry[] = [
   },
   {
     id: "tde2-adaptado",
-    name: "TDE-2 Adaptado",
-    fullName: "Teste de desempenho escolar — leitura, escrita e aritmética",
+    name: PEDAGOGICAL_TITLE,
+    fullName: PEDAGOGICAL_LIMITS,
+    manualSelectionOnly: true,
     ageMin: 48,
     ageMax: 168,
     queixas: ["aprendizagem", "cognicao", "tdah"],
@@ -89,9 +91,9 @@ export const supplementalFilterableInstruments: ScaleEntry[] = [
     prioridade: "triagem",
     tempo: "15–25 min",
     appRoute: "/tde2",
-    description: "Rastreio estruturado de desempenho escolar no app.",
+    description: "Ficha descritiva autoral para observação de leitura, escrita e matemática. Aplicação por escolha profissional no catálogo, sem recomendação automática nem equivalência com teste padronizado.",
     licencaUso: "autoral",
-    applicationMode: "teste_direto_crianca",
+    applicationMode: "observacional_clinico",
     assessmentUse: "triagem",
     implementationStatus: "complete",
   },

@@ -146,8 +146,8 @@ export const clinicalRanking: ClinicalTierRule[] = [
 
   // ============================ APRENDIZAGEM ============================
   { queixa: "aprendizagem", ageMin: 72, ageMax: 168,
-    ouro: "tde2-adaptado", prata: "j26-094", bronze: "j26-101",
-    reason: "TDE-2 é o teste de desempenho escolar de referência; fluência de leitura e triagem de discalculia especificam o transtorno." },
+    ouro: "j26-094", prata: "j26-101",
+    reason: "A escolha depende da queixa escolar: amostra de fluência para leitura; triagem específica para dificuldades em matemática." },
   { queixa: "aprendizagem", ageMin: 48, ageMax: 72,
     ouro: "j26-084", prata: "linguagem-fonologia", bronze: "conhecimento-visual",
     reason: "Na pré-alfabetização, consciência fonológica é o melhor preditor de leitura; fonologia e percepção visual complementam." },

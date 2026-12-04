@@ -15,7 +15,7 @@ export function AssistantAccess({ tablet = false }: { tablet?: boolean } = {}) {
   return <details className="rounded-xl border bg-card px-3">
     <summary className="flex min-h-12 cursor-pointer items-center font-semibold">Ajustar para esta criança</summary>
     <p className="pb-2 text-sm text-muted-foreground">Escolha uma dica se precisar. Só o apoio usado de fato deve entrar no registro.</p>
-    <div className="flex flex-wrap gap-2 pb-3" aria-label="Apoios disponíveis">
+    <div className="assistant-access-options flex flex-wrap gap-2 pb-3" aria-label="Apoios disponíveis">
       {supports.map(({ name, Icon }, i) => <button key={name} type="button" aria-pressed={selected === i}
         className={button + " inline-flex items-center gap-2 text-sm aria-pressed:border-primary aria-pressed:bg-primary/10"}
         onClick={() => setSelected(selected === i ? null : i)}>

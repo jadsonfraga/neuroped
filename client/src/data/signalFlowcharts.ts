@@ -472,9 +472,9 @@ export const signalFlowcharts: Record<string, SignalFlowchart> = {
         minMonths: 72,
         maxMonths: 168,
         tiers: {
-          ouro: ["tde2-adaptado"],
-          prata: ["j26-094"],
-          bronze: ["j26-101"],
+          ouro: ["j26-094"],
+          prata: ["j26-101"],
+          bronze: [],
         },
       },
       {

@@ -46,6 +46,8 @@ interface SaveToPatientProps {
    * distinguíveis em `assessment.instrumentVersion` (ver paciente-detalhe.tsx).
    */
   instrumentVersion?: string;
+  /** Preserva o ID legado ao mudar apenas o título público do instrumento. */
+  instrumentId?: string;
   responseItemIds?: readonly string[];
   lockedPatientId?: string;
   existingPatientsOnly?: boolean;
@@ -236,7 +238,7 @@ function ScopedSaveToPatient(rawProps: SaveToPatientProps) {
           );
         }
         const instrumentId =
-          scaleName
+          (rawProps.instrumentId ?? scaleName)
             .toLocaleLowerCase("pt-BR")
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "")

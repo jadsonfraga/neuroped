@@ -102,6 +102,8 @@ export interface ScaleEntry {
    * carga desconhecida e impede uso no orçamento fechado do pódio.
    */
   verifiedItemCount?: number;
+  /** Aplicação aberta manualmente pelo catálogo, sem indicação automática. */
+  manualSelectionOnly?: boolean;
   /** Grupo de redundância: duas escalas do mesmo grupo não entram juntas nas 3 vagas da pré-consulta. */
   overlapGroup?: string;
   /** Domínio clínico fino de uso principal (id de queixa); validado por `validate:domains`. */

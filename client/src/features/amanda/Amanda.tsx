@@ -82,7 +82,7 @@ function VerifiedPictures({ trial }: { trial: NonNullable<AmandaStep["visualTria
 function CircuitMap({ plan, index, furthest, records }: { plan: AmandaPlan; index: number; furthest: number; records: Record<string, Observation> }) {
   return <div className="amanda-map rounded-2xl border p-3" role="region" aria-label="Mapa do circuito">
     <p className="mb-2 flex items-center gap-2 text-sm font-semibold"><Route aria-hidden="true" size={17} /> Mapa da aplicação</p>
-    <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <ol className="amanda-map-grid grid gap-2">
       {plan.steps.map((item, i) => {
         const entry = records[item.id];
         const hasDetails = hasRecord(entry ?? blank);
@@ -142,7 +142,7 @@ function DirectStimulus({ task, onPauseChange, onParticipantClose }: { task: Non
 
 function ObservationFields({ record, update }: { record: Observation; update: (fieldName: keyof Observation, value: string) => void }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="amanda-observation-fields grid gap-3">
       <label className="block text-sm font-medium">O que aconteceu
         <select className={field} value={record.outcome} onChange={e => update("outcome", e.target.value)}>
           <option value="">Sem registro nesta etapa</option>{outcomes.map(x => <option key={x}>{x}</option>)}
@@ -153,17 +153,17 @@ function ObservationFields({ record, update }: { record: Observation; update: (f
           <option value="">Não registrada</option>{formats.map(x => <option key={x}>{x}</option>)}
         </select>
       </label>
-      <label className="block text-sm font-medium sm:col-span-2">Compreensão da instrução
+      <label className="block text-sm font-medium amanda-field-wide">Compreensão da instrução
         <select className={field} value={record.access} onChange={e => update("access", e.target.value)}>
           <option value="">Não registrada</option>{understanding.map(x => <option key={x}>{x}</option>)}
         </select>
       </label>
-      <label className="block text-sm font-medium sm:col-span-2">Apoio oferecido
+      <label className="block text-sm font-medium amanda-field-wide">Apoio oferecido
         <select className={field} value={record.support} onChange={e => update("support", e.target.value)}>
           <option value="">Não registrado</option>{supportTypes.map(x => <option key={x}>{x}</option>)}
         </select>
       </label>
-      <label className="block text-sm font-medium sm:col-span-2">Resposta observada e apoio
+      <label className="block text-sm font-medium amanda-field-wide">Resposta observada e apoio
         <textarea className={field} rows={2} maxLength={600} value={record.note} onChange={e => update("note", e.target.value)} placeholder="Descreva o que ocorreu e o apoio efetivo, sem nomes." />
       </label>
     </div>
@@ -403,7 +403,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         <div className="amanda-guide space-y-3 rounded-2xl border p-3 sm:p-4">
           <h3 className="amanda-guide-title"><ClipboardList aria-hidden="true" />3. Registre o que viu</h3>
           <p className="text-sm text-muted-foreground">Use um atalho ou escolha na lista abaixo. A atividade não marca nenhuma resposta sozinha.</p>
-          <div role="group" aria-label="Atalhos de observação" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div role="group" aria-label="Atalhos de observação" className="amanda-quick-grid grid gap-2">
             {quickOutcomes.map(({ label, value }) => <Button key={value} type="button" variant="outline" aria-pressed={record.outcome === value}
               className="amanda-quick min-h-12 whitespace-normal" onClick={() => update("outcome", value)}>{label}</Button>)}
           </div>

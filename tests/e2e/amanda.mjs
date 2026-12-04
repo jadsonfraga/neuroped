@@ -280,6 +280,17 @@ try {
   await page.setViewportSize({ width: 640, height: 850 });
   await page.evaluate(() => { document.body.style.zoom = "2"; });
   assert.equal(await panel.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+  const zoomMap = panel.getByRole("region", { name: "Mapa do circuito" });
+  if (!(await zoomMap.isVisible())) await panel.getByText("Ver mapa completo", { exact: true }).click();
+  const narrowGroups = [
+    current.getByRole("group", { name: "Atalhos de observação" }),
+    zoomMap.getByRole("list"),
+  ];
+  for (const group of narrowGroups) {
+    assert.equal(await group.evaluate(node => node.scrollWidth <= node.clientWidth), true,
+      "controles e texto precisam caber dentro do próprio grupo com zoom de 200%");
+  }
+  assert.equal(await panel.evaluate(node => node.scrollWidth <= node.clientWidth), true, "mapa aberto cabe no zoom");
   await page.evaluate(() => { document.body.style.zoom = ""; });
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

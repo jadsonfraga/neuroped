@@ -19,6 +19,11 @@ import {
 } from "lucide-react";
 import { ClinicalReport } from "@/components/ClinicalReport";
 import { SaveToPatient } from "@/components/SaveToPatient";
+import {
+  canReviewPedagogicalAnswers, PEDAGOGICAL_ANSWERS, PEDAGOGICAL_INSTRUMENT_ID,
+  PEDAGOGICAL_INSTRUMENT_VERSION, PEDAGOGICAL_LIMITS, PEDAGOGICAL_TITLE,
+  pedagogicalAnswerLabel, type PedagogicalAnswer,
+} from "@/lib/fichaPedagogicaAutoral";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface AgeGroup {
@@ -45,12 +50,6 @@ interface AgeGroupData {
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const RATING_LABELS: Record<number, string> = {
-  0: "Não consegue",
-  1: "Com dificuldade",
-  2: "Consegue",
-};
-
 const AGE_GROUPS: AgeGroup[] = [
   { id: "4-5", label: "4–5 anos", sublabel: "Pré-escola", range: "4-5 anos" },
   { id: "6-7", label: "6–7 anos", sublabel: "1º–2º ano", range: "6-7 anos" },
@@ -335,8 +334,7 @@ export default function Tde2Page() {
   const [selectedAgeGroup, setSelectedAgeGroup] = useState<string | null>(null);
   const [childName, setChildName] = useState("");
   const [childAge, setChildAge] = useState("");
-  // answers keyed as "domainIndex-itemIndex" → 0|1|2
-  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [answers, setAnswers] = useState<Record<string, PedagogicalAnswer>>({});
 
   // ── derived ──
   const ageGroupData = AGE_DATA.find((d) => d.id === selectedAgeGroup);
@@ -347,7 +345,7 @@ export default function Tde2Page() {
     : 0;
   const answeredCount = Object.keys(answers).length;
   const progress = totalItems > 0 ? (answeredCount / totalItems) * 100 : 0;
-  const allAnswered = answeredCount === totalItems && totalItems > 0;
+  const canReview = canReviewPedagogicalAnswers(answers);
 
   // ── handlers ──
   function handleSelectAgeGroup(id: string) {
@@ -361,6 +359,7 @@ export default function Tde2Page() {
   }
 
   function handleSubmit() {
+    if (!canReview) return;
     setStep("result");
   }
 
@@ -385,7 +384,7 @@ export default function Tde2Page() {
           </div>
           <div>
             <h1 className="text-lg font-bold text-foreground">
-              TDE-2 Adaptado
+              {PEDAGOGICAL_TITLE}
             </h1>
             <p className="text-xs text-muted-foreground">
               Triagem de Desempenho Escolar — Versão Dr. Jadson
@@ -406,7 +405,7 @@ export default function Tde2Page() {
               <p>
                 Cada item é classificado em:{" "}
                 <strong>
-                  0 = Não consegue · 1 = Com dificuldade · 2 = Consegue
+                  0 = Não consegue · 1 = Com dificuldade · 2 = Consegue · Não observado
                 </strong>
               </p>
             </div>
@@ -514,9 +513,7 @@ export default function Tde2Page() {
 
         {/* Disclaimer */}
         <p className="text-xs text-muted-foreground text-center leading-relaxed px-2">
-          TDE-2 Adaptado — Versão Autoral Dr. Jadson Fraga (2026). Instrumento
-          de triagem pedagógica. Não substitui avaliação psicopedagógica ou
-          neuropsicológica formal.
+          {PEDAGOGICAL_LIMITS} Não substitui avaliação psicopedagógica ou neuropsicológica formal.
         </p>
       </div>
     );
@@ -536,7 +533,7 @@ export default function Tde2Page() {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-lg font-bold text-foreground">
-                TDE-2 Adaptado
+                {PEDAGOGICAL_TITLE}
               </h1>
               <Badge className="bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300 text-xs">
                 {ageGroupMeta.label} · {ageGroupMeta.sublabel}
@@ -568,9 +565,10 @@ export default function Tde2Page() {
             <Info className="w-4 h-4 text-purple-600 dark:text-purple-400 mt-0.5 flex-shrink-0" />
             <p className="text-xs text-purple-800 dark:text-purple-300 leading-relaxed">
               <strong>Instruções:</strong> Avalie cada habilidade com base em
-              tarefas observadas ou relatadas. Selecione:{" "}
+              tarefas observadas ou relatadas. Se não houve oportunidade para observar o item, selecione
+              “Não observado”. Itens deixados em branco aparecem como “Sem registro nesta aplicação”.{" "}
               <strong>
-                0 = Não consegue · 1 = Com dificuldade · 2 = Consegue
+                0 = Não consegue · 1 = Com dificuldade · 2 = Consegue · Não observado
               </strong>
             </p>
           </div>
@@ -637,15 +635,13 @@ export default function Tde2Page() {
 
                         <RadioGroup
                           value={currentAnswer?.toString()}
-                          onValueChange={(val) =>
-                            setAnswers((prev) => ({
-                              ...prev,
-                              [key]: parseInt(val),
-                            }))
-                          }
+                          onValueChange={(val) => {
+                            const answer = PEDAGOGICAL_ANSWERS.find(option => String(option) === val);
+                            if (answer !== undefined) setAnswers(prev => ({ ...prev, [key]: answer }));
+                          }}
                           className="flex flex-wrap gap-2"
                         >
-                          {([0, 1, 2] as const).map((val) => (
+                          {PEDAGOGICAL_ANSWERS.map((val) => (
                             <div key={val} className="flex items-center">
                               <RadioGroupItem
                                 value={val.toString()}
@@ -660,11 +656,13 @@ export default function Tde2Page() {
                                       ? "bg-red-500 text-white border-red-500"
                                       : val === 1
                                         ? "bg-amber-500 text-white border-amber-500"
-                                        : "bg-emerald-700 text-white border-emerald-700"
+                                        : val === 2
+                                          ? "bg-emerald-700 text-white border-emerald-700"
+                                          : "bg-muted text-foreground border-primary"
                                     : "bg-card text-foreground border-border hover:bg-muted"
                                 }`}
                               >
-                                {val} — {RATING_LABELS[val]}
+                                {val === "not_observed" ? pedagogicalAnswerLabel(val) : `${val} — ${pedagogicalAnswerLabel(val)}`}
                               </Label>
                             </div>
                           ))}
@@ -691,23 +689,19 @@ export default function Tde2Page() {
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={!allAnswered}
+            disabled={!canReview}
             className="flex-1 gap-2"
             size="lg"
             data-testid="button-submit"
           >
-            {allAnswered
-              ? "Ver Resultado"
-              : `Responda todos os ${totalItems} itens (${totalItems - answeredCount} pendentes)`}
-            {allAnswered && <ChevronRight className="w-4 h-4" />}
+            {canReview ? "Revisar registro" : "Registre pelo menos um item para revisar"}
+            {canReview && <ChevronRight className="w-4 h-4" />}
           </Button>
         </div>
 
         {/* Disclaimer */}
         <p className="text-xs text-muted-foreground text-center leading-relaxed px-2">
-          TDE-2 Adaptado — Versão Autoral Dr. Jadson Fraga (2026). Instrumento
-          de triagem pedagógica. Não substitui avaliação psicopedagógica ou
-          neuropsicológica formal.
+          {PEDAGOGICAL_LIMITS} Não substitui avaliação psicopedagógica ou neuropsicológica formal.
         </p>
       </div>
     );
@@ -722,8 +716,7 @@ export default function Tde2Page() {
         const answer = answers[`${di}-${ii}`];
         return {
           question: `[${domain.name}] ${item.text}`,
-          answer:
-            answer === undefined ? "Não respondida" : RATING_LABELS[answer],
+          answer: pedagogicalAnswerLabel(answer),
         };
       }),
     );
@@ -733,15 +726,18 @@ export default function Tde2Page() {
     return (
       <div className="space-y-6">
         <ClinicalReport
-          scaleName="TDE-2 Adaptado"
-          scaleFullName="Teste de Desempenho Escolar — Versão Dr. Jadson Fraga (2026)"
+          scaleName={PEDAGOGICAL_TITLE}
+          scaleFullName={PEDAGOGICAL_LIMITS}
           items={reportItems}
           patientAge={patientLabel}
         />
 
         <SaveToPatient
-          scaleName="TDE-2 Adaptado"
+          scaleName={PEDAGOGICAL_TITLE}
           responses={reportItems}
+          instrumentId={PEDAGOGICAL_INSTRUMENT_ID}
+          instrumentVersion={PEDAGOGICAL_INSTRUMENT_VERSION}
+          observational
           patientAge={ageGroupMeta.range}
         />
 
@@ -758,7 +754,7 @@ export default function Tde2Page() {
         <div className="rounded-xl bg-muted/50 border border-border p-4">
           <p className="text-xs text-muted-foreground text-center leading-relaxed">
             <strong>
-              TDE-2 Adaptado — Versão Autoral Dr. Jadson Fraga Araújo Júnior
+              {PEDAGOGICAL_LIMITS}
               (2026).
             </strong>
             <br />
