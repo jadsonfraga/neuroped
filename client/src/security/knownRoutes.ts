@@ -86,6 +86,7 @@ export const KNOWN_ROUTE_PATTERNS: readonly string[] = [
   "/exame-neurologico-mental",
   "/exame-via-assistente",
   "/so-tablet",
+  "/eon-digital",
   "/observacao-motora",
   "/guia-neurologico",
   "/eusm10",
