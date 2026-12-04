@@ -8,7 +8,7 @@ export const direct5Stations = [
   { domain: "Comunicação não verbal", name: "Nonverbal Lab", focus: "Gestos, intenção e atenção compartilhada" },
 ] as const;
 export type Direct5Domain = typeof direct5Stations[number]["domain"];
-export type Task = { id: string; minMonths: number; domain: string; title: string; mode: "touch" | "observe"; stimulus: string[]; choices: string[]; prompt: string; criterion: string; preview?: string[] };
+export type Task = { id: string; minMonths: number; domain: string; title: string; mode: "touch" | "observe"; stimulus: string[]; choices: string[]; prompt: string; childCue: string; criterion: string; preview?: string[] };
 export const direct5Bank: readonly Task[] = [
   {
     "id": "d5-24-01",
@@ -25,6 +25,7 @@ export const direct5Bank: readonly Task[] = [
       "🟢"
     ],
     "prompt": "Mostre a bola de referência e diga: toque na igual. Se a criança não compreender, demonstre em tentativa separada.",
+    "childCue": "Veja a bola. Toque na bola igual.",
     "criterion": "Observe se localiza o alvo e realiza toque intencional; registre mão, precisão, tentativas e compensações. A dificuldade de pareamento visual não é evidência isolada de dificuldade motora."
   },
   {
@@ -38,6 +39,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Faça assim comigo. Eleve os dois braços e depois abaixe-os.",
+    "childCue": "Vamos brincar de fazer igual. Veja o movimento da pessoa que está com você.",
     "criterion": "Imita o movimento bilateral; observar amplitude, simetria e necessidade de apoio."
   },
   {
@@ -52,6 +54,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Mostre a cena em silêncio; depois diga: Olha! Aguarde sem conduzir o olhar.",
+    "childCue": "Veja as figuras. Você pode mostrar algo para a pessoa que está com você.",
     "criterion": "Registra se mostra, aponta, vocaliza ou alterna atenção entre cena e pessoa para compartilhar."
   },
   {
@@ -66,6 +69,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Toque uma figura e ofereça à criança a vez dela. Repita uma vez.",
+    "childCue": "Uma vez para cada pessoa. Escolha uma figura quando for sua vez.",
     "criterion": "Participa da alternância, aguarda ou solicita outra vez; não exigir contato ocular."
   },
   {
@@ -83,6 +87,7 @@ export const direct5Bank: readonly Task[] = [
       "🐟"
     ],
     "prompt": "Mostre o igual.",
+    "childCue": "Veja o desenho de cima. Mostre o igual.",
     "criterion": "Pareia a figura de referência (gato) por semelhança visual. Registre escolhas e necessidade de pista, sem exigir nomeação."
   },
   {
@@ -100,6 +105,7 @@ export const direct5Bank: readonly Task[] = [
       "Direita"
     ],
     "prompt": "Mostre a posição do gato, depois oculte. Pergunte: Onde estava? A criança toca um dos dois cartões, sem exigir leitura.",
+    "childCue": "Toque ou aponte onde a figura estava.",
     "criterion": "Localiza a posição previamente apresentada (esquerda). Registre se observou o estímulo antes da ocultação, se houve repetição e eventual interferência de atenção.",
     "preview": [
       "🐱",
@@ -118,6 +124,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "O que é isto? Aponte um desenho de cada vez.",
+    "childCue": "Mostre ou diga o que você vê.",
     "criterion": "Registra nomeação espontânea após convite, aproximações e palavras em qualquer língua familiar."
   },
   {
@@ -133,6 +140,7 @@ export const direct5Bank: readonly Task[] = [
       "🍌"
     ],
     "prompt": "Mostre o cachorro.",
+    "childCue": "Mostre o cachorro.",
     "criterion": "Observe se seleciona o cachorro sem pista gestual. Registre compreensão auditiva, familiaridade com a figura e forma de resposta."
   },
   {
@@ -147,6 +155,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Qual você quer ver de novo? Aguarde sem oferecer modelo de resposta.",
+    "childCue": "Qual figura você quer ver de novo? Mostre a sua escolha.",
     "criterion": "Comunica preferência por apontar, gesto, olhar dirigido ou comunicação alternativa; não exige fala."
   },
   {
@@ -161,6 +170,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Sem nomear, aponte uma das figuras e observe a reação; depois alterne.",
+    "childCue": "Veja o gesto da pessoa que está com você. Você pode mostrar o que percebeu.",
     "criterion": "Acompanha o apontar da aplicadora até o referente, sem confundir com seguir somente a mão."
   },
   {
@@ -179,6 +189,7 @@ export const direct5Bank: readonly Task[] = [
       "🔴"
     ],
     "prompt": "Toque primeiro no vermelho e depois no azul.",
+    "childCue": "Toque no vermelho e depois no azul.",
     "criterion": "Observe sequência vermelho → azul, precisão, mão utilizada e compensações. Se necessário, apresente o modelo visual; registre o apoio e separe compreensão verbal de execução."
   },
   {
@@ -193,6 +204,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Observe: demonstre um salto com os dois pés e convide a criança a imitar em espaço seguro.",
+    "childCue": "Veja o salto da pessoa ao seu lado. Você pode tentar se quiser.",
     "criterion": "Impulsão bilateral, aterrissagem e equilíbrio; sem insistir se houver limitação."
   },
   {
@@ -206,6 +218,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Acene naturalmente e faça uma breve pausa. Depois convide a criança a acenar.",
+    "childCue": "Veja o gesto da pessoa que está com você. Vocês podem fazer juntos.",
     "criterion": "Resposta ao gesto social, espontaneidade, reciprocidade e apoio necessário."
   },
   {
@@ -220,6 +233,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "O ursinho está com fome. Mostre a cena e convide a criança a fingir alimentá-lo na tela.",
+    "childCue": "O ursinho está com fome. Mostre como você poderia dar comida a ele.",
     "criterion": "Atribui significado simbólico à ação e envolve a aplicadora; registrar gesto ou fala."
   },
   {
@@ -237,6 +251,7 @@ export const direct5Bank: readonly Task[] = [
       "🟢"
     ],
     "prompt": "Qual tem a mesma forma?",
+    "childCue": "Olhe a figura. Qual tem a mesma forma?",
     "criterion": "Identifica o triângulo de referência sem exigir nomeá-lo; registre se usou o modelo visual."
   },
   {
@@ -254,6 +269,7 @@ export const direct5Bank: readonly Task[] = [
       "🚗"
     ],
     "prompt": "Qual você usa para escovar os dentes?",
+    "childCue": "Mostre o que você usa para escovar os dentes.",
     "criterion": "Observe seleção da escova de dentes; considerar familiaridade com o objeto e compreensão do pedido."
   },
   {
@@ -268,6 +284,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "O que a menina está fazendo com a maçã? Se a cena for ambígua, peça o que poderia fazer.",
+    "childCue": "Veja a menina e a maçã. O que ela pode estar fazendo?",
     "criterion": "Expressão verbal de ação possível, combinação de palavras e inteligibilidade; não exigir resposta única."
   },
   {
@@ -283,6 +300,7 @@ export const direct5Bank: readonly Task[] = [
       "🐶"
     ],
     "prompt": "Mostre o gato e depois o carro.",
+    "childCue": "Mostre o gato e depois o carro.",
     "criterion": "Observe seleção do gato seguida do carro, sem gesto adicional. Registre separadamente se compreendeu cada etapa."
   },
   {
@@ -296,6 +314,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Sem falar, faça gesto de telefonar; aguarde e depois repita uma vez.",
+    "childCue": "Veja o gesto. Você pode fazer do seu jeito.",
     "criterion": "Imitação de gesto convencional e representação da ação."
   },
   {
@@ -310,6 +329,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Convide a criança a mostrar qual quer, por qualquer gesto ou comunicação alternativa.",
+    "childCue": "Qual figura você quer? Mostre a sua escolha do seu jeito.",
     "criterion": "Intencionalidade, direção da comunicação e possibilidade de escolha não verbal."
   },
   {
@@ -329,6 +349,7 @@ export const direct5Bank: readonly Task[] = [
       "🔴"
     ],
     "prompt": "Toque vermelho, amarelo e azul, nesta ordem.",
+    "childCue": "Vamos fazer um caminho de toques. Toque no vermelho, no amarelo e no azul, nessa ordem.",
     "criterion": "Observe a ordem vermelho → amarelo → azul, precisão, mão e compensações; não atribua dificuldade verbal ao motor."
   },
   {
@@ -343,6 +364,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Demonstre quatro passos lentos colocando um pé à frente do outro; peça que imite em piso livre.",
+    "childCue": "Veja a pessoa andar. Se quiser, faça os passos no chão com ela.",
     "criterion": "Equilíbrio dinâmico, coordenação e ajustes posturais; não realizar se houver risco de queda."
   },
   {
@@ -357,6 +379,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Vamos construir uma casa imaginária juntos. Convide a criança a escolher uma parte e depois escolha outra.",
+    "childCue": "Vamos fazer uma casa de conta. Escolha uma parte. Depois, a outra pessoa escolhe.",
     "criterion": "Cooperação, alternância e resposta às contribuições da aplicadora."
   },
   {
@@ -372,6 +395,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Conte: os livros caíram da mão da criança. O que podemos fazer? Aceite fala, gesto ou encenação.",
+    "childCue": "Os livros caíram. Mostre ou conte o que vocês podem fazer.",
     "criterion": "Reconhece necessidade e propõe ação de ajuda; considerar compreensão do enredo."
   },
   {
@@ -393,6 +417,7 @@ export const direct5Bank: readonly Task[] = [
       "🟡"
     ],
     "prompt": "Qual vem agora?",
+    "childCue": "Veja a sequência de figuras. Mostre qual vem agora.",
     "criterion": "Observe se seleciona azul para continuar a alternância azul–amarelo. Registre a estratégia, não só a escolha."
   },
   {
@@ -412,6 +437,7 @@ export const direct5Bank: readonly Task[] = [
       "🟡"
     ],
     "prompt": "Primeiro toque o vermelho. Depois diga: agora toque o azul, mesmo se o vermelho aparecer.",
+    "childCue": "Escute o combinado de cada rodada. Toque na cor que a pessoa pedir agora.",
     "criterion": "Registre separadamente as seleções sob a primeira regra (vermelho) e a segunda (azul). Confirme distinção visual e compreensão das duas instruções; não conclua rigidez por um item isolado."
   },
   {
@@ -427,6 +453,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Conte o que pode estar acontecendo nesta cena.",
+    "childCue": "Veja a cena. Mostre ou conte o que pode estar acontecendo.",
     "criterion": "Organização de frases, relações entre elementos e inteligibilidade."
   },
   {
@@ -441,6 +468,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Para que serve uma chave?",
+    "childCue": "Veja a chave. Mostre ou conte para que ela serve.",
     "criterion": "Explicação funcional com vocabulário e relações semânticas."
   },
   {
@@ -454,6 +482,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Faça gesto de silêncio sem verbalizar. Pergunte apenas: o que estou mostrando? Aceite gesto.",
+    "childCue": "Veja o gesto da pessoa que está com você. O que ela quer mostrar?",
     "criterion": "Interpretação de gesto convencional, sem exigir nomeação verbal."
   },
   {
@@ -472,6 +501,7 @@ export const direct5Bank: readonly Task[] = [
       "😮"
     ],
     "prompt": "Como a pessoa poderia se sentir ao receber um presente? Pode mostrar uma figura.",
+    "childCue": "Uma pessoa recebeu um presente. Mostre como ela poderia se sentir.",
     "criterion": "Associa expressão ao contexto. Mais de uma reação pode ser plausível; explorar justificativa sem julgar."
   },
   {
@@ -493,6 +523,7 @@ export const direct5Bank: readonly Task[] = [
       "🟢"
     ],
     "prompt": "Toque azul, verde, amarelo e vermelho nesta ordem.",
+    "childCue": "Toque no azul, no verde, no amarelo e no vermelho, nessa ordem.",
     "criterion": "Observe ordem azul → verde → amarelo → vermelho, precisão, mão e compensações. Confirme compreensão e não use tempo como norma."
   },
   {
@@ -506,6 +537,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Demonstre ficar em um pé e convide a criança a tentar de cada lado, sem fechar os olhos.",
+    "childCue": "Veja a pessoa que está com você ficar em um pé. Se quiser, tente no chão ao lado dela.",
     "criterion": "Equilíbrio estático, assimetria e estratégias de apoio; interromper se houver instabilidade."
   },
   {
@@ -522,6 +554,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Duas crianças querem fazer coisas diferentes. Como podemos brincar juntos?",
+    "childCue": "Cada pessoa quer uma brincadeira diferente. Como elas podem brincar juntas?",
     "criterion": "Reconhece interesses diferentes e propõe negociação; aceitar gesto ou fala."
   },
   {
@@ -537,6 +570,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "As duas crianças querem o mesmo brinquedo. O que fariam? Convide a criança a encenar com você.",
+    "childCue": "Duas pessoas querem o mesmo brinquedo. Mostre ou encene uma ideia para elas brincarem.",
     "criterion": "Gera alternativa de cooperação e responde à proposta da aplicadora; sem resposta moral obrigatória."
   },
   {
@@ -556,6 +590,7 @@ export const direct5Bank: readonly Task[] = [
       "🪥"
     ],
     "prompt": "Toque na ordem em que usaria os itens para escovar os dentes. Conte ou mostre se faria de outro jeito.",
+    "childCue": "Toque nos itens na ordem em que você usaria para escovar os dentes.",
     "criterion": "Planejamento sequencial; aceitar ordens funcionais justificadas, sem correção automática."
   },
   {
@@ -574,6 +609,7 @@ export const direct5Bank: readonly Task[] = [
       "🪥"
     ],
     "prompt": "Vai chover. Qual objeto ajudaria a pessoa a não se molhar?",
+    "childCue": "Vai chover. Mostre o que ajudaria a pessoa a não se molhar.",
     "criterion": "Observe a seleção do guarda-chuva ou alternativa funcional justificada. Considere compreensão do contexto."
   },
   {
@@ -589,6 +625,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Conte uma história usando estas três figuras.",
+    "childCue": "Veja as três figuras. Conte ou mostre uma história com elas.",
     "criterion": "Organização temporal, conectivos, manutenção temática e inteligibilidade."
   },
   {
@@ -604,6 +641,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "O gelo ficou no sol e virou água. Por que aconteceu isso?",
+    "childCue": "O gelo ficou no sol e virou água. Por que isso aconteceu?",
     "criterion": "Compreensão causal e capacidade de explicar verbalmente; não pressupõe conhecimento escolar."
   },
   {
@@ -618,6 +656,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Sem falar, faça um gesto claro de sentar. Observe se a criança identifica ou realiza a ação.",
+    "childCue": "Veja o gesto que a pessoa ao lado vai fazer. Mostre o que entendeu.",
     "criterion": "Interpretação da intenção por gesto; considerar mobilidade e acesso."
   },
   {
@@ -633,6 +672,7 @@ export const direct5Bank: readonly Task[] = [
     ],
     "choices": [],
     "prompt": "Represente sem falar a tentativa de alcançar a mochila caída. Observe o que a criança comunica ou faz.",
+    "childCue": "Veja a cena que a pessoa ao lado vai representar. Você pode responder do seu jeito.",
     "criterion": "Interpretação contextual de intenção e resposta não verbal; não confundir ausência de ação com ausência de empatia."
   }
 ];

@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { Link } from "wouter";
 import { Brain, Eye, Hand, MessageCircle, Users, CheckCircle2, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ActivityAgeContext, ActivityPath } from "@/components/ActivityAgeContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { ClinicalReport } from "@/components/ClinicalReport";
 import { SaveToPatient } from "@/components/SaveToPatient";
@@ -49,6 +50,10 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange }: {
         </div>
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-5 py-5 text-center">
           <Dialog.Title ref={heading} tabIndex={-1} className="text-2xl font-semibold">{paused ? "Atividade em pausa" : "Sua vez"}</Dialog.Title>
+          {!paused && <ActivityPath label="Passos da oportunidade" steps={["Ver ou ouvir", "Sua vez", "Devolver a tela"]} current={!hidden && task.preview ? 0 : 1} />}
+          {!paused && <p data-testid="direct5-child-cue" className="mx-auto max-w-lg rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 text-base font-semibold sm:text-xl">
+            {!hidden && task.preview ? "Veja em que lugar a figura apareceu. Espere a aplicadora esconder a figura." : task.childCue}
+          </p>}
           {!paused && (!hidden && task.preview ? <>
             <Visuals items={task.preview} fixedPositions />
             <Button type="button" variant="outline" onClick={() => setHidden(true)}>Ocultar estímulo (aplicadora)</Button>
@@ -163,7 +168,7 @@ function Direct5Session() {
           {[24,36,48,60].map(value => <Button key={value} type="button" variant="outline" onClick={() => setAge(String(value))}>{value / 12} anos exatos</Button>)}
         </div>
         {!!age && !tasks.length && <p role="alert">Informe uma idade inteira de 24 a 71 meses.</p>}
-        {tasks.length > 0 && <p className="text-sm">Faixa selecionada: {tasks[0].minMonths}–{tasks[0].minMonths + 11} meses.</p>}
+        {tasks.length > 0 && <><p className="text-sm">Faixa selecionada: {tasks[0].minMonths}–{tasks[0].minMonths + 11} meses.</p><ActivityAgeContext months={months} /></>}
         <p className="text-sm text-muted-foreground">Confirme acesso visual/auditivo, forma de resposta, conforto e segurança física. Leia os convites em voz natural. Não force participação. O tablet apresenta todos os estímulos; os movimentos corporais e a interação real são observados presencialmente.</p>
         <Button type="button" disabled={!tasks.length} onClick={() => start()}>Iniciar cinco estações</Button>
       </CardContent></Card>}
@@ -196,7 +201,11 @@ function Direct5Session() {
     {phase === "apply" && task && <Card key={task.id} data-testid="direct5-task"><CardContent className="space-y-5 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{task.domain} · oportunidade {tasks.filter(item => item.domain === task.domain).findIndex(item => item.id === task.id) + 1} de 2</p><span className="text-sm text-muted-foreground">{index + 1} de {queue.length} nesta sequência</span></div>
       <h2 className="text-2xl font-bold">{task.title}</h2>
-      <div className="rounded-xl border bg-muted/40 p-4"><p className="font-semibold">Convite e procedimento</p><p>{task.prompt}</p></div>
+      <ActivityPath label="Condução da oportunidade" steps={["Preparar", "Apresentar", "Registrar"]} current={draft.presented ? 2 : 0} />
+      <div className="rounded-xl border bg-muted/40 p-4"><p className="font-semibold">Convite e procedimento</p><p>{task.prompt}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{task.mode === "touch"
+          ? "A criança pode tocar nas alternativas ou indicar a escolha para você."
+          : "Use a tela como apoio. A resposta pode acontecer com a pessoa ao lado ou fora da tela."}</p></div>
       <div className="rounded-xl border p-4"><p className="font-semibold">O que observar</p><p>{task.criterion}</p><p className="mt-2 text-sm text-muted-foreground">Observe reações espontâneas antes do convite, quando cabível. Se necessário, repita ou demonstre uma vez e registre a mediação. Se acesso ou compreensão não forem suficientes, não interprete como falha.</p></div>
       <Button type="button" className="min-h-12 w-full sm:w-auto" onClick={() => { editDraft({ presented: true }); setPhase("child"); }}>{draft.presented ? "Reapresentar estímulo" : "Abrir tela da criança"}</Button>
       {draft.taps.length > 0 && <p className="break-words text-sm">Seleções em ordem (inclui reapresentações): {draft.taps.join(" → ")}. Descreva separadamente as tentativas e a mediação.</p>}

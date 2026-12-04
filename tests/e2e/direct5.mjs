@@ -70,6 +70,9 @@ try {
     await button("Abrir tela da criança").click();
     await child.waitFor();
     assert.equal(await panel.count(), 0, "orientações e prontuário não estão na tela da criança");
+    const cue = child.getByTestId("direct5-child-cue");
+    assert.ok((await cue.innerText()).trim(), "cada tarefa apresenta uma instrução infantil");
+    if (expected === "Caminho de três alvos") assert.match(await cue.innerText(), /Toque no vermelho, no amarelo e no azul/);
     assert.doesNotMatch(await child.innerText(), /resposta esperada|critério clínico|diagnóstico|prontuário/i);
     if (pause) {
       await page.keyboard.press("Escape");
@@ -80,6 +83,7 @@ try {
     const hide = child.getByRole("button", { name: "Ocultar estímulo (aplicadora)" });
     if (await hide.count()) {
       assert.equal(await child.getByTestId("direct5-choice").count(), 0, "a resposta ainda não está disponível durante a memorização");
+      assert.match(await cue.innerText(), /Espere a aplicadora esconder a figura/);
       await hide.click();
       const left = await child.getByRole("button", { name: "Esquerda", exact: true }).boundingBox();
       const right = await child.getByRole("button", { name: "Direita", exact: true }).boundingBox();
