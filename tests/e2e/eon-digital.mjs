@@ -56,9 +56,12 @@ try {
       await button("Abrir atividade infantil").click();
       const child = root.getByTestId("eon-child-stage");
       await child.waitFor();
+      const instruction = child.getByTestId("eon-next-action");
+      assert.ok((await instruction.innerText()).trim(), "cada missão mostra a próxima ação");
       assert.ok(await root.evaluate(el => el.scrollWidth <= el.clientWidth + 2));
       if (station === 0) {
         await tiles().first().click();
+        assert.equal(await instruction.innerText(), "Agora é a vez da assistente.");
         await button("Pausar · controles da assistente").click();
         await root.locator(".eon-adult-turn button.eon-tile").first().click();
         await tiles().first().click();
@@ -80,9 +83,11 @@ try {
           await button("Revelar / corrigir agora").click();
         }
       } else if (station === 5 || (station === 3 && age === 2)) {
+        if (station === 5 && age === 4) assert.equal(await instruction.innerText(), "Escolha as figuras azuis.");
         await tiles().first().click();
         await button("Pausar · controles da assistente").click();
         await button("Apresentar a segunda situação").click();
+        if (station === 5 && age === 4) assert.equal(await instruction.innerText(), "Agora escolha os círculos.");
         await tiles().first().click();
       } else if (station === 6) {
         const board = child.locator("svg.eon-trace");

@@ -4,9 +4,10 @@ import { useClinic } from "@/contexts/ClinicContext";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { copyText, downloadTextDocument } from "@/lib/shareText";
 import { Button } from "@/components/ui/button";
+import { ActivityAgeContext, ActivityPath } from "@/components/ActivityAgeContext";
 import {
   EON_VERSION, eonResponsesForRecord, eonAgeForMonths, eonMissionsForAge, eonNeedsContext, eonRecordComplete,
-  eonReport, freshEonRecord, type EonAge, type EonMission, type EonOption, type EonRecord, type EonResponse,
+  eonReport, freshEonRecord, type EonAge, type EonKind, type EonMission, type EonOption, type EonRecord, type EonResponse,
 } from "./protocol";
 import "./EonDigital.css";
 
@@ -77,6 +78,27 @@ function Tile({ option, onClick, selected = false, disabled = false }: {
   </button>;
 }
 
+const firstAction: Partial<Record<EonKind, string>> = {
+  turn: "Escolha uma peça na sua vez.",
+  reveal: "Veja a cena e espere a próxima parte.",
+  request: "Veja o baú. Você pode tocar ou mostrar o que quer fazer.",
+  wrong: "Escolha a figura que você quer.",
+  hidden: "Mostre qual figura você escolhe.",
+  choice: "Mostre sua escolha.",
+  switch: "Escute o combinado desta rodada. Depois faça sua escolha.",
+};
+
+function nextAction(mission: EonMission, play: PlayState): string {
+  if (mission.kind === "turn" && play.adultTurn) return "Agora é a vez da assistente.";
+  if (mission.kind === "hidden" && play.hidden) return play.revealed
+    ? "Veja a figura mostrada. Você pode continuar a montagem."
+    : "A figura está escondida. Você pode contar, apontar ou usar a sua forma de responder.";
+  if (mission.kind === "wrong" && play.selected) return "Veja o que apareceu. Responda do seu jeito.";
+  if (mission.kind === "request" && play.revealed) return "Veja a surpresa que apareceu.";
+  if (mission.kind === "reveal" && play.revealed) return "Veja a nova parte da cena. Você pode mostrar o que quer fazer.";
+  return mission.stagePrompts?.[play.round] ?? firstAction[mission.kind] ?? mission.prompt;
+}
+
 function Game({ mission, play, select, onStroke }: {
   mission: EonMission; play: PlayState; select: (o: EonOption) => void; onStroke: (s: string) => void;
 }) {
@@ -87,7 +109,8 @@ function Game({ mission, play, select, onStroke }: {
   const hiding = kind === "hidden" && play.hidden;
   const assembly = kind === "turn" || kind === "sequence" || kind === "build" || (hiding && mission.second.length > 0);
   return <div className="eon-stage" data-testid="eon-child-stage">
-    <p className="eon-scene" role="status">{kind === "switch" && play.round === 1 ? "Novo desafio" : mission.scene}</p>
+    <p className="eon-scene">{kind === "switch" && play.round === 1 ? "Novo desafio" : mission.scene}</p>
+    <p className="eon-next-action" data-testid="eon-next-action" role="status">{nextAction(mission, play)}</p>
     {kind === "trace" ? <TraceGame age={mission.age} strokes={play.strokes} onStroke={onStroke} /> :
       cover ? <div className="eon-cover">
         {kind === "request" && play.revealed
@@ -114,7 +137,6 @@ function Game({ mission, play, select, onStroke }: {
               <div className="eon-tiles">{options.map(o => <Tile key={o.label} option={o}
                 selected={play.selected?.label === o.label} disabled={kind === "turn" && play.adultTurn}
                 onClick={() => select(o)} />)}</div>
-              {kind === "turn" && <p className="eon-turn" role="status">{play.adultTurn ? "Vez da assistente" : "Sua vez"}</p>}
             </>}
         {assembly && <div className="eon-assembly" aria-label="Peças escolhidas">
           {play.assembled.length ? play.assembled.map((o, i) => <span key={i} aria-label={o.label}>{o.art}</span>) : <p>O que vamos colocar aqui?</p>}
@@ -278,6 +300,7 @@ function EonWorkspace() {
           </select>
           {selectedAge !== age && <p role="status">Registre o motivo da adaptação de módulo. A idade cronológica permanece no relatório.</p>}
         </>}
+        {selectedAge && <ActivityAgeContext months={selectedAge * 12} />}
         {monthsInput && !age && <p role="alert">O protocolo atende apenas 24 a 71 meses completos.</p>}
         <label htmlFor="eon-context">Contexto, recursos de comunicação e adaptações (sem identificadores)</label>
         <textarea id="eon-context" rows={3} value={context} onChange={e => setContext(e.target.value)} placeholder="Familiaridade com tablet, visão, audição, comunicação, condições motoras..." />
@@ -304,6 +327,8 @@ function EonWorkspace() {
         </div>}
         {phase === "game" && <>
           <div className="eon-game-heading"><h2>{mission.title}</h2><span>{mission.invite}</span></div>
+          <ActivityPath label="Passos da missão" steps={["Ver ou ouvir", "Sua vez", "Devolver a tela"]}
+            current={play.adultTurn ? 2 : 1} />
           <Game mission={mission} play={play} select={select} onStroke={stroke} />
           <div className="eon-adult-controls">
             {mission.kind === "request" && !play.revealed && <Button variant="outline" onClick={reveal}>Abrir baú agora</Button>}
