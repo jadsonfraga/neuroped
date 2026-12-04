@@ -1,0 +1,248 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { setTimeout as pause } from "node:timers/promises";
+import { chromium } from "playwright";
+import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions } from "../../scripts/lib/browser-audit-runtime.mjs";
+
+const base = new URL(process.env.LIVE_DISCOVERY_URL);
+assert.equal(base.hostname, "127.0.0.1");
+const email = process.env.LIVE_DISCOVERY_EMAIL;
+assert.match(email, /@example\.test$/);
+const clinic = "clinica-alfa-sintetica";
+const otherClinic = "clinica-beta-sintetica";
+const patient = "audit-patient-000";
+const otherPatient = "audit-patient-001";
+const patientName = "Paciente Remoto Sintético Distante";
+const note = "Observação sintética da jornada integrada do consultório.";
+const day = new Date(Date.now() + 2 * 86400_000).toISOString().slice(0, 10);
+const browser = await chromium.launch(auditBrowserLaunchOptions());
+
+const matches = (response, path, method) =>
+  new URL(response.url()).pathname === path && response.request().method() === method;
+const operation = (response, action) =>
+  matches(response, "/api/operations", "POST") && response.request().postDataJSON()?.action === action;
+
+async function signIn() {
+  const ctx = await browser.newContext({ acceptDownloads: true, serviceWorkers: "block" });
+  await ctx.route("**/*", route => new URL(route.request().url()).origin === base.origin ? route.continue() : route.abort());
+  await ctx.addInitScript(storage => {
+    for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
+  }, ACCEPTED_FIRST_VISIT_STORAGE);
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(12_000);
+  await page.goto(new URL("/?next=%2Fpacientes#/login", base).href);
+  await page.locator("#login-email").fill(email);
+  await page.locator("#login-password").fill(process.env.LIVE_DISCOVERY_PASSWORD);
+  const login = page.waitForResponse(response => matches(response, "/api/auth/login", "POST"));
+  await page.getByTestId("login-form").locator('button[type="submit"]').click();
+  const response = await login;
+  assert.equal(response.status(), 200);
+  const { accessToken } = await response.json();
+  await page.waitForURL(url => url.hash === "#/pacientes");
+  await page.getByTestId("select-active-clinic").selectOption(clinic);
+  return { ctx, page, headers: { Authorization: "Bearer " + accessToken } };
+}
+
+async function afterRateLimit(request) {
+  let response = await request();
+  if (response.status() === 429) {
+    const retryAfter = response.headers()["retry-after"];
+    const seconds = Number(retryAfter);
+    assert.ok(retryAfter && Number.isInteger(seconds) && seconds >= 0 && seconds <= 60);
+    await pause((seconds + 1) * 1000);
+    response = await request();
+  }
+  return response;
+}
+
+async function getData(session, path, query) {
+  const url = new URL(path, base);
+  url.search = new URLSearchParams(query);
+  const response = await afterRateLimit(() => session.ctx.request.get(url.href, {
+    headers: { ...session.headers, "X-Tenant-Id": query.clinicId },
+  }));
+  assert.equal(response.status(), 200, url.pathname);
+  return response.json();
+}
+
+async function download(page, button, doubleClick = false) {
+  const pending = page.waitForEvent("download");
+  if (doubleClick) await button.dblclick();
+  else await button.click();
+  const file = await pending;
+  const bytes = await readFile(await file.path());
+  await file.delete();
+  assert.equal(bytes.subarray(0, 5).toString(), "%PDF-");
+  return bytes;
+}
+
+try {
+  const session = await signIn();
+  const { page } = session;
+  const serviceResponse = await session.ctx.request.post(new URL("/api/operations", base).href, {
+    headers: { ...session.headers, "X-Tenant-Id": clinic },
+    data: { action: "create_service", clinicId: clinic, name: "Consulta sintética", durationMinutes: 60, priceCents: 0 },
+  });
+  assert.equal(serviceResponse.status(), 200, await serviceResponse.text());
+  const service = (await serviceResponse.json()).services.find(item => item.name === "Consulta sintética");
+  assert.ok(service?.id);
+
+  await page.goto(new URL("/#/agenda", base).href);
+  await page.getByTestId("agenda-shell").waitFor();
+  const manual = page.getByText("Novo agendamento manual", { exact: true }).locator("../..");
+  await manual.locator(`select:has(option[value="${service.id}"])`).selectOption(service.id);
+  await manual.getByRole("combobox", { name: "Selecionar paciente para vínculo clínico" }).selectOption(patient);
+  await manual.getByPlaceholder("Nome", { exact: true }).fill(patientName);
+  await manual.locator('input[type="datetime-local"]').fill(day + "T08:00");
+  const creation = page.waitForResponse(response => operation(response, "create_appointment"));
+  await manual.getByRole("button", { name: "Adicionar", exact: true }).click();
+  assert.equal((await creation).status(), 200);
+  await page.getByText("Consulta adicionada à agenda.", { exact: true }).waitFor();
+  const { appointments, access } = await getData(session, "/api/operations", { clinicId: clinic });
+  assert.equal(appointments.length, 1);
+  const [appointment] = appointments;
+  assert.equal(appointment.patientId, patient);
+  assert.equal(access.clinicId, clinic);
+  console.log("Consultório: agendamento criado no formulário e relido no D1.");
+
+  await page.locator("#agenda-date").fill(day);
+  const openVisit = page.getByTestId("agenda-consulta-hoje").getByRole("link", { name: /Abrir consulta/ });
+  assert.ok((await openVisit.getAttribute("href")).includes("appointmentId=" + appointment.id));
+  await openVisit.click();
+  await page.getByTestId("consulta-hoje").waitFor();
+  await page.getByTestId("page-resumo-pre-consulta").waitFor();
+  await page.getByTestId("resumo-identificacao").getByText(patientName, { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Avaliar", exact: true }).click();
+  await page.locator("#assistant-exam-age").selectOption("0");
+  await page.getByRole("button", { name: /^Abrir:/ }).first().click();
+  await page.getByRole("textbox", { name: /O que aconteceu/ }).filter({ visible: true }).first().fill(note);
+  await page.getByRole("button", { name: "Encerrar", exact: true }).click();
+  await page.getByRole("link", { name: "Revisar no prontuário", exact: true }).click();
+  await page.waitForURL(url => url.href.includes("/prontuario") && url.href.includes(appointment.id) && url.href.includes(patient));
+
+  const review = page.getByTestId("consulta-hoje-revisao");
+  await review.getByText(note, { exact: false }).waitFor();
+  const approve = review.getByRole("button", { name: "Aprovar e gravar observação" });
+  let saved;
+  await page.route("**/api/live/events", async route => {
+    if (route.request().method() !== "POST" || saved) return route.fallback();
+    const request = route.request().postDataJSON();
+    const response = await route.fetch({ maxRetries: 0 });
+    assert.equal(response.status(), 201);
+    saved = { request, id: (await response.json()).id };
+    await route.abort("failed");
+  });
+  await approve.click();
+  await review.getByRole("alert").getByText(/não foi possível confirmar/i).waitFor();
+  const replay = page.waitForResponse(response => matches(response, "/api/live/events", "POST"));
+  await review.getByRole("button", { name: "Tentar confirmar gravação" }).click();
+  assert.deepEqual(await (await replay).json(), { id: saved.id, duplicate: true });
+  assert.equal(saved.request.patientId, patient);
+  assert.equal(saved.request.clinicId, clinic);
+  await page.getByTestId("consulta-hoje-gravada").getByText(note, { exact: false }).waitFor();
+  const recordUrl = page.url().replace("&consultaReview=1", "");
+  console.log("Consultório: pré-consulta do mesmo agendamento e reenvio da observação sem duplicidade.");
+
+  await page.getByRole("tab", { name: "Documentos" }).click();
+  const startDraft = page.getByRole("link", { name: "Preparar laudo do atendimento" });
+  await startDraft.click();
+  await page.waitForURL(url => url.href.includes("/laudo-neuroped") && url.href.includes(appointment.id) && url.href.includes(patient));
+  await page.waitForFunction(name => document.querySelector('[data-testid="input-paciente"]')?.value === name, patientName);
+  await page.getByTestId("textarea-motivoAvaliacao").fill(note);
+  await page.getByRole("button", { name: "Gerar laudo", exact: true }).click();
+  const save = page.getByRole("button", { name: "PDF sem assinar", exact: true });
+  assert.equal(await page.getByRole("button", { name: "Imprimir / Salvar PDF" }).count(), 0);
+  assert.equal(await page.getByTestId("button-sign").isDisabled(), true);
+  await page.getByTestId("signing-blocked").getByText(/rascunho privado/i).waitFor();
+  const failed = page.waitForResponse(response => matches(response, "/api/live/documents", "POST"));
+  await download(page, save);
+  console.log("Consultório: primeiro PDF local baixado.");
+  const failure = await failed;
+  assert.equal(failure.status(), 500);
+  await page.getByText(/arquivamento a conferir/i).waitFor();
+  assert.equal(await page.getByText(/baixado e arquivado/i).count(), 0);
+  const empty = await getData(session, "/api/live/documents", { clinicId: clinic, patientId: patient });
+  assert.deepEqual(empty.data, []);
+  console.log("Consultório: DB_ERROR sem confirmação e sem artefato persistido.");
+
+  let archiveAttempts = 0;
+  page.on("request", request => {
+    if (new URL(request.url()).pathname === "/api/live/documents" && request.method() === "POST") archiveAttempts++;
+  });
+  let committedDraftId;
+  await page.route("**/api/live/documents", async route => {
+    if (route.request().method() !== "POST" || committedDraftId) return route.fallback();
+    const committed = await route.fetch({ maxRetries: 0 });
+    assert.equal(committed.status(), 201);
+    committedDraftId = (await committed.json()).id;
+    assert.ok(committedDraftId);
+    await route.abort("failed");
+  });
+  const bytes = await download(page, save, true);
+  await page.getByText(/arquivamento confirmado no Prontuário/i).waitFor();
+  console.log("Consultório: após reenvio e duplo clique, PDF confirmado por releitura mesmo sem resposta do POST.");
+  const logout = page.waitForResponse(response => matches(response, "/api/auth/logout", "POST"));
+  await page.getByRole("button", { name: "Sair — encerrar sessão" }).click();
+  assert.ok((await logout).ok());
+  assert.equal(archiveAttempts, 1, "um duplo clique deve gravar uma única vez");
+  await session.ctx.close();
+  const fresh = await signIn();
+  console.log("Consultório: novo login após logout.");
+  await fresh.page.goto(recordUrl);
+  await fresh.page.getByTestId("consulta-hoje-gravada").getByText(note, { exact: false }).waitFor();
+  await fresh.page.reload();
+  await fresh.page.getByTestId("consulta-hoje-gravada").getByText(note, { exact: false }).waitFor();
+  await fresh.page.getByRole("tab", { name: "Documentos" }).click();
+  const panel = fresh.page.getByTestId("live-documents-panel");
+  await panel.getByText("Deste atendimento", { exact: true }).waitFor();
+  assert.deepEqual(await download(fresh.page, panel.getByRole("button", { name: "Baixar PDF" })), bytes);
+  const { data: documents } = await getData(fresh, "/api/live/documents", { clinicId: clinic, patientId: patient });
+  assert.equal(documents.length, 1);
+  const [draft] = documents;
+  assert.equal(draft.id, committedDraftId);
+  assert.equal(draft.clinicId, clinic);
+  assert.equal(draft.patientId, patient);
+  assert.equal(draft.status, "draft");
+  assert.equal(draft.familyVisibility, false);
+  assert.equal(draft.version.content.metadata.appointmentId, appointment.id);
+  assert.equal(draft.version.content.signature.status, "unsigned");
+  assert.equal(draft.version.content.sha256, createHash("sha256").update(bytes).digest("hex"));
+  assert.deepEqual(Buffer.from(draft.version.content.pdfBase64, "base64"), bytes);
+  const { data: events } = await getData(fresh, "/api/live/events", { clinicId: clinic, patientId: patient });
+  assert.deepEqual(events.filter(event => event.encounterId === saved.request.encounterId).map(event => event.id), [saved.id]);
+  const eligible = await getData(fresh, "/api/live/family-portal", { clinicId: clinic, patientId: patient, view: "eligible-documents" });
+  assert.deepEqual(eligible.data, []);
+
+  await fresh.page.getByRole("link", { name: "Preparar laudo do atendimento" }).click();
+  await fresh.page.getByTestId("input-paciente").waitFor();
+  const unsaved = "Rascunho sintético preenchido antes da troca de clínica.";
+  await fresh.page.getByTestId("textarea-motivoAvaliacao").fill(unsaved);
+  await fresh.page.getByTestId("select-active-clinic").selectOption(otherClinic);
+  await fresh.page.waitForFunction(id => sessionStorage.getItem("neuroped:active-clinic-id") === id, otherClinic);
+  await fresh.page.getByRole("alert").getByText(/não foi possível confirmar o vínculo do laudo/i).waitFor();
+  assert.equal(await fresh.page.getByTestId("input-paciente").count(), 0);
+  const mismatched = await afterRateLimit(() => fresh.ctx.request.post(new URL("/api/live/documents", base).href, {
+    headers: { ...fresh.headers, "X-Tenant-Id": otherClinic },
+    data: {
+      clinicId: otherClinic, patientId: otherPatient, documentType: "report", origin: "clinician",
+      status: "draft", familyVisibility: false, issuedAt: draft.version.issuedAt, content: draft.version.content,
+    },
+  }));
+  assert.equal(mismatched.status(), 404);
+  assert.equal((await mismatched.json()).code, "DOCUMENT_APPOINTMENT_REQUIRED");
+  await fresh.page.goto(new URL("/#/paciente/" + otherPatient, base).href);
+  await fresh.page.getByTestId("button-open-prontuario").click();
+  await fresh.page.getByRole("tab", { name: "Documentos" }).click();
+  await fresh.page.getByText("Nenhum documento clínico LIVE arquivado para este paciente.", { exact: true }).waitFor();
+  assert.equal(await fresh.page.getByText(note, { exact: false }).count(), 0);
+  assert.equal(await fresh.page.getByText(unsaved, { exact: false }).count(), 0);
+  const { data: otherDocuments } = await getData(fresh, "/api/live/documents", { clinicId: otherClinic, patientId: otherPatient });
+  assert.deepEqual(otherDocuments, []);
+  const { data: otherEvents } = await getData(fresh, "/api/live/events", { clinicId: otherClinic, patientId: otherPatient });
+  assert.deepEqual(otherEvents, []);
+  console.log("Consultório: DB_ERROR sem falso sucesso, duplo clique com um POST, rascunho privado e bytes idênticos após novo login e recarga.");
+  console.log("Consultório: troca de clínica invalida o laudo aberto, vínculo cruzado recusado e segundo prontuário limpo.");
+} finally {
+  await browser.close();
+}

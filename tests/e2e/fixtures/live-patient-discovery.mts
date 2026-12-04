@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { backup } from "node:sqlite";
-import { fixture, ALFA } from "../../unit/_multiclinic-fixture";
+import { fixture, ALFA, BETA } from "../../unit/_multiclinic-fixture";
 import { encryptClinicalJson } from "../../../functions/api/tenant/_crypto";
 import { hashPassword } from "../../../functions/api/auth/_crypto";
 
@@ -24,12 +24,17 @@ try {
     f.raw.prepare("UPDATE users SET password_hash=? WHERE id='prof-a'").run(await hashPassword(password));
     f.raw.prepare("INSERT INTO clinic_memberships (clinic_id,user_id,role) VALUES ('clinica-beta-sintetica','owner-a','professional')").run();
   }
+  const consultorio = process.env.LIVE_CONSULTORIO_FIXTURE === "1";
+  if (consultorio) {
+    f.raw.prepare("INSERT INTO clinic_memberships (clinic_id,user_id,role) VALUES (?,'owner-a','professional')").run(BETA);
+  }
   const insert = f.raw.prepare("INSERT INTO live_patients(id,clinic_id,created_by_user_id,profile_encrypted,created_at) VALUES(?,?,'owner-a',?,?)");
-  for (let i = 0; i < 156; i++) {
+  for (let i = 0; i < (consultorio ? 2 : 156); i++) {
     const id = "audit-patient-" + String(i).padStart(3, "0");
     const name = i === 0 ? "Paciente Remoto Sintético Distante" : "Paciente fictício " + i;
-    const profile = await encryptClinicalJson(fixtureEnv, ALFA, "patient-profile:" + id, { name });
-    insert.run(id, ALFA, profile, new Date(Date.UTC(2024, 0, i + 1)).toISOString());
+    const clinicId = consultorio && i === 1 ? BETA : ALFA;
+    const profile = await encryptClinicalJson(fixtureEnv, clinicId, "patient-profile:" + id, { name });
+    insert.run(id, clinicId, profile, new Date(Date.UTC(2024, 0, i + 1)).toISOString());
   }
   if (process.env.LIVE_DISCOVERY_PRONTUARIO_LEGACY === "1") {
     const id = "prontuario-legado-ficticio";

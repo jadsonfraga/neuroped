@@ -9,6 +9,7 @@ export interface ArchiveClinicalPdfParams {
   documentType: ClinicalPdfDocumentType;
   title: string;
   patientId?: string | null;
+  appointment?: { id: string; clinicId: string };
   sourceId?: string | null;
   sourceVersion?: string | null;
   signatureStatus?: "unsigned" | "signed" | "verified";
@@ -110,7 +111,11 @@ async function archiveInClinicalLive(
       certificateSerial: params.certificateSerial ?? null,
       certificateValidUntil: params.certificateValidUntil ?? null,
     },
-    metadata: { ...params.metadata, ...(attemptId ? { archiveAttemptId: attemptId } : {}) },
+    metadata: {
+      ...params.metadata,
+      ...(params.appointment ? { appointmentId: params.appointment.id } : {}),
+      ...(attemptId ? { archiveAttemptId: attemptId } : {}),
+    },
   };
   const encodedSize = new TextEncoder().encode(JSON.stringify(content)).byteLength;
   if (encodedSize > 240_000) {
@@ -150,6 +155,7 @@ async function archiveInClinicalLive(
         && d?.version?.status === "draft" && d?.version?.familyVisibility === false
         && d?.version?.issuedAt === issuedAt && d?.version?.content?.schema === content.schema
         && d?.version?.content?.metadata?.archiveAttemptId === attemptId
+        && (!params.appointment || d?.version?.content?.metadata?.appointmentId === params.appointment.id)
         && d?.version?.content?.signature?.status === "unsigned"
         && d?.version?.content?.sha256 === sha256 && d?.version?.content?.pdfBase64 === base64
         && typeof d.id === "string" && d.id.length > 0);
@@ -215,6 +221,9 @@ export async function archiveClinicalPdf(params: ArchiveClinicalPdfParams): Prom
   // cifrados e auditados no mesmo backend do prontuário. Não há fallback
   // silencioso para tabelas demo ou storage ausente.
   const clinicId = activeClinicId();
+  if (params.appointment && (clinicId !== params.appointment.clinicId || !params.patientId)) {
+    throw new Error("O contexto do atendimento mudou. Reabra o laudo pelo prontuário.");
+  }
   if (clinicId && params.patientId) {
     return archiveInClinicalLive(params, clinicId);
   }
