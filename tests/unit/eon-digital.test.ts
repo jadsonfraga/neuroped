@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EON_MISSIONS, EON_RESPONSES, eonAgeForMonths, eonMissionsForAge, freshEonRecord, eonRecordComplete, eonReport } from "../../client/src/features/eon-digital/protocol";
-import { findNavigationMatch, navigablePages } from "../../client/src/data/navigation";
+import { featuredNavigation, findNavigationMatch, navigablePages } from "../../client/src/data/navigation";
 import { isKnownRoute } from "../../client/src/security/knownRoutes";
 import { decideRouteAccess, isRouteSensitive } from "../../client/src/security/routeGuardPolicy";
 
@@ -47,6 +47,10 @@ test("route is known, sensitive and highlighted; operator only in authenticated 
   assert.ok(isKnownRoute(path));
   assert.ok(isRouteSensitive(path));
   assert.equal(findNavigationMatch(path)?.item.tone, "priority");
+  const highlights = featuredNavigation.filter(item => item.href === path);
+  assert.equal(highlights.length, 1);
+  assert.equal(highlights[0].tone, "priority");
+  assert.equal(highlights[0].hero, undefined, "não ocupa um dos cartões-herói reservados");
   assert.equal(navigablePages.filter(p => p.href === path).length, 1);
   const remote = { path, accessMode: "remote" as const, isAuthenticated: true, isLoading: false };
   for (const userRole of ["operator", "professional", "admin"] as const) assert.equal(decideRouteAccess({ ...remote, userRole }), "allow");

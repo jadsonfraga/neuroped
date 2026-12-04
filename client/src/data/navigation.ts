@@ -111,7 +111,6 @@ const obs10Navigation: NavItem = {
  */
 export const featuredNavigation: NavItem[] = [
   superNeuroPadNavigation,
-  { href: "/eon-digital", label: "EON Digital · Tablet único", icon: Gamepad2, tone: "priority", hero: true, description: "32 missões mediadas · 2–5 anos · registro observacional" },
   {
     href: "/testes-diretos",
     label: "Sonda Dez · Avaliação Direta",
@@ -170,6 +169,7 @@ export const featuredNavigation: NavItem[] = [
     href: "/receita-b1", label: "Receita B1", icon: Pill, tone: "priority",
     description: "Notificação física B · número fornecido pela VISA",
   },
+  { href: "/eon-digital", label: "EON Digital · Tablet único", icon: Gamepad2, tone: "priority", description: "32 missões mediadas · 2–5 anos · registro observacional" },
   {
     href: "/renderizador",
     label: "Renderizador",

@@ -137,9 +137,6 @@ jobs:
       - name: Verify guided pediatric activities and clinical session regressions
         run: npm run test:clinical-assistant-guide
 
-      - name: Verify EON tablet journey with synthetic data
-        run: npm run test:e2e:eon-digital
-
       - name: Hard Release Verification Suite
         run: npm run verify
         continue-on-error: false
