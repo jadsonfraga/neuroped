@@ -58,6 +58,7 @@ export function AmandaFindingsPreview({ findings, gaps, draft, setDraft }: Props
     </div>}
     {view.status === "edited" && view.revisedAfterChange && <p className="rounded-lg border p-3 text-sm" role="status">
       Edição anterior retomada após mudança dos achados. Confira o texto com os achados atuais antes de usá-lo.
+      {view.lostAtRevision.length > 0 && <> O texto pode conter trechos de achados que deixaram de ser elegíveis: {view.lostAtRevision.join("; ")}.</>}
     </p>}
     <label className="block text-sm font-medium">{stale ? "Texto remontado pelos achados atuais (ainda não adotado)" : "Texto da prévia (editável)"}
       <textarea ref={previewField} className="mt-1 block min-h-32 w-full rounded-lg border bg-background px-3 py-2 text-foreground" value={view.text}

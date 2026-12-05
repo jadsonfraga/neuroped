@@ -202,6 +202,10 @@ test("F1: remoção de elegibilidade de um achado selecionado é explicitada, nu
   assert.equal(none.status, "stale");
   assert.equal(none.text, "");
   assert.deepEqual(none.lost, [findingA.title, findingB.title]);
+  const revised = amandaPreviewView([findingA], amandaPreviewReviseEdit(draft, [findingA]));
+  assert.equal(revised.status, "edited");
+  assert.equal(revised.revisedAfterChange, true);
+  assert.deepEqual(revised.lostAtRevision, [findingB.title], "retomar a edição mantém nomeado o achado que deixou de ser elegível");
   const composedOnly = amandaPreviewView([findingA], amandaPreviewToggle(amandaPreviewToggle(emptyAmandaPreviewDraft, findingA.id, true), findingB.id, true));
   assert.equal(composedOnly.status, "composed", "sem edição não há perda");
 });

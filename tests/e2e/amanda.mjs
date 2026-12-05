@@ -407,7 +407,9 @@ try {
   assert.match(warnings.at(-1), /Descartar a edição anterior da prévia/);
   assert.equal(await findings.getAttribute("data-preview-state"), "stale", "cancelar mantém a edição");
   acceptDialog = true;
-  await findings.getByRole("button", { name: "Descartar edição anterior", exact: true }).click();
+  await findings.getByRole("button", { name: "Revisar edição anterior", exact: true }).click();
+  assert.match(await findings.innerText(), /pode conter trechos de achados que deixaram de ser elegíveis: História em três cenas · nova tentativa com apoio/);
+  await findings.getByRole("button", { name: "Desfazer edições e remontar pelos achados", exact: true }).click();
   assert.equal(await findings.getAttribute("data-preview-state"), "empty");
   assert.equal(await page.evaluate(() => /MARCADOR_F[1-4]/.test(JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]))), false);
   assert.deepEqual(writes, [], "revisão P0 sem gravação clínica");
