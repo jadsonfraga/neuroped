@@ -14,7 +14,7 @@ import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, prepa
 import { Check, Compass, Flag, Map, Route, Sparkles } from "lucide-react";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
 import { amandaFindings, amandaRecordIssues, amandaReviewFacts, amandaRetryOutcomes, blankAmandaRetry, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation, type AmandaRetry } from "./observation";
-import { AmandaFindingsPreview } from "./FindingsPreview";
+import { AmandaFindingsPreview, emptyAmandaPreviewDraft } from "./FindingsPreview";
 import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
 import { ChoiceCards } from "./ChoiceCards";
 import { amendInteraction, hasScreenResponse, sequenceDisplayOrder, type InteractionEvent, type StepInteraction } from "./interaction";
@@ -243,6 +243,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   const [pausedBy, setPausedBy] = useState<"team" | "participant" | null>(null);
   const [timedNoteComplete, setTimedNoteComplete] = useState(false);
   const [records, setRecords] = useState<Record<string, Observation>>({});
+  const [previewDraft, setPreviewDraft] = useState(emptyAmandaPreviewDraft);
   const [interactions, setInteractions] = useState<Record<string, StepInteraction>>({});
   const [accumulated, setAccumulated] = useState(0);
   const [since, setSince] = useState<number | null>(null);
@@ -355,7 +356,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   function reset() {
     if (!window.confirm("Descartar as anotações e iniciar outro roteiro?")) return;
     setPlan(null); setAge(""); setFocus(""); setSwaps({}); setNeonatal(""); setReview(false); setTimedNoteComplete(false); setIndex(0); setFurthest(0);
-    setRecords({}); setInteractions({}); setSince(null); setPausedBy(null); setAccumulated(0);
+    setRecords({}); setInteractions({}); setPreviewDraft(emptyAmandaPreviewDraft); setSince(null); setPausedBy(null); setAccumulated(0);
     requestAnimationFrame(() => ageInput.current?.focus());
   }
   const phase = !plan ? 0 : review ? 2 : 1;
@@ -498,7 +499,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
             {interactions[item.id] && <InteractionReview data={interactions[item.id]} />}
           </li>;
         })}</ul>
-        <AmandaFindingsPreview key={plan.steps.map(item => item.id).join()} findings={plan.steps.flatMap(item =>
+        <AmandaFindingsPreview draft={previewDraft} setDraft={setPreviewDraft} findings={plan.steps.flatMap(item =>
           amandaFindings(item, records[item.id], hasScreenResponse(interactions[item.id]))
         )} gaps={plan.steps.flatMap((item, position) => {
           const entry = records[item.id];
