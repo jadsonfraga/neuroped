@@ -7,6 +7,10 @@ on:
       - 'scripts/audit-product-signature.mjs'
       - 'scripts/lib/**'
       - 'tests/unit/product-signature.test.mjs'
+      - 'tests/unit/previsit-followup-handoff.test.ts'
+      - 'tests/unit/prontuario-read-recovery.test.ts'
+      - 'tests/unit/followup-rate-limit-contract.test.ts'
+      - 'tests/e2e/resumo-pre-consulta.mjs'
       - '.github/workflows/product-signature-visual.yml'
   workflow_dispatch:
 
@@ -44,6 +48,10 @@ jobs:
           npm run test:visual-authenticated-contract
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Combinados em API local sintética
+        env:
+          NP_PREVISIT_FOLLOWUP: "1"
+        run: npm run test:e2e:resumo-pre-consulta
       - name: Capture 50 states with synthetic API only
         run: node scripts/audit-product-signature.mjs
       - name: Save evidence even on failure

@@ -53,10 +53,10 @@ export default function ResumoPreConsultaPage() {
   // Trechos e rascunhos não podem sobreviver à troca de paciente, conta,
   // clínica ou modo, inclusive enquanto a nova requisição estiver pendente.
   const chave = JSON.stringify([accessMode, isAuthenticated, user?.id, activeClinicId, patientId, sessionEpoch, appointmentId]);
-  const podePreparar = prontoParaLer && remoto && user?.id && activeClinicId && patientId && activeClinic?.status === "active"
+  const podePreparar = prontoParaLer && remoto && user?.id && activeClinicId && patientId && activeClinic?.id === activeClinicId && activeClinic.status === "active"
     && roleHasPermission(activeClinic.role, "clinical.write");
   const abrirCombinado = podePreparar ? (draft: PrevisitFollowupDraft) => {
-    if (!stagePrevisitFollowupDraft({ userId: user.id, clinicId: activeClinicId, patientId, sessionEpoch }, draft)) return false;
+    if (!stagePrevisitFollowupDraft({ userId: user.id, clinicId: activeClinicId, patientId, appointmentId: appointmentId || null, sessionEpoch }, draft)) return false;
     navegar(`/prontuario?patientId=${encodeURIComponent(patientId)}&followupDraft=1${appointmentId ? `&appointmentId=${encodeURIComponent(appointmentId)}` : ""}`);
     return true;
   } : undefined;
