@@ -1,3 +1,4 @@
+import { clearPrevisitFollowupDraft } from "./previsitFollowupHandoff";
 /**
  * Cliente HTTP para a API de autenticacao do NeuroPed EDJ.
  *
@@ -80,6 +81,7 @@ function writeToken(key: string, value: string | null): void {
 
 function replaceAuthSession(data: LoginResponse): void {
   authEpoch += 1;
+  clearPrevisitFollowupDraft();
   writeToken(ACCESS_KEY, data.accessToken);
   writeToken(REFRESH_KEY, data.refreshToken);
   writeToken(USER_KEY, JSON.stringify(data.user));
@@ -113,6 +115,7 @@ export function isVisitorSession(): boolean {
 
 export function clearAuth(): void {
   authEpoch += 1;
+  clearPrevisitFollowupDraft();
   writeToken(ACCESS_KEY, null);
   writeToken(REFRESH_KEY, null);
   writeToken(USER_KEY, null);

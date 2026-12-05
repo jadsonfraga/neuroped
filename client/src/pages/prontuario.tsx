@@ -27,10 +27,11 @@ import { haptic } from "@/lib/haptic";
 import { escapeHtml, escapeHtmlWithBreaks } from "@/lib/htmlEscape";
 import { apiRequest } from "@/lib/queryClient";
 import { getAuthSessionEpoch } from "@/lib/authClient";
-import { clearPrevisitFollowupDraft, consumePrevisitFollowupDraft, type PrevisitFollowupDraft } from "@/lib/previsitFollowupHandoff";
+import { clearPrevisitFollowupDraft, consumePrevisitFollowupDraft, inspectPrevisitFollowupDraft, type PrevisitFollowupDraft } from "@/lib/previsitFollowupHandoff";
 import { clearTodayVisitHandoff, consumeTodayVisitHandoff } from "@/lib/todayVisitHandoff";
 import { roleHasPermission } from "@shared/permissions";
 import { loadProntuarioActiveEvents } from "@/lib/prontuarioActiveEvents";
+import { classifyProntuarioReadFailure, ProntuarioTransportError, readFollowupRecord, type ProntuarioReadFailure } from "@/lib/prontuarioReadRecovery";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
 import { issuerCredentials, useIssuer, type DocumentIssuer } from "@/lib/issuer";
@@ -661,7 +662,8 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
   const [exames, setExames] = useState<Exame[]>([]);
   const [copied, setCopied] = useState(false);
   const [recordLoading, setRecordLoading] = useState(Boolean(patientId));
-  const [recordLoadError, setRecordLoadError] = useState(false);
+  const [recordFailure, setRecordFailure] = useState<ProntuarioReadFailure | null>(null);
+  const recordLoadError = recordFailure !== null;
   const [recordRetry, setRecordRetry] = useState(0);
   const [childOpening, setChildOpening] = useState<ChildEncounterOpening | null>(null);
   const remoteReadBlocked = isRemoteClinical && Boolean(patientId) && (recordLoading || recordLoadError);
@@ -685,17 +687,53 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
   }, [todayReviewRequested, recordLoading, recordLoadError, isRemoteClinical, userId, activeClinicId, activeClinic, patientId, appointmentId, sessionEpoch]);
 
   const followupPanel = useRef<HTMLDivElement>(null);
+  const [handoffExpiry, setHandoffExpiry] = useState<number | null>(null);
+  const [handoffChecked, setHandoffChecked] = useState(false);
+  const [recoveryNow, setRecoveryNow] = useState(() => Date.now());
+  const followupContextAuthorized = !!(isRemoteClinical && userId && activeClinicId && patientId
+    && activeClinic?.id === activeClinicId && activeClinic.status === "active"
+    && roleHasPermission(activeClinic.role, "clinical.write"));
+  const recordRetryAt = followupRequested && recordFailure?.kind === "recoverable" ? recordFailure.retryAt : null;
+  const retrySeconds = recordRetryAt === null ? 0 : Math.max(0, Math.ceil((recordRetryAt - recoveryNow) / 1000));
 
   useEffect(() => {
-    if (!followupRequested || recordLoading) return;
-    if (recordLoadError || !isRemoteClinical || !userId || !activeClinicId || !patientId
-      || activeClinic?.status !== "active" || !roleHasPermission(activeClinic.role, "clinical.write")) {
+    if (!followupRequested || !followupContextAuthorized || recordFailure?.kind === "definitive"
+      || !userId || !activeClinicId) {
       clearPrevisitFollowupDraft();
+      setFollowupDraft(null);
+      setHandoffExpiry(null);
+      setHandoffChecked(true);
       return;
     }
-    const draft = consumePrevisitFollowupDraft({ userId, clinicId: activeClinicId, patientId, sessionEpoch });
-    if (draft) setFollowupDraft(draft);
-  }, [followupRequested, recordLoading, recordLoadError, isRemoteClinical, userId, activeClinicId, activeClinic, patientId, sessionEpoch]);
+    if (followupDraft) return;
+    const scope = { userId, clinicId: activeClinicId, patientId, appointmentId: appointmentId || null, sessionEpoch };
+    const pending = inspectPrevisitFollowupDraft(scope);
+    setHandoffExpiry(pending?.expiresAt ?? null);
+    if (!recordLoading && !recordFailure) {
+      const draft = pending ? consumePrevisitFollowupDraft(scope) : null;
+      if (draft) setFollowupDraft(draft);
+      setHandoffExpiry(null);
+    }
+    setHandoffChecked(true);
+  }, [followupRequested, followupContextAuthorized, recordLoading, recordFailure, followupDraft,
+    userId, activeClinicId, patientId, appointmentId, sessionEpoch]);
+
+  useEffect(() => {
+    if (recordRetryAt === null && handoffExpiry === null) return;
+    const deadline = Math.max(recordRetryAt ?? 0, handoffExpiry ?? 0);
+    function tick() {
+      const now = Date.now();
+      setRecoveryNow(now);
+      if (handoffExpiry !== null && now >= handoffExpiry) setHandoffExpiry(null);
+    }
+    tick();
+    if (Date.now() >= deadline) return;
+    const timer = window.setInterval(() => {
+      tick();
+      if (Date.now() >= deadline) window.clearInterval(timer);
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [recordRetryAt, handoffExpiry]);
 
   useEffect(() => {
     if (!followupDraft || !followupPanel.current) return;
@@ -720,17 +758,35 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
     if (!patientId || (isRemoteClinical && !liveContextReady)) return;
     let cancelled = false;
     setRecordLoading(true);
-    setRecordLoadError(false);
+    setRecordFailure(null);
     const patientUrl = isRemoteClinical
       ? `/api/live/patients/${encodeURIComponent(patientId)}?clinicId=${encodeURIComponent(activeClinicId ?? "")}`
       : `/api/patients/${encodeURIComponent(patientId)}`;
-    const fetchJson = (url: string) => apiRequest("GET", url).then((response) => response.json());
-    Promise.all([
-      fetchJson(patientUrl),
-      isRemoteClinical && activeClinicId
-        ? loadProntuarioActiveEvents(activeClinicId, patientId, fetchJson, () => cancelled)
-        : fetchJson(`/api/clinical-core/events?patient_id=${encodeURIComponent(patientId)}&days=3650`),
-    ]).then(([patientPayload, eventPayload]) => {
+    const fetchJson = async (url: string) => {
+      let response: Response;
+      try {
+        response = await apiRequest("GET", url);
+      } catch (error) {
+        // JSON/schema validation below is deliberately outside this boundary.
+        if (error instanceof TypeError) throw new ProntuarioTransportError();
+        throw error;
+      }
+      return response.json();
+    };
+    const patientRead = fetchJson(patientUrl).then(payload => {
+      if (isRemoteClinical && followupRequested && (!payload || payload.id !== patientId
+        || payload.clinicId !== activeClinicId
+        || typeof payload.profile?.name !== "string" || !payload.profile.name.trim())) {
+        throw new Error("Resposta inválida na leitura do prontuário.");
+      }
+      return payload;
+    });
+    const eventRead = isRemoteClinical && activeClinicId
+      ? loadProntuarioActiveEvents(activeClinicId, patientId, fetchJson, () => cancelled)
+      : fetchJson(`/api/clinical-core/events?patient_id=${encodeURIComponent(patientId)}&days=3650`);
+    const read = followupRequested && isRemoteClinical
+      ? readFollowupRecord(patientRead, eventRead) : Promise.all([patientRead, eventRead]);
+    read.then(([patientPayload, eventPayload]) => {
       if (cancelled) return;
       const patient = isRemoteClinical ? { ...(patientPayload?.profile ?? {}), ...patientPayload } : patientPayload;
       const events = Array.isArray(eventPayload?.data)
@@ -834,13 +890,13 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
       if (cancelled) return;
       cancelled = true;
       setRecordLoading(false);
-      setRecordLoadError(true);
+      setRecordFailure(classifyProntuarioReadFailure(error));
       if (!isRemoteClinical) {
         toast({ title: "Não foi possível carregar o prontuário persistente.", description: String(error), variant: "destructive" });
       }
     });
     return () => { cancelled = true; };
-  }, [activeClinicId, appointmentId, isRemoteClinical, liveContextReady, patientId, recordRetry, toast]);
+  }, [activeClinicId, appointmentId, isRemoteClinical, liveContextReady, patientId, recordRetry, toast, followupRequested]);
 
   // ── updaters ──
   const updId = useCallback((field: keyof Identificacao, val: string) =>
@@ -1207,12 +1263,24 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
 
       {/* ── main content ── */}
       <div className="mx-auto max-w-4xl px-3 pt-4 sm:px-4 sm:pt-6">
+        {followupRequested && handoffChecked && !followupDraft && handoffExpiry === null && (
+          <p role="status" className="mb-3 rounded-xl border bg-background p-3 text-sm">
+            O rascunho não está mais disponível. Retorne ao Resumo pré-consulta para prepará-lo novamente.
+          </p>
+        )}
         {remoteReadBlocked ? recordLoadError ? (
           <div className="space-y-3 rounded-xl border bg-background p-4" data-testid="prontuario-load-error">
             <p role="alert">Não foi possível carregar o prontuário completo. A edição e a geração de relatórios estão indisponíveis até que todos os dados sejam carregados.</p>
-            <Button variant="outline" onClick={() => {
+            {followupRequested && followupContextAuthorized && handoffExpiry !== null
+              && recoveryNow < handoffExpiry && recordFailure?.kind === "recoverable" && (
+                <p role="status">Não foi possível carregar o prontuário. O rascunho permanece temporariamente protegido. Nenhum combinado foi registrado.</p>
+              )}
+            {retrySeconds > 0 && <p id="prontuario-retry-wait">Aguarde {retrySeconds} s para tentar novamente.</p>}
+            <Button variant="outline" disabled={retrySeconds > 0}
+              aria-describedby={retrySeconds > 0 ? "prontuario-retry-wait" : undefined} onClick={() => {
+              if (recordRetryAt !== null && Date.now() < recordRetryAt) return;
               setRecordLoading(true);
-              setRecordLoadError(false);
+              setRecordFailure(null);
               setRecordRetry((attempt) => attempt + 1);
             }}>Tentar novamente</Button>
           </div>
@@ -2048,9 +2116,13 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
           </TabsContent>
         </Tabs>
 
-        {isRemoteClinical && !recordLoading && !recordLoadError && activeClinicId && patientId && (
+        {isRemoteClinical && !recordLoading && !recordLoadError && activeClinicId && patientId
+          && activeClinic?.id === activeClinicId && activeClinic.status === "active"
+          && (!followupRequested || (handoffChecked && handoffExpiry === null)) && (
           <div ref={followupPanel}>
-            <FollowupAgreements clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId} draft={followupDraft} />
+            <FollowupAgreements key={`${followupContextAuthorized ? "write" : "read"}:${followupRequested ? "handoff" : "chart"}`}
+              clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId}
+              draft={followupRequested && followupContextAuthorized ? followupDraft : null} />
           </div>
         )}
 
