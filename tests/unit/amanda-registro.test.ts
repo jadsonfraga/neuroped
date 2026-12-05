@@ -101,3 +101,31 @@ test("preparação registra modo de resposta habitual e recursos como contexto, 
   assert.ok(amandaHabitualModes.every(mode => !/equivalen/i.test(mode)));
   assert.ok(amandaResources.length >= 4);
 });
+
+test("convite com demonstração exige conciliar o momento da resposta", () => {
+  const entry = { ...base, outcome: "Observado após convite", support: "Demonstração", note: "Respondeu somente após a demonstração." };
+  assert.match(amandaRecordIssues(entry).join(" "), /momento.*resposta|resposta.*momento/i);
+  assert.deepEqual(amandaFindings(step, entry), []);
+  assert.equal(entry.outcome, "Observado após convite");
+  assert.equal(entry.note, "Respondeu somente após a demonstração.");
+  assert.deepEqual(amandaRecordIssues({ ...entry, responseTiming: "Antes do apoio" }), []);
+  assert.match(amandaRecordIssues({ ...entry, responseTiming: "Depois do apoio" }).join(" "), /desfecho.*apoio/i);
+  assert.match(amandaRecordIssues({ ...entry, responseTiming: "Não foi possível determinar" }).join(" "), /momento.*resposta|resposta.*momento/i);
+});
+
+test("reapresentação completa é elegível quando a tentativa inicial não tem compreensão confirmada", () => {
+  const entry = { ...base, outcome: "Não demonstrou nesta oportunidade", note: "Não respondeu ao convite.", retry: { outcome: "Observado com apoio", support: "Demonstração", note: "Apontou na reapresentação." } };
+  assert.deepEqual(amandaFindings(step, entry).map(f => f.id), ["tablet:apoio"]);
+  assert.match(amandaRecordIssues(entry).join(" "), /compreensão/i);
+  assert.doesNotMatch(amandaFindings(step, entry)[0].text, /não demonstrou/i);
+  assert.deepEqual(amandaFindings(step, { ...entry, retry: { ...entry.retry, note: "" } }), []);
+});
+
+test("interrupção, recusa e barreira preservam observação parcial sem afirmar ausência de fato", () => {
+  for (const outcome of ["Interrompido antes de concluir", "Preferiu parar ou não realizar", "Barreira de acesso à resposta"]) {
+    const facts = amandaReviewFacts({ ...base, outcome, note: "Apontou antes de parar." });
+    assert.equal(facts.find(f => f.label === "O que aconteceu")?.text, outcome);
+    assert.equal(facts.find(f => f.label === "Texto livre da aplicadora")?.text, "Apontou antes de parar.");
+    assert.doesNotMatch(facts.map(f => f.text).join(" "), /Nada observável nesta vez/i);
+  }
+});
