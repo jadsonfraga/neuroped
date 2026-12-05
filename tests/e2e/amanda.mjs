@@ -143,12 +143,16 @@ try {
   assert.equal(await choiceTwo.getAttribute("aria-pressed"), "false", "fechar limpa seleção transitória");
   await childBack.press("Enter");
   await current.getByLabel("Apoio oferecido").selectOption("Mediação de acesso à resposta");
+  await current.getByTestId("amanda-retry").getByText("Nova tentativa, com apoio (opcional)").click();
+  await current.getByLabel("Desfecho da reapresentação").selectOption("Observado com apoio");
+  await current.getByLabel("O que ocorreu na reapresentação").fill("Reapresentação sintética.");
   assert.equal(await button("Pular sem aplicar").isDisabled(), true);
   await button("Encerrar e revisar").click();
   await summary.getByText("Não aplicado · etapa pulada", { exact: true }).waitFor();
   const visualEntry = summary.getByRole("listitem").filter({ hasText: "Ache a figura igual" });
   await visualEntry.getByText("Anotação parcial · desfecho não registrado", { exact: true }).waitFor();
-  await visualEntry.getByText("Apoio: Mediação de acesso à resposta", { exact: true }).waitFor();
+  await visualEntry.getByText("Com que apoio", { exact: true }).waitFor();
+  await visualEntry.getByText("Mediação de acesso à resposta", { exact: true }).waitFor();
   assert.match(await summary.innerText(), /24 meses completos · Reconhecimento e pareamento visual/);
   await button("Descartar e iniciar outro roteiro").click();
 
@@ -265,7 +269,7 @@ try {
   assert.equal(await findings.getByRole("checkbox").count(), 1);
   await findings.getByRole("checkbox", { name: "Combinar como responder" }).check();
   const draft = await findingText.inputValue();
-  for (const piece of ["Combinar como responder (Roteiro Amanda): observado com apoio.", "MARCADOR_SINTETICO_AMANDA: apontou depois da demonstração.",
+  for (const piece of ["Combinar como responder (Roteiro Amanda): observado com apoio.", "Anotação livre da aplicadora: MARCADOR_SINTETICO_AMANDA: apontou depois da demonstração.",
     "Apoio: demonstração.", "Compreensão da instrução: compreensão não confirmada.", "Observação da equipe neste encontro; a frequência em outros contextos permanece indeterminada."]) {
     assert.ok(draft.includes(piece), piece);
   }
