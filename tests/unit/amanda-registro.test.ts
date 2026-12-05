@@ -41,17 +41,18 @@ test("texto livre aparece como anotação da aplicadora, nunca como fato verific
   assert.equal(note.text, "Apontou a figura pedida.");
 });
 
-test("revisão responde o que aconteceu, quem fez ou informou, com que apoio e o que não pôde ser observado", () => {
+test("revisão distingue forma de resposta, autoria dos toques, desfecho e apoio", () => {
   const facts = amandaReviewFacts({ ...base, outcome: "Barreira de acesso à resposta", format: "CAA habitual", support: "Mediação de acesso à resposta", access: "Compreensão não confirmada", note: "Não alcançou a tela." }, true);
   const byLabel = Object.fromEntries(facts.map(f => [f.label, f.text]));
   assert.equal(byLabel["O que aconteceu"], "Barreira de acesso à resposta");
-  assert.match(byLabel["Quem fez ou informou"], /CAA habitual/);
-  assert.match(byLabel["Quem fez ou informou"], /toques na tela compartilhada não identificam quem tocou/i);
+  assert.equal(byLabel["Forma de resposta"], "CAA habitual");
+  assert.match(byLabel["Autoria dos toques"], /toques na tela compartilhada não identificam quem tocou/i);
   assert.equal(byLabel["Com que apoio"], "Mediação de acesso à resposta");
   assert.match(byLabel["O que não pôde ser observado"], /Barreira de acesso à resposta/);
   const empty = Object.fromEntries(amandaReviewFacts(base, false).map(f => [f.label, f.text]));
   assert.equal(empty["O que aconteceu"], "Sem registro nesta etapa");
-  assert.equal(empty["Quem fez ou informou"], "Não registrado");
+  assert.equal(empty["Forma de resposta"], "Não registrada");
+  assert.equal(empty["Autoria dos toques"], undefined);
   assert.equal(empty["Com que apoio"], "Não registrado");
 });
 
