@@ -1,3 +1,4 @@
+import { clearPrevisitFollowupDraft } from "@/lib/previsitFollowupHandoff";
 import { confirmWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { authFetch, getAuthSessionEpoch } from "@/lib/authClient";
@@ -50,6 +51,7 @@ function persistClinicId(clinicId: string | null): void {
 
 async function clearClinicalClientCaches(): Promise<void> {
   invalidateIssuerCache();
+  clearPrevisitFollowupDraft();
   try {
     await queryClient.cancelQueries();
   } finally {

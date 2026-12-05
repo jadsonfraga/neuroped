@@ -13,8 +13,16 @@ const API_BASE = (import.meta.env?.VITE_API_URL ?? "").replace(/\/$/, "");
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
     const text = (await res.text()) || res.statusText;
+    let code: string | undefined;
+    if (res.headers.get("Content-Type")?.includes("application/json")) {
+      try {
+        const parsed = JSON.parse(text) as { code?: unknown } | null;
+        if (typeof parsed?.code === "string") code = parsed.code;
+      } catch { /* non-JSON upstream error; retain the original HTTP status */ }
+    }
     throw Object.assign(new Error(`${res.status}: ${text}`), {
       status: res.status,
+      code,
       retryAfter: res.headers.get("Retry-After"),
     });
   }

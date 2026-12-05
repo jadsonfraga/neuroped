@@ -2,16 +2,17 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
-import { startStaticServer, auditBrowserLaunchOptions, ACCEPTED_FIRST_VISIT_STORAGE } from "../../scripts/lib/browser-audit-runtime.mjs";
+import { startStaticServer, auditBrowserLaunchOptions, ensureClientBuild, ACCEPTED_FIRST_VISIT_STORAGE } from "../../scripts/lib/browser-audit-runtime.mjs";
 import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts/lib/synthetic-clinical-api.mjs";
 
 const dir = process.env.RESUMO_ARTIFACT_DIR || "/tmp/resumo-pre-consulta";
 await mkdir(dir, { recursive: true });
 const PATIENT = "paciente-sintetico-alfa";
 const OTHER_PATIENT = "paciente-sintetico-bravo";
-const server = await startStaticServer("dist/public", { port: 0, apiHandler: createSyntheticClinicalApi({ patients: "populated" }) });
+const server = await startStaticServer(ensureClientBuild(process.cwd(), "authenticated"), { port: 0, apiHandler: createSyntheticClinicalApi({ patients: "populated" }) });
 const browser = await chromium.launch(auditBrowserLaunchOptions());
 const context = await browser.newContext({ viewport: { width: 1280, height: 1000 }, reducedMotion: "reduce", permissions: ["clipboard-read", "clipboard-write"] });
+await context.route("**/*", route => route.request().url().startsWith(server.origin + "/") || route.request().url().startsWith("data:") ? route.continue() : route.abort());
 await context.addInitScript((st) => { for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v); }, ACCEPTED_FIRST_VISIT_STORAGE);
 const page = await context.newPage();
 page.setDefaultTimeout(12_000);
@@ -49,6 +50,8 @@ const events = [
   itemEv("plan", "terapia:t1", { id: "t1", tipo: "Terapia Gama", profissional: "Prof. Fictício", frequencia: "2x/semana", evolucao: "" }),
   itemEv("plan", "exame:x1", { id: "x1", tipo: "Exame Delta", data: "2026-06-01", status: "Pendente", resultado: "" }),
 ];
+let nextReadFailure = null;
+let heldActiveRead = null;
 let liveAssessments = [
   { id: "r1", instrumentId: "phq-a", instrumentVersion: "1.0", provenanceSource: "patient", appliedAt: "2026-03-01T12:00:00.000Z", payload: { title: "PHQ-A", totalScore: 4 } },
   { id: "r2", instrumentId: "phq-a", instrumentVersion: "1.0", provenanceSource: "patient", appliedAt: "2026-09-15T12:00:00.000Z", payload: { title: "PHQ-A", totalScore: 12 } },
@@ -69,6 +72,21 @@ await page.route(/\/api\/(?:live\/events|clinical-core\/events)/, async (route) 
     data: { valueText: Object.values(event.payload.content.responses)[0] },
   } : event);
   const activeOnly = live && params.get("status") === "active";
+  if (activeOnly && heldActiveRead) {
+    const held = heldActiveRead;
+    heldActiveRead = null;
+    held.arrive();
+    await held.release;
+  }
+  if (activeOnly && nextReadFailure && (!nextReadFailure.secondPage || params.has("cursor"))) {
+    const { status, retryAfter, malformed } = nextReadFailure;
+    nextReadFailure = null;
+    return route.fulfill({ status, json: malformed ? { data: "resposta sintética malformada" } : { error: "indisponibilidade fictícia" }, headers: retryAfter ? { "Retry-After": retryAfter } : {} });
+  }
+  if (activeOnly && nextReadFailure?.secondPage) {
+    return route.fulfill({ json: { data: [{ ...events.find(e => e.status === "active"), clinicId: params.get("clinicId") }], nextCursor: "pagina-sintetica" } });
+  }
+  if (activeOnly && params.has("cursor")) return route.fulfill({ json: { data: [], nextCursor: null } });
   if (requestedPatient === OTHER_PATIENT || activeOnly) await new Promise((resolve) => setTimeout(resolve, 400));
   const data = requestedPatient === PATIENT ? scoped : [];
   const payload = activeOnly
@@ -171,34 +189,100 @@ try {
   assert.equal(await pergunta.inputValue(), "");
   if (process.env.NP_PREVISIT_FOLLOWUP === "1") {
     const localized = "Quantos lembretes foram necessários até terminar?";
-    await page.goto(`${server.origin}/#/resumo-pre-consulta?patientId=${PATIENT}`);
-    await pergunta.fill(localized);
-    await descobrir.getByText("Preparar como combinado", { exact: true }).click();
-    await descobrir.getByLabel("Quem vai observar?").selectOption("teacher");
-    const due = new Date(Date.now() + 86_400_000);
-    const dateTime = new Date(due.getTime() - due.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-    await descobrir.getByLabel("Prazo de resposta").fill(dateTime);
-    const loadingRecord = page.waitForRequest((request) => request.url().includes("/api/live/events") && request.url().includes("status=active"));
-    await descobrir.getByRole("button", { name: "Revisar no prontuário" }).click();
     const followup = page.getByTestId("followup-agreements");
-    await loadingRecord;
-    assert.equal(await followup.count(), 0, "não mostrar rascunho com prontuário ainda carregando");
+    const form = followup.getByRole("textbox", { name: "Pergunta objetiva" });
+    const retry = page.getByRole("button", { name: "Tentar novamente" });
+    async function stage(failure = null) {
+      await page.goto(`${server.origin}/#/resumo-pre-consulta?patientId=${PATIENT}`);
+      await pergunta.fill(localized);
+      await descobrir.getByText("Preparar como combinado", { exact: true }).click();
+      await descobrir.getByLabel("Quem vai observar?").selectOption("teacher");
+      const due = new Date(Date.now() + 86_400_000);
+      const dateTime = new Date(due.getTime() - due.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+      await descobrir.getByLabel("Prazo de resposta").fill(dateTime);
+      nextReadFailure = failure;
+      await descobrir.getByRole("button", { name: "Revisar no prontuário" }).click();
+      return dateTime;
+    }
+    async function expectDraft(dateTime) {
+      await followup.waitFor();
+      const formDetails = followup.getByText("Registrar combinado de acompanhamento", {exact:true});
+      if (!(await form.isVisible())) await formDetails.click();
+      assert.equal(await form.inputValue(), localized, "a leitura recuperada deve repor a pergunta do rascunho");
+      assert.equal(await followup.getByLabel("Quem está autorizado a responder").inputValue(), "teacher");
+      assert.equal(await followup.getByLabel("Prazo para resposta").inputValue(), dateTime);
+      assert.equal(await followup.getByRole("checkbox", { name: /Confirmei o destinatário/ }).isChecked(), false);
+      assert.ok(await followup.getByRole("button", { name: "Registrar e gerar acesso" }).isDisabled());
+    }
+    const after503 = await stage({status:503});
+    await page.getByTestId("prontuario-load-error").waitFor();
+    assert.equal(await followup.count(), 0, "falha de leitura não exibe o rascunho");
+    await retry.click();
+    await expectDraft(after503);
+    const page2 = await stage({status:503,secondPage:true});
+    await page.getByTestId("prontuario-load-error").waitFor();
+    assert.equal(await followup.count(), 0, "apenas a primeira página não autoriza consumo");
+    await retry.click();
+    await expectDraft(page2);
+    const after429 = await stage({status:429,retryAfter:"2"});
+    await page.getByTestId("prontuario-load-error").waitFor();
+    assert.ok(await retry.isDisabled(), "Retry-After deve bloquear o clique");
+    await retry.click();
+    await expectDraft(after429);
+    for (const failure of [{status:403}, {status:200,malformed:true}]) {
+      await stage(failure);
+      await page.getByTestId("prontuario-load-error").waitFor();
+      assert.equal(await followup.count(), 0, "a revisão fica oculta após leitura definitiva");
+      await page.getByText(/O rascunho não está mais disponível/).waitFor();
+      await retry.click();
+      await followup.waitFor();
+      await followup.getByText("Registrar combinado de acompanhamento", { exact: true }).click();
+      assert.equal(await form.inputValue(), "", "leitura posterior não ressuscita transferência invalidada");
+    }
+    for (const destination of [
+      `/prontuario?patientId=${OTHER_PATIENT}&followupDraft=1`,
+      `/prontuario?patientId=${PATIENT}&appointmentId=consulta-sintetica-distinta&followupDraft=1`,
+    ]) {
+      const seen = Promise.withResolvers();
+      const delayed = Promise.withResolvers();
+      heldActiveRead = { arrive: seen.resolve, release: delayed.promise };
+      try {
+        await stage();
+        await Promise.race([seen.promise, new Promise((_, reject) => {
+          setTimeout(() => reject(new Error("Leitura sintética não entrou em espera.")), 12_000).unref();
+        })]);
+        assert.equal(await followup.count(), 0, "nenhuma transferência enquanto falta a leitura de eventos");
+        await page.evaluate(hash => { location.hash = hash; }, destination);
+        await page.getByText(/O rascunho não está mais disponível/).waitFor();
+        await followup.waitFor();
+        await followup.getByText("Registrar combinado de acompanhamento", { exact: true }).click();
+        assert.equal(await form.inputValue(), "", "o novo contexto não recebe transferência pendente");
+        const settled = page.waitForResponse(r => r.url().includes("/api/live/events") && r.url().includes("status=active"));
+        delayed.resolve();
+        await settled;
+        assert.equal(await form.inputValue(), "", "leitura antiga não restaura o rascunho");
+      } finally {
+        delayed.resolve();
+      }
+    }
+    await page.clock.install();
+    await stage({status:429,retryAfter:"65"});
+    await page.getByTestId("prontuario-load-error").waitFor();
+    await page.clock.fastForward(60_000);
+    await page.getByText(/O rascunho não está mais disponível/).waitFor();
+    assert.ok(await retry.isDisabled(), "o TTL não encerra a espera de Retry-After");
+    await page.clock.fastForward(5_001);
+    await retry.click();
     await followup.waitFor();
+    await followup.getByText("Registrar combinado de acompanhamento", { exact: true }).click();
+    assert.equal(await form.inputValue(), "", "um rascunho expirado não reaparece depois da leitura");
     assert.doesNotMatch(decodeURIComponent(page.url()), /lembretes|resposta|Datas/);
     assert.doesNotMatch(JSON.stringify(await page.evaluate(() => [history.state, {...localStorage}, {...sessionStorage}])), /Quantos lembretes/);
-    const form = followup.getByRole("textbox", { name: "Pergunta objetiva" });
-    await form.waitFor();
-    assert.equal(await form.inputValue(), localized);
-    assert.equal(await followup.getByLabel("Quem está autorizado a responder").inputValue(), "teacher");
-    assert.equal(await followup.getByLabel("Prazo para resposta").inputValue(), dateTime);
-    const authorization = followup.getByRole("checkbox", { name: /Confirmei o destinatário/ });
-    assert.equal(await authorization.isChecked(), false);
-    assert.ok(await followup.getByRole("button", { name: "Registrar e gerar acesso" }).isDisabled());
     await page.reload();
     await followup.waitFor();
     await followup.getByText("Registrar combinado de acompanhamento", { exact: true }).click();
     assert.equal(await form.inputValue(), "", "recarregar não recupera um rascunho não registrado");
-    console.log("Handoff: apenas pergunta, papel e prazo no mesmo prontuário; sem registro, aceite, URL ou storage; reload limpa.");
+    console.log("Handoff: 503 inicial e na segunda página, 429 recuperável, espera além do TTL, 403, resposta inválida, troca de paciente/consulta e reload; sem registro, aceite, URL ou storage.");
   }
   assert.deepEqual(writes, [], "rascunho não grava no prontuário");
 

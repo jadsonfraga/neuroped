@@ -287,13 +287,25 @@ try {
   }
   assert.doesNotMatch(draft, /\b(TEA|autis|déficit|atraso|escore|percentil)/i);
   assert.doesNotMatch(draft, /MARCADOR_SINTETICO_REAPRESENTACAO/);
-  await findings.getByRole("checkbox", { name: "Combinar como responder · nova tentativa com apoio", exact: true }).check();
+  const retryFinding = findings.getByRole("checkbox", { name: "Combinar como responder · nova tentativa com apoio", exact: true });
+  await retryFinding.check();
   assert.match(await findingText.inputValue(), /nova tentativa, com apoio: observado com apoio\..*MARCADOR_SINTETICO_REAPRESENTACAO/);
-  await findingText.fill(draft + " Revisado.");
-  assert.match(await findingText.inputValue(), /Revisado\.$/);
+  const editedPreview = (await findingText.inputValue()) + " MARCADOR_SINTETICO_PREVIA.";
+  await findingText.fill(editedPreview);
+  assert.equal(await findingText.inputValue(), editedPreview);
+  await retryFinding.uncheck();
+  assert.equal(await findingText.inputValue(), draft, "a prévia atual reflete a seleção atual");
+  assert.equal(await findings.getByRole("status").count(), 1, "avisa que os achados mudaram");
+  await findings.getByText("Consultar edição anterior", { exact: true }).click();
+  const oldPreview = findings.getByLabel("Edição anterior da prévia");
+  assert.equal(await oldPreview.inputValue(), editedPreview, "mudar a seleção preserva o texto editado");
+  assert.equal(await oldPreview.evaluate(node => node.readOnly), true);
+  assert.equal(await findings.evaluate(node => node.scrollWidth <= node.clientWidth), true, "a edição anterior cabe na revisão em tela estreita");
+  await retryFinding.check();
+  assert.equal(await findingText.inputValue(), editedPreview, "restaurar a seleção restaura também a edição");
   await findings.getByText("Lacunas e registros fora da prévia", { exact: false }).click();
   assert.ok((await findings.getByTestId("amanda-findings-gaps").innerText()).includes("Preferiu parar ou não realizar"));
-  assert.equal(await page.evaluate(() => /MARCADOR_SINTETICO_(AMANDA|REAPRESENTACAO)/.test(JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]))), false);
+  assert.equal(await page.evaluate(() => /MARCADOR_SINTETICO_(AMANDA|REAPRESENTACAO|PREVIA)/.test(JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]))), false);
   acceptDialog = false;
   await button("Descartar e iniciar outro roteiro").click();
   await summary.waitFor();
@@ -444,7 +456,31 @@ try {
   assert.equal(await current.getByLabel("Resposta observada e apoio").inputValue(), "AMANDA_REVISAO_REVERSIVEL");
   await page.clock.fastForward(5000);
   assert.notEqual(await reviewClock.textContent(), reviewTime);
-  await reset();
+  await choose(current, "Observado após convite");
+  await button("Encerrar e revisar").click();
+  const reversibleFinding = findings.getByRole("checkbox").first();
+  await reversibleFinding.check();
+  const reversibleDraft = (await findingText.inputValue()) + " MARCADOR_SINTETICO_REVISAO_EDITADA.";
+  await findingText.fill(reversibleDraft);
+  await button("Voltar ao roteiro sem descartar").click();
+  await button("Retomar roteiro").click();
+  await button("Encerrar e revisar").click();
+  await findingText.waitFor();
+  assert.equal(await reversibleFinding.isChecked(), true, "a mesma sessão preserva a seleção");
+  assert.equal(await findingText.inputValue(), reversibleDraft, "voltar ao roteiro preserva a revisão editada");
+
+  await button("Voltar ao roteiro sem descartar").click();
+  await button("Retomar roteiro").click();
+  await current.getByLabel("Forma de resposta observada").selectOption("Sem resposta");
+  await button("Encerrar e revisar").click();
+  await findings.getByText("Nenhum registro elegível ainda.", { exact: false }).waitFor();
+  assert.equal(await findingText.inputValue(), "", "registro contraditório sai da prévia atual");
+  assert.equal(await findingText.evaluate(node => node.readOnly), true);
+  await findings.getByText("Consultar edição anterior", { exact: true }).click();
+  assert.equal(await oldPreview.inputValue(), reversibleDraft, "o rascunho anterior continua disponível para consulta");
+  await findings.getByRole("button", { name: "Descartar edição anterior", exact: true }).click();
+  assert.equal(await findingText.evaluate(node => node === document.activeElement && !node.readOnly), true);
+  await button("Descartar e iniciar outro roteiro").click();
   await start(192);
   await button("Próxima etapa").click();
   await current.getByRole("heading", { name: "Negociar uma mudança de plano" }).waitFor();
@@ -538,12 +574,22 @@ try {
   assert.equal(await clinic.inputValue(), "clinic-sintetica-alfa");
   assert.equal(await current.getByLabel("Resposta observada e apoio").inputValue(), "AMANDA_TESTE_TRANSICAO");
   acceptDialog = true;
+  await choose(current, "Observado após convite");
+  await button("Encerrar e revisar").click();
+  await findings.getByRole("checkbox", { name: "História em três cenas", exact: true }).check();
+  await findingText.fill("MARCADOR_SINTETICO_TROCA_CLINICA");
   await clinic.selectOption("clinic-sintetica-beta");
   await page.waitForFunction(() => document.querySelector('[data-testid="select-active-clinic"]')?.value === "clinic-sintetica-beta" &&
     !!document.querySelector('[data-testid="amanda-workspace"] input'));
   assert.equal(await current.count(), 0);
   assert.equal(await age.inputValue(), "");
-  assert.equal(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("AMANDA_TESTE_TRANSICAO")), false);
+  assert.equal(await page.evaluate(() => /AMANDA_TESTE_TRANSICAO|MARCADOR_SINTETICO_TROCA_CLINICA/.test(JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]))), false);
+  await start(48);
+  await button("Encerrar e revisar").click();
+  await findingText.waitFor();
+  assert.equal(await findingText.inputValue(), "", "a clínica nova abre outra sessão de revisão");
+  assert.equal(await oldPreview.count(), 0, "a clínica nova não recebe a edição anterior");
+  await button("Descartar e iniciar outro roteiro").click();
   for (const item of [
     { months: 24, original: "Torre dos amigos", alternate: "Animal escondido" },
     { months: 36, original: "Detetive da floresta", alternate: "Pedido trocado" },
