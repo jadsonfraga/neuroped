@@ -15,9 +15,17 @@ export const amandaOutcomeGroups = [
   { label: "Não observei nesta vez", options: ["Não demonstrou nesta oportunidade", "Sem oportunidade de observar", "Barreira de acesso à resposta", "Interrompido antes de concluir"] },
   { label: "Respeitar a escolha", options: ["Preferiu parar ou não realizar"] },
 ] as const;
-export type AmandaObservation = { outcome: string; format: string; access: string; support: string; note: string };
+/** Nova tentativa, com apoio, registrada à parte para nunca se misturar à tentativa inicial. */
+export type AmandaRetry = { outcome: string; support: string; note: string };
+export const amandaRetryOutcomes = ["Observado com apoio", "Não observado com apoio"] as const;
+export const amandaNoSupport = "Sem apoio adicional";
+export type AmandaObservation = { outcome: string; format: string; access: string; support: string; note: string; retry?: AmandaRetry };
 export const blankAmandaObservation: AmandaObservation = { outcome: "", format: "", access: "", support: "", note: "" };
-export const hasAmandaRecord = (entry?: AmandaObservation) => Boolean(entry && Object.values(entry).some(value => value.trim() !== ""));
+export const blankAmandaRetry: AmandaRetry = { outcome: "", support: "", note: "" };
+const hasRetryRecord = (retry?: AmandaRetry) => Boolean(retry && Object.values(retry).some(value => value.trim() !== ""));
+export const hasAmandaRecord = (entry?: AmandaObservation) => Boolean(entry && (
+  [entry.outcome, entry.format, entry.access, entry.support, entry.note].some(value => value.trim() !== "") || hasRetryRecord(entry.retry)
+));
 export function amandaRecordState(entry: AmandaObservation | undefined, visited = true, screen?: StepInteraction): string {
   return entry?.outcome || (hasAmandaRecord(entry) || hasScreenResponse(screen) ? "Anotação parcial · desfecho não registrado" : visited ? "Sem registro nesta etapa" : "Etapa não alcançada");
 }
@@ -47,17 +55,20 @@ export function amandaTallyLabel(t: AmandaTally): string {
   ].filter(Boolean).join(" · ");
 }
 
-/**
- * Pendências que impedem um registro de entrar na prévia do laudo. Não bloqueiam a aplicação:
- * a aplicadora pode seguir, e a revisão médica mostra o que falta.
- */
-export function amandaRecordIssues(entry?: AmandaObservation): string[] {
+const hasSupport = (support: string) => support !== "" && support !== amandaNoSupport;
+const lower = (text: string) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+
+function initialIssues(entry?: AmandaObservation): string[] {
   if (!entry?.outcome) return [];
   const issues: string[] = [];
   const observed = (amandaObservedOutcomes as readonly string[]).includes(entry.outcome);
   if (observed && !entry.note.trim()) issues.push("Descreva o que a criança fez: um fato observável.");
-  if (entry.outcome === "Observado com apoio" && (!entry.support || entry.support === "Sem apoio adicional")) {
-    issues.push("Registre qual apoio foi oferecido.");
+  if (entry.outcome === "Observado com apoio" && !hasSupport(entry.support)) issues.push("Registre qual apoio foi oferecido.");
+  if (entry.outcome === "Observado espontaneamente" && hasSupport(entry.support)) {
+    issues.push("Desfecho espontâneo não combina com apoio oferecido: ajuste o desfecho ou o apoio.");
+  }
+  if (observed && entry.format === "Sem resposta") {
+    issues.push("Fato observado não combina com a forma de resposta «Sem resposta»: ajuste uma das duas.");
   }
   if (entry.outcome === amandaNotDemonstrated && entry.access !== amandaUnderstandingConfirmed) {
     issues.push("Confirme a compreensão da instrução; se não foi possível, registre barreira de acesso ou ausência de oportunidade.");
@@ -66,11 +77,30 @@ export function amandaRecordIssues(entry?: AmandaObservation): string[] {
   return issues;
 }
 
+function retryIssues(entry?: AmandaObservation): string[] {
+  const retry = entry?.retry;
+  if (!entry || !hasRetryRecord(retry) || !retry) return [];
+  const issues: string[] = [];
+  if (!entry.outcome) issues.push("Registre a tentativa inicial antes da nova tentativa com apoio.");
+  if (!retry.outcome) issues.push("Escolha o desfecho da nova tentativa com apoio.");
+  if (!hasSupport(retry.support)) issues.push("Registre qual apoio foi oferecido na nova tentativa.");
+  if (retry.outcome === "Observado com apoio" && !retry.note.trim()) issues.push("Descreva o fato observado na nova tentativa.");
+  return issues;
+}
+
+/**
+ * Pendências que impedem um registro de entrar na prévia do laudo. Não bloqueiam a aplicação:
+ * a aplicadora pode seguir, e a revisão médica mostra o que falta.
+ */
+export function amandaRecordIssues(entry?: AmandaObservation): string[] {
+  return [...initialIssues(entry), ...retryIssues(entry)];
+}
+
 /** Só observação com fato descrito, ou não demonstração com oportunidade e compreensão confirmadas, vira achado elegível. */
 export function amandaFindingEligible(entry?: AmandaObservation): boolean {
   if (!entry?.outcome) return false;
   const kind = (amandaObservedOutcomes as readonly string[]).includes(entry.outcome) || entry.outcome === amandaNotDemonstrated;
-  return kind && amandaRecordIssues(entry).length === 0;
+  return kind && initialIssues(entry).length === 0;
 }
 
 const sentence = (text: string) => {
@@ -78,19 +108,67 @@ const sentence = (text: string) => {
   return t ? (/[.!?]$/.test(t) ? t : t + ".") : "";
 };
 
+const LIMIT = "Observação da equipe neste encontro; a frequência em outros contextos permanece indeterminada.";
+const NOTE_LABEL = "Anotação livre da aplicadora";
+const TOUCH_CAVEAT = "Toques na tela sem autor confirmado não foram atribuídos à criança.";
+
 /**
- * Texto de prévia de um achado para revisão médica: atividade, desfecho, fato descrito, forma de resposta,
- * apoio, compreensão, autoria e limite de interpretação. Sem rótulo diagnóstico, escore ou generalização.
+ * Texto de prévia de um achado para revisão médica: atividade, desfecho, anotação livre (rotulada como tal),
+ * forma de resposta, apoio, compreensão, autoria e limite de interpretação. Sem rótulo diagnóstico, escore ou generalização.
  */
 export function amandaFindingText(step: { title: string; source: string }, entry: AmandaObservation, screenEventsWithoutAuthor = false): string {
+  const note = sentence(entry.note);
   const parts = [
-    `${step.title} (${step.source}): ${entry.outcome.charAt(0).toLowerCase()}${entry.outcome.slice(1)}.`,
-    sentence(entry.note),
+    `${step.title} (${step.source}): ${lower(entry.outcome)}.`,
+    note && `${NOTE_LABEL}: ${note}`,
     entry.format ? `Forma de resposta: ${entry.format.toLowerCase()}.` : "",
     entry.support ? `Apoio: ${entry.support.toLowerCase()}.` : "",
     entry.access ? `Compreensão da instrução: ${entry.access.toLowerCase()}.` : "",
-    screenEventsWithoutAuthor ? "Toques na tela sem autor confirmado não foram atribuídos à criança." : "",
-    "Observação da equipe neste encontro; a frequência em outros contextos permanece indeterminada.",
+    screenEventsWithoutAuthor ? TOUCH_CAVEAT : "",
+    LIMIT,
   ];
   return parts.filter(Boolean).join(" ");
+}
+
+function retryFindingText(step: { title: string; source: string }, retry: AmandaRetry, screenEventsWithoutAuthor: boolean): string {
+  const note = sentence(retry.note);
+  return [
+    `${step.title} (${step.source}): nova tentativa, com apoio: ${lower(retry.outcome)}.`,
+    `Apoio: ${retry.support.toLowerCase()}.`,
+    note && `${NOTE_LABEL}: ${note}`,
+    screenEventsWithoutAuthor ? TOUCH_CAVEAT : "",
+    LIMIT,
+  ].filter(Boolean).join(" ");
+}
+
+export type AmandaFinding = { id: string; title: string; text: string };
+/** Achados elegíveis da etapa: a tentativa inicial e, à parte, a nova tentativa com apoio. */
+export function amandaFindings(step: { id: string; title: string; source: string }, entry: AmandaObservation | undefined, screenEventsWithoutAuthor = false): AmandaFinding[] {
+  if (!entry || !amandaFindingEligible(entry)) return [];
+  const found: AmandaFinding[] = [{ id: step.id, title: step.title, text: amandaFindingText(step, entry, screenEventsWithoutAuthor) }];
+  const retry = entry.retry;
+  if (retry && retry.outcome === "Observado com apoio" && retryIssues(entry).length === 0) {
+    found.push({ id: `${step.id}:apoio`, title: `${step.title} · nova tentativa com apoio`, text: retryFindingText(step, retry, screenEventsWithoutAuthor) });
+  }
+  return found;
+}
+
+export type AmandaReviewFact = { label: string; text: string };
+const notObservedOutcomes = [amandaNotDemonstrated, "Sem oportunidade de observar", "Barreira de acesso à resposta", "Interrompido antes de concluir", "Preferiu parar ou não realizar", amandaSkippedOutcome];
+/** Linhas curtas da revisão médica: o que aconteceu, quem fez ou informou, com que apoio, o que não pôde ser observado. */
+export function amandaReviewFacts(entry: AmandaObservation | undefined, screenEventsWithoutAuthor = false): AmandaReviewFact[] {
+  const who = [entry?.format, screenEventsWithoutAuthor ? "Toques na tela compartilhada não identificam quem tocou." : ""].filter(Boolean).join(". ").replace(/\.\./g, ".");
+  const facts: AmandaReviewFact[] = [
+    { label: "O que aconteceu", text: entry?.outcome || "Sem registro nesta etapa" },
+    { label: "Quem fez ou informou", text: who || "Não registrado" },
+    { label: "Com que apoio", text: entry?.support || "Não registrado" },
+  ];
+  if (entry?.outcome && notObservedOutcomes.includes(entry.outcome)) facts.push({ label: "O que não pôde ser observado", text: `Nada observável nesta vez: ${entry.outcome}.` });
+  if (entry?.access) facts.push({ label: "Compreensão da instrução", text: entry.access });
+  if (entry?.note.trim()) facts.push({ label: "Texto livre da aplicadora", text: entry.note });
+  const retry = entry?.retry;
+  if (retry && hasRetryRecord(retry)) {
+    facts.push({ label: "Nova tentativa, com apoio", text: [retry.outcome || "Desfecho não registrado", retry.support && `Apoio: ${retry.support}`, retry.note.trim() && `Texto livre: ${retry.note.trim()}`].filter(Boolean).join(" · ") });
+  }
+  return facts;
 }
