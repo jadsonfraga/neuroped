@@ -455,7 +455,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} data={digital} dispatch={dispatch} {...participant} />}
         {step.directTask && <DirectStimulus task={step.directTask} data={digital} dispatch={dispatch} {...participant} />}
         <AssistantAccess tablet={step.mode === "tablet"} />
-        <ObservationFields record={record} update={update} updateRetry={updateRetry} />
+        <ObservationFields key={step.id} record={record} update={update} updateRetry={updateRetry} />
 
       </div>}
       {!review && !reached && <details className="rounded-xl border px-3 pb-2">
@@ -498,9 +498,9 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
             {interactions[item.id] && <InteractionReview data={interactions[item.id]} />}
           </li>;
         })}</ul>
-        <AmandaFindingsPreview key={plan.steps.map(item => item.id).join()} findings={plan.steps.flatMap(item => {
-          return amandaFindings(item, records[item.id], hasScreenResponse(interactions[item.id])).map(({ id, title, text }) => ({ id, title, text }));
-        })} gaps={plan.steps.flatMap((item, position) => {
+        <AmandaFindingsPreview key={plan.steps.map(item => item.id).join()} findings={plan.steps.flatMap(item =>
+          amandaFindings(item, records[item.id], hasScreenResponse(interactions[item.id]))
+        )} gaps={plan.steps.flatMap((item, position) => {
           const entry = records[item.id];
           const issues = amandaRecordIssues(entry);
           if (amandaFindings(item, entry).length && !issues.length) return [];

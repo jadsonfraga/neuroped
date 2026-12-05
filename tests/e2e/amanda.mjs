@@ -153,6 +153,8 @@ try {
   await visualEntry.getByText("Anotação parcial · desfecho não registrado", { exact: true }).waitFor();
   await visualEntry.getByText("Com que apoio", { exact: true }).waitFor();
   await visualEntry.getByText("Mediação de acesso à resposta", { exact: true }).waitFor();
+  await visualEntry.getByText("Registre a tentativa inicial antes da nova tentativa com apoio.", { exact: true }).waitFor();
+  await visualEntry.getByText("Texto livre: Reapresentação sintética.", { exact: false }).waitFor();
   assert.match(await summary.innerText(), /24 meses completos · Reconhecimento e pareamento visual/);
   await button("Descartar e iniciar outro roteiro").click();
 
@@ -186,6 +188,14 @@ try {
   await current.getByTestId("amanda-record-issues").getByText("Registre qual apoio foi oferecido.").waitFor();
   await current.getByLabel("Apoio oferecido").selectOption("Demonstração");
   assert.equal(await current.getByTestId("amanda-record-issues").count(), 0, "registro completo sem pendência");
+  await choose(current, "Observado espontaneamente");
+  await current.getByTestId("amanda-record-issues").getByText(/Desfecho espontâneo não combina com apoio/).waitFor();
+  await choose(current, "Observado com apoio");
+  await current.getByTestId("amanda-retry").locator("summary").click();
+  await current.getByLabel("Desfecho da reapresentação").selectOption("Observado com apoio");
+  await current.getByLabel("Apoio usado na reapresentação").selectOption("Demonstração");
+  await current.getByLabel("O que ocorreu na reapresentação").fill("MARCADOR_SINTETICO_REAPRESENTACAO: imitou o gesto.");
+  assert.equal(await current.getByTestId("amanda-record-issues").count(), 0, "duas tentativas completas");
   await button("Próxima etapa").click();
   await current.getByRole("heading", { name: "História em três cenas" }).waitFor();
   await current.getByRole("button", { name: "Mostrar estímulo à criança" }).click();
@@ -261,24 +271,27 @@ try {
   for (const value of ["CAA habitual", "Compreensão não confirmada", "MARCADOR_SINTETICO_AMANDA", "Preferiu parar ou não realizar", "Sem registro nesta etapa"]) {
     assert.ok((await summary.innerText()).includes(value));
   }
-  // Prévia "Observação direta — Amanda": só o achado com fato descrito é selecionável; o texto preserva apoio,
+  // Prévia "Observação direta — Amanda": as tentativas com fato descrito são selecionadas separadamente; o texto preserva apoio,
   // compreensão, autoria e limite; "Preferiu parar" e etapas sem registro aparecem como lacunas.
   const findings = summary.getByTestId("amanda-findings");
   const findingText = findings.getByTestId("amanda-findings-text");
   assert.equal(await findingText.inputValue(), "", "nada selecionado por padrão");
-  assert.equal(await findings.getByRole("checkbox").count(), 1);
-  await findings.getByRole("checkbox", { name: "Combinar como responder" }).check();
+  assert.equal(await findings.getByRole("checkbox").count(), 2);
+  await findings.getByRole("checkbox", { name: "Combinar como responder", exact: true }).check();
   const draft = await findingText.inputValue();
   for (const piece of ["Combinar como responder (Roteiro Amanda): observado com apoio.", "Anotação livre da aplicadora: MARCADOR_SINTETICO_AMANDA: apontou depois da demonstração.",
     "Apoio: demonstração.", "Compreensão da instrução: compreensão não confirmada.", "Observação da equipe neste encontro; a frequência em outros contextos permanece indeterminada."]) {
     assert.ok(draft.includes(piece), piece);
   }
   assert.doesNotMatch(draft, /\b(TEA|autis|déficit|atraso|escore|percentil)/i);
+  assert.doesNotMatch(draft, /MARCADOR_SINTETICO_REAPRESENTACAO/);
+  await findings.getByRole("checkbox", { name: "Combinar como responder · nova tentativa com apoio", exact: true }).check();
+  assert.match(await findingText.inputValue(), /nova tentativa, com apoio: observado com apoio\..*MARCADOR_SINTETICO_REAPRESENTACAO/);
   await findingText.fill(draft + " Revisado.");
   assert.match(await findingText.inputValue(), /Revisado\.$/);
   await findings.getByText("Lacunas e registros fora da prévia", { exact: false }).click();
   assert.ok((await findings.getByTestId("amanda-findings-gaps").innerText()).includes("Preferiu parar ou não realizar"));
-  assert.equal(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("MARCADOR_SINTETICO_AMANDA")), false);
+  assert.equal(await page.evaluate(() => /MARCADOR_SINTETICO_(AMANDA|REAPRESENTACAO)/.test(JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]))), false);
   acceptDialog = false;
   await button("Descartar e iniciar outro roteiro").click();
   await summary.waitFor();

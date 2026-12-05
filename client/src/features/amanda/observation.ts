@@ -155,14 +155,14 @@ export function amandaFindings(step: { id: string; title: string; source: string
 
 export type AmandaReviewFact = { label: string; text: string };
 const notObservedOutcomes = [amandaNotDemonstrated, "Sem oportunidade de observar", "Barreira de acesso à resposta", "Interrompido antes de concluir", "Preferiu parar ou não realizar", amandaSkippedOutcome];
-/** Linhas curtas da revisão médica: o que aconteceu, quem fez ou informou, com que apoio, o que não pôde ser observado. */
+/** A forma de resposta e a autoria dos toques descrevem informações distintas da sessão. */
 export function amandaReviewFacts(entry: AmandaObservation | undefined, screenEventsWithoutAuthor = false): AmandaReviewFact[] {
-  const who = [entry?.format, screenEventsWithoutAuthor ? "Toques na tela compartilhada não identificam quem tocou." : ""].filter(Boolean).join(". ").replace(/\.\./g, ".");
   const facts: AmandaReviewFact[] = [
     { label: "O que aconteceu", text: entry?.outcome || "Sem registro nesta etapa" },
-    { label: "Quem fez ou informou", text: who || "Não registrado" },
+    { label: "Forma de resposta", text: entry?.format || "Não registrada" },
     { label: "Com que apoio", text: entry?.support || "Não registrado" },
   ];
+  if (screenEventsWithoutAuthor) facts.push({ label: "Autoria dos toques", text: "Toques na tela compartilhada não identificam quem tocou." });
   if (entry?.outcome && notObservedOutcomes.includes(entry.outcome)) facts.push({ label: "O que não pôde ser observado", text: `Nada observável nesta vez: ${entry.outcome}.` });
   if (entry?.access) facts.push({ label: "Compreensão da instrução", text: entry.access });
   if (entry?.note.trim()) facts.push({ label: "Texto livre da aplicadora", text: entry.note });
