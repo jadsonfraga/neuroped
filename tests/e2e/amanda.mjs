@@ -310,6 +310,109 @@ try {
   acceptDialog = true;
   await button("Descartar e iniciar outro roteiro").click();
 
+  // Integridade da revisão aos 48 meses (P0): conciliação de apoio (F2), elegibilidade por tentativa (F3),
+  // desfecho de aplicação distinto da observação parcial (F4) e prévia editada preservada na sessão (F1).
+  await start(48);
+  await current.getByRole("heading", { name: "Combinar como responder" }).waitFor();
+  await choose(current, "Observado após convite");
+  await current.getByLabel("Apoio oferecido").selectOption("Demonstração");
+  await current.getByLabel("Resposta observada e apoio").fill("MARCADOR_F2: respondeu só depois da demonstração.");
+  await current.getByTestId("amanda-record-issues").getByText(/antes ou depois do apoio/).waitFor();
+  await current.getByLabel("Momento da resposta").selectOption("Resposta depois do apoio");
+  await current.getByTestId("amanda-record-issues").getByText(/após convite.*depois do apoio/).waitFor();
+  assert.equal(await chosen(current), "Observado após convite", "o desfecho não é corrigido em silêncio");
+  assert.equal(await current.getByLabel("Resposta observada e apoio").inputValue(), "MARCADOR_F2: respondeu só depois da demonstração.");
+  await button("Próxima etapa").click();
+  await current.getByRole("heading", { name: "História em três cenas" }).waitFor();
+  await choose(current, "Não demonstrou nesta oportunidade");
+  await current.getByLabel("Resposta observada e apoio").fill("MARCADOR_F3_INICIAL: olhou as cenas sem tocar.");
+  await current.getByTestId("amanda-retry").locator("summary").click();
+  await current.getByLabel("Desfecho da reapresentação").selectOption("Observado com apoio");
+  await current.getByLabel("Apoio usado na reapresentação").selectOption("Demonstração");
+  await current.getByLabel("O que ocorreu na reapresentação").fill("MARCADOR_F3_REAPRESENTACAO: ordenou as cenas após a demonstração.");
+  const f3Issues = current.getByTestId("amanda-record-issues");
+  assert.match(await f3Issues.innerText(), /Tentativa inicial[\s\S]*compreensão/i, "lacuna atribuída à tentativa inicial");
+  assert.doesNotMatch(await f3Issues.innerText(), /Nova tentativa/i, "a reapresentação completa não tem pendência");
+  await button("Próxima etapa").click();
+  await current.getByRole("heading", { name: "Reto ou ondulado" }).waitFor();
+  await choose(current, "Interrompido antes de concluir");
+  await current.getByLabel("Resposta observada e apoio").fill("MARCADOR_F4: tocou a primeira figura antes da interrupção.");
+  await button("Encerrar e revisar").click();
+  const p0Entry = title => summary.getByRole("listitem").filter({ has: page.getByText(title, { exact: true }) });
+  const f4Facts = await p0Entry("Reto ou ondulado").getByTestId("amanda-review-facts").innerText();
+  assert.doesNotMatch(f4Facts, /Nada observável/i, "interrupção com fato parcial não vira 'nada observável'");
+  assert.match(f4Facts, /Desfecho da aplicação\s+Interrompido antes de concluir/);
+  assert.match(f4Facts, /Observação parcial · texto livre da aplicadora\s+MARCADOR_F4: tocou a primeira figura antes da interrupção\./);
+  assert.doesNotMatch(f4Facts, /Observado|Não demonstrou|Sem oportunidade de observar/, "interrupção não é reclassificada");
+  const f2Facts = await p0Entry("Combinar como responder").getByTestId("amanda-review-facts").innerText();
+  assert.match(f2Facts, /Momento da resposta\s+Resposta depois do apoio/);
+  assert.match(f2Facts, /MARCADOR_F2: respondeu só depois da demonstração\./, "relato preservado");
+  assert.equal(await findings.getByRole("checkbox", { name: "Combinar como responder", exact: true }).count(), 0, "apoio mal classificado fica fora");
+  assert.equal(await findings.getByRole("checkbox", { name: "História em três cenas", exact: true }).count(), 0, "inicial não vira achado negativo");
+  assert.equal(await findings.getByRole("checkbox", { name: "Reto ou ondulado", exact: true }).count(), 0, "interrupção não vira achado");
+  const p0Retry = findings.getByRole("checkbox", { name: "História em três cenas · nova tentativa com apoio", exact: true });
+  assert.equal(await p0Retry.count(), 1, "reapresentação completa entra como achado distinto");
+  await findings.getByText("Lacunas e registros fora da prévia", { exact: false }).click();
+  const p0Gaps = await findings.getByTestId("amanda-findings-gaps").innerText();
+  assert.match(p0Gaps, /Combinar como responder:.*após convite.*depois do apoio/);
+  assert.match(p0Gaps, /História em três cenas:.*compreensão/i);
+  assert.doesNotMatch(p0Gaps, /História em três cenas · nova tentativa com apoio:/);
+  assert.match(p0Gaps, /Reto ou ondulado:.*Interrompido antes de concluir.*observação parcial/i);
+  await p0Retry.check();
+  const p0Draft = await findingText.inputValue();
+  assert.match(p0Draft, /História em três cenas \(.+\): nova tentativa, com apoio: observado com apoio\./);
+  assert.match(p0Draft, /MARCADOR_F3_REAPRESENTACAO/);
+  assert.match(p0Draft, /não descreve a tentativa inicial/i);
+  assert.doesNotMatch(p0Draft, /MARCADOR_F3_INICIAL|MARCADOR_F2|MARCADOR_F4|não demonstrou/i);
+  // F1: editar, voltar ao roteiro e encerrar de novo preserva seleção e edição.
+  const p0Edited = p0Draft + " MARCADOR_F1_EDICAO.";
+  await findingText.fill(p0Edited);
+  await button("Voltar ao roteiro sem descartar").click();
+  await button("Retomar roteiro").click();
+  await button("Encerrar e revisar").click();
+  await findingText.waitFor();
+  assert.equal(await p0Retry.isChecked(), true, "seleção preservada");
+  assert.equal(await findingText.inputValue(), p0Edited, "edição preservada após voltar ao roteiro");
+  assert.equal(await findingText.evaluate(node => node.readOnly), false);
+  // Edição após mudança da fonte: a prévia fica desatualizada e pede escolha explícita.
+  await button("Voltar ao roteiro sem descartar").click();
+  await button("Retomar roteiro").click();
+  await button("Anterior").click();
+  await current.getByRole("heading", { name: "História em três cenas" }).waitFor();
+  await current.getByLabel("O que ocorreu na reapresentação").fill("MARCADOR_F3_REAPRESENTACAO: ordenou as cenas após a demonstração e apontou a última.");
+  await button("Encerrar e revisar").click();
+  await findings.getByText("Prévia desatualizada", { exact: false }).waitFor();
+  assert.equal(await findings.getAttribute("data-preview-state"), "stale");
+  assert.equal(await findingText.evaluate(node => node.readOnly), true, "texto antigo não é apresentado como atual editável");
+  assert.match(await findingText.inputValue(), /apontou a última/, "o texto atual vem da fonte atual");
+  assert.doesNotMatch(await findingText.inputValue(), /MARCADOR_F1_EDICAO/);
+  await findings.getByText("Consultar edição anterior", { exact: true }).click();
+  assert.equal(await findings.getByLabel("Edição anterior da prévia").inputValue(), p0Edited);
+  await findings.getByRole("button", { name: "Revisar edição anterior", exact: true }).click();
+  assert.equal(await findings.getAttribute("data-preview-state"), "edited");
+  assert.equal(await findingText.inputValue(), p0Edited, "revisar retoma a edição anterior por escolha explícita");
+  assert.equal(await findingText.evaluate(node => node === document.activeElement && !node.readOnly), true);
+  await findings.getByText("Edição anterior retomada após mudança dos achados", { exact: false }).waitFor();
+  // Remoção de elegibilidade: o achado selecionado sai da lista e a perda é explicitada.
+  await button("Voltar ao roteiro sem descartar").click();
+  await button("Retomar roteiro").click();
+  await current.getByLabel("Apoio usado na reapresentação").selectOption("Sem apoio adicional");
+  await button("Encerrar e revisar").click();
+  await findings.getByText("Prévia desatualizada", { exact: false }).waitFor();
+  assert.equal(await p0Retry.count(), 0);
+  assert.match(await findings.innerText(), /História em três cenas · nova tentativa com apoio deixou de ser elegível/);
+  assert.equal(await findingText.inputValue(), "");
+  acceptDialog = false;
+  await findings.getByRole("button", { name: "Descartar edição anterior", exact: true }).click();
+  assert.match(warnings.at(-1), /Descartar a edição anterior da prévia/);
+  assert.equal(await findings.getAttribute("data-preview-state"), "stale", "cancelar mantém a edição");
+  acceptDialog = true;
+  await findings.getByRole("button", { name: "Descartar edição anterior", exact: true }).click();
+  assert.equal(await findings.getAttribute("data-preview-state"), "empty");
+  assert.equal(await page.evaluate(() => /MARCADOR_F[1-4]/.test(JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]))), false);
+  assert.deepEqual(writes, [], "revisão P0 sem gravação clínica");
+  await button("Descartar e iniciar outro roteiro").click();
+
   await age.fill("24");
   await panel.getByText("Trocar atividades, sem aumentar o tempo", { exact: true }).click();
   await panel.getByLabel("Alternativa para Ache a figura igual").selectOption("Prancha de figuras");
@@ -529,6 +632,26 @@ try {
   assert.equal(await chosen(timed), "", "toque não é interpretado automaticamente");
   await choose(timed, "Observado com apoio");
   await timed.getByLabel("Resposta observada e apoio").fill("MARCADOR_SINTETICO_LIMITE: fez a escolha após demonstração.");
+  // Tempo esgotado: completar o último registro atualiza a prévia; uma edição anterior nunca é apresentada como atual.
+  await timed.getByLabel("Apoio oferecido").selectOption("Demonstração");
+  const timedFinding = findings.getByRole("checkbox", { name: "Mude a regra", exact: true });
+  await timedFinding.check();
+  const timedEdited = (await findingText.inputValue()) + " MARCADOR_SINTETICO_LIMITE_EDITADO.";
+  await findingText.fill(timedEdited);
+  await timed.getByLabel("Resposta observada e apoio").fill("MARCADOR_SINTETICO_LIMITE: fez a escolha após demonstração e parou.");
+  await findings.getByText("Prévia desatualizada", { exact: false }).waitFor();
+  assert.equal(await findingText.evaluate(node => node.readOnly), true);
+  assert.match(await findingText.inputValue(), /e parou\./);
+  assert.doesNotMatch(await findingText.inputValue(), /MARCADOR_SINTETICO_LIMITE_EDITADO/);
+  await findings.getByRole("button", { name: "Revisar edição anterior", exact: true }).click();
+  assert.equal(await findingText.inputValue(), timedEdited);
+  await findings.getByText("Comparar com o texto dos achados atuais", { exact: true }).click();
+  assert.match(await findings.getByLabel("Texto montado pelos achados atuais").inputValue(), /e parou\./);
+  acceptDialog = false;
+  await findings.getByRole("button", { name: "Desfazer edições e remontar pelos achados", exact: true }).click();
+  assert.match(warnings.at(-1), /Desfazer as edições da prévia/);
+  assert.equal(await findingText.inputValue(), timedEdited, "cancelar a confirmação preserva a edição");
+  acceptDialog = true;
   await summary.getByRole("button", { name: "Concluir anotação" }).click();
   const lastEntry = summary.getByRole("listitem").filter({ hasText: "Mude a regra" });
   assert.match(await lastEntry.innerText(), /Observado com apoio/);
@@ -576,6 +699,13 @@ try {
   await button("Encerrar e revisar").click();
   await findings.getByRole("checkbox", { name: "História em três cenas", exact: true }).check();
   await findingText.fill("MARCADOR_SINTETICO_TROCA_CLINICA");
+  acceptDialog = false;
+  await clinic.selectOption("clinic-sintetica-beta");
+  assert.match(warnings.at(-1), /Trocar de clínica descarta/);
+  assert.equal(await clinic.inputValue(), "clinic-sintetica-alfa");
+  assert.equal(await findingText.inputValue(), "MARCADOR_SINTETICO_TROCA_CLINICA", "cancelar a troca preserva a prévia editada");
+  assert.equal(await findings.getByRole("checkbox", { name: "História em três cenas", exact: true }).isChecked(), true);
+  acceptDialog = true;
   await clinic.selectOption("clinic-sintetica-beta");
   await page.waitForFunction(() => document.querySelector('[data-testid="select-active-clinic"]')?.value === "clinic-sintetica-beta" &&
     !!document.querySelector('[data-testid="amanda-workspace"] input'));
@@ -588,6 +718,22 @@ try {
   assert.equal(await findingText.inputValue(), "", "a clínica nova abre outra sessão de revisão");
   assert.equal(await oldPreview.count(), 0, "a clínica nova não recebe a edição anterior");
   await button("Descartar e iniciar outro roteiro").click();
+  // Limites de faixa no Chromium: cada par muda a faixa exibida; 240 não inicia.
+  const bandHeading = () => panel.getByRole("heading", { level: 2 }).filter({ hasText: /· até \d+ min$/ }).innerText();
+  for (const [last, first] of [[23, 24], [35, 36], [47, 48], [59, 60], [71, 72], [107, 108], [143, 144], [179, 180], [215, 216], [239, 240]]) {
+    await age.fill(String(last));
+    const before = await bandHeading();
+    assert.equal(await button("Iniciar roteiro").isDisabled(), false, String(last));
+    await age.fill(String(first));
+    if (first === 240) {
+      assert.equal(await button("Iniciar roteiro").isDisabled(), true, "240 meses fora do intervalo");
+      continue;
+    }
+    assert.notEqual(await bandHeading(), before, `${last}/${first}`);
+    assert.equal(await panel.getByText("Observação breve com cuidador.", { exact: false }).count(), 0, String(first));
+    if (last === 23) assert.match(before, /até 22 min/);
+  }
+  await age.fill("");
   for (const item of [
     { months: 24, original: "Torre dos amigos", alternate: "Animal escondido" },
     { months: 36, original: "Detetive da floresta", alternate: "Pedido trocado" },
