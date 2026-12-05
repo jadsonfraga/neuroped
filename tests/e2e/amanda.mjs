@@ -74,6 +74,8 @@ try {
   await reset();
 
   await age.fill("24");
+  await panel.getByLabel("Como a criança costuma responder").selectOption("CAA habitual");
+  await panel.getByLabel("Dispositivo de CAA habitual da criança").check();
   const focus = panel.getByLabel("O que você quer observar primeiro?");
   await focus.selectOption("visual");
   const preview = panel.getByRole("list", { name: "Sequência do roteiro" });
@@ -90,7 +92,7 @@ try {
   assert.equal(await page.locator('[data-mascot-id="dr-jadson-guide"]').count(), 0, "sem ornamento sobre o roteiro");
   const nav = current.getByRole("group", { name: "Navegar pelo roteiro" });
   const advanceInNav = nav.getByRole("button", { name: "Próxima etapa" });
-  const preparation = current.getByText("Prepare:", { exact: true });
+  const preparation = current.getByText("Diga:", { exact: true });
   for (const viewport of [{ width: 768, height: 1024 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
     await preparation.evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -105,7 +107,7 @@ try {
   }
   await button("Pular sem aplicar").click();
   await current.getByRole("heading", { name: "Ache a figura igual" }).waitFor();
-  await current.getByText("Prepare:", { exact: true }).waitFor();
+  await current.getByText("Diga:", { exact: true }).waitFor();
   await button("Mostrar estímulo à criança").click();
   const matching = page.getByRole("dialog", { name: "Tela da criança" });
   await matching.getByText("Modelo", { exact: true }).waitFor();
@@ -149,6 +151,7 @@ try {
   assert.equal(await button("Pular sem aplicar").isDisabled(), true);
   await button("Encerrar e revisar").click();
   await summary.getByText("Não aplicado · etapa pulada", { exact: true }).waitFor();
+  assert.match(await summary.getByTestId("amanda-prep-review").innerText(), /Modo de resposta habitual informado: CAA habitual\..*dispositivo de CAA habitual da criança.*não é desempenho\./);
   const visualEntry = summary.getByRole("listitem").filter({ hasText: "Ache a figura igual" });
   await visualEntry.getByText("Anotação parcial · desfecho não registrado", { exact: true }).waitFor();
   await visualEntry.getByText("Com que apoio", { exact: true }).waitFor();
@@ -197,12 +200,11 @@ try {
   const sceneOrder = await sceneLabels();
   assert.deepEqual([...sceneOrder].sort(), ["Planta crescida", "Regar a planta", "Semente brotando"]);
   await eonGame.getByRole("button", { name: "Semente brotando" }).tap();
-  await eonScreen.getByText("Obrigado por participar!", { exact: true }).waitFor();
-  assert.equal(await eonScreen.getByTestId("amanda-stars").locator("li").count(), 1, "uma estrela por toque");
   await eonGame.getByRole("button", { name: "Semente brotando" }).tap();
-  assert.equal(await eonScreen.getByTestId("amanda-stars").locator("li").count(), 2, "a estrela vale por participar, não pela escolha");
   for (let i = 0; i < 6; i++) await eonGame.getByRole("button", { name: "Semente brotando" }).tap();
-  assert.equal(await eonScreen.getByTestId("amanda-stars").locator("li").count(), 5, "no máximo cinco estrelas");
+  assert.equal(await eonScreen.getByTestId("amanda-stars").count(), 0, "toques repetidos não geram recompensa");
+  assert.equal(await eonScreen.getByText("Obrigado por participar!").count(), 0, "sem elogio durante a coleta");
+  await eonScreen.getByText("Vamos olhar juntos?", { exact: true }).waitFor();
   assert.equal(await eonScreen.locator("audio, video").count(), 0, "sem som");
   await eonGame.getByRole("button", { name: "Semente brotando" }).tap();
   assert.equal(await eonGame.getByRole("button", { name: "Semente brotando" }).getAttribute("aria-pressed"), "true");

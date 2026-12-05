@@ -13,7 +13,7 @@ import { Direct5ChildView } from "@/features/direct5/Direct5";
 import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
 import { Check, Compass, Flag, Map, Route, Sparkles } from "lucide-react";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
-import { amandaFindings, amandaRecordIssues, amandaReviewFacts, amandaRetryOutcomes, blankAmandaRetry, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation, type AmandaRetry } from "./observation";
+import { amandaFindings, amandaHabitualModes, amandaPreparationText, amandaResources, amandaRecordIssues, amandaReviewFacts, amandaRetryOutcomes, blankAmandaRetry, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation, type AmandaRetry } from "./observation";
 import { AmandaFindingsPreview } from "./FindingsPreview";
 import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
 import { ChoiceCards } from "./ChoiceCards";
@@ -240,6 +240,8 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   const [index, setIndex] = useState(0);
   const [furthest, setFurthest] = useState(0);
   const [review, setReview] = useState(false);
+  const [habitual, setHabitual] = useState("");
+  const [resources, setResources] = useState<string[]>([]);
   const [pausedBy, setPausedBy] = useState<"team" | "participant" | null>(null);
   const [timedNoteComplete, setTimedNoteComplete] = useState(false);
   const [records, setRecords] = useState<Record<string, Observation>>({});
@@ -355,7 +357,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   function reset() {
     if (!window.confirm("Descartar as anotações e iniciar outro roteiro?")) return;
     setPlan(null); setAge(""); setFocus(""); setSwaps({}); setNeonatal(""); setReview(false); setTimedNoteComplete(false); setIndex(0); setFurthest(0);
-    setRecords({}); setInteractions({}); setSince(null); setPausedBy(null); setAccumulated(0);
+    setRecords({}); setInteractions({}); setHabitual(""); setResources([]); setSince(null); setPausedBy(null); setAccumulated(0);
     requestAnimationFrame(() => ageInput.current?.focus());
   }
   const phase = !plan ? 0 : review ? 2 : 1;
@@ -408,6 +410,18 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
             })}
           </div>
         </details>}
+        <fieldset className="space-y-2 rounded-xl border p-3" data-testid="amanda-prep-context">
+          <legend className="px-1 text-sm font-semibold">Acesso e recursos (opcional)</legend>
+          <label className="block max-w-sm text-sm font-medium">Como a criança costuma responder
+            <select className={field} value={habitual} onChange={e => setHabitual(e.target.value)}>
+              <option value="">Não informado</option>{amandaHabitualModes.map(mode => <option key={mode}>{mode}</option>)}
+            </select>
+          </label>
+          <p className="text-sm text-muted-foreground">Contexto de acesso, não de desempenho. Registrar a via usada não a torna equivalente às outras.</p>
+          {amandaResources.map(resource => <label key={resource} className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" checked={resources.includes(resource)} onChange={e => setResources(prev => e.target.checked ? [...prev, resource] : prev.filter(x => x !== resource))} />{resource}
+          </label>)}
+        </fieldset>
         <label className="block max-w-sm text-sm font-medium">O que você quer observar primeiro?
           <select className={field} value={focus} onChange={e => setFocus(e.target.value as AmandaFocus | "")}>
             <option value="">Sequência sugerida para a idade</option>
@@ -470,6 +484,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
           <Button variant="outline" className="min-h-11" onClick={returnFromReview}>Voltar ao roteiro sem descartar</Button>
         </div>}
         <p className="text-sm">{plan.months} meses completos · {focus ? amandaDomains[focus] : "Sequência sugerida para a idade"}</p>
+        <p className="text-sm" data-testid="amanda-prep-review">Preparação: {amandaPreparationText(habitual, resources)}</p>
         <p className="text-sm" data-testid="amanda-tally">Preenchimento do registro: {amandaTallyLabel(amandaTally(plan.steps.map(item => item.id), records, furthest, interactions))}. É só contagem de registro, não avalia a criança.</p>
         {reached && step && !timedNoteComplete && (
           <fieldset className="space-y-3 rounded-lg border p-3">
