@@ -10,7 +10,7 @@ import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 import { getAuthSessionEpoch } from "@/lib/authClient";
 import { EonSingleMission } from "@/features/eon-digital/EonDigital";
 import { Direct5ChildView } from "@/features/direct5/Direct5";
-import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
+import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, amandaSharedBandNote, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
 import { Check, Compass, Flag, Map, Route, Sparkles } from "lucide-react";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
 import { amandaFindings, amandaHabitualModes, amandaPreparationText, amandaResources, amandaRecordIssues, amandaReviewFacts, amandaRetryOutcomes, blankAmandaRetry, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation, type AmandaRetry } from "./observation";
@@ -125,7 +125,7 @@ function Stimulus({ station, calm, onPauseChange, onParticipantClose, adultHold,
     <dialog ref={dialog} aria-label="Tela da criança" className="m-auto max-h-[92dvh] w-11/12 max-w-3xl overflow-auto rounded-2xl bg-background p-4 text-foreground backdrop:bg-slate-900"
       onClose={() => { setOpen(false); onParticipantClose(); trigger.current?.focus(); }}>
       {open && <ParticipantPace onPauseChange={onPauseChange} adultHold={adultHold} closeLabel="Voltar à aplicadora" onClose={() => dialog.current?.close()}>
-        <ChildFrame calm={calm} neutral={Boolean(station.choiceMode)}>
+        <ChildFrame calm={calm} neutral={Boolean(station.choiceMode) || Boolean(station.adult)}>
         {station.mission && <EonSingleMission mission={station.mission} sequence={data?.sequence && {
           order: data.sequence.order,
           values: data.sequence.final,
@@ -392,6 +392,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
       {age && !preview && !issue && !/^0{1,3}$/.test(age) && <p role="status">Informe de 0 a 239 meses completos. Aos 20 anos, o dossiê não demonstra cobertura dedicada.</p>}
       {preview && <div className="space-y-2">
         <h2 className="font-semibold">{preview.band} · até {preview.minutes} min</h2>
+        {amandaSharedBandNote(preview) && <p className="text-sm" data-testid="amanda-shared-band">{amandaSharedBandNote(preview)}</p>}
         {preview.months < 24 && <p className="text-sm">Observação breve com cuidador. A tela é para a equipe, não para a criança; não prolongue para completar um tempo.</p>}
         {offered.length > 0 && <details className="rounded-xl border p-3">
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Trocar atividades, sem aumentar o tempo</summary>
