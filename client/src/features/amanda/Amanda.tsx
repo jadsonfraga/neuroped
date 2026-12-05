@@ -13,7 +13,7 @@ import { Direct5ChildView } from "@/features/direct5/Direct5";
 import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
 import { Check, Compass, Flag, Map, Route, Sparkles } from "lucide-react";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
-import { amandaFindingEligible, amandaFindingText, amandaRecordIssues, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation } from "./observation";
+import { amandaFindings, amandaRecordIssues, amandaReviewFacts, amandaRetryOutcomes, blankAmandaRetry, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation, type AmandaRetry } from "./observation";
 import { AmandaFindingsPreview } from "./FindingsPreview";
 import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
 import { ChoiceCards } from "./ChoiceCards";
@@ -176,7 +176,33 @@ function RecordIssues({ entry }: { entry?: Observation }) {
   </div>;
 }
 
-function ObservationFields({ record, update }: { record: Observation; update: (fieldName: keyof Observation, value: string) => void }) {
+type ObservationUpdate = (fieldName: Exclude<keyof Observation, "retry">, value: string) => void;
+type RetryUpdate = (fieldName: keyof AmandaRetry, value: string) => void;
+
+function RetryFields({ record, updateRetry }: { record: Observation; updateRetry: RetryUpdate }) {
+  const retry = record.retry ?? blankAmandaRetry;
+  return <details className="amanda-field-wide rounded-lg border p-2" open={Boolean(record.retry)} data-testid="amanda-retry">
+    <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Nova tentativa, com apoio (opcional)</summary>
+    <div className="grid gap-3 pt-2">
+      <p className="text-sm">Use só se a atividade foi reapresentada com apoio. A tentativa inicial acima não é alterada.</p>
+      <label className="block text-sm font-medium">Desfecho da reapresentação
+        <select className={field} value={retry.outcome} onChange={e => updateRetry("outcome", e.target.value)}>
+          <option value="">Não registrado</option>{amandaRetryOutcomes.map(x => <option key={x}>{x}</option>)}
+        </select>
+      </label>
+      <label className="block text-sm font-medium">Apoio usado na reapresentação
+        <select className={field} value={retry.support} onChange={e => updateRetry("support", e.target.value)}>
+          <option value="">Não registrado</option>{supportTypes.map(x => <option key={x}>{x}</option>)}
+        </select>
+      </label>
+      <label className="block text-sm font-medium">O que ocorreu na reapresentação
+        <textarea className={field} rows={2} maxLength={600} value={retry.note} onChange={e => updateRetry("note", e.target.value)} placeholder="Descreva o que ocorreu, sem nomes." />
+      </label>
+    </div>
+  </details>;
+}
+
+function ObservationFields({ record, update, updateRetry }: { record: Observation; update: ObservationUpdate; updateRetry: RetryUpdate }) {
   return (
     <div className="amanda-observation-fields grid gap-3">
       <OutcomeChips value={record.outcome} onChange={value => update("outcome", value)} />
@@ -198,6 +224,7 @@ function ObservationFields({ record, update }: { record: Observation; update: (f
       <label className="block text-sm font-medium amanda-field-wide">Resposta observada e apoio
         <textarea className={field} rows={2} maxLength={600} value={record.note} onChange={e => update("note", e.target.value)} placeholder="Descreva o que ocorreu e o apoio efetivo, sem nomes." />
       </label>
+      <RetryFields record={record} updateRetry={updateRetry} />
       <RecordIssues entry={record} />
     </div>
   );
@@ -304,10 +331,17 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     setNow(t);
     return false;
   }
-  function update(fieldName: keyof Observation, value: string) {
+  const update: ObservationUpdate = (fieldName, value) => {
     if (!step) return;
     setRecords(prev => ({ ...prev, [step.id]: { ...(prev[step.id] ?? blank), [fieldName]: value } }));
-  }
+  };
+  const updateRetry: RetryUpdate = (fieldName, value) => {
+    if (!step) return;
+    setRecords(prev => {
+      const current = prev[step.id] ?? blank;
+      return { ...prev, [step.id]: { ...current, retry: { ...(current.retry ?? blankAmandaRetry), [fieldName]: value } } };
+    });
+  };
   function advance() {
     if (!plan || !withinTime()) return;
     if (index === plan.steps.length - 1) finish();
@@ -421,7 +455,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} data={digital} dispatch={dispatch} {...participant} />}
         {step.directTask && <DirectStimulus task={step.directTask} data={digital} dispatch={dispatch} {...participant} />}
         <AssistantAccess tablet={step.mode === "tablet"} />
-        <ObservationFields record={record} update={update} />
+        <ObservationFields key={step.id} record={record} update={update} updateRetry={updateRetry} />
 
       </div>}
       {!review && !reached && <details className="rounded-xl border px-3 pb-2">
@@ -442,7 +476,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
             <legend className="px-1 font-semibold">Completar o registro da última atividade</legend>
             <p><strong>{step.title}</strong></p>
             <p className="text-sm">A aplicação terminou. Anote só o que já observou ou deixe sem registro. Não reapresente o estímulo.</p>
-            <ObservationFields record={record} update={update} />
+            <ObservationFields record={record} update={update} updateRetry={updateRetry} />
             <Button variant="outline" className="min-h-11" onClick={() => {
               setTimedNoteComplete(true);
               heading.current?.focus();
@@ -454,23 +488,22 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
           return <li key={item.id} className="break-words rounded-lg border p-3">
             <strong>{item.title}</strong> <span className="text-sm">· {item.source}</span>
             <p>{amandaRecordState(entry, position <= furthest, interactions[item.id])}</p>
-            {entry?.format && <p>Forma de resposta: {entry.format}</p>}
-            {entry?.support && <p>Apoio: {entry.support}</p>}
-            {entry?.access && <p>Compreensão: {entry.access}</p>}
-            {entry?.note && <p className="whitespace-pre-wrap">{entry.note}</p>}
+            {hasRecord(entry) && <dl className="grid gap-x-3 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]" data-testid="amanda-review-facts">
+              {amandaReviewFacts(entry, hasScreenResponse(interactions[item.id])).filter(fact => fact.label !== "O que aconteceu").flatMap(fact => [
+                <dt key={`${fact.label}-t`} className="font-medium">{fact.label}</dt>,
+                <dd key={`${fact.label}-d`} className="whitespace-pre-wrap">{fact.text}</dd>,
+              ])}
+            </dl>}
             <RecordIssues entry={entry} />
             {interactions[item.id] && <InteractionReview data={interactions[item.id]} />}
           </li>;
         })}</ul>
-        <AmandaFindingsPreview key={plan.steps.map(item => item.id).join()} findings={plan.steps.flatMap(item => {
+        <AmandaFindingsPreview key={plan.steps.map(item => item.id).join()} findings={plan.steps.flatMap(item =>
+          amandaFindings(item, records[item.id], hasScreenResponse(interactions[item.id]))
+        )} gaps={plan.steps.flatMap((item, position) => {
           const entry = records[item.id];
-          return entry && amandaFindingEligible(entry)
-            ? [{ id: item.id, title: item.title, text: amandaFindingText(item, entry, hasScreenResponse(interactions[item.id])) }]
-            : [];
-        })} gaps={plan.steps.flatMap((item, position) => {
-          const entry = records[item.id];
-          if (entry && amandaFindingEligible(entry)) return [];
           const issues = amandaRecordIssues(entry);
+          if (amandaFindings(item, entry).length && !issues.length) return [];
           return [{ id: item.id, title: item.title, reason: issues.length ? issues.join(" ") : amandaRecordState(entry, position <= furthest, interactions[item.id]) }];
         })} />
         <Button className="min-h-11" variant="outline" onClick={reset}>Descartar e iniciar outro roteiro</Button>
