@@ -102,6 +102,9 @@ export function amandaRetryIssues(entry?: AmandaObservation): string[] {
   const issues: string[] = [];
   if (!entry.outcome) issues.push("Registre a tentativa inicial antes da nova tentativa com apoio.");
   if (entry.outcome === amandaSkippedOutcome) issues.push("A etapa está registrada como não aplicada: não há tentativa inicial para reapresentar.");
+  if (entry.outcome === "Preferiu parar ou não realizar") {
+    issues.push("A tentativa inicial registra recusa («Preferiu parar ou não realizar»): para respeitar a recusa, a nova tentativa fica fora da prévia e segue visível na revisão para decisão médica.");
+  }
   if (!retry.outcome) issues.push("Escolha o desfecho da nova tentativa com apoio.");
   if (!hasSupport(retry.support)) issues.push("Registre qual apoio foi oferecido na nova tentativa.");
   if (retry.outcome === "Observado com apoio" && !retry.note.trim()) issues.push("Descreva o fato observado na nova tentativa.");

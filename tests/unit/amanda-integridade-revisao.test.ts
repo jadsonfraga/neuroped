@@ -104,6 +104,15 @@ test("F3: reapresentação órfã ou incompleta nunca é liberada", () => {
   const skipped = { ...base, outcome: "Não aplicado · etapa pulada", retry: f3.retry };
   assert.equal(amandaRetryEligible(skipped), false, "etapa pulada não tem reapresentação");
   assert.deepEqual(amandaFindings(step, skipped), []);
+  const refused = { ...base, outcome: "Preferiu parar ou não realizar", note: "Afastou o tablet.", retry: f3.retry };
+  assert.equal(amandaRetryEligible(refused), false, "reapresentação após recusa não entra na prévia");
+  assert.deepEqual(amandaFindings(step, refused), []);
+  assert.ok(amandaRetryIssues(refused).some(issue => /recusa/i.test(issue)));
+  const refusedGaps = amandaAttemptGaps(step, refused, true);
+  assert.deepEqual(refusedGaps.map(g => g.id), ["eon", "eon:apoio"]);
+  assert.match(refusedGaps[1].reason, /recusa/i);
+  const refusedFacts = amandaReviewFacts(refused).find(f => f.label === "Nova tentativa, com apoio");
+  assert.match(refusedFacts?.text ?? "", /Ordenou as cenas após a demonstração/, "o registro segue visível na revisão");
   for (const retry of [
     { ...f3.retry!, outcome: "" }, { ...f3.retry!, support: "" }, { ...f3.retry!, support: "Sem apoio adicional" }, { ...f3.retry!, note: "  " },
   ]) {
