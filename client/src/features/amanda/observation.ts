@@ -172,3 +172,21 @@ export function amandaReviewFacts(entry: AmandaObservation | undefined, screenEv
   }
   return facts;
 }
+
+/** Contexto de acesso informado na preparação. Logística, não desempenho; sem equivalência entre vias. */
+export const amandaHabitualModes = ["Fala", "Gesto ou olhar", "Apontar ou tocar", "CAA habitual", "Escrita", "Ainda não sei"] as const;
+export const amandaResources = [
+  "Tablet carregado, com brilho confortável",
+  "Cuidador presente",
+  "Dispositivo de CAA habitual da criança",
+  "Papel e lápis para resposta escrita",
+  "Espaço calmo, sem outras telas",
+] as const;
+export function amandaPreparationText(mode: string, resources: readonly string[]): string {
+  if (!mode && !resources.length) return "Não informado na preparação.";
+  return [
+    mode && `Modo de resposta habitual informado: ${mode}.`,
+    resources.length && `Recursos disponíveis: ${resources.map(r => r.charAt(0).toLowerCase() + r.slice(1)).join("; ")}.`,
+    "Contexto de acesso informado antes da aplicação; não é desempenho.",
+  ].filter(Boolean).join(" ");
+}
