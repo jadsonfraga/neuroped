@@ -6,6 +6,14 @@ import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts
 
 const dist = ensureClientBuild(process.cwd(), "authenticated");
 const browser = await chromium.launch(auditBrowserLaunchOptions());
+async function signIn(page, origin) {
+  await page.goto(origin + "/?next=%2Famanda#/login");
+  await page.locator("#login-email").fill(SYNTHETIC_CREDENTIALS.email);
+  await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
+  await page.getByTestId("login-form").locator('button[type="submit"]').click();
+  await page.waitForURL(url => url.hash === "#/amanda");
+}
+
 async function open(role) {
   const server = await startStaticServer(dist, { port: 0, apiHandler: createSyntheticClinicalApi({ patients: "empty", userRole: role, multiTenant: true }) });
   const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, reducedMotion: "reduce", serviceWorkers: "block" });
@@ -14,11 +22,7 @@ async function open(role) {
   }, ACCEPTED_FIRST_VISIT_STORAGE);
   await context.route("**/*", route => new URL(route.request().url()).origin === server.origin ? route.continue() : route.abort());
   const page = await context.newPage();
-  await page.goto(server.origin + "/?next=%2Famanda#/login");
-  await page.locator("#login-email").fill(SYNTHETIC_CREDENTIALS.email);
-  await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
-  await page.getByTestId("login-form").locator('button[type="submit"]').click();
-  await page.waitForURL(url => url.hash === "#/amanda");
+  await signIn(page, server.origin);
   return { server, context, page };
 }
 
@@ -678,20 +682,52 @@ try {
   assert.equal(await clockText.textContent(), heldTablet, "pausa no Só tablet congela o relógio");
   await tabletDialog.getByRole("button", { name: "Voltar ao convite" }).press("Enter");
   await tabletDialog.getByRole("button", { name: "Fechar proposta virtual" }).press("Enter");
-  await current.getByLabel("Resposta observada e apoio").fill("AMANDA_TESTE_LOGOUT");
-  await page.getByTestId("button-session-exit").filter({ visible: true }).click();
+  await reset();
+
+  await start(48);
+  const logoutObservation = "AMANDA_TESTE_LOGOUT: apontou após o convite.";
+  const logoutEdit = "MARCADOR_SINTETICO_PREVIA_LOGOUT";
+  await choose(current, "Observado após convite");
+  await current.getByLabel("Resposta observada e apoio").fill(logoutObservation);
+  await button("Encerrar e revisar").click();
+  const logoutFinding = findings.getByRole("checkbox", { name: "Combinar como responder", exact: true });
+  await logoutFinding.check();
+  assert.ok((await findingText.inputValue()).includes(logoutObservation));
+  await findingText.fill((await findingText.inputValue()) + " " + logoutEdit);
+  assert.ok((await findingText.inputValue()).includes(logoutEdit));
+
+  const [logoutResponse] = await Promise.all([
+    page.waitForResponse(response => new URL(response.url()).pathname === "/api/auth/logout" && response.request().method() === "POST"),
+    page.waitForEvent("load"),
+    page.getByTestId("button-session-exit").filter({ visible: true }).click(),
+  ]);
+  assert.equal(logoutResponse.status(), 200, "a sessão sintética foi encerrada");
   assert.match(warnings.at(-1), /Encerrar a sessão descarta/);
   await panel.waitFor({ state: "detached" });
-  // O logout pode recarregar a página entre a desmontagem e a leitura dos storages.
-  await page.waitForFunction(() => !JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("AMANDA_TESTE_LOGOUT"),
-    null, { timeout: 15000 });
+  await page.waitForFunction(() => !/AMANDA_TESTE_LOGOUT|MARCADOR_SINTETICO_PREVIA_LOGOUT/.test(
+    JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])), null, { timeout: 15000 });
+
+  await signIn(page, operator.server.origin);
+  assert.equal(await age.inputValue(), "");
+  await start(48);
+  assert.equal(await current.getByLabel("Resposta observada e apoio").inputValue(), "");
+  await choose(current, "Observado após convite");
+  await current.getByLabel("Resposta observada e apoio").fill(logoutObservation);
+  await button("Encerrar e revisar").click();
+  assert.equal(await logoutFinding.isChecked(), false, "novo login reinicia a seleção da prévia");
+  assert.equal(await findingText.inputValue(), "", "novo login começa com prévia vazia");
+  assert.equal(await oldPreview.count(), 0, "novo login descarta a edição anterior");
+  await logoutFinding.check();
+  const freshPreview = await findingText.inputValue();
+  assert.ok(freshPreview.includes(logoutObservation));
+  assert.ok(!freshPreview.includes(logoutEdit), "a mesma observação gera texto novo sem recuperar a edição anterior");
   assert.deepEqual(writes, [], "nenhuma gravação clínica");
   assert.deepEqual(errors, [], "nenhum erro JS");
 
   reader = await open("reader");
   await reader.page.getByRole("heading", { name: "Acesso não autorizado" }).waitFor();
   assert.equal(await reader.page.getByTestId("amanda-workspace").count(), 0);
-  console.log("Amanda: Destaques, neonatal mediado, aplicação aos 48/84/216 meses, estímulos nativos EON/DIRECT-5, pausas da equipe e da tela infantil, aviso de troca de contexto, axe/zoom, prioridade por foco, trocas EON/DIRECT-5/Reconhecimento Visual, mapa, arte verificada, etapa pulada e anotação parcial distintas, CAA, resguardo de registro e reader bloqueado.");
+  console.log("Amanda: Destaques, neonatal mediado, aplicação aos 48/84/216 meses, estímulos nativos EON/DIRECT-5, pausas da equipe e da tela infantil, aviso de troca de contexto, axe/zoom, prioridade por foco, trocas EON/DIRECT-5/Reconhecimento Visual, mapa, arte verificada, etapa pulada e anotação parcial distintas, CAA, resguardo de registro, prévia isolada no logout e novo login, e reader bloqueado.");
 } finally {
   for (const session of [reader, operator]) if (session) { await session.context.close(); await session.server.close(); }
   await browser.close();
