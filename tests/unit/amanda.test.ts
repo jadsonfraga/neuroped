@@ -30,6 +30,17 @@ test("coverage uses 17 existing bands, distinct neonatal flows, no resources out
   }
 });
 
+test("limites de faixa mantêm a configuração correta até 239 meses", () => {
+  for (const [last, first] of [[23, 24], [35, 36], [47, 48], [59, 60], [71, 72], [107, 108], [143, 144], [179, 180], [215, 216]] as const) {
+    const before = amandaPlan(String(last));
+    const after = amandaPlan(String(first));
+    assert.ok(before && after, `${last}/${first}`);
+    assert.notEqual(before.band, after.band, `${last}/${first}`);
+  }
+  assert.ok(amandaPlan("239"));
+  assert.equal(amandaPlan("240"), null);
+});
+
 test("curation differs within preschool and grades, and separates symbols from quantities", () => {
   for (const n of [24, 36, 48, 60, 72, 108, 144, 180]) {
     const a = amandaPlan(String(n))!;

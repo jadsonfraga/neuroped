@@ -590,6 +590,35 @@ try {
   assert.equal(await findingText.inputValue(), "", "a clínica nova abre outra sessão de revisão");
   assert.equal(await oldPreview.count(), 0, "a clínica nova não recebe a edição anterior");
   await button("Descartar e iniciar outro roteiro").click();
+  await start(48);
+  await choose(current, "Observado após convite");
+  await current.getByLabel("Apoio oferecido").selectOption("Demonstração");
+  await current.getByLabel("Resposta observada e apoio").fill("Respondeu somente após a demonstração.");
+  await current.getByTestId("amanda-record-issues").getByText(/momento da resposta/i).waitFor();
+  await button("Encerrar e revisar").click();
+  assert.equal(await findings.getByRole("checkbox").count(), 0, "convite e demonstração sem conciliação não entram na prévia");
+  await button("Voltar ao roteiro sem descartar").click();
+  await button("Retomar roteiro").click();
+  await choose(current, "Não demonstrou nesta oportunidade");
+  await current.getByLabel("Resposta observada e apoio").fill("Não respondeu ao primeiro convite.");
+  await current.getByLabel("Apoio oferecido").selectOption("Sem apoio adicional");
+  await current.getByTestId("amanda-retry").locator("summary").click();
+  await current.getByLabel("Desfecho da reapresentação").selectOption("Observado com apoio");
+  await current.getByLabel("Apoio usado na reapresentação").selectOption("Demonstração");
+  await current.getByLabel("O que ocorreu na reapresentação").fill("Apontou na reapresentação sintética.");
+  await button("Encerrar e revisar").click();
+  assert.equal(await findings.getByRole("checkbox").count(), 1, "só a reapresentação completa é elegível");
+  await findings.getByRole("checkbox").check();
+  assert.match(await findingText.inputValue(), /nova tentativa, com apoio/);
+  assert.doesNotMatch(await findingText.inputValue(), /não demonstrou/i);
+  await button("Voltar ao roteiro sem descartar").click();
+  await button("Retomar roteiro").click();
+  await choose(current, "Interrompido antes de concluir");
+  await current.getByLabel("Resposta observada e apoio").fill("Apontou antes da interrupção.");
+  await button("Encerrar e revisar").click();
+  assert.doesNotMatch(await summary.innerText(), /Nada observável nesta vez/i);
+  assert.match(await summary.innerText(), /Apontou antes da interrupção/);
+  await button("Descartar e iniciar outro roteiro").click();
   for (const item of [
     { months: 24, original: "Torre dos amigos", alternate: "Animal escondido" },
     { months: 36, original: "Detetive da floresta", alternate: "Pedido trocado" },

@@ -221,6 +221,11 @@ function ObservationFields({ record, update, updateRetry }: { record: Observatio
           <option value="">Não registrado</option>{supportTypes.map(x => <option key={x}>{x}</option>)}
         </select>
       </label>
+      <label className="block text-sm font-medium amanda-field-wide">Momento da resposta em relação ao apoio
+        <select className={field} value={record.responseTiming ?? ""} onChange={e => update("responseTiming", e.target.value)}>
+          <option value="">Não registrado</option><option>Antes do apoio</option><option>Depois do apoio</option><option>Não foi possível determinar</option>
+        </select>
+      </label>
       <label className="block text-sm font-medium amanda-field-wide">Resposta observada e apoio
         <textarea className={field} rows={2} maxLength={600} value={record.note} onChange={e => update("note", e.target.value)} placeholder="Descreva o que ocorreu e o apoio efetivo, sem nomes." />
       </label>
