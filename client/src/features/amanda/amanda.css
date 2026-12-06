@@ -184,8 +184,6 @@
   background: hsl(var(--muted));
   font-weight: 600;
 }
-.amanda-stars { display: flex; gap: .2rem; margin: 0 0 0 auto; padding: 0; list-style: none; color: hsl(var(--primary)); }
-.amanda-stars svg { fill: currentColor; }
 
 .amanda-step-controls {
   position: sticky;

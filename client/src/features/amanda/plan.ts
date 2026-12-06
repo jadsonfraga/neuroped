@@ -57,7 +57,7 @@ export type AmandaChoiceMode = "single" | "multiple";
 export type AmandaStep = {
   id: string; source: string; title: string; minutes: number;
   mode: "mediated" | "tablet" | "mixed";
-  prompt: string; observe: string; limit: string; setup: string; domain?: AmandaFocus;
+  prompt: string; observe: string; limit: string; setup: string; domain?: AmandaFocus; adult?: boolean;
   model?: string; spokenPrompt?: string; visualTrial?: Trial;
   href?: string; card?: TabletExamCard;
   stimulus?: readonly string[]; choiceMode?: AmandaChoiceMode; mission?: EonMission; directTask?: Task;
@@ -96,11 +96,19 @@ function spontaneous(minutes: number, infant: boolean) {
 
 function infantSteps(cards: readonly [TabletExamCard, TabletExamCard], months: number): AmandaStep[] {
   if (months < 12) return [tablet(cards[0], 4), spontaneous(5, true), tablet(cards[1], 5, "tablet-second")];
+  // Conteúdo autoral novo (18–23 meses), para revisão médica: situações mediadas, sem tela para a criança.
+  const mediated = months >= 18;
   return [tablet(cards[0], 5), spontaneous(6, true), tablet(cards[1], 6, "tablet-second"),
     step("early-interaction", "Sonda 10 · observação mediada", "Uma troca com o cuidador", 5, "mediated",
-      "Peça ao cuidador que use um convite familiar e espere, sem pedir que a criança toque no tablet.",
-      "Registre o gesto, olhar ou som que ocorreu e se já havia iniciativa antes do convite.",
-      "Não houve oportunidade se a criança não estava confortável ou disponível; não insista.",
+      mediated
+        ? "Peça ao cuidador que crie, uma por vez, quatro situações do dia a dia: esperar um pedido, oferecer algo para mostrar, aceitar uma recusa e voltar à brincadeira, sem pedir que a criança toque no tablet."
+        : "Peça ao cuidador que use um convite familiar e espere, sem pedir que a criança toque no tablet.",
+      mediated
+        ? "Registre, para cada situação, o gesto, olhar ou som que ocorreu, quem iniciou e se o cuidador apoiou. Situação que não aconteceu fica sem registro."
+        : "Registre o gesto, olhar ou som que ocorreu e se já havia iniciativa antes do convite.",
+      mediated
+        ? "Oportunidade que não ocorreu não é dificuldade: não insista, não provoque recusa e pare se a criança não estiver disponível."
+        : "Não houve oportunidade se a criança não estava confortável ou disponível; não insista.",
       { href: "/testes-diretos" })];
 }
 
@@ -133,25 +141,29 @@ export function balancedDirectTask(task: Task, months: number): Task {
   };
 }
 
+const PRESCHOOL_TRIAL = "Ensaio à parte, fora do registro. Depois anote se a resposta veio na primeira tentativa, repetição ou após demonstração; toque do adulto não é resposta da criança.";
+const PRESCHOOL_PICTURE = "Se a figura não for reconhecível para a criança, use o objeto real ou desenho; não dependa de cor.";
+const withTrial = (item: AmandaStep, extra = ""): AmandaStep => ({ ...item, setup: `${item.setup} ${extra ? extra + " " : ""}${PRESCHOOL_TRIAL}` });
+
 function preschoolSteps(cards: readonly [TabletExamCard, TabletExamCard], age: PreschoolAge, eon: EonMission, rawTask: Task, months: number): AmandaStep[] {
   const pick = preschool[age];
   const task = balancedDirectTask(rawTask, months);
   return [
     step("warmup", "Roteiro Amanda", "Combinar como responder", 5, "mediated",
-      "Ofereça uma escolha simples e descubra como é mais fácil indicar a escolha.",
+      "Uma coisa por vez. Mostre duas opções e diga só: “Qual você quer?”",
       "Anote fala, gesto, olhar, toque, escrita ou CAA habitual, e se a instrução ficou clara.",
       "Não use essa escolha como teste; não ensine a resposta da estação seguinte."),
-    step("eon", "EON Digital", eon.title, 9, "tablet", eon.invite, eon.guide,
+    withTrial(step("eon", "EON Digital", eon.title, 9, "tablet", eon.invite, eon.guide,
       "Use só esta missão do módulo etário. O tempo do tablet não é medida clínica normativa.",
-      { href: "/eon-digital", mission: eon }),
+      { href: "/eon-digital", mission: eon })),
     tablet(cards[pick.tablet], 7),
-    step("visual", "Reconhecimento Visual", pick.visual, 7, "tablet", pick.visual, pick.observe,
+    withTrial(step("visual", "Reconhecimento Visual", pick.visual, 7, "tablet", pick.visual, pick.observe,
       "Confirme familiaridade, acesso visual e compreensão. Estímulos autorais inspirados no modo de reconhecimento; não use como norma.",
       { href: "/testes-reconhecimento", stimulus: pick.items, ...(age === 2 ? { model: "🐱" } : {}),
-        choiceMode: age === 4 ? undefined : age === 5 ? "multiple" : "single", ...(age === 4 ? { domain: "linguagem" as const } : {}) }),
-    step("direct", "DIRECT-5", task.title, 9, task.mode === "touch" ? "tablet" : "mediated",
+        choiceMode: age === 4 ? undefined : age === 5 ? "multiple" : "single", ...(age === 4 ? { domain: "linguagem" as const } : {}) }), PRESCHOOL_PICTURE),
+    withTrial(step("direct", "DIRECT-5", task.title, 9, task.mode === "touch" ? "tablet" : "mediated",
       task.prompt, task.criterion, "É uma amostra da estação Cognição, não o DIRECT-5 completo. Registre a estratégia, sem classificação.",
-      { href: "/direct5", directTask: task }),
+      { href: "/direct5", directTask: task })),
     spontaneous(8, false),
   ];
 }
@@ -236,7 +248,17 @@ export function prepareAmandaPlan(input: string, neonatal: NeonatalBand = "", ba
   } else {
     steps = months < 24 ? infantSteps(cards, months) : schoolSteps(cards, band, months);
   }
+  // 18–19 anos: sem moldura infantil na tela compartilhada.
+  // O cartão "Só tablet" desta faixa fala em "brincadeira"; aqui vira "jogo" (ajuste autoral, para revisão médica).
+  if (months >= 216) steps = steps.map(item => ({ ...item, adult: true, prompt: item.prompt.replace("uma brincadeira", "um jogo") }));
   return { plan: { months, band, steps, minutes: steps.reduce((total, item) => total + item.minutes, 0) } };
+}
+
+/** Dos 6 aos 17 anos várias idades usam a mesma estação: a tela não promete teste por idade. */
+export function amandaSharedBandNote(plan: AmandaPlan): string {
+  return plan.months >= 72 && plan.months < 216
+    ? `Mesma sequência para toda a faixa ${plan.band}; não é um teste por idade. Adapte à escolarização e registre a ajuda.`
+    : "";
 }
 
 export function amandaPlan(input: string, neonatal: NeonatalBand = ""): AmandaPlan | null {

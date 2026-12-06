@@ -1,5 +1,5 @@
-import { useId, useState, type ReactNode } from "react";
-import { CircleCheck, CircleDashed, CircleDot, CirclePause, CircleSlash, CircleStop, Circle, ClipboardList, Eye, Flag, HandHelping, MessageCircle, Pencil, SkipForward, Sparkles, Star } from "lucide-react";
+import { useId, type ReactNode } from "react";
+import { CircleCheck, CircleDashed, CircleDot, CirclePause, CircleSlash, CircleStop, Circle, ClipboardList, Eye, Flag, HandHelping, MessageCircle, Pencil, SkipForward, Sparkles } from "lucide-react";
 import type { AmandaStep } from "./plan";
 import { amandaOutcomeGroups, amandaSkippedOutcome } from "./observation";
 
@@ -41,18 +41,21 @@ export function OutcomeChips({ value, onChange }: { value: string; onChange: (va
   </div>;
 }
 
-/** O que preparar, propor, observar e quando parar: a ordem em que a aplicadora usa cada informação. */
+/** O que dizer, o que observar e quando parar ficam à vista; preparo e ritmo ficam sob demanda. */
 export function StepBrief({ step, modeLabel }: { step: AmandaStep; modeLabel: string }) {
   return <div className="space-y-3">
     <p className="amanda-mode text-sm font-medium">{modeLabel}</p>
-    <p className="amanda-row"><ClipboardList aria-hidden="true" size={19} className="amanda-row-icon" /><span><strong>Prepare: </strong>{step.setup}</span></p>
-    <p className="amanda-invite amanda-row rounded-xl border p-3 text-base sm:text-lg"><MessageCircle aria-hidden="true" size={21} className="amanda-row-icon" /><span><strong>Proponha: </strong>{step.prompt}</span></p>
-    <ol aria-label="Ritmo da aplicação" className="amanda-rhythm">
-      <li>Convide</li><li>Espere</li><li>Só então apoie</li><li>Respeite a recusa</li>
-    </ol>
+    <p className="amanda-invite amanda-row rounded-xl border p-3 text-base sm:text-lg"><MessageCircle aria-hidden="true" size={21} className="amanda-row-icon" /><span><strong>Diga: </strong>{step.prompt}</span></p>
     {step.spokenPrompt && <p className="amanda-row"><MessageCircle aria-hidden="true" size={19} className="amanda-row-icon" /><span><strong>Segunda amostra, só oral: </strong>Feche o estímulo antes de ler em voz alta: “{step.spokenPrompt}”</span></p>}
     <p className="amanda-row"><Eye aria-hidden="true" size={19} className="amanda-row-icon" /><span><strong>Observe: </strong>{step.observe}</span></p>
-    <p className="amanda-row amanda-limit rounded-lg bg-muted p-3 text-sm"><Flag aria-hidden="true" size={18} className="amanda-row-icon" /><span><strong>Limite: </strong>{step.limit}</span></p>
+    <p className="amanda-row amanda-limit rounded-lg bg-muted p-3 text-sm"><Flag aria-hidden="true" size={18} className="amanda-row-icon" /><span><strong>Pare quando: </strong>{step.limit}</span></p>
+    <details className="rounded-lg border px-3 pb-2" data-testid="amanda-step-details">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Preparo e ritmo</summary>
+      <p className="amanda-row"><ClipboardList aria-hidden="true" size={19} className="amanda-row-icon" /><span><strong>Prepare: </strong>{step.setup}</span></p>
+      <ol aria-label="Ritmo da aplicação" className="amanda-rhythm">
+        <li>Convide</li><li>Espere</li><li>Só então apoie</li><li>Respeite a recusa</li>
+      </ol>
+    </details>
   </div>;
 }
 
@@ -72,22 +75,17 @@ export function JourneyBar({ position, total }: { position: number; total: numbe
   return <div className="amanda-progress" aria-hidden="true"><span style={{ width: `${Math.round(((position + 1) / Math.max(total, 1)) * 100)}%` }} /></div>;
 }
 
-const maxStars = 5;
 /**
- * Moldura lúdica da tela da criança: guia do NeuroPed e uma estrela por toque, até cinco.
- * A estrela premia participar: não depende de qual figura foi tocada, é estática, sem som,
- * não é guardada nem aparece na tela da equipe. No visual tranquilo, some.
+ * Moldura lúdica da tela da criança: guia do NeuroPed com uma frase fixa de acolhimento.
+ * Nada nela reage a toque, acerto, velocidade ou insistência: sem estrelas, sem contagem e sem
+ * mensagem de elogio durante a coleta. No visual tranquilo, some.
  */
 export function ChildFrame({ calm, neutral = false, children }: { calm: boolean; neutral?: boolean; children: ReactNode }) {
-  const [touches, setTouches] = useState(0);
   if (calm || neutral) return <>{children}</>;
-  return <div onClickCapture={event => { if ((event.target as Element).closest("button")) setTouches(count => Math.min(count + 1, maxStars)); }}>
+  return <div>
     <div className="amanda-child-guide" data-testid="amanda-child-guide">
       <span className="amanda-mascot" aria-hidden="true" />
-      <p className="amanda-bubble" aria-live="polite">{touches === 0 ? "Vamos olhar juntos?" : "Obrigado por participar!"}</p>
-      {touches > 0 && <ul className="amanda-stars" data-testid="amanda-stars" aria-hidden="true">
-        {Array.from({ length: touches }, (_, i) => <li key={i}><Star size={26} /></li>)}
-      </ul>}
+      <p className="amanda-bubble">Vamos olhar juntos?</p>
     </div>
     {children}
   </div>;

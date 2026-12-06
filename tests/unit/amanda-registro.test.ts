@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  amandaFindingEligible, amandaFindings, amandaRecordIssues, amandaRecordState, amandaReviewFacts, amandaTally,
+  amandaFindingEligible, amandaFindings, amandaHabitualModes, amandaPreparationText, amandaResources, amandaRecordIssues, amandaRecordState, amandaReviewFacts, amandaTally,
   blankAmandaObservation, hasAmandaRecord,
 } from "../../client/src/features/amanda/observation";
 
@@ -90,4 +90,14 @@ test("tentativa com apoio conta como anotação parcial, não como desfecho, e n
   assert.equal(hasAmandaRecord({ ...base, retry: { outcome: "", support: "", note: "" } }), false);
   assert.equal(amandaRecordState(partial), "Anotação parcial · desfecho não registrado");
   assert.deepEqual(amandaTally(["a"], { a: partial }, 0), { total: 1, recorded: 0, skipped: 0, partial: 1, missing: 0, ahead: 0 });
+});
+
+test("preparação registra modo de resposta habitual e recursos como contexto, nunca como desempenho", () => {
+  assert.equal(amandaPreparationText("", []), "Não informado na preparação.");
+  const text = amandaPreparationText("CAA habitual", ["Dispositivo de CAA habitual da criança", "Cuidador presente"]);
+  assert.match(text, /Modo de resposta habitual informado: CAA habitual\./);
+  assert.match(text, /Recursos disponíveis: dispositivo de CAA habitual da criança; cuidador presente\./);
+  assert.match(text, /Contexto de acesso informado antes da aplicação; não é desempenho\./);
+  assert.ok(amandaHabitualModes.every(mode => !/equivalen/i.test(mode)));
+  assert.ok(amandaResources.length >= 4);
 });
