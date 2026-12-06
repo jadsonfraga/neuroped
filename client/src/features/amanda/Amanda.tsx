@@ -13,7 +13,7 @@ import { Direct5ChildView } from "@/features/direct5/Direct5";
 import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, amandaSharedBandNote, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
 import { Check, Compass, Flag, Map, Route, Sparkles } from "lucide-react";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
-import { amandaFindings, amandaHabitualModes, amandaPreparationText, amandaResources, amandaRecordIssues, amandaReviewFacts, amandaRetryOutcomes, blankAmandaRetry, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation, type AmandaRetry } from "./observation";
+import { amandaAttemptGaps, amandaFindings, amandaHabitualModes, amandaHasSupport, amandaInitialIssues, amandaPreparationText, amandaResources, amandaResponseTimings, amandaRetryIssues, amandaReviewFacts, amandaRetryOutcomes, blankAmandaRetry, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation, type AmandaRetry } from "./observation";
 import { AmandaFindingsPreview, emptyAmandaPreviewDraft } from "./FindingsPreview";
 import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
 import { ChoiceCards } from "./ChoiceCards";
@@ -168,15 +168,22 @@ function DirectStimulus({ task, onPauseChange, onParticipantClose, adultHold, da
 }
 
 function RecordIssues({ entry }: { entry?: Observation }) {
-  const issues = amandaRecordIssues(entry);
-  if (!issues.length) return null;
+  const attempts = [
+    { label: "Tentativa inicial", issues: amandaInitialIssues(entry) },
+    { label: "Nova tentativa, com apoio", issues: amandaRetryIssues(entry) },
+  ].filter(attempt => attempt.issues.length);
+  if (!attempts.length) return null;
   return <div className="amanda-field-wide rounded-lg border border-dashed p-2 text-sm" role="status" data-testid="amanda-record-issues">
     <p className="font-medium">Para este registro entrar na prévia do laudo:</p>
-    <ul className="list-disc pl-5">{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>
+    {attempts.map(attempt => <div key={attempt.label}>
+      <p>{attempt.label}</p>
+      <ul className="list-disc pl-5">{attempt.issues.map(issue => <li key={issue}>{issue}</li>)}</ul>
+    </div>)}
   </div>;
 }
 
 type ObservationUpdate = (fieldName: Exclude<keyof Observation, "retry">, value: string) => void;
+const timingField = "Momento da resposta";
 type RetryUpdate = (fieldName: keyof AmandaRetry, value: string) => void;
 
 function RetryFields({ record, updateRetry }: { record: Observation; updateRetry: RetryUpdate }) {
@@ -221,6 +228,11 @@ function ObservationFields({ record, update, updateRetry }: { record: Observatio
           <option value="">Não registrado</option>{supportTypes.map(x => <option key={x}>{x}</option>)}
         </select>
       </label>
+      {(amandaHasSupport(record.support) || record.timing) && <label className="block text-sm font-medium amanda-field-wide">{timingField}
+        <select className={field} value={record.timing ?? ""} onChange={e => update("timing", e.target.value)}>
+          <option value="">Não registrado</option>{amandaResponseTimings.map(x => <option key={x}>{x}</option>)}
+        </select>
+      </label>}
       <label className="block text-sm font-medium amanda-field-wide">Resposta observada e apoio
         <textarea className={field} rows={2} maxLength={600} value={record.note} onChange={e => update("note", e.target.value)} placeholder="Descreva o que ocorreu e o apoio efetivo, sem nomes." />
       </label>
@@ -517,12 +529,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         })}</ul>
         <AmandaFindingsPreview draft={previewDraft} setDraft={setPreviewDraft} findings={plan.steps.flatMap(item =>
           amandaFindings(item, records[item.id], hasScreenResponse(interactions[item.id]))
-        )} gaps={plan.steps.flatMap((item, position) => {
-          const entry = records[item.id];
-          const issues = amandaRecordIssues(entry);
-          if (amandaFindings(item, entry).length && !issues.length) return [];
-          return [{ id: item.id, title: item.title, reason: issues.length ? issues.join(" ") : amandaRecordState(entry, position <= furthest, interactions[item.id]) }];
-        })} />
+        )} gaps={plan.steps.flatMap((item, position) => amandaAttemptGaps(item, records[item.id], position <= furthest, interactions[item.id]))} />
         <Button className="min-h-11" variant="outline" onClick={reset}>Descartar e iniciar outro roteiro</Button>
       </div>}
     </div>}

@@ -12,19 +12,24 @@ export const amandaSkippedOutcome = "Não aplicado · etapa pulada";
 /** Agrupa só para facilitar a leitura na tela; todos os desfechos continuam neutros e sem pontuação. */
 export const amandaOutcomeGroups = [
   { label: "Observei", options: ["Observado após convite", "Observado espontaneamente", "Observado com apoio"] },
-  { label: "Não observei nesta vez", options: ["Não demonstrou nesta oportunidade", "Sem oportunidade de observar", "Barreira de acesso à resposta", "Interrompido antes de concluir"] },
+  { label: "Não observei nesta vez", options: ["Não demonstrou nesta oportunidade", "Sem oportunidade de observar"] },
+  { label: "Aplicação não concluída", options: ["Barreira de acesso à resposta", "Interrompido antes de concluir"] },
   { label: "Respeitar a escolha", options: ["Preferiu parar ou não realizar"] },
 ] as const;
 /** Nova tentativa, com apoio, registrada à parte para nunca se misturar à tentativa inicial. */
 export type AmandaRetry = { outcome: string; support: string; note: string };
 export const amandaRetryOutcomes = ["Observado com apoio", "Não observado com apoio"] as const;
 export const amandaNoSupport = "Sem apoio adicional";
-export type AmandaObservation = { outcome: string; format: string; access: string; support: string; note: string; retry?: AmandaRetry };
-export const blankAmandaObservation: AmandaObservation = { outcome: "", format: "", access: "", support: "", note: "" };
+/** Momento da resposta em relação ao apoio: registrado pela aplicadora, nunca inferido do texto livre. */
+export const amandaResponseBeforeSupport = "Resposta antes de qualquer apoio";
+export const amandaResponseAfterSupport = "Resposta depois do apoio";
+export const amandaResponseTimings = [amandaResponseBeforeSupport, amandaResponseAfterSupport, "Não foi possível precisar"] as const;
+export type AmandaObservation = { outcome: string; format: string; access: string; support: string; note: string; timing?: string; retry?: AmandaRetry };
+export const blankAmandaObservation: AmandaObservation = { outcome: "", format: "", access: "", support: "", note: "", timing: "" };
 export const blankAmandaRetry: AmandaRetry = { outcome: "", support: "", note: "" };
 const hasRetryRecord = (retry?: AmandaRetry) => Boolean(retry && Object.values(retry).some(value => value.trim() !== ""));
 export const hasAmandaRecord = (entry?: AmandaObservation) => Boolean(entry && (
-  [entry.outcome, entry.format, entry.access, entry.support, entry.note].some(value => value.trim() !== "") || hasRetryRecord(entry.retry)
+  [entry.outcome, entry.format, entry.access, entry.support, entry.note, entry.timing ?? ""].some(value => value.trim() !== "") || hasRetryRecord(entry.retry)
 ));
 export function amandaRecordState(entry: AmandaObservation | undefined, visited = true, screen?: StepInteraction): string {
   return entry?.outcome || (hasAmandaRecord(entry) || hasScreenResponse(screen) ? "Anotação parcial · desfecho não registrado" : visited ? "Sem registro nesta etapa" : "Etapa não alcançada");
@@ -55,10 +60,12 @@ export function amandaTallyLabel(t: AmandaTally): string {
   ].filter(Boolean).join(" · ");
 }
 
-const hasSupport = (support: string) => support !== "" && support !== amandaNoSupport;
+export const amandaHasSupport = (support: string) => support !== "" && support !== amandaNoSupport;
+const hasSupport = amandaHasSupport;
 const lower = (text: string) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 
-function initialIssues(entry?: AmandaObservation): string[] {
+/** Pendências da tentativa inicial, independentes da nova tentativa. */
+export function amandaInitialIssues(entry?: AmandaObservation): string[] {
   if (!entry?.outcome) return [];
   const issues: string[] = [];
   const observed = (amandaObservedOutcomes as readonly string[]).includes(entry.outcome);
@@ -66,6 +73,17 @@ function initialIssues(entry?: AmandaObservation): string[] {
   if (entry.outcome === "Observado com apoio" && !hasSupport(entry.support)) issues.push("Registre qual apoio foi oferecido.");
   if (entry.outcome === "Observado espontaneamente" && hasSupport(entry.support)) {
     issues.push("Desfecho espontâneo não combina com apoio oferecido: ajuste o desfecho ou o apoio.");
+  }
+  // Conciliação explícita: a sequência convite → resposta → apoio só vale se a aplicadora a registrar.
+  if (entry.outcome === "Observado após convite" && hasSupport(entry.support)) {
+    if (entry.timing === amandaResponseAfterSupport) {
+      issues.push("Desfecho «após convite» não combina com resposta depois do apoio: ajuste o desfecho ou o momento da resposta.");
+    } else if (entry.timing !== amandaResponseBeforeSupport) {
+      issues.push("Houve apoio com desfecho «após convite»: registre se a resposta veio antes ou depois do apoio.");
+    }
+  }
+  if (entry.outcome === "Observado com apoio" && entry.timing === amandaResponseBeforeSupport) {
+    issues.push("Desfecho «com apoio» não combina com resposta antes de qualquer apoio: ajuste o desfecho ou o momento da resposta.");
   }
   if (observed && entry.format === "Sem resposta") {
     issues.push("Fato observado não combina com a forma de resposta «Sem resposta»: ajuste uma das duas.");
@@ -77,11 +95,16 @@ function initialIssues(entry?: AmandaObservation): string[] {
   return issues;
 }
 
-function retryIssues(entry?: AmandaObservation): string[] {
+/** Pendências da nova tentativa, independentes da elegibilidade da inicial. */
+export function amandaRetryIssues(entry?: AmandaObservation): string[] {
   const retry = entry?.retry;
   if (!entry || !hasRetryRecord(retry) || !retry) return [];
   const issues: string[] = [];
   if (!entry.outcome) issues.push("Registre a tentativa inicial antes da nova tentativa com apoio.");
+  if (entry.outcome === amandaSkippedOutcome) issues.push("A etapa está registrada como não aplicada: não há tentativa inicial para reapresentar.");
+  if (entry.outcome === "Preferiu parar ou não realizar") {
+    issues.push("A tentativa inicial registra recusa («Preferiu parar ou não realizar»): para respeitar a recusa, a nova tentativa fica fora da prévia e segue visível na revisão para decisão médica.");
+  }
   if (!retry.outcome) issues.push("Escolha o desfecho da nova tentativa com apoio.");
   if (!hasSupport(retry.support)) issues.push("Registre qual apoio foi oferecido na nova tentativa.");
   if (retry.outcome === "Observado com apoio" && !retry.note.trim()) issues.push("Descreva o fato observado na nova tentativa.");
@@ -93,14 +116,23 @@ function retryIssues(entry?: AmandaObservation): string[] {
  * a aplicadora pode seguir, e a revisão médica mostra o que falta.
  */
 export function amandaRecordIssues(entry?: AmandaObservation): string[] {
-  return [...initialIssues(entry), ...retryIssues(entry)];
+  return [...amandaInitialIssues(entry), ...amandaRetryIssues(entry)];
 }
 
 /** Só observação com fato descrito, ou não demonstração com oportunidade e compreensão confirmadas, vira achado elegível. */
 export function amandaFindingEligible(entry?: AmandaObservation): boolean {
   if (!entry?.outcome) return false;
   const kind = (amandaObservedOutcomes as readonly string[]).includes(entry.outcome) || entry.outcome === amandaNotDemonstrated;
-  return kind && initialIssues(entry).length === 0;
+  return kind && amandaInitialIssues(entry).length === 0;
+}
+
+/**
+ * A nova tentativa é avaliada por si: precisa de tentativa inicial registrada (não órfã), apoio real e fato descrito.
+ * Não depende da elegibilidade da inicial e não diz nada sobre ela.
+ */
+export function amandaRetryEligible(entry?: AmandaObservation): boolean {
+  const retry = entry?.retry;
+  return Boolean(retry && retry.outcome === "Observado com apoio" && amandaRetryIssues(entry).length === 0);
 }
 
 const sentence = (text: string) => {
@@ -123,6 +155,7 @@ export function amandaFindingText(step: { title: string; source: string }, entry
     note && `${NOTE_LABEL}: ${note}`,
     entry.format ? `Forma de resposta: ${entry.format.toLowerCase()}.` : "",
     entry.support ? `Apoio: ${entry.support.toLowerCase()}.` : "",
+    hasSupport(entry.support) && entry.timing ? `Momento da resposta: ${entry.timing.toLowerCase()}.` : "",
     entry.access ? `Compreensão da instrução: ${entry.access.toLowerCase()}.` : "",
     screenEventsWithoutAuthor ? TOUCH_CAVEAT : "",
     LIMIT,
@@ -136,25 +169,57 @@ function retryFindingText(step: { title: string; source: string }, retry: Amanda
     `${step.title} (${step.source}): nova tentativa, com apoio: ${lower(retry.outcome)}.`,
     `Apoio: ${retry.support.toLowerCase()}.`,
     note && `${NOTE_LABEL}: ${note}`,
+    "Este achado descreve apenas a reapresentação e não descreve a tentativa inicial.",
     screenEventsWithoutAuthor ? TOUCH_CAVEAT : "",
     LIMIT,
   ].filter(Boolean).join(" ");
 }
 
 export type AmandaFinding = { id: string; title: string; text: string };
-/** Achados elegíveis da etapa: a tentativa inicial e, à parte, a nova tentativa com apoio. */
+const retryTitle = (title: string) => `${title} · nova tentativa com apoio`;
+/** Achados elegíveis da etapa, por tentativa: a inicial e, à parte, a nova tentativa com apoio. */
 export function amandaFindings(step: { id: string; title: string; source: string }, entry: AmandaObservation | undefined, screenEventsWithoutAuthor = false): AmandaFinding[] {
-  if (!entry || !amandaFindingEligible(entry)) return [];
-  const found: AmandaFinding[] = [{ id: step.id, title: step.title, text: amandaFindingText(step, entry, screenEventsWithoutAuthor) }];
-  const retry = entry.retry;
-  if (retry && retry.outcome === "Observado com apoio" && retryIssues(entry).length === 0) {
-    found.push({ id: `${step.id}:apoio`, title: `${step.title} · nova tentativa com apoio`, text: retryFindingText(step, retry, screenEventsWithoutAuthor) });
+  if (!entry) return [];
+  const found: AmandaFinding[] = [];
+  if (amandaFindingEligible(entry)) found.push({ id: step.id, title: step.title, text: amandaFindingText(step, entry, screenEventsWithoutAuthor) });
+  if (entry.retry && amandaRetryEligible(entry)) {
+    found.push({ id: `${step.id}:apoio`, title: retryTitle(step.title), text: retryFindingText(step, entry.retry, screenEventsWithoutAuthor) });
   }
   return found;
 }
 
+export type AmandaGap = { id: string; title: string; reason: string };
+/** Desfechos em que a aplicação não terminou como proposta; a anotação livre é observação parcial, não desfecho. */
+const partialOutcomes = ["Interrompido antes de concluir", "Preferiu parar ou não realizar", "Barreira de acesso à resposta"];
+const PARTIAL_LABEL = "Observação parcial · texto livre da aplicadora";
+/** Lacunas por tentativa: a inicial e a reapresentação aparecem separadas, cada uma com o próprio motivo. */
+export function amandaAttemptGaps(step: { id: string; title: string }, entry: AmandaObservation | undefined, visited = true, screen?: StepInteraction): AmandaGap[] {
+  const gaps: AmandaGap[] = [];
+  if (!amandaFindingEligible(entry)) {
+    const issues = amandaInitialIssues(entry);
+    let reason = issues.length ? issues.join(" ") : amandaRecordState(entry, visited, screen);
+    if (!issues.length && entry?.outcome && partialOutcomes.includes(entry.outcome) && entry.note.trim()) {
+      reason += " · há observação parcial da aplicadora na revisão da etapa; ela não entra na prévia.";
+    }
+    gaps.push({ id: step.id, title: step.title, reason });
+  }
+  if (entry && hasRetryRecord(entry.retry) && !amandaRetryEligible(entry)) {
+    const issues = amandaRetryIssues(entry);
+    gaps.push({ id: `${step.id}:apoio`, title: retryTitle(step.title), reason: issues.length ? issues.join(" ") : `${entry.retry?.outcome}: fica fora da prévia.` });
+  }
+  return gaps;
+}
+
 export type AmandaReviewFact = { label: string; text: string };
-const notObservedOutcomes = [amandaNotDemonstrated, "Sem oportunidade de observar", "Barreira de acesso à resposta", "Interrompido antes de concluir", "Preferiu parar ou não realizar", amandaSkippedOutcome];
+/** O que ficou sem observação em cada desfecho, sem afirmar que nada foi observado. */
+const unobserved: Record<string, string> = {
+  [amandaNotDemonstrated]: "A ação proposta não foi demonstrada nesta oportunidade",
+  "Sem oportunidade de observar": "A ação proposta, por falta de oportunidade nesta vez",
+  "Barreira de acesso à resposta": "A resposta pela via proposta, por barreira de acesso",
+  "Interrompido antes de concluir": "A conclusão da atividade, interrompida antes do fim",
+  "Preferiu parar ou não realizar": "A atividade completa, por escolha da criança, respeitada",
+  [amandaSkippedOutcome]: "A etapa, que não foi aplicada",
+};
 /** A forma de resposta e a autoria dos toques descrevem informações distintas da sessão. */
 export function amandaReviewFacts(entry: AmandaObservation | undefined, screenEventsWithoutAuthor = false): AmandaReviewFact[] {
   const facts: AmandaReviewFact[] = [
@@ -162,10 +227,14 @@ export function amandaReviewFacts(entry: AmandaObservation | undefined, screenEv
     { label: "Forma de resposta", text: entry?.format || "Não registrada" },
     { label: "Com que apoio", text: entry?.support || "Não registrado" },
   ];
+  if (entry?.timing) facts.push({ label: "Momento da resposta", text: entry.timing });
   if (screenEventsWithoutAuthor) facts.push({ label: "Autoria dos toques", text: "Toques na tela compartilhada não identificam quem tocou." });
-  if (entry?.outcome && notObservedOutcomes.includes(entry.outcome)) facts.push({ label: "O que não pôde ser observado", text: `Nada observável nesta vez: ${entry.outcome}.` });
+  const partial = Boolean(entry?.outcome && partialOutcomes.includes(entry.outcome));
+  // Interrupção, recusa e barreira: o desfecho da aplicação e a observação parcial são informações distintas.
+  if (partial && entry) facts.push({ label: "Desfecho da aplicação", text: entry.outcome });
+  if (entry?.outcome && unobserved[entry.outcome]) facts.push({ label: "O que não pôde ser observado", text: `${unobserved[entry.outcome]} (${entry.outcome}).` });
   if (entry?.access) facts.push({ label: "Compreensão da instrução", text: entry.access });
-  if (entry?.note.trim()) facts.push({ label: "Texto livre da aplicadora", text: entry.note });
+  if (entry?.note.trim()) facts.push({ label: partial ? PARTIAL_LABEL : "Texto livre da aplicadora", text: entry.note });
   const retry = entry?.retry;
   if (retry && hasRetryRecord(retry)) {
     facts.push({ label: "Nova tentativa, com apoio", text: [retry.outcome || "Desfecho não registrado", retry.support && `Apoio: ${retry.support}`, retry.note.trim() && `Texto livre: ${retry.note.trim()}`].filter(Boolean).join(" · ") });
