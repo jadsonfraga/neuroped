@@ -6,6 +6,14 @@ import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts
 
 const dist = ensureClientBuild(process.cwd(), "authenticated");
 const browser = await chromium.launch(auditBrowserLaunchOptions());
+async function signIn(page, origin) {
+  await page.goto(origin + "/?next=%2Famanda#/login");
+  await page.locator("#login-email").fill(SYNTHETIC_CREDENTIALS.email);
+  await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
+  await page.getByTestId("login-form").locator('button[type="submit"]').click();
+  await page.waitForURL(url => url.hash === "#/amanda");
+}
+
 async function open(role) {
   const server = await startStaticServer(dist, { port: 0, apiHandler: createSyntheticClinicalApi({ patients: "empty", userRole: role, multiTenant: true }) });
   const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, reducedMotion: "reduce", serviceWorkers: "block" });
@@ -14,11 +22,7 @@ async function open(role) {
   }, ACCEPTED_FIRST_VISIT_STORAGE);
   await context.route("**/*", route => new URL(route.request().url()).origin === server.origin ? route.continue() : route.abort());
   const page = await context.newPage();
-  await page.goto(server.origin + "/?next=%2Famanda#/login");
-  await page.locator("#login-email").fill(SYNTHETIC_CREDENTIALS.email);
-  await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
-  await page.getByTestId("login-form").locator('button[type="submit"]').click();
-  await page.waitForURL(url => url.hash === "#/amanda");
+  await signIn(page, server.origin);
   return { server, context, page };
 }
 
@@ -320,7 +324,7 @@ try {
   await current.getByLabel("Apoio oferecido").selectOption("Demonstração");
   await current.getByLabel("Resposta observada e apoio").fill("MARCADOR_F2: respondeu só depois da demonstração.");
   await current.getByTestId("amanda-record-issues").getByText(/antes ou depois do apoio/).waitFor();
-  await current.getByLabel("Momento da resposta").selectOption("Resposta depois do apoio");
+  await current.getByLabel("Momento da resposta em relação ao apoio").selectOption("Depois do apoio");
   await current.getByTestId("amanda-record-issues").getByText(/após convite.*depois do apoio/).waitFor();
   assert.equal(await chosen(current), "Observado após convite", "o desfecho não é corrigido em silêncio");
   assert.equal(await current.getByLabel("Resposta observada e apoio").inputValue(), "MARCADOR_F2: respondeu só depois da demonstração.");
@@ -344,10 +348,11 @@ try {
   const f4Facts = await p0Entry("Reto ou ondulado").getByTestId("amanda-review-facts").innerText();
   assert.doesNotMatch(f4Facts, /Nada observável/i, "interrupção com fato parcial não vira 'nada observável'");
   assert.match(f4Facts, /Desfecho da aplicação\s+Interrompido antes de concluir/);
-  assert.match(f4Facts, /Observação parcial · texto livre da aplicadora\s+MARCADOR_F4: tocou a primeira figura antes da interrupção\./);
+  assert.match(f4Facts, /Observação parcial\s+Há observação parcial no texto livre da aplicadora; ela não altera o desfecho/);
+  assert.match(f4Facts, /Texto livre da aplicadora\s+MARCADOR_F4: tocou a primeira figura antes da interrupção\./);
   assert.doesNotMatch(f4Facts, /Observado|Não demonstrou|Sem oportunidade de observar/, "interrupção não é reclassificada");
   const f2Facts = await p0Entry("Combinar como responder").getByTestId("amanda-review-facts").innerText();
-  assert.match(f2Facts, /Momento da resposta\s+Resposta depois do apoio/);
+  assert.match(f2Facts, /Momento da resposta\s+Depois do apoio/);
   assert.match(f2Facts, /MARCADOR_F2: respondeu só depois da demonstração\./, "relato preservado");
   assert.equal(await findings.getByRole("checkbox", { name: "Combinar como responder", exact: true }).count(), 0, "apoio mal classificado fica fora");
   assert.equal(await findings.getByRole("checkbox", { name: "História em três cenas", exact: true }).count(), 0, "inicial não vira achado negativo");
@@ -738,6 +743,35 @@ try {
     if (last === 23) assert.match(before, /até 22 min/);
   }
   await age.fill("");
+  await start(48);
+  await choose(current, "Observado após convite");
+  await current.getByLabel("Apoio oferecido").selectOption("Demonstração");
+  await current.getByLabel("Resposta observada e apoio").fill("Respondeu somente após a demonstração.");
+  await current.getByTestId("amanda-record-issues").getByText(/momento da resposta/i).waitFor();
+  await button("Encerrar e revisar").click();
+  assert.equal(await findings.getByRole("checkbox").count(), 0, "convite e demonstração sem conciliação não entram na prévia");
+  await button("Voltar ao roteiro sem descartar").click();
+  await button("Retomar roteiro").click();
+  await choose(current, "Não demonstrou nesta oportunidade");
+  await current.getByLabel("Resposta observada e apoio").fill("Não respondeu ao primeiro convite.");
+  await current.getByLabel("Apoio oferecido").selectOption("Sem apoio adicional");
+  await current.getByTestId("amanda-retry").locator("summary").click();
+  await current.getByLabel("Desfecho da reapresentação").selectOption("Observado com apoio");
+  await current.getByLabel("Apoio usado na reapresentação").selectOption("Demonstração");
+  await current.getByLabel("O que ocorreu na reapresentação").fill("Apontou na reapresentação sintética.");
+  await button("Encerrar e revisar").click();
+  assert.equal(await findings.getByRole("checkbox").count(), 1, "só a reapresentação completa é elegível");
+  await findings.getByRole("checkbox").check();
+  assert.match(await findingText.inputValue(), /nova tentativa, com apoio/);
+  assert.doesNotMatch(await findingText.inputValue(), /não demonstrou/i);
+  await button("Voltar ao roteiro sem descartar").click();
+  await button("Retomar roteiro").click();
+  await choose(current, "Interrompido antes de concluir");
+  await current.getByLabel("Resposta observada e apoio").fill("Apontou antes da interrupção.");
+  await button("Encerrar e revisar").click();
+  assert.doesNotMatch(await summary.innerText(), /Nada observável nesta vez/i);
+  assert.match(await summary.innerText(), /Apontou antes da interrupção/);
+  await button("Descartar e iniciar outro roteiro").click();
   for (const item of [
     { months: 24, original: "Torre dos amigos", alternate: "Animal escondido" },
     { months: 36, original: "Detetive da floresta", alternate: "Pedido trocado" },
@@ -797,20 +831,52 @@ try {
   assert.equal(await clockText.textContent(), heldTablet, "pausa no Só tablet congela o relógio");
   await tabletDialog.getByRole("button", { name: "Voltar ao convite" }).press("Enter");
   await tabletDialog.getByRole("button", { name: "Fechar proposta virtual" }).press("Enter");
-  await current.getByLabel("Resposta observada e apoio").fill("AMANDA_TESTE_LOGOUT");
-  await page.getByTestId("button-session-exit").filter({ visible: true }).click();
+  await reset();
+
+  await start(48);
+  const logoutObservation = "AMANDA_TESTE_LOGOUT: apontou após o convite.";
+  const logoutEdit = "MARCADOR_SINTETICO_PREVIA_LOGOUT";
+  await choose(current, "Observado após convite");
+  await current.getByLabel("Resposta observada e apoio").fill(logoutObservation);
+  await button("Encerrar e revisar").click();
+  const logoutFinding = findings.getByRole("checkbox", { name: "Combinar como responder", exact: true });
+  await logoutFinding.check();
+  assert.ok((await findingText.inputValue()).includes(logoutObservation));
+  await findingText.fill((await findingText.inputValue()) + " " + logoutEdit);
+  assert.ok((await findingText.inputValue()).includes(logoutEdit));
+
+  const [logoutResponse] = await Promise.all([
+    page.waitForResponse(response => new URL(response.url()).pathname === "/api/auth/logout" && response.request().method() === "POST"),
+    page.waitForEvent("load"),
+    page.getByTestId("button-session-exit").filter({ visible: true }).click(),
+  ]);
+  assert.equal(logoutResponse.status(), 200, "a sessão sintética foi encerrada");
   assert.match(warnings.at(-1), /Encerrar a sessão descarta/);
   await panel.waitFor({ state: "detached" });
-  // O logout pode recarregar a página entre a desmontagem e a leitura dos storages.
-  await page.waitForFunction(() => !JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("AMANDA_TESTE_LOGOUT"),
-    null, { timeout: 15000 });
+  await page.waitForFunction(() => !/AMANDA_TESTE_LOGOUT|MARCADOR_SINTETICO_PREVIA_LOGOUT/.test(
+    JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])), null, { timeout: 15000 });
+
+  await signIn(page, operator.server.origin);
+  assert.equal(await age.inputValue(), "");
+  await start(48);
+  assert.equal(await current.getByLabel("Resposta observada e apoio").inputValue(), "");
+  await choose(current, "Observado após convite");
+  await current.getByLabel("Resposta observada e apoio").fill(logoutObservation);
+  await button("Encerrar e revisar").click();
+  assert.equal(await logoutFinding.isChecked(), false, "novo login reinicia a seleção da prévia");
+  assert.equal(await findingText.inputValue(), "", "novo login começa com prévia vazia");
+  assert.equal(await oldPreview.count(), 0, "novo login descarta a edição anterior");
+  await logoutFinding.check();
+  const freshPreview = await findingText.inputValue();
+  assert.ok(freshPreview.includes(logoutObservation));
+  assert.ok(!freshPreview.includes(logoutEdit), "a mesma observação gera texto novo sem recuperar a edição anterior");
   assert.deepEqual(writes, [], "nenhuma gravação clínica");
   assert.deepEqual(errors, [], "nenhum erro JS");
 
   reader = await open("reader");
   await reader.page.getByRole("heading", { name: "Acesso não autorizado" }).waitFor();
   assert.equal(await reader.page.getByTestId("amanda-workspace").count(), 0);
-  console.log("Amanda: Destaques, neonatal mediado, aplicação aos 48/84/216 meses, estímulos nativos EON/DIRECT-5, pausas da equipe e da tela infantil, aviso de troca de contexto, axe/zoom, prioridade por foco, trocas EON/DIRECT-5/Reconhecimento Visual, mapa, arte verificada, etapa pulada e anotação parcial distintas, CAA, resguardo de registro e reader bloqueado.");
+  console.log("Amanda: Destaques, neonatal mediado, aplicação aos 48/84/216 meses, estímulos nativos EON/DIRECT-5, pausas da equipe e da tela infantil, aviso de troca de contexto, axe/zoom, prioridade por foco, trocas EON/DIRECT-5/Reconhecimento Visual, mapa, arte verificada, etapa pulada e anotação parcial distintas, CAA, resguardo de registro, prévia isolada no logout e novo login, e reader bloqueado.");
 } finally {
   for (const session of [reader, operator]) if (session) { await session.context.close(); await session.server.close(); }
   await browser.close();

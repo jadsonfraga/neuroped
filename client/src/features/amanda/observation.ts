@@ -20,16 +20,12 @@ export const amandaOutcomeGroups = [
 export type AmandaRetry = { outcome: string; support: string; note: string };
 export const amandaRetryOutcomes = ["Observado com apoio", "Não observado com apoio"] as const;
 export const amandaNoSupport = "Sem apoio adicional";
-/** Momento da resposta em relação ao apoio: registrado pela aplicadora, nunca inferido do texto livre. */
-export const amandaResponseBeforeSupport = "Resposta antes de qualquer apoio";
-export const amandaResponseAfterSupport = "Resposta depois do apoio";
-export const amandaResponseTimings = [amandaResponseBeforeSupport, amandaResponseAfterSupport, "Não foi possível precisar"] as const;
-export type AmandaObservation = { outcome: string; format: string; access: string; support: string; note: string; timing?: string; retry?: AmandaRetry };
-export const blankAmandaObservation: AmandaObservation = { outcome: "", format: "", access: "", support: "", note: "", timing: "" };
+export type AmandaObservation = { outcome: string; format: string; access: string; support: string; note: string; responseTiming?: string; retry?: AmandaRetry };
+export const blankAmandaObservation: AmandaObservation = { outcome: "", format: "", access: "", support: "", note: "" };
 export const blankAmandaRetry: AmandaRetry = { outcome: "", support: "", note: "" };
 const hasRetryRecord = (retry?: AmandaRetry) => Boolean(retry && Object.values(retry).some(value => value.trim() !== ""));
 export const hasAmandaRecord = (entry?: AmandaObservation) => Boolean(entry && (
-  [entry.outcome, entry.format, entry.access, entry.support, entry.note, entry.timing ?? ""].some(value => value.trim() !== "") || hasRetryRecord(entry.retry)
+  [entry.outcome, entry.format, entry.access, entry.support, entry.note, entry.responseTiming ?? ""].some(value => value.trim() !== "") || hasRetryRecord(entry.retry)
 ));
 export function amandaRecordState(entry: AmandaObservation | undefined, visited = true, screen?: StepInteraction): string {
   return entry?.outcome || (hasAmandaRecord(entry) || hasScreenResponse(screen) ? "Anotação parcial · desfecho não registrado" : visited ? "Sem registro nesta etapa" : "Etapa não alcançada");
@@ -74,16 +70,12 @@ export function amandaInitialIssues(entry?: AmandaObservation): string[] {
   if (entry.outcome === "Observado espontaneamente" && hasSupport(entry.support)) {
     issues.push("Desfecho espontâneo não combina com apoio oferecido: ajuste o desfecho ou o apoio.");
   }
-  // Conciliação explícita: a sequência convite → resposta → apoio só vale se a aplicadora a registrar.
   if (entry.outcome === "Observado após convite" && hasSupport(entry.support)) {
-    if (entry.timing === amandaResponseAfterSupport) {
-      issues.push("Desfecho «após convite» não combina com resposta depois do apoio: ajuste o desfecho ou o momento da resposta.");
-    } else if (entry.timing !== amandaResponseBeforeSupport) {
-      issues.push("Houve apoio com desfecho «após convite»: registre se a resposta veio antes ou depois do apoio.");
-    }
+    if (!entry.responseTiming || entry.responseTiming === "Não foi possível determinar") issues.push("Concilie desfecho, apoio e momento da resposta: indique se a resposta veio antes ou depois do apoio.");
+    else if (entry.responseTiming === "Depois do apoio") issues.push("O desfecho observado após convite não combina com resposta depois do apoio: revise o desfecho ou o momento da resposta.");
   }
-  if (entry.outcome === "Observado com apoio" && entry.timing === amandaResponseBeforeSupport) {
-    issues.push("Desfecho «com apoio» não combina com resposta antes de qualquer apoio: ajuste o desfecho ou o momento da resposta.");
+  if (entry.outcome === "Observado com apoio" && entry.responseTiming === "Antes do apoio") {
+    issues.push("O desfecho observado com apoio não combina com resposta antes do apoio: revise o desfecho ou o momento da resposta.");
   }
   if (observed && entry.format === "Sem resposta") {
     issues.push("Fato observado não combina com a forma de resposta «Sem resposta»: ajuste uma das duas.");
@@ -155,7 +147,7 @@ export function amandaFindingText(step: { title: string; source: string }, entry
     note && `${NOTE_LABEL}: ${note}`,
     entry.format ? `Forma de resposta: ${entry.format.toLowerCase()}.` : "",
     entry.support ? `Apoio: ${entry.support.toLowerCase()}.` : "",
-    hasSupport(entry.support) && entry.timing ? `Momento da resposta: ${entry.timing.toLowerCase()}.` : "",
+    entry.responseTiming ? `Momento da resposta: ${entry.responseTiming.toLowerCase()}.` : "",
     entry.access ? `Compreensão da instrução: ${entry.access.toLowerCase()}.` : "",
     screenEventsWithoutAuthor ? TOUCH_CAVEAT : "",
     LIMIT,
@@ -191,7 +183,7 @@ export function amandaFindings(step: { id: string; title: string; source: string
 export type AmandaGap = { id: string; title: string; reason: string };
 /** Desfechos em que a aplicação não terminou como proposta; a anotação livre é observação parcial, não desfecho. */
 const partialOutcomes = ["Interrompido antes de concluir", "Preferiu parar ou não realizar", "Barreira de acesso à resposta"];
-const PARTIAL_LABEL = "Observação parcial · texto livre da aplicadora";
+const PARTIAL_NOTICE = "Há observação parcial no texto livre da aplicadora; ela não altera o desfecho da aplicação.";
 /** Lacunas por tentativa: a inicial e a reapresentação aparecem separadas, cada uma com o próprio motivo. */
 export function amandaAttemptGaps(step: { id: string; title: string }, entry: AmandaObservation | undefined, visited = true, screen?: StepInteraction): AmandaGap[] {
   const gaps: AmandaGap[] = [];
@@ -227,14 +219,15 @@ export function amandaReviewFacts(entry: AmandaObservation | undefined, screenEv
     { label: "Forma de resposta", text: entry?.format || "Não registrada" },
     { label: "Com que apoio", text: entry?.support || "Não registrado" },
   ];
-  if (entry?.timing) facts.push({ label: "Momento da resposta", text: entry.timing });
   if (screenEventsWithoutAuthor) facts.push({ label: "Autoria dos toques", text: "Toques na tela compartilhada não identificam quem tocou." });
   const partial = Boolean(entry?.outcome && partialOutcomes.includes(entry.outcome));
   // Interrupção, recusa e barreira: o desfecho da aplicação e a observação parcial são informações distintas.
   if (partial && entry) facts.push({ label: "Desfecho da aplicação", text: entry.outcome });
+  if (partial && entry?.note.trim()) facts.push({ label: "Observação parcial", text: PARTIAL_NOTICE });
   if (entry?.outcome && unobserved[entry.outcome]) facts.push({ label: "O que não pôde ser observado", text: `${unobserved[entry.outcome]} (${entry.outcome}).` });
+  if (entry?.responseTiming) facts.push({ label: "Momento da resposta", text: entry.responseTiming });
   if (entry?.access) facts.push({ label: "Compreensão da instrução", text: entry.access });
-  if (entry?.note.trim()) facts.push({ label: partial ? PARTIAL_LABEL : "Texto livre da aplicadora", text: entry.note });
+  if (entry?.note.trim()) facts.push({ label: "Texto livre da aplicadora", text: entry.note });
   const retry = entry?.retry;
   if (retry && hasRetryRecord(retry)) {
     facts.push({ label: "Nova tentativa, com apoio", text: [retry.outcome || "Desfecho não registrado", retry.support && `Apoio: ${retry.support}`, retry.note.trim() && `Texto livre: ${retry.note.trim()}`].filter(Boolean).join(" · ") });

@@ -35,27 +35,27 @@ test("F2: o texto livre nunca é usado para inferir a sequência", () => {
 });
 
 test("F2: momento registrado decide a compatibilidade, sem alterar o desfecho", () => {
-  const after = { ...base, outcome: "Observado após convite", support: "Demonstração", note: "Apontou.", timing: "Resposta depois do apoio" };
+  const after = { ...base, outcome: "Observado após convite", support: "Demonstração", note: "Apontou.", responseTiming: "Depois do apoio" };
   assert.ok(amandaRecordIssues(after).some(issue => /após convite.*depois do apoio/i.test(issue)));
   assert.equal(amandaFindingEligible(after), false);
-  const unsure = { ...after, timing: "Não foi possível precisar" };
+  const unsure = { ...after, responseTiming: "Não foi possível determinar" };
   assert.ok(amandaRecordIssues(unsure).some(issue => /antes ou depois do apoio/i.test(issue)));
   assert.equal(amandaFindingEligible(unsure), false);
-  const before = { ...after, timing: "Resposta antes de qualquer apoio" };
+  const before = { ...after, responseTiming: "Antes do apoio" };
   assert.deepEqual(amandaRecordIssues(before), []);
   const [finding] = amandaFindings(step, before);
   assert.match(finding.text, /observado após convite\./);
   assert.match(finding.text, /Apoio: demonstração\./);
-  assert.match(finding.text, /Momento da resposta: resposta antes de qualquer apoio\./);
-  const supported = { ...base, outcome: "Observado com apoio", support: "Demonstração", note: "Apontou.", timing: "Resposta antes de qualquer apoio" };
-  assert.ok(amandaRecordIssues(supported).some(issue => /com apoio.*antes de qualquer apoio/i.test(issue)));
+  assert.match(finding.text, /Momento da resposta: antes do apoio\./);
+  const supported = { ...base, outcome: "Observado com apoio", support: "Demonstração", note: "Apontou.", responseTiming: "Antes do apoio" };
+  assert.ok(amandaRecordIssues(supported).some(issue => /com apoio.*antes do apoio/i.test(issue)));
   assert.equal(amandaFindingEligible(supported), false);
   for (const support of ["", "Sem apoio adicional"]) {
     assert.deepEqual(amandaRecordIssues({ ...base, outcome: "Observado após convite", note: "Apontou.", support }), [], support || "sem apoio");
   }
-  assert.deepEqual(amandaRecordIssues({ ...supported, timing: "" }), [], "'com apoio' sem momento continua válido");
+  assert.deepEqual(amandaRecordIssues({ ...supported, responseTiming: "" }), [], "'com apoio' sem momento continua válido");
   const facts = Object.fromEntries(amandaReviewFacts(after).map(f => [f.label, f.text]));
-  assert.equal(facts["Momento da resposta"], "Resposta depois do apoio");
+  assert.equal(facts["Momento da resposta"], "Depois do apoio");
 });
 
 // ---------- Falha 3: elegibilidade e lacunas por tentativa ----------
@@ -131,8 +131,9 @@ test("F4: interrupção, recusa e barreira mostram desfecho e observação parci
     assert.doesNotMatch(text, /Nada observável/i, outcome);
     const byLabel = Object.fromEntries(facts.map(f => [f.label, f.text]));
     assert.equal(byLabel["Desfecho da aplicação"], outcome);
-    assert.equal(byLabel["Observação parcial · texto livre da aplicadora"], "Colocou a primeira peça antes de parar.");
-    assert.equal(byLabel["Texto livre da aplicadora"], undefined, "a nota não é duplicada");
+    assert.match(byLabel["Observação parcial"], /não altera o desfecho/);
+    assert.equal(byLabel["Texto livre da aplicadora"], "Colocou a primeira peça antes de parar.");
+    assert.equal(facts.filter(f => f.text.includes("Colocou a primeira peça")).length, 1, "a nota aparece uma única vez");
     assert.doesNotMatch(text, /Observado|Não demonstrou|Sem oportunidade de observar/, "não reclassifica o desfecho");
     assert.equal(amandaFindingEligible(entry), false, "nunca vira achado");
     assert.deepEqual(amandaFindings(step, entry), []);
@@ -141,7 +142,7 @@ test("F4: interrupção, recusa e barreira mostram desfecho e observação parci
     assert.match(gap.reason, /observação parcial/i);
   }
   const silent = Object.fromEntries(amandaReviewFacts({ ...base, outcome: "Interrompido antes de concluir" }).map(f => [f.label, f.text]));
-  assert.equal(silent["Observação parcial · texto livre da aplicadora"], undefined);
+  assert.equal(silent["Observação parcial"], undefined);
   assert.equal(silent["Desfecho da aplicação"], "Interrompido antes de concluir");
 });
 

@@ -13,7 +13,7 @@ import { Direct5ChildView } from "@/features/direct5/Direct5";
 import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, amandaSharedBandNote, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
 import { Check, Compass, Flag, Map, Route, Sparkles } from "lucide-react";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
-import { amandaAttemptGaps, amandaFindings, amandaHabitualModes, amandaHasSupport, amandaInitialIssues, amandaPreparationText, amandaResources, amandaResponseTimings, amandaRetryIssues, amandaReviewFacts, amandaRetryOutcomes, blankAmandaRetry, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation, type AmandaRetry } from "./observation";
+import { amandaAttemptGaps, amandaFindings, amandaHabitualModes, amandaInitialIssues, amandaPreparationText, amandaResources, amandaRetryIssues, amandaReviewFacts, amandaRetryOutcomes, blankAmandaRetry, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation, type AmandaRetry } from "./observation";
 import { AmandaFindingsPreview, emptyAmandaPreviewDraft } from "./FindingsPreview";
 import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
 import { ChoiceCards } from "./ChoiceCards";
@@ -183,7 +183,6 @@ function RecordIssues({ entry }: { entry?: Observation }) {
 }
 
 type ObservationUpdate = (fieldName: Exclude<keyof Observation, "retry">, value: string) => void;
-const timingField = "Momento da resposta";
 type RetryUpdate = (fieldName: keyof AmandaRetry, value: string) => void;
 
 function RetryFields({ record, updateRetry }: { record: Observation; updateRetry: RetryUpdate }) {
@@ -228,11 +227,11 @@ function ObservationFields({ record, update, updateRetry }: { record: Observatio
           <option value="">Não registrado</option>{supportTypes.map(x => <option key={x}>{x}</option>)}
         </select>
       </label>
-      {(amandaHasSupport(record.support) || record.timing) && <label className="block text-sm font-medium amanda-field-wide">{timingField}
-        <select className={field} value={record.timing ?? ""} onChange={e => update("timing", e.target.value)}>
-          <option value="">Não registrado</option>{amandaResponseTimings.map(x => <option key={x}>{x}</option>)}
+      <label className="block text-sm font-medium amanda-field-wide">Momento da resposta em relação ao apoio
+        <select className={field} value={record.responseTiming ?? ""} onChange={e => update("responseTiming", e.target.value)}>
+          <option value="">Não registrado</option><option>Antes do apoio</option><option>Depois do apoio</option><option>Não foi possível determinar</option>
         </select>
-      </label>}
+      </label>
       <label className="block text-sm font-medium amanda-field-wide">Resposta observada e apoio
         <textarea className={field} rows={2} maxLength={600} value={record.note} onChange={e => update("note", e.target.value)} placeholder="Descreva o que ocorreu e o apoio efetivo, sem nomes." />
       </label>
