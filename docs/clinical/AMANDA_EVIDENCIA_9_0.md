@@ -51,3 +51,18 @@ Mesmo cenário (24 meses, missão EON, 3 toques, 390 px): `docs/clinical/amanda-
 
 ## Reprodução e reversão
 Rodar o script nas duas árvores (`git worktree add <pasta> 84f38b0`). Reversão: revert do PR; sem migração.
+
+## Integridade da revisão (P0, PR #1594) · medição adicional
+Publicada = `main` em `a482eb9`. Candidata = PR #1594. Mesmo comando (`npx tsx scripts/amanda-evidence.mts <raiz>`), cenários C8–C12 acrescentados; C1–C7 inalterados.
+
+| Cenário | Publicada | Candidata |
+|---|---|---|
+| C8 achados mudam após a edição sem escolha explícita entre revisar e remontar | sim | não |
+| C9 'após convite' com apoio, sem momento da resposta, entra na prévia | sim | não |
+| C10 reapresentação completa perdida quando a inicial está pendente | sim | não |
+| C11 interrupção com observação parcial rotulada 'Nada observável' | sim | não |
+| C12 reapresentação após recusa entra na prévia | não | não |
+
+Leitura: C8–C11 eram falhas na publicada e deixam de ocorrer; C12 é guarda de regressão (a publicada já não liberava, porque descartava toda reapresentação com inicial pendente). As 241 configurações etárias são idênticas byte a byte nas duas árvores: a PR não altera conteúdo de roteiro. "Perda de edição" e "apoio" passam a ter cenário objetivo próprio, além do E2E. Continua **sem nota medida** e **sem validação clínica**; os impedimentos 1–5 acima permanecem.
+
+Remedição após a #1597 (publicada = `main` em `781f134`): C9, C10 e C11 já não ocorrem na publicada. Restam como falha na publicada e corrigidos nesta PR: **C8** (sem escolha explícita entre revisar e remontar a prévia editada) e **C12** (reapresentação após recusa entra na prévia). As 241 configurações continuam idênticas nas duas árvores.
