@@ -185,7 +185,7 @@
     "@radix-ui/react-tooltip": "^1.2.0",
     "@signpdf/placeholder-pdf-lib": "^4.0.0",
     "@signpdf/signer-p12": "^4.0.0",
-    "@signpdf/signpdf": "^4.0.0",
+    "@signpdf/signpdf": "^4.1.0",
     "@signpdf/utils": "^4.0.0",
     "@tanstack/react-query": "^5.60.5",
     "@types/better-sqlite3": "^7.6.13",
