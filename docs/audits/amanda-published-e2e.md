@@ -12,6 +12,6 @@ EXPECTED_COMMIT=<SHA-completo-da-main-publicada> npm run test:e2e:amanda-publish
 
 O workflow `Amanda published E2E` executa o mesmo comando após um deploy Vercel bem-sucedido, usando o SHA do workflow de deploy. O deploy Vercel já verifica a publicação canônica Cloudflare antes de concluir.
 
-Cobertura real: conciliação de desfecho/apoio, reapresentação separada, edição preservada ao voltar ao roteiro, prévia desatualizada após perda de elegibilidade, observação parcial após interrupção e descarte no logout seguido de novo login. A matriz etária, troca de clínica, expiração de tempo e leitor sem acesso continuam cobertos pelo E2E sintético local `tests/e2e/amanda.mjs`. Um ensaio autenticado no backend de produção exigiria credenciais e consentimento próprios; não é parte deste teste.
+Cobertura real: conciliação de desfecho/apoio, reapresentação separada, edição preservada ao voltar ao roteiro, prévia desatualizada após perda de elegibilidade, escolha explícita para revisar a edição anterior, observação parcial após interrupção e descarte no logout seguido de novo login. A matriz etária, troca de clínica, expiração de tempo e leitor sem acesso continuam cobertos pelo E2E sintético local `tests/e2e/amanda.mjs`. Um ensaio autenticado no backend de produção exigiria credenciais e consentimento próprios; não é parte deste teste.
 
 Rollback: reverter o commit que adiciona este teste, script, workflow e documentação. Nenhuma migração ou alteração funcional do produto é necessária.

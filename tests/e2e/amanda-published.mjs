@@ -114,6 +114,9 @@ try {
       assert.equal(await preview.evaluate(node => node.readOnly), true, `${origin}: edição desatualizada exige decisão`);
       await findings.getByText("Consultar edição anterior", { exact: true }).click();
       assert.equal(await findings.getByLabel("Edição anterior da prévia").inputValue(), "Edição sintética publicada da revisão.");
+      await findings.getByRole("button", { name: "Revisar edição anterior", exact: true }).click();
+      assert.equal(await preview.inputValue(), "Edição sintética publicada da revisão.", `${origin}: revisão explícita recupera o texto`);
+      assert.match(await findings.getByRole("status").innerText(), /achados que deixaram de ser elegíveis/i);
       await button("Voltar ao roteiro sem descartar").click();
       await button("Retomar roteiro").click();
       await outcomes.getByRole("radio", { name: "Interrompido antes de concluir", exact: true }).check();
