@@ -180,6 +180,9 @@
 }
 .amanda-chapter p { margin: 0; }
 .amanda-scene-art { flex: none; color: hsl(var(--primary)); }
+@media (prefers-reduced-motion: reduce) {
+  .amanda-scene-art { display: none; }
+}
 
 .amanda-step-controls {
   position: sticky;

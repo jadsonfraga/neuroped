@@ -81,6 +81,7 @@ try {
   await button("Descartar e iniciar outro roteiro").click();
 
   await age.fill("24");
+  assert.equal(await panel.getByTestId("amanda-welcome").locator("svg").evaluate(node => getComputedStyle(node).display), "none", "movimento reduzido elimina o adorno sem alterar a atividade");
   await panel.getByRole("button", { name: "Marcar indisponível" }).first().click();
   const visualAccess = panel.getByRole("list", { name: "Sequência do roteiro" }).getByRole("listitem").filter({ hasText: "Ache a figura igual" });
   await visualAccess.getByRole("alert").getByText(/tablet carregado/i).waitFor();
