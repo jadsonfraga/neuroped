@@ -80,13 +80,24 @@ export function JourneyBar({ position, total }: { position: number; total: numbe
  * Nada nela reage a toque, acerto, velocidade ou insistência: sem estrelas, sem contagem e sem
  * mensagem de elogio durante a coleta. No visual tranquilo, some.
  */
-export function ChildFrame({ calm, neutral = false, children }: { calm: boolean; neutral?: boolean; children: ReactNode }) {
-  if (calm || neutral) return <>{children}</>;
-  return <div>
-    <div className="amanda-child-guide" data-testid="amanda-child-guide">
-      <span className="amanda-mascot" aria-hidden="true" />
-      <p className="amanda-bubble">Vamos olhar juntos?</p>
-    </div>
-    {children}
+export function ChildFrame({ children }: { calm: boolean; neutral?: boolean; children: ReactNode }) {
+  return <>{children}</>;
+}
+
+/** Capítulos de ambientação fora da tela do estímulo; não dependem de respostas. */
+export function ChapterScene({ months, phase, calm }: { months: number; phase: "welcome" | "transition"; calm: boolean }) {
+  if (months < 24) return null;
+  const adult = months >= 216;
+  const teen = months >= 144;
+  const text = phase === "welcome"
+    ? adult ? "Início das atividades. Use sua forma habitual de resposta." : teen ? "Vamos percorrer algumas situações, uma de cada vez." : months >= 72 ? "Vamos começar as missões, uma de cada vez." : "Vamos começar. Uma atividade de cada vez."
+    : adult ? "Próxima atividade. Você pode pedir esclarecimento." : "Próxima atividade. Podemos fazer uma pausa.";
+  return <div className="amanda-chapter" data-testid={`amanda-${phase}`}>
+    {!calm && <svg className="amanda-scene-art" aria-hidden="true" viewBox="0 0 120 60" width="120" height="60">
+      <rect x="2" y="4" width="116" height="52" rx="17" fill="currentColor" opacity="0.12" />
+      <circle cx="30" cy="29" r="12" fill="currentColor" opacity="0.3" />
+      <path d="M57 25h40M57 36h27" stroke="currentColor" strokeWidth="4" strokeLinecap="round" opacity="0.5" />
+    </svg>}
+    <p>{text}</p>
   </div>;
 }

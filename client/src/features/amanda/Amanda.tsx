@@ -15,7 +15,7 @@ import { Check, Compass, Flag, Map, Route, Sparkles } from "lucide-react";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
 import { amandaAttemptGaps, amandaFindings, amandaHabitualModes, amandaInitialIssues, amandaPreparationText, amandaResources, amandaRecordIssues, amandaRetryIssues, amandaReviewFacts, amandaRetryOutcomes, blankAmandaRetry, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation, type AmandaRetry } from "./observation";
 import { AmandaFindingsPreview, emptyAmandaPreviewDraft } from "./FindingsPreview";
-import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
+import { ChapterScene, ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
 import { ChoiceCards } from "./ChoiceCards";
 import { amendInteraction, hasScreenResponse, sequenceDisplayOrder, type InteractionEvent, type StepInteraction } from "./interaction";
 import { InteractionReview } from "./InteractionReview";
@@ -420,6 +420,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
       {age && !preview && !issue && !/^0{1,3}$/.test(age) && <p role="status">Informe de 0 a 239 meses completos. Aos 20 anos, o dossiê não demonstra cobertura dedicada.</p>}
       {preview && <div className="space-y-2">
         <h2 className="font-semibold">{preview.band} · até {preview.minutes} min</h2>
+        <ChapterScene months={preview.months} phase="welcome" calm={calm} />
         {amandaSharedBandNote(preview) && <p className="text-sm" data-testid="amanda-shared-band">{amandaSharedBandNote(preview)}</p>}
         {preview.months < 24 && <p className="text-sm">Observação breve com cuidador. A tela é para a equipe, não para a criança; não prolongue para completar um tempo.</p>}
         {offered.length > 0 && <details className="rounded-xl border p-3">
@@ -520,6 +521,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
           </div>
         </div>
         <StepBrief step={step} modeLabel={modes[step.mode]} />
+        {index > 0 && <ChapterScene months={plan.months} phase="transition" calm={calm} />}
         {record.outcome === amandaSkippedOutcome && <p role="status">Etapa marcada para pular sem aplicar. Continue para a próxima etapa.</p>}
         {record.outcome !== amandaSkippedOutcome && step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} initiallyExpanded {...participant} />}
         {record.outcome !== amandaSkippedOutcome && (step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} data={digital} dispatch={dispatch} {...participant} />}
