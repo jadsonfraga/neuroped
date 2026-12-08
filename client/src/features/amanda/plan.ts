@@ -58,6 +58,7 @@ export type AmandaStep = {
   id: string; source: string; title: string; minutes: number;
   mode: "mediated" | "tablet" | "mixed";
   prompt: string; observe: string; limit: string; setup: string; domain?: AmandaFocus; adult?: boolean;
+  purpose: string; material: string; response: string; requiredResources: readonly string[];
   model?: string; spokenPrompt?: string; visualTrial?: Trial;
   href?: string; card?: TabletExamCard;
   stimulus?: readonly string[]; choiceMode?: AmandaChoiceMode; mission?: EonMission; directTask?: Task;
@@ -65,7 +66,19 @@ export type AmandaStep = {
 export type AmandaPlan = { months: number; band: string; minutes: number; steps: AmandaStep[] };
 const step = (id: string, source: string, title: string, minutes: number, mode: AmandaStep["mode"],
   prompt: string, observe: string, limit: string, extra: Partial<Pick<AmandaStep, "href" | "card" | "domain" | "stimulus" | "choiceMode" | "mission" | "directTask" | "model" | "spokenPrompt">> = {}): AmandaStep =>
-  ({ id, source, title, minutes, mode, prompt, observe, limit, domain: extra.mission ? eonDomain[extra.mission.domain]
+  ({ id, source, title, minutes, mode, prompt, observe, limit,
+    purpose: observe,
+    material: mode === "tablet" ? "Tablet carregado, com brilho confortável" :
+      /cuidador/i.test(prompt) ? "Cuidador presente" : "Nenhum material adicional indispensável",
+    response: id === "motor" ? "Movimento espontâneo observado; sem resposta solicitada" :
+      id === "learning" ? "Leitura e explicação em amostras distintas; registre a via usada" :
+      id === "numeral" ? "Apontar e nomear são respostas distintas" :
+      id === "quantity" ? "Contar, associar e explicar são respostas distintas" :
+      extra.mission || extra.directTask || extra.stimulus ? "Toque da criança ou indicação mediada: identifique a autoria; fala e CAA só quando a tarefa permitir" :
+      "Fala, gesto, olhar, escrita ou CAA conforme o convite; registre a via efetiva, sem presumir equivalência",
+    requiredResources: mode === "tablet" ? ["Tablet carregado, com brilho confortável"] :
+      /cuidador/i.test(prompt) ? ["Cuidador presente"] : [],
+    domain: extra.mission ? eonDomain[extra.mission.domain]
     : extra.directTask ? directDomain[extra.directTask.domain]
     : extra.card ? tabletDomainByTitle.get(extra.card.title) : domains[id],
     setup: extra.card?.prepare ?? (extra.mission
@@ -318,6 +331,25 @@ export function amandaSwaps(plan: AmandaPlan): AmandaSwap[] {
     } });
   }
   return swaps;
+}
+
+/** A alternativa logística preserva o que se observa e como a etapa é apresentada. */
+export function amandaCompatibleSwaps(plan: AmandaPlan): AmandaSwap[] {
+  return amandaSwaps(plan).filter(({ slot, alternative }) => {
+    const original = plan.steps.find(item => item.id === slot);
+    return original && alternative.domain === original.domain && alternative.mode === original.mode;
+  });
+}
+
+export type AmandaAccess = { state: "ready" | "unknown" | "barrier"; reason: string };
+export function amandaStageAccess(step: AmandaStep, available: readonly string[], unavailable: readonly string[], habitual: string): AmandaAccess {
+  const required = [...step.requiredResources];
+  if (habitual === "CAA habitual" && step.id !== "motor") required.push("Dispositivo de CAA habitual da criança");
+  const absent = required.filter(resource => unavailable.includes(resource));
+  if (absent.length) return { state: "barrier", reason: `Recurso informado como indisponível: ${absent.join(", ")}. Registre o que ainda é possível observar pela via efetiva.` };
+  const unknown = required.filter(resource => !available.includes(resource));
+  if (unknown.length) return { state: "unknown", reason: `Disponibilidade não informada: ${unknown.join(", ")}. Confirme antes de apresentar.` };
+  return { state: "ready", reason: "Recursos indispensáveis informados como disponíveis." };
 }
 
 export function swapAmandaStage(plan: AmandaPlan, slot: string, choice: string): AmandaPlan {

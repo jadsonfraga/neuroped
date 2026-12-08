@@ -10,7 +10,7 @@ import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 import { getAuthSessionEpoch } from "@/lib/authClient";
 import { EonSingleMission } from "@/features/eon-digital/EonDigital";
 import { Direct5ChildView } from "@/features/direct5/Direct5";
-import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, amandaSharedBandNote, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
+import { AMANDA_VERSION, amandaCompatibleSwaps, amandaDomains, amandaElapsed, amandaFocusOptions, amandaSharedBandNote, amandaStageAccess, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
 import { Check, Compass, Flag, Map, Route, Sparkles } from "lucide-react";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
 import { amandaAttemptGaps, amandaFindings, amandaHabitualModes, amandaInitialIssues, amandaPreparationText, amandaResources, amandaRecordIssues, amandaRetryIssues, amandaReviewFacts, amandaRetryOutcomes, blankAmandaRetry, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation, type AmandaRetry } from "./observation";
@@ -255,6 +255,8 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   const [reviewEditStep, setReviewEditStep] = useState<string | null>(null);
   const [habitual, setHabitual] = useState("");
   const [resources, setResources] = useState<string[]>([]);
+  const [unavailableResources, setUnavailableResources] = useState<string[]>([]);
+  const [plannedSkips, setPlannedSkips] = useState<string[]>([]);
   const [pausedBy, setPausedBy] = useState<"team" | "participant" | null>(null);
   const [timedNoteComplete, setTimedNoteComplete] = useState(false);
   const [records, setRecords] = useState<Record<string, Observation>>({});
@@ -315,6 +317,9 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     setNow(t);
     setSince(t);
     setPlan(preview);
+    setRecords(Object.fromEntries(preview.steps.filter(item => plannedSkips.includes(item.id) &&
+      amandaStageAccess(item, resources, unavailableResources, habitual).state === "barrier")
+      .map(item => [item.id, { ...blank, outcome: amandaSkippedOutcome }])));
   }
   function freeze() {
     const t = Date.now();
@@ -380,7 +385,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     if (!window.confirm("Descartar as anotações e iniciar outro roteiro?")) return;
     setPlan(null); setAge(""); setFocus(""); setSwaps({}); setNeonatal(""); setReview(false); setTimedNoteComplete(false); setIndex(0); setFurthest(0);
     setReviewEditStep(null);
-    setRecords({}); setInteractions({}); setHabitual(""); setResources([]); setPreviewDraft(emptyAmandaPreviewDraft); setSince(null); setPausedBy(null); setAccumulated(0);
+    setRecords({}); setInteractions({}); setHabitual(""); setResources([]); setUnavailableResources([]); setPlannedSkips([]); setPreviewDraft(emptyAmandaPreviewDraft); setSince(null); setPausedBy(null); setAccumulated(0);
     requestAnimationFrame(() => ageInput.current?.focus());
   }
   const phase = !plan ? 0 : review ? 2 : 1;
@@ -404,7 +409,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     <p role="note" className="rounded-xl border p-3 text-sm">Registro temporário: fica apenas nesta aba. Não use identificadores; nada é enviado ou salvo no prontuário. Trocar conta, clínica ou sair apaga as anotações.</p>
     {!plan && <div className="space-y-4 rounded-2xl border p-4">
       <label className="block max-w-xs font-medium">Idade em meses completos
-        <input ref={ageInput} className={field} value={age} onChange={e => { setAge(e.target.value); setNeonatal(""); setFocus(""); setSwaps({}); }} inputMode="numeric" maxLength={3} autoComplete="off" />
+        <input ref={ageInput} className={field} value={age} onChange={e => { setAge(e.target.value); setNeonatal(""); setFocus(""); setSwaps({}); setPlannedSkips([]); }} inputMode="numeric" maxLength={3} autoComplete="off" />
       </label>
       {age !== "" && Number(age) === 0 && /^\d{1,3}$/.test(age) && <label className="block max-w-xs font-medium">Faixa nos primeiros dias
         <select className={field} value={neonatal} onChange={e => { setNeonatal(e.target.value as NeonatalBand); setFocus(""); }}>
@@ -442,9 +447,19 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
             </select>
           </label>
           <p className="text-sm text-muted-foreground">Contexto de acesso, não de desempenho. Registrar a via usada não a torna equivalente às outras.</p>
-          {amandaResources.map(resource => <label key={resource} className="flex min-h-11 items-center gap-2 text-sm">
-            <input type="checkbox" checked={resources.includes(resource)} onChange={e => setResources(prev => e.target.checked ? [...prev, resource] : prev.filter(x => x !== resource))} />{resource}
-          </label>)}
+          {amandaResources.map(resource => <div key={resource} className="flex flex-wrap items-center gap-2">
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input type="checkbox" checked={resources.includes(resource)} onChange={e => {
+                setResources(prev => e.target.checked ? [...prev, resource] : prev.filter(x => x !== resource));
+                if (e.target.checked) setUnavailableResources(prev => prev.filter(x => x !== resource));
+              }} />{resource}
+            </label>
+            <Button type="button" variant="outline" className="min-h-11 text-xs" aria-pressed={unavailableResources.includes(resource)}
+              onClick={() => { setUnavailableResources(prev => prev.includes(resource) ? prev.filter(x => x !== resource) : [...prev, resource]); setResources(prev => prev.filter(x => x !== resource)); }}>
+              {unavailableResources.includes(resource) ? "Indisponível · desfazer" : "Marcar indisponível"}
+            </Button>
+          </div>)}
+          <p className="text-sm text-muted-foreground">Sem marcação significa disponibilidade desconhecida.</p>
         </fieldset>
         <label className="block max-w-sm text-sm font-medium">O que você quer observar primeiro?
           <select className={field} value={focus} onChange={e => setFocus(e.target.value as AmandaFocus | "")}>
@@ -453,8 +468,24 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
           </select>
         </label>
         <p className="text-sm text-muted-foreground">O foco muda a ordem, não a idade indicada nem o tempo máximo. A primeira etapa é mantida.</p>
-        <ol aria-label="Sequência do roteiro" className="list-decimal space-y-1 pl-5 text-sm">{preview.steps.map(item =>
-          <li key={item.id}>{item.title} · {item.minutes} min · {modes[item.mode]}</li>)}</ol>
+        <ol aria-label="Sequência do roteiro" className="list-decimal space-y-3 pl-5 text-sm">{preview.steps.map(item => {
+          const access = amandaStageAccess(item, resources, unavailableResources, habitual);
+          const alternatives = amandaCompatibleSwaps(preview).filter(choice => choice.slot === item.id &&
+            amandaStageAccess(choice.alternative, resources, unavailableResources, habitual).state !== "barrier");
+          return <li key={item.id} className="rounded-lg border p-2">
+            <strong>{item.title}</strong> · {item.minutes} min · {modes[item.mode]}
+            <p className="break-words">Objetivo: {item.purpose} · Material indispensável: {item.material} · Via de resposta: {item.response} · <span role={access.state === "barrier" ? "alert" : undefined}>Acesso: {access.reason}</span></p>
+            {access.state === "barrier" && <div className="mt-2 flex flex-wrap gap-2">
+              <Button type="button" variant="outline" className="min-h-11" aria-pressed={!plannedSkips.includes(item.id)} onClick={() => setPlannedSkips(prev => prev.filter(id => id !== item.id))}>Manter e conferir na aplicação</Button>
+              <Button type="button" variant="outline" className="min-h-11" aria-pressed={plannedSkips.includes(item.id)}
+                onClick={() => setPlannedSkips(prev => prev.includes(item.id) ? prev.filter(id => id !== item.id) : [...prev, item.id])}>Pular sem aplicar</Button>
+              {alternatives.map(choice => <Button type="button" variant="outline" className="min-h-11" key={choice.alternative.title}
+                onClick={() => { setSwaps(prev => ({ ...prev, [item.id]: choice.alternative.title })); setPlannedSkips(prev => prev.filter(id => id !== item.id)); }}>
+                Trocar por {choice.alternative.title}
+              </Button>)}
+            </div>}
+          </li>;
+        })}</ol>
       </div>}
       <Button className="min-h-11" disabled={!preview || clinicLoading} onClick={begin}>Iniciar roteiro</Button>
     </div>}
@@ -477,6 +508,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         <JourneyBar position={index} total={plan.steps.length} />
         <p className="text-sm text-muted-foreground">Etapa {index + 1} de {plan.steps.length} · {step.source} · {step.minutes} min previstos</p>
         <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">{step.title}</h2>
+        {record.outcome !== amandaSkippedOutcome && amandaStageAccess(step, resources, unavailableResources, habitual).state === "barrier" && <p role="alert" className="rounded-lg border p-2 text-sm">Barreira informada na preparação: {amandaStageAccess(step, resources, unavailableResources, habitual).reason} Mantenha apenas se a condição for resolvida; caso contrário, pule sem aplicar.</p>}
         <p className="text-sm">{plan.steps[index + 1] ? <>A seguir: <strong>{plan.steps[index + 1].title}</strong></> : "Ao terminar, revise as anotações com o médico."}</p>
         <div className="amanda-actions amanda-step-controls" role="group" aria-label="Navegar pelo roteiro">
           <p className="amanda-actions-note text-sm" aria-live="polite">{record.outcome ? `Registro: ${record.outcome}` : hasRecord(record) || hasScreenResponse(digital) ? "Anotação parcial, sem desfecho" : "Sem registro nesta etapa ainda"}</p>
@@ -489,9 +521,10 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
           </div>
         </div>
         <StepBrief step={step} modeLabel={modes[step.mode]} />
-        {step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} initiallyExpanded {...participant} />}
-        {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} data={digital} dispatch={dispatch} {...participant} />}
-        {step.directTask && <DirectStimulus task={step.directTask} data={digital} dispatch={dispatch} {...participant} />}
+        {record.outcome === amandaSkippedOutcome && <p role="status">Etapa marcada para pular sem aplicar. Continue para a próxima etapa.</p>}
+        {record.outcome !== amandaSkippedOutcome && step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} initiallyExpanded {...participant} />}
+        {record.outcome !== amandaSkippedOutcome && (step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} data={digital} dispatch={dispatch} {...participant} />}
+        {record.outcome !== amandaSkippedOutcome && step.directTask && <DirectStimulus task={step.directTask} data={digital} dispatch={dispatch} {...participant} />}
         <AssistantAccess tablet={step.mode === "tablet"} />
         {observationFields(step.id)}
 
@@ -508,7 +541,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
           <Button variant="outline" className="min-h-11" onClick={returnFromReview}>Voltar ao roteiro sem descartar</Button>
         </div>}
         <p className="text-sm">{plan.months} meses completos · {focus ? amandaDomains[focus] : "Sequência sugerida para a idade"}</p>
-        <p className="text-sm" data-testid="amanda-prep-review">Preparação: {amandaPreparationText(habitual, resources)}</p>
+        <p className="text-sm" data-testid="amanda-prep-review">Preparação: {amandaPreparationText(habitual, resources, unavailableResources)}</p>
         <p className="text-sm" data-testid="amanda-tally">Preenchimento do registro: {amandaTallyLabel(amandaTally(plan.steps.map(item => item.id), records, furthest, interactions))}. É só contagem de registro, não avalia a criança.</p>
         {reached && step && !timedNoteComplete && (
           <fieldset className="space-y-3 rounded-lg border p-3">
@@ -526,11 +559,13 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
           const entry = records[item.id];
           const editing = canReturnFromReview && reviewEditStep === item.id;
           const needsCorrection = amandaRecordIssues(entry).length > 0 || (hasRecord(entry) && !entry?.outcome);
-          const pending = canReturnFromReview && position <= furthest && needsCorrection;
+          const pending = position <= furthest && (!entry?.outcome || amandaRecordIssues(entry).length > 0);
           const titleId = `amanda-review-step-${position}`;
-          return <li key={item.id} className="break-words rounded-lg border p-3">
+          return <li key={item.id} data-pending={pending ? "true" : undefined} className="break-words rounded-lg border p-3">
             <h3 id={titleId} tabIndex={-1} className="inline font-semibold">{item.title}</h3> <span className="text-sm">· {item.source}</span>
             <p>{amandaRecordState(entry, position <= furthest, interactions[item.id])}</p>
+            {pending && !hasRecord(entry) && !hasScreenResponse(interactions[item.id]) && <p className="text-sm font-medium">Pendente: nenhuma observação ou desfecho foi registrado nesta etapa.</p>}
+            {pending && (hasRecord(entry) || hasScreenResponse(interactions[item.id])) && !entry?.outcome && <p className="text-sm font-medium">Pendente: anotação parcial sem desfecho; mantenha distinta de não demonstrado, recusa e barreira.</p>}
             {hasRecord(entry) && <dl className="grid gap-x-3 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]" data-testid="amanda-review-facts">
               {amandaReviewFacts(entry, hasScreenResponse(interactions[item.id])).filter(fact => fact.label !== "O que aconteceu").flatMap(fact => [
                 <dt key={`${fact.label}-t`} className="font-medium">{fact.label}</dt>,
@@ -538,7 +573,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
               ])}
             </dl>}
             {!editing && <RecordIssues entry={entry} />}
-            {pending && !editing && <Button variant="outline" className="my-2 min-h-11" aria-describedby={titleId}
+            {canReturnFromReview && needsCorrection && !editing && <Button variant="outline" className="my-2 min-h-11" aria-describedby={titleId}
               onClick={() => setReviewEditStep(item.id)}>Corrigir anotação</Button>}
             {editing && <fieldset ref={reviewEditor} tabIndex={-1} aria-describedby={titleId} className="my-2 min-w-0 space-y-3 rounded-lg border p-3">
               <legend className="px-1 font-semibold">Corrigir anotação da etapa</legend>
