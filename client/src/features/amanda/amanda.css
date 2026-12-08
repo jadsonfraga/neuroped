@@ -30,6 +30,7 @@
   font-weight: 700;
 }
 .amanda-stage { background: hsl(var(--card)); }
+.amanda-workspace [data-pending="true"] { border-color: hsl(var(--primary)); border-left-width: .3rem; }
 .amanda-invite { background: var(--amanda-peach); }
 .amanda-workspace[data-palette="calm"] {
   --amanda-tint: hsl(var(--muted));
@@ -167,30 +168,24 @@
 }
 .amanda-actions-note { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
-/* ───────── Tela da criança: guia e estrelas de participação (estáticos, sem som) ───────── */
-.amanda-child-guide { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: .75rem; }
-.amanda-mascot {
-  flex: none;
-  width: 3.75rem;
-  height: 3.75rem;
-  border: 2px solid hsl(var(--border));
-  border-radius: 50%;
-  background: hsl(var(--card)) url("/dr-jadson-mascot-guide.webp") center top / cover no-repeat;
-}
-.amanda-bubble {
-  margin: 0;
-  padding: .5rem .85rem;
+/* Capítulos de ambientação aparecem somente fora do estímulo. */
+.amanda-chapter {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .7rem;
+  border: 1px solid var(--amanda-outline);
   border-radius: 1rem;
-  background: hsl(var(--muted));
-  font-weight: 600;
+  background: var(--amanda-tint);
 }
+.amanda-chapter p { margin: 0; }
+.amanda-scene-art { flex: none; color: hsl(var(--primary)); }
 
 .amanda-step-controls {
   position: sticky;
   top: calc(3.5rem + .25rem);
   z-index: 15;
   background: hsl(var(--card));
-  box-shadow: 0 .25rem .7rem hsl(var(--foreground) / 0.10);
 }
 .amanda-time-track { accent-color: hsl(var(--primary)); }
 @media (min-width: 1024px) {

@@ -75,9 +75,19 @@ try {
   await current.getByRole("button", { name: "Ver figuras do roteiro da equipe" }).click();
   await page.getByRole("dialog").getByText("Somente para a equipe: não exiba a tela à criança.").waitFor();
   await page.getByRole("button", { name: "Fechar roteiro" }).click();
-  await reset();
+  await button("Encerrar e revisar").click();
+  const firstPending = summary.getByRole("listitem").filter({ hasText: "Uma voz familiar" });
+  await firstPending.getByText("Pendente: nenhuma observação ou desfecho foi registrado nesta etapa.").waitFor();
+  await button("Descartar e iniciar outro roteiro").click();
 
   await age.fill("24");
+  await panel.getByRole("button", { name: "Marcar indisponível" }).first().click();
+  const visualAccess = panel.getByRole("list", { name: "Sequência do roteiro" }).getByRole("listitem").filter({ hasText: "Ache a figura igual" });
+  await visualAccess.getByRole("alert").getByText(/tablet carregado/i).waitFor();
+  await visualAccess.getByRole("button", { name: "Pular sem aplicar" }).click();
+  assert.equal(await visualAccess.getByRole("button", { name: "Pular sem aplicar" }).getAttribute("aria-pressed"), "true");
+  await panel.getByLabel("Tablet carregado, com brilho confortável").check();
+  assert.equal(await visualAccess.getByRole("alert").count(), 0, "disponibilidade confirmada remove a barreira");
   await panel.getByLabel("Como a criança costuma responder").selectOption("CAA habitual");
   await panel.getByLabel("Dispositivo de CAA habitual da criança").check();
   const focus = panel.getByLabel("O que você quer observar primeiro?");
@@ -208,7 +218,7 @@ try {
   await current.getByRole("button", { name: "Mostrar estímulo à criança" }).click();
   const eonGame = page.getByTestId("eon-child-stage");
   const eonScreen = page.getByRole("dialog", { name: "Tela da criança" });
-  await eonScreen.getByText("Vamos olhar juntos?", { exact: true }).waitFor();
+  assert.equal(await eonScreen.getByTestId("amanda-child-guide").count(), 0, "acolhimento fica fora do estímulo");
   assert.equal(await eonScreen.getByTestId("amanda-stars").count(), 0, "sem toque, sem estrela");
   const sceneLabels = () => eonGame.getByRole("button").evaluateAll(tiles => tiles.map(tile => tile.getAttribute("aria-label")));
   const sceneOrder = await sceneLabels();
@@ -218,7 +228,7 @@ try {
   for (let i = 0; i < 6; i++) await eonGame.getByRole("button", { name: "Semente brotando" }).tap();
   assert.equal(await eonScreen.getByTestId("amanda-stars").count(), 0, "toques repetidos não geram recompensa");
   assert.equal(await eonScreen.getByText("Obrigado por participar!").count(), 0, "sem elogio durante a coleta");
-  await eonScreen.getByText("Vamos olhar juntos?", { exact: true }).waitFor();
+  assert.equal(await eonScreen.getByTestId("amanda-child-guide").count(), 0, "toques não mostram acolhimento durante a tarefa");
   assert.equal(await eonScreen.locator("audio, video").count(), 0, "sem som");
   await eonGame.getByRole("button", { name: "Semente brotando" }).tap();
   assert.equal(await eonGame.getByRole("button", { name: "Semente brotando" }).getAttribute("aria-pressed"), "true");
