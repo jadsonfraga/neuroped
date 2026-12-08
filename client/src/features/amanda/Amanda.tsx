@@ -13,7 +13,7 @@ import { Direct5ChildView } from "@/features/direct5/Direct5";
 import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, amandaSharedBandNote, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
 import { Check, Compass, Flag, Map, Route, Sparkles } from "lucide-react";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
-import { amandaAttemptGaps, amandaFindings, amandaHabitualModes, amandaInitialIssues, amandaPreparationText, amandaResources, amandaRetryIssues, amandaReviewFacts, amandaRetryOutcomes, blankAmandaRetry, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation, type AmandaRetry } from "./observation";
+import { amandaAttemptGaps, amandaFindings, amandaHabitualModes, amandaInitialIssues, amandaPreparationText, amandaResources, amandaRecordIssues, amandaRetryIssues, amandaReviewFacts, amandaRetryOutcomes, blankAmandaRetry, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation, type AmandaRetry } from "./observation";
 import { AmandaFindingsPreview, emptyAmandaPreviewDraft } from "./FindingsPreview";
 import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
 import { ChoiceCards } from "./ChoiceCards";
@@ -182,7 +182,8 @@ function RecordIssues({ entry }: { entry?: Observation }) {
   </div>;
 }
 
-type ObservationUpdate = (fieldName: Exclude<keyof Observation, "retry">, value: string) => void;
+type ObservationField = Exclude<keyof Observation, "retry">;
+type ObservationUpdate = (fieldName: ObservationField, value: string) => void;
 type RetryUpdate = (fieldName: keyof AmandaRetry, value: string) => void;
 
 function RetryFields({ record, updateRetry }: { record: Observation; updateRetry: RetryUpdate }) {
@@ -251,6 +252,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   const [index, setIndex] = useState(0);
   const [furthest, setFurthest] = useState(0);
   const [review, setReview] = useState(false);
+  const [reviewEditStep, setReviewEditStep] = useState<string | null>(null);
   const [habitual, setHabitual] = useState("");
   const [resources, setResources] = useState<string[]>([]);
   const [pausedBy, setPausedBy] = useState<"team" | "participant" | null>(null);
@@ -262,6 +264,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   const [since, setSince] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now);
   const heading = useRef<HTMLHeadingElement>(null);
+  const reviewEditor = useRef<HTMLFieldSetElement>(null);
   const resumeButton = useRef<HTMLButtonElement>(null);
   const finishButton = useRef<HTMLButtonElement>(null);
   const ageInput = useRef<HTMLInputElement>(null);
@@ -303,6 +306,9 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     const rect = target?.getBoundingClientRect();
     if (rect && (rect.top < 0 || rect.bottom > window.innerHeight)) target?.scrollIntoView({ block: "center", behavior: "instant" });
   }, [plan, index, review, reached, pausedBy]);
+  useLayoutEffect(() => {
+    if (reviewEditStep) reviewEditor.current?.focus();
+  }, [reviewEditStep]);
   function begin() {
     if (!preview || clinicLoading) return;
     const t = Date.now();
@@ -335,6 +341,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   function finish() { freeze(); setPausedBy(null); setReview(true); }
   function returnFromReview() {
     if (!canReturnFromReview) return;
+    setReviewEditStep(null);
     setPausedBy("team");
     setReview(false);
   }
@@ -345,30 +352,34 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     setNow(t);
     return false;
   }
-  const update: ObservationUpdate = (fieldName, value) => {
-    if (!step) return;
-    setRecords(prev => ({ ...prev, [step.id]: { ...(prev[step.id] ?? blank), [fieldName]: value } }));
-  };
-  const updateRetry: RetryUpdate = (fieldName, value) => {
-    if (!step) return;
+  function updateObservation(stepId: string, fieldName: ObservationField, value: string) {
+    setRecords(prev => ({ ...prev, [stepId]: { ...(prev[stepId] ?? blank), [fieldName]: value } }));
+  }
+  function updateRetry(stepId: string, fieldName: keyof AmandaRetry, value: string) {
     setRecords(prev => {
-      const current = prev[step.id] ?? blank;
-      return { ...prev, [step.id]: { ...current, retry: { ...(current.retry ?? blankAmandaRetry), [fieldName]: value } } };
+      const current = prev[stepId] ?? blank;
+      return { ...prev, [stepId]: { ...current, retry: { ...(current.retry ?? blankAmandaRetry), [fieldName]: value } } };
     });
-  };
+  }
+  function observationFields(stepId: string) {
+    return <ObservationFields key={stepId} record={records[stepId] ?? blank}
+      update={(fieldName, value) => updateObservation(stepId, fieldName, value)}
+      updateRetry={(fieldName, value) => updateRetry(stepId, fieldName, value)} />;
+  }
   function advance() {
     if (!plan || !withinTime()) return;
     if (index === plan.steps.length - 1) finish();
     else { setIndex(index + 1); setFurthest(previous => Math.max(previous, index + 1)); }
   }
   function skip() {
-    if (hasRecord(record) || digital || !withinTime()) return;
-    update("outcome", amandaSkippedOutcome);
+    if (!step || hasRecord(record) || digital || !withinTime()) return;
+    updateObservation(step.id, "outcome", amandaSkippedOutcome);
     advance();
   }
   function reset() {
     if (!window.confirm("Descartar as anotações e iniciar outro roteiro?")) return;
     setPlan(null); setAge(""); setFocus(""); setSwaps({}); setNeonatal(""); setReview(false); setTimedNoteComplete(false); setIndex(0); setFurthest(0);
+    setReviewEditStep(null);
     setRecords({}); setInteractions({}); setHabitual(""); setResources([]); setPreviewDraft(emptyAmandaPreviewDraft); setSince(null); setPausedBy(null); setAccumulated(0);
     requestAnimationFrame(() => ageInput.current?.focus());
   }
@@ -482,7 +493,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} data={digital} dispatch={dispatch} {...participant} />}
         {step.directTask && <DirectStimulus task={step.directTask} data={digital} dispatch={dispatch} {...participant} />}
         <AssistantAccess tablet={step.mode === "tablet"} />
-        <ObservationFields key={step.id} record={record} update={update} updateRetry={updateRetry} />
+        {observationFields(step.id)}
 
       </div>}
       {!review && !reached && <details className="rounded-xl border px-3 pb-2">
@@ -504,7 +515,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
             <legend className="px-1 font-semibold">Completar o registro da última atividade</legend>
             <p><strong>{step.title}</strong></p>
             <p className="text-sm">A aplicação terminou. Anote só o que já observou ou deixe sem registro. Não reapresente o estímulo.</p>
-            <ObservationFields record={record} update={update} updateRetry={updateRetry} />
+            {observationFields(step.id)}
             <Button variant="outline" className="min-h-11" onClick={() => {
               setTimedNoteComplete(true);
               heading.current?.focus();
@@ -513,8 +524,12 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         )}
         <ul className="space-y-3">{plan.steps.map((item, position) => {
           const entry = records[item.id];
+          const editing = canReturnFromReview && reviewEditStep === item.id;
+          const needsCorrection = amandaRecordIssues(entry).length > 0 || (hasRecord(entry) && !entry?.outcome);
+          const pending = canReturnFromReview && position <= furthest && needsCorrection;
+          const titleId = `amanda-review-step-${position}`;
           return <li key={item.id} className="break-words rounded-lg border p-3">
-            <strong>{item.title}</strong> <span className="text-sm">· {item.source}</span>
+            <h3 id={titleId} tabIndex={-1} className="inline font-semibold">{item.title}</h3> <span className="text-sm">· {item.source}</span>
             <p>{amandaRecordState(entry, position <= furthest, interactions[item.id])}</p>
             {hasRecord(entry) && <dl className="grid gap-x-3 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]" data-testid="amanda-review-facts">
               {amandaReviewFacts(entry, hasScreenResponse(interactions[item.id])).filter(fact => fact.label !== "O que aconteceu").flatMap(fact => [
@@ -522,7 +537,18 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
                 <dd key={`${fact.label}-d`} className="whitespace-pre-wrap">{fact.text}</dd>,
               ])}
             </dl>}
-            <RecordIssues entry={entry} />
+            {!editing && <RecordIssues entry={entry} />}
+            {pending && !editing && <Button variant="outline" className="my-2 min-h-11" aria-describedby={titleId}
+              onClick={() => setReviewEditStep(item.id)}>Corrigir anotação</Button>}
+            {editing && <fieldset ref={reviewEditor} tabIndex={-1} aria-describedby={titleId} className="my-2 min-w-0 space-y-3 rounded-lg border p-3">
+              <legend className="px-1 font-semibold">Corrigir anotação da etapa</legend>
+              <p className="text-sm">Ajuste o que já foi observado. O tempo da aplicação fica em pausa.</p>
+              {observationFields(item.id)}
+              <Button variant="outline" className="min-h-11" onClick={event => {
+                event.currentTarget.closest("li")?.querySelector("h3")?.focus();
+                setReviewEditStep(null);
+              }}>Concluir ajuste</Button>
+            </fieldset>}
             {interactions[item.id] && <InteractionReview data={interactions[item.id]} />}
           </li>;
         })}</ul>
