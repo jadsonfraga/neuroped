@@ -509,7 +509,6 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         <p className="text-sm text-muted-foreground">Etapa {index + 1} de {plan.steps.length} · {step.source} · {step.minutes} min previstos</p>
         <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">{step.title}</h2>
         {record.outcome !== amandaSkippedOutcome && amandaStageAccess(step, resources, unavailableResources, habitual).state === "barrier" && <p role="alert" className="rounded-lg border p-2 text-sm">Barreira informada na preparação: {amandaStageAccess(step, resources, unavailableResources, habitual).reason} Mantenha apenas se a condição for resolvida; caso contrário, pule sem aplicar.</p>}
-        <p className="text-sm">{plan.steps[index + 1] ? <>A seguir: <strong>{plan.steps[index + 1].title}</strong></> : "Ao terminar, revise as anotações com o médico."}</p>
         <div className="amanda-actions amanda-step-controls" role="group" aria-label="Navegar pelo roteiro">
           <p className="amanda-actions-note text-sm" aria-live="polite">{record.outcome ? `Registro: ${record.outcome}` : hasRecord(record) || hasScreenResponse(digital) ? "Anotação parcial, sem desfecho" : "Sem registro nesta etapa ainda"}</p>
           <div className="flex flex-wrap gap-2">
