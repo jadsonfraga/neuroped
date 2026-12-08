@@ -18,6 +18,8 @@
 // (client/src/data) — nunca inventa item, opção ou pontuação.
 import { getInteractiveScale } from "../client/src/data/interactiveScales";
 
+export const REMOTE_SCALE_INVITE_MAX_HOURS = 48;
+
 export const REMOTE_SCALE_IDS = [
   "q-chat-10",
   "psc17",
@@ -114,12 +116,14 @@ export const REMOTE_SCALE_SUMMARIES: ReadonlyArray<{
   id: RemoteScaleId;
   name: string;
   fullName: string;
+  ageLabel: string;
 }> = REMOTE_SCALE_IDS.map((id) => {
   const descriptor = getRemoteScaleDescriptor(id);
   return {
     id,
     name: descriptor?.name ?? id,
     fullName: descriptor?.fullName ?? id,
+    ageLabel: descriptor?.ageLabel ?? "",
   };
 });
 
@@ -133,6 +137,20 @@ export function isRemoteScaleRespondentKind(
     typeof value === "string" &&
     (remoteScaleRespondentKinds as readonly string[]).includes(value)
   );
+}
+
+// Match the text actually served by the app, not possible versions of the
+// original instrument. The current ARI items are written in the third person.
+const RESPONDENT_BY_SCALE: Readonly<Record<RemoteScaleId, RemoteScaleRespondentKind>> = {
+  "q-chat-10": "family",
+  psc17: "family",
+  ari: "family",
+  gad7ped: "patient",
+  smfq: "patient",
+};
+
+export function remoteScaleMatchesRespondent(id: RemoteScaleId, kind: RemoteScaleRespondentKind): boolean {
+  return RESPONDENT_BY_SCALE[id] === kind;
 }
 
 export const REMOTE_SCALE_CONSENT_VERSION = "remote-scale-v1-2026-09-04";

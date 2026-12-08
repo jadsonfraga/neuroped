@@ -202,6 +202,19 @@ assert.equal((await json(rejectedScale)).code, "VALIDATION_ERROR");
   assert.equal(count.n, 0, "id fora da allowlist não pode criar linha");
 }
 
+// O tipo de respondente deve corresponder às perguntas realmente apresentadas.
+for (const [scaleId, respondentKind] of [
+  ["q-chat-10", "patient"], ["psc17", "patient"], ["ari", "patient"],
+  ["gad7ped", "family"], ["smfq", "family"],
+]) {
+  const mismatch = await createInvitation(staffContext("POST", "https://x/api/live/scale-invitations", {
+    clinicId: CLINIC_A, patientId: PATIENT_A, scaleId, respondentKind,
+  }));
+  assert.equal(mismatch.status, 400, `${scaleId} não se aplica a ${respondentKind}`);
+  assert.equal((await json(mismatch)).code, "SCALE_RESPONDENT_MISMATCH");
+}
+assert.equal((sqlite.prepare("SELECT COUNT(*) AS n FROM live_scale_invitations").get() as { n: number }).n, 0);
+
 // ── 2) Convite legítimo (Q-CHAT-10) ────────────────────────────────────────
 const createResponse = await createInvitation(
   staffContext("POST", "https://x/api/live/scale-invitations", {
@@ -214,6 +227,12 @@ const createResponse = await createInvitation(
 );
 assert.equal(createResponse.status, 201);
 const created = await json(createResponse);
+const duration = sqlite
+  .prepare("SELECT created_at, expires_at FROM live_scale_invitations WHERE id = ?")
+  .get(created.id as string) as { created_at: string; expires_at: string };
+assert.equal(Date.parse(duration.expires_at) - Date.parse(duration.created_at), 48 * 3_600_000,
+  "um cliente antigo que ainda pede 168h não pode gerar link acima de 48h");
+assert.equal(created.expiresAt, duration.expires_at);
 const plaintextToken = created.token as string;
 assert.match(plaintextToken, /^[A-Za-z0-9][A-Za-z0-9_-]{0,119}\.[A-Za-z0-9_-]{40,80}$/);
 
@@ -334,6 +353,11 @@ sqlite.prepare(
    VALUES (?, ?, ?, ?, 'family', 'q-chat-10', ?, 'pending', ?, ?, ?)`,
 ).run(expiredInvitationId, CLINIC_A, PATIENT_A, PROFESSIONAL_A, expiredToken.tokenHash, new Date(Date.now() - 60_000).toISOString(), now, now);
 assert.equal((await publicGetScale(publicContext("GET", expiredToken.token))).status, 410);
+const expiredPost = await publicPostScale(publicContext("POST", expiredToken.token, {
+  consentAccepted: true, answers: new Array(qchatDescriptor.items.length).fill(0),
+}));
+assert.equal(expiredPost.status, 410);
+assert.equal((await json(expiredPost)).code, "SCALE_INVITATION_EXPIRED");
 
 // ── 12) Convite revogado pelo profissional ──────────────────────────────────
 const secondInvite = await createInvitation(
@@ -345,6 +369,11 @@ const secondInvite = await createInvitation(
   }),
 );
 const secondInviteBody = await json(secondInvite);
+const defaultDuration = sqlite
+  .prepare("SELECT created_at, expires_at FROM live_scale_invitations WHERE id = ?")
+  .get(secondInviteBody.id as string) as { created_at: string; expires_at: string };
+assert.equal(Date.parse(defaultDuration.expires_at) - Date.parse(defaultDuration.created_at), 48 * 3_600_000,
+  "o prazo padrão deve ser exatamente de 48h, inclusive sem prazo enviado pelo cliente");
 const revokeResponse = await patchInvitation(
   staffContext("PATCH", "https://x/api/live/scale-invitations", {
     clinicId: CLINIC_A,
