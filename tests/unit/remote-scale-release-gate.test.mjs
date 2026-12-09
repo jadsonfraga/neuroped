@@ -31,7 +31,8 @@ for (const scaleId of ["q-chat-10", "psc17", "ari"]) {
 }
 assert.match(localRunner, /NP_REMOTE_FAMILY_SCALE/, "o fixture precisa selecionar cada escala familiar");
 assert.match(localRunner, /remote-scales-family\.mjs/, "o fixture precisa executar a jornada familiar integral");
-assert.match(verifyWorkflow, /run: npm run test:e2e:scale-remote/, "o CI de verificação precisa executar a matriz completa");
-assert.match(deployWorkflow, /run: npm run test:e2e:scale-remote/, "a publicação Cloudflare precisa ser bloqueada pela matriz completa");
+assert.match(pkg.scripts["verify:release"], /npm run test:e2e:scale-remote/, "a matriz completa precisa ser parte do gate de release");
+assert.match(verifyWorkflow, /run: npm run verify/, "o CI precisa executar o gate completo");
+assert.match(deployWorkflow, /run: npm run verify/, "a publicação Cloudflare precisa ser bloqueada pelo gate completo");
 
 console.log("✓ remote-scale-release-gate: confirmação adversarial e matriz familiar integral conectadas aos gates de CI e produção");
