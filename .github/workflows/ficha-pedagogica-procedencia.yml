@@ -34,7 +34,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - name: Prova unitária: idade, origem, contexto e registro antigo
+      - name: "Prova unitária: idade, origem, contexto e registro antigo"
         run: node --import tsx --test tests/unit/ficha-pedagogica-procedencia.test.ts tests/unit/ficha-pedagogica-autoral.test.ts
       - name: TypeScript
         run: npm run check
