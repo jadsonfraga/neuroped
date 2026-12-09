@@ -96,6 +96,7 @@ export const READER_CLINICAL_ROUTES = [
   "/ygtss",
   "/tea",
   "/tea-comportamentos",
+  "/trilha-tea",
   "/psiquiatria",
   "/bateria-jadson",
   "/emdi",

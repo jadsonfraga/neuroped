@@ -169,6 +169,7 @@ export const KNOWN_ROUTE_PATTERNS: readonly string[] = [
   "/tde2",
   "/tea",
   "/tea-comportamentos",
+  "/trilha-tea",
   "/termos",
   "/termos-de-uso",
   "/direct5",

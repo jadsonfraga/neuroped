@@ -328,6 +328,12 @@ export const navSections: NavSection[] = [
         tone: "priority",
         description: "Aplicação guiada em 10 minutos",
       },
+      {
+        href: "/trilha-tea",
+        label: "Trilha TEA · 2 a 6 anos",
+        icon: Target,
+        description: "8 estações lúdicas de observação qualitativa, sem escore",
+      },
       { href: "/bateria-jadson", label: "Bateria Jadson", icon: ClipboardCheck },
       { href: "/fluxograma", label: "Fluxograma Clínico", icon: Target },
       { href: "/pac", label: "PAC", icon: Brain },
