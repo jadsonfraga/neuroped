@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { SUPERPOWERS_TOOLS } from "../../shared/superpowers/catalog.ts";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { decideRouteAccess, isRouteSensitive } from "../../client/src/security/routeGuardPolicy.ts";
@@ -10,6 +12,7 @@ const provenance = readFileSync("docs/audits/atividades-guiadas.sha256", "utf8")
   return { sha256, id: manifest.find(row => row.source === source)?.id };
 });
 const expected = manifest.map(x => x.id).sort();
+const local = manifest.filter(item => !item.superpowersTabId).map(item => item.id).sort();
 test("21 documentos únicos, cinco versões escolares e trilhas para 20+ separadas", () => {
   assert.equal(new Set(expected).size, 21);
   assert.deepEqual(provenance.map(x => x.id).sort(), expected);
@@ -20,12 +23,19 @@ test("21 documentos únicos, cinco versões escolares e trilhas para 20+ separad
   assert.equal(new Set(provenance.map(r => r.sha256)).size, 21);
   assert.equal(manifest.filter(r => r.id.startsWith("social-6-12-v")).length, 5);
   assert.equal(manifest.filter(r => r.minMonths === 240).length, 2);
-  assert.deepEqual(readdirSync(base + "/assets").sort(), expected.map(n => n + ".html"));
-  assert.deepEqual(readdirSync(rt).filter(n => n !== "coach.js").sort(), expected.map(n => n + ".js"));
+  assert.deepEqual(readdirSync(base + "/assets").sort(), local.map(n => n + ".html"));
+  assert.deepEqual(readdirSync(rt).filter(n => n !== "coach.js").sort(), local.map(n => n + ".js"));
 });
 test("markup passivo no app; motores não coletam ou exportam dados automaticamente", () => {
   for (const { id, sha256 } of provenance) {
     assert.match(sha256, /^[a-f0-9]{64}$/);
+    const row = manifest.find(item => item.id === id);
+    if (row.superpowersTabId) {
+      const upstream = readFileSync("shared/superpowers/content/" + row.source);
+      assert.equal(createHash("sha256").update(upstream).digest("hex"), sha256, id);
+      assert.equal(SUPERPOWERS_TOOLS.filter(tool => tool.tabId === row.superpowersTabId).length, 1);
+      continue;
+    }
     const html = readFileSync(base + "/assets/" + id + ".html", "utf8");
     assert.equal((html.match(/NP_ACTIVITY_SCRIPT/g) ?? []).length, 1, id);
     assert.match(html, /connect-src 'none'; img-src data:; form-action 'none'/, id);
@@ -45,4 +55,15 @@ test("catálogo e abas diretas exigem sessão remota com papel clínico", () => 
     assert.equal(decideRouteAccess({ ...input, isAuthenticated: false }), "login", path);
     assert.equal(decideRouteAccess({ ...input, accessMode: "local", localPinConfigured: true, localPinUnlocked: true }), "forbidden", path);
   }
+});
+
+test("dez HTMLs da main não são empacotados uma segunda vez", () => {
+  const existing = readdirSync("shared/superpowers/content").sort();
+  const shared = manifest.filter(item => existing.includes(item.source));
+  assert.equal(shared.length, 10);
+  for (const item of shared) {
+    assert.ok(item.superpowersTabId, item.source);
+    assert.equal(readdirSync(base + "/assets").includes(item.id + ".html"), false, item.source);
+  }
+  assert.equal(readdirSync(base + "/assets").length, 11);
 });

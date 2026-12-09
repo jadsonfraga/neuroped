@@ -6,7 +6,8 @@
     "group": "Circuitos",
     "source": "Circuito-Visual-2-a-6.html",
     "minMonths": 24,
-    "maxMonths": 83
+    "maxMonths": 83,
+    "superpowersTabId": "circuito-visual-2-a-6"
   },
   {
     "id": "habilidades-2-6",
@@ -15,7 +16,8 @@
     "group": "Circuitos",
     "source": "Circuito-de-Habilidades-2-a-6.html",
     "minMonths": 24,
-    "maxMonths": 83
+    "maxMonths": 83,
+    "superpowersTabId": "circuito-de-habilidades-2-a-6"
   },
   {
     "id": "habilidades-6-13",
@@ -24,7 +26,8 @@
     "group": "Circuitos",
     "source": "Circuito-de-Habilidades-6-a-13.html",
     "minMonths": 72,
-    "maxMonths": 167
+    "maxMonths": 167,
+    "superpowersTabId": "circuito-de-habilidades-6-a-13"
   },
   {
     "id": "oficina-2-6",
@@ -33,7 +36,8 @@
     "group": "Circuitos",
     "source": "Oficina-de-Descobertas-2-a-6.html",
     "minMonths": 24,
-    "maxMonths": 83
+    "maxMonths": 83,
+    "superpowersTabId": "oficina-de-descobertas-2-a-6"
   },
   {
     "id": "oficina-6-17",
@@ -42,7 +46,8 @@
     "group": "Circuitos",
     "source": "Oficina-de-Descobertas-6-a-17.html",
     "minMonths": 72,
-    "maxMonths": 215
+    "maxMonths": 215,
+    "superpowersTabId": "oficina-de-descobertas-6-a-17"
   },
   {
     "id": "social-6-12-v1",
@@ -51,7 +56,8 @@
     "group": "Observação social",
     "source": "Trilha-Observacao-6-a-12.html",
     "minMonths": 72,
-    "maxMonths": 155
+    "maxMonths": 155,
+    "superpowersTabId": "trilha-observacao-6-a-12"
   },
   {
     "id": "social-6-12-v2",
@@ -60,7 +66,8 @@
     "group": "Observação social",
     "source": "Trilha-Observacao-6-a-12-v2.html",
     "minMonths": 72,
-    "maxMonths": 155
+    "maxMonths": 155,
+    "superpowersTabId": "trilha-observacao-6-a-12-v2"
   },
   {
     "id": "social-6-12-v3",
@@ -69,7 +76,8 @@
     "group": "Observação social",
     "source": "Trilha-Observacao-6-a-12-v3.html",
     "minMonths": 72,
-    "maxMonths": 155
+    "maxMonths": 155,
+    "superpowersTabId": "trilha-observacao-6-a-12-v3"
   },
   {
     "id": "social-6-12-v4",
@@ -78,7 +86,8 @@
     "group": "Observação social",
     "source": "Trilha-Observacao-6-a-12-v4.html",
     "minMonths": 72,
-    "maxMonths": 155
+    "maxMonths": 155,
+    "superpowersTabId": "trilha-observacao-6-a-12-v4"
   },
   {
     "id": "social-6-12-v5",
@@ -87,7 +96,8 @@
     "group": "Observação social",
     "source": "Trilha-Observacao-6-a-12-v5.html",
     "minMonths": 72,
-    "maxMonths": 155
+    "maxMonths": 155,
+    "superpowersTabId": "trilha-observacao-6-a-12-v5"
   },
   {
     "id": "social-12-19",

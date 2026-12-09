@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
+import { SUPERPOWERS_TOOLS } from "../../shared/superpowers/catalog.ts";
 import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions } from "../../scripts/lib/browser-audit-runtime.mjs";
 
 const items = JSON.parse(readFileSync(new URL("../../client/src/features/atividades-guiadas/manifest.json", import.meta.url)));
@@ -33,6 +34,8 @@ try {
   const nav = page.getByRole("navigation", { name: "Abas das atividades" });
   await nav.getByRole("link").first().waitFor();
   assert.equal(await nav.getByRole("link").count(), 21);
+  const links = await nav.getByRole("link").evaluateAll(rows => rows.map(row => row.getAttribute("href")));
+  assert.equal(new Set(links).size, 21);
   const age = page.getByRole("spinbutton", { name: "Idade em meses completos" });
   await age.fill("239");
   await nav.getByText("6 de 21 abas disponíveis").waitFor();
@@ -48,7 +51,23 @@ try {
   assert.equal(await nav.locator('a[href$="/pequenas-descobertas"]').count(), 0);
   await page.getByRole("button", { name: "Limpar idade" }).click();
   for (const item of items) {
-    // The menu inventory and the visible catalog refer to the same independent entry.
+    if (item.superpowersTabId) {
+      const target = SUPERPOWERS_TOOLS.find(tool => tool.tabId === item.superpowersTabId);
+      assert.ok(target, item.id);
+      assert.equal(await nav.locator(`a[href$="${route}/${item.id}"]`).count(), 0);
+      const read = page.waitForResponse(r => new URL(r.url()).pathname === "/api/superpowers/" + target.tabId);
+      await nav.locator(`a[href$="${target.route}"]`).click();
+      await page.waitForURL(u => u.hash === "#" + target.route);
+      assert.equal((await read).status(), 200, target.route);
+      await page.getByRole("heading", { name: target.name, exact: true }).waitFor();
+      const frame = page.frameLocator(`iframe[data-superpowers-id="${target.tabId}"]`);
+      await frame.locator("h1, h2").first().waitFor({ state: "visible", timeout: 12000 });
+      assert.deepEqual(failures, [], item.id);
+      await page.goBack();
+      await nav.getByRole("link").first().waitFor();
+      console.log(item.id + ": rota Superpowers preservada, conteúdo carregado pela API real de teste.");
+      continue;
+    }
     assert.equal(await nav.locator(`a[href$="/${item.id}"]`).count(), 1);
     await nav.locator(`a[href$="/${item.id}"]`).click();
     await page.waitForURL(x => x.hash.endsWith("/" + item.id));
@@ -73,27 +92,7 @@ try {
       assert.ok(await band.locator("option").count() > 0, item.id);
       if (await band.locator("option").count() > 1 && await band.isVisible()) await band.selectOption({ index: 1 });
     }
-    if (/^(?:circuito-visual|habilidades-|oficina-)/.test(item.id)) {
-      await child.locator("#open").tap();
-      await child.locator("#choices button").first().tap();
-      await child.locator("#pause").tap();
-      if (item.id === "circuito-visual") await child.getByText("Podemos continuar quando você quiser.").waitFor();
-      await child.locator("#returnAdult").click();
-      for (const key of ["support", "result"]) await child.locator("#" + key).selectOption({ label: "Sem oportunidade" });
-      await child.locator("#add").click();
-      await child.locator("#attempts").getByText(/Tentativa 1 · Sem oportunidade/).waitFor();
-      if (item.id === "circuito-visual") {
-      const remove = child.getByRole("button", { name: "Remover tentativa 1" });
-      await remove.click();
-      const question = child.getByRole("dialog", { name: "Remover somente esta tentativa?" });
-      await question.getByRole("button", { name: "Cancelar" }).click();
-      await remove.waitFor();
-      await remove.click();
-      await question.getByRole("button", { name: "Confirmar" }).click();
-      await remove.waitFor({ state: "detached" });
-      }
-    }
-    if (/^(?:social-6-12|social-12-19)/.test(item.id)) {
+    if (item.id === "social-12-19") {
       await child.locator("#support").selectOption({ label: "Não houve oportunidade" });
       await child.locator("#result").selectOption({ label: "Sem oportunidade" });
       await child.locator("#add").tap();
@@ -207,19 +206,24 @@ try {
     await nav.getByRole("link").first().waitFor();
     console.log(item.id + ": abriu, respondeu ao controle, encerrou.");
   }
-  // A nova sessão não herda idade, notas ou escolha do iframe anterior.
-  await nav.locator('a[href$="/circuito-visual"]').click();
+  // Um endereço de prévia antigo resolve para a rota única que entrou em main.
+  await page.goto(new URL("/#" + route + "/circuito-visual", base).href);
+  await page.waitForURL(u => u.hash === "#/superpowers-circuito-visual-2-6");
+  await page.goBack();
+  await nav.getByRole("link").first().waitFor();
+  // A nova sessão não herda notas da sessão descartada.
+  await nav.locator('a[href$="/estudio-fala"]').click();
   await page.getByRole("button", { name: "Abrir atividade" }).tap();
   await page.setViewportSize({ width: 360, height: 800 });
   const child = page.frameLocator('[data-testid="guided-activity-frame"]');
-  await child.locator("#age").fill("67");
+  await child.locator("#access").fill("Exemplo sintético");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   await page.getByRole("button", { name: "Encerrar sessão" }).click();
   assert.equal(await page.getByTestId("guided-activity-frame").count(), 1);
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Encerrar sessão" }).click();
   await page.getByRole("button", { name: "Abrir atividade" }).tap();
-  assert.equal(await child.locator("#age").inputValue(), "");
+  assert.equal(await child.locator("#access").inputValue(), "");
   assert.deepEqual(failures, []);
   const operatorEmail = process.env.LIVE_GUIDED_ACTIVITIES_OPERATOR_EMAIL;
   assert.ok(operatorEmail?.endsWith("@example.test"));
@@ -235,13 +239,17 @@ try {
   await operator.getByTestId("login-form").locator('button[type="submit"]').click();
   assert.equal((await operatorLogin).status(), 200);
   await operator.waitForURL(u => u.hash === "#/recepcao");
-  for (const path of [route, route + "/circuito-visual"]) {
+  for (const path of [route, route + "/estudio-fala", route + "/circuito-visual"]) {
     await operator.goto(new URL("/#" + path, base).href);
     await operator.getByRole("heading", { name: "Acesso não autorizado" }).waitFor();
     assert.equal(await operator.getByTestId("guided-activities").count(), 0);
     assert.equal(await operator.getByTestId("guided-activity-frame").count(), 0);
   }
-  console.log("Operador administrativo autenticado: catálogo e link direto bloqueados.");
+  const operatorContent = operator.waitForResponse(r => new URL(r.url()).pathname === "/api/superpowers/circuito-visual-2-a-6");
+  await operator.goto(new URL("/#/superpowers-circuito-visual-2-6", base).href);
+  assert.equal((await operatorContent).status(), 200);
+  await operator.frameLocator('iframe[data-superpowers-id="circuito-visual-2-a-6"]').locator("h1, h2").first().waitFor();
+  console.log("Operador: acesso Superpowers preservado; catálogo e atividade suplementar bloqueados.");
 } finally {
   await browser.close();
 }

@@ -1,11 +1,11 @@
 import { useCallback, useState } from "react";
-import { Link, useRoute } from "wouter";
+import { Link, Redirect, useRoute } from "wouter";
 import { Compass, Gamepad2, Sparkles } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { getAuthSessionEpoch } from "@/lib/authClient";
-import { GUIDED_ACTIVITY_ROUTE, guidedActivities } from "./manifest";
+import { GUIDED_ACTIVITY_ROUTE, guidedActivities, guidedActivityHref } from "./manifest";
 
 const documents = import.meta.glob<string>("./assets/*.html", {
   eager: true, query: "?raw", import: "default",
@@ -33,6 +33,8 @@ export default function AtividadesGuiadas() {
   const [, params] = useRoute(`${GUIDED_ACTIVITY_ROUTE}/:atividade`);
   const scope = JSON.stringify([user?.id, user?.role, accessMode, isAuthenticated, activeClinicId, getAuthSessionEpoch()]);
   if (isLoading) return <p role="status" className="p-6">Verificando a clínica ativa…</p>;
+  const legacy = guidedActivities.find(item => item.id === params?.atividade && item.superpowersTabId);
+  if (legacy) return <Redirect to={guidedActivityHref(legacy)} replace />;
   return <ActivitySession key={scope + ":" + (params?.atividade ?? "")} activityId={params?.atividade} />;
 }
 
@@ -115,9 +117,9 @@ function ActivitySession({ activityId }: { activityId?: string }) {
             <h2 className="flex items-center gap-2 font-semibold"><Sparkles size={17} aria-hidden /> {group}</h2>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {visible.filter(item => item.group === group).map(item => (
-                <Link key={item.id} href={`${GUIDED_ACTIVITY_ROUTE}/${item.id}`} aria-current={item.id === activityId ? "page" : undefined}
+                <Link key={item.id} href={guidedActivityHref(item)} aria-current={item.id === activityId ? "page" : undefined}
                   className="flex min-h-14 flex-col justify-center rounded-xl border bg-card px-4 py-2 hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary/10">
-                  <span className="font-medium">{item.title}</span><span className="text-sm text-muted-foreground">{item.age}</span>
+                  <span className="font-medium">{item.title}</span><span className="text-sm text-muted-foreground">{item.age}{item.superpowersTabId ? " · Superpowers" : ""}</span>
                 </Link>
               ))}
             </div>

@@ -5,6 +5,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { gzipSync } from "node:zlib";
+import { headersForPath, parseHeadersFile } from "./headers-file.mjs";
 
 const MIME = {
   ".css": "text/css; charset=utf-8",
@@ -131,17 +132,19 @@ function cacheControlFor(pathname) {
 
 /**
  * @param {string} root
- * @param {number|{port?: number, documentHeaders?: Record<string, string>, apiHandler?: (request: any, response: any, pathname: string, searchParams: URLSearchParams) => Promise<boolean>}} [options]
+ * @param {number|{port?: number, apiHandler?: (request: any, response: any, pathname: string, searchParams: URLSearchParams) => Promise<boolean>}} [options]
  *   Número mantém a assinatura histórica (porta preferida). O objeto habilita
  *   `apiHandler`, usado pela prova visual autenticada para servir o contrato
  *   clínico sintético na mesma origem do bundle — sem isso o app não sai do gate
  *   de login e a auditoria só certifica a tela pública.
  */
 export async function startStaticServer(root, options = 4173) {
-  const { port: preferredPort = 4173, apiHandler = null, documentHeaders = {} } = typeof options === "number"
+  const { port: preferredPort = 4173, apiHandler = null, emulateHeaders = false } = typeof options === "number"
     ? { port: options }
     : options;
   const rootPrefix = `${resolve(root)}${sep}`;
+  // Opt-in: aplica o _headers do build aos estáticos (CSP, enquadramento e cache).
+  const headerRules = emulateHeaders ? parseHeadersFile(readFileSync(resolve(root, "_headers"), "utf8")) : null;
   const server = createServer((request, response) => {
     try {
       const requestUrl = new URL(request.url ?? "/", "http://audit.local");
@@ -182,13 +185,15 @@ export async function startStaticServer(root, options = 4173) {
       const acceptsGzip = /\bgzip\b/.test(String(request.headers["accept-encoding"] ?? ""));
       const compressible = /\.(?:css|html|js|json|svg)$/.test(target) && body.length >= 1024;
       const payload = acceptsGzip && compressible ? gzipSync(body, { level: 6 }) : body;
-      response.writeHead(200, {
-        "Content-Type": MIME[extname(target)] ?? "application/octet-stream",
-        "Cache-Control": cacheControlFor(pathname),
-        "Vary": "Accept-Encoding",
-        ...(relative === "index.html" ? documentHeaders : {}),
-        ...(payload !== body ? { "Content-Encoding": "gzip" } : {}),
-      });
+      /** @type {Map<string, string>} */
+      const headers = new Map([
+        ["content-type", MIME[extname(target)] ?? "application/octet-stream"],
+        ["cache-control", cacheControlFor(pathname)],
+        ["vary", "Accept-Encoding"],
+      ]);
+      if (payload !== body) headers.set("content-encoding", "gzip");
+      if (headerRules) for (const [name, value] of headersForPath(headerRules, pathname)) headers.set(name, value);
+      response.writeHead(200, Object.fromEntries(headers));
       response.end(payload);
     } catch (error) {
       response.writeHead(500).end(error instanceof Error ? error.message : String(error));

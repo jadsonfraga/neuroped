@@ -136,13 +136,7 @@ try {
   if (fault === "db") {
     await d1.prepare("CREATE TRIGGER test_scale_document_failure BEFORE INSERT ON live_documents WHEN NEW.document_type = 'scale' BEGIN SELECT RAISE(ABORT, 'synthetic document write failure'); END").run();
   }
-  const documentHeaders = {};
-  if (guidedActivitiesSuite) {
-    const policy = readFileSync("client/public/_headers", "utf8").match(/^  Content-Security-Policy: (.+)$/m)?.[1];
-    assert.ok(policy);
-    documentHeaders["Content-Security-Policy"] = policy;
-  }
-  server = await startStaticServer("dist/public", { port: 0, documentHeaders, async apiHandler(req, res) {
+  server = await startStaticServer("dist/public", { port: 0, emulateHeaders: guidedActivitiesSuite, async apiHandler(req, res) {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const url = new URL(req.url, server.origin);
