@@ -84,3 +84,22 @@ test("OBSERVA-TEA-2A6 aparece em destaque, com tom prioritário, e na triagem", 
   const sections = navSections.filter((s) => s.items.some((i) => i.href === "/observa-tea-2a6")).map((s) => s.title);
   assert.ok(sections.includes("TRIAGEM E FERRAMENTAS"));
 });
+
+test("preparo, história ou apoio já contam como rascunho; voltar ao estado inicial não", async () => {
+  const { hasTrilhaDraft } = await import("../../client/src/data/trilhaTea");
+  const start = emptyTrilhaState("2026-12-09");
+  const s = structuredClone(start);
+  assert.equal(hasTrilhaDraft(s, start), false);
+  s.id.ageMonths = "36";
+  assert.equal(hasTrilhaDraft(s, start), true);
+  s.id.ageMonths = "";
+  s.history.family = "relato sintético";
+  assert.equal(hasTrilhaDraft(s, start), true);
+  s.history.family = "";
+  s.stations[0].support = "gesto";
+  assert.equal(hasTrilhaDraft(s, start), true);
+  s.stations[0].support = "";
+  s.kit.foo = false;
+  s.marks["1a"] = undefined;
+  assert.equal(hasTrilhaDraft(s, start), false);
+});
