@@ -554,6 +554,7 @@ try {
   await button("Encerrar e revisar").click();
   await summary.getByText("Etapa não alcançada", { exact: true }).first().waitFor({ timeout: 3000 });
   await summary.getByText("Anotação parcial · desfecho não registrado", { exact: true }).waitFor();
+  await summary.getByRole("button", { name: "Corrigir anotação", exact: true }).waitFor();
   const reviewClock = panel.getByRole("timer");
   const reviewTime = await reviewClock.textContent();
   await page.clock.fastForward(20_000);
@@ -582,15 +583,41 @@ try {
   await button("Voltar ao roteiro sem descartar").click();
   await button("Retomar roteiro").click();
   await current.getByLabel("Forma de resposta observada").selectOption("Sem resposta");
+  await button("Próxima etapa").click();
+  const stageBeforeCorrection = await current.getByRole("heading", { level: 2 }).textContent();
   await button("Encerrar e revisar").click();
   await findings.getByText("Nenhum registro elegível ainda.", { exact: false }).waitFor();
   assert.equal(await findingText.inputValue(), "", "registro contraditório sai da prévia atual");
   assert.equal(await findingText.evaluate(node => node.readOnly), true);
   await findings.getByText("Consultar edição anterior", { exact: true }).click();
   assert.equal(await oldPreview.inputValue(), reversibleDraft, "o rascunho anterior continua disponível para consulta");
+
+  const correctionCard = summary.getByRole("listitem").filter({ hasText: "Combinar como responder" });
+  assert.equal(await summary.getByRole("button", { name: "Corrigir anotação", exact: true }).count(), 1);
+  await correctionCard.getByRole("button", { name: "Corrigir anotação", exact: true }).press("Enter");
+  const correction = correctionCard.getByRole("group", { name: "Corrigir anotação da etapa" });
+  await correction.waitFor();
+  assert.equal(await correction.evaluate(node => node === document.activeElement), true);
+  const pausedReviewTime = await reviewClock.textContent();
+  await page.clock.fastForward(20_000);
+  assert.equal(await reviewClock.textContent(), pausedReviewTime, "corrigir durante a revisão mantém o tempo em pausa");
+  assert.equal(await current.count(), 0, "corrigir não reabre a aplicação");
+  assert.equal(await correction.getByLabel("Resposta observada e apoio").inputValue(), "AMANDA_REVISAO_REVERSIVEL");
+  await correction.getByLabel("Forma de resposta observada").selectOption("Gesto ou olhar");
+  await correction.getByRole("button", { name: "Concluir ajuste", exact: true }).click();
+  await correction.waitFor({ state: "detached" });
+  assert.equal(await correctionCard.getByRole("heading", { name: "Combinar como responder" }).evaluate(node => node === document.activeElement), true);
+  assert.equal(await correctionCard.getByTestId("amanda-record-issues").count(), 0);
+  assert.equal(await reversibleFinding.isChecked(), true);
+  assert.match(await findingText.inputValue(), /Forma de resposta: gesto ou olhar/);
+  assert.doesNotMatch(await findingText.inputValue(), /MARCADOR_SINTETICO_REVISAO_EDITADA/);
+  assert.equal(await oldPreview.inputValue(), reversibleDraft, "o ajuste não descarta a edição anterior");
   await findings.getByRole("button", { name: "Descartar edição anterior", exact: true }).click();
   assert.equal(await findingText.evaluate(node => node === document.activeElement && !node.readOnly), true);
-  await button("Descartar e iniciar outro roteiro").click();
+  await button("Voltar ao roteiro sem descartar").click();
+  await button("Retomar roteiro").click();
+  assert.equal(await current.getByRole("heading", { level: 2 }).textContent(), stageBeforeCorrection);
+  await reset();
   await start(192);
   await button("Próxima etapa").click();
   await current.getByRole("heading", { name: "Negociar uma mudança de plano" }).waitFor();
@@ -668,6 +695,8 @@ try {
   assert.equal(await summary.getByRole("button", { name: "Abrir tarefa DIRECT-5" }).count(), 0);
   assert.equal(await summary.getByRole("button", { name: "Próxima etapa" }).count(), 0);
   assert.equal(await button("Voltar ao roteiro sem descartar").count(), 0, "limite não permite nova aplicação");
+  assert.equal(await summary.getByRole("button", { name: "Corrigir anotação", exact: true }).count(), 0,
+    "com o tempo esgotado, vale apenas a conclusão da última anotação");
   assert.equal(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("MARCADOR_SINTETICO_LIMITE")), false);
   await button("Descartar e iniciar outro roteiro").click();
   await start(48);
@@ -876,7 +905,7 @@ try {
   reader = await open("reader");
   await reader.page.getByRole("heading", { name: "Acesso não autorizado" }).waitFor();
   assert.equal(await reader.page.getByTestId("amanda-workspace").count(), 0);
-  console.log("Amanda: Destaques, neonatal mediado, aplicação aos 48/84/216 meses, estímulos nativos EON/DIRECT-5, pausas da equipe e da tela infantil, aviso de troca de contexto, axe/zoom, prioridade por foco, trocas EON/DIRECT-5/Reconhecimento Visual, mapa, arte verificada, etapa pulada e anotação parcial distintas, CAA, resguardo de registro, prévia isolada no logout e novo login, e reader bloqueado.");
+  console.log("Amanda: Destaques, neonatal mediado, aplicação aos 48/84/216 meses, estímulos nativos EON/DIRECT-5, pausas da equipe e da tela infantil, aviso de troca de contexto, axe/zoom, prioridade por foco, trocas EON/DIRECT-5/Reconhecimento Visual, mapa, arte verificada, etapa pulada e anotação parcial distintas, CAA, resguardo de registro, correção em revisão com tempo em pausa, prévia isolada no logout e novo login, e reader bloqueado.");
 } finally {
   for (const session of [reader, operator]) if (session) { await session.context.close(); await session.server.close(); }
   await browser.close();

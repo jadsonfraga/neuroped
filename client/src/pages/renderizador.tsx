@@ -37,7 +37,7 @@ function RenderizadorSession({ scope }: { scope: string }) {
     [detail, setDetail] = useState(""),
     [title, setTitle] = useState("Laudo Neuropediátrico"),
     [subtitle, setSubtitle] = useState("Avaliação neuropediátrica"),
-    [tab, setTab] = useState("upload"),
+    [tab, setTab] = useState("editor"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [url, setUrl] = useState(""),
@@ -142,10 +142,6 @@ function RenderizadorSession({ scope }: { scope: string }) {
     setTab("editor");
   }
   async function render(released = false, artwork?: ReleaseArtwork) {
-    if (hasUnfilledTableTemplate(md)) {
-      setError("Complete manualmente os cabeçalhos e as células da tabela antes de gerar o PDF.");
-      return;
-    }
     if (!md.trim() || !patient.trim()) {
       setError("Adicione o texto do laudo e informe o nome para a capa.");
       return;
@@ -248,6 +244,10 @@ function RenderizadorSession({ scope }: { scope: string }) {
     }
   }
   async function authorizeReviewedPdf() {
+    if (structure && hasUnfilledTableTemplate(structure.markdown)) {
+      setError("A prévia contém campos de exemplo. Substitua ou apague esses campos antes de liberar o PDF definitivo.");
+      return;
+    }
     const assertSameScope = captureOwnerPdfScope();
     const releaseGeneration = generation.current;
     setReviewPending(true);
@@ -418,7 +418,7 @@ function RenderizadorSession({ scope }: { scope: string }) {
                     }}
                     spellCheck={false}
                   />
-                  <p className="editor-guidance">Cole o texto como está, inclusive prescrições em texto livre. Títulos, listas e tabelas existentes são reconhecidos sem alterar as palavras. Marcações com # continuam valendo quando presentes.</p>
+                  <p className="editor-guidance">Cole o texto do Word, Docs ou de uma planilha. O renderizador organiza títulos, listas e tabelas automaticamente.</p>
                   <div>
                     {name || "Texto colado"}
                     <span>{md.length.toLocaleString("pt-BR")} caracteres</span>
@@ -555,7 +555,6 @@ function RenderizadorSession({ scope }: { scope: string }) {
                       <li key={i}>{t}</li>
                     ))}
                   </ol>
-                  <p>Se uma linha virou título por engano, termine-a com ponto final no texto e gere novamente.</p>
                 </details>
               )}
               {error && (

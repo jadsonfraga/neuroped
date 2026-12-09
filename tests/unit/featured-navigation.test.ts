@@ -14,8 +14,8 @@ const GAME_ROUTE = "/super-neuropad-game";
 const READING_DICTATION_ROUTE = "/por-faixa-etaria";
 
 test("Super NeuroPad Game, Sonda, OBS, reconhecimento visual e testes cognitivos precedem os atalhos da rotina clínica", () => {
-  assert.deepEqual(featuredNavigation.slice(0, 9).map((item) => item.href), [
-    GAME_ROUTE, "/testes-diretos", OBS_ROUTE, VISUAL_ROUTE, COGNITIVE_ROUTE, "/pacientes", "/agenda", "/laudo-neuroped", "/receita-c1",
+  assert.deepEqual(featuredNavigation.slice(0, 10).map((item) => item.href), [
+    GAME_ROUTE, "/testes-diretos", OBS_ROUTE, "/observa-tea-2a6", VISUAL_ROUTE, COGNITIVE_ROUTE, "/pacientes", "/agenda", "/laudo-neuroped", "/receita-c1",
   ]);
 });
 

@@ -118,6 +118,14 @@ const obs10Navigation: NavItem = {
   description: "Observação guiada · 13 faixas etárias · guia da assistente",
 };
 
+const observaTeaNavigation: NavItem = {
+  href: "/observa-tea-2a6",
+  label: "OBSERVA-TEA-2A6",
+  icon: Target,
+  tone: "priority",
+  description: "Trilha TEA · 2 a 6 anos · 8 estações lúdicas, sem escore",
+};
+
 /**
  * Sonda Dez e OBS-10 abrem o bloco clínico; a rotina de atendimento vem a
  * seguir. Conexões usam um grupo compacto separado, independente da cor.
@@ -132,6 +140,7 @@ export const featuredNavigation: NavItem[] = [
     description: "Avaliação direta pré-consulta · 10 min",
   },
   obs10Navigation,
+  observaTeaNavigation,
   {
     href: "/testes-reconhecimento",
     label: "Reconhecimento Visual",
@@ -328,6 +337,7 @@ export const navSections: NavSection[] = [
         tone: "priority",
         description: "Aplicação guiada em 10 minutos",
       },
+      observaTeaNavigation,
       { href: "/bateria-jadson", label: "Bateria Jadson", icon: ClipboardCheck },
       { href: "/fluxograma", label: "Fluxograma Clínico", icon: Target },
       { href: "/pac", label: "PAC", icon: Brain },
