@@ -27,12 +27,13 @@ test("markup passivo no app; motores não coletam ou exportam dados automaticame
     assert.doesNotMatch(script, /\b(?:fetch|XMLHttpRequest|WebSocket|clipboard|sendBeacon|postMessage|localStorage|sessionStorage|indexedDB)\b|window\.(?:open|top|parent|print)|document\.cookie/, id);
   }
 });
-test("catálogo e abas diretas não concedem acesso de leitura nem PIN local", () => {
+test("catálogo e abas diretas exigem sessão remota com papel clínico", () => {
   for (const path of ["/atividades-guiadas", ...expected.map(id => "/atividades-guiadas/" + id)]) {
     const input = { path, accessMode: "remote", isLoading: false, isAuthenticated: true };
     assert.equal(isRouteSensitive(path), true);
-    for (const userRole of ["admin", "professional", "operator"]) assert.equal(decideRouteAccess({ ...input, userRole }), "allow", path);
-    for (const userRole of ["reader", "visitor"]) assert.equal(decideRouteAccess({ ...input, userRole }), "forbidden", path);
+    for (const userRole of ["admin", "professional"]) assert.equal(decideRouteAccess({ ...input, userRole }), "allow", path);
+    for (const userRole of ["operator", "reader", "visitor"]) assert.equal(decideRouteAccess({ ...input, userRole }), "forbidden", path);
+    assert.equal(decideRouteAccess({ ...input, userRole: "operator", allowedRoles: ["operator"] }), "forbidden", path);
     assert.equal(decideRouteAccess({ ...input, isAuthenticated: false }), "login", path);
     assert.equal(decideRouteAccess({ ...input, accessMode: "local", localPinConfigured: true, localPinUnlocked: true }), "forbidden", path);
   }

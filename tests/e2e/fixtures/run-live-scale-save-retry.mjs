@@ -73,7 +73,7 @@ let mf, server;
 try {
   assert.equal(await run(["--import", "tsx", "tests/e2e/fixtures/live-patient-discovery.mts", dbPath], {
     ...env, ...(portalSuite ? { LIVE_PORTAL_PICKER_FIXTURE: "1" } : {}), LIVE_DISCOVERY_FIXTURE_DATA_KEY: clinicalDataKey,
-    ...((operatorSuite || examSuite || childOpeningSuite || direct5Suite) ? { LIVE_AGENDA_OPERATOR_FIXTURE: "1" } : {}),
+    ...((operatorSuite || examSuite || childOpeningSuite || direct5Suite || guidedActivitiesSuite) ? { LIVE_AGENDA_OPERATOR_FIXTURE: "1" } : {}),
     ...(prontuarioSuite && !consultorioSuite ? { LIVE_DISCOVERY_PRONTUARIO_LEGACY: "1" } : {}),
     ...(consultorioSuite ? { LIVE_CONSULTORIO_FIXTURE: "1" } : {}),
     ...(archiveSuite ? { ARCHIVE_AUDIT_SCOPE_FIXTURE: "1" } : {}),
@@ -278,6 +278,7 @@ try {
   process.exitCode = await run([test], {
     ...env,
     LIVE_DISCOVERY_URL: server.origin,
+    ...(guidedActivitiesSuite ? { LIVE_GUIDED_ACTIVITIES_OPERATOR_EMAIL: "sec-a@example.test" } : {}),
     ...(direct5Suite ? { LIVE_DIRECT5_ASSISTANT_EMAIL: "sec-a@example.test" } : {}),
     ...(examSuite ? {
       NEUROPED_ASSISTANT_D1_URL: server.origin,

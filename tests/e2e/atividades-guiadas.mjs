@@ -124,6 +124,27 @@ try {
   await page.getByRole("button", { name: "Abrir atividade" }).tap();
   assert.equal(await child.locator("#age").inputValue(), "");
   assert.deepEqual(failures, []);
+  const operatorEmail = process.env.LIVE_GUIDED_ACTIVITIES_OPERATOR_EMAIL;
+  assert.ok(operatorEmail?.endsWith("@example.test"));
+  const operatorContext = await browser.newContext({ serviceWorkers: "block" });
+  await operatorContext.addInitScript(items => {
+    if (window.top === window) for (const [k,v] of Object.entries(items)) localStorage.setItem(k,v);
+  }, ACCEPTED_FIRST_VISIT_STORAGE);
+  const operator = await operatorContext.newPage();
+  await operator.goto(new URL(`/?next=${encodeURIComponent("/recepcao")}#/login`, base).href);
+  await operator.locator("#login-email").fill(operatorEmail);
+  await operator.locator("#login-password").fill(password);
+  const operatorLogin = operator.waitForResponse(r => new URL(r.url()).pathname === "/api/auth/login" && r.request().method() === "POST");
+  await operator.getByTestId("login-form").locator('button[type="submit"]').click();
+  assert.equal((await operatorLogin).status(), 200);
+  await operator.waitForURL(u => u.hash === "#/recepcao");
+  for (const path of [route, route + "/circuito-visual"]) {
+    await operator.goto(new URL("/#" + path, base).href);
+    await operator.getByRole("heading", { name: "Acesso não autorizado" }).waitFor();
+    assert.equal(await operator.getByTestId("guided-activities").count(), 0);
+    assert.equal(await operator.getByTestId("guided-activity-frame").count(), 0);
+  }
+  console.log("Operador administrativo autenticado: catálogo e link direto bloqueados.");
 } finally {
   await browser.close();
 }
