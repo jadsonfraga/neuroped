@@ -132,6 +132,24 @@ const observaTeaNavigation: NavItem = {
 };
 
 /**
+ * Roteiros Superpowers em destaque e em triagem: uma entrada por aba, com a mesma prioridade
+ * de OBSERVA-TEA-2A6. Os nomes batem com shared/superpowers/catalog.ts;
+ * tests/unit/superpowers-tools.test.ts confere.
+ */
+const superpowersToolNavigation: NavItem[] = [
+  { href: "/superpowers-trilha-6-12-ed1", label: "Trilha 6–12 · Edição 1 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore" },
+  { href: "/superpowers-trilha-6-12-ed2", label: "Trilha 6–12 · Edição 2 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore" },
+  { href: "/superpowers-trilha-6-12-ed3", label: "Trilha 6–12 · Edição 3 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore" },
+  { href: "/superpowers-trilha-6-12-ed4", label: "Trilha 6–12 · Edição 4 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore" },
+  { href: "/superpowers-trilha-6-12-ed5", label: "Trilha 6–12 · Edição 5 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore" },
+  { href: "/superpowers-circuito-visual-2-6", label: "Circuito Visual 2–6 · Superpowers", icon: Sparkles, tone: "priority", description: "Circuito visual · 2 a 6 anos · sem escore" },
+  { href: "/superpowers-circuito-habilidades-2-6", label: "Circuito de Habilidades 2–6 · Superpowers", icon: Sparkles, tone: "priority", description: "Circuito de habilidades · 2 a 6 anos · sem escore" },
+  { href: "/superpowers-circuito-habilidades-6-13", label: "Circuito de Habilidades 6–13 · Superpowers", icon: Sparkles, tone: "priority", description: "Circuito de habilidades · 6 a 13 anos · sem escore" },
+  { href: "/superpowers-oficina-descobertas-2-6", label: "Oficina de Descobertas 2–6 · Superpowers", icon: Sparkles, tone: "priority", description: "Oficina de descobertas · 2 a 6 anos · sem escore" },
+  { href: "/superpowers-oficina-descobertas-6-17", label: "Oficina de Descobertas 6–17 · Superpowers", icon: Sparkles, tone: "priority", description: "Oficina de descobertas · 6 a 17 anos · sem escore" },
+];
+
+/**
  * Sonda Dez e OBS-10 abrem o bloco clínico; a rotina de atendimento vem a
  * seguir. Conexões usam um grupo compacto separado, independente da cor.
  */
@@ -146,6 +164,7 @@ export const featuredNavigation: NavItem[] = [
   },
   obs10Navigation,
   observaTeaNavigation,
+  ...superpowersToolNavigation,
   {
     href: "/testes-reconhecimento",
     label: "Reconhecimento Visual",
@@ -344,6 +363,7 @@ export const navSections: NavSection[] = [
         description: "Aplicação guiada em 10 minutos",
       },
       observaTeaNavigation,
+      ...superpowersToolNavigation,
       { href: "/bateria-jadson", label: "Bateria Jadson", icon: ClipboardCheck },
       { href: "/fluxograma", label: "Fluxograma Clínico", icon: Target },
       { href: "/pac", label: "PAC", icon: Brain },

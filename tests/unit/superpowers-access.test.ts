@@ -18,11 +18,11 @@ const rules = parseHeadersFile(read("client/public/_headers"));
 describe("Superpowers · acesso e rota", () => {
   const remote = { path: "/superpowers", accessMode: "remote" as const, isLoading: false };
 
-  it("profissional e admin acessam; operador, reader e visitor não", () => {
-    for (const userRole of ["professional", "admin"] as const) {
+  it("profissional, admin e operator acessam; reader e visitor não", () => {
+    for (const userRole of ["professional", "admin", "operator"] as const) {
       assert.equal(decideRouteAccess({ ...remote, isAuthenticated: true, userRole }), "allow", userRole);
     }
-    for (const userRole of ["operator", "reader", "visitor"] as const) {
+    for (const userRole of ["reader", "visitor"] as const) {
       assert.equal(decideRouteAccess({ ...remote, isAuthenticated: true, userRole }), "forbidden", userRole);
     }
   });

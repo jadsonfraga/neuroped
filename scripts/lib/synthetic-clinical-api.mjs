@@ -497,7 +497,7 @@ export function createSyntheticClinicalApi(scenario = {}) {
   }
 
   /** Mesma regra de papel de functions/api/superpowers/_access.ts. */
-  const SUPERPOWERS_SYNTHETIC_ROLES = new Set(["admin", "professional"]);
+  const SUPERPOWERS_SYNTHETIC_ROLES = new Set(["admin", "professional", "operator"]);
   /** @type {Map<string, {id: string, title: string, sha256: string, html: string}> | null} */
   let superpowersDocs = null;
 

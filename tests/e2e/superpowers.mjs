@@ -1,9 +1,10 @@
 /**
- * Prova no Chromium do Superpowers (/superpowers), com sessão sintética e cabeçalhos
- * do _headers emulados. Verifica: dez abas que montam a moldura; rascunho que sobrevive
- * à troca de aba; moldura sem acesso à origem do app (storage, cookies, DOM); nenhuma
- * escrita em /api e nenhuma requisição para fora da origem; cabeçalhos da moldura;
- * ausência de violação de CSP; e acesso negado aos papéis operator e reader.
+ * Prova no Chromium do Superpowers, com sessão sintética e cabeçalhos do _headers emulados.
+ * Verifica: hub com dez abas que montam a moldura; rascunho que sobrevive à troca de aba;
+ * moldura sem acesso à origem do app; cada roteiro com rota própria (nome do catálogo no
+ * cabeçalho e moldura da aba correspondente, sem allow-same-origin); nenhuma escrita em /api e
+ * nenhuma requisição para fora da origem; cabeçalhos da moldura e do app; sem violação de CSP;
+ * operator liberado; reader negado no hub e nas rotas próprias.
  *
  * Execução: npm run test:e2e:superpowers
  * Capturas opcionais: SUPERPOWERS_E2E_SHOTS=<pasta> npm run test:e2e:superpowers
@@ -26,6 +27,21 @@ const expectedIds = readdirSync(join(repo, "shared", "superpowers", "content"))
   .filter((name) => name.endsWith(".html"))
   .map((name) => name.slice(0, -".html".length).toLowerCase())
   .sort();
+const FIRST_TAB_ID = "trilha-observacao-6-a-12";
+// Mesmos pares rota, aba e nome de shared/superpowers/catalog.ts (tests/unit/superpowers-tools.test.ts confere).
+const TOOL_ROUTES = [
+  { route: "/superpowers-trilha-6-12-ed1", id: "trilha-observacao-6-a-12", name: "Trilha 6–12 · Edição 1 · Superpowers" },
+  { route: "/superpowers-trilha-6-12-ed2", id: "trilha-observacao-6-a-12-v2", name: "Trilha 6–12 · Edição 2 · Superpowers" },
+  { route: "/superpowers-trilha-6-12-ed3", id: "trilha-observacao-6-a-12-v3", name: "Trilha 6–12 · Edição 3 · Superpowers" },
+  { route: "/superpowers-trilha-6-12-ed4", id: "trilha-observacao-6-a-12-v4", name: "Trilha 6–12 · Edição 4 · Superpowers" },
+  { route: "/superpowers-trilha-6-12-ed5", id: "trilha-observacao-6-a-12-v5", name: "Trilha 6–12 · Edição 5 · Superpowers" },
+  { route: "/superpowers-circuito-visual-2-6", id: "circuito-visual-2-a-6", name: "Circuito Visual 2–6 · Superpowers" },
+  { route: "/superpowers-circuito-habilidades-2-6", id: "circuito-de-habilidades-2-a-6", name: "Circuito de Habilidades 2–6 · Superpowers" },
+  { route: "/superpowers-circuito-habilidades-6-13", id: "circuito-de-habilidades-6-a-13", name: "Circuito de Habilidades 6–13 · Superpowers" },
+  { route: "/superpowers-oficina-descobertas-2-6", id: "oficina-de-descobertas-2-a-6", name: "Oficina de Descobertas 2–6 · Superpowers" },
+  { route: "/superpowers-oficina-descobertas-6-17", id: "oficina-de-descobertas-6-a-17", name: "Oficina de Descobertas 6–17 · Superpowers" },
+];
+assert.deepEqual(TOOL_ROUTES.map((tool) => tool.id).sort(), expectedIds, "uma rota por aba");
 const shotsDir = process.env.SUPERPOWERS_E2E_SHOTS ?? "";
 const browser = await chromium.launch(auditBrowserLaunchOptions());
 
@@ -62,6 +78,26 @@ async function open(role) {
   return { server, context, page, requests, consoleErrors };
 }
 
+/** A moldura não alcança o pai, o armazenamento nem os cookies do app. */
+async function assertFrameIsolated(frame) {
+  const probe = await frame.evaluate(() => {
+    const probeOf = (read) => {
+      try {
+        read();
+        return "acessível";
+      } catch (error) {
+        return error.name;
+      }
+    };
+    return {
+      pai: probeOf(() => window.parent.document.title),
+      armazenamento: probeOf(() => window.localStorage),
+      cookies: probeOf(() => document.cookie),
+    };
+  });
+  assert.deepEqual(probe, { pai: "SecurityError", armazenamento: "SecurityError", cookies: "SecurityError" }, frame.url());
+}
+
 let main;
 const extraSessions = [];
 try {
@@ -86,7 +122,7 @@ try {
 
   // 2) Rascunho sobrevive à troca de aba (a moldura permanece montada). O passo 1 deixou a última
   // aba ativa; a Edição 1 precisa ser selecionada antes de preencher, senão o campo está oculto.
-  const trilhaId = "trilha-observacao-6-a-12";
+  const trilhaId = FIRST_TAB_ID;
   const trilhaTab = page.getByRole("tab", { name: /Edição 1/ });
   await trilhaTab.click();
   const note = page.frameLocator(`iframe[data-superpowers-id="${trilhaId}"]`).locator("textarea").first();
@@ -95,27 +131,10 @@ try {
   await trilhaTab.click();
   assert.equal(await note.inputValue(), "rascunho sintético 1", "rascunho preservado ao voltar à aba");
 
-  // 3) Isolamento: a moldura não alcança a origem do app.
+  // 3) Isolamento: nenhuma moldura do hub alcança a origem do app.
   const shellFrames = page.frames().filter((frame) => frame.url().endsWith("/superpowers/frame.html"));
   assert.equal(shellFrames.length, expectedIds.length, "uma moldura por aba visitada");
-  for (const frame of shellFrames) {
-    const probe = await frame.evaluate(() => {
-      const probeOf = (read) => {
-        try {
-          read();
-          return "acessível";
-        } catch (error) {
-          return error.name;
-        }
-      };
-      return {
-        pai: probeOf(() => window.parent.document.title),
-        armazenamento: probeOf(() => window.localStorage),
-        cookies: probeOf(() => document.cookie),
-      };
-    });
-    assert.deepEqual(probe, { pai: "SecurityError", armazenamento: "SecurityError", cookies: "SecurityError" }, frame.url());
-  }
+  for (const frame of shellFrames) await assertFrameIsolated(frame);
 
   // 4) Rede: nenhuma escrita em /api e nenhuma requisição para fora da origem.
   const writes = requests.filter((request) => new URL(request.url).pathname.startsWith("/api/") && request.method !== "GET");
@@ -141,7 +160,23 @@ try {
   assert.doesNotMatch(sandbox, /allow-same-origin/);
   assert.equal(await trilhaFrameEl.getAttribute("allow"), "clipboard-write");
 
-  // 7) Sem violação de CSP nem erro de script no fluxo.
+  // 7) Cada roteiro tem rota própria: nome do catálogo no cabeçalho e moldura da aba correspondente.
+  for (const { route, id, name } of TOOL_ROUTES) {
+    await page.evaluate((path) => {
+      window.location.hash = path;
+    }, route);
+    await page.getByRole("heading", { name, level: 1, exact: true }).waitFor({ timeout: 15000 });
+    await page.frameLocator(`iframe[data-superpowers-id="${id}"]`).locator("h1, h2").first().waitFor({ state: "visible", timeout: 20000 });
+    const frameEl = page.locator(`iframe[data-superpowers-id="${id}"]`);
+    assert.equal(await page.locator("iframe[data-superpowers-id]").count(), 1, `${route} monta uma única moldura`);
+    assert.doesNotMatch(await frameEl.getAttribute("sandbox"), /allow-same-origin/, route);
+    const handle = await frameEl.elementHandle();
+    await assertFrameIsolated(await handle.contentFrame());
+  }
+  const toolWrites = requests.filter((request) => new URL(request.url).pathname.startsWith("/api/") && request.method !== "GET");
+  assert.deepEqual(toolWrites, [], "roteiros por rota não escrevem em /api");
+
+  // 8) Sem violação de CSP nem erro de script no fluxo.
   // Bloqueio de foco: o HTML original chama focus() sem gesto do usuário, e a moldura não recebe
   // focus-without-user-activation (allow="clipboard-write"). O navegador registra esse bloqueio como
   // aviso de política de permissões. Não é violação de CSP; o conteúdo não é reescrito para evitá-lo.
@@ -158,14 +193,33 @@ try {
   if (shotsDir) await page.screenshot({ path: join(shotsDir, "superpowers-trilha.png") });
   console.log("superpowers e2e · profissional: ok");
 
-  // 8) Operador e reader: rota negada e nenhuma moldura montada.
-  for (const role of ["operator", "reader"]) {
-    const denied = await open(role);
-    extraSessions.push(denied);
-    await denied.page.getByRole("heading", { name: "Acesso não autorizado" }).waitFor({ timeout: 15000 });
-    assert.equal(await denied.page.locator("iframe[data-superpowers-id]").count(), 0, `${role} sem moldura`);
-    console.log(`superpowers e2e · ${role}: negado`);
-  }
+  // 9) Operador: liberado por decisão do responsável. Hub, primeira aba e uma rota própria.
+  const operator = await open("operator");
+  extraSessions.push(operator);
+  await operator.page.getByRole("heading", { name: "Superpowers", level: 1 }).waitFor({ timeout: 15000 });
+  await operator.page
+    .frameLocator(`iframe[data-superpowers-id="${FIRST_TAB_ID}"]`)
+    .locator("h1, h2").first().waitFor({ timeout: 20000 });
+  await operator.page.evaluate(() => {
+    window.location.hash = "/superpowers-circuito-visual-2-6";
+  });
+  await operator.page.getByRole("heading", { name: "Circuito Visual 2–6 · Superpowers", level: 1, exact: true }).waitFor({ timeout: 15000 });
+  await operator.page
+    .frameLocator('iframe[data-superpowers-id="circuito-visual-2-a-6"]')
+    .locator("h1, h2").first().waitFor({ timeout: 20000 });
+  console.log("superpowers e2e · operator: liberado no hub e em rota própria");
+
+  // 10) Reader: negado no hub e em rota própria, sem moldura montada.
+  const denied = await open("reader");
+  extraSessions.push(denied);
+  await denied.page.getByRole("heading", { name: "Acesso não autorizado" }).waitFor({ timeout: 15000 });
+  assert.equal(await denied.page.locator("iframe[data-superpowers-id]").count(), 0, "reader sem moldura no hub");
+  await denied.page.evaluate(() => {
+    window.location.hash = "/superpowers-trilha-6-12-ed1";
+  });
+  await denied.page.getByRole("heading", { name: "Acesso não autorizado" }).waitFor({ timeout: 15000 });
+  assert.equal(await denied.page.locator("iframe[data-superpowers-id]").count(), 0, "reader sem moldura em rota própria");
+  console.log("superpowers e2e · reader: negado no hub e em rota própria");
   console.log("superpowers e2e: todas as verificações passaram");
 } finally {
   for (const session of [main, ...extraSessions]) {

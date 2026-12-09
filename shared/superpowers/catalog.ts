@@ -42,3 +42,29 @@ export const SUPERPOWERS_TABS: readonly SuperpowersTab[] = [
   tab("oficina-de-descobertas-2-a-6", "oficina-descobertas", "2 a 6 anos"),
   tab("oficina-de-descobertas-6-a-17", "oficina-descobertas", "6 a 17 anos"),
 ];
+
+/**
+ * Uma rota por aba, como OBSERVA-TEA-2A6. A página da ferramenta lê daqui o nome e a linha
+ * de apoio. As mesmas rotas aparecem em literal em App.tsx, knownRoutes.ts, routeGuardPolicy.ts
+ * e navigation.ts, porque os guards auditam literais; tests/unit/superpowers-tools.test.ts
+ * garante que todas coincidam com este catálogo.
+ */
+export interface SuperpowersTool {
+  readonly tabId: string;
+  readonly route: string;
+  readonly name: string;
+  readonly subtitle: string;
+}
+
+export const SUPERPOWERS_TOOLS: readonly SuperpowersTool[] = [
+  { tabId: "trilha-observacao-6-a-12", route: "/superpowers-trilha-6-12-ed1", name: "Trilha 6–12 · Edição 1 · Superpowers", subtitle: "Trilha de Observação · 6 a 12 anos" },
+  { tabId: "trilha-observacao-6-a-12-v2", route: "/superpowers-trilha-6-12-ed2", name: "Trilha 6–12 · Edição 2 · Superpowers", subtitle: "Trilha de Observação · 6 a 12 anos" },
+  { tabId: "trilha-observacao-6-a-12-v3", route: "/superpowers-trilha-6-12-ed3", name: "Trilha 6–12 · Edição 3 · Superpowers", subtitle: "Trilha de Observação · 6 a 12 anos" },
+  { tabId: "trilha-observacao-6-a-12-v4", route: "/superpowers-trilha-6-12-ed4", name: "Trilha 6–12 · Edição 4 · Superpowers", subtitle: "Trilha de Observação · 6 a 12 anos" },
+  { tabId: "trilha-observacao-6-a-12-v5", route: "/superpowers-trilha-6-12-ed5", name: "Trilha 6–12 · Edição 5 · Superpowers", subtitle: "Trilha de Observação · 6 a 12 anos" },
+  { tabId: "circuito-visual-2-a-6", route: "/superpowers-circuito-visual-2-6", name: "Circuito Visual 2–6 · Superpowers", subtitle: "Circuito Visual · 2 a 6 anos" },
+  { tabId: "circuito-de-habilidades-2-a-6", route: "/superpowers-circuito-habilidades-2-6", name: "Circuito de Habilidades 2–6 · Superpowers", subtitle: "Circuito de Habilidades · 2 a 6 anos" },
+  { tabId: "circuito-de-habilidades-6-a-13", route: "/superpowers-circuito-habilidades-6-13", name: "Circuito de Habilidades 6–13 · Superpowers", subtitle: "Circuito de Habilidades · 6 a 13 anos" },
+  { tabId: "oficina-de-descobertas-2-a-6", route: "/superpowers-oficina-descobertas-2-6", name: "Oficina de Descobertas 2–6 · Superpowers", subtitle: "Oficina de Descobertas · 2 a 6 anos" },
+  { tabId: "oficina-de-descobertas-6-a-17", route: "/superpowers-oficina-descobertas-6-17", name: "Oficina de Descobertas 6–17 · Superpowers", subtitle: "Oficina de Descobertas · 6 a 17 anos" },
+];

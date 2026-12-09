@@ -21,21 +21,15 @@ async function call(id: string, role?: string) {
 }
 
 describe("API /api/superpowers/:id", () => {
-  it("papéis permitidos: admin e profissional; operador fica de fora por decisão explícita", () => {
-    assert.deepEqual([...SUPERPOWERS_ROLES].sort(), ["admin", "professional"]);
-    for (const role of ["operator", "reader", "visitor", "", "root"]) assert.equal(canReadSuperpowers(role), false, role);
+  it("papéis permitidos: admin, profissional e operator; reader, visitor e papéis desconhecidos ficam de fora", () => {
+    assert.deepEqual([...SUPERPOWERS_ROLES].sort(), ["admin", "operator", "professional"]);
+    for (const role of ["reader", "visitor", "", "root"]) assert.equal(canReadSuperpowers(role), false, role);
   });
 
   it("sem usuário autenticado: 401 e nenhum HTML", async () => {
     const result = await call("circuito-visual-2-a-6");
     assert.equal(result.status, 401);
     assert.equal(result.body.code, "UNAUTHENTICATED");
-    assert.equal("html" in result.body, false);
-  });
-
-  it("operator é barrado com 403, sem liberação automática", async () => {
-    const result = await call("circuito-visual-2-a-6", "operator");
-    assert.equal(result.status, 403);
     assert.equal("html" in result.body, false);
   });
 
@@ -52,7 +46,7 @@ describe("API /api/superpowers/:id", () => {
     assert.equal("html" in result.body, false);
   });
 
-  for (const role of ["professional", "admin"]) {
+  for (const role of ["professional", "admin", "operator"]) {
     it(`${role}: recebe o roteiro com título, sha256 e sem cache`, async () => {
       const result = await call("circuito-visual-2-a-6", role);
       assert.equal(result.status, 200);

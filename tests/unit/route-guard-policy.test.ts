@@ -206,6 +206,11 @@ const operatorClinicalRoutes = new Set([
   "/super-neuropad-nao-verbal", "/neuropad-arena", "/testes-diretos",
   "/testes-reconhecimento", "/testes-cognitivos", "/direct5", "/por-faixa-etaria",
   "/avaliacao-pre-consulta-faixa-etaria",
+  "/superpowers",
+  "/superpowers-trilha-6-12-ed1", "/superpowers-trilha-6-12-ed2", "/superpowers-trilha-6-12-ed3",
+  "/superpowers-trilha-6-12-ed4", "/superpowers-trilha-6-12-ed5",
+  "/superpowers-circuito-visual-2-6", "/superpowers-circuito-habilidades-2-6", "/superpowers-circuito-habilidades-6-13",
+  "/superpowers-oficina-descobertas-2-6", "/superpowers-oficina-descobertas-6-17",
 ]);
 
 for (const path of clinicalRouteSamples) {
