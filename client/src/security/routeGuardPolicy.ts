@@ -16,9 +16,12 @@ const ASSISTANT_EXAM_ROUTES = [
   "/superpowers-oficina-descobertas-2-6", "/superpowers-oficina-descobertas-6-17",
 ] as const;
 
+const GUIDED_ACTIVITY_ROUTES = ["/atividades-guiadas", "/atividades-guiadas/:atividade"] as const;
+
 export const SENSITIVE_ROUTES = [
   "/exame-neurologico-mental",
   ...ASSISTANT_EXAM_ROUTES,
+  ...GUIDED_ACTIVITY_ROUTES,
   "/alfabeto",
   "/numeros",
   "/super-neuropad-game",
@@ -376,7 +379,16 @@ export function decideRouteAccess({
     return userRole === "admin" && userIsAppOwner ? "allow" : "forbidden";
   }
   // A aba da assistente é exclusiva de sessão remota, inclusive em builds de demonstração.
-  const assistantExam = ASSISTANT_EXAM_ROUTES.some(route => route === normalizePathname(path));
+  // Novas atividades autorais não herdam as exceções da assistente
+  // para operadores administrativos. Catálogo e links diretos usam o mesmo gate.
+  const pathname = normalizePathname(path);
+  if (GUIDED_ACTIVITY_ROUTES.some(route => matchesExactRoutePattern(pathname, route))) {
+    if (accessMode === "checking" || isLoading) return "checking";
+    if (accessMode !== "remote") return "forbidden";
+    if (!isAuthenticated) return "login";
+    return userRole && DEFAULT_CLINICAL_ROLES.includes(userRole) ? "allow" : "forbidden";
+  }
+  const assistantExam = ASSISTANT_EXAM_ROUTES.some(route => route === pathname);
   if (!assistantExam && !isClinicalRoute(path)) return "allow";
   if (accessMode === "checking" || isLoading) return "checking";
   if (accessMode === "local") {
