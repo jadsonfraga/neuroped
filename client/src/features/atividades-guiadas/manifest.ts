@@ -20,3 +20,22 @@ export function guidedActivityHref(item: GuidedActivity): string {
   if (!existing) throw new Error(`Rota Superpowers ausente: ${item.superpowersTabId}`);
   return existing.route;
 }
+
+export const guidedActivityGroups = [...new Set(guidedActivities.map(item => item.group))];
+
+export function isGuidedAgeValid(months: number | null): boolean {
+  return months === null || Number.isInteger(months) && months >= 0 && months <= 1500;
+}
+
+export function getGuidedAgeFit(item: GuidedActivity, months: number | null) {
+  if (item.minMonths === null && item.maxMonths === null) return "confirm-school-year";
+  if (months === null) return "not-checked";
+  return (item.minMonths === null || months >= item.minMonths)
+    && (item.maxMonths === null || months <= item.maxMonths) ? "within-age" : "outside-age";
+}
+
+export function selectGuidedActivities({ months, group }: { months: number | null; group?: string }) {
+  return isGuidedAgeValid(months)
+    ? guidedActivities.filter(item => (!group || item.group === group) && getGuidedAgeFit(item, months) !== "outside-age")
+    : [];
+}

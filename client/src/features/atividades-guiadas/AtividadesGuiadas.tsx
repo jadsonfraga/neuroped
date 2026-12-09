@@ -1,11 +1,12 @@
 import { useCallback, useState } from "react";
 import { Link, Redirect, useRoute } from "wouter";
 import { Compass, Gamepad2, Sparkles } from "lucide-react";
+import { useGuidedCatalogueFilters } from "./CatalogueFilters";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { getAuthSessionEpoch } from "@/lib/authClient";
-import { GUIDED_ACTIVITY_ROUTE, guidedActivities, guidedActivityHref } from "./manifest";
+import { GUIDED_ACTIVITY_ROUTE, guidedActivities, guidedActivityGroups, guidedActivityHref, getGuidedAgeFit, isGuidedAgeValid, selectGuidedActivities } from "./manifest";
 
 const documents = import.meta.glob<string>("./assets/*.html", {
   eager: true, query: "?raw", import: "default",
@@ -39,15 +40,14 @@ export default function AtividadesGuiadas() {
 }
 
 function ActivitySession({ activityId }: { activityId?: string }) {
+  const { age, setAge, group, setGroup } = useGuidedCatalogueFilters();
   const [started, setStarted] = useState(false);
   const centerFrame = useCallback((frame: HTMLIFrameElement | null) => {
     frame?.scrollIntoView({ block: "center", behavior: "instant" });
   }, []);
-  const [age, setAge] = useState("");
   const months = age === "" ? null : Number(age);
-  const validAge = months === null || Number.isInteger(months) && months >= 0 && months <= 1500;
-  const visible = validAge ? guidedActivities.filter(item => months === null ||
-    (item.minMonths === null || months >= item.minMonths) && (item.maxMonths === null || months <= item.maxMonths)) : [];
+  const validAge = isGuidedAgeValid(months);
+  const visible = selectGuidedActivities({ months, group });
 
   useSondaExitGuard(started, discard, leavesActivity);
   const activity = guidedActivities.find(item => item.id === activityId);
@@ -107,9 +107,16 @@ function ActivitySession({ activityId }: { activityId?: string }) {
             <input type="number" min={0} max={1500} step={1} inputMode="numeric" value={age}
               onChange={e => setAge(e.target.value)} className="min-h-11 rounded-lg border bg-background px-3" />
           </label>
+          <label className="flex max-w-full flex-col gap-1 text-sm font-semibold">O que você quer observar?
+            <select value={group} onChange={e => setGroup(e.target.value)} className="min-h-11 rounded-lg border bg-background px-3">
+              <option value="">Todos os objetivos</option>
+              {guidedActivityGroups.map(purpose => <option key={purpose}>{purpose}</option>)}
+            </select>
+          </label>
           {age !== "" && <button type="button" onClick={() => setAge("")} className="min-h-11 rounded-lg border px-3">Limpar idade</button>}
-          <p role="status" className="text-sm text-muted-foreground">
-            {!validAge ? "Informe uma idade inteira em meses." : visible.length === 0 ? "Nenhuma aba para esta idade." : `${visible.length} de ${guidedActivities.length} abas disponíveis`}
+          {group && <button type="button" onClick={() => setGroup("")} className="min-h-11 rounded-lg border px-3">Limpar objetivo</button>}
+          <p role="status" className="w-full text-sm text-muted-foreground">
+            {!validAge ? "Informe a idade em meses inteiros, entre 0 e 1500." : visible.length === 0 ? "Nenhuma aba para os critérios selecionados." : `${visible.length} de ${guidedActivities.length} abas disponíveis`}
           </p>
         </div>
         {[...new Set(visible.map(item => item.group))].map(group => (
@@ -119,7 +126,9 @@ function ActivitySession({ activityId }: { activityId?: string }) {
               {visible.filter(item => item.group === group).map(item => (
                 <Link key={item.id} href={guidedActivityHref(item)} aria-current={item.id === activityId ? "page" : undefined}
                   className="flex min-h-14 flex-col justify-center rounded-xl border bg-card px-4 py-2 hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary/10">
-                  <span className="font-medium">{item.title}</span><span className="text-sm text-muted-foreground">{item.age}{item.superpowersTabId ? " · Superpowers" : ""}</span>
+                  <span className="font-medium">{item.title}</span>
+                  <span className="text-sm text-muted-foreground">{item.age}{item.superpowersTabId ? " · Superpowers" : ""}</span>
+                  {getGuidedAgeFit(item, months) === "confirm-school-year" && <span className="mt-1 text-xs font-semibold text-primary">Confirme o ano escolar</span>}
                 </Link>
               ))}
             </div>

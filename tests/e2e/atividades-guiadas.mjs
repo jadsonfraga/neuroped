@@ -49,6 +49,18 @@ try {
   assert.equal(await nav.locator('a[href$="/pequenas-descobertas"]').count(), 1);
   await age.fill("43");
   assert.equal(await nav.locator('a[href$="/pequenas-descobertas"]').count(), 0);
+  const group = nav.getByRole("combobox", { name: "O que você quer observar?" });
+  await group.selectOption({ label: "Primeira infância" });
+  await nav.getByText("Nenhuma aba para os critérios selecionados.").waitFor();
+  await age.fill("42");
+  await nav.getByText("1 de 21 abas disponíveis").waitFor();
+  await nav.getByRole("link", { name: /Pequenas Descobertas/ }).click();
+  await page.getByRole("link", { name: "Ver todas as abas" }).click();
+  assert.equal(await age.inputValue(), "42");
+  assert.equal(await group.inputValue(), "Primeira infância");
+  await group.selectOption({ label: "Leitura, escrita e matemática" });
+  await nav.getByRole("link", { name: /Expedição Escolar.*Confirme o ano escolar/ }).waitFor();
+  await nav.getByRole("button", { name: "Limpar objetivo" }).click();
   await page.getByRole("button", { name: "Limpar idade" }).click();
   for (const item of items) {
     if (item.superpowersTabId) {

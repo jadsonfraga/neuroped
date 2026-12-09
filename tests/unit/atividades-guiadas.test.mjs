@@ -67,3 +67,22 @@ test("dez HTMLs da main não são empacotados uma segunda vez", () => {
   }
   assert.equal(readdirSync(base + "/assets").length, 11);
 });
+
+
+test("idade e objetivo são cumulativos, sem inferir escolaridade", async () => {
+  const { selectGuidedActivities, getGuidedAgeFit } = await import("../../client/src/features/atividades-guiadas/manifest.ts");
+  const byId = id => manifest.find(item => item.id === id);
+  const ids = filters => selectGuidedActivities(filters).map(item => item.id);
+  assert.deepEqual(ids({ months: 42, group: "Primeira infância" }), ["pequenas-descobertas"]);
+  assert.deepEqual(ids({ months: 43, group: "Primeira infância" }), []);
+  assert.deepEqual(ids({ months: 131, group: "Atenção e organização" }), ["foco-4-10"]);
+  assert.deepEqual(ids({ months: 132, group: "Atenção e organização" }), ["foco-11-19"]);
+  assert.deepEqual(ids({ months: 240, group: "Atenção e organização" }), ["foco-20-mais"]);
+  assert.deepEqual(ids({ months: 72, group: "Leitura, escrita e matemática" }), ["expedicao-escolar"]);
+  assert.equal(getGuidedAgeFit(byId("expedicao-escolar"), 72), "confirm-school-year");
+  assert.equal(getGuidedAgeFit(byId("foco-4-10"), 48), "within-age");
+  assert.equal(getGuidedAgeFit(byId("foco-4-10"), 47), "outside-age");
+  assert.equal(getGuidedAgeFit(byId("foco-4-10"), null), "not-checked");
+  assert.deepEqual(ids({ months: 42.5 }), []);
+  assert.deepEqual(ids({ months: 1501 }), []);
+});

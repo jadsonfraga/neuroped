@@ -1,3 +1,4 @@
+import { GuidedCatalogueFilterScope } from "@/features/atividades-guiadas/CatalogueFilters";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { Switch, Route, Router, Redirect, useLocation } from "wouter";
 import {
@@ -313,10 +314,8 @@ function AppRouter() {
     );
   }
 
-  return (
-    <Suspense fallback={<LoadingSpinner />}>
-      <Layout>
-        <Suspense fallback={<LoadingSpinner />}>
+  const isGuidedCatalogue = /^\/atividades-guiadas(?:\/|$)/.test(location);
+  const guardedRoutes = (
           <RouteGuard>
             <PageTransition>
           <Switch>
@@ -618,6 +617,12 @@ function AppRouter() {
           </Switch>
             </PageTransition>
           </RouteGuard>
+  );
+  return (
+    <Suspense fallback={<LoadingSpinner />}>
+      <Layout>
+        <Suspense fallback={<LoadingSpinner />}>
+          {isGuidedCatalogue ? <GuidedCatalogueFilterScope>{guardedRoutes}</GuidedCatalogueFilterScope> : guardedRoutes}
         </Suspense>
       </Layout>
     </Suspense>
