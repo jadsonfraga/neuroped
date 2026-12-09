@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'"><meta name="referrer" content="no-referrer"><!--NP_ACTIVITY_STYLE-->
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+
+<title>Entre Contextos · Trilha de Observação 20+</title>
+<style>
+:root{color-scheme:light;--ink:#142d42;--muted:#40596a;--line:#d2e1e3;--paper:#fff;--bg:#edf4f3;--teal:#00635d;--deep:#102b39;--soft:#e2f2ed;--warn:#704719;--amber:#fff4dc;--radius:19px;--shadow:0 18px 55px #183f4013}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.58 system-ui,Segoe UI,sans-serif} a{color:#005c56;text-underline-offset:.22em}p,ul{margin:.55em 0 1em} h1,h2,h3,h4{line-height:1.17;margin:.35em 0 .45em}h1{font-size:clamp(2.65rem,9vw,5.65rem);letter-spacing:-.068em;max-width:12ch}h2{font-size:clamp(1.65rem,5vw,2.45rem);letter-spacing:-.035em}h3{font-size:1.23rem}strong{font-weight:750}button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;font-weight:750;border:1px solid #a5c0bd;border-radius:11px;background:var(--paper);padding:.58em .95em;min-height:46px;white-space:normal;text-align:left}button:hover{background:#f2faf7}.primary,button[aria-current=true]{color:white;background:var(--teal);border-color:var(--teal)}.primary:hover,button[aria-current=true]:hover{background:#034c48}[hidden]{display:none!important}:focus-visible{outline:3px solid #a75213;outline-offset:4px}button[aria-disabled=true]{opacity:.65}.skip{position:absolute;left:-9999px}.skip:focus{position:fixed;left:14px;top:12px;background:white;padding:12px;z-index:5}
+.shell{width:min(1130px,calc(100% - 32px));margin:auto}header{border-bottom:1px solid #b5cccb;background:#e1eeea}.head{padding:11px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.brand{font-weight:800;letter-spacing:.12em;font-size:.82rem}.tag,.eyebrow{font-weight:800;letter-spacing:.09em;font-size:.73rem;text-transform:uppercase}.tag{background:var(--soft);border:1px solid #b6d5ce;display:inline-block;border-radius:100px;padding:.37em .88em}.head .tag{background:#fff}main{padding:20px 0 34px}.hero{padding:clamp(24px,5vw,63px);border-radius:27px;background:var(--deep);color:white;display:grid;grid-template-columns:1.15fr .85fr;align-items:center;gap:20px;overflow:hidden}.hero p{color:#e1efee;max-width:54ch;font-size:1.08rem}.hero .eyebrow{color:#a1e5d8}.hero svg{width:100%;max-height:290px}.hero .primary{background:#ace4d3;color:#143b34;border-color:#ace4d3}.hero .primary:hover{background:#d2f6ea}.bar{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.panel,.notice,.card,.scene{border:1px solid var(--line);border-radius:var(--radius);background:white;padding:clamp(15px,3vw,25px);box-shadow:var(--shadow);min-width:0}.notice{box-shadow:none;background:var(--amber);border-color:#e9d5aa;color:#4e3a24}.panel+.panel,.notice+.panel,.panel+.notice{margin-top:14px}.grid,.fields{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.muted,.hint{color:var(--muted)}.hint{font-size:.91rem}.wide{grid-column:1/-1}.stack{display:grid;gap:12px;margin:12px 0}.card{box-shadow:none}.card h3{margin-top:.1em}.station-list{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0}.station{display:flex;gap:12px;align-items:flex-start;padding:13px}.num{min-width:2em;line-height:2em;text-align:center;color:white;background:#125c58;border-radius:9px;font-size:.85rem}.station small{display:block;font-weight:500;color:var(--muted);margin-top:2px}legend,summary,label span{font-weight:750}summary{cursor:pointer}details{padding:10px 0;border-top:1px solid #d9e5e7}fieldset{border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0}label{display:grid;gap:3px;min-width:0}textarea,input,select{width:100%;border:1px solid #9eb9bb;border-radius:9px;background:#fff;padding:9px;min-height:46px}textarea{resize:vertical}.output{min-height:300px;max-height:650px;background:#f8fbfa;white-space:pre-wrap}.scene{background:#e9f7f0;box-shadow:none;border-color:#adcfc2}.scene h2{margin-top:.1em}.scene p{font-size:clamp(1.15rem,3.5vw,1.42rem)}.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.choices span{border:1px solid #acccc1;border-radius:11px;padding:9px;background:white;font-weight:700}.record{padding:12px;border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}.record p{white-space:pre-wrap}.status{min-height:1.5em;color:#06574d;font-weight:700}.record button{min-height:43px}.alert{color:#8b331a}.stage-only .clinical,.stage-only #stationnav,.stage-only #nav,.stage-only footer,.stage-only #intro,.stage-only #header,.stage-only #setup{display:none!important}.stage-only main{width:min(800px,calc(100% - 24px))}.stage-only #stageBar{display:flex!important}.stage-only .panel.stage{background:transparent;border:0;padding:0;box-shadow:none} #stageBar{display:none}.scene-symbol{width:64px;height:64px;display:grid;place-items:center;background:#c9e8d9;color:#105e57;border-radius:16px;margin-bottom:10px}.scene-symbol svg{width:40px;height:40px}.session-label{font-size:.88rem;letter-spacing:.02em;color:#3d5967}footer{padding:18px 0 35px;border-top:1px solid #b5cccb}.quiet{background:#f8f9f7;color:#40596a}
+@media(max-width:720px){.hero{grid-template-columns:1fr}.hero svg{display:none}.grid.three{grid-template-columns:1fr}.fields,.grid{grid-template-columns:1fr}.wide{grid-column:auto}}
+@media(max-width:420px){.station-list,.choices{grid-template-columns:1fr}.shell{width:calc(100% - 22px)}.bar button{max-width:100%}}
+@media print{header,#nav,#intro,footer,.clinical,.bar,button{display:none!important}body{background:white}}
+</style>
+</head>
+<body>
+<a class="skip">Ir ao conteúdo</a>
+<header id="header"><div class="shell head"><span class="brand">NEUROPED · TRILHAS AUTORAIS</span><span class="tag">Adultos · 20 anos em diante</span></div></header>
+<main class="shell" id="main">
+<nav id="nav" class="bar" aria-label="Etapas da aplicação">
+ <button data-view="intro" aria-current="true">Visão geral</button><button data-view="setup">Preparar aplicação</button><button data-view="activities">Abrir atividades</button><button data-view="sources">Registrar outras fontes</button><button data-view="review">Conferir sessão</button>
+</nav>
+<section id="intro" data-page>
+<div class="hero"><div><span class="eyebrow">01 / Observação assistida</span><h1>Entre Contextos</h1><p>Oito cenas para observar como a pessoa adulta comunica preferências, negocia, interpreta situações e ajusta o caminho quando algo muda. Ela escolhe o formato, pode recusar e também pode pedir pausa.</p><button class="primary" data-view="setup">Começar pelo acesso</button></div>
+<svg viewBox="0 0 370 300" aria-hidden="true"><rect x="12" y="24" width="235" height="183" rx="31" fill="#204858" /><rect x="140" y="96" width="210" height="186" rx="27" fill="#a9dbd0" /><circle cx="103" cy="82" r="29" fill="#e4ae70" /><path d="M48 145h103m-103 22h72" stroke="#b8e8dc" stroke-width="9" stroke-linecap="round" /><path d="M189 143h110v66h-31l-20 19v-19h-59z" fill="#133948" /><path d="M213 174h62" stroke="#d4f2e8" stroke-width="7" stroke-linecap="round" /><circle cx="319" cy="245" r="10" fill="#c77b4e" /></svg>
+</div>
+<div class="grid three" style="margin-top:14px"><article class="card"><h3>Escolher o que observar</h3><p>Use só as cenas pertinentes; não há sequência obrigatória. Não trate a cobertura como medida de desempenho.</p></article><article class="card"><h3>Anotar o que aconteceu</h3><p>Uma tentativa, um registro: situação, autoria, modalidade, apoio disponível e resposta concreta.</p></article><article class="card"><h3>Revisar sem supor</h3><p>Observação direta fica separada de autorrelato, relato de terceiro, documentos e interpretação.</p></article></div>
+<div class="notice" style="margin-top:14px"><strong>Ferramenta descritiva, não validada.</strong> Não é aplicação digital, módulo, versão abreviada nem substituto do ADOS-2. Não usa itens, materiais, códigos, normas, escores ou pontos de corte desse instrumento. Não conclui TEA, nível de suporte ou perfil intelectual.</div>
+</section>
+<section id="setup" data-page hidden>
+<div class="panel">
+<h2 tabindex="-1">Preparar aplicação</h2><p>Combine propósito, privacidade e o que fazer se a pessoa quiser interromper. Se houver acompanhante, confirme com a própria pessoa se deseja sua presença e qual ajuda ele pode oferecer. Não confunda escolha de apoio com nível de suporte.</p>
+<div class="fields">
+<label><span>Ambiente combinado</span><input id="env" maxlength="180" placeholder="Ex.: sala silenciosa, sem acompanhante" autocomplete="off"></label>
+<label><span>Como a pessoa prefere se comunicar?</span><input id="access" maxlength="180" placeholder="Ex.: escrita, CAA habitual e tempo para ler" autocomplete="off"></label>
+<label><span>Combinado de pausa ou interrupção</span><input id="signal" maxlength="180" placeholder="Ex.: apontar o cartão de pausa" autocomplete="off"></label>
+<label><span>O que evitar ou adaptar?</span><input id="adjust" maxlength="180" placeholder="Ex.: não exigir leitura; manter luz indireta" autocomplete="off"></label>
+</div>
+<details><summary>Guia rápido da aplicadora</summary><ol><li>Apresente apenas um convite por vez e aceite fala, escrita, CAA, gesto e outras formas verificáveis.</li><li>Dê o tempo combinado sem cronômetro. Se houver uma nova tentativa, anote se a instrução foi repetida, tornada acessível, reformulada, ou se houve modelo.</li><li>Deixe a tecnologia habitual de comunicação disponível desde o início. Não a retire para fabricar uma condição “sem ajuda”.</li><li>Não peça contato visual, não pontue rapidez e não crie mudanças surpresa, desconforto sensorial, confronto ou exposição pessoal.</li><li>Se a pessoa não puder acessar a proposição, registre barreira e siga para atividade acessível ou termine. Se ela recusar, não repita por rotina.</li></ol></details>
+<div class="bar"><button class="primary" data-view="activities">Abrir atividades</button></div></div>
+<div class="notice"><strong>Privacidade local:</strong> use um código de sessão apenas no ambiente clínico autorizado, se precisar. Evite nomes, datas de nascimento e detalhes identificáveis aqui. Não há gravação automática, rede nem armazenamento persistente da sessão. Atualizar ou fechar a página apaga as anotações.</div>
+</section>
+<section id="activities" data-page hidden>
+<div class="panel clinical" id="stationnav"><h2 tabindex="-1">Escolha uma cena</h2><p class="muted">Apresente a proposta. O modo participante oculta o guia e o registro; nenhum toque é convertido em observação.</p><div id="tiles" class="station-list"></div><p id="activityIntro" class="hint">Escolha uma cena acima para ver a proposta e as opções de aplicação.</p></div>
+<div id="working" hidden>
+ <div class="panel stage">
+   <div id="stageBar" class="bar" aria-label="Controles da atividade"><button id="unhideClinical">Voltar à aplicação</button><button id="stagePause">Pausa</button><button id="stageStop">Encerrar atividade</button></div>
+   <div id="scene" class="scene" hidden></div>
+   <div class="clinical">
+   <div class="bar"><button id="showScene" class="primary">Mostrar cena</button><button id="modeParticipant">Modo participante</button><button id="normalPause">Pausa</button></div>
+   <div id="guide"></div>
+   <form id="obsForm" autocomplete="off">
+    <fieldset><legend>Tentativa · registro manual</legend><div class="fields">
+     <label><span>Condição ou versão apresentada</span><input id="condition" required maxlength="180" placeholder="Ex.: cena inicial, em escrita; não recebeu modelo" autocomplete="off"></label>
+     <label><span>Situação observada</span><select id="outcome" required><option value="">Selecionar</option><option value="participou">Houve ação ou resposta observável</option><option value="semResposta">Sem resposta observável nesta oportunidade</option><option value="recusou">Recusou ou preferiu interromper</option><option value="barreira">Acesso insuficiente à tarefa</option><option value="semOportunidade">Sem oportunidade / não apresentada</option></select></label>
+     <label><span>Quem realizou a ação?</span><select id="actor"><option>A própria pessoa</option><option>Pessoa com mediação observada</option><option>Outra pessoa realizou</option><option>Autoria não confirmada</option><option>Não se aplica</option></select></label>
+     <label><span>Modalidade registrada</span><select id="mode"><option value="">Selecionar se houve ação ou resposta</option><option>Fala</option><option>Escrita / digitação</option><option>CAA</option><option>Gesto / apontar</option><option>Toque de autoria confirmada</option><option>Combinação de modalidades</option><option>Outra / não identificada</option><option>Não se aplica</option></select></label>
+     <label><span>Ajuda ou adaptação</span><select id="support"><option>Sem ajuda adicional identificada</option><option>Apoio habitual</option><option>Adaptação de acesso</option><option>Repetição neutra</option><option>Reformulação ou pista</option><option>Demonstração</option><option>Combinação de apoios</option><option>Não identificada</option><option>Não se aplica</option></select></label>
+     <label><span>Detalhe do apoio e de quem o ofereceu</span><input id="supportNote" maxlength="200" placeholder="Ex.: CAA pessoal desde o início; aplicadora leu a cena" autocomplete="off"></label>
+     <label class="wide"><span>Ação, resposta ou impedimento concreto</span><textarea id="response" rows="3" maxlength="1200" required placeholder="Descreva o que foi visto ou por que não pôde ser observado; não transforme o símbolo escolhido em inferência." autocomplete="off"></textarea></label>
+    </div><div class="bar"><button class="primary" id="saveObs" type="submit">Adicionar registro</button><button id="clearObs" type="button">Limpar formulário</button></div><p class="status" id="feedback" aria-live="polite"></p></fieldset>
+   </form>
+   <div id="currentRecords" class="stack" aria-label="Registros desta atividade"></div>
+   </div>
+ </div>
+</div>
+</section>
+<section id="sources" data-page hidden>
+<div class="panel"><h2 tabindex="-1">Outras fontes, sem misturar</h2>
+<p>Convide o adulto a descrever o que importa para ele e aceite não responder. História do desenvolvimento e impacto ao longo do tempo são relevantes, mas não se tornam observação direta nesta sessão. Quando apropriado, com consentimento, use uma pessoa indicada ou registro anterior. Na ausência de uma fonte, anote “não disponível”, sem concluir que o fato não ocorreu.</p>
+<details><summary>Perguntas úteis para desenvolvimento, contexto e esforço</summary><ul>
+<li>“Que tipo de situação costuma ficar mais fácil ou mais difícil? Tem um exemplo recente e um lugar em que acontece diferente?”</li>
+<li>“O que ajuda a participar ou se fazer entender? O que acontece quando esse apoio não está disponível?”</li>
+<li>“Você costuma preparar uma frase, seguir um roteiro ou se apoiar em algum sinal de outra pessoa? Se faz isso, em que situações ajuda e que esforço envolve?”</li>
+<li>“Você se lembra de algo parecido em outra época da vida? Há algum registro ou alguém que você quer convidar a contar o que viu?”</li>
+<li>“O que você gostaria que ficasse mais acessível agora?” Não é preciso abordar trabalho, estudo, namoro, moradia ou autonomia se esses temas não forem relevantes ou consentidos.</li>
+</ul></details>
+<form id="sourceForm" autocomplete="off"><div class="fields"><label><span>Natureza da fonte</span><select id="sourceKind" required><option value="">Selecionar</option><option>Autorrelato</option><option>Relato de terceiro</option><option>Documento anterior</option><option>Fonte não disponível</option></select></label><label><span>Domínio</span><select id="sourceDomain"><option>Situação e funcionamento atual</option><option>História do desenvolvimento</option><option>Estratégias aprendidas e esforço</option><option>Impacto, recursos e apoios</option><option>Diferença ou divergência entre contextos</option></select></label><label class="wide"><span>Informante, contexto e período, se conhecidos</span><input id="sourceContext" maxlength="200" required placeholder="Ex.: irmão autorizado, fala sobre uma situação da infância, sem data confirmada" autocomplete="off"></label><label class="wide"><span>Conteúdo atribuído à fonte</span><textarea id="sourceText" rows="3" required maxlength="1200" placeholder="Se ouvir duas versões diferentes, registre-as separadamente." autocomplete="off"></textarea></label></div><div class="bar"><button class="primary" type="submit" id="saveSource">Adicionar fonte</button><button type="button" id="clearSource">Limpar formulário</button></div><p class="status" id="sourceFeedback" aria-live="polite"></p></form>
+<div id="sourceRecords" class="stack"></div></div>
+</section>
+<section id="review" data-page hidden>
+<div class="panel"><h2 tabindex="-1">Conferir sessão</h2>
+<p>A leitura abaixo reúne o que foi digitado. Ela não agrega itens, não atribui pontuação e não interpreta o resultado. Registre como provisória a leitura que depende de fonte ausente ou divergente.</p>
+<div class="fields"><label class="wide"><span>Leitura profissional provisória, fora dos achados observados</span><textarea id="interpretation" rows="3" maxlength="1600" placeholder="Ex.: a diferença apareceu entre duas condições; dificuldade de acesso e familiaridade continuam por esclarecer." autocomplete="off"></textarea></label><label class="wide"><span>Perguntas em aberto e próximo passo acordado</span><textarea id="next" rows="3" maxlength="1200" autocomplete="off"></textarea></label><label class="wide"><span>Resumo descritivo para revisão profissional</span><textarea class="output" id="report" readonly rows="14" autocomplete="off"></textarea></label></div>
+<div class="bar"><button id="selectReport">Selecionar texto para cópia manual</button><button id="clearSession" hidden data-np-excluded="">Encerrar e limpar sessão</button></div>
+<p id="reviewFeedback" class="status" aria-live="polite"></p>
+</div><div class="notice"><strong>Não conclua pelo comportamento isolado.</strong> Forma de comunicação, escolarização e cultura, visão/audição, fadiga, contexto, previsibilidade, ansiedade, condições coexistentes e preferências podem mudar o que fica visível. Uma interação fluida não elimina necessidade de apoio; uma recusa, um silêncio ou um ajuste ambiental não demonstram TEA.</div>
+</section>
+<div id="pause" class="panel stage" data-page hidden>
+<span class="tag">Você decide</span><h2 id="pauseTitle" tabindex="-1">Pausa</h2><p>Você pode voltar à cena, terminar a atividade ou pedir outro jeito de participar. Não há tempo limite.</p>
+<div class="bar"><button id="resume" class="primary">Retomar</button><button id="endActivity">Encerrar atividade</button></div>
+</div>
+</main>
+<footer class="shell"><p><strong>Referências de escopo, não validação:</strong> <a>Hogrefe · descrição pública do ADOS-2</a> · <a>NICE CG142 · avaliação abrangente em adultos</a>. Abrir um desses links é opcional e requer internet; a trilha em si é inteiramente local.</p><p class="hint">Entre Contextos · 20+ · roteiro autoral para observação descritiva por profissional · sem credenciais, diagnóstico ou laudo automático.</p></footer>
+
+<!--NP_ACTIVITY_SCRIPT--></body>
+</html>

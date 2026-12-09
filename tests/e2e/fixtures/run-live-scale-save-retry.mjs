@@ -41,11 +41,12 @@ const doseSuite = process.argv[2] === "--prontuario-dose";
 const consultorioSuite = process.argv[2] === "--consultorio";
 const todayVisitSuite = process.argv[2] === "--consulta-hoje";
 const socialMindSuite = process.argv[2] === "--social-mind";
+const guidedActivitiesSuite = process.argv[2] === "--guided-activities";
 const direct5Suite = process.argv[2] === "--direct5";
 const prontuarioSuite = consultorioSuite || todayVisitSuite || process.argv[2] === "--prontuario" || doseSuite || childOpeningSuite;
-assert.ok(process.argv.length === 2 || (process.argv.length === 3 && (agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || scaleSafetySuite || socialMindSuite || direct5Suite)));
+assert.ok(process.argv.length === 2 || (process.argv.length === 3 && (agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || scaleSafetySuite || socialMindSuite || direct5Suite || guidedActivitiesSuite)));
 const fault = process.env.SCALE_RETRY_FAULT;
-assert.ok(!(agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || scaleSafetySuite || socialMindSuite || direct5Suite) || !fault, "Não combine outros fluxos com falhas de escalas");
+assert.ok(!(agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || scaleSafetySuite || socialMindSuite || direct5Suite || guidedActivitiesSuite) || !fault, "Não combine outros fluxos com falhas de escalas");
 let nextFault = fault;
 const prontuarioFault = process.env.PRONTUARIO_FAULT_LOST_RESPONSE;
 assert.ok([undefined, "create", "correct"].includes(prontuarioFault));
@@ -85,7 +86,7 @@ try {
     compatibilityDate: "2024-11-01",
     compatibilityFlags: ["nodejs_compat"],
     d1Databases: { DB: "scale-retry-synthetic" },
-    ...((prontuarioSuite || operatorSuite || loseAgendaResponse || portalSuite || archiveSuite || scaleSafetySuite || socialMindSuite || direct5Suite || fault === "assessment-response") ? { outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); } } : {}),
+    ...((prontuarioSuite || operatorSuite || loseAgendaResponse || portalSuite || archiveSuite || scaleSafetySuite || socialMindSuite || direct5Suite || guidedActivitiesSuite || fault === "assessment-response") ? { outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); } } : {}),
     bindings: {
       ENVIRONMENT: "production",
       CLINICAL_LIVE_ENABLED: "true",
@@ -135,7 +136,13 @@ try {
   if (fault === "db") {
     await d1.prepare("CREATE TRIGGER test_scale_document_failure BEFORE INSERT ON live_documents WHEN NEW.document_type = 'scale' BEGIN SELECT RAISE(ABORT, 'synthetic document write failure'); END").run();
   }
-  server = await startStaticServer("dist/public", { port: 0, async apiHandler(req, res) {
+  const documentHeaders = {};
+  if (guidedActivitiesSuite) {
+    const policy = readFileSync("client/public/_headers", "utf8").match(/^  Content-Security-Policy: (.+)$/m)?.[1];
+    assert.ok(policy);
+    documentHeaders["Content-Security-Policy"] = policy;
+  }
+  server = await startStaticServer("dist/public", { port: 0, documentHeaders, async apiHandler(req, res) {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const url = new URL(req.url, server.origin);
@@ -267,7 +274,7 @@ try {
     res.end(Buffer.from(await response.arrayBuffer()));
     return true;
   }});
-  const test = consultorioSuite ? "tests/e2e/live-consultorio.mjs" : direct5Suite ? "tests/e2e/live-direct5.mjs" : socialMindSuite ? "tests/e2e/live-social-mind.mjs" : todayVisitSuite ? "tests/e2e/live-consulta-hoje.mjs" : childOpeningSuite ? "tests/e2e/live-child-encounter-opening.mjs" : scaleSafetySuite ? "tests/e2e/live-scale-safety-partial.mjs" : archiveSuite ? "tests/e2e/audit-archive-pdf.mjs" : portalOpeningSuite ? "tests/e2e/live-portal-opening.mjs" : portalSuite ? "tests/e2e/live-portal-picker.mjs" : c1Suite ? "tests/e2e/live-c1-unverified-block.mjs" : examSuite ? "tests/e2e/exame-via-assistente.mjs" : operatorSuite ? "tests/e2e/live-agenda-operator-draft.mjs" : agendaSuite ? "tests/e2e/live-agenda.mjs" : doseSuite ? "tests/e2e/live-prontuario-dose-unit.mjs" : prontuarioSuite ? "tests/e2e/live-prontuario-save.mjs" : "tests/e2e/live-scale-save-retry.mjs";
+  const test = guidedActivitiesSuite ? "tests/e2e/atividades-guiadas.mjs" : consultorioSuite ? "tests/e2e/live-consultorio.mjs" : direct5Suite ? "tests/e2e/live-direct5.mjs" : socialMindSuite ? "tests/e2e/live-social-mind.mjs" : todayVisitSuite ? "tests/e2e/live-consulta-hoje.mjs" : childOpeningSuite ? "tests/e2e/live-child-encounter-opening.mjs" : scaleSafetySuite ? "tests/e2e/live-scale-safety-partial.mjs" : archiveSuite ? "tests/e2e/audit-archive-pdf.mjs" : portalOpeningSuite ? "tests/e2e/live-portal-opening.mjs" : portalSuite ? "tests/e2e/live-portal-picker.mjs" : c1Suite ? "tests/e2e/live-c1-unverified-block.mjs" : examSuite ? "tests/e2e/exame-via-assistente.mjs" : operatorSuite ? "tests/e2e/live-agenda-operator-draft.mjs" : agendaSuite ? "tests/e2e/live-agenda.mjs" : doseSuite ? "tests/e2e/live-prontuario-dose-unit.mjs" : prontuarioSuite ? "tests/e2e/live-prontuario-save.mjs" : "tests/e2e/live-scale-save-retry.mjs";
   process.exitCode = await run([test], {
     ...env,
     LIVE_DISCOVERY_URL: server.origin,
@@ -294,6 +301,12 @@ try {
     assert.equal(loseChildOpeningResponse, false, "a falha local da abertura deve ser exercitada");
     assert.equal(nextFault, undefined, "a falha solicitada não foi exercitada");
     assert.equal(loseProntuarioResponse, false, "a interrupção planejada deveria ter sido exercitada");
+  }
+  if (process.exitCode === 0 && guidedActivitiesSuite) {
+    assert.equal(outboundAttempted, false);
+    assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM live_patients").first("n"), 156);
+    assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM live_documents").first("n"), 0);
+    console.log("D1: 156 cadastros fictícios durante o ensaio, sem criar documento ou realizar tráfego externo.");
   }
   if (process.exitCode === 0 && childOpeningSuite) {
     const events = await d1.prepare("SELECT payload_encrypted, source_record_hash FROM live_clinical_events WHERE encounter_id LIKE 'np-voz-crianca-v1-%'").all();

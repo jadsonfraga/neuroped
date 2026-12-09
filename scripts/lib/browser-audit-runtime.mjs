@@ -131,14 +131,14 @@ function cacheControlFor(pathname) {
 
 /**
  * @param {string} root
- * @param {number|{port?: number, apiHandler?: (request: any, response: any, pathname: string, searchParams: URLSearchParams) => Promise<boolean>}} [options]
+ * @param {number|{port?: number, documentHeaders?: Record<string, string>, apiHandler?: (request: any, response: any, pathname: string, searchParams: URLSearchParams) => Promise<boolean>}} [options]
  *   Número mantém a assinatura histórica (porta preferida). O objeto habilita
  *   `apiHandler`, usado pela prova visual autenticada para servir o contrato
  *   clínico sintético na mesma origem do bundle — sem isso o app não sai do gate
  *   de login e a auditoria só certifica a tela pública.
  */
 export async function startStaticServer(root, options = 4173) {
-  const { port: preferredPort = 4173, apiHandler = null } = typeof options === "number"
+  const { port: preferredPort = 4173, apiHandler = null, documentHeaders = {} } = typeof options === "number"
     ? { port: options }
     : options;
   const rootPrefix = `${resolve(root)}${sep}`;
@@ -186,6 +186,7 @@ export async function startStaticServer(root, options = 4173) {
         "Content-Type": MIME[extname(target)] ?? "application/octet-stream",
         "Cache-Control": cacheControlFor(pathname),
         "Vary": "Accept-Encoding",
+        ...(relative === "index.html" ? documentHeaders : {}),
         ...(payload !== body ? { "Content-Encoding": "gzip" } : {}),
       });
       response.end(payload);

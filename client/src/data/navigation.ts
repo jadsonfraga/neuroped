@@ -269,6 +269,7 @@ export const navSections: NavSection[] = [
   {
     title: "ATENDIMENTO",
     items: [
+      { href: "/atividades-guiadas", label: "Atividades guiadas · 15 abas", icon: Gamepad2, tone: "priority", description: "Circuitos por idade, observação social e foco em ação" },
       amandaNavigation,
       { href: "/exame-neurologico-mental", label: "Exame neurológico e mental", icon: Brain, description: "Roteiro de exame por faixa etária" },
       { href: "/exame-via-assistente", label: "Exame via assistente", icon: ClipboardCheck, description: "Guia observacional temporário" },

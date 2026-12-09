@@ -8,6 +8,7 @@ export type RouteAccessDecision = "allow" | "checking" | "login" | "forbidden";
 
 const ASSISTANT_EXAM_ROUTES = [
   "/exame-via-assistente", "/avaliar-direto", "/so-tablet", "/observacao-motora", "/guia-neurologico", "/eon-digital", "/amanda",
+  "/atividades-guiadas", "/atividades-guiadas/:atividade",
 ] as const;
 
 export const SENSITIVE_ROUTES = [
@@ -368,7 +369,7 @@ export function decideRouteAccess({
     return userRole === "admin" && userIsAppOwner ? "allow" : "forbidden";
   }
   // A aba da assistente é exclusiva de sessão remota, inclusive em builds de demonstração.
-  const assistantExam = ASSISTANT_EXAM_ROUTES.some(route => route === normalizePathname(path));
+  const assistantExam = ASSISTANT_EXAM_ROUTES.some(route => matchesExactRoutePattern(normalizePathname(path), route));
   if (!assistantExam && !isClinicalRoute(path)) return "allow";
   if (accessMode === "checking" || isLoading) return "checking";
   if (accessMode === "local") {

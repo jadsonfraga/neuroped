@@ -1,0 +1,98 @@
+'use strict';
+const S=[
+['Escolha compartilhada','Apresente os cartões e escolha junto apenas se a criança aceitar.','Qual você quer explorar primeiro? Se quiser, me mostre algo nele.','Observa-se como manifesta preferência e se inclui o parceiro na atenção ao detalhe.','Escolher não é o mesmo que compartilhar interesse; uma recusa é uma resposta válida.',[['🐚|Praia','🪁|Pipa','🎨|Desenho'],['🛰️|Espaço','🧩|Quebra-cabeça','🌿|Natureza'],['🎧|Áudio','📐|Projeto','📷|Imagem']]],
+['Uma decisão de cada vez','Montem juntos uma combinação de dois cartões, cada pessoa escolhendo um.','Você pode escolher um. Depois, quer decidir comigo o segundo?','Observe turno, proposta própria e resposta à contribuição alheia.','Cumprir sequência não demonstra reciprocidade; anote se houve troca ou só seguimento de instrução.',[['🐢|Personagem','🏝️|Lugar','🎒|Objeto'],['🖼️|Cartaz','🎭|Cena','🔍|Pista'],['🎬|Vídeo','🎙️|Entrevista','📰|Notícia']]],
+['Quando precisa esclarecer','Use um mal-entendido real, se surgir, por exemplo se dois cartões puderem ser o alvo.','Não entendi qual você escolheu. Pode indicar de outro jeito?','Registre se repete, aponta, complementa ou muda de meio.','Se a primeira mensagem foi clara, marque sem oportunidade; não finja incompreensão.',[['🐱|Gato na caixa','🐱|Gato no banco'],['🚲|Bicicleta perto da árvore','🚲|Bicicleta perto da porta'],['📦|Caixa para guardar','📦|Caixa para emprestar']]],
+['Uma mensagem, dois contextos','Leia o contexto. Aceite explicações diferentes que façam sentido; não mostre uma alternativa como certa.','O que essa pessoa talvez queira dizer? O que ajudaria a descobrir?','Observe se usa a situação, busca esclarecimento ou propõe outra leitura.','Diferença cultural, literalidade, vocabulário ou acesso auditivo podem alterar a resposta.',[['💬|“Tá alto.”','🎵|Música tocando','🧱|Prateleira distante'],['💬|“Já deu.”','⏳|Tempo terminou','🎲|Quero parar'],['💬|“Deixa pra lá.”','🤔|Pedi uma explicação','📅|Mudou o plano']]],
+['O que cada pessoa sabe','Mostre a mesma situação de duas perspectivas, sem esconder informação da criança.','O que cada pessoa viu ou sabe? Como você explicaria ao outro?','Observe se distingue informação de cada pessoa e se adapta a mensagem.','Anote compreensão do cenário e demanda de memória; não transforme desempenho em escore de teoria da mente.',[['🚪|Uma pessoa viu a porta fechar','👀|Outra estava de costas'],['🗒️|Uma pessoa leu o aviso','⚽|Outra já tinha saído'],['📱|Uma pessoa recebeu a mudança de horário','🚌|Outra não recebeu a mensagem']]],
+['Um ajuste combinado','Com assentimento, anuncie uma pequena mudança reversível e ofereça manter a versão original.','Podemos manter como estava ou trocar uma coisa. O que prefere?','Observe comunicação da preferência, negociação e eventual retomada após apoio.','Não imponha mudança nem provoque sofrimento; uma escolha firme não define inflexibilidade.',[['🎨|Trocar a cor','↩️|Manter a cor'],['🧭|Mudar a ordem','↩️|Manter a ordem'],['🎙️|Alternar quem apresenta','↩️|Manter os papéis']]],
+['Interesses que abrem uma conversa','Convide a criança a falar ou mostrar algo de que gosta e, se houver abertura, acrescente um comentário breve.','O que você gostaria de me mostrar sobre isso? Posso perguntar uma coisa?','Observe como compartilha detalhes, reage a contribuições e retoma o assunto.','Interesse intenso isolado não é achado diagnóstico. Descreva repetição somente se ocorreu e seu contexto, sem inferir função.',[['🦖|Algo de que gosto','🖍️|Posso mostrar'],['🧪|Algo que aprendi','🎮|Algo que pratico'],['🔧|Um projeto','💡|Um tema que me interessa']]],
+['Acesso, pausa e retomada','Ao longo da sessão, ofereça os ajustes habituais. Se surgiu incômodo, identifique estímulo, ajuste e retomada sem forçar.','Quer uma pausa, outra forma de responder ou seguir assim?','Observe como sinaliza necessidade e o que muda com o ajuste, se houve oportunidade.','Não produza sons ou toques para testar. Se não houve necessidade de ajuste, registre sem oportunidade.',[['✋|Pausa','👉|Apontar','▶️|Continuar'],['🔇|Menos barulho','🖼️|Usar cartão','▶️|Continuar'],['⏸️|Pausa','✍️|Responder por escrito','🗣️|Responder falando']]]
+];
+// Convites originais e níveis de leitura, em ordem das oito estações.
+const MISS=[
+ ['Escolha da vez','Primeira escolha','Ponto de partida','Escolha um cartão. Se quiser, mostre o que chamou sua atenção.','Escolha por onde quer começar. Que detalhe você mostraria?','O que você exploraria primeiro? Compartilhe um detalhe, se quiser.'],
+ ['Dupla criativa','Montagem em equipe','Projeto a dois','Vamos escolher um primeiro cartão. Depois decidimos juntos o segundo.','Escolha uma peça e combine comigo a segunda.','Proponha uma combinação. O que você manteria da minha sugestão?'],
+ ['Mostre de outro jeito','Qual deles?','Uma mensagem mais clara','Se ficar difícil mostrar qual é, você pode apontar.','Se houver dúvida entre os dois, mostre o que os diferencia.','Se sua escolha não ficar clara, como você explicaria qual dos dois quis dizer?'],
+ ['A mesma fala','Pistas da situação','Mensagens em contexto','Veja onde a pessoa está. O que ela pode estar querendo dizer?','A frase é igual. O que muda quando a situação muda?','Que interpretações cabem aqui? O que você perguntaria para confirmar?'],
+ ['Dois pontos de vista','Quem viu o quê?','Informação incompleta','Uma pessoa viu uma coisa. E a outra?','Que informação uma pessoa tem e a outra não?','Como você avisaria quem ficou sem a informação, sem supor que já sabe?'],
+ ['Trocar ou manter?','Mudar o plano?','Ajuste negociado','Você prefere trocar um detalhe ou deixar como está?','Quer mudar a ordem, manter o plano ou sugerir outra opção?','Qual ajuste aceitaria? Também vale preservar o plano ou negociar outro.'],
+ ['O que eu gosto','Meu assunto','Deixa eu te mostrar','Escolha algo de que gosta. Você pode me mostrar um detalhe.','Escolha algo que você aprendeu ou pratica. Qual parte quer mostrar?','Apresente um detalhe de um projeto ou tema que você gosta. Posso perguntar algo?'],
+ ['Do seu jeito','Uma pausa, se quiser','Ajuste de acesso','Quer uma pausa, apontar ou continuar?','Quer mudar alguma coisa para ficar mais confortável ou seguir?','Quer continuar ou ajustar o ambiente ou a forma de responder?']
+];
+const KEYS=['support','result','note','actor','condition'];
+const blank=()=>({...Object.fromEntries(KEYS.map(k=>[k,''])),origin:null});
+const selection=()=>({band:$('band').selectedOptions[0].text,mode:$('mode').value,mission:MISS[current][Number($('band').value)]});
+const changed=()=>draft[current].origin&&JSON.stringify(draft[current].origin)!==JSON.stringify(selection());
+const contextWarning='O recorte ou modo mudou desde o início da tentativa. Volte à configuração original ou limpe o rascunho antes de registrá-lo.';
+const $=id=>document.getElementById(id);
+const meta=['code','age','band','mode','observer','access','family','school','history','clinical'];
+const drafts=()=>S.map(blank);
+let current=0,records=S.map(()=>[]),draft=drafts();
+function bandForAge(n){return Number.isInteger(n)&&n>=72&&n<=155?(n<96?0:n<120?1:2):null}
+function check(s,r,n,actor){
+ if(!s||!r)return 'Escolha oportunidade e desfecho.';
+ if((s==='Não houve oportunidade')!==(r==='Sem oportunidade'))return 'Use “Sem oportunidade” nos dois campos ou descreva uma oportunidade que ocorreu.';
+ if(r==='Ocorreu'&&!['Criança diretamente','Criança por CAA, gesto ou escrita','Adulto executou indicação observada da criança'].includes(actor))return 'Para registrar que ocorreu, identifique uma resposta da criança; autoria incerta ou resposta só do adulto fica inconclusiva.';
+ if(r==='Sem oportunidade'&&actor)return 'Não indique respondente quando não houve oportunidade.';
+ if(!n.trim()&&r!=='Sem oportunidade')return 'Descreva a ação, o contexto ou por que não foi possível observar.';
+ return '';
+}
+function elm(t,txt){const el=document.createElement(t);el.textContent=txt;return el}
+function text(id,prefix,v){$(id).textContent=prefix+v}
+function drawTrail(){const nav=$('trail');nav.replaceChildren();const bnd=Number($('band').value);S.forEach((s,i)=>{const b=elm('button','');b.type='button';b.className='mapstep';b.append(elm('strong',(i+1)+'. '+MISS[i][bnd]),elm('span',records[i].length?'Registro disponível':Object.values(draft[i]).some(Boolean)?'Rascunho não registrado':'Sem registro'));if(i===current)b.setAttribute('aria-current','step');b.onclick=()=>go(i);nav.append(b)});text('progress','',records.filter(x=>x.length).length+' de 8 estações com alguma tentativa registrada. Isso não é um escore.')}
+const WORLDS=['Expedição das Escolhas','Laboratório de Pistas','Estúdio de Decisões'];
+const MAPLINE=['Você escolhe o caminho. A gente explora uma missão por vez.','Escolha uma pista para explorar. Você pode mudar de rota.','Escolha um cenário para explorar. A ordem é sua.'];
+const TOUCH=new Set([0,1,5,6]); // As demais cenas são material de conversa, não alternativas de resposta.
+let playView='map',beforePause='map',openedBy='openMap';
+function view(kind){
+ playView=kind;$('world').hidden=kind!=='map';$('playing').hidden=!['mission','practice'].includes(kind);$('paused').hidden=kind!=='pause';
+ $('backMap').hidden=kind==='map'||kind==='pause';$('togglePause').textContent=kind==='pause'?'Continuar':'Pausar';
+}
+function pause(on){if(on){if(playView!=='pause')beforePause=playView;view('pause')}else view(beforePause);}
+function worldStyle(){const b=Number($('band').value);$('child').dataset.band=b;text('childTheme','',WORLDS[b]);return b}
+function ensureChild(by){if(!$('child').open){openedBy=by;$('child').showModal();}}
+function mapView(){const b=worldStyle();text('childTitle','','Mapa de missões');text('worldIntro','',MAPLINE[b]);const m=$('missionMap');m.replaceChildren();
+ MISS.forEach((x,i)=>{const k=elm('button','');k.type='button';const n=elm('span','Missão '+(i+1));n.className='mapnumber';const title=elm('span',x[b]);title.className='mapname';k.append(n,title);k.onclick=()=>{go(i,false);present(false)};m.append(k)});
+ view('map');ensureChild('openMap');$('rehearse').focus();
+}
+function showCards(cards,interactive){const area=$('childCards');area.replaceChildren();let selected=null;
+ for(const card of cards){const [icon,label]=card.split('|');const tile=elm(interactive?'button':'div',label);tile.className='tile';const art=elm('b',icon);art.setAttribute('aria-hidden','true');tile.prepend(art);
+ if(interactive){tile.type='button';tile.setAttribute('aria-pressed','false');tile.onclick=()=>{const same=selected===tile;if(selected)selected.setAttribute('aria-pressed','false');selected=same?null:tile;if(selected)selected.setAttribute('aria-pressed','true');}}
+ area.append(tile);
+ }
+}
+function present(paused){const b=worldStyle();text('childTitle','',MISS[current][b]);text('childPrompt','',MISS[current][3+b]);
+ showCards(S[current][5][b],TOUCH.has(current));
+ text('interactionNote','',TOUCH.has(current)?'Toque para marcar ou use sua forma de comunicar. Pode trocar de ideia.':'São cartões da cena. Você pode apontar, falar, escrever ou usar sua forma de comunicar.');
+ view('mission');if(paused)pause(true);ensureChild(paused?'quickpause':'present');$('backAdult').focus();
+}
+function practice(){worldStyle();text('childTitle','','Experimente');text('childPrompt','','Toque em um símbolo. Pode mudar de escolha ou voltar ao mapa.');
+ showCards(['◯|Círculo','◇|Losango','□|Quadrado'],true);text('interactionNote','','Isto é só para conhecer os cartões, sem registro.');view('practice');$('backMap').focus();
+}
+function adapt(){const modes=$('mode').selectedIndex;text('adapt','Acesso: ',modes===1?'Ofereça cartões e tempo para apontar ou usar a CAA habitual; confirme a escolha de forma neutra.':modes===2?'Use uma frase por vez; aceite resposta breve, gestual ou por CAA.':modes===3?'Aceite fala, CAA ou escrita; não exija narrativa longa para completar a atividade.':'Combine o modo de resposta com a criança e registre o suporte real.')}
+function drawTask(){const s=S[current],b=Number($('band').value);text('name',(current+1)+'. ',s[0]);text('setup','Proponha: ',s[1]);text('say','Diga, se útil: ',s[2]);text('observe','Observe: ',s[3]);text('limit','Não conclua além do que a situação permite: ',s[4]);adapt();const scene=$('scene');scene.replaceChildren();for(const c of s[5][b]){const [icon,label]=c.split('|');const tile=elm('div',label);tile.className='tile';const a=elm('b',icon);a.setAttribute('aria-hidden','true');tile.prepend(a);scene.append(tile)}$('prev').disabled=current===0;$('next').textContent=current<7?'Próxima':'Ir ao fechamento'}
+function drawRecords(){const a=$('attempts');a.replaceChildren();records[current].forEach((v,i)=>{const f=elm('fieldset','');f.append(elm('legend','Tentativa '+(i+1)),elm('div',v.band+' · '+v.mission+' · '+v.support+' · '+v.result+(v.actor?' · '+v.actor:'')),elm('div',v.note||'Sem anotação adicional.'));if(v.condition)f.append(elm('div','Condição: '+v.condition));const b=elm('button','Remover tentativa '+(i+1));b.className='remove';b.onclick=async ()=>{if(await npActivityConfirm('Remover apenas esta tentativa?')){records[current].splice(i,1);drawRecords();drawTrail();finish()}};f.append(b);a.append(f)})}
+function drawDraft(){for(const k of KEYS)$(k).value=draft[current][k];$('warn').textContent=changed()?contextWarning:''}
+function go(i,focus=true){current=i;drawTrail();drawTask();drawDraft();drawRecords();if(focus)$('task').focus()}
+function finish(){
+ const v=id=>$(id).value.trim(), age=bandForAge(Number(v('age')))===null?'idade não confirmada no escopo de 72–155 meses':v('age')+' meses';
+ const parts=['TRILHA DE OBSERVAÇÃO | 6 A 12 ANOS','Registro descritivo para revisão. Não validado, sem escore ou conclusão diagnóstica.','Código: '+(v('code')||'não registrado')+' · '+age+' · Observador: '+(v('observer')||'não registrado'),'Acesso habitual/condições: '+(v('access')||'não registrado'),'','OBSERVAÇÃO DIRETA'];
+ records.forEach((items,i)=>{parts.push((i+1)+'. '+S[i][0]);if(!items.length)parts.push('Não registrada.');items.forEach((a,j)=>parts.push('  Tentativa '+(j+1)+' · '+a.band+' · '+a.mission+' · '+a.mode+' · '+a.support+' · '+a.result+(a.actor?' · Respondente: '+a.actor:'')+(a.condition?' · Condição: '+a.condition:'')+(a.note?' | '+a.note:'')))});
+ const uncommitted=draft.filter(x=>Object.values(x).some(Boolean)).length;
+ if(uncommitted)parts.push('Atenção: '+uncommitted+' estação(ões) com preenchimento não confirmado, excluído deste registro.');
+ parts.push('','RELATOS SEPARADOS','Família: '+(v('family')||'não registrado'),'Escola: '+(v('school')||'não registrado'),'História e impacto: '+(v('history')||'não registrado'),'','LEITURA CLÍNICA E PRÓXIMA VERIFICAÇÃO',v('clinical')||'Não registrada.');
+ const report=parts.join('\n');$('preview').value=report;$('paper').textContent=report;
+}
+for(const k of KEYS)$(k).oninput=()=>{const d=draft[current]; d[k]=$(k).value;if(KEYS.some(key=>d[key])&&!d.origin)d.origin=selection();if(!KEYS.some(key=>d[key]))d.origin=null;$('warn').textContent=changed()?contextWarning:'';finish()};
+$('add').onclick=()=>{const item=draft[current],error=changed()?contextWarning:check(item.support,item.result,item.note,item.actor);if(error){$('warn').textContent=error;return}records[current].push({...item,...selection(),note:item.note.trim()});draft[current]=blank();drawDraft();drawRecords();drawTrail();finish();$('warn').textContent='Tentativa registrada.'};
+$('clearDraft').onclick=async ()=>{if(Object.values(draft[current]).some(Boolean)&&!await npActivityConfirm('Limpar só os campos não registrados desta estação?'))return;draft[current]=blank();drawDraft();finish()};
+$('prev').onclick=()=>go(current-1);$('next').onclick=()=>current<7?go(current+1):$('family').focus();
+for(const id of meta)$(id).oninput=()=>{if(id==='age'){const b=bandForAge(Number($('age').value));if(b!==null){$('band').value=String(b);text('agehint','','Faixa sugerida pela idade; ajuste pela comunicação e pelo acesso.')}else text('agehint','',$('age').value?'Fora do escopo: use idade inteira entre 72 e 155 meses.':'Faixa escolhida não substitui registrar a idade.')}if(['band','age','mode'].includes(id)){drawTrail();drawTask();$('warn').textContent=changed()?contextWarning:''}finish()};
+$('copy').onclick=async()=>{try{await Promise.reject(new Error("Cópia automática desativada"));$('copystatus').textContent='Registro copiado.'}catch{$('preview').focus();$('preview').select();$('copystatus').textContent='Texto selecionado. Use a função Copiar do dispositivo.'}};
+$('print').onclick=()=>void 0;$('reset').onclick=async ()=>{if(!await npActivityConfirm('Apagar todos os dados desta sessão? Não há recuperação.'))return;for(const id of meta){if(['band','mode'].includes(id))$(id).selectedIndex=0;else $(id).value=''}records=S.map(()=>[]);draft=drafts();$('copystatus').textContent='';$('agehint').textContent='Faixas ajustam o cenário, não definem desempenho esperado.';go(0);finish()};
+$('openMap').onclick=mapView;$('present').onclick=()=>present(false);$('quickpause').onclick=()=>present(true);
+$('backMap').onclick=mapView;$('rehearse').onclick=practice;$('togglePause').onclick=()=>pause(playView!=='pause');
+$('backAdult').onclick=()=>$('child').close();
+$('child').addEventListener('close',()=>{$('childCards').replaceChildren();$(openedBy).focus()});
+go(0);finish();

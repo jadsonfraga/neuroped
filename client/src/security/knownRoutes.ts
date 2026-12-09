@@ -172,6 +172,8 @@ export const KNOWN_ROUTE_PATTERNS: readonly string[] = [
   "/observa-tea-2a6",
   "/termos",
   "/termos-de-uso",
+  "/atividades-guiadas",
+  "/atividades-guiadas/:atividade",
   "/direct5",
   "/amanda",
   "/testes-cognitivos",
