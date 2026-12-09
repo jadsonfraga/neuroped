@@ -240,6 +240,13 @@ export const featuredNavigation: NavItem[] = [
     tone: "priority",
     description: "Apoio ao cálculo clínico",
   },
+  ...guidedActivities.map((item): NavItem => ({
+    href: guidedActivityHref(item.id),
+    label: `${item.title} · ${item.age}`,
+    icon: Gamepad2,
+    tone: "priority",
+    description: item.mode ?? item.group,
+  })),
   {
     href: "/marcacao",
     label: "Secretaria IA",
@@ -249,13 +256,6 @@ export const featuredNavigation: NavItem[] = [
   },
   // prettier-ignore — formato preservado pelo guard de integração do Conecta.
   { href: "/conecta", label: "NeuroPed Conecta", icon: Activity, tone: "connection", description: "Portais e conexões" },
-  ...guidedActivities.map((item): NavItem => ({
-    href: guidedActivityHref(item.id),
-    label: `${item.title} · ${item.age}`,
-    icon: Gamepad2,
-    tone: "priority",
-    description: item.mode ?? item.group,
-  })),
 ];
 
 export const SOCIAL_NAV_SECTION_TITLE = "COMUNICAÇÃO E INTERAÇÃO";

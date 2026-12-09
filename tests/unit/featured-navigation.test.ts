@@ -167,3 +167,7 @@ test("cada atividade da coleção abre por um Destaque clínico próprio", () =>
     assert.equal(findNavigationMatch(href)?.item.href, href);
   }
 });
+
+test("os atalhos de atividades não deslocam os dois últimos ícones do menu compacto", () => {
+  assert.deepEqual(featuredNavigation.slice(-2).map(item => item.href), ["/marcacao", "/conecta"]);
+});

@@ -34,6 +34,10 @@ jobs:
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       - run: node --import tsx --test tests/unit/atividades-guiadas.test.mjs tests/unit/featured-navigation.test.ts tests/unit/route-guard-policy.test.ts
+      - name: Build autenticado para o servidor do teste
+        run: |
+          node --input-type=module -e "import {ensureClientBuild} from './scripts/lib/browser-audit-runtime.mjs'; ensureClientBuild(process.cwd(),'authenticated')"
+          test -s dist/public/index.html
       - run: npx playwright install --with-deps chromium
       - name: Coleção em Chromium com Pages Functions e D1 sintético
         env:
