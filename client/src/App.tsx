@@ -1,3 +1,4 @@
+import { isGuidedCatalogueJourney } from "@/features/atividades-guiadas/manifest";
 import { GuidedCatalogueFilterScope } from "@/features/atividades-guiadas/CatalogueFilters";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { Switch, Route, Router, Redirect, useLocation } from "wouter";
@@ -314,7 +315,7 @@ function AppRouter() {
     );
   }
 
-  const isGuidedCatalogue = /^\/atividades-guiadas(?:\/|$)/.test(location);
+  const isGuidedCatalogue = isGuidedCatalogueJourney(location);
   const guardedRoutes = (
           <RouteGuard>
             <PageTransition>

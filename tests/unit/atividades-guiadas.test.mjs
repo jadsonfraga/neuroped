@@ -86,3 +86,14 @@ test("idade e objetivo são cumulativos, sem inferir escolaridade", async () => 
   assert.deepEqual(ids({ months: 42.5 }), []);
   assert.deepEqual(ids({ months: 1501 }), []);
 });
+
+
+test("continuidade do filtro fica restrita ao catálogo e às dez rotas canônicas", async () => {
+  const { isGuidedCatalogueJourney } = await import("../../client/src/features/atividades-guiadas/manifest.ts");
+  assert.equal(isGuidedCatalogueJourney("/atividades-guiadas"), true);
+  assert.equal(isGuidedCatalogueJourney("/atividades-guiadas/pequenas-descobertas"), true);
+  for (const tool of SUPERPOWERS_TOOLS) assert.equal(isGuidedCatalogueJourney(tool.route), true, tool.route);
+  for (const route of ["/superpowers", "/observa-tea-2a6", "/atividades-guiadas-teste", "/prontuario"]) {
+    assert.equal(isGuidedCatalogueJourney(route), false, route);
+  }
+});

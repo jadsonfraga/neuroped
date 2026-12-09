@@ -39,3 +39,8 @@ export function selectGuidedActivities({ months, group }: { months: number | nul
     ? guidedActivities.filter(item => (!group || item.group === group) && getGuidedAgeFit(item, months) !== "outside-age")
     : [];
 }
+
+export function isGuidedCatalogueJourney(path: string): boolean {
+  return path === GUIDED_ACTIVITY_ROUTE || path.startsWith(GUIDED_ACTIVITY_ROUTE + "/")
+    || SUPERPOWERS_TOOLS.some(tool => tool.route === path);
+}

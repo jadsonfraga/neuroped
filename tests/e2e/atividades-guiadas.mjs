@@ -60,6 +60,14 @@ try {
   assert.equal(await group.inputValue(), "Primeira infância");
   await group.selectOption({ label: "Leitura, escrita e matemática" });
   await nav.getByRole("link", { name: /Expedição Escolar.*Confirme o ano escolar/ }).waitFor();
+  await age.fill("48");
+  await group.selectOption({ label: "Circuitos" });
+  await nav.getByRole("link", { name: /Circuito Visual/ }).click();
+  await page.getByRole("heading", { name: /Circuito Visual.*Superpowers/ }).waitFor();
+  await page.goBack();
+  await nav.getByText("3 de 21 abas disponíveis").waitFor();
+  assert.equal(await age.inputValue(), "48");
+  assert.equal(await group.inputValue(), "Circuitos");
   await nav.getByRole("button", { name: "Limpar objetivo" }).click();
   await page.getByRole("button", { name: "Limpar idade" }).click();
   for (const item of items) {
