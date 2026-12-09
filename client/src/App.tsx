@@ -81,6 +81,7 @@ const NeuropedAcompanhamentoPage = lazy(() => import("@/pages/neuroped-acompanha
 const HeadacheCalendarPage = lazy(() => import("@/pages/headache-calendar"));
 const TeaPage = lazy(() => import("@/pages/tea"));
 const TeaBehaviorsPage = lazy(() => import("@/pages/tea-behaviors"));
+const TrilhaTeaPage = lazy(() => import("@/pages/trilha-tea"));
 const PsiquiatriaGuiaPage = lazy(() => import("@/pages/psiquiatria-guia"));
 const BateriaJadsonPage = lazy(() => import("@/pages/bateria-jadson"));
 const EmdiPage = lazy(() => import("@/pages/emdi"));
@@ -343,6 +344,7 @@ function AppRouter() {
             <Route path="/cefaleia" component={HeadacheCalendarPage} />
             <Route path="/tea" component={TeaPage} />
             <Route path="/tea-comportamentos" component={TeaBehaviorsPage} />
+            <Route path="/observa-tea-2a6" component={TrilhaTeaPage} />
             <Route path="/psiquiatria" component={PsiquiatriaGuiaPage} />
             <Route path="/bateria-jadson" component={BateriaJadsonPage} />
             <Route path="/emdi" component={EmdiPage} />
