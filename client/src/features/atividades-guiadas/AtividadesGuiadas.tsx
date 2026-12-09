@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link, useRoute } from "wouter";
 import { Compass, Gamepad2, Sparkles } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -15,14 +15,14 @@ const discard = "Sair ou trocar de atividade apaga as observações desta sessã
 const leavesActivity = (href: string, current: string, invalid?: boolean) =>
   !invalid && new URL(href, current).href !== current;
 const style = `<style>
-:root{color-scheme:light}
-:focus-visible{outline:3px solid #1358a0!important;outline-offset:3px}
+:root{color-scheme:light;--np-focus:hsl(211 79% 35%);--np-coach-bg:hsl(209 100% 95%);--np-coach-border:hsl(210 33% 67%);--np-coach-ink:hsl(213 57% 18%);--np-scrim:hsl(213 57% 18% / .53)}
+:focus-visible{outline:3px solid var(--np-focus)!important;outline-offset:3px}
 button,select,summary{min-height:44px;touch-action:manipulation}
 [data-np-excluded]{display:none!important}
-.np-activity-coach{box-sizing:border-box;width:min(100% - 24px,1140px);margin:12px auto;padding:12px 16px;background:#e8f4ff;border:1px solid #91acc7;border-radius:16px;color:#142c49;font:600 15px/1.45 system-ui,sans-serif}
+.np-activity-coach{box-sizing:border-box;width:min(100% - 24px,1140px);margin:12px auto;padding:12px 16px;background:var(--np-coach-bg);border:1px solid var(--np-coach-border);border-radius:16px;color:var(--np-coach-ink);font:600 15px/1.45 system-ui,sans-serif}
 .np-activity-coach strong{color:inherit}
 .np-activity-coach span{font-weight:400}
-.np-confirm{max-width:min(28rem,calc(100% - 32px));margin:auto}.np-confirm button{margin:4px 8px 4px 0}.np-confirm::backdrop{background:#142c4988}
+.np-confirm{max-width:min(28rem,calc(100% - 32px));margin:auto}.np-confirm button{margin:4px 8px 4px 0}.np-confirm::backdrop{background:var(--np-scrim)}
 html.np-quiet *,html.np-quiet *::before,html.np-quiet *::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
 </style>`;
@@ -38,11 +38,14 @@ export default function AtividadesGuiadas() {
 
 function ActivitySession({ activityId }: { activityId?: string }) {
   const [started, setStarted] = useState(false);
+  const centerFrame = useCallback((frame: HTMLIFrameElement | null) => {
+    frame?.scrollIntoView({ block: "center", behavior: "instant" });
+  }, []);
   const [age, setAge] = useState("");
   const months = age === "" ? null : Number(age);
   const validAge = months === null || Number.isInteger(months) && months >= 0 && months <= 1500;
   const visible = validAge ? guidedActivities.filter(item => months === null ||
-    months >= item.minMonths && (item.maxMonths === null || months <= item.maxMonths)) : [];
+    (item.minMonths === null || months >= item.minMonths) && (item.maxMonths === null || months <= item.maxMonths)) : [];
 
   useSondaExitGuard(started, discard, leavesActivity);
   const activity = guidedActivities.find(item => item.id === activityId);
@@ -55,19 +58,20 @@ function ActivitySession({ activityId }: { activityId?: string }) {
     .replace("<!--NP_ACTIVITY_STYLE-->", style)
     .replace("<!--NP_ACTIVITY_SCRIPT-->", `<script src="${asset(script)}"></script><script src="${asset(coach)}"></script>`);
   return (
-    <main className="mx-auto max-w-7xl space-y-5 px-3 pb-8 pt-5 sm:px-6" data-testid="guided-activities">
+    <main className="mx-auto max-w-7xl space-y-5 px-3 pb-28 pt-5 sm:px-6 lg:pb-8" data-testid="guided-activities">
       <header className="rounded-3xl border bg-gradient-to-br from-primary/10 to-card p-5 sm:p-7">
         <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary"><Compass size={18} aria-hidden /> NeuroPed · Estações guiadas</div>
         <h1 className="text-2xl font-bold sm:text-3xl">{activity ? activity.title : "Atividades guiadas"}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {activity ? `${activity.age} · ${activity.group} · Proposta experimental, para observação mediada.`
-            : "15 propostas em abas próprias. Escolha pela idade e pelo que se quer observar."}
+            : `${guidedActivities.length} propostas em abas próprias. Escolha por idade, escolaridade ou o que se quer observar.`}
         </p>
       </header>
       {activityId && !activity && <p role="status">Atividade não encontrada. Escolha uma das abas do catálogo.</p>}
       {activity && (
         <section className="space-y-3 rounded-2xl border bg-card p-4" aria-label="Aplicação">
           <Link href={GUIDED_ACTIVITY_ROUTE} className="inline-flex min-h-11 items-center font-medium text-primary underline">Ver todas as abas</Link>
+          {!started && activity.mode && <p className="rounded-xl bg-primary/10 px-3 py-2 text-sm font-semibold text-primary">{activity.mode}</p>}
           {!started ? (
             <>
               <ol className="grid gap-2 sm:grid-cols-3">
@@ -83,11 +87,12 @@ function ActivitySession({ activityId }: { activityId?: string }) {
             <>
               <button type="button" className="min-h-11 rounded-xl border px-4 font-semibold" onClick={() => { if (window.confirm(discard)) setStarted(false); }}>Encerrar sessão</button>
               <iframe
+                ref={centerFrame}
                 title={activity.title + " · " + activity.age}
                 data-testid="guided-activity-frame"
                 sandbox="allow-scripts"
                 referrerPolicy="no-referrer"
-                className="block h-[78dvh] min-h-[480px] w-full rounded-xl border bg-white"
+                className="block h-[min(78dvh,calc(100dvh-9rem))] min-h-[260px] w-full rounded-xl border bg-white"
                 srcDoc={embedded || undefined}
               />
             </>
@@ -102,7 +107,7 @@ function ActivitySession({ activityId }: { activityId?: string }) {
           </label>
           {age !== "" && <button type="button" onClick={() => setAge("")} className="min-h-11 rounded-lg border px-3">Limpar idade</button>}
           <p role="status" className="text-sm text-muted-foreground">
-            {!validAge ? "Informe uma idade inteira em meses." : visible.length === 0 ? "Nenhuma aba para esta idade." : `${visible.length} de 15 abas disponíveis`}
+            {!validAge ? "Informe uma idade inteira em meses." : visible.length === 0 ? "Nenhuma aba para esta idade." : `${visible.length} de ${guidedActivities.length} abas disponíveis`}
           </p>
         </div>
         {[...new Set(visible.map(item => item.group))].map(group => (

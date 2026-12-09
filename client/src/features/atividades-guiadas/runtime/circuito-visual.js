@@ -1,6 +1,6 @@
 'use strict';
 // Arte vetorial e tarefas próprias. O registro nunca é preenchido pelo toque.
-const colors={B:'#2874a6',G:'#20805e',O:'#c95e26',P:'#6949a4',K:'#253e4d'};
+const colors={B:'var(--np-stim-1)',G:'var(--np-stim-2)',O:'var(--np-stim-3)',P:'var(--np-stim-4)',K:'var(--np-stim-5)'};
 const names={B:'azul',G:'verde',O:'laranja',P:'roxo',K:'escuro',c:'círculo',s:'quadrado',t:'triângulo',d:'losango',h:'hexágono',x:'cruz',dot:'ponto',line:'linha',gap:'lugar vazio'};
 const defs={c:'<circle cx="50" cy="38" r="23"/>',s:'<rect x="28" y="16" width="44" height="44" rx="4"/>',t:'<path d="M50 13 77 61H23Z"/>',d:'<path d="M50 12 76 38 50 64 24 38Z"/>',h:'<path d="M33 14H67L80 38 67 62H33L20 38Z"/>',x:'<path d="M41 15H59V29H73V47H59V61H41V47H27V29H41Z"/>',dot:'<circle cx="50" cy="38" r="9"/>',line:'<rect x="22" y="34" width="56" height="8" rx="4"/>'};
 const tasks=[
@@ -37,9 +37,9 @@ const id=()=>useBand()+'-'+idx, spec=()=>tasks[useBand()][idx], itemDraft=()=>dr
 function decode(code){if(code==='gap')return {n:'espaço vazio'};const [shape,ink]=code;const pos=(code.match(/@([udlrm])/)||[])[1], scale=Number((code.match(/:([\d.]+)/)||[])[1]||1);const where={u:'em cima',d:'embaixo',l:'à esquerda',r:'à direita',m:'no centro'};return {shape,ink,pos,scale,n:names[shape]+' '+names[ink]+(scale<1?' pequeno':'')+(pos?', ponto '+where[pos]:'')};}
 const NS='http://www.w3.org/2000/svg';
 function svg(code){const prop=decode(code), out=document.createElementNS(NS,'svg');out.setAttribute('viewBox','0 0 100 76');out.setAttribute('aria-hidden','true');out.setAttribute('focusable','false');
- if(!prop.shape){out.innerHTML='<rect x="14" y="7" width="72" height="62" rx="12" fill="none" stroke="#718d8b" stroke-width="3" stroke-dasharray="6 5"/>';return out;}
+ if(!prop.shape){out.innerHTML='<rect x="14" y="7" width="72" height="62" rx="12" fill="none" stroke="var(--np-stim-6)" stroke-width="3" stroke-dasharray="6 5"/>';return out;}
  const pts={u:[50,27],d:[50,50],l:[40,38],r:[60,38],m:[50,38]};let d=pts[prop.pos];
- out.innerHTML='<g transform="translate(50 38) scale('+prop.scale+') translate(-50 -38)" fill="'+colors[prop.ink]+'">'+defs[prop.shape]+(d?'<circle cx="'+d[0]+'" cy="'+d[1]+'" r="5" fill="#fff" stroke="#243a45" stroke-width="1.5"/>':'')+'</g>';return out}
+ out.innerHTML='<g transform="translate(50 38) scale('+prop.scale+') translate(-50 -38)" fill="'+colors[prop.ink]+'">'+defs[prop.shape]+(d?'<circle cx="'+d[0]+'" cy="'+d[1]+'" r="5" fill="var(--np-stim-7)" stroke="var(--np-stim-8)" stroke-width="1.5"/>':'')+'</g>';return out}
 function clearSelection(){if(selection)selection.setAttribute('aria-pressed','false');selection=null;}
 function tiles(holder,codes,interactive){const p=$(holder);p.replaceChildren();codes.forEach((code,i)=>{const tile=E(interactive?'button':'div');tile.className='tile';tile.append(svg(code));if(interactive){tile.type='button';tile.setAttribute('aria-label','Cartão '+(i+1)+': '+decode(code).n);tile.setAttribute('aria-pressed','false');tile.onclick=()=>{const same=selection===tile;clearSelection();if(!same){selection=tile;tile.setAttribute('aria-pressed','true')}};}else{tile.setAttribute('role','img');tile.setAttribute('aria-label',decode(code).n);}p.append(tile)});}
 function map(){const m=$('map');m.replaceChildren();tasks[useBand()].forEach((t,i)=>{const b=E('button',(i+1)+'. '+t[0]);b.type='button';if(i===idx)b.setAttribute('aria-current','true');b.onclick=()=>{idx=i;draw()};m.append(b)});}

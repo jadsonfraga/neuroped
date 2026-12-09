@@ -1,3 +1,4 @@
+import { GUIDED_ACTIVITY_ROUTE, guidedActivities, guidedActivityHref } from "@/features/atividades-guiadas/manifest";
 import type { LucideIcon } from "lucide-react";
 import { LEGACY_DIRECT_TEST_REDIRECTS } from "@/data/legacyInstrumentRoutes";
 import {
@@ -248,6 +249,13 @@ export const featuredNavigation: NavItem[] = [
   },
   // prettier-ignore — formato preservado pelo guard de integração do Conecta.
   { href: "/conecta", label: "NeuroPed Conecta", icon: Activity, tone: "connection", description: "Portais e conexões" },
+  ...guidedActivities.map((item): NavItem => ({
+    href: guidedActivityHref(item.id),
+    label: `${item.title} · ${item.age}`,
+    icon: Gamepad2,
+    tone: "priority",
+    description: item.mode ?? item.group,
+  })),
 ];
 
 export const SOCIAL_NAV_SECTION_TITLE = "COMUNICAÇÃO E INTERAÇÃO";
@@ -269,7 +277,7 @@ export const navSections: NavSection[] = [
   {
     title: "ATENDIMENTO",
     items: [
-      { href: "/atividades-guiadas", label: "Atividades guiadas · 15 abas", icon: Gamepad2, tone: "priority", description: "Circuitos por idade, observação social e foco em ação" },
+      { href: GUIDED_ACTIVITY_ROUTE, label: `Atividades guiadas · ${guidedActivities.length} abas`, icon: Gamepad2, tone: "priority", description: "Circuitos por idade, observação social e foco em ação" },
       amandaNavigation,
       { href: "/exame-neurologico-mental", label: "Exame neurológico e mental", icon: Brain, description: "Roteiro de exame por faixa etária" },
       { href: "/exame-via-assistente", label: "Exame via assistente", icon: ClipboardCheck, description: "Guia observacional temporário" },

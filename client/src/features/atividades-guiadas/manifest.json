@@ -5,7 +5,6 @@
     "age": "2 a 6 anos",
     "group": "Circuitos",
     "source": "Circuito-Visual-2-a-6.html",
-    "sha256": "1ccb6f7b9214c49e642df96689cbc3546c06234520df63b0ce6206fa9f385985",
     "minMonths": 24,
     "maxMonths": 83
   },
@@ -15,7 +14,6 @@
     "age": "2 a 6 anos",
     "group": "Circuitos",
     "source": "Circuito-de-Habilidades-2-a-6.html",
-    "sha256": "fe55786f8cfe917c97c4dda414a55e8ca125ace7f30b3702f3f31f4f20774338",
     "minMonths": 24,
     "maxMonths": 83
   },
@@ -25,7 +23,6 @@
     "age": "6 a 13 anos",
     "group": "Circuitos",
     "source": "Circuito-de-Habilidades-6-a-13.html",
-    "sha256": "ae9d5db50be9c67e5b374e444edaa8ee9ba94362326abd96dabab65e7be19150",
     "minMonths": 72,
     "maxMonths": 167
   },
@@ -35,7 +32,6 @@
     "age": "2 a 6 anos",
     "group": "Circuitos",
     "source": "Oficina-de-Descobertas-2-a-6.html",
-    "sha256": "74629c39e23c55ed6243dbb67e8cb0f6b9fe83de71165b2444660e45999c8394",
     "minMonths": 24,
     "maxMonths": 83
   },
@@ -45,7 +41,6 @@
     "age": "6 a 17 anos",
     "group": "Circuitos",
     "source": "Oficina-de-Descobertas-6-a-17.html",
-    "sha256": "ed8ed5b68818b81ba57d7f8897790fadf76a702fbc42b3313965d4747e6e1e59",
     "minMonths": 72,
     "maxMonths": 215
   },
@@ -55,7 +50,6 @@
     "age": "6 a 12 anos",
     "group": "Observação social",
     "source": "Trilha-Observacao-6-a-12.html",
-    "sha256": "e92ec60f281e40afee5b84828b668eaf9736226a930ae1fd4306c3a7b455ae8d",
     "minMonths": 72,
     "maxMonths": 155
   },
@@ -65,7 +59,6 @@
     "age": "6 a 12 anos",
     "group": "Observação social",
     "source": "Trilha-Observacao-6-a-12-v2.html",
-    "sha256": "17b134162b8d2f5c947c091d99d8fa43bba8f2e8e611b7b3b37748c8dce941c8",
     "minMonths": 72,
     "maxMonths": 155
   },
@@ -75,7 +68,6 @@
     "age": "6 a 12 anos",
     "group": "Observação social",
     "source": "Trilha-Observacao-6-a-12-v3.html",
-    "sha256": "ddfb1dfcf4c94e3014661219589fa911959ca8f83ecc8646a44e9cabcad83958",
     "minMonths": 72,
     "maxMonths": 155
   },
@@ -85,7 +77,6 @@
     "age": "6 a 12 anos",
     "group": "Observação social",
     "source": "Trilha-Observacao-6-a-12-v4.html",
-    "sha256": "d628f0f7c1aca32bff357738447edb653df73a3b90d60a7662083a070a25589c",
     "minMonths": 72,
     "maxMonths": 155
   },
@@ -95,7 +86,6 @@
     "age": "6 a 12 anos",
     "group": "Observação social",
     "source": "Trilha-Observacao-6-a-12-v5.html",
-    "sha256": "0e9d93d936547dfa5b4c056ed68984fc9b0555852da1042de91da2d4cad3a9ce",
     "minMonths": 72,
     "maxMonths": 155
   },
@@ -105,7 +95,6 @@
     "age": "12 a 19 anos",
     "group": "Observação social",
     "source": "Trilha-Observacao-12-a-19.html",
-    "sha256": "b072a08fcd2337154b54ed194420a90445e10e31f6a83f14cd143b1c4e7d7e52",
     "minMonths": 144,
     "maxMonths": 239
   },
@@ -115,7 +104,6 @@
     "age": "20 anos ou mais",
     "group": "Observação social",
     "source": "Trilha-Observacao-20-mais.html",
-    "sha256": "ac8c5d92183483bce5f1451ab940051276b486aeaf76a3c6c0dd9e8ec88cd0e9",
     "minMonths": 240,
     "maxMonths": null
   },
@@ -125,7 +113,6 @@
     "age": "4 a 10 anos",
     "group": "Atenção e organização",
     "source": "Circuito-TDAH-04-a-10.html",
-    "sha256": "b05fd4496cb532e5d0b66c1c778bb10395d6b5ba7d1aab637c71c644018f69b1",
     "minMonths": 48,
     "maxMonths": 131
   },
@@ -135,7 +122,6 @@
     "age": "11 a 19 anos",
     "group": "Atenção e organização",
     "source": "Circuito-TDAH-11-a-19.html",
-    "sha256": "1339bcbceb47edba09d7120668aabf7e78f9ef296691d24abd68d49a4be55931",
     "minMonths": 132,
     "maxMonths": 239
   },
@@ -145,8 +131,67 @@
     "age": "20 anos ou mais",
     "group": "Atenção e organização",
     "source": "Circuito-TDAH-20-mais.html",
-    "sha256": "0dd4284c0fa9d74a9c291c4d9568ea8cba2ac927cb2325121fc9acce714d4488",
     "minMonths": 240,
     "maxMonths": null
+  },
+  {
+    "id": "estudio-fala",
+    "title": "Estúdio de Fala",
+    "age": "A partir de 3 anos",
+    "group": "Fala e linguagem",
+    "minMonths": 36,
+    "maxMonths": null,
+    "mode": "Tablet + mediação oral",
+    "source": "Estudio-de-Fala-NeuroPed.html"
+  },
+  {
+    "id": "expedicao-escolar",
+    "title": "Expedição Escolar",
+    "age": "1º ao 9º ano",
+    "group": "Leitura, escrita e matemática",
+    "minMonths": null,
+    "maxMonths": null,
+    "mode": "Tablet + instrução da equipe; confirme o ano escolar",
+    "source": "Expedicao-Escolar-NeuroPed.html"
+  },
+  {
+    "id": "mapa-vida",
+    "title": "Mapa da Vida",
+    "age": "Bebês a adultos",
+    "group": "Autonomia e rotina",
+    "minMonths": 0,
+    "maxMonths": null,
+    "mode": "Entrevista; cena pontual opcional",
+    "source": "Mapa-da-Vida-NeuroPed.html"
+  },
+  {
+    "id": "ilha-formas",
+    "title": "Ilha das Formas",
+    "age": "3 a 9 anos",
+    "group": "Percepção visual",
+    "minMonths": 36,
+    "maxMonths": 119,
+    "mode": "Tablet + mediação",
+    "source": "Ilha-das-Formas-NeuroPed.html"
+  },
+  {
+    "id": "pequenas-descobertas",
+    "title": "Pequenas Descobertas",
+    "age": "0 a 42 meses",
+    "group": "Primeira infância",
+    "minMonths": 0,
+    "maxMonths": 42,
+    "mode": "Observação mediada; o bebê não precisa olhar a tela",
+    "source": "Pequenas-Descobertas-NeuroPed.html"
+  },
+  {
+    "id": "rotas-movimento",
+    "title": "Rotas do Movimento",
+    "age": "Bebês a adultos",
+    "group": "Movimento e acesso",
+    "minMonths": 0,
+    "maxMonths": null,
+    "mode": "Guia presencial; não é exame motor pelo tablet",
+    "source": "Rotas-do-Movimento-NeuroPed.html"
   }
 ]

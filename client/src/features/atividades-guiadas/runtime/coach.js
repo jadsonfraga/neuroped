@@ -26,6 +26,17 @@ globalThis.npActivityConfirm = (message) => new Promise(resolve => {
   dialog.showModal();
   cancel.focus();
 });
+// Sandboxed documents never submit a browser form. A local button runs the
+// same validation and gives the existing descriptive recorder a local event.
+for (const button of document.querySelectorAll('button[data-np-form-action]')) {
+  const form = button.form;
+  if (!form) continue;
+  const register = () => {
+    if (form.reportValidity()) form.dispatchEvent(new Event('submit', { cancelable: true }));
+  };
+  button.addEventListener('click', register);
+}
+
 (() => {
   const coach = document.createElement('aside');
   coach.className = 'np-activity-coach';
@@ -41,7 +52,7 @@ globalThis.npActivityConfirm = (message) => new Promise(resolve => {
   const progress = document.createElement('p');
   progress.setAttribute('role', 'status');
   coach.append(label, detail, quiet, progress);
-  const stations = document.querySelector('#map, #stations, #trail, .station-list');
+  const stations = document.querySelector('#map, #stations, #trail, .station-list, .mission-list, #domains');
   const updateProgress = () => {
     const buttons = [...(stations?.querySelectorAll('button') ?? [])];
     const current = buttons.findIndex(node => ['true', 'step', 'page'].includes(node.getAttribute('aria-current')) || node.getAttribute('aria-pressed') === 'true');
