@@ -69,8 +69,18 @@ test("página usa SaveToPatient em modo observacional e está protegida e rotead
   assert.match(page, /observational/);
   assert.match(page, /instrumentId=\{TRILHA_TEA_INSTRUMENT_ID\}/);
   assert.doesNotMatch(page, /localStorage|sessionStorage/, "registro clínico não persiste no navegador");
-  assert.match(readFileSync("client/src/App.tsx", "utf8"), /<Route path="\/trilha-tea" component=\{TrilhaTeaPage\} \/>/);
+  assert.match(readFileSync("client/src/App.tsx", "utf8"), /<Route path="\/observa-tea-2a6" component=\{TrilhaTeaPage\} \/>/);
   const guard = readFileSync("client/src/security/routeGuardPolicy.ts", "utf8");
   const sensitive = guard.slice(guard.indexOf("SENSITIVE_ROUTES"), guard.indexOf("];", guard.indexOf("SENSITIVE_ROUTES")));
-  assert.match(sensitive, /"\/trilha-tea"/);
+  assert.match(sensitive, /"\/observa-tea-2a6"/);
+});
+
+test("OBSERVA-TEA-2A6 aparece em destaque, com tom prioritário, e na triagem", async () => {
+  const { featuredNavigation, navSections } = await import("../../client/src/data/navigation");
+  const featured = featuredNavigation.filter((i) => i.href === "/observa-tea-2a6");
+  assert.equal(featured.length, 1);
+  assert.equal(featured[0].label, "OBSERVA-TEA-2A6");
+  assert.equal(featured[0].tone, "priority");
+  const sections = navSections.filter((s) => s.items.some((i) => i.href === "/observa-tea-2a6")).map((s) => s.title);
+  assert.ok(sections.includes("TRIAGEM E FERRAMENTAS"));
 });

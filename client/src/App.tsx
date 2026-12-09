@@ -344,7 +344,7 @@ function AppRouter() {
             <Route path="/cefaleia" component={HeadacheCalendarPage} />
             <Route path="/tea" component={TeaPage} />
             <Route path="/tea-comportamentos" component={TeaBehaviorsPage} />
-            <Route path="/trilha-tea" component={TrilhaTeaPage} />
+            <Route path="/observa-tea-2a6" component={TrilhaTeaPage} />
             <Route path="/psiquiatria" component={PsiquiatriaGuiaPage} />
             <Route path="/bateria-jadson" component={BateriaJadsonPage} />
             <Route path="/emdi" component={EmdiPage} />

@@ -155,7 +155,8 @@ export default function TrilhaTeaPage() {
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-6" ref={topRef}>
       <header className="rounded-3xl bg-primary px-5 py-6 text-primary-foreground sm:px-8">
         <p className="text-sm font-semibold opacity-90">Registro observacional · roteiro autoral</p>
-        <h1 className="mt-1 text-3xl font-extrabold leading-tight sm:text-4xl">{TRILHA_TEA_TITLE}</h1>
+        <h1 className="mt-1 text-3xl font-extrabold leading-tight sm:text-4xl">OBSERVA-TEA-2A6</h1>
+        <p className="text-lg font-bold opacity-95">Trilha de Observação TEA · 2 a 6 anos</p>
         <p className="mt-2 max-w-3xl text-sm opacity-95 sm:text-base">
           Oito casas, uma brincadeira em cada. Prepare, espere, convide e só então modele; marque <b>como</b> o comportamento apareceu.
           Ninguém soma pontos: a trilha organiza o olhar, o diagnóstico continua clínico.

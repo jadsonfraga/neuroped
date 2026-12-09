@@ -1,5 +1,5 @@
 /**
- * Trilha de Observação TEA · 2 a 6 anos — roteiro autoral qualitativo.
+ * OBSERVA-TEA-2A6 · Trilha de Observação TEA (2 a 6 anos) — roteiro autoral qualitativo.
  *
  * Registro observacional, não teste psicométrico: nenhuma marca é somada,
  * ponderada ou convertida em escore, ponto de corte ou classificação.
@@ -7,9 +7,10 @@
  * Módulo puro (sem React) para ser testado em Node.
  */
 
-export const TRILHA_TEA_TITLE = "Trilha de Observação TEA · 2 a 6 anos";
-export const TRILHA_TEA_INSTRUMENT_ID = "trilha-tea-observacional";
-export const TRILHA_TEA_VERSION = "trilha-tea-v1";
+export const TRILHA_TEA_TITLE = "OBSERVA-TEA-2A6 · Trilha de Observação TEA (2 a 6 anos)";
+export const TRILHA_TEA_SHORT = "OBSERVA-TEA-2A6";
+export const TRILHA_TEA_INSTRUMENT_ID = "observa-tea-2a6";
+export const TRILHA_TEA_VERSION = "observa-tea-2a6-v1";
 export const TRILHA_STATUS =
   "Roteiro autoral não validado · registro observacional qualitativo · sem escore, ponto de corte ou classificação automática";
 
