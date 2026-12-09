@@ -8,6 +8,12 @@ export type RouteAccessDecision = "allow" | "checking" | "login" | "forbidden";
 
 const ASSISTANT_EXAM_ROUTES = [
   "/exame-via-assistente", "/avaliar-direto", "/so-tablet", "/observacao-motora", "/guia-neurologico", "/eon-digital", "/amanda",
+  "/superpowers",
+  // Roteiros Superpowers: uma rota por aba (ver shared/superpowers/catalog.ts). Mesmo acesso do hub.
+  "/superpowers-trilha-6-12-ed1", "/superpowers-trilha-6-12-ed2", "/superpowers-trilha-6-12-ed3",
+  "/superpowers-trilha-6-12-ed4", "/superpowers-trilha-6-12-ed5",
+  "/superpowers-circuito-visual-2-6", "/superpowers-circuito-habilidades-2-6", "/superpowers-circuito-habilidades-6-13",
+  "/superpowers-oficina-descobertas-2-6", "/superpowers-oficina-descobertas-6-17",
 ] as const;
 
 export const SENSITIVE_ROUTES = [
@@ -268,6 +274,8 @@ const CLINICAL_ROLE_OVERRIDES: ReadonlyArray<{
   // retornadas pelo backend. Abrir a tela não concede acesso ao prontuário.
   { route: "/configuracoes", roles: ["admin", "professional", "reader", "operator"] },
   { route: "/recepcao", roles: ["admin", "professional", "operator"] },
+  // Superpowers (hub e roteiros) recebe DIRECT_TEST_ROLES pelo map abaixo: admin, profissional e operator.
+  // reader e visitor ficam de fora. Os roteiros estão em ASSISTANT_EXAM_ROUTES, portanto são remote-only.
   ...ASSISTANT_EXAM_ROUTES.map(route => ({ route, roles: DIRECT_TEST_ROLES })),
   { route: "/alfabeto", roles: DIRECT_TEST_ROLES },
   { route: "/numeros", roles: DIRECT_TEST_ROLES },

@@ -76,3 +76,17 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+# Superpowers: moldura isolada dos roteiros observacionais. Sem sessão, sem dados
+# e sem rede: o conteúdo chega por postMessage da aplicação autenticada (GET
+# /api/superpowers/:id). Enquadrável somente pela própria origem. Os cabeçalhos
+# `!` removem os da regra /* antes de definir os desta moldura.
+/superpowers/frame.html
+  ! X-Frame-Options
+  ! Content-Security-Policy
+  Cache-Control: no-store, no-cache, must-revalidate
+  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()

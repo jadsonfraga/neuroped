@@ -1,4 +1,5 @@
 // @ts-check
+import { readDocs as readSuperpowersDocs } from "../superpowers/build-content.mjs";
 /**
  * API clínica sintética para as auditorias de navegador autenticadas.
  *
@@ -495,6 +496,50 @@ export function createSyntheticClinicalApi(scenario = {}) {
     response.end(JSON.stringify(body));
   }
 
+  /** Mesma regra de papel de functions/api/superpowers/_access.ts. */
+  const SUPERPOWERS_SYNTHETIC_ROLES = new Set(["admin", "professional", "operator"]);
+  /** @type {Map<string, {id: string, title: string, sha256: string, html: string}> | null} */
+  let superpowersDocs = null;
+
+  /**
+   * GET /api/superpowers/:id no mock: mesma autenticação e mesmos papéis da
+   * Function real, lendo os mesmos HTML-fonte.
+   * @param {any} request
+   * @param {any} response
+   * @param {string} pathname
+   * @returns {Promise<boolean>}
+   */
+  async function handleSuperpowersDoc(request, response, pathname) {
+    if (request.method !== "GET") {
+      send(response, 405, { error: "Método não permitido.", code: "METHOD_NOT_ALLOWED" });
+      return true;
+    }
+    if (!authorized(request)) {
+      send(response, 401, { error: "Não autenticado.", code: "UNAUTHENTICATED" });
+      return true;
+    }
+    if (!SUPERPOWERS_SYNTHETIC_ROLES.has(scenario.userRole ?? "admin")) {
+      send(response, 403, { error: "Acesso restrito a profissionais e operação.", code: "FORBIDDEN" });
+      return true;
+    }
+    if (!superpowersDocs) {
+      superpowersDocs = new Map(readSuperpowersDocs().map((doc) => [doc.id, doc]));
+    }
+    let id = "";
+    try {
+      id = decodeURIComponent(pathname.slice("/api/superpowers/".length));
+    } catch {
+      id = "";
+    }
+    const doc = superpowersDocs.get(id);
+    if (!doc) {
+      send(response, 404, { error: "Roteiro não encontrado.", code: "NOT_FOUND" });
+      return true;
+    }
+    send(response, 200, { id, title: doc.title, sha256: doc.sha256, html: doc.html });
+    return true;
+  }
+
   /**
    * @returns {Promise<boolean>} `true` quando a rota foi tratada por esta API.
    */
@@ -508,6 +553,10 @@ export function createSyntheticClinicalApi(scenario = {}) {
     if ([...failing].some((prefix) => pathname.startsWith(prefix))) {
       send(response, 500, { error: "Falha sintética de servidor para prova de estado de erro." });
       return true;
+    }
+
+    if (pathname.startsWith("/api/superpowers/")) {
+      return handleSuperpowersDoc(request, response, pathname);
     }
 
     if (pathname === "/api/health") {

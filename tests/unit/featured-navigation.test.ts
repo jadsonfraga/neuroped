@@ -12,10 +12,18 @@ const VISUAL_ROUTE = "/testes-reconhecimento";
 const COGNITIVE_ROUTE = "/testes-cognitivos";
 const GAME_ROUTE = "/super-neuropad-game";
 const READING_DICTATION_ROUTE = "/por-faixa-etaria";
+const SUPERPOWERS_ROUTES = [
+  "/superpowers-trilha-6-12-ed1", "/superpowers-trilha-6-12-ed2", "/superpowers-trilha-6-12-ed3",
+  "/superpowers-trilha-6-12-ed4", "/superpowers-trilha-6-12-ed5",
+  "/superpowers-circuito-visual-2-6", "/superpowers-circuito-habilidades-2-6", "/superpowers-circuito-habilidades-6-13",
+  "/superpowers-oficina-descobertas-2-6", "/superpowers-oficina-descobertas-6-17",
+];
 
-test("Super NeuroPad Game, Sonda, OBS, reconhecimento visual e testes cognitivos precedem os atalhos da rotina clínica", () => {
-  assert.deepEqual(featuredNavigation.slice(0, 10).map((item) => item.href), [
-    GAME_ROUTE, "/testes-diretos", OBS_ROUTE, "/observa-tea-2a6", VISUAL_ROUTE, COGNITIVE_ROUTE, "/pacientes", "/agenda", "/laudo-neuroped", "/receita-c1",
+test("Super NeuroPad Game, Sonda, OBS, OBSERVA-TEA e os dez roteiros Superpowers abrem o destaque; reconhecimento e cognitivos vêm logo depois", () => {
+  // Inserção deliberada (PR Superpowers): os dez roteiros entram logo abaixo de OBSERVA-TEA-2A6.
+  assert.deepEqual(featuredNavigation.slice(0, 20).map((item) => item.href), [
+    GAME_ROUTE, "/testes-diretos", OBS_ROUTE, "/observa-tea-2a6", ...SUPERPOWERS_ROUTES,
+    VISUAL_ROUTE, COGNITIVE_ROUTE, "/pacientes", "/agenda", "/laudo-neuroped", "/receita-c1",
   ]);
 });
 
