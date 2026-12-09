@@ -7,6 +7,8 @@ import {
   navSections,
 } from "../../client/src/data/navigation";
 
+import { guidedActivities, guidedActivityHref } from "../../client/src/features/atividades-guiadas/manifest";
+
 const OBS_ROUTE = "/avaliacao-pre-consulta-faixa-etaria";
 const VISUAL_ROUTE = "/testes-reconhecimento";
 const COGNITIVE_ROUTE = "/testes-cognitivos";
@@ -160,4 +162,22 @@ test("DIRECT-5 é uma estação clínica destacada com rota própria e sem dupli
   assert.deepEqual(heroes.map(item => item.href), ["/super-neuropad-game", "/dyslexia-risk"]);
   assert.equal(findNavigationMatch("/direct5")?.section.title, "TRIAGEM E FERRAMENTAS");
   assert.equal(navigablePages.filter(item => item.href === "/direct5").length, 1);
+});
+
+test("cada atividade da coleção abre por um Destaque clínico próprio", () => {
+  assert.equal(guidedActivities.length, 21);
+  assert.equal(new Set(guidedActivities.map(guidedActivityHref)).size, 21);
+  for (const activity of guidedActivities) {
+    const href = guidedActivityHref(activity);
+    const shortcuts = featuredNavigation.filter(row => row.href === href);
+    assert.equal(shortcuts.length, 1, href);
+    if (activity.superpowersTabId) assert.equal(featuredNavigation.some(row => row.href === `/atividades-guiadas/${activity.id}`), false, href);
+    assert.match(shortcuts[0].label, / · /, href);
+    assert.equal(shortcuts[0].tone, "priority", href);
+    assert.equal(findNavigationMatch(href)?.item.href, href);
+  }
+});
+
+test("os atalhos de atividades não deslocam os dois últimos ícones do menu compacto", () => {
+  assert.deepEqual(featuredNavigation.slice(-2).map(item => item.href), ["/marcacao", "/conecta"]);
 });

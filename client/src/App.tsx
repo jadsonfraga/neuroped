@@ -1,3 +1,5 @@
+import { isGuidedCatalogueJourney } from "@/features/atividades-guiadas/manifest";
+import { GuidedCatalogueFilterScope } from "@/features/atividades-guiadas/CatalogueFilters";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { Switch, Route, Router, Redirect, useLocation } from "wouter";
 import {
@@ -125,6 +127,7 @@ const TestesCognitivosPage = lazy(() => import("@/pages/testes-cognitivos-faixa-
 const AmandaPage = lazy(() => import("@/features/amanda/Amanda"));
 const SuperpowersPage = lazy(() => import("@/features/superpowers/SuperpowersPage"));
 const SuperpowersToolPage = lazy(() => import("@/features/superpowers/SuperpowersToolPage"));
+const AtividadesGuiadas = lazy(() => import("@/features/atividades-guiadas/AtividadesGuiadas"));
 const Direct5Page = lazy(() => import("@/features/direct5/Direct5"));
 const SocialMindPage = lazy(() => import("@/features/social-mind/SocialMind"));
 const EonDigitalPage = lazy(() => import("@/features/eon-digital/EonDigital"));
@@ -312,10 +315,8 @@ function AppRouter() {
     );
   }
 
-  return (
-    <Suspense fallback={<LoadingSpinner />}>
-      <Layout>
-        <Suspense fallback={<LoadingSpinner />}>
+  const isGuidedCatalogue = isGuidedCatalogueJourney(location);
+  const guardedRoutes = (
           <RouteGuard>
             <PageTransition>
           <Switch>
@@ -389,6 +390,8 @@ function AppRouter() {
             <Route path="/testes-diretos" component={TestesDiretosPage} />
             <Route path="/testes-reconhecimento" component={TestesReconhecimentoPage} />
             <Route path="/testes-cognitivos" component={TestesCognitivosPage} />
+            <Route path="/atividades-guiadas/:atividade" component={AtividadesGuiadas} />
+            <Route path="/atividades-guiadas" component={AtividadesGuiadas} />
             <Route path="/amanda" component={AmandaPage} />
             <Route path="/superpowers" component={SuperpowersPage} />
             <Route path="/superpowers-trilha-6-12-ed1">{() => <SuperpowersToolPage toolId="trilha-observacao-6-a-12" />}</Route>
@@ -615,6 +618,12 @@ function AppRouter() {
           </Switch>
             </PageTransition>
           </RouteGuard>
+  );
+  return (
+    <Suspense fallback={<LoadingSpinner />}>
+      <Layout>
+        <Suspense fallback={<LoadingSpinner />}>
+          {isGuidedCatalogue ? <GuidedCatalogueFilterScope>{guardedRoutes}</GuidedCatalogueFilterScope> : guardedRoutes}
         </Suspense>
       </Layout>
     </Suspense>

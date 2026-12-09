@@ -1,3 +1,4 @@
+import { GUIDED_ACTIVITY_ROUTE, guidedActivities, guidedActivityHref, supplementaryActivities } from "@/features/atividades-guiadas/manifest";
 import type { LucideIcon } from "lucide-react";
 import { LEGACY_DIRECT_TEST_REDIRECTS } from "@/data/legacyInstrumentRoutes";
 import {
@@ -263,6 +264,13 @@ export const featuredNavigation: NavItem[] = [
     tone: "priority",
     description: "Apoio ao cálculo clínico",
   },
+  ...supplementaryActivities.map((item): NavItem => ({
+    href: guidedActivityHref(item),
+    label: `${item.title} · ${item.age}`,
+    icon: Gamepad2,
+    tone: "priority",
+    description: item.mode ?? item.group,
+  })),
   {
     href: "/marcacao",
     label: "Secretaria IA",
@@ -293,6 +301,7 @@ export const navSections: NavSection[] = [
   {
     title: "ATENDIMENTO",
     items: [
+      { href: GUIDED_ACTIVITY_ROUTE, label: `Atividades guiadas · ${guidedActivities.length} abas`, icon: Gamepad2, tone: "priority", description: "Circuitos por idade, observação social e foco em ação" },
       amandaNavigation,
       superpowersNavigation,
       { href: "/exame-neurologico-mental", label: "Exame neurológico e mental", icon: Brain, description: "Roteiro de exame por faixa etária" },
