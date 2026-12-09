@@ -7,7 +7,7 @@ export type RouteUserRole = "admin" | "professional" | "reader" | "operator" | "
 export type RouteAccessDecision = "allow" | "checking" | "login" | "forbidden";
 
 const ASSISTANT_EXAM_ROUTES = [
-  "/exame-via-assistente", "/avaliar-direto", "/so-tablet", "/observacao-motora", "/guia-neurologico", "/eon-digital", "/amanda",
+  "/exame-via-assistente", "/avaliar-direto", "/so-tablet", "/observacao-motora", "/guia-neurologico", "/eon-digital", "/amanda", "/superpowers",
 ] as const;
 
 export const SENSITIVE_ROUTES = [
@@ -268,6 +268,9 @@ const CLINICAL_ROLE_OVERRIDES: ReadonlyArray<{
   // retornadas pelo backend. Abrir a tela não concede acesso ao prontuário.
   { route: "/configuracoes", roles: ["admin", "professional", "reader", "operator"] },
   { route: "/recepcao", roles: ["admin", "professional", "operator"] },
+  // Superpowers: somente admin e profissional, mais restrito que /amanda. Precisa vir antes do map
+  // de ASSISTANT_EXAM_ROUTES, porque find devolve a primeira regra que casa. Liberar operator exige decisão explícita.
+  { route: "/superpowers", roles: ["admin", "professional"] },
   ...ASSISTANT_EXAM_ROUTES.map(route => ({ route, roles: DIRECT_TEST_ROLES })),
   { route: "/alfabeto", roles: DIRECT_TEST_ROLES },
   { route: "/numeros", roles: DIRECT_TEST_ROLES },

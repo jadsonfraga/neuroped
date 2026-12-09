@@ -123,6 +123,7 @@ const TestesDiretosPage = lazy(() => import("@/pages/sonda-dez-daily"));
 const TestesReconhecimentoPage = lazy(() => import("@/pages/teste-reconhecimento-visual"));
 const TestesCognitivosPage = lazy(() => import("@/pages/testes-cognitivos-faixa-etaria"));
 const AmandaPage = lazy(() => import("@/features/amanda/Amanda"));
+const SuperpowersPage = lazy(() => import("@/features/superpowers/SuperpowersPage"));
 const Direct5Page = lazy(() => import("@/features/direct5/Direct5"));
 const SocialMindPage = lazy(() => import("@/features/social-mind/SocialMind"));
 const EonDigitalPage = lazy(() => import("@/features/eon-digital/EonDigital"));
@@ -388,6 +389,7 @@ function AppRouter() {
             <Route path="/testes-reconhecimento" component={TestesReconhecimentoPage} />
             <Route path="/testes-cognitivos" component={TestesCognitivosPage} />
             <Route path="/amanda" component={AmandaPage} />
+            <Route path="/superpowers" component={SuperpowersPage} />
             <Route path="/direct5" component={Direct5Page} />
             <Route path="/social-mind">{() => <SocialMindPage />}</Route>
             <Route path="/habilidades-sociais" component={HabilidadesSociais} />

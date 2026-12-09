@@ -102,6 +102,11 @@ const amandaNavigation: NavItem = {
   description: "Avaliação direta guiada por idade · até 45 min",
 };
 
+const superpowersNavigation: NavItem = {
+  href: "/superpowers", label: "Superpowers", icon: Sparkles, tone: "priority",
+  description: "Dez roteiros observacionais em abas · sem escore",
+};
+
 const direct5Navigation: NavItem = {
   href: "/direct5",
   label: "DIRECT-5 · Estações digitais",
@@ -270,6 +275,7 @@ export const navSections: NavSection[] = [
     title: "ATENDIMENTO",
     items: [
       amandaNavigation,
+      superpowersNavigation,
       { href: "/exame-neurologico-mental", label: "Exame neurológico e mental", icon: Brain, description: "Roteiro de exame por faixa etária" },
       { href: "/exame-via-assistente", label: "Exame via assistente", icon: ClipboardCheck, description: "Guia observacional temporário" },
       { href: "/avaliar-direto", label: "Avaliar direto", icon: Target, tone: "priority", description: "Por idade, objetivo e forma de resposta" },
