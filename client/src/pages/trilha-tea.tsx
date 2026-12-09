@@ -5,12 +5,16 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SaveToPatient } from "@/components/SaveToPatient";
+import { useAuth } from "@/contexts/AuthContext";
+import { useClinic } from "@/contexts/ClinicContext";
+import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
+import { getAuthSessionEpoch } from "@/lib/authClient";
 import { useToast } from "@/hooks/use-toast";
 import { localIsoDate } from "@/lib/clinicalDate";
 import {
   TRILHA_DOMAINS, TRILHA_DSM_NOTE, TRILHA_GOLDEN_RULES, TRILHA_HISTORY_PROMPTS, TRILHA_KIT, TRILHA_MARKS,
   TRILHA_SOURCES, TRILHA_STATIONS, TRILHA_STATUS, TRILHA_TEA_INSTRUMENT_ID, TRILHA_TEA_TITLE, TRILHA_TEA_VERSION,
-  TRILHA_VARIANTS, buildClosing, buildRecord, buildResponseItems, buildSynthesis, emptyTrilhaState, stationDone,
+  TRILHA_VARIANTS, buildClosing, buildRecord, buildResponseItems, buildSynthesis, emptyTrilhaState, hasTrilhaDraft, stationDone,
   type TrilhaDomainRecord, type TrilhaMark, type TrilhaState, type TrilhaStationRecord, type TrilhaVariant,
 } from "@/data/trilhaTea";
 
@@ -111,19 +115,26 @@ function MarkRow({ id, text, value, onPick }: { id: string; text: string; value?
   );
 }
 
+const EXIT_PROMPT = "Sair apaga o rascunho aberto nesta tela. Deseja sair mesmo assim?";
+const leavesTrilha = (href: string, current: string, invalid?: boolean) =>
+  !invalid && new URL(href, current).href !== current;
+
 export default function TrilhaTeaPage() {
+  const { user, accessMode, isAuthenticated } = useAuth();
+  const { activeClinicId, isLoading } = useClinic();
+  if (isLoading) return <p role="status" className="p-6">Verificando a clínica ativa…</p>;
+  const scope = JSON.stringify([user?.id, user?.role, accessMode, isAuthenticated, activeClinicId, getAuthSessionEpoch()]);
+  return <TrilhaTeaSession key={scope} />;
+}
+
+function TrilhaTeaSession() {
   const { toast } = useToast();
-  const [state, setState] = useState<TrilhaState>(() => emptyTrilhaState(localIsoDate()));
+  const [initial] = useState<TrilhaState>(() => emptyTrilhaState(localIsoDate()));
+  const [state, setState] = useState(initial);
   const [house, setHouse] = useState(PREP);
   const topRef = useRef<HTMLDivElement>(null);
 
-  const touched = useMemo(() => Object.values(state.marks).some(Boolean) || state.stations.some((s) => s.note.trim()), [state]);
-  useEffect(() => {
-    if (!touched) return;
-    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [touched]);
+  useSondaExitGuard(hasTrilhaDraft(state, initial), EXIT_PROMPT, leavesTrilha);
 
   const go = (h: number) => { setHouse(h); topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   const setId = (k: keyof TrilhaState["id"], v: string) => setState((s) => ({ ...s, id: { ...s.id, [k]: v } }));

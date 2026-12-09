@@ -279,6 +279,11 @@ export function emptyTrilhaState(today: string): TrilhaState {
   };
 }
 
+export function hasTrilhaDraft(state: TrilhaState, baseline: TrilhaState): boolean {
+  return JSON.stringify({ ...state, kit: Object.fromEntries(Object.entries(state.kit).filter(([, checked]) => checked)) })
+    !== JSON.stringify(baseline);
+}
+
 const MARK_LONG = Object.fromEntries(TRILHA_MARKS.map((m) => [m.code, m.long])) as Record<TrilhaMark, string>;
 
 export function markLabel(mark: TrilhaMark | undefined): string {
