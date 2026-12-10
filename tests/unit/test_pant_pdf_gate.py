@@ -85,6 +85,24 @@ class PantPdfGateTest(unittest.TestCase):
             self.assertEqual(result["status"], "blocked")
             self.assertIn("visible_digital_statement_changed_requires_new_approval", result["after"]["issues"])
 
+    def test_changed_body_is_blocked_after_layout_retry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pdf = Path(tmp) / "before.pdf"
+            corrected = Path(tmp) / "corrected.pdf"
+            source = Path(tmp) / "approved.md"
+            fixture(pdf, broken=True)
+            fixture(corrected, broken=False)
+            doc = fitz.open(corrected)
+            doc[1].insert_text((70, 670), "EXTRA SYNTHETIC WORD")
+            changed = Path(tmp) / "changed.pdf"
+            doc.save(changed)
+            doc.close()
+            source.write_text("Synthetic approved text", encoding="utf-8")
+            command = [sys.executable, "-c", "import shutil,sys;shutil.copyfile(sys.argv[1],sys.argv[2])", str(changed), "{output}"]
+            result = run(pdf, source, command, approved_sha256=approved_hash(source))
+            self.assertEqual(result["status"], "blocked")
+            self.assertIn("clinical_text_changed_requires_new_approval", result["after"]["issues"])
+
     def test_geometry_and_folio_are_checked_on_every_content_page(self):
         with tempfile.TemporaryDirectory() as tmp:
             pdf = Path(tmp) / "geometry.pdf"
