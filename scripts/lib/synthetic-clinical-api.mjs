@@ -420,7 +420,7 @@ function operationsDashboard() {
 export function createSyntheticClinicalApi(scenario = {}) {
   const state = {
     patients: scenario.patients === "empty" ? [] : seedPatients(),
-    assessments: seedAssessments(),
+    assessments: scenario.assessments ?? seedAssessments(),
     liveEvents: seedLiveEvents(),
     coreEvents: seedCoreEvents(),
     documents: [],
