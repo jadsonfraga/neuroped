@@ -87,6 +87,7 @@ export interface SecureTypedScaleDraftState<T> {
   ready: boolean;
   restored: boolean;
   status: ScaleDraftStatus;
+  inMemoryOnly: boolean;
   clearDraft: () => Promise<void>;
   /**
    * Congela o snapshot concluído no armazenamento permitido para a sessão.
@@ -344,6 +345,7 @@ export function useSecureTypedScaleDraft<T>({
     ready,
     restored,
     status,
+    inMemoryOnly: browserPersistenceDenied(storageKey, "write"),
     clearDraft,
     clearPersistedDraft,
   };
@@ -362,6 +364,7 @@ export interface SecureScaleDraftState {
   ready: boolean;
   restored: boolean;
   status: ScaleDraftStatus;
+  inMemoryOnly: boolean;
   clearDraft: () => Promise<void>;
   clearPersistedDraft: () => Promise<void>;
 }
@@ -433,6 +436,7 @@ export function useSecureScaleDraft({
     ready: state.ready,
     restored: state.restored,
     status: state.status,
+    inMemoryOnly: state.inMemoryOnly,
     clearDraft: state.clearDraft,
     clearPersistedDraft: state.clearPersistedDraft,
   };

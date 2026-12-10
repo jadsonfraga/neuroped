@@ -251,6 +251,7 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
     ready: draftReady,
     restored: draftRestored,
     status: draftStatus,
+    inMemoryOnly: choiceDraftInMemory,
     clearDraft,
     clearPersistedDraft,
   } = useSecureScaleDraft({
@@ -273,6 +274,7 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
     ready: textDraftReady,
     restored: textDraftRestored,
     status: textDraftStatus,
+    inMemoryOnly: textDraftInMemory,
     clearDraft: clearTextDraft,
     clearPersistedDraft: clearPersistedTextDraft,
   } = useSecureTypedScaleDraft<Record<string, string>>({
@@ -360,6 +362,7 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
       ) ?? false,
   );
   const draftRestoredAny = draftRestored || textDraftRestored;
+  const draftInMemory = choiceDraftInMemory || textDraftInMemory;
   const draftStatusAny =
     draftStatus === "error" || textDraftStatus === "error"
       ? "error"
@@ -870,10 +873,12 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
             >
               <Save className="h-3.5 w-3.5" />
               {draftStatusAny === "saving"
-                ? "Criptografando…"
+                ? (draftInMemory ? "Atualizando rascunho temporário…" : "Criptografando…")
                 : draftStatusAny === "error"
                   ? "Não foi possível salvar"
-                  : "Rascunho criptografado"}
+                  : draftInMemory
+                    ? "Rascunho temporário. Recarregar ou fechar esta aba apaga as respostas."
+                    : "Rascunho criptografado"}
             </span>
           ) : (
             <span className="text-[11px] text-muted-foreground">
