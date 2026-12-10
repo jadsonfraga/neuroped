@@ -18,6 +18,7 @@ import fitz
 FOLIO = re.compile(r"fl\.\s*(\d+)\s+de\s+(\d+)", re.I)
 DIGITAL_CLAIM = re.compile(r"assinad[oa]\s+digitalmente|assinatura digital em validar\.iti", re.I)
 PENDING = re.compile(r"assinatura digital pendente", re.I)
+RECOVERABLE = ("header_missing", "footer_missing", "folio_invalid", "margin", "text_overlap", "residual_page_")
 
 
 def sha256(path):
@@ -107,6 +108,8 @@ def run(pdf, source, retry_command=None, header="SUPERNEUROPED", residual_chars=
     baseline = audit(pdf, header=header, residual_chars=residual_chars)
     result = {"before": baseline, "after": baseline, "attempts": 0, "status": "passed" if not baseline["issues"] else "blocked"}
     if not baseline["issues"] or not retry_command:
+        return result
+    if any(not any(marker in issue for marker in RECOVERABLE) for issue in baseline["issues"]):
         return result
     # The caller supplies a renderer command with {source} and {output} tokens.
     # The renderer writes a separate candidate; the original PDF is untouched.
