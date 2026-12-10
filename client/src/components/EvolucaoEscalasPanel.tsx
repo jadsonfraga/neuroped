@@ -2,17 +2,9 @@ import { AlertTriangle, Info } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AVISO_APOIO, trechosComparaveis, type PendenteEvolucao, type SerieEvolucao } from "@/lib/evolucaoEscalas";
 import { formatIsoDateBr } from "@/lib/clinicalDate";
+import { nomeDaFonte, nomeDaVersao } from "@/lib/scaleResultProvenance";
 
 const br = (iso: string): string => formatIsoDateBr(iso) ?? "—";
-
-const LABEL_FONTE: Readonly<Record<string, string>> = {
-  patient: "Paciente", family: "Família", school: "Escola", therapist: "Terapeuta",
-  clinician: "Profissional", instrument: "Instrumento", document: "Documento", system: "Sistema",
-};
-
-function nomeDaFonte(fonte: string): string {
-  return fonte ? (Object.hasOwn(LABEL_FONTE, fonte) ? LABEL_FONTE[fonte] : "Outra fonte registrada") : "Não informada";
-}
 
 /** Gráficos de evolução + alertas (apoio ao médico). Dados já calculados em lib/evolucaoEscalas. */
 export function EvolucaoEscalasPanel({ series, pendentes }: { series: SerieEvolucao[]; pendentes: PendenteEvolucao[] }) {
@@ -74,7 +66,7 @@ export function EvolucaoEscalasPanel({ series, pendentes }: { series: SerieEvolu
                 <tbody>
                   {s.pontos.map((p) => (
                     <tr key={p.id}><td>{br(p.data)}</td><td>{p.escore}</td><td>{p.faixa ?? "Não atribuída"}</td>
-                      <td>{p.versaoConflitante ? "Conflitante" : p.versao || "Não registrada"}</td><td>{nomeDaFonte(p.fonte)}</td>
+                      <td>{nomeDaVersao(p)}</td><td>{nomeDaFonte(p.fonte)}</td>
                       <td>{p.delta === null ? "—" : `${p.delta > 0 ? "+" : ""}${p.delta}`}</td></tr>
                   ))}
                 </tbody>
