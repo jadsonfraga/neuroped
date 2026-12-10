@@ -21,6 +21,10 @@ PENDING = re.compile(r"assinatura digital pendente", re.I)
 RECOVERABLE = ("header_missing", "footer_missing", "folio_invalid", "margin", "text_overlap", "residual_page_")
 
 
+def normalized_letters(value):
+    return re.sub(r"\s+", "", value).casefold()
+
+
 def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -28,15 +32,14 @@ def sha256(path):
 def body_lines(page, header):
     height = page.rect.height
     lines = []
-    for block in page.get_text("blocks"):
-        if len(block) < 5 or not isinstance(block[4], str):
-            continue
-        text = block[4].strip()
-        if block[3] < 105 or block[1] > height - 100:
-            continue
-        if header.casefold() in text.casefold() or FOLIO.search(text):
-            continue
-        lines.extend(line.strip() for line in text.splitlines() if line.strip())
+    # Clip individual lines, not whole blocks: one block can cross a page zone.
+    for block in page.get_text("dict")["blocks"]:
+        for line in block.get("lines", []):
+            if line["bbox"][3] <= 105 or line["bbox"][1] >= height - 65:
+                continue
+            text = "".join(span["text"] for span in line["spans"]).strip()
+            if text:
+                lines.append(text)
     return lines
 
 
@@ -58,8 +61,10 @@ def audit(pdf, *, header="SUPERNEUROPED", residual_chars=600):
         count = len(doc)
         if count < 2:
             issues.append("missing_content_page")
-        has_signature = doc.get_sigflags() > 0 and any(
+        # A signature field alone is not an embedded cryptographic signature.
+        has_signature = bool(doc.get_sigflags() & 2) and any(
             widget.field_type == fitz.PDF_WIDGET_TYPE_SIGNATURE
+            and bool(doc.xref_get_key(widget.xref, "V")[1].strip())
             for page in doc for widget in (page.widgets() or ())
         )
         for index, page in enumerate(doc):
@@ -69,12 +74,12 @@ def audit(pdf, *, header="SUPERNEUROPED", residual_chars=600):
             full_text = page.get_text()
             top = page.get_textbox(fitz.Rect(0, 0, page.rect.width, min(110, page.rect.height)))
             bottom = page.get_textbox(fitz.Rect(0, page.rect.height - 65, page.rect.width, page.rect.height))
-            if header.casefold() not in top.casefold():
+            if normalized_letters(header) not in normalized_letters(top):
                 issues.append(f"page_{n}:header_missing")
             folios = FOLIO.findall(bottom)
             if (str(index), str(count - 1)) not in folios:
                 issues.append(f"page_{n}:folio_invalid")
-            if not bottom.strip():
+            if not bottom.strip() or not FOLIO.search(bottom):
                 issues.append(f"page_{n}:footer_missing")
             words = sorted(page.get_text("words"), key=lambda word: (round(word[1], 1), word[0]))
             body_words = []
@@ -95,7 +100,7 @@ def audit(pdf, *, header="SUPERNEUROPED", residual_chars=600):
                         break
                 if f"page_{n}:text_overlap" in issues:
                     break
-            if DIGITAL_CLAIM.search(full_text) and not has_signature and not PENDING.search(full_text):
+            if DIGITAL_CLAIM.search(full_text) and not has_signature:
                 issues.append(f"page_{n}:digital_signature_claim_without_signature")
         if count > 1:
             chars = len("".join(body_lines(doc[-1], header)))
@@ -104,17 +109,23 @@ def audit(pdf, *, header="SUPERNEUROPED", residual_chars=600):
     return {"pdf_sha256": sha256(pdf), "pages": count, "issues": sorted(set(issues))}
 
 
-def run(pdf, source, retry_command=None, header="SUPERNEUROPED", residual_chars=600):
+def run(pdf, source, retry_command=None, header="SUPERNEUROPED", residual_chars=600, approved_sha256=None):
     baseline = audit(pdf, header=header, residual_chars=residual_chars)
     result = {"before": baseline, "after": baseline, "attempts": 0, "status": "passed" if not baseline["issues"] else "blocked"}
     if not baseline["issues"] or not retry_command:
         return result
     if any(not any(marker in issue for marker in RECOVERABLE) for issue in baseline["issues"]):
         return result
+    if not approved_sha256 or not re.fullmatch(r"[0-9a-f]{64}", approved_sha256):
+        result["after"] = {**baseline, "issues": baseline["issues"] + ["approved_sha256_required"]}
+        return result
     # The caller supplies a renderer command with {source} and {output} tokens.
     # The renderer writes a separate candidate; the original PDF is untouched.
     source = Path(source)
     source_digest = sha256(source)
+    if source_digest != approved_sha256:
+        result["after"] = {**baseline, "issues": baseline["issues"] + ["approved_sha256_mismatch"]}
+        return result
     candidate = Path(pdf).with_name(Path(pdf).stem + ".retry.pdf")
     if candidate.exists():
         raise FileExistsError(candidate)
@@ -139,16 +150,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pdf", type=Path)
     parser.add_argument("--source", type=Path, help="Frozen approved source; required for retry")
+    parser.add_argument("--approved-sha256", help="SHA-256 of the exactly approved source bytes")
     parser.add_argument("--header", default="SUPERNEUROPED")
     parser.add_argument("--residual-chars", type=int, default=600)
     parser.add_argument("--retry-command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if args.retry_command and not args.source:
         parser.error("--source is required with --retry-command")
-    report = run(args.pdf, args.source, args.retry_command, args.header, args.residual_chars)
+    report = run(args.pdf, args.source, args.retry_command, args.header, args.residual_chars, args.approved_sha256)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     raise SystemExit(0 if report["status"] == "passed" else 2)
 
 
 if __name__ == "__main__":
     main()
+
