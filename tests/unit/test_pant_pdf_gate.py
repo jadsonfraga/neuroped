@@ -1,4 +1,5 @@
 import sys
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,6 +8,10 @@ import fitz
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 from pant_pdf_gate import audit, run
+
+
+def approved_hash(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def fixture(path, *, broken, false_claim=False):
@@ -48,7 +53,7 @@ class PantPdfGateTest(unittest.TestCase):
             fixture(pdf, broken=True)
             fixture(corrected, broken=False)
             source.write_text("Texto ficticio aprovado", encoding="utf-8")
-            result = run(pdf, source, [sys.executable, "-c", "import shutil,sys;shutil.copyfile(sys.argv[1],sys.argv[2])", str(corrected), "{output}"])
+            result = run(pdf, source, [sys.executable, "-c", "import shutil,sys;shutil.copyfile(sys.argv[1],sys.argv[2])", str(corrected), "{output}"], approved_sha256=approved_hash(source))
             self.assertEqual(result["attempts"], 1)
             self.assertEqual(result["status"], "passed")
             self.assertEqual(source.read_text(encoding="utf-8"), "Texto ficticio aprovado")
@@ -62,7 +67,7 @@ class PantPdfGateTest(unittest.TestCase):
             fixture(pdf, broken=True, false_claim=True)
             fixture(corrected, broken=False)
             source.write_text("Texto ficticio aprovado", encoding="utf-8")
-            result = run(pdf, source, [sys.executable, "-c", "import shutil,sys;shutil.copyfile(sys.argv[1],sys.argv[2])", str(corrected), "{output}"])
+            result = run(pdf, source, [sys.executable, "-c", "import shutil,sys;shutil.copyfile(sys.argv[1],sys.argv[2])", str(corrected), "{output}"], approved_sha256=approved_hash(source))
             self.assertEqual(result["status"], "blocked")
             self.assertEqual(result["attempts"], 0)
             self.assertIn("page_3:digital_signature_claim_without_signature", result["after"]["issues"])
@@ -75,7 +80,7 @@ class PantPdfGateTest(unittest.TestCase):
             fixture(pdf, broken=True)
             fixture(corrected, broken=False, false_claim=True)
             source.write_text("Texto ficticio aprovado", encoding="utf-8")
-            result = run(pdf, source, [sys.executable, "-c", "import shutil,sys;shutil.copyfile(sys.argv[1],sys.argv[2])", str(corrected), "{output}"])
+            result = run(pdf, source, [sys.executable, "-c", "import shutil,sys;shutil.copyfile(sys.argv[1],sys.argv[2])", str(corrected), "{output}"], approved_sha256=approved_hash(source))
             self.assertEqual(result["attempts"], 1)
             self.assertEqual(result["status"], "blocked")
             self.assertIn("visible_digital_statement_changed_requires_new_approval", result["after"]["issues"])
@@ -97,6 +102,35 @@ class PantPdfGateTest(unittest.TestCase):
             self.assertIn("page_2:text_overlap", issues)
             self.assertIn("page_3:folio_invalid", issues)
 
+    def test_retry_rejects_missing_or_mismatched_approval_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pdf = Path(tmp) / "before.pdf"
+            source = Path(tmp) / "source.md"
+            fixture(pdf, broken=True)
+            source.write_text("Synthetic source", encoding="utf-8")
+            command = [sys.executable, "-c", "raise Exception('must not execute')"]
+            for digest, issue in ((None, "approved_sha256_required"), ("0" * 64, "approved_sha256_mismatch")):
+                result = run(pdf, source, command, approved_sha256=digest)
+                self.assertEqual(result["attempts"], 0)
+                self.assertIn(issue, result["after"]["issues"])
+
+    def test_spaced_header_and_false_claim_even_with_pending_statement(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pdf = Path(tmp) / "spaced.pdf"
+            fixture(pdf, broken=False, false_claim=True)
+            doc = fitz.open(pdf)
+            doc[1].add_redact_annot(fitz.Rect(68, 40, 240, 68), fill=(1, 1, 1))
+            doc[1].apply_redactions()
+            doc[1].insert_text((70, 55), "S U P E R N E U R O P E D")
+            doc[2].insert_text((70, 760), "assinatura digital pendente")
+            modified = Path(tmp) / "modified.pdf"
+            doc.save(modified)
+            doc.close()
+            issues = audit(modified)["issues"]
+            self.assertNotIn("page_2:header_missing", issues)
+            self.assertIn("page_3:digital_signature_claim_without_signature", issues)
+
 
 if __name__ == "__main__":
     unittest.main()
+
