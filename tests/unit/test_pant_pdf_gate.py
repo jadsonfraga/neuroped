@@ -54,7 +54,7 @@ class PantPdfGateTest(unittest.TestCase):
             self.assertEqual(source.read_text(encoding="utf-8"), "Texto ficticio aprovado")
             self.assertEqual(result["after"]["issues"], [])
 
-    def test_visible_signature_status_change_still_requires_approval(self):
+    def test_false_digital_claim_is_not_retried(self):
         with tempfile.TemporaryDirectory() as tmp:
             pdf = Path(tmp) / "before.pdf"
             corrected = Path(tmp) / "corrected.pdf"
@@ -63,6 +63,20 @@ class PantPdfGateTest(unittest.TestCase):
             fixture(corrected, broken=False)
             source.write_text("Texto ficticio aprovado", encoding="utf-8")
             result = run(pdf, source, [sys.executable, "-c", "import shutil,sys;shutil.copyfile(sys.argv[1],sys.argv[2])", str(corrected), "{output}"])
+            self.assertEqual(result["status"], "blocked")
+            self.assertEqual(result["attempts"], 0)
+            self.assertIn("page_3:digital_signature_claim_without_signature", result["after"]["issues"])
+
+    def test_visible_signature_status_change_still_requires_approval(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pdf = Path(tmp) / "before.pdf"
+            corrected = Path(tmp) / "corrected.pdf"
+            source = Path(tmp) / "approved.md"
+            fixture(pdf, broken=True)
+            fixture(corrected, broken=False, false_claim=True)
+            source.write_text("Texto ficticio aprovado", encoding="utf-8")
+            result = run(pdf, source, [sys.executable, "-c", "import shutil,sys;shutil.copyfile(sys.argv[1],sys.argv[2])", str(corrected), "{output}"])
+            self.assertEqual(result["attempts"], 1)
             self.assertEqual(result["status"], "blocked")
             self.assertIn("visible_digital_statement_changed_requires_new_approval", result["after"]["issues"])
 
