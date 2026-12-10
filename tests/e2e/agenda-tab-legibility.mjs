@@ -9,9 +9,23 @@ import {
 import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts/lib/synthetic-clinical-api.mjs";
 
 const clinicalApi = createSyntheticClinicalApi();
+let receptionReads = 0;
+let operationsWrites = 0;
 const server = await startStaticServer(ensureClientBuild(process.cwd(), "authenticated"), {
   port: 4668,
   apiHandler(request, response, pathname, query) {
+    if (pathname === "/api/operations" && request.method !== "GET") operationsWrites++;
+    if (pathname === "/api/operations" && query.get("resource") === "day") {
+      receptionReads++;
+      const date = query.get("date");
+      response.writeHead(200, { "content-type": "application/json" });
+      // Simula o dashboard devolvido por engano e, na releitura, o contrato correto.
+      response.end(JSON.stringify(receptionReads === 1 ? { profile: {}, services: [] } : {
+        date, timezone: "America/Recife", nowLocal: `${date}T09:00`, providerName: "Equipe sintética",
+        appointments: [], truncated: false,
+      }));
+      return true;
+    }
     if (pathname === "/api/operations" && query.get("resource") === "financial_report") {
       // O GET de relatório não retorna a mesma estrutura do dashboard.
       response.writeHead(200, { "content-type": "application/json" });
@@ -48,6 +62,8 @@ try {
         sessionStorage.setItem("neuroped:user", JSON.stringify(session.user));
       }, { storage: ACCEPTED_FIRST_VISIT_STORAGE, session });
       const page = await context.newPage();
+      const pageErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(error.message));
       await page.goto(`${server.origin}/#/agenda`);
       const shell = page.getByTestId("agenda-shell");
       const list = shell.getByRole("tablist");
@@ -78,6 +94,26 @@ try {
       });
       await page.keyboard.press("Home");
       await first.and(list.getByRole("tab", { selected: true })).waitFor({ timeout: 4000 });
+      if (width === 390) {
+        await list.getByRole("tab", { name: "Recepção do dia", exact: true }).click();
+        const reception = shell.getByTestId("reception-day");
+        const alert = reception.getByRole("alert");
+        try {
+          await alert.getByText(/não foi possível carregar/i).waitFor({ timeout: 4000 });
+        } catch {
+          assert.fail(`Falha deveria permanecer na aba (leituras=${receptionReads}; erro de página=${pageErrors.join("; ") || "não registrado"}; abas visíveis=${await list.isVisible()})`);
+        }
+        assert.equal(await list.isVisible(), true, "a resposta inválida não desmonta as abas");
+        assert.equal(await reception.getByTestId("reception-empty").isVisible(), false, "falha não significa dia vazio");
+        await alert.getByRole("button", { name: "Tentar novamente" }).click();
+        await reception.getByTestId("reception-empty").waitFor();
+        assert.equal(receptionReads, 2, "uma leitura inválida e uma releitura bem-sucedida");
+        assert.equal(operationsWrites, 0, "a recuperação não executa mutações");
+        assert.deepEqual(pageErrors, [], "a aba não pode lançar erro fora de sua superfície");
+        await first.click();
+        await first.and(list.getByRole("tab", { selected: true })).waitFor({ timeout: 4000 });
+        console.log("✓ Recepção: resposta incompatível isolada à aba; releitura sem escrita");
+      }
       if (process.env.NEUROPED_AGENDA_SCREENSHOT && width === 390) {
         await page.screenshot({ path: process.env.NEUROPED_AGENDA_SCREENSHOT, animations: "disabled" });
       }
