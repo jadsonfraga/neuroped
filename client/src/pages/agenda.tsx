@@ -273,18 +273,32 @@ export default function AgendaPage() {
     });
   }
 
+  async function handleMutationError(payload: Record<string, unknown>, error: unknown): Promise<void> {
+    if (payload.action === "create_appointment" && error instanceof TypeError) {
+      await reconcileUnconfirmedBooking();
+    } else if (
+      payload.action === "create_appointment" && error instanceof Error
+      && "status" in error && error.status === 409 && "code" in error
+      && (error.code === "SLOT_CONFLICT" || error.code === "SCHEDULE_CONFLICT")
+    ) {
+      toast({
+        title: "Não foi possível concluir.",
+        description: "O horário já está ocupado ou bloqueado. Escolha outro horário; os dados preenchidos foram mantidos.",
+        variant: "destructive",
+      });
+    } else {
+      if (payload.action === "notification_retry_email") await dashboard.refetch().catch(() => undefined);
+      toast({ title: "Não foi possível concluir.", description: String(error), variant: "destructive" });
+    }
+  }
+
   async function mutate(payload: Record<string, unknown>, success: string): Promise<boolean> {
     setBusy(true);
     try {
       await apiRequest("POST", operationsUrlFor(providerId), payload);
     } catch (error) {
       try {
-        if (payload.action === "create_appointment" && error instanceof TypeError) {
-          await reconcileUnconfirmedBooking();
-        } else {
-          if (payload.action === "notification_retry_email") await dashboard.refetch().catch(() => undefined);
-          toast({ title: "Não foi possível concluir.", description: String(error), variant: "destructive" });
-        }
+        await handleMutationError(payload, error);
       } finally {
         setBusy(false);
       }
