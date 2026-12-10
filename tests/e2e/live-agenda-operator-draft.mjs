@@ -87,8 +87,13 @@ try {
   await child.fill("Criança sintética 2");
   await guardian.fill("Responsável fictício 2");
   await email.fill("segundo@example.test");
-  assert.equal((await submit()).status(), 409);
+  const conflict = await submit();
+  assert.equal(conflict.status(), 409);
+  assert.match((await conflict.json()).code, /^(SLOT_CONFLICT|SCHEDULE_CONFLICT)$/);
   await page.getByText("Não foi possível concluir.", { exact: true }).waitFor();
+  const guide = "O horário já está ocupado ou bloqueado. Escolha outro horário; os dados preenchidos foram mantidos.";
+  assert.equal(await page.getByText(guide, { exact: true }).isVisible(), true, "Orientação de conflito em português claro, sem código técnico");
+  assert.equal(await page.getByText(/SLOT_CONFLICT|SCHEDULE_CONFLICT/).count(), 0);
   assert.equal(await child.inputValue(), "Criança sintética 2");
   assert.equal(await guardian.inputValue(), "Responsável fictício 2");
   assert.equal(await email.inputValue(), "segundo@example.test");

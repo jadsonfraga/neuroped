@@ -281,6 +281,16 @@ export default function AgendaPage() {
       try {
         if (payload.action === "create_appointment" && error instanceof TypeError) {
           await reconcileUnconfirmedBooking();
+        } else if (
+          payload.action === "create_appointment" && error instanceof Error
+          && "status" in error && error.status === 409 && "code" in error
+          && (error.code === "SLOT_CONFLICT" || error.code === "SCHEDULE_CONFLICT")
+        ) {
+          toast({
+            title: "Não foi possível concluir.",
+            description: "O horário já está ocupado ou bloqueado. Escolha outro horário; os dados preenchidos foram mantidos.",
+            variant: "destructive",
+          });
         } else {
           if (payload.action === "notification_retry_email") await dashboard.refetch().catch(() => undefined);
           toast({ title: "Não foi possível concluir.", description: String(error), variant: "destructive" });
