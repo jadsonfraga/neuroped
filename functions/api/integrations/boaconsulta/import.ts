@@ -12,6 +12,8 @@ import {
 } from "../../auth/_authorization";
 import {
   ImportCryptoConfigurationError,
+  decryptImportBytesFromText,
+  decryptImportText,
   encryptImportBytesToText,
   encryptImportText,
   importCryptoKey,
@@ -212,14 +214,120 @@ async function cleanupBatch(db: D1Database, batchId: string, ownerUserId: string
   ]);
 }
 
+/**
+ * Recuperação do arquivo original privado: só o dono do lote, com origem
+ * visível nos cabeçalhos, integridade conferida pelo SHA-256 registrado e
+ * auditoria. Lote de outro usuário responde 404 (anti-enumeração); falha de
+ * integridade não entrega bytes parciais.
+ */
+async function downloadOriginal(
+  context: Parameters<PagesFunction<Env>>[0],
+  userId: string,
+  batchId: string,
+): Promise<Response> {
+  const { env, request } = context;
+  const db = env.DB as D1Database;
+  const batch = await db.prepare(
+    `SELECT id, source_filename_ciphertext, source_filename_iv, source_mime_type,
+            source_size_bytes, source_sha256, source_chunk_count
+       FROM external_import_batches
+      WHERE id = ? AND owner_user_id = ? AND source_system = 'boaconsulta'
+      LIMIT 1`,
+  ).bind(batchId, userId).first<{
+    id: string;
+    source_filename_ciphertext: string;
+    source_filename_iv: string;
+    source_mime_type: string;
+    source_size_bytes: number;
+    source_sha256: string;
+    source_chunk_count: number;
+  }>();
+  if (!batch) return error("Importação não encontrada.", "IMPORT_NOT_FOUND", 404);
+
+  let key: CryptoKey;
+  try {
+    key = await importCryptoKey(env.NEUROPED_IMPORT_ENCRYPTION_KEY);
+  } catch (cause) {
+    if (cause instanceof ImportCryptoConfigurationError) {
+      return error(cause.message, "IMPORT_ENCRYPTION_NOT_CONFIGURED", 503);
+    }
+    throw cause;
+  }
+
+  const chunks = await db.prepare(
+    `SELECT chunk_index, plaintext_bytes, ciphertext, iv
+       FROM external_import_file_chunks
+      WHERE batch_id = ?
+      ORDER BY chunk_index ASC`,
+  ).bind(batch.id).all<{ chunk_index: number; plaintext_bytes: number; ciphertext: string; iv: string }>();
+  const rows = chunks.results ?? [];
+  const complete = rows.length === batch.source_chunk_count
+    && rows.every((row, index) => row.chunk_index === index);
+  if (!complete) {
+    return error("Original incompleto no armazenamento; nenhum byte foi entregue.", "ORIGINAL_INCOMPLETE", 409);
+  }
+
+  let bytes: Uint8Array<ArrayBuffer>;
+  let filename: string;
+  try {
+    const parts: Uint8Array[] = [];
+    for (const row of rows) {
+      const part = await decryptImportBytesFromText(key, row.ciphertext, row.iv);
+      if (part.byteLength !== row.plaintext_bytes) throw new Error("chunk size mismatch");
+      parts.push(part);
+    }
+    bytes = new Uint8Array(parts.reduce((total, part) => total + part.byteLength, 0));
+    let offset = 0;
+    for (const part of parts) { bytes.set(part, offset); offset += part.byteLength; }
+    filename = await decryptImportText(key, batch.source_filename_ciphertext, batch.source_filename_iv);
+  } catch (cause) {
+    console.error("[boaconsulta-import.download-decrypt]", cause);
+    return error("Falha de integridade do original; nenhum byte foi entregue.", "ORIGINAL_INTEGRITY_FAILED", 409);
+  }
+
+  const digest = await sha256Hex(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+  if (bytes.byteLength !== batch.source_size_bytes || digest !== batch.source_sha256) {
+    return error("Falha de integridade do original; nenhum byte foi entregue.", "ORIGINAL_INTEGRITY_FAILED", 409);
+  }
+
+  await audit(env, request, userId, "external_import.boaconsulta.download_original", batch.id, {
+    sourceFingerprint: batch.source_sha256.slice(0, 12),
+    sizeBytes: batch.source_size_bytes,
+    chunkCount: batch.source_chunk_count,
+  });
+  const safeFilename = filename.replace(/[^A-Za-z0-9._-]+/g, "_") || "boaconsulta-original";
+  return new Response(bytes, {
+    status: 200,
+    headers: {
+      "Content-Type": batch.source_mime_type || "application/octet-stream",
+      "Content-Disposition": `attachment; filename="${safeFilename}"`,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "X-NeuroPed-Source-System": "boaconsulta",
+      "X-NeuroPed-Source-Fingerprint": batch.source_sha256.slice(0, 12),
+    },
+  });
+}
+
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const { env } = context;
+  const { env, request } = context;
   if (!env.DB) return error("Banco clínico indisponível.", "STORAGE_UNAVAILABLE", 503);
 
   const user = getContextUser(context);
   if (!user) return authorizationError("Não autenticado.", "UNAUTHENTICATED", 401);
   if (!canWriteClinicalData(user)) {
     return authorizationError("Perfil sem permissão para importações clínicas.", "FORBIDDEN", 403);
+  }
+
+  const params = new URL(request.url).searchParams;
+  const batchId = params.get("batch");
+  if (batchId && params.get("download") === "original") {
+    try {
+      return await downloadOriginal(context, user.id, batchId);
+    } catch (cause) {
+      console.error("[boaconsulta-import.GET-download]", cause);
+      return error("Bridge do BoaConsulta ainda não foi provisionado no banco.", "IMPORT_SCHEMA_UNAVAILABLE", 503);
+    }
   }
 
   try {
