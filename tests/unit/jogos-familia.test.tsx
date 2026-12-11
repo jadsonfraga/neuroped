@@ -69,7 +69,7 @@ test("versões originais intactas: nenhuma página da equipe usa o modo família
 });
 
 test("mesma tarefa da criança: mesmo banco e mesmo construtor de itens, idade mínima 2 anos", async () => {
-  assert.match(page, /buildObjectiveSteps\(tool, years, "jogos-familia"\)/);
+  assert.match(page, /buildObjectiveSteps\(tool, years, "jogos-familia-game"\)/);
   assert.match(page, /objective\s/);
   assert.match(page, /audience="familia"/);
   const mod = await import("../../client/src/pages/jogos-familia");

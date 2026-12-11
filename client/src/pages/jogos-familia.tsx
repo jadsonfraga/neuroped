@@ -85,7 +85,7 @@ export default function JogosFamiliaPage() {
   const [started, setStarted] = useState(false);
   const years = parseFamilyYears(yearsText);
   const game = FAMILY_GAMES.find((g) => g.tool === tool);
-  const steps = useMemo(() => (tool && years !== null ? buildObjectiveSteps(tool, years, "jogos-familia") : []), [tool, years]);
+  const steps = useMemo(() => (tool && years !== null ? buildObjectiveSteps(tool, years, "jogos-familia-game") : []), [tool, years]);
 
   return (
     <div data-testid="jogos-familia" className="mx-auto max-w-3xl space-y-5 px-4 py-6">
