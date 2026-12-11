@@ -1,0 +1,67 @@
+name: Navigation refinement before/after proof
+
+# Prova visual antes/depois do refinamento de abas e menus. Roda o mesmo
+# roteiro sintético no SHA-base e no SHA testado e publica as duas pastas.
+# Não faz deploy, não usa segredo e não toca em dados reais.
+on:
+  push:
+    branches:
+      - 'refino/navegacao-**'
+    paths:
+      - 'client/**'
+      - 'tests/e2e/navigation-refinement-proof.mjs'
+      - '.github/workflows/navigation-refinement-proof.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'client/src/components/Layout.tsx'
+      - 'client/src/components/MobilePrimaryDock.tsx'
+      - 'client/src/data/navigation.ts'
+      - 'client/src/styles/sidebar-v13.css'
+      - 'tests/e2e/navigation-refinement-proof.mjs'
+      - '.github/workflows/navigation-refinement-proof.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: navigation-refinement-proof-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  # SHA-base registrado no início do refinamento (main em 2026-12-11).
+  NAV_PROOF_BASE_SHA: e70a9aebb3c8c48ab42289fc52b72a2be8f5da30
+jobs:
+  before-after:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Antes (client/ do SHA-base)
+        run: |
+          set -euo pipefail
+          git checkout "$NAV_PROOF_BASE_SHA" -- client
+          node tests/e2e/navigation-refinement-proof.mjs antes artifacts/nav-refinement/antes
+          git checkout HEAD -- client
+          git status --short client
+      - name: Depois (client/ do SHA testado)
+        run: |
+          set -euo pipefail
+          touch client/index.html
+          node tests/e2e/navigation-refinement-proof.mjs depois artifacts/nav-refinement/depois
+          echo "${GITHUB_SHA}" > artifacts/nav-refinement/sha-testado.txt
+      - name: Preserve synthetic before/after evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: navigation-refinement-proof
+          path: artifacts/nav-refinement
+          if-no-files-found: error
+          retention-days: 14
