@@ -240,7 +240,14 @@ async function runRound(env, band, run) {
   await Promise.race([page.reload().catch(() => {}), page.waitForTimeout(4000)]);
   assert.ok(dialogs.includes("beforeunload"), "recarregar com sessão ativa pede confirmação (beforeunload)");
   await summary.waitFor();
+  // Descartar pede confirmação na própria página (#1665, item 11): o roteiro só some depois de confirmar.
   await btn("Descartar e iniciar outro roteiro").click();
+  const discard = page.getByRole("alertdialog", { name: "Descartar e iniciar outro roteiro?" });
+  await discard.getByRole("button", { name: "Manter roteiro", exact: true }).click();
+  await summary.waitFor();
+  assert.equal(await age.count(), 0, "cancelar o descarte mantém a revisão");
+  await btn("Descartar e iniciar outro roteiro").click();
+  await discard.getByRole("button", { name: "Descartar e iniciar outro", exact: true }).click();
   await age.waitFor();
   assert.equal(await current.count(), 0, "descarte encerra a etapa");
   assert.equal((await storageText(page)).includes(SENTINEL), false, "descarte não deixa anotação no armazenamento");
