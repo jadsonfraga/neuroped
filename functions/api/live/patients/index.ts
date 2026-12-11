@@ -131,7 +131,7 @@ export async function listLivePatients(
       `SELECT id, clinic_id, primary_professional_user_id, profile_encrypted,
               encryption_version, status, created_at, updated_at
          FROM live_patients
-        WHERE clinic_id = ? AND status != 'merged'
+        WHERE clinic_id = ? AND status = 'active'
           ${cursor ? "AND (created_at, id) < (?, ?)" : ""}
         ORDER BY created_at DESC, id DESC
         LIMIT ?`,
@@ -149,6 +149,9 @@ export async function listLivePatients(
         context.env, clinicId, `patient-profile:${row.id}`, row.profile_encrypted,
       );
       consumed++;
+      // Registros legados inválidos permanecem no backend para correção
+      // administrativa, mas não aparecem como pacientes elegíveis na UI.
+      if (profile.birthDate && profile.birthDate > new Date().toISOString().slice(0, 10)) continue;
       if (searchQuery && !profile.name.toLocaleLowerCase("pt-BR").includes(searchQuery)) continue;
       data.push({
         id: row.id,
@@ -217,6 +220,9 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   };
   if (profile.name.length < 2) return tenantError("Nome do paciente é obrigatório.", "VALIDATION_ERROR", 400);
   if (!validIsoDate(profile.birthDate)) return tenantError("birthDate deve usar uma data real AAAA-MM-DD.", "VALIDATION_ERROR", 400);
+  if (profile.birthDate && profile.birthDate > new Date().toISOString().slice(0, 10)) {
+    return tenantError("birthDate não pode estar no futuro.", "VALIDATION_ERROR", 400);
+  }
 
   const patientId = crypto.randomUUID();
   const externalReference = cleanOptional(body.externalReference, 240);

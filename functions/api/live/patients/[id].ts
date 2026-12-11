@@ -130,6 +130,9 @@ export const onRequestPatch: PagesFunction<TenantEnv> = async (context) => {
   };
   if (profile.name.length < 2) return tenantError("Nome do paciente é obrigatório.", "VALIDATION_ERROR", 400);
   if (!validIsoDate(profile.birthDate)) return tenantError("birthDate deve usar uma data real AAAA-MM-DD.", "VALIDATION_ERROR", 400);
+  if (profile.birthDate && profile.birthDate > new Date().toISOString().slice(0, 10)) {
+    return tenantError("birthDate não pode estar no futuro.", "VALIDATION_ERROR", 400);
+  }
 
   const encrypted = await encryptClinicalJson(context.env, clinicId, `patient-profile:${patientId}`, profile);
   const identityHash = profile.birthDate

@@ -26,6 +26,7 @@ import {
   X,
   Pencil,
   Trash2,
+  Archive,
   ArrowRight,
   Calendar,
   ShieldCheck,
@@ -549,6 +550,10 @@ export default function PacientesPage() {
       toast({ title: "Selecione uma clínica ativa antes de salvar.", variant: "destructive" });
       return;
     }
+    if (formBirth && formBirth > localIsoDate()) {
+      toast({ title: "A data de nascimento não pode estar no futuro.", variant: "destructive" });
+      return;
+    }
     const data: any = { name: formName.trim() };
     if (formBirth) data.birthDate = formBirth;
     if (formNotes.trim()) data.notes = formNotes.trim();
@@ -642,6 +647,7 @@ export default function PacientesPage() {
                 <Input
                   id="patient-birth"
                   type="date"
+                  max={localIsoDate()}
                   value={formBirth}
                   onChange={(e) => setFormBirth(e.target.value)}
                   data-testid="input-patient-birth"
@@ -934,11 +940,11 @@ export default function PacientesPage() {
                             haptic.warning();
                             setConfirmingDelete({ id: p.id, name: p.name });
                           }}
-                          aria-label={`Excluir cadastro de ${p.name}`}
-                          title="Excluir cadastro"
+                          aria-label={`${isRemoteClinical ? "Arquivar" : "Excluir"} cadastro de ${p.name}`}
+                          title={isRemoteClinical ? "Arquivar cadastro" : "Excluir cadastro"}
                           data-testid={`button-delete-${p.id}`}
                         >
-                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          {isRemoteClinical ? <Archive className="w-4 h-4" aria-hidden="true" /> : <Trash2 className="w-4 h-4" aria-hidden="true" />}
                         </Button>
                       </div>
                     </div>
@@ -1019,9 +1025,11 @@ export default function PacientesPage() {
         onConfirm={() => {
           if (confirmingDelete) deleteMutation.mutate(confirmingDelete.id);
         }}
-        title={`Remover ${confirmingDelete?.name ?? "paciente"}?`}
-        description="Esta ação remove o paciente e todos os resultados associados. Não pode ser desfeita."
-        confirmLabel="Remover"
+        title={`${isRemoteClinical ? "Arquivar" : "Remover"} ${confirmingDelete?.name ?? "paciente"}?`}
+        description={isRemoteClinical
+          ? "O paciente sai da lista e da busca da clínica. Os dados permanecem no backend; isto não é exclusão definitiva LGPD."
+          : "Esta ação remove o paciente e todos os resultados associados. Não pode ser desfeita."}
+        confirmLabel={isRemoteClinical ? "Arquivar" : "Remover"}
         variant="destructive"
         loading={deleteMutation.isPending}
       />
