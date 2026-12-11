@@ -27,7 +27,8 @@ import {
   type ReceptionColumn,
   type ReceptionItem,
 } from "@/lib/agendaReception";
-import { appointmentStatusLabel, type Appointment, type ReceptionDay } from "@shared/operations";
+import { AgendaReadError, agendaFailureReason, checkReceptionDay, readAgendaJson } from "@/lib/agendaResponses";
+import { appointmentStatusLabel, type ReceptionDay } from "@shared/operations";
 
 function dateLabel(value: string): string {
   const [year, month, day] = value.split("-");
@@ -36,26 +37,6 @@ function dateLabel(value: string): string {
 
 const COLUMNS: ReceptionColumn[] = ["arriving", "waiting", "in_care", "done"];
 const REFRESH_MS = 60_000;
-
-// O tipo da consulta não valida JSON em runtime. Um payload incompatível deve
-// ficar nesta aba, sem fabricar uma fila vazia ou permitir ações nos cartões.
-function isUsableReceptionDay(value: unknown, date: string): value is ReceptionDay {
-  if (!value || typeof value !== "object") return false;
-  const candidate = value as Partial<ReceptionDay>;
-  return candidate.date === date &&
-    typeof candidate.nowLocal === "string" &&
-    typeof candidate.truncated === "boolean" &&
-    Array.isArray(candidate.appointments) &&
-    candidate.appointments.every((value: unknown) => {
-      if (!value || typeof value !== "object") return false;
-      const item = value as Partial<Appointment>;
-      return typeof item.id === "string" &&
-        typeof item.startsAtLocal === "string" &&
-        typeof item.status === "string" && Object.hasOwn(appointmentStatusLabel, item.status) &&
-        [item.patientName, item.guardianName, item.guardianPhone, item.serviceName, item.checkedInAt]
-          .every((field) => field == null || typeof field === "string");
-    });
-}
 
 interface AgendaReceptionDayProps {
   providerId: string | null;
@@ -71,6 +52,10 @@ interface AgendaReceptionDayProps {
 export function AgendaReceptionDay({ providerId, today, date, onDateChange, busy, agendaOf, mutate }: AgendaReceptionDayProps) {
   const day = useQuery<ReceptionDay>({
     queryKey: [receptionDayKey(date, providerId)],
+    // O tipo da consulta não valida JSON: a leitura confere o formato (e o dia
+    // pedido) e tem prazo; sem rede, avisa em vez de ficar pausada.
+    queryFn: ({ signal }) => readAgendaJson(receptionDayKey(date, providerId), (value) => checkReceptionDay(value, date), signal),
+    networkMode: "always",
     // O padrão do app nunca rebusca; o balcão precisa do dia como está agora.
     staleTime: 0,
     refetchOnMount: "always",
@@ -82,8 +67,10 @@ export function AgendaReceptionDay({ providerId, today, date, onDateChange, busy
     return () => window.clearInterval(timer);
   }, []);
 
-  const data = isUsableReceptionDay(day.data, date) ? day.data : undefined;
-  const invalidResponse = day.isSuccess && !data;
+  // Payload incompatível fica nesta aba, sem fabricar uma fila vazia nem
+  // permitir ações em cartões de uma leitura que não fecha.
+  const formatFailure = day.error instanceof AgendaReadError && day.error.kind === "format";
+  const data = formatFailure ? undefined : day.data;
   const board = data ? buildReceptionBoard(data.appointments, date, data.nowLocal, nowMs) : null;
 
   return (
@@ -108,9 +95,9 @@ export function AgendaReceptionDay({ providerId, today, date, onDateChange, busy
       </CardHeader>
       <CardContent className="space-y-4">
         {day.isLoading && <p className="text-sm text-muted-foreground" role="status">Carregando a recepção de {dateLabel(date)}…</p>}
-        {(day.isError || invalidResponse) && (
+        {day.isError && (
           <div className="flex flex-col gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm sm:flex-row sm:items-center sm:justify-between" role="alert">
-            <p>Não foi possível carregar as consultas de {dateLabel(date)}.</p>
+            <p>Não foi possível carregar as consultas de {dateLabel(date)}. <span className="text-xs text-muted-foreground">Motivo: {agendaFailureReason(day.error)}.{data ? " Abaixo, a última leitura bem-sucedida." : ""}</span></p>
             <Button type="button" size="sm" variant="outline" onClick={() => day.refetch()}>Tentar novamente</Button>
           </div>
         )}
