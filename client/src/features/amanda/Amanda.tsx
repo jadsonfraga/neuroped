@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Button } from "@/components/ui/button";
 import { TabletExamActivity } from "@/components/TabletExamCard";
 import { AssistantAccess, ParticipantPace } from "@/components/AssistantAccess";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { participantTerm } from "@/lib/participantTerm";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
@@ -105,7 +107,7 @@ function CircuitMap({ plan, index, furthest, records, interactions }: {
 
 type ParticipantControl = { onPauseChange: (paused: boolean) => void; onParticipantClose: () => void; adultHold?: boolean };
 
-function Stimulus({ station, calm, onPauseChange, onParticipantClose, adultHold, data, dispatch }: { station: AmandaStep; calm: boolean; data?: StepInteraction; dispatch: (event: InteractionEvent) => void } & ParticipantControl) {
+function Stimulus({ station, calm, months, onPauseChange, onParticipantClose, adultHold, data, dispatch }: { station: AmandaStep; calm: boolean; months: number; data?: StepInteraction; dispatch: (event: InteractionEvent) => void } & ParticipantControl) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -121,8 +123,9 @@ function Stimulus({ station, calm, onPauseChange, onParticipantClose, adultHold,
     dialog.current?.showModal();
   }
   return <>
-    <Button ref={trigger} className="amanda-launch min-h-12" onClick={openStimulus}>Mostrar estímulo à criança</Button>
-    <dialog ref={dialog} aria-label="Tela da criança" className="m-auto max-h-[92dvh] w-11/12 max-w-3xl overflow-auto rounded-2xl bg-background p-4 text-foreground backdrop:bg-slate-900"
+    <Button ref={trigger} className="amanda-launch min-h-12" onClick={openStimulus}>{participantTerm(months).showStimulus}</Button>
+    <dialog ref={dialog} aria-label={participantTerm(months).screen} className="m-auto max-h-[92dvh] w-11/12 max-w-3xl overflow-auto overscroll-contain rounded-2xl bg-background p-4 text-foreground backdrop:bg-slate-900"
+      onCancel={event => { if (adultHold) event.preventDefault(); }}
       onClose={() => { setOpen(false); onParticipantClose(); trigger.current?.focus(); }}>
       {open && <ParticipantPace onPauseChange={onPauseChange} adultHold={adultHold} closeLabel="Voltar à aplicadora" onClose={() => dialog.current?.close()}>
         <ChildFrame calm={calm} neutral={Boolean(station.choiceMode) || Boolean(station.adult)}>
@@ -209,13 +212,13 @@ function RetryFields({ record, updateRetry }: { record: Observation; updateRetry
   </details>;
 }
 
-function ObservationFields({ record, update, updateRetry }: { record: Observation; update: ObservationUpdate; updateRetry: RetryUpdate }) {
+function ObservationFields({ record, update, updateRetry, months }: { record: Observation; update: ObservationUpdate; updateRetry: RetryUpdate; months?: number }) {
   return (
     <div className="amanda-observation-fields grid gap-3">
       <OutcomeChips value={record.outcome} onChange={value => update("outcome", value)} />
       <label className="block text-sm font-medium">Forma de resposta observada
         <select className={field} value={record.format} onChange={e => update("format", e.target.value)}>
-          <option value="">Não registrada</option>{formats.map(x => <option key={x}>{x}</option>)}
+          <option value="">Não registrada</option>{formats.map(x => <option key={x} value={x}>{x.replace("da criança", participantTerm(months).genitive)}</option>)}
         </select>
       </label>
       <label className="block text-sm font-medium amanda-field-wide">Compreensão da instrução
@@ -259,6 +262,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   const [timedNoteComplete, setTimedNoteComplete] = useState(false);
   const [records, setRecords] = useState<Record<string, Observation>>({});
   const [previewDraft, setPreviewDraft] = useState(emptyAmandaPreviewDraft);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [interactions, setInteractions] = useState<Record<string, StepInteraction>>({});
   const [accumulated, setAccumulated] = useState(0);
   const [since, setSince] = useState<number | null>(null);
@@ -369,7 +373,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     });
   }
   function observationFields(stepId: string) {
-    return <ObservationFields key={stepId} record={records[stepId] ?? blank}
+    return <ObservationFields key={stepId} months={plan?.months} record={records[stepId] ?? blank}
       update={(fieldName, value) => updateObservation(stepId, fieldName, value)}
       updateRetry={(fieldName, value) => updateRetry(stepId, fieldName, value)} />;
   }
@@ -383,8 +387,10 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     updateObservation(step.id, "outcome", amandaSkippedOutcome);
     advance();
   }
+  // Confirmação na própria página (item 11): window.confirm pode ser suprimido
+  // pelo navegador e o clique parecia não fazer nada, sem confirmação nem erro.
   function reset() {
-    if (!window.confirm("Descartar as anotações e iniciar outro roteiro?")) return;
+    setConfirmingDiscard(false);
     setPlan(null); setAge(""); setFocus(""); setSwaps({}); setNeonatal(""); setReview(false); setTimedNoteComplete(false); setIndex(0); setFurthest(0);
     setReviewEditStep(null);
     setRecords({}); setInteractions({}); setHabitual(""); setResources([]); setPreviewDraft(emptyAmandaPreviewDraft); setSince(null); setPausedBy(null); setAccumulated(0);
@@ -455,14 +461,14 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         </details>}
         <fieldset className="space-y-2 rounded-xl border p-3" data-testid="amanda-prep-context">
           <legend className="px-1 text-sm font-semibold">Acesso e recursos (opcional)</legend>
-          <label className="block max-w-sm text-sm font-medium">Como a criança costuma responder
+          <label className="block max-w-sm text-sm font-medium">{participantTerm(preview.months).howResponds}
             <select className={field} value={habitual} onChange={e => setHabitual(e.target.value)}>
               <option value="">Não informado</option>{amandaHabitualModes.map(mode => <option key={mode}>{mode}</option>)}
             </select>
           </label>
           <p className="text-sm text-muted-foreground">Contexto de acesso, não de desempenho. Registrar a via usada não a torna equivalente às outras.</p>
           {amandaResources.map(resource => <label key={resource} className="flex min-h-11 items-center gap-2 text-sm">
-            <input type="checkbox" checked={resources.includes(resource)} onChange={e => setResources(prev => e.target.checked ? [...prev, resource] : prev.filter(x => x !== resource))} />{resource}
+            <input type="checkbox" checked={resources.includes(resource)} onChange={e => setResources(prev => e.target.checked ? [...prev, resource] : prev.filter(x => x !== resource))} />{resource.replace("da criança", participantTerm(preview.months).genitive)}
           </label>)}
         </fieldset>
         <label className="block max-w-sm text-sm font-medium">O que você quer observar primeiro?
@@ -491,7 +497,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         pausedBy ? "Aplicação em pausa" : step ? `Etapa ${index + 1} de ${plan.steps.length}: ${step.title}` : ""}</span>
 
       {reached && !review && <p role="status" className="rounded-lg border p-3 font-medium">Tempo planejado atingido. Encerre e revise; você ainda pode anotar a última observação.</p>}
-      {step && !review && !reached && pausedBy === "team" && <p role="status">Roteiro em pausa. Retome só quando a criança estiver disponível.</p>}
+      {step && !review && !reached && pausedBy === "team" && <p role="status">Roteiro em pausa. Retome só quando {participantTerm(plan.months).subject} estiver disponível.</p>}
       {step && !review && !reached && pausedBy !== "team" && <div key={step.id} className="amanda-stage space-y-4 rounded-2xl border p-3 sm:p-5" data-testid="amanda-step">
         <JourneyBar position={index} total={plan.steps.length} />
         <p className="text-sm text-muted-foreground">Etapa {index + 1} de {plan.steps.length} · {step.source} · {step.minutes} min previstos</p>
@@ -509,9 +515,9 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         </div>
         <StepBrief step={step} modeLabel={modes[step.mode]} />
         {step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} initiallyExpanded {...participant} />}
-        {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} data={digital} dispatch={dispatch} {...participant} />}
+        {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} months={plan.months} data={digital} dispatch={dispatch} {...participant} />}
         {step.directTask && <DirectStimulus task={step.directTask} data={digital} dispatch={dispatch} {...participant} />}
-        <AssistantAccess tablet={step.mode === "tablet"} />
+        <AssistantAccess tablet={step.mode === "tablet"} months={plan.months} />
         {observationFields(step.id)}
 
       </div>}
@@ -528,7 +534,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         </div>}
         <p className="text-sm">{plan.months} meses completos · {focus ? amandaDomains[focus] : "Sequência sugerida para a idade"}</p>
         <p className="text-sm" data-testid="amanda-prep-review">Preparação: {amandaPreparationText(habitual, resources)}</p>
-        <p className="text-sm" data-testid="amanda-tally">Preenchimento do registro: {amandaTallyLabel(amandaTally(plan.steps.map(item => item.id), records, furthest, interactions))}. É só contagem de registro, não avalia a criança.</p>
+        <p className="text-sm" data-testid="amanda-tally">Preenchimento do registro: {amandaTallyLabel(amandaTally(plan.steps.map(item => item.id), records, furthest, interactions))}. É só contagem de registro, não avalia {participantTerm(plan.months).subject}.</p>
         {reached && step && !timedNoteComplete && (
           <fieldset className="space-y-3 rounded-lg border p-3">
             <legend className="px-1 font-semibold">Completar o registro da última atividade</legend>
@@ -574,8 +580,12 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         <AmandaFindingsPreview draft={previewDraft} setDraft={setPreviewDraft} findings={plan.steps.flatMap(item =>
           amandaFindings(item, records[item.id], hasScreenResponse(interactions[item.id]))
         )} gaps={plan.steps.flatMap((item, position) => amandaAttemptGaps(item, records[item.id], position <= furthest, interactions[item.id]))} />
-        <Button className="min-h-11" variant="outline" onClick={reset}>Descartar e iniciar outro roteiro</Button>
+        <Button className="min-h-11" variant="outline" onClick={() => setConfirmingDiscard(true)}>Descartar e iniciar outro roteiro</Button>
       </div>}
     </div>}
+    <ConfirmDialog open={confirmingDiscard} onClose={() => setConfirmingDiscard(false)} onConfirm={reset}
+      title="Descartar e iniciar outro roteiro?"
+      description="As anotações temporárias deste roteiro serão apagadas desta aba e não poderão ser recuperadas. Nada foi salvo no prontuário."
+      confirmLabel="Descartar e iniciar outro" cancelLabel="Manter roteiro" variant="destructive" />
   </section>;
 }

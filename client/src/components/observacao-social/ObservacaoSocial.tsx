@@ -15,6 +15,13 @@ import {
   socialObservationLines, socialReviewLabel, socialStopped as stopped,
 } from "./session";
 
+/** Primeiro mês da faixa ("15 anos" → 180; "12–17 meses" → 12), para a linguagem por idade. */
+const bandMonths = (label?: string) => {
+  const match = label?.match(/^(\d+)/);
+  if (!match) return undefined;
+  return label?.includes("anos") ? Number(match[1]) * 12 : Number(match[1]);
+};
+
 const input = "mt-1 block min-h-12 w-full rounded-lg border bg-background p-3";
 const button = "min-h-12 rounded-lg border bg-background px-4 py-2 font-medium";
 const primary = "min-h-12 rounded-lg bg-primary px-5 py-2 font-semibold text-primary-foreground";
@@ -134,14 +141,14 @@ export default function ObservacaoSocial({ active = true }: { active?: boolean }
         <button type="button" className={button + " mb-3"} onClick={() => openActivity(alternativeScene)}>Abrir brincadeira sem tela</button>
       </details>}
       {selected && <ExamTeachingAid aid={socialTeaching[selected[0]]} />}
-      <AssistantAccess key={band + "/" + scene} />
+      <AssistantAccess key={band + "/" + scene} months={bandMonths(selected?.[0])} />
       <details><summary className="cursor-pointer py-2">Adaptar esta atividade</summary><p>{activity[5]}</p><p>Toque, fala, gesto ou comunicação alternativa são opcionais. Não conduza a mão, não peça contato visual e respeite uma pausa ou recusa.</p></details>
       {interruptionChoices}
     </section>}
     {stage === "prepare" && alternative && <section className={panel}>
       <p className="rounded-xl bg-primary/5 p-3"><strong>Proposta sem tela. </strong>{alternative}</p>
       {selected && <ExamTeachingAid aid={socialTeaching[selected[0]]} />}
-      <AssistantAccess key={band + "/alternativa"} />
+      <AssistantAccess key={band + "/alternativa"} months={bandMonths(selected?.[0])} />
       <button type="button" className={primary} onClick={() => dispatch({ type: "stage", stage: "record" })}>Registrar esta brincadeira</button>
       {interruptionChoices}
     </section>}
