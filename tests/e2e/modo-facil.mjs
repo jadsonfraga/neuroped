@@ -133,7 +133,7 @@ async function playFamily(prefix, { maxSteps = 20 } = {}) {
     } else {
       await pace();
       await page.getByTestId(`${prefix}-option`).first().click();
-      await page.getByTestId(`${prefix}-next`).waitFor();
+      await page.locator(`[data-testid="${prefix}-next"], [data-testid="${prefix}-handover"]`).first().waitFor();
       if (!(await page.getByTestId(`${prefix}-step`).count())) await openResultsAsAdult(prefix);
       else await manualTap(`${prefix}-next`);
     }
