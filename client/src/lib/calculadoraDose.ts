@@ -170,3 +170,53 @@ export function parseWeight(raw: string): WeightInput {
   if (kg > WEIGHT_MAX_KG) return { ok: false, reason: "fora_da_faixa" };
   return { ok: true, kg };
 }
+
+function normalizeSearch(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .trim();
+}
+
+/** Busca por nome/indicação, sem exigir acento. Lista vazia = nenhum encontrado. */
+export function filterMedications(search: string): MedDose[] {
+  const q = normalizeSearch(search);
+  if (!q) return medications;
+  return medications.filter(
+    (m) =>
+      normalizeSearch(m.name).includes(q) ||
+      normalizeSearch(m.indication).includes(q),
+  );
+}
+
+/**
+ * Transparência do cálculo (item 19, dossiê 11/12/2026): o resultado passa
+ * a declarar o mg/kg/dia usado, se o teto foi aplicado e como os valores
+ * exibidos são arredondados. Nenhuma dose/regra muda — só a explicação.
+ * O cálculo interno usa o valor exato; formatDose arredonda só na exibição
+ * (até 1 casa decimal a partir de 10 mg, mais casas em doses pequenas,
+ * para dose pequena não virar "0,0").
+ */
+export function doseCalculationSummary(
+  weightKg: number,
+  med: MedDose,
+  result: DoseResult,
+): string[] {
+  const lines = [
+    `Cálculo: ${formatDose(med.dosePerKg)} mg/kg/dia × ${formatDose(weightKg)} kg = ${formatDose(result.dailyDose)} mg/dia.`,
+  ];
+  if (result.exceedsMax) {
+    lines.push(
+      `Teto aplicado: máximo de ${formatDose(med.maxDose)} mg/dia — a dose calculada (${formatDose(result.dailyDose)} mg/dia) excede o teto, então a dose a usar é o teto.`,
+    );
+  } else {
+    lines.push(
+      `Teto de ${formatDose(med.maxDose)} mg/dia não atingido — a dose a usar é a dose calculada.`,
+    );
+  }
+  lines.push(
+    "Arredondamento: os valores exibidos são arredondados só para leitura (até 1 casa decimal a partir de 10 mg; mais casas em doses pequenas). O cálculo e a divisão por tomada usam o valor exato, sem arredondar antes.",
+  );
+  return lines;
+}

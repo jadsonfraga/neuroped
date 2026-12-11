@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import {
   WEIGHT_MAX_KG,
   calcResult,
+  doseCalculationSummary,
+  filterMedications,
   formatDose,
   liquidUnitLabel,
   medications,
@@ -31,14 +33,11 @@ export default function CalculadoraDosePage() {
       : "Informe o peso em kg, com vírgula ou ponto para a parte decimal."
     : null;
 
-  const filteredMeds = useMemo(() => {
-    const q = search.toLowerCase();
-    return medications.filter(m =>
-      m.name.toLowerCase().includes(q) || m.indication.toLowerCase().includes(q)
-    );
-  }, [search]);
+  const filteredMeds = useMemo(() => filterMedications(search), [search]);
 
-  const listOpen = dropdownOpen && filteredMeds.length > 0 && search.length > 0;
+  const searchPanelOpen = dropdownOpen && search.length > 0;
+  const listOpen = searchPanelOpen && filteredMeds.length > 0;
+  const noMedicationFound = searchPanelOpen && filteredMeds.length === 0;
 
   function selectMed(name: string) {
     setSelectedMed(name);
@@ -108,7 +107,7 @@ export default function CalculadoraDosePage() {
                 role="combobox"
                 aria-autocomplete="list"
                 aria-controls="medication-options"
-                aria-expanded={listOpen}
+                aria-expanded={searchPanelOpen}
                 value={search}
                 onChange={e => {
                   setSearch(e.target.value);
@@ -148,6 +147,16 @@ export default function CalculadoraDosePage() {
                   ))}
                 </div>
               )}
+              {noMedicationFound && (
+                <div
+                  role="status"
+                  data-testid="medication-not-found"
+                  className="absolute z-50 top-full left-0 right-0 mt-1 bg-popover border border-border rounded-lg shadow-lg px-4 py-3 text-sm text-muted-foreground"
+                >
+                  Nenhum medicamento encontrado para “{search}”. Confira a grafia
+                  ou busque pela indicação (ex.: epilepsia, TDAH).
+                </div>
+              )}
             </div>
           </div>
 
@@ -160,6 +169,12 @@ export default function CalculadoraDosePage() {
                 {med.liquid && <Badge variant="outline" className="text-blue-600 border-blue-300">Líquido: {formatDose(med.liquid.mgPer)} mg/{med.liquid.unit}</Badge>}
               </div>
               <p className="text-muted-foreground pt-1"><span className="font-medium text-foreground">Indicação:</span> {med.indication}</p>
+              {!med.fixedDose && (
+                <p className="text-muted-foreground">
+                  <span className="font-medium text-foreground">Dose de referência:</span>{" "}
+                  {formatDose(med.dosePerKg)} mg/kg/dia · teto de {formatDose(med.maxDose)} mg/dia
+                </p>
+              )}
             </div>
           )}
         </CardContent>
@@ -245,6 +260,19 @@ export default function CalculadoraDosePage() {
                       )}
                     </div>
                   ))}
+                </div>
+
+                <div
+                  className="rounded-lg bg-white/60 dark:bg-white/5 border border-border/50 p-3 space-y-1"
+                  data-testid="dose-calculation-summary"
+                >
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
+                    <Info className="w-3.5 h-3.5" /> Como foi calculado
+                  </p>
+                  {weightInput.ok &&
+                    doseCalculationSummary(weightInput.kg, med, result).map(line => (
+                      <p key={line} className="text-xs text-foreground">{line}</p>
+                    ))}
                 </div>
 
                 <div className="rounded-lg bg-white/60 dark:bg-white/5 border border-border/50 p-3 space-y-1">
