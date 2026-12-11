@@ -127,6 +127,7 @@ export function TabletExamActivity({ card, note, onNote, showNotes = true, initi
         setOpen(true);
       }}>{adult ? "Ver figuras do roteiro da equipe" : "Abrir figuras e demonstração"}</button>
       <dialog ref={dialog} aria-label={card.title + (adult ? " · somente para a equipe" : " · cena virtual")}
+        onCancel={event => { if (adultHold && !adult) event.preventDefault(); }}
         onClose={() => {
           setOpen(false);
           if (!adult) onParticipantClose?.();
@@ -139,7 +140,7 @@ export function TabletExamActivity({ card, note, onNote, showNotes = true, initi
             <p className="mb-3 rounded-lg border p-2 font-semibold">Somente para a equipe: não exiba a tela à criança.</p>
             <Scene card={card} />
             <button type="button" onClick={() => dialog.current?.close()} className={button + " mt-3"}>Fechar roteiro</button>
-          </> : <ParticipantPace onPauseChange={onPauseChange} adultHold={adultHold} closeLabel="Fechar proposta virtual" onClose={() => dialog.current?.close()}>
+          </> : <ParticipantPace onPauseChange={onPauseChange} adultHold={adultHold} pinControls={adultHold} closeLabel="Fechar proposta virtual" onClose={() => dialog.current?.close()}>
             <p className="text-xl">{card.say}</p>
             <Scene card={card} />
           </ParticipantPace>}

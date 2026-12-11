@@ -123,8 +123,9 @@ function Stimulus({ station, calm, onPauseChange, onParticipantClose, adultHold,
   return <>
     <Button ref={trigger} className="amanda-launch min-h-12" onClick={openStimulus}>Mostrar estímulo à criança</Button>
     <dialog ref={dialog} aria-label="Tela da criança" className="m-auto max-h-[92dvh] w-11/12 max-w-3xl overflow-auto rounded-2xl bg-background p-4 text-foreground backdrop:bg-slate-900"
+      onCancel={event => { if (adultHold) event.preventDefault(); }}
       onClose={() => { setOpen(false); onParticipantClose(); trigger.current?.focus(); }}>
-      {open && <ParticipantPace onPauseChange={onPauseChange} adultHold={adultHold} closeLabel="Voltar à aplicadora" onClose={() => dialog.current?.close()}>
+      {open && <ParticipantPace onPauseChange={onPauseChange} adultHold={adultHold} pinControls={adultHold} closeLabel="Voltar à aplicadora" onClose={() => dialog.current?.close()}>
         <ChildFrame calm={calm} neutral={Boolean(station.choiceMode) || Boolean(station.adult)}>
         {station.mission && <EonSingleMission mission={station.mission} sequence={data?.sequence && {
           order: data.sequence.order,
@@ -492,7 +493,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         {step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} initiallyExpanded {...participant} />}
         {(step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} data={digital} dispatch={dispatch} {...participant} />}
         {step.directTask && <DirectStimulus task={step.directTask} data={digital} dispatch={dispatch} {...participant} />}
-        <AssistantAccess tablet={step.mode === "tablet"} />
+        <AssistantAccess tablet={step.mode === "tablet"} participantAgeMonths={plan.months} />
         {observationFields(step.id)}
 
       </div>}

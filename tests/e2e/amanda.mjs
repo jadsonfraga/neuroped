@@ -128,6 +128,9 @@ try {
   await matching.getByRole("button", { name: "Fazer uma pausa" }).press("Enter");
   await matching.getByRole("button", { name: "Voltar ao convite" }).press("Enter");
   assert.equal(await choiceTwo.getAttribute("aria-pressed"), "true", "pausa preserva seleção transitória");
+  await page.keyboard.press("Escape");
+  assert.equal(await matching.isVisible(), true, "Escape não fecha o diálogo infantil protegido");
+  assert.equal(await choiceTwo.getAttribute("aria-pressed"), "true", "Escape não perde a escolha em andamento");
   const choiceViolations = (await new AxeBuilder({ page }).include('dialog[aria-label="Tela da criança"][open]')
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()).violations;
   assert.deepEqual(choiceViolations.map(v => [v.id, v.nodes.map(n => n.target)]), [], "WCAG automatizado dos cartões de escolha");
@@ -876,14 +879,46 @@ try {
   await start(72);
   await button("Próxima etapa").click();
   await button("Próxima etapa").click();
-  await current.getByRole("button", { name: "Abrir figuras e demonstração" }).click();
+  const tabletOpen = current.getByRole("button", { name: "Abrir figuras e demonstração" });
   const tabletDialog = page.locator("dialog[open]");
+  const tabletBack = tabletDialog.getByRole("button", { name: "Fechar proposta virtual" });
+  const visibility = () => tabletBack.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return r.top >= 0 && r.bottom <= innerHeight && hit !== null && el.contains(hit);
+  });
+  const previousViewport = page.viewportSize();
+  for (const height of [521, 577]) {
+    await page.setViewportSize({ width: 974, height });
+    await tabletOpen.click();
+    await tabletBack.waitFor();
+    assert.equal(await visibility(), true, `a saída está acessível sem rolar em 974×${height}`);
+    await tabletDialog.getByText("Se o convite não couber, role dentro desta tela.").waitFor();
+    await tabletDialog.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    assert.equal(await visibility(), true, `a saída continua acessível após rolar em 974×${height}`);
+    await tabletBack.tap();
+    assert.equal(await tabletDialog.count(), 1, "toque breve não fecha a cena");
+    await page.keyboard.press("Escape");
+    assert.equal(await tabletDialog.count(), 1, "Escape não fecha a cena protegida");
+    await tabletBack.press("Enter");
+    await tabletDialog.waitFor({ state: "hidden" });
+    assert.equal(await tabletOpen.evaluate(el => document.activeElement === el), true, "retorno por teclado restaura o foco");
+  }
+  if (previousViewport) await page.setViewportSize(previousViewport);
+  await tabletOpen.click();
   await tabletDialog.getByRole("button", { name: "Fazer uma pausa" }).press("Enter");
   const heldTablet = await clockText.textContent();
   await page.clock.fastForward(15_000);
   assert.equal(await clockText.textContent(), heldTablet, "pausa no Só tablet congela o relógio");
   await tabletDialog.getByRole("button", { name: "Voltar ao convite" }).press("Enter");
-  await tabletDialog.getByRole("button", { name: "Fechar proposta virtual" }).press("Enter");
+  await tabletBack.press("Enter");
+  await reset();
+
+  await start(180);
+  await current.getByText("Ajustar para a pessoa avaliada", { exact: true }).click();
+  assert.equal(await current.getByText("Ajustar para esta criança", { exact: true }).count(), 0);
+  await current.getByRole("button", { name: "Comunicação", exact: true }).click();
+  await current.getByText(/sem completar pela pessoa/).waitFor();
   await reset();
 
   await start(48);
