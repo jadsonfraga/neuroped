@@ -129,6 +129,7 @@ const SuperpowersPage = lazy(() => import("@/features/superpowers/SuperpowersPag
 const SuperpowersToolPage = lazy(() => import("@/features/superpowers/SuperpowersToolPage"));
 const AtividadesGuiadas = lazy(() => import("@/features/atividades-guiadas/AtividadesGuiadas"));
 const Direct5Page = lazy(() => import("@/features/direct5/Direct5"));
+const ExpressoesIdiomaticasPage = lazy(() => import("@/pages/expressoes-idiomaticas"));
 const SocialMindPage = lazy(() => import("@/features/social-mind/SocialMind"));
 const EonDigitalPage = lazy(() => import("@/features/eon-digital/EonDigital"));
 const PorFaixaEtariaPage = lazy(() => import("@/pages/por-faixa-etaria"));
@@ -407,6 +408,7 @@ function AppRouter() {
             <Route path="/direct5" component={Direct5Page} />
             <Route path="/social-mind">{() => <SocialMindPage />}</Route>
             <Route path="/habilidades-sociais" component={HabilidadesSociais} />
+            <Route path="/expressoes-idiomaticas" component={ExpressoesIdiomaticasPage} />
             <Route path="/pragmatica">{() => <SocialMindPage pragmaticsOnly />}</Route>
             <Route path="/por-faixa-etaria" component={PorFaixaEtariaPage} />
             <Route path="/memoria-clinica" component={MemoriaClinicaPage} />

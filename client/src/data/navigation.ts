@@ -296,6 +296,7 @@ export const navSections: NavSection[] = [
       { href: "/social-mind", label: "Social Mind", icon: Brain, tone: "priority", description: "Cognição social e comunicação" },
       { href: "/habilidades-sociais", label: "Habilidades Sociais", icon: Users, tone: "priority", description: "Roteiro de interação · 17 faixas etárias" },
       { href: "/pragmatica", label: "Pragmática", icon: MessageCircle, tone: "priority", description: "Uso da comunicação no contexto" },
+      { href: "/expressoes-idiomaticas", label: "Expressões idiomáticas", icon: MessageCircle, tone: "priority", description: "Linguagem figurada por faixa etária" },
     ],
   },
   {
