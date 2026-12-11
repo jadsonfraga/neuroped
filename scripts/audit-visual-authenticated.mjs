@@ -69,6 +69,13 @@ async function answerAllAndSubmit(page) {
     await question.locator('label[for$="-o0"]').click();
     await question.getByRole("radio", { checked: true }).waitFor({ state: "attached", timeout: 5_000 });
   }
+  // Rascunho restaurado de cenário anterior exige confirmação explícita
+  // ("Manter respostas") antes do envio — comportamento do produto desde
+  // 2026-12-11; a auditoria confirma como faria o profissional.
+  const keepDraft = page.getByRole("button", { name: "Manter respostas" });
+  if ((await keepDraft.count()) > 0 && (await keepDraft.first().isVisible())) {
+    await keepDraft.first().click();
+  }
   await page.getByTestId("button-submit").click();
   await page.getByTestId("button-reset").waitFor({ state: "visible", timeout: 15_000 });
 }
