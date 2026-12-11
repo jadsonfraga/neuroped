@@ -47,6 +47,8 @@ import {
   storeProvider,
 } from "@/lib/agendaProvider";
 import { canViewClinicDay } from "@/lib/agendaClinicDay";
+import { isValidPhone } from "@/lib/phoneBr";
+import { userFacingErrorMessage } from "@/lib/apiErrorMessage";
 import { canOpenTodayVisit } from "@/lib/todayVisit";
 import { roleHasPermission } from "@shared/permissions";
 import {
@@ -73,6 +75,50 @@ function localDateInput(): string {
   const now = new Date();
   const offset = now.getTimezoneOffset() * 60000;
   return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+}
+
+function localDateTimeInput(): string {
+  const now = new Date();
+  const offset = now.getTimezoneOffset() * 60000;
+  return new Date(now.getTime() - offset).toISOString().slice(0, 16);
+}
+
+type ManualErrors = Partial<
+  Record<"serviceId" | "startsAtLocal" | "patientName" | "guardianName" | "phone" | "email", string>
+>;
+
+/**
+ * Mesmas regras do servidor (create_appointment): horário futuro, criança e
+ * responsável obrigatórios sem vínculo clínico, telefone ou e-mail
+ * obrigatório e formatos válidos quando preenchidos.
+ */
+function validateManualDraft(
+  manual: ReturnType<typeof makeManualDraft>,
+  linkedPatient: boolean,
+): ManualErrors {
+  const errors: ManualErrors = {};
+  if (!manual.serviceId) errors.serviceId = "Selecione o serviço.";
+  if (!manual.startsAtLocal) {
+    errors.startsAtLocal = "Informe data e horário.";
+  } else if (manual.startsAtLocal <= localDateTimeInput()) {
+    errors.startsAtLocal = "O horário precisa estar no futuro.";
+  }
+  if (!linkedPatient && manual.patientName.trim().length < 1) {
+    errors.patientName = "Informe o nome da criança.";
+  }
+  if (!linkedPatient && manual.guardianName.trim().length < 2) {
+    errors.guardianName = "Informe o nome do responsável.";
+  }
+  if (!linkedPatient && !manual.phone.trim() && !manual.email.trim()) {
+    errors.phone = "Informe telefone ou e-mail de contato.";
+  }
+  if (manual.phone.trim() && !isValidPhone(manual.phone)) {
+    errors.phone = "Telefone inválido. Use DDD + número.";
+  }
+  if (manual.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(manual.email.trim())) {
+    errors.email = "E-mail inválido.";
+  }
+  return errors;
 }
 
 const nextStatuses: Partial<Record<AppointmentStatus, AppointmentStatus[]>> = {
@@ -247,6 +293,10 @@ export default function AgendaPage() {
   const [dayBlock, setDayBlock] = useState({ date: "", reason: "Feriado" });
   const [rescheduling, setRescheduling] = useState<{ id: string; startsAtLocal: string } | null>(null);
   const [manual, setManual] = useState(() => makeManualDraft());
+  const [manualErrors, setManualErrors] = useState<ManualErrors>({});
+  useEffect(() => {
+    setManualErrors({});
+  }, [manual]);
   const activeProviderId = data?.access.providerUserId ?? null;
   useEffect(() => {
     // Trocar de profissional descarta o que estava sendo digitado: serviço,
@@ -288,7 +338,11 @@ export default function AgendaPage() {
       });
     } else {
       if (payload.action === "notification_retry_email") await dashboard.refetch().catch(() => undefined);
-      toast({ title: "Não foi possível concluir.", description: String(error), variant: "destructive" });
+      toast({
+        title: "Não foi possível concluir.",
+        description: userFacingErrorMessage(error, "Tente novamente."),
+        variant: "destructive",
+      });
     }
   }
 
@@ -397,7 +451,17 @@ export default function AgendaPage() {
   // ambiguidade que faz o backend recusar o agendamento público (ver
   // resolveProviderClinicBySlug em functions/api/operations/_core.ts).
   async function addManualAppointment() {
-    if (busy || !manual.serviceId || !manual.startsAtLocal) return;
+    if (busy) return;
+    const errors = validateManualDraft(manual, canConfigure && Boolean(manual.patientId));
+    if (Object.keys(errors).length > 0) {
+      setManualErrors(errors);
+      toast({
+        title: "Confira os dados do agendamento.",
+        description: Object.values(errors)[0],
+        variant: "destructive",
+      });
+      return;
+    }
     const submitted = manual;
     const submittedSearch = patientSearch;
     const saved = await mutate({
@@ -518,14 +582,14 @@ export default function AgendaPage() {
             <CardHeader><CardTitle className="text-base">Novo agendamento manual</CardTitle></CardHeader>
             <CardContent>
               <fieldset disabled={busy} aria-label="Dados do agendamento manual" className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                <Field label="Serviço"><select className="min-h-11 w-full rounded-xl border bg-background px-3 text-sm" value={manual.serviceId} onChange={(e) => setManual((p) => ({ ...p, serviceId: e.target.value }))}><option value="">Selecione</option>{data.services.filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
-                <Field label="Data e horário"><Input type="datetime-local" value={manual.startsAtLocal} onChange={(e) => setManual((p) => ({ ...p, startsAtLocal: e.target.value }))} /></Field>
+                <Field label="Serviço" error={manualErrors.serviceId}><select aria-invalid={Boolean(manualErrors.serviceId)} className="min-h-11 w-full rounded-xl border bg-background px-3 text-sm" value={manual.serviceId} onChange={(e) => setManual((p) => ({ ...p, serviceId: e.target.value }))}><option value="">Selecione</option>{data.services.filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
+                <Field label="Data e horário" error={manualErrors.startsAtLocal}><Input type="datetime-local" min={localDateTimeInput()} aria-invalid={Boolean(manualErrors.startsAtLocal)} value={manual.startsAtLocal} onChange={(e) => setManual((p) => ({ ...p, startsAtLocal: e.target.value }))} /></Field>
                 {canConfigure && <Field label="Vincular paciente ao prontuário"><div className="space-y-2"><Input value={patientSearch} onChange={(e) => setPatientSearch(e.target.value)} placeholder="Buscar paciente por nome" aria-label="Buscar paciente para vínculo clínico" /><select aria-label="Selecionar paciente para vínculo clínico" className="min-h-11 w-full rounded-xl border bg-background px-3 text-sm" value={manual.patientId} onChange={(e) => { const patientId = e.target.value; const selected = patientOptions.find((item) => item.id === patientId); setManual((p) => ({ ...p, patientId, patientName: selected?.name ?? p.patientName })); }}><option value="">Sem vínculo clínico</option>{patientsQuery.isFetching && <option disabled>Buscando pacientes…</option>}{patientOptions.map((patient) => <option key={patient.id} value={patient.id}>{patient.name}</option>)}</select><p className="text-[11px] text-muted-foreground">{patientOptions.length} paciente(s) LIVE encontrado(s) nesta clínica.</p></div></Field>}
-                <Field label="Criança"><Input value={manual.patientName} onChange={(e) => setManual((p) => ({ ...p, patientName: e.target.value }))} placeholder="Nome" /></Field>
-                <Field label="Responsável"><Input value={manual.guardianName} onChange={(e) => setManual((p) => ({ ...p, guardianName: e.target.value }))} /></Field>
-                <Field label="Telefone"><Input value={manual.phone} onChange={(e) => setManual((p) => ({ ...p, phone: e.target.value }))} /></Field>
-                <Field label="E-mail"><Input type="email" value={manual.email} onChange={(e) => setManual((p) => ({ ...p, email: e.target.value }))} /></Field>
-                <div className="md:col-span-2 xl:col-span-3"><Button disabled={busy || !manual.serviceId || !manual.startsAtLocal} onClick={() => void addManualAppointment()} className="gap-2"><Plus className="h-4 w-4" />Adicionar</Button></div>
+                <Field label="Criança" error={manualErrors.patientName}><Input aria-invalid={Boolean(manualErrors.patientName)} value={manual.patientName} onChange={(e) => setManual((p) => ({ ...p, patientName: e.target.value }))} placeholder="Nome" /></Field>
+                <Field label="Responsável" error={manualErrors.guardianName}><Input aria-invalid={Boolean(manualErrors.guardianName)} value={manual.guardianName} onChange={(e) => setManual((p) => ({ ...p, guardianName: e.target.value }))} /></Field>
+                <Field label="Telefone" error={manualErrors.phone}><Input type="tel" inputMode="tel" autoComplete="tel" aria-invalid={Boolean(manualErrors.phone)} value={manual.phone} onChange={(e) => setManual((p) => ({ ...p, phone: e.target.value }))} /></Field>
+                <Field label="E-mail" error={manualErrors.email}><Input type="email" autoComplete="email" aria-invalid={Boolean(manualErrors.email)} value={manual.email} onChange={(e) => setManual((p) => ({ ...p, email: e.target.value }))} /></Field>
+                <div className="md:col-span-2 xl:col-span-3"><Button disabled={busy} onClick={() => void addManualAppointment()} className="gap-2"><Plus className="h-4 w-4" />Adicionar</Button></div>
               </fieldset>
             </CardContent>
           </Card>
@@ -905,11 +969,24 @@ function Metric({ icon: Icon, label, value, detail }: { icon: typeof CalendarClo
  * texto ao lado. A associação implícita cobre o primeiro controle rotulável;
  * campos compostos declaram `aria-label` no controle extra.
  */
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string;
+  children: ReactNode;
+}) {
   return (
     <label className="block space-y-1.5">
       <Label asChild><span>{label}</span></Label>
       {children}
+      {error && (
+        <span role="alert" className="block text-xs font-medium text-destructive">
+          {error}
+        </span>
+      )}
     </label>
   );
 }

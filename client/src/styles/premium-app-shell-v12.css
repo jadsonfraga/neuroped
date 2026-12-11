@@ -368,8 +368,11 @@ a[class*="inline-flex"]:active {
 
 /* ───────────────────────── Mobile: dock + tela nativa ───────────────────────── */
 @media screen and (max-width: 1023px) {
+  /* O espaço do dock é reservado uma única vez, no #main-content
+     (flow-os.css, --np-dock-clearance); somar padding no body duplicava a
+     reserva e empurrava o fim da página sem necessidade. */
   body.np-mobile-dock-active {
-    padding-bottom: calc(3.75rem + var(--np-safe-bottom));
+    padding-bottom: 0;
   }
 
   /* O cabeçalho do app (np-app-mobile-header) sai desta regra: sua cor é

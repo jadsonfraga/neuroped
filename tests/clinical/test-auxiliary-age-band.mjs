@@ -142,10 +142,13 @@ assert.equal(
 );
 
 const directPriority = { primaria: 0, secundaria: 1, complementar: 2 };
+// Faixas alinhadas ao catálogo canônico em 2026-12-11: memória 60–168m
+// cobre integralmente a banda 60–96m; atenção 72–168m é parcial nela e
+// não tem sobreposição com a banda 36–60m.
 const directMatches = rankRecommendationsForAgeBand(
   testesDiretosRecommendations,
   ["tdah"],
-  { min: 36, max: 60 },
+  { min: 60, max: 96 },
   (recommendation) => directPriority[recommendation.prioridade],
 );
 const directIds = directMatches.map((match) => match.recommendation.id);
@@ -159,10 +162,16 @@ assert.equal(
     (match) => match.recommendation.id === "atencao-concentracao",
   )?.ageFit,
   "partial",
-  "atenção 4–12a deve ser rotulada como parcial numa banda que começa aos 3a",
+  "atenção 72–168m deve ser rotulada como parcial numa banda que começa aos 60m",
 );
+const youngerDirectIds = rankRecommendationsForAgeBand(
+  testesDiretosRecommendations,
+  ["tdah"],
+  { min: 36, max: 60 },
+  (recommendation) => directPriority[recommendation.prioridade],
+).map((match) => match.recommendation.id);
 assert.ok(
-  !directIds.includes("academico-interativo"),
+  !youngerDirectIds.includes("atencao-concentracao"),
   "teste sem sobreposição etária não pode vazar para a recomendação",
 );
 

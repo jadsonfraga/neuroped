@@ -157,6 +157,7 @@ const restored = await restoreScaleDraft({
   createEmpty: emptyMixedDraft,
 });
 assert.equal(restored.restored, true);
+assert.equal(typeof restored.restoredAt, "number");
 assert.deepEqual(restored.value, {
   accepted: true,
   severity: 4,
@@ -178,7 +179,7 @@ assert.deepEqual(
     hasContent: hasMixedContent,
     createEmpty: emptyMixedDraft,
   }),
-  { value: emptyMixedDraft(), restored: false },
+  { value: emptyMixedDraft(), restored: false, restoredAt: null },
   "versões incompatíveis não podem ser restauradas",
 );
 
