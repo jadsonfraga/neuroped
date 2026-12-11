@@ -8,6 +8,7 @@ import { ensureLegalAcceptanceSchema, legalAcceptanceStatements } from "./_legal
 import { passwordPolicyError } from "./_passwordPolicy";
 import {
   enforceLoginAbuseLimit,
+  enforcePublicAttemptLimit,
   registerLoginAbuseFailure,
 } from "./_rateLimit";
 import { createSessionTokens } from "./_sessions";
@@ -113,6 +114,21 @@ export const onRequestPost: PagesFunction<EmailVerificationEnv> = async (
   // prova de QUAL versão dos Termos e da Política foi aceita.
   const legal = checkLegalAcceptance(body.acceptedLegal);
   if (!legal.ok) return json({ error: legal.error, code: legal.code }, 400);
+
+  // Sucesso também conta: sem captcha, o teto de tentativas por IP é o que
+  // impede criação em massa de contas e spam de e-mail de confirmação.
+  try {
+    const attemptLimit = await enforcePublicAttemptLimit(
+      env,
+      request,
+      secret,
+      "signup",
+      10,
+    );
+    if (attemptLimit) return attemptLimit;
+  } catch {
+    // Bucket auxiliar indisponível não bloqueia o cadastro (teto global vale).
+  }
 
   const reservedEmails = [env.NEUROPED_E2E_EMAIL, env.ADMIN_EMAIL]
     .map((value) => value?.trim().toLowerCase())

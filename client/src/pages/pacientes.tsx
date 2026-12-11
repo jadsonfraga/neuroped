@@ -37,6 +37,7 @@ import { differenceInYears, parseISO } from "date-fns";
 import { softTap, softTick, softSuccess, softError } from "@/lib/softSounds";
 import { haptic } from "@/lib/haptic";
 import { localIsoDate } from "@/lib/clinicalDate";
+import { userFacingErrorMessage } from "@/lib/apiErrorMessage";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { isAcceptableBirthDate } from "@shared/patientBirthDate";
 import {
@@ -297,10 +298,13 @@ export default function PacientesPage() {
       haptic.success();
       toast({ title: "Paciente criado!" });
     },
-    onError: () => {
+    onError: (error) => {
       softError();
       haptic.error();
-      toast({ title: "Erro ao criar paciente.", variant: "destructive" });
+      toast({
+        title: userFacingErrorMessage(error, "Erro ao criar paciente."),
+        variant: "destructive",
+      });
     },
   });
 
@@ -320,10 +324,13 @@ export default function PacientesPage() {
       haptic.success();
       toast({ title: "Paciente atualizado!" });
     },
-    onError: () => {
+    onError: (error) => {
       softError();
       haptic.error();
-      toast({ title: "Erro ao atualizar paciente.", variant: "destructive" });
+      toast({
+        title: userFacingErrorMessage(error, "Erro ao atualizar paciente."),
+        variant: "destructive",
+      });
     },
   });
 
@@ -342,10 +349,22 @@ export default function PacientesPage() {
       toast({ title: isRemoteClinical ? "Paciente arquivado." : "Paciente removido." });
       setConfirmingDelete(null);
     },
-    onError: () => {
+    onError: (error) => {
       softError();
       haptic.error();
-      toast({ title: isRemoteClinical ? "Erro ao arquivar paciente." : "Erro ao remover paciente.", variant: "destructive" });
+      // Fecha o diálogo e atualiza a lista: o erro precisa ficar visível
+      // (antes o toast aparecia atrás do diálogo de confirmação).
+      setConfirmingDelete(null);
+      invalidateApiQueries(isRemoteClinical ? "/api/live/patients" : "/api/patients");
+      toast({
+        title: userFacingErrorMessage(
+          error,
+          isRemoteClinical
+            ? "Erro ao arquivar paciente."
+            : "Erro ao remover paciente.",
+        ),
+        variant: "destructive",
+      });
     },
   });
 
