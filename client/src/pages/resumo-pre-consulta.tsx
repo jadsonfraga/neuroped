@@ -1,3 +1,4 @@
+import { PrevisitLiveSources } from "@/components/clinical/PrevisitLiveSources";
 import { useQuery } from "@tanstack/react-query";
 import type { Appointment, OperationsDashboard } from "@shared/operations";
 import { TodayVisitWorkspace } from "@/components/clinical/TodayVisitWorkspace";
@@ -16,13 +17,13 @@ import { PrevisitDiscoverPanel } from "@/components/clinical/PrevisitDiscoverPan
 import { EvolucaoEscalasPanel } from "@/components/EvolucaoEscalasPanel";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
-import { AVISO_RESUMO, montarResumo, ROTULO_SUGESTAO } from "@/lib/resumoPreConsulta";
+import { AVISO_ESCALAS_INDISPONIVEIS, AVISO_RESUMO, montarResumo, ROTULO_SUGESTAO } from "@/lib/resumoPreConsulta";
 import { loadAllPatientResults } from "@/lib/patientResultsPagination";
 import { apiRequest } from "@/lib/queryClient";
 import { readRouteParam } from "@/lib/routeQuery";
 import { roleHasPermission } from "@shared/permissions";
 
-interface Carga { nome: string; nascimento: string; cid: string; eventos: unknown[]; resultados: unknown[] }
+interface Carga { nome: string; nascimento: string; cid: string; eventos: unknown[]; resultados: unknown[] | null }
 
 const br = (iso: string): string => formatIsoDateBr(iso) ?? "—";
 
@@ -37,9 +38,10 @@ export default function ResumoPreConsultaPage() {
   const [, navegar] = useLocation();
   const sessionEpoch = getAuthSessionEpoch();
   const remoto = accessMode === "remote";
-  const canReadVisit = Boolean(appointmentId && remoto && isAuthenticated && user?.id && activeClinicId
+  const canReadLiveSources = Boolean(remoto && isAuthenticated && user?.id && activeClinicId
     && !loadingClinic && activeClinic?.id === activeClinicId && activeClinic.status === "active"
     && roleHasPermission(activeClinic.role, "clinical.read"));
+  const canReadVisit = Boolean(appointmentId && canReadLiveSources);
   const agenda = useQuery<OperationsDashboard>({
     queryKey: ["consulta-de-hoje", user?.id, activeClinicId, sessionEpoch, appointmentId],
     queryFn: async () => (await apiRequest("GET", dashboardKeyFor(null))).json(),
@@ -69,11 +71,16 @@ export default function ResumoPreConsultaPage() {
     {agenda.isError && canReadVisit && <Button onClick={() => void agenda.refetch()}>Tentar novamente</Button>}
     <Link href="/agenda" className="underline">Voltar à agenda</Link>
   </section>;
-  return <ResumoPreConsultaWorkspace key={chave} appointment={visit} canReview={Boolean(podePreparar)} {...{ patientId, remoto, activeClinicId, prontoParaLer, abrirCombinado }} />;
+  const sourcesScope = canReadLiveSources && user?.id && activeClinicId && patientId
+    ? { userId: user.id, epoch: sessionEpoch, clinicId: activeClinicId, patientId }
+    : null;
+  return <ResumoPreConsultaWorkspace key={chave} appointment={visit} canReview={Boolean(podePreparar)}
+    {...{ patientId, remoto, activeClinicId, prontoParaLer, abrirCombinado, sourcesScope }} />;
 }
 
-function ResumoPreConsultaWorkspace({ appointment, canReview, patientId, remoto, activeClinicId, prontoParaLer, abrirCombinado }: {
+function ResumoPreConsultaWorkspace({ appointment, canReview, patientId, remoto, activeClinicId, prontoParaLer, abrirCombinado, sourcesScope }: {
   appointment: Appointment | null;
+  sourcesScope: Parameters<typeof PrevisitLiveSources>[0] | null;
   canReview: boolean;
   patientId: string | null;
   remoto: boolean;
@@ -84,10 +91,13 @@ function ResumoPreConsultaWorkspace({ appointment, canReview, patientId, remoto,
   const [carga, setCarga] = useState<Carga | null>(null);
   const [estado, setEstado] = useState<"idle" | "carregando" | "ok" | "erro">("idle");
   const [copiado, setCopiado] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     if (!patientId || !prontoParaLer) return;
-    let cancelado = false;
+    const controller = new AbortController();
+    const signal = controller.signal;
+    setCarga(null);
     setEstado("carregando");
     const clinic = encodeURIComponent(activeClinicId ?? "");
     const pid = encodeURIComponent(patientId);
@@ -95,29 +105,31 @@ function ResumoPreConsultaWorkspace({ appointment, canReview, patientId, remoto,
       try {
         const patientUrl = remoto ? `/api/live/patients/${pid}?clinicId=${clinic}` : `/api/patients/${pid}`;
         const eventsUrl = remoto ? `/api/live/events?clinicId=${clinic}&patientId=${pid}` : `/api/clinical-core/events?patient_id=${pid}&days=3650`;
-        const [pRes, eRes] = await Promise.all([apiRequest("GET", patientUrl), apiRequest("GET", eventsUrl)]);
+        const [pRes, eRes] = await Promise.all([apiRequest("GET", patientUrl, undefined, signal), apiRequest("GET", eventsUrl, undefined, signal)]);
         const pPayload = await pRes.json();
         const ePayload = await eRes.json();
         const p = remoto && pPayload?.profile ? { ...pPayload.profile, ...pPayload } : (pPayload?.patient ?? pPayload?.data ?? pPayload);
-        let resultados: unknown[] = [];
+        if (!Array.isArray(ePayload?.data)) throw new Error("Histórico indisponível.");
+        let resultados: unknown[] | null = null;
         try {
           if (remoto) {
-            const r = await (await apiRequest("GET", `/api/live/assessments?clinicId=${clinic}&patientId=${pid}`)).json();
+            const r = await (await apiRequest("GET", `/api/live/assessments?clinicId=${clinic}&patientId=${pid}`, undefined, signal)).json();
+            if (!Array.isArray(r?.data)) throw new Error("Escalas indisponíveis.");
             // Hoje o salvamento LIVE grava só título/respostas (sem escore): sem escore, a escala fica pendente.
-            resultados = (Array.isArray(r?.data) ? r.data : []).map((a: any) => ({ id: a.id, payload: a.payload, scaleName: a.payload?.title ?? a.instrumentId, instrumentId: a.instrumentId, scaleVersion: a.instrumentVersion, provenanceSource: a.provenanceSource, appliedAt: a.appliedAt, totalScore: typeof a.totalScore === "number" ? a.totalScore : typeof a.payload?.totalScore === "number" ? a.payload.totalScore : null }));
+            resultados = r.data.map((a: any) => ({ id: a.id, payload: a.payload, scaleName: a.payload?.title ?? a.instrumentId, instrumentId: a.instrumentId, scaleVersion: a.instrumentVersion, provenanceSource: a.provenanceSource, appliedAt: a.appliedAt, totalScore: typeof a.totalScore === "number" ? a.totalScore : typeof a.payload?.totalScore === "number" ? a.payload.totalScore : null }));
           } else {
-            resultados = await loadAllPatientResults(patientId);
+            resultados = await loadAllPatientResults(patientId, { request: url => apiRequest("GET", url, undefined, signal) });
           }
-        } catch { /* sem escalas: o resumo segue com o prontuário */ }
-        if (cancelado) return;
-        setCarga({ nome: p?.name ?? "", nascimento: p?.birthDate ?? "", cid: p?.cid ?? p?.diagnosisCode ?? "", eventos: Array.isArray(ePayload?.data) ? ePayload.data : [], resultados });
+        } catch { /* mantém null: falha de leitura não é lista vazia */ }
+        if (signal.aborted) return;
+        setCarga({ nome: p?.name ?? "", nascimento: p?.birthDate ?? "", cid: p?.cid ?? p?.diagnosisCode ?? "", eventos: ePayload.data, resultados });
         setEstado("ok");
       } catch {
-        if (!cancelado) setEstado("erro");
+        if (!signal.aborted) setEstado("erro");
       }
     })();
-    return () => { cancelado = true; };
-  }, [patientId, remoto, activeClinicId, prontoParaLer]);
+    return () => controller.abort();
+  }, [patientId, remoto, activeClinicId, prontoParaLer, tentativa]);
 
   const resumo = useMemo(() => (carga ? montarResumo({ paciente: { nome: carga.nome, dataNascimento: carga.nascimento, cid: carga.cid }, eventos: carga.eventos, remoto, resultados: carga.resultados }) : null), [carga, remoto]);
 
@@ -177,9 +189,14 @@ function ResumoPreConsultaWorkspace({ appointment, canReview, patientId, remoto,
             {resumo.pendencias.length ? <ul className="list-disc pl-5 text-sm">{resumo.pendencias.map((m, i) => <li key={i} data-tipo={m.tipo}>{m.texto}</li>)}</ul> : <p className="text-xs text-muted-foreground">Nenhuma pendência identificada nos dados salvos.</p>}
           </section>
 
+          {sourcesScope && <PrevisitLiveSources {...sourcesScope} />}
+
           <section className="space-y-2" data-testid="resumo-evolucao">
             <h2 className="text-sm font-bold">Evolução das escalas</h2>
-            <EvolucaoEscalasPanel series={resumo.evolucao.series} pendentes={resumo.evolucao.pendentes} />
+            {resumo.evolucao.indisponivel ? <div role="alert" className="space-y-1 text-sm">
+              <p>{AVISO_ESCALAS_INDISPONIVEIS}</p>
+              <Button type="button" variant="outline" size="sm" onClick={() => setTentativa(previous => previous + 1)}>Recarregar resumo e escalas</Button>
+            </div> : <EvolucaoEscalasPanel series={resumo.evolucao.series} pendentes={resumo.evolucao.pendentes} />}
           </section>
 
           <section className="space-y-2 rounded-2xl border border-dashed bg-card/80 p-4" data-testid="resumo-perguntas">

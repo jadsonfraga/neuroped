@@ -122,9 +122,52 @@ try {
   await reread.goto(reviewUrl.replace("&consultaReview=1",""));
   await reread.getByTestId("consulta-hoje-gravada").getByText(note,{exact:false}).waitFor();
   assert.equal(await reread.getByTestId("consulta-hoje-revisao").count(),0);
+  const watchRecord = patientId => {
+    let responses = [];
+    const observe = response => {
+      if (response.request().method() !== "GET") return;
+      const url = new URL(response.url());
+      if (url.searchParams.get("clinicId") !== clinic) return;
+      if (url.pathname === "/api/live/patients/" + patientId
+        || (url.pathname === "/api/live/events" && url.searchParams.get("patientId") === patientId
+          && url.searchParams.get("status") === "active" && !url.searchParams.has("cursor"))) responses.push(response);
+    };
+    reread.on("response", observe);
+    const finish = () => reread.off("response", observe);
+    const tab = reread.getByRole("tab", { name: /Anamnese/ });
+    const retry = reread.getByTestId("prontuario-load-error").getByRole("button", { name: "Tentar novamente" });
+    return async () => {
+      try {
+        await tab.or(retry).waitFor({ timeout: 8000 });
+        if (await retry.isVisible()) {
+          // As duas sessões compartilham o IP. Respeite o limite real, sem
+          // contornar o Worker nem repetir falhas de transporte ou de dados.
+          const limited = responses.filter(r => r.status() === 429);
+          assert.ok(limited.length > 0, "A leitura só pode repetir por HTTP 429 confirmado pelo Worker");
+          for (const r of limited) assert.match(r.headers()["retry-after"] ?? "", /^\d+$/);
+          const seconds = Math.max(...limited.map(r => Number(r.headers()["retry-after"])));
+          assert.ok(Number.isInteger(seconds) && seconds >= 0 && seconds <= 60);
+          assert.equal(await reread.getByTestId("consulta-hoje-historico").count(), 0);
+          console.log("Consulta de hoje: 429 real recebido; aguardando Retry-After antes da confirmação na UI.");
+          await pause((seconds + 1) * 1000);
+          responses = [];
+          await retry.click();
+          await tab.waitFor({ timeout: 8000 });
+        }
+        const events = responses.findLast(r => new URL(r.url()).pathname === "/api/live/events");
+        assert.equal(events?.status(), 200, "A leitura dos eventos ativos deve ser confirmada pelo Worker");
+        return events;
+      } finally {
+        finish();
+      }
+    };
+  };
   await reread.goto(new URL("/#/paciente/" + patient, base).href);
+  await reread.getByTestId("button-open-prontuario").waitFor();
+  const historyRead = watchRecord(patient);
   await reread.getByTestId("button-open-prontuario").click();
   await reread.waitForURL(url => url.href.includes("/prontuario") && url.href.includes("patientId=" + patient) && !url.href.includes("appointmentId="));
+  await historyRead();
   const history = reread.getByTestId("consulta-hoje-historico");
   await history.waitFor({timeout:6000});
   const entry = history.locator("details").first();
@@ -134,29 +177,12 @@ try {
   const source = await entry.getByRole("link",{name:"Abrir atendimento de origem"}).getAttribute("href");
   assert.ok(source?.includes("appointmentId=" + appointment.id));
   assert.equal(await history.locator("details").count(),1);
-  const watchOtherRecord = () => reread.waitForResponse(response => {
-    const url = new URL(response.url());
-    return url.pathname === "/api/live/events" && url.searchParams.get("patientId") === "audit-patient-001";
-  });
-  const otherRecord = watchOtherRecord();
-  await reread.evaluate(() => {
-    history.pushState(null, "", "/?patientId=audit-patient-001#/prontuario");
-  });
-  let other = await otherRecord;
-  if (other.status() === 429) {
-    // O fixture percorre duas sessões no mesmo IP. Respeite o limite real
-    // do Worker: a segunda ficha só pode ser conferida após Retry-After.
-    const seconds = Number(other.headers()["retry-after"]);
-    assert.ok(Number.isInteger(seconds) && seconds >= 0 && seconds <= 60);
-    const retry = reread.getByTestId("prontuario-load-error").getByRole("button",{name:"Tentar novamente"});
-    await retry.waitFor();
-    assert.equal(await reread.getByTestId("consulta-hoje-historico").count(),0);
-    await pause((seconds + 1) * 1000);
-    const retried = watchOtherRecord();
-    await retry.click();
-    other = await retried;
-  }
-  assert.equal(other.status(),200);
+  const otherPatient = "audit-patient-001";
+  const otherRecord = watchRecord(otherPatient);
+  await reread.evaluate(patientId => {
+    history.pushState(null, "", "/?patientId=" + encodeURIComponent(patientId) + "#/prontuario");
+  }, otherPatient);
+  const other = await otherRecord();
   assert.deepEqual((await other.json()).data,[]);
   await reread.getByRole("tab", {name:/Anamnese/}).waitFor({timeout:8000});
   assert.equal(await reread.getByTestId("consulta-hoje-historico").count(),0);
