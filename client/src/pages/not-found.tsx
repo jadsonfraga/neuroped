@@ -1,9 +1,13 @@
 import { Suspense, lazy } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle } from "lucide-react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { RouteGuard } from "@/components/RouteGuard";
+import { useAuth } from "@/contexts/AuthContext";
+import { PUBLIC_HOME } from "@/lib/publicRoutes";
+import { VISITOR_HOME } from "@/security/routeGuardPolicy";
 
 // Ponte de defesa em profundidade exigida pela política de acesso
 // (scripts/guards/audit-access-policy.mjs): rota sensível mantém proteção
@@ -15,6 +19,7 @@ const EspecialidadesPremiumPage = lazy(() => import("./especialidades-premium"))
 
 export default function NotFound() {
   const [location] = useLocation();
+  const { isAuthenticated, user } = useAuth();
 
   if (location === "/documentos") {
     return (
@@ -41,18 +46,24 @@ export default function NotFound() {
     );
   }
 
+  // Use destinos já autorizados para cada perfil; a 404 não altera os guardas.
+  const home = !isAuthenticated ? PUBLIC_HOME : user?.role === "visitor" ? VISITOR_HOME : "/";
+
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-background">
       <Card className="w-full max-w-md mx-4">
         <CardContent className="pt-6">
           <div className="flex mb-4 gap-2">
-            <AlertCircle className="h-8 w-8 text-red-500" />
+            <AlertCircle aria-hidden="true" className="h-8 w-8 shrink-0 text-red-500" />
             <h1 className="text-2xl font-bold text-foreground">Página não encontrada</h1>
           </div>
 
           <p className="mt-4 text-sm text-muted-foreground">
-            Esta rota ainda não possui tela dedicada no NeuroPed.
+            Confira o endereço ou volte ao início para continuar.
           </p>
+          <Button asChild className="mt-5 min-h-11">
+            <Link href={home}>Ir para o início</Link>
+          </Button>
         </CardContent>
       </Card>
     </div>

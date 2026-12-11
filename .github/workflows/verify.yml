@@ -80,3 +80,6 @@ jobs:
 
       - name: Audit real initial JavaScript payload
         run: npm run test:bundle-audit && npm run audit:bundle
+
+      - name: Confirm in-page keyboard recovery from an unknown route
+        run: node tests/e2e/not-found-navigation.mjs
