@@ -1,5 +1,6 @@
 import { AlertTriangle } from "lucide-react";
 import { GenericScale } from "@/components/GenericScale";
+import { gad7Score } from "@/lib/dedicatedScaleResults";
 
 const config = {
   title: "GAD-7 Pediátrico",
@@ -16,6 +17,8 @@ const config = {
   ],
   infoBox:
     "Pontos de corte GAD-7: 0–4 = Mínimo, 5–9 = Leve, 10–14 = Moderado, ≥15 = Grave. Pontuação ≥10 sugere necessidade de avaliação clínica complementar. Escala de domínio público validada para adolescentes ≥12 anos.",
+  showCalculatedResult: true,
+  hideInlineAnswers: true,
   domains: [
     {
       name: "Ansiedade Generalizada",
@@ -31,46 +34,7 @@ const config = {
       ],
     },
   ],
-  onCalculate: (answers: Record<string, number>) => {
-    const total = [0, 1, 2, 3, 4, 5, 6].reduce((s, i) => s + (answers[`0-${i}`] ?? 0), 0);
-
-    const classification =
-      total <= 4
-        ? "Ansiedade Mínima"
-        : total <= 9
-        ? "Ansiedade Leve"
-        : total <= 14
-        ? "Ansiedade Moderada"
-        : "Ansiedade Grave";
-
-    const color =
-      total <= 4 ? "emerald" : total <= 9 ? "blue" : total <= 14 ? "amber" : "red";
-
-    const description =
-      total <= 4
-        ? "Pontuação mínima. Sem indicativo de transtorno ansioso significativo pela triagem GAD-7. Monitorização em consultas de rotina é suficiente."
-        : total <= 9
-        ? "Pontuação na faixa leve. Observar evolução clínica. Estratégias psicoeducativas e de manejo do estresse podem ser indicadas."
-        : total <= 14
-        ? "Pontuação sugestiva de ansiedade moderada. Recomenda-se avaliação clínica detalhada e consideração de intervenção psicoterapêutica."
-        : "Pontuação na faixa grave. Indicado encaminhamento para avaliação especializada e possível intervenção terapêutica intensiva (psicoterapia e/ou farmacoterapia).";
-
-    return {
-      total,
-      totalLabel: "Pontuação Total GAD-7 (máx. 21)",
-      classification,
-      color,
-      description,
-      domainResults: [
-        {
-          domain: "Ansiedade Generalizada",
-          score: total,
-          classification,
-          color,
-        },
-      ],
-    };
-  },
+  onCalculate: gad7Score,
 };
 
 export default function Gad7Page() {

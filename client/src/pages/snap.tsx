@@ -13,6 +13,7 @@ import {
   ScaleDraftRestoredNotice,
 } from "@/components/ScaleDraftLoading";
 import { useSecureTypedScaleDraft } from "@/hooks/useSecureScaleDraft";
+import { snapRawTotals } from "@/lib/dedicatedScaleResults";
 import {
   hasRecordEntries,
   indexedAllowedValues,
@@ -82,6 +83,7 @@ export default function SnapPage() {
   if (!draftReady) return <ScaleDraftLoading />;
 
   if (showResult) {
+    const rawTotals = snapRawTotals(answers);
     const reportItems = snapQuestions.map((question, index) => ({
       question,
       answer:
@@ -102,35 +104,13 @@ export default function SnapPage() {
           </div>
         </div>
 
-        <Card className="border-card-border">
-          <CardContent className="p-6 space-y-4">
-            <h2 className="text-sm font-semibold text-foreground">
-              Perguntas e respostas
-            </h2>
-            <div className="space-y-3">
-              {snapQuestions.map((q, i) => (
-                <div
-                  key={i}
-                  className="flex items-start gap-2 pb-3 border-b border-border/50 last:border-0 last:pb-0"
-                >
-                  <Badge
-                    variant="outline"
-                    className="text-xs font-mono flex-shrink-0 mt-0.5"
-                  >
-                    {i + 1}
-                  </Badge>
-                  <div className="flex-1 space-y-1">
-                    <p className="text-[15px] font-medium text-foreground leading-relaxed sm:text-base">
-                      {q}
-                    </p>
-                    <p className="text-sm font-medium text-primary">
-                      →{" "}
-                      {answers[i] !== undefined ? snapLabels[answers[i]] : "—"}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
+        <Card data-testid="snap-raw-totals">
+          <CardContent className="space-y-2 p-6">
+            <h2 className="font-semibold">Somas brutas das respostas</h2>
+            <p>Desatenção (itens 1–9): {rawTotals.inattention}</p>
+            <p>Hiperatividade/impulsividade (itens 10–18): {rawTotals.hyperactivity}</p>
+            <p className="font-semibold">Soma bruta total: {rawTotals.total}</p>
+            <p className="text-xs text-muted-foreground">Sem ponto de corte ou classificação. As respostas completas aparecem uma vez abaixo; a interpretação é profissional. As somas não são enviadas ao prontuário ou PDF.</p>
           </CardContent>
         </Card>
 

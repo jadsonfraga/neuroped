@@ -179,11 +179,12 @@ assert.doesNotMatch(
 );
 assert.doesNotMatch(patientSource, /r\.totalScore|r\.classification|\.score\b/);
 
-assert.doesNotMatch(
-  genericSource,
-  /config\.onCalculate\s*\(/,
-  "executor genérico não deve calcular resultado",
-);
+// Apenas o GAD-7 opta pela regra de exibição já definida no próprio app.
+// A transcrição exportada/salva continua composta só de perguntas e respostas.
+assert.match(genericSource, /config\.showCalculatedResult\s*\?\s*config\.onCalculate\(answers\)\s*:\s*null/);
+assert.match(genericSource, /responses=\{qaItems\}/);
+const gad7Source = source("client/src/pages/gad7.tsx");
+assert.match(gad7Source, /showCalculatedResult:\s*true/);
 assert.doesNotMatch(runnerSource, /totalScore|classification|domainResults/);
 
 // A superfície canônica de ficha é /generic-scale/:id. Ela resolve o catálogo
