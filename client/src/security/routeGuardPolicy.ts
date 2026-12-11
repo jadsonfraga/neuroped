@@ -29,6 +29,9 @@ export const SENSITIVE_ROUTES = [
   "/neuropad-arena",
   "/dyslexia-risk",
   "/avaliacao-pre-consulta-faixa-etaria",
+  // Versão para os pais: o profissional abre no aparelho da família. Tornar
+  // pública é decisão clínica pendente (risco de treino antes da consulta).
+  "/jogos-familia",
   "/pant",
   "/renderizador",
   "/assinatura-digital",
@@ -293,6 +296,7 @@ const CLINICAL_ROLE_OVERRIDES: ReadonlyArray<{
   { route: "/direct5", roles: DIRECT_TEST_ROLES },
   { route: "/por-faixa-etaria", roles: DIRECT_TEST_ROLES },
   { route: "/avaliacao-pre-consulta-faixa-etaria", roles: DIRECT_TEST_ROLES },
+  { route: "/jogos-familia", roles: DIRECT_TEST_ROLES },
   // As origens de redirect legado da Sonda Dez herdam a política do destino:
   // sem isso o guard decidiria a origem pelos papéis default (sem operator)
   // e bloquearia o bookmark da assistente antes de o <Redirect> rodar. Antes
