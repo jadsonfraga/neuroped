@@ -169,7 +169,7 @@ export default function SnapPage() {
       <ScaleDraftRestoredNotice
         visible={draftRestored && !draftAcknowledged}
         restoredAt={draftRestoredAt}
-        answeredCount={answered}
+        answerCount={answered}
         totalCount={total}
         onKeep={() => setDraftAcknowledged(true)}
         onClear={handleReset}

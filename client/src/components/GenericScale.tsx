@@ -782,7 +782,7 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
       <ScaleDraftRestoredNotice
         visible={draftPendingConfirmation && !showResult}
         restoredAt={draftRestoredAt}
-        answeredCount={answered}
+        answerCount={answered}
         totalCount={total}
         onKeep={() => setDraftAcknowledged(true)}
         onClear={() => {
