@@ -78,5 +78,8 @@ jobs:
           E2E_ROUTE: gad7
         run: npm run test:e2e:scales
 
+      - name: Verify PHQ-A safety and nonduplicated answers in Chromium
+        run: node tests/e2e/phqa-safety-responses.mjs
+
       - name: Audit real initial JavaScript payload
         run: npm run test:bundle-audit && npm run audit:bundle
