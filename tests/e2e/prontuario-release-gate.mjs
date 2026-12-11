@@ -9,9 +9,10 @@ import { fileURLToPath } from "node:url";
 import { ensureClientBuild } from "../../scripts/lib/browser-audit-runtime.mjs";
 
 const [mode, ...otherArgs] = process.argv.slice(2);
-assert.ok(!otherArgs.length && [undefined, "--with-archive", "--with-all-archive", "--scale-safety-partial", "--scale-provenance", "--scale-remote-confirmation", "--consulta-hoje", "--social-mind", "--consultorio"].includes(mode), "Modo inválido para o gate clínico.");
+assert.ok(!otherArgs.length && [undefined, "--with-archive", "--with-all-archive", "--scale-safety-partial", "--scale-provenance", "--scale-remote-confirmation", "--consulta-hoje", "--social-mind", "--expressoes-idiomaticas", "--consultorio"].includes(mode), "Modo inválido para o gate clínico.");
 const onlyConsultorio = mode === "--consultorio";
 const onlyTodayVisit = mode === "--consulta-hoje";
+const onlyIdioms = mode === "--expressoes-idiomaticas";
 const onlySocialMind = mode === "--social-mind";
 const onlyScaleProvenance = mode === "--scale-provenance";
 const onlyScaleSafety = mode === "--scale-safety-partial";
@@ -59,13 +60,14 @@ try {
   run(process.execPath, [wrangler, "pages", "functions", "build", "functions", "--outdir", bundle]);
 
   // Each process recreates the synthetic D1 fixture. No case reuses a session or DB.
-  const cases = onlyConsultorio || onlyTodayVisit || onlySocialMind || onlyScaleSafety || onlyScaleProvenance || onlyRemoteConfirmation ? [] : [
+  const cases = onlyConsultorio || onlyTodayVisit || onlySocialMind || onlyIdioms || onlyScaleSafety || onlyScaleProvenance || onlyRemoteConfirmation ? [] : [
     { title: "Prontuário LIVE · criação gravada antes de perder a resposta", suite: "--prontuario", fault: { PRONTUARIO_FAULT_LOST_RESPONSE: "create" } },
     { title: "Prontuário LIVE · correção gravada antes de perder a resposta", suite: "--prontuario", fault: { PRONTUARIO_FAULT_LOST_RESPONSE: "correct" } },
   ];
   if (onlyConsultorio || withArchive) cases.push({ title: "Consultório · da Agenda ao PDF privado do atendimento", suite: "--consultorio", fault: {}, timeout: 180_000 });
   if (onlyTodayVisit) cases.push({ title: "Consulta de hoje · observações chegam ao prontuário correto para revisão", suite: "--consulta-hoje", fault: {} });
   if (onlySocialMind) cases.push({ title: "Social Mind · aplicação descritiva completa, gravação e isolamento", suite: "--social-mind", fault: {}, timeout: 170_000 });
+  if (onlyIdioms) cases.push({ title: "Expressões idiomáticas · apresentação e revisão sem gravação", suite: "--expressoes-idiomaticas", fault: {} });
   const lost = { ARCHIVE_AUDIT_LOST: "1" };
   if (withArchive) cases.push(
     { title: "Laudo privado · gravação confirmada por releitura, sem nova gravação", suite: "--archive-audit", fault: { ...lost } },
