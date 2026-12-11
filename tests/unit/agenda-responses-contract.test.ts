@@ -183,9 +183,26 @@ await asProf({ action: "create_rule", weekday: 3, startMinute: 780, endMinute: 1
 await asProf({ action: "create_block", startsAtLocal: `${NEXT_WEEK}T08:00`, endsAtLocal: `${NEXT_WEEK}T09:00` });
 await asProf({ action: "create_day_block", date: shiftLocalDate(TODAY, 8), reason: "Feriado sintético" });
 
+// create_appointment recusa horário passado e exige criança, responsável e contato.
+// Cria a linha no futuro com dados sintéticos e a reposiciona no dia pedido; sem
+// dados pessoais, apaga os campos cifrados para provar o formato de linha vazia.
 async function book(provider: string, serviceId: string, startsAtLocal: string, extra: Record<string, unknown>) {
-  await ok(provider, "professional", { body: { action: "create_appointment", serviceId, startsAtLocal, ...extra } });
-  return (raw.prepare(`SELECT id FROM appointments WHERE provider_user_id = ? AND starts_at_local = ?`).get(provider, startsAtLocal) as Row).id as string;
+  const seedStarts = `${shiftLocalDate(startsAtLocal.slice(0, 10), 30)}${startsAtLocal.slice(10)}`;
+  const anonymous = !("patientName" in extra);
+  const body = anonymous ? { ...extra, patientName: "Semente", guardianName: "Semente", guardianPhone: "+55 (81) 99000-0099" } : extra;
+  await ok(provider, "professional", { body: { action: "create_appointment", serviceId, startsAtLocal: seedStarts, ...body } });
+  const id = (raw.prepare(`SELECT id FROM appointments WHERE provider_user_id = ? AND starts_at_local = ?`).get(provider, seedStarts) as Row).id as string;
+  const seeded = raw.prepare(`SELECT starts_at_local, ends_at_local FROM appointments WHERE id = ?`).get(id) as Row;
+  const minutes = (Date.parse(`${seeded.ends_at_local}:00Z`) - Date.parse(`${seeded.starts_at_local}:00Z`)) / 60_000;
+  const ends = new Date(`${startsAtLocal}:00Z`);
+  ends.setUTCMinutes(ends.getUTCMinutes() + minutes);
+  raw.prepare(`UPDATE appointments SET starts_at_local = ?, ends_at_local = ? WHERE id = ?`).run(startsAtLocal, ends.toISOString().slice(0, 16), id);
+  if (anonymous) {
+    raw.prepare(`UPDATE appointments SET patient_name_encrypted = NULL, guardian_name_encrypted = NULL,
+      guardian_phone_encrypted = NULL, guardian_email_encrypted = NULL WHERE id = ?`).run(id);
+    raw.prepare(`UPDATE notification_outbox SET recipient_encrypted = NULL WHERE appointment_id = ?`).run(id);
+  }
+  return id;
 }
 const guardian = (n: number) => ({
   patientName: `Criança Sintética ${n}`,
