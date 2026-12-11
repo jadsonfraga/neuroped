@@ -33,13 +33,13 @@ try {
   const future = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
   await birth.fill(future);
   await form.getByTestId("button-save-patient").click();
-  await page.getByText("A data de nascimento não pode estar no futuro.").waitFor();
+  await page.getByText("Data de nascimento inválida ou no futuro.").waitFor();
   assert.equal(writes.length, 0, "o navegador não envia cadastro com nascimento futuro");
   await form.getByRole("button", { name: "Fechar" }).click();
 
   await page.getByRole("button", { name: "Arquivar cadastro de Paciente Sintético Alfa" }).click();
   const archive = page.getByRole("alertdialog", { name: "Arquivar Paciente Sintético Alfa?" });
-  await archive.getByText(/isto não é exclusão definitiva LGPD/).waitFor();
+  await archive.getByText(/exclusão definitiva é um processo separado/).waitFor();
   await archive.getByRole("button", { name: "Arquivar", exact: true }).waitFor();
   assert.equal(await page.getByRole("button", { name: "Excluir cadastro de Paciente Sintético Alfa" }).count(), 0);
   console.log("Paciente LIVE: futuro bloqueado no cliente e arquivamento descrito sem promessa de exclusão.");
