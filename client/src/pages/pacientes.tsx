@@ -571,7 +571,9 @@ export default function PacientesPage() {
       return;
     }
     if (!isAcceptableBirthDate(formBirth, maxBirthDate)) {
-      toast({ title: "Data de nascimento inválida ou no futuro.", variant: "destructive" });
+      // Data real posterior a hoje tem mensagem própria; o resto é data inválida.
+      const future = isAcceptableBirthDate(formBirth, "9999-12-31");
+      toast({ title: future ? "Data de nascimento não pode estar no futuro." : "Data de nascimento inválida.", variant: "destructive" });
       return;
     }
     const data: any = { name: formName.trim() };
@@ -1049,7 +1051,7 @@ export default function PacientesPage() {
           ? `Arquivar ${confirmingDelete?.name ?? "paciente"}?`
           : `Remover ${confirmingDelete?.name ?? "paciente"}?`}
         description={isRemoteClinical
-          ? "O cadastro sai da lista e da busca. Nenhum dado é apagado. A exclusão definitiva é um processo separado e não está disponível nesta tela."
+          ? "Arquivar não é excluir definitivamente: o cadastro sai da lista e da busca. Nenhum dado é apagado. A exclusão definitiva é um processo separado e não está disponível nesta tela."
           : "Esta ação remove o paciente e todos os resultados associados. Não pode ser desfeita."}
         confirmLabel={isRemoteClinical ? "Arquivar" : "Remover"}
         variant={isRemoteClinical ? "default" : "destructive"}
