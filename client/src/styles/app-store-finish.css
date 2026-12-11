@@ -335,7 +335,10 @@
     min-height: 3.45rem !important;
     border-radius: .8rem !important;
     color: hsl(var(--muted-foreground));
-    font-size: .57rem !important;
+    /* 11px: a .57rem (9,1px) o rótulo da aba ficava abaixo do piso de 11px
+       que o próprio shell adota para texto legível (assinatura do rodapé).
+       Cabe nos quatro destinos a partir de 320px sem truncar. */
+    font-size: .6875rem !important;
     letter-spacing: -.01em;
   }
   [data-testid='mobile-primary-dock'] button[aria-current='page'] {
