@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   PUBLISHED_HEALTH_CHECKS,
   evaluatePublishedHealthCheck,
+  resolveExpectedCommit,
 } from "../../scripts/ci/published-health-core.mjs";
 
 const sha = "a".repeat(40);
@@ -69,5 +70,19 @@ assert.ok(PUBLISHED_HEALTH_CHECKS.some(
 assert.ok(PUBLISHED_HEALTH_CHECKS.some(
   (check) => check.platform === "cloudflare" && check.kind === "api-health",
 ));
+
+// Origem do SHA esperado: EXPECTED_COMMIT explícito vence; no pós-deploy
+// (workflow_run) o payload do evento já traz o head_sha do deploy, sem
+// precisar editar o workflow. Fora disso, vazio = só saúde, sem prova de SHA.
+assert.equal(resolveExpectedCommit({ EXPECTED_COMMIT: ` ${sha} ` }, null), sha);
+assert.equal(
+  resolveExpectedCommit(
+    { GITHUB_EVENT_NAME: "workflow_run" },
+    JSON.stringify({ workflow_run: { head_sha: sha } }),
+  ),
+  sha,
+);
+assert.equal(resolveExpectedCommit({ GITHUB_EVENT_NAME: "schedule" }, "{}"), "");
+assert.equal(resolveExpectedCommit({ GITHUB_EVENT_NAME: "workflow_run" }, "não-json"), "");
 
 console.log("✅ published-health core: SHA canônico, espelho e rotas críticas.");

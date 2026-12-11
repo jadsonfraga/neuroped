@@ -81,19 +81,24 @@ for (const { name, source } of scheduled) {
 }
 
 // 4) Depois de um deploy, o smoke precisa provar que o SHA implantado é o SHA
-//    daquele deploy — não apenas que algum deploy antigo responde. O workflow
-//    disparado por workflow_run tem o head_sha do deploy e deve passá-lo.
+//    daquele deploy — não apenas que algum deploy antigo responde. O payload
+//    do evento workflow_run já traz head_sha; o runner deve lê-lo (o GitHub
+//    App desta automação não tem permissão `workflows` para editar o YAML).
 const postDeployOwners = healthOwners.filter(({ source }) =>
   /workflow_run:/.test(source.split(/^jobs:/m)[0] ?? ""),
 );
 assert.ok(postDeployOwners.length > 0, "smoke de saúde sem disparo pós-deploy");
-for (const { name, source } of postDeployOwners) {
-  assert.match(
-    source,
-    /EXPECTED_COMMIT:\s*\$\{\{[^}]*github\.event\.workflow_run\.head_sha[^}]*\}\}/,
-    `${name}: smoke pós-deploy não recebe EXPECTED_COMMIT do deploy que o disparou`,
-  );
-}
+const healthRunner = read("tests/e2e/published-health.mjs");
+assert.match(
+  healthRunner,
+  /GITHUB_EVENT_PATH/,
+  "runner do smoke pós-deploy não lê o payload do evento para obter o SHA do deploy",
+);
+assert.match(
+  read("scripts/ci/published-health-core.mjs"),
+  /workflow_run\?\.head_sha|workflow_run\.head_sha/,
+  "núcleo do smoke não resolve workflow_run.head_sha",
+);
 
 console.log(
   `✅ monitoramento de produção: ${publishedGates.length} gate(s) publicados com dono, smoke de saúde agendado em ${scheduled.map((w) => w.name).join(", ")} e falhando fechado.`,

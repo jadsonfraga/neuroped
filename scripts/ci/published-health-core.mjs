@@ -15,6 +15,26 @@ export const PUBLISHED_HEALTH_CHECKS = Object.freeze([
 ]);
 
 /**
+ * SHA esperado do deploy canônico.
+ * EXPECTED_COMMIT explícito vence. No pós-deploy, o payload do evento
+ * workflow_run já traz workflow_run.head_sha — sem precisar editar workflow.
+ * Fora disso retorna "" (smoke só de saúde, sem prova de SHA).
+ * Payload ilegível também retorna "": o smoke de saúde continua, e a ausência
+ * de prova fica visível no relatório (expectedCommit null).
+ */
+export function resolveExpectedCommit(env, eventPayloadText) {
+  const explicit = env?.EXPECTED_COMMIT?.trim();
+  if (explicit) return explicit;
+  if (env?.GITHUB_EVENT_NAME !== "workflow_run" || !eventPayloadText) return "";
+  try {
+    const payload = JSON.parse(eventPayloadText);
+    return payload.workflow_run?.head_sha?.trim() ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/**
  * @param {{platform: string, kind: string}} check
  * @param {string} body
  * @param {string} expectedCommit SHA do deploy Cloudflare que disparou o smoke ("" fora de pós-deploy)

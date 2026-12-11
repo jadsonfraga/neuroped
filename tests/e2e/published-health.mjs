@@ -1,10 +1,14 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import {
   PUBLISHED_HEALTH_CHECKS,
   evaluatePublishedHealthCheck,
+  resolveExpectedCommit,
 } from "../../scripts/ci/published-health-core.mjs";
 
-const expectedCommit = process.env.EXPECTED_COMMIT?.trim() ?? "";
+const eventPayloadText = process.env.GITHUB_EVENT_PATH
+  ? await readFile(process.env.GITHUB_EVENT_PATH, "utf8").catch(() => null)
+  : null;
+const expectedCommit = resolveExpectedCommit(process.env, eventPayloadText);
 const report = { startedAt: new Date().toISOString(), expectedCommit: expectedCommit || null, checks: [] };
 
 for (const check of PUBLISHED_HEALTH_CHECKS) {
