@@ -70,6 +70,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/e2e/direct5.mjs
       - run: node tests/e2e/amanda.mjs
+      - run: node tests/e2e/amanda-age-bands.mjs
       - name: Gravação e releitura reais em Pages Functions e D1 sintético
         env:
           WRANGLER_SEND_METRICS: 'false'
