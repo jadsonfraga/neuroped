@@ -266,8 +266,8 @@ assert.match(
 assert.match(watchdogWorkflow, /pr_draft=/);
 assert.match(watchdogWorkflow, /repos\/\$\{GITHUB_REPOSITORY\}\/issues/);
 assert.match(watchdogWorkflow, /\.pull_request == null/);
-assert.match(watchdogWorkflow, /contains\("Branch de revisão: " \+ \$branch\)/);
-assert.match(watchdogWorkflow, /contains\("Commit preservado: " \+ \$commit\)/);
+assert.match(watchdogWorkflow, /index\("- Branch de revisão: " \+ \$branch\)/);
+assert.match(watchdogWorkflow, /index\("- Commit preservado: " \+ \$commit\)/);
 assert.match(watchdogWorkflow, /review_issue=/);
 assert.match(watchdogWorkflow, /review_issue_url=/);
 assert.match(
@@ -626,3 +626,9 @@ try {
 console.log(
   "✓ regressões pós-merge do inventário diário permanecem corrigidas",
 );
+
+// Keep the release script's governed entry point unchanged, and run these
+// Bash/jq regressions as part of that same mandatory gate.
+const reviewTracking = spawnSync(process.execPath, ["--test", "tests/unit/daily-review-tracking.test.mjs"], { stdio: "inherit" });
+assert.ifError(reviewTracking.error);
+assert.equal(reviewTracking.status, 0, "o rastreio da revisão diária deve passar");
