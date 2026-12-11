@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useId, useState, useMemo } from "react";
 import { TrendingUp, AlertTriangle } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { Card, CardContent } from "@/components/ui/card";
@@ -216,6 +216,7 @@ function ResultBlock({ label, value, unit, row }: {
 }
 
 export default function CurvasCrescimentoPage() {
+  const sexGroupName = useId();
   const [sex, setSex] = useState<"M" | "F">("M");
   const [years, setYears] = useState<string>("");
   const [months, setMonths] = useState<string>("");
@@ -267,25 +268,29 @@ export default function CurvasCrescimentoPage() {
       <Card className="border-card-border">
         <CardContent className="p-5 space-y-5">
           {/* Sex */}
-          <div className="space-y-2">
-            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Sexo</label>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setSex("M")}
-                data-testid="button-sex-m"
-                className={`flex-1 py-2.5 rounded-xl text-sm font-medium border-2 transition-colors ${sex === "M" ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-300" : "border-border text-muted-foreground hover:border-border/80"}`}
-              >
-                Masculino
-              </button>
-              <button
-                onClick={() => setSex("F")}
-                data-testid="button-sex-f"
-                className={`flex-1 py-2.5 rounded-xl text-sm font-medium border-2 transition-colors ${sex === "F" ? "border-pink-500 bg-pink-50 text-pink-700 dark:bg-pink-950/30 dark:text-pink-300" : "border-border text-muted-foreground hover:border-border/80"}`}
-              >
-                Feminino
-              </button>
+          <fieldset className="min-w-0">
+            <legend className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Sexo</legend>
+            <div className="mt-2 flex gap-2">
+              {([
+                ["M", "Masculino", "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-300"],
+                ["F", "Feminino", "border-pink-500 bg-pink-50 text-pink-700 dark:bg-pink-950/30 dark:text-pink-300"],
+              ] as const).map(([value, label, selectedStyle]) => (
+                <label key={value} className="min-w-0 flex-1 cursor-pointer" data-testid={`button-sex-${value.toLowerCase()}`}>
+                  <input
+                    type="radio"
+                    name={sexGroupName}
+                    value={value}
+                    checked={sex === value}
+                    onChange={() => setSex(value)}
+                    className="peer sr-only"
+                  />
+                  <span className={`block rounded-xl border-2 py-2.5 text-center text-sm font-medium transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 ${sex === value ? selectedStyle : "border-border text-muted-foreground hover:border-border/80"}`}>
+                    {label}
+                  </span>
+                </label>
+              ))}
             </div>
-          </div>
+          </fieldset>
 
           {/* Age */}
           <div className="space-y-2">

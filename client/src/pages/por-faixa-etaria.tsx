@@ -1,16 +1,15 @@
 /**
- * Por Faixa Etária — ditado e leitura, 5 a 19 anos, com registro detalhado de
- * acertos e erros por item. Reaproveita o banco e as telas dos Testes
- * Cognitivos por Faixa Etária (features/cognitive-age): mesmos itens, mesma
- * conferência automática de toque e montagem, sem duplicar conteúdo clínico.
- * Superfície própria, restrita aos domínios de leitura e escrita/ditado.
+ * Por Faixa Etária — ditado e leitura, 5 a 19 anos. Reaproveita o banco e as
+ * telas dos Testes Cognitivos por Faixa Etária (features/cognitive-age), sem
+ * duplicar conteúdo clínico.
  *
- * Verdade clínica: contagem descritiva de acertos e não-acertos por item —
- * nunca escore, percentil, idade equivalente, ponto de corte ou diagnóstico.
- * A criança não vê certo/errado na tela; a leitura e a conclusão pertencem
- * ao médico.
+ * Verdade clínica: registro descritivo por item, classificado pelo aplicador na
+ * revisão. Nunca escore, percentil, idade equivalente, ponto de corte ou
+ * diagnóstico. A vista da criança é neutra: não mostra gabarito, classificação
+ * nem contagem. A revisão do aplicador é uma tela própria, aberta de forma
+ * explícita, com retorno explícito à vista infantil.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -19,20 +18,28 @@ import { SaveToPatient } from "@/components/SaveToPatient";
 import { BrandMark } from "@/components/BrandAssets";
 import { celebrate } from "@/lib/confetti";
 import { softSuccess, softWhoosh } from "@/lib/softSounds";
-import {
-  ageProfileLabel,
-  buildMatches,
-  domainLabel,
-  itemsFor,
-  type CognitiveDomain,
-} from "@/features/cognitive-age/bank";
+import { useAuth } from "@/contexts/AuthContext";
+import { getAuthSessionEpoch } from "@/lib/authClient";
+import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
+import { ageProfileLabel, domainLabel, itemsFor, type CognitiveDomain, type CognitiveItem } from "@/features/cognitive-age/bank";
 import { BuildBody, SayBody, TapBody, expectedText } from "@/features/cognitive-age/screens";
 import { BLOCK_DOMAINS, MAX_AGE, MIN_AGE, isValidAge } from "@/features/reading-dictation-age/config";
-import { Check, ChevronRight, Play, RotateCcw, ShieldCheck, X } from "lucide-react";
+import {
+  OUTCOMES,
+  OUTCOME_LABELS,
+  canConcludeReview,
+  childFeedbackFor,
+  hasSessionProgress,
+  summarizeRecords,
+  type ItemRecord,
+  type Outcome,
+} from "@/features/reading-dictation-age/session";
+import { ChevronRight, Play, RotateCcw, ShieldCheck } from "lucide-react";
 
 interface BlockMeta {
   domain: CognitiveDomain;
   title: string;
+  doneLabel: string;
   emoji: string;
   blurb: string;
   surface: string;
@@ -43,16 +50,18 @@ const BLOCKS: BlockMeta[] = [
   {
     domain: BLOCK_DOMAINS[0],
     title: "Leitura",
+    doneLabel: "Leitura concluída",
     emoji: "📖",
-    blurb: "A criança lê em voz alta ou fala; você compara com a resposta esperada.",
+    blurb: "A criança lê em voz alta ou fala. O aplicador registra a resposta e a classifica depois, na revisão.",
     surface: "from-sky-300/40 via-cyan-100/60 to-background dark:from-sky-900/40 dark:via-sky-950/30",
     accent: "text-sky-700 dark:text-sky-300",
   },
   {
     domain: BLOCK_DOMAINS[1],
     title: "Ditado e escrita",
+    doneLabel: "Ditado e escrita concluído",
     emoji: "✏️",
-    blurb: "A criança escreve a palavra ditada e revisa ortografia; a tela confere sozinha.",
+    blurb: "A criança monta a palavra ditada com as letras. O aplicador classifica a resposta depois, na revisão.",
     surface: "from-amber-300/40 via-orange-100/60 to-background dark:from-amber-900/40 dark:via-amber-950/30",
     accent: "text-amber-700 dark:text-amber-300",
   },
@@ -61,253 +70,129 @@ const BLOCKS: BlockMeta[] = [
 const NATURE =
   "REGISTRO DESCRITIVO — NÃO É ESCORE, PERCENTIL, IDADE EQUIVALENTE NEM DIAGNÓSTICO. Questionário interno autoral (mesmo banco dos Testes Cognitivos por Faixa Etária); não substitui avaliação psicométrica formal. Leitura e conclusão pertencem ao médico.";
 
-interface AnswerRecord {
-  prompt: string;
-  correct: string;
-  selected: string | null;
-  isCorrect: boolean;
-}
-interface BlockResult {
-  domain: CognitiveDomain;
-  title: string;
-  acertos: number;
-  total: number;
-  answers: AnswerRecord[];
-}
+const LEAVE_PROMPT = "Sair apaga as respostas desta sessão. Deseja sair mesmo assim?";
+const RESTART_PROMPT = "Reiniciar apaga as respostas desta sessão. Deseja continuar?";
+const CHANGE_AGE_PROMPT = "Trocar a idade apaga as respostas desta sessão. Deseja continuar?";
 
-// ─────────────────────────────── bloco em andamento ───────────────────────────────
-function BlockRunner({
-  block,
-  age,
-  onComplete,
-}: {
-  block: BlockMeta;
-  age: number;
-  onComplete: (result: BlockResult) => void;
-}) {
-  const questions = itemsFor(age, block.domain);
-  const [idx, setIdx] = useState(0);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<AnswerRecord[]>([]);
-  const [phase, setPhase] = useState<"pergunta" | "registrado">("pergunta");
-  const nextRef = useRef<HTMLButtonElement>(null);
-  const advancing = useRef(false);
-  useEffect(() => {
-    advancing.current = false;
-  }, [idx]);
-  useEffect(() => {
-    if (phase === "registrado") nextRef.current?.focus();
-  }, [phase]);
+/** Só a navegação para fora desta tela com progresso pede confirmação. */
+const leavesThisPage = (href: string, current: string, invalid?: boolean) => !invalid && new URL(href, current).href !== current;
 
-  const q = questions[idx];
-  if (!q) {
-    return (
-      <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-        Nenhum item disponível para esta idade neste bloco.
-      </p>
-    );
-  }
-  const isLast = idx + 1 >= questions.length;
+type View = "crianca" | "revisao" | "registro";
 
-  function register(chosen: string, ok: boolean) {
-    if (phase !== "pergunta") return;
-    setSelected(chosen);
-    setPhase("registrado");
-    setAnswers((a) => [...a, { prompt: q.prompt, correct: expectedText(q), selected: chosen, isCorrect: ok }]);
-  }
-
-  function advance() {
-    if (advancing.current || phase !== "registrado") return;
-    advancing.current = true;
-    if (isLast) {
-      softSuccess();
-      const finalAnswers = answers;
-      onComplete({
-        domain: block.domain,
-        title: block.title,
-        acertos: finalAnswers.filter((a) => a.isCorrect).length,
-        total: finalAnswers.length,
-        answers: finalAnswers,
-      });
-      return;
-    }
-    softWhoosh();
-    setIdx((i) => Math.min(i + 1, questions.length - 1));
-    setSelected(null);
-    setPhase("pergunta");
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <ol className="flex flex-wrap items-center gap-1.5" aria-label={`Item ${Math.min(idx + 1, questions.length)} de ${questions.length}`}>
-          {questions.map((_, i) => {
-            const state = i < idx ? "done" : i === idx ? "now" : "next";
-            return (
-              <li
-                key={i}
-                aria-hidden="true"
-                className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-black transition ${
-                  state === "done" ? "bg-amber-300 text-amber-950" : state === "now" ? "bg-primary text-primary-foreground ring-4 ring-primary/25" : "bg-muted text-muted-foreground"
-                }`}
-              >
-                {state === "done" ? "✓" : i + 1}
-              </li>
-            );
-          })}
-        </ol>
-        <Badge variant="outline" className="text-[11px]">
-          Item {idx + 1} de {questions.length}
-        </Badge>
-      </div>
-
-      <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-background/80 p-5 shadow-sm sm:p-6">
-        <span className="pointer-events-none absolute -right-3 -top-3 text-6xl opacity-15" aria-hidden="true">
-          {block.emoji}
-        </span>
-        <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-          {domainLabel(block.domain, age)} · {q.kind === "say" ? "a criança responde falando" : q.kind === "build" ? "a criança monta com as letras" : "a criança toca na resposta"}
-        </p>
-        <p className="relative mt-1 whitespace-pre-line text-base font-semibold leading-relaxed text-foreground sm:text-lg">{q.say}</p>
-      </div>
-
-      {q.kind === "tap" && <TapBody item={q} selected={selected} onPick={(option) => register(option, option === q.answer)} />}
-      {q.kind === "build" && <BuildBody key={q.id} item={q} onDone={(placed) => register(placed.join(""), buildMatches(q, placed))} />}
-      {q.kind === "build" && !q.show && (
-        <details className="text-sm text-muted-foreground" data-testid="idade-dictation-word">
-          <summary className="cursor-pointer font-semibold">Palavra ditada (só o aplicador lê)</summary>
-          <p className="mt-1">
-            Fale a palavra <strong>{q.target.join("")}</strong> e deixe a criança montar. A tela confere sozinha.
-          </p>
-        </details>
-      )}
-      {q.kind === "say" && (
-        <div className="space-y-3">
-          <SayBody item={q} />
-          <details className="text-sm text-muted-foreground" data-testid="idade-say-expected">
-            <summary className="cursor-pointer font-semibold">Resposta esperada (só o aplicador lê)</summary>
-            <p className="mt-1">
-              <strong>{q.expected}</strong>
-            </p>
-          </details>
-          <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Registro da resposta falada">
-            <button
-              type="button"
-              disabled={phase === "registrado"}
-              aria-pressed={selected === "Respondeu certo"}
-              onClick={() => register("Respondeu certo", true)}
-              className="flex min-h-16 items-center justify-center gap-2 rounded-3xl border-4 border-emerald-400 bg-emerald-50 text-lg font-black text-emerald-900 disabled:opacity-60 dark:bg-emerald-950/40 dark:text-emerald-100"
-            >
-              <Check className="h-6 w-6" aria-hidden="true" /> Respondeu certo
-            </button>
-            <button
-              type="button"
-              disabled={phase === "registrado"}
-              aria-pressed={selected === "Respondeu errado"}
-              onClick={() => register("Respondeu errado", false)}
-              className="flex min-h-16 items-center justify-center gap-2 rounded-3xl border-4 border-rose-300 bg-rose-50 text-lg font-black text-rose-900 disabled:opacity-60 dark:bg-rose-950/40 dark:text-rose-100"
-            >
-              <X className="h-6 w-6" aria-hidden="true" /> Respondeu errado
-            </button>
-          </div>
-        </div>
-      )}
-
-      {phase === "registrado" && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50/80 p-3 dark:border-amber-700 dark:bg-amber-950/30" role="status">
-          <span className="text-3xl" aria-hidden="true">
-            {answers[answers.length - 1]?.isCorrect ? "✅" : "📝"}
-          </span>
-          <span className="text-sm font-bold text-amber-950 dark:text-amber-100">Resposta registrada.</span>
-          <Button ref={nextRef} size="lg" className="ml-auto gap-1.5 rounded-2xl font-black" onClick={advance}>
-            {isLast ? (
-              <>
-                Ver resultado do bloco <ChevronRight className="h-4 w-4" />
-              </>
-            ) : (
-              <>
-                Próximo item <ChevronRight className="h-4 w-4" />
-              </>
-            )}
-          </Button>
-        </div>
-      )}
-    </div>
-  );
+interface BlockRun {
+  meta: BlockMeta;
+  items: CognitiveItem[];
+  records: ItemRecord[];
+  /** Item apresentado agora; igual ao total quando todas as respostas foram dadas. */
+  index: number;
+  validated: boolean;
 }
 
-// ─────────────────────────────── resumo de um bloco concluído ───────────────────────────────
-function BlockSummary({ block, result, onNext, nextLabel }: { block: BlockMeta; result: BlockResult; onNext?: () => void; nextLabel?: string }) {
-  const erros = result.total - result.acertos;
-  return (
-    <div className={`rounded-3xl border border-border/60 bg-gradient-to-br p-5 text-center shadow-sm sm:p-6 ${block.surface}`}>
-      <div className="text-5xl" aria-hidden="true">
-        {block.emoji}
-      </div>
-      <p className={`mt-2 text-lg font-black ${block.accent}`}>{block.title} concluído</p>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl border border-emerald-300 bg-emerald-50/90 p-4 dark:bg-emerald-950/40">
-          <div className="text-3xl font-black tabular-nums text-emerald-900 dark:text-emerald-100">{result.acertos}</div>
-          <div className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">acertos</div>
-        </div>
-        <div className="rounded-2xl border border-rose-300 bg-rose-50/90 p-4 dark:bg-rose-950/40">
-          <div className="text-3xl font-black tabular-nums text-rose-900 dark:text-rose-100">{erros}</div>
-          <div className="text-sm font-semibold text-rose-900 dark:text-rose-100">não acertos</div>
-        </div>
-      </div>
-      <p className="mt-3 text-xs text-muted-foreground">de {result.total} itens · registro descritivo, não é escore</p>
-      {onNext && (
-        <Button size="lg" className="mt-4 gap-1.5 rounded-2xl font-black" onClick={onNext}>
-          {nextLabel} <ChevronRight className="h-4 w-4" />
-        </Button>
-      )}
-    </div>
-  );
+function newRuns(age: number): BlockRun[] {
+  return BLOCKS.map(meta => {
+    const items = itemsFor(age, meta.domain);
+    return {
+      meta,
+      items,
+      records: items.map(item => ({ id: item.id, kind: item.kind, touch: null, spoken: false, outcome: null })),
+      index: 0,
+      validated: false,
+    };
+  });
 }
 
-// ─────────────────────────────── página principal ───────────────────────────────
+/** Texto do que foi registrado na tela, sem classificação. */
+function recordedText(record: ItemRecord): string {
+  if (record.touch !== null) return `toque: ${record.touch}`;
+  if (record.spoken) return "fala registrada pelo aplicador";
+  return "sem registro";
+}
+
 export default function PorFaixaEtariaPage() {
-  const [ageStr, setAgeStr] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
-  const [blockIndex, setBlockIndex] = useState(0);
-  const [results, setResults] = useState<Partial<Record<CognitiveDomain, BlockResult>>>({});
-  const [proOpen, setProOpen] = useState(false);
+  const { user, accessMode, isAuthenticated } = useAuth();
+  // Troca de conta ou de sessão invalida a sessão sem perguntar: não é uma escolha do aplicador.
+  const scope = JSON.stringify([user?.id, user?.role, accessMode, isAuthenticated, getAuthSessionEpoch()]);
+  return <SessaoDitado key={scope} />;
+}
+
+function SessaoDitado() {
+  const [ageInput, setAgeInput] = useState("");
+  const [applied, setApplied] = useState<number | null>(null);
+  const [runs, setRuns] = useState<BlockRun[]>([]);
+  const [current, setCurrent] = useState(0);
+  const [view, setView] = useState<View>("crianca");
   const celebratedRef = useRef(false);
 
-  const age = parseInt(ageStr, 10);
-  const validAge = isValidAge(age);
-  const activeBlock = BLOCKS[blockIndex];
-  const activeResult = activeBlock ? results[activeBlock.domain] : undefined;
-  const allDone = BLOCKS.every((b) => results[b.domain]);
+  const progress = hasSessionProgress(runs);
+  useSondaExitGuard(progress, LEAVE_PROMPT, leavesThisPage);
 
-  const handleComplete = useCallback((result: BlockResult) => {
-    setResults((prev) => ({ ...prev, [result.domain]: result }));
-  }, []);
-
+  const allValidated = runs.length > 0 && runs.every(run => run.validated);
   useEffect(() => {
-    if (allDone && !celebratedRef.current) {
+    if (allValidated && !celebratedRef.current) {
       celebratedRef.current = true;
       celebrate();
     }
-    if (!allDone) celebratedRef.current = false;
-  }, [allDone]);
+    if (!allValidated) celebratedRef.current = false;
+  }, [allValidated]);
 
-  function reset() {
-    setConfirmed(false);
-    setBlockIndex(0);
-    setResults({});
+  const typedAge = parseInt(ageInput, 10);
+  const validAge = isValidAge(typedAge);
+  const run = runs[current] as BlockRun | undefined;
+
+  function start(age: number) {
+    setApplied(age);
+    setRuns(newRuns(age));
+    setCurrent(0);
+    setView("crianca");
   }
 
-  const completedBlocks = BLOCKS.map((b) => results[b.domain]).filter((r): r is BlockResult => Boolean(r));
-  const totalAcertos = completedBlocks.reduce((sum, r) => sum + r.acertos, 0);
-  const totalItens = completedBlocks.reduce((sum, r) => sum + r.total, 0);
-  const totalErros = totalItens - totalAcertos;
-  const reportItems = completedBlocks.flatMap((result) =>
-    result.answers.map((answer) => ({
-      question: `[${result.title}] ${answer.prompt}`,
-      answer: `${answer.selected ?? "Não respondida"} (esperado: ${answer.correct})`,
-    })),
-  );
+  function restart() {
+    if (applied === null) return;
+    if (progress && !window.confirm(RESTART_PROMPT)) return;
+    start(applied);
+  }
+
+  function changeAge() {
+    if (progress && !window.confirm(CHANGE_AGE_PROMPT)) return;
+    setApplied(null);
+    setRuns([]);
+    setCurrent(0);
+    setView("crianca");
+  }
+
+  function updateRun(change: (target: BlockRun) => BlockRun) {
+    setRuns(previous => previous.map((target, position) => (position === current ? change(target) : target)));
+  }
+
+  function answer(patch: Partial<ItemRecord>) {
+    updateRun(target => ({
+      ...target,
+      records: target.records.map((record, position) => (position === target.index ? { ...record, ...patch } : record)),
+    }));
+  }
+
+  function advance() {
+    softWhoosh();
+    updateRun(target => ({ ...target, index: target.index + 1 }));
+  }
+
+  function classify(position: number, outcome: Outcome | null) {
+    updateRun(target => ({
+      ...target,
+      records: target.records.map((record, index) => (index === position ? { ...record, outcome } : record)),
+    }));
+  }
+
+  function concludeReview() {
+    softSuccess();
+    updateRun(target => ({ ...target, validated: true }));
+    setView("crianca");
+  }
+
+  function nextBlock() {
+    softWhoosh();
+    setCurrent(position => Math.min(position + 1, runs.length - 1));
+  }
 
   return (
     <div className="space-y-5 pb-8">
@@ -321,7 +206,7 @@ export default function PorFaixaEtariaPage() {
             </Badge>
             <h1 className="text-2xl font-bold tracking-tight text-foreground">Por Faixa Etária</h1>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-              Ditado e leitura no padrão de cada idade, de {MIN_AGE} a {MAX_AGE} anos: a criança lê em voz alta, responde sobre o texto e escreve a palavra ditada. Cada item é registrado como acerto ou não acerto, para que o desempenho seja avaliado em detalhe pelo profissional. Nada na tela mostra certo ou errado à criança. Triagem educativa — não substitui avaliação psicométrica formal.
+              Ditado e leitura no padrão de cada idade, de {MIN_AGE} a {MAX_AGE} anos: a criança lê em voz alta, responde sobre o texto e escreve a palavra ditada. Cada resposta é classificada pelo aplicador depois da aplicação, na revisão. A tela da criança não mostra certo ou errado. Triagem educativa — não substitui avaliação psicométrica formal.
             </p>
           </div>
         </div>
@@ -334,29 +219,32 @@ export default function PorFaixaEtariaPage() {
             <Input
               id="idade-faixa"
               inputMode="numeric"
-              value={ageStr}
-              onChange={(e) => {
-                reset();
-                setAgeStr(e.target.value.match(/^\d{0,2}/)?.[0] ?? "");
-              }}
+              value={applied !== null ? String(applied) : ageInput}
+              readOnly={applied !== null}
+              onChange={e => setAgeInput(e.target.value.match(/^\d{0,2}/)?.[0] ?? "")}
               placeholder="ex.: 8"
               className="h-9 w-24"
             />
           </div>
-          {!confirmed ? (
-            <Button size="sm" disabled={!validAge} className="gap-1.5" onClick={() => setConfirmed(true)}>
+          {applied === null ? (
+            <Button size="sm" disabled={!validAge} className="gap-1.5" onClick={() => start(typedAge)}>
               <Play className="h-4 w-4" /> Começar
             </Button>
           ) : (
-            <Button size="sm" variant="outline" className="gap-1.5" onClick={reset}>
-              <RotateCcw className="h-4 w-4" /> Reiniciar
-            </Button>
+            <>
+              <Button size="sm" variant="outline" className="gap-1.5" onClick={changeAge}>
+                Trocar idade
+              </Button>
+              <Button size="sm" variant="outline" className="gap-1.5" onClick={restart}>
+                <RotateCcw className="h-4 w-4" /> Reiniciar
+              </Button>
+              <Badge className="bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300">{ageProfileLabel(applied)}</Badge>
+            </>
           )}
-          {validAge && confirmed && <Badge className="bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300">{ageProfileLabel(age)}</Badge>}
         </div>
       </header>
 
-      {!confirmed && (
+      {applied === null && (
         <div className="space-y-2 rounded-3xl border border-dashed border-border p-8 text-center">
           <div className="text-4xl" aria-hidden="true">
             📖✏️
@@ -367,106 +255,290 @@ export default function PorFaixaEtariaPage() {
         </div>
       )}
 
-      {confirmed && validAge && activeBlock && (
-        <section className={`rounded-3xl border border-border/60 bg-gradient-to-br p-4 shadow-sm sm:p-6 ${activeBlock.surface}`} aria-labelledby="active-block-title">
+      {applied !== null && view === "revisao" && run && (
+        <ReviewPanel run={run} onClassify={classify} onConclude={concludeReview} onBack={() => setView("crianca")} />
+      )}
+
+      {applied !== null && view === "registro" && (
+        <RegistryPanel runs={runs} age={applied} onBack={() => setView("crianca")} />
+      )}
+
+      {applied !== null && view === "crianca" && run && (
+        <section className={`rounded-3xl border border-border/60 bg-gradient-to-br p-4 shadow-sm sm:p-6 ${run.meta.surface}`} aria-labelledby="active-block-title">
           <div className="mb-4 flex items-center gap-3">
             <span className="text-4xl" aria-hidden="true">
-              {activeBlock.emoji}
+              {run.meta.emoji}
             </span>
             <div>
               <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-                Bloco {blockIndex + 1} de {BLOCKS.length}
+                Bloco {current + 1} de {runs.length}
               </p>
-              <h2 id="active-block-title" className={`text-xl font-black leading-tight sm:text-2xl ${activeBlock.accent}`}>
-                {activeBlock.title}
+              <h2 id="active-block-title" className={`text-xl font-black leading-tight sm:text-2xl ${run.meta.accent}`}>
+                {run.meta.title}
               </h2>
-              <p className="text-xs text-muted-foreground">{activeBlock.blurb}</p>
+              <p className="text-xs text-muted-foreground">{run.meta.blurb}</p>
             </div>
           </div>
-
-          {activeResult ? (
-            <BlockSummary
-              block={activeBlock}
-              result={activeResult}
-              {...(blockIndex + 1 < BLOCKS.length
-                ? {
-                    nextLabel: `Ir para ${BLOCKS[blockIndex + 1].title}`,
-                    onNext: () => setBlockIndex((i) => Math.min(i + 1, BLOCKS.length - 1)),
-                  }
-                : {})}
+          {run.validated ? (
+            <BlockDone
+              run={run}
+              nextTitle={runs[current + 1]?.meta.title}
+              onNext={nextBlock}
+              onRegistry={() => setView("registro")}
             />
           ) : (
-            <BlockRunner block={activeBlock} age={age} onComplete={handleComplete} />
-          )}
-        </section>
-      )}
-
-      {confirmed && validAge && allDone && (
-        <section className="rounded-3xl border border-amber-300 bg-gradient-to-br from-amber-100 via-yellow-50 to-background p-5 text-center shadow-sm dark:border-amber-700 dark:from-amber-950/50 dark:via-amber-950/20" role="status">
-          <div className="text-5xl" aria-hidden="true">
-            🏆
-          </div>
-          <h2 className="mt-2 text-xl font-black tracking-tight sm:text-2xl">Avaliação completa</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Leitura e ditado/escrita concluídos para {ageProfileLabel(age)}.</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-emerald-300 bg-emerald-50/90 p-4 dark:bg-emerald-950/40">
-              <div className="text-3xl font-black tabular-nums text-emerald-900 dark:text-emerald-100">{totalAcertos}</div>
-              <div className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">acertos</div>
-            </div>
-            <div className="rounded-2xl border border-rose-300 bg-rose-50/90 p-4 dark:bg-rose-950/40">
-              <div className="text-3xl font-black tabular-nums text-rose-900 dark:text-rose-100">{totalErros}</div>
-              <div className="text-sm font-semibold text-rose-900 dark:text-rose-100">não acertos</div>
-            </div>
-            <div className="rounded-2xl border border-border bg-background/90 p-4">
-              <div className="text-3xl font-black tabular-nums">{totalItens}</div>
-              <div className="text-sm font-semibold text-muted-foreground">itens no total</div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {confirmed && validAge && (
-        <section className="rounded-3xl border border-border/60 bg-card/70" aria-labelledby="pro-area-title">
-          <button
-            type="button"
-            className="flex w-full items-center gap-3 p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-5"
-            aria-expanded={proOpen}
-            aria-controls="pro-area"
-            onClick={() => setProOpen((o) => !o)}
-          >
-            <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
-            <span className="min-w-0 flex-1">
-              <span id="pro-area-title" className="block text-sm font-bold">
-                Área do profissional
-              </span>
-              <span className="block text-xs text-muted-foreground">
-                {completedBlocks.length === 0
-                  ? "O registro aparece aqui assim que um bloco for concluído."
-                  : `${completedBlocks.length} de ${BLOCKS.length} blocos registrados · ${reportItems.length} itens · ${totalAcertos} acertos · ${totalErros} não acertos`}
-              </span>
-            </span>
-            <ChevronRight className={`h-4 w-4 text-muted-foreground transition-transform ${proOpen ? "rotate-90" : ""}`} aria-hidden="true" />
-          </button>
-          {proOpen && (
-            <div id="pro-area" className="space-y-4 border-t border-border/60 p-4 sm:p-5">
-              <p className="text-xs leading-relaxed text-muted-foreground">{NATURE}</p>
-              {completedBlocks.length > 0 ? (
-                <>
-                  <ClinicalReport
-                    scaleName="Por Faixa Etária · Ditado e Leitura"
-                    scaleFullName="Leitura em voz alta, compreensão de texto e ditado/escrita por faixa etária"
-                    items={reportItems}
-                    patientAge={ageProfileLabel(age)}
-                  />
-                  <SaveToPatient scaleName="Por Faixa Etária · Ditado e Leitura" responses={reportItems} patientAge={ageProfileLabel(age)} />
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground">Nenhum bloco concluído ainda.</p>
-              )}
-            </div>
+            <ItemStage
+              run={run}
+              age={applied}
+              onTouch={value => answer({ touch: value })}
+              onSpoken={() => answer({ spoken: true })}
+              onAdvance={advance}
+              onReview={() => setView("revisao")}
+            />
           )}
         </section>
       )}
     </div>
+  );
+}
+
+// ─────────────────────────────── item apresentado à criança ───────────────────────────────
+function ItemStage({
+  run,
+  age,
+  onTouch,
+  onSpoken,
+  onAdvance,
+  onReview,
+}: {
+  run: BlockRun;
+  age: number;
+  onTouch: (value: string) => void;
+  onSpoken: () => void;
+  onAdvance: () => void;
+  onReview: () => void;
+}) {
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const total = run.items.length;
+  const item = run.items[run.index] as CognitiveItem | undefined;
+  const record = run.records[run.index] as ItemRecord | undefined;
+  const answered = record !== undefined && (record.touch !== null || record.spoken);
+  useEffect(() => {
+    if (answered) nextRef.current?.focus();
+  }, [answered, run.index]);
+
+  if (!item || !record) {
+    return (
+      <div className="space-y-3 rounded-2xl border border-dashed p-5 text-center" role="status">
+        <p className="text-sm font-semibold">Respostas guardadas. Aguardando a revisão do aplicador.</p>
+        <Button size="lg" className="rounded-2xl font-black" onClick={onReview}>
+          Abrir revisão do aplicador
+        </Button>
+      </div>
+    );
+  }
+
+  const isLast = run.index + 1 >= total;
+  const feedback = childFeedbackFor(record);
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ol className="flex flex-wrap items-center gap-1.5" aria-label={`Item ${run.index + 1} de ${total}`}>
+          {run.items.map((_, position) => {
+            const state = position < run.index ? "done" : position === run.index ? "now" : "next";
+            return (
+              <li
+                key={position}
+                aria-hidden="true"
+                className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-black transition ${
+                  state === "done" ? "bg-amber-300 text-amber-950" : state === "now" ? "bg-primary text-primary-foreground ring-4 ring-primary/25" : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {state === "done" ? "✓" : position + 1}
+              </li>
+            );
+          })}
+        </ol>
+        <Badge variant="outline" className="text-[11px]">
+          Item {run.index + 1} de {total}
+        </Badge>
+      </div>
+
+      <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-background/80 p-5 shadow-sm sm:p-6">
+        <span className="pointer-events-none absolute -right-3 -top-3 text-6xl opacity-15" aria-hidden="true">
+          {run.meta.emoji}
+        </span>
+        <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+          {domainLabel(run.meta.domain, age)} · {item.kind === "say" ? "a criança responde falando" : item.kind === "build" ? "a criança monta com as letras" : "a criança toca na resposta"}
+        </p>
+        <p className="relative mt-1 whitespace-pre-line text-base font-semibold leading-relaxed text-foreground sm:text-lg">{item.say}</p>
+      </div>
+
+      {item.kind === "tap" && <TapBody key={item.id} item={item} selected={record.touch} onPick={onTouch} />}
+      {item.kind === "build" && <BuildBody key={item.id} item={item} onDone={placed => onTouch(placed.join(""))} />}
+      {item.kind === "build" && !item.show && (
+        <details className="text-sm text-muted-foreground" data-testid="idade-dictation-word">
+          <summary className="cursor-pointer font-semibold">Palavra a ditar (só o aplicador lê)</summary>
+          <p className="mt-1">
+            Fale a palavra <strong>{item.target.join("")}</strong> e deixe a criança montar.
+          </p>
+        </details>
+      )}
+      {item.kind === "say" && (
+        <div className="space-y-3">
+          <SayBody item={item} />
+          <Button type="button" size="lg" disabled={answered} onClick={onSpoken} className="min-h-14 w-full rounded-3xl text-base font-black sm:w-auto">
+            Registrar que a criança falou
+          </Button>
+        </div>
+      )}
+
+      {answered && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50/80 p-3 dark:border-amber-700 dark:bg-amber-950/30" role="status">
+          <span className="text-3xl" aria-hidden="true">
+            {feedback.icon}
+          </span>
+          <span className="text-sm font-bold text-amber-950 dark:text-amber-100">{feedback.text}</span>
+          <Button ref={nextRef} size="lg" className="ml-auto gap-1.5 rounded-2xl font-black" onClick={isLast ? onReview : onAdvance}>
+            {isLast ? "Abrir revisão do aplicador" : "Próximo item"} <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────── bloco concluído (vista infantil, sem contagem) ───────────────────────────────
+function BlockDone({ run, nextTitle, onNext, onRegistry }: { run: BlockRun; nextTitle?: string; onNext: () => void; onRegistry: () => void }) {
+  return (
+    <div role="status" className={`rounded-3xl border border-border/60 bg-gradient-to-br p-5 text-center shadow-sm sm:p-6 ${run.meta.surface}`}>
+      <div className="text-5xl" aria-hidden="true">
+        {run.meta.emoji}
+      </div>
+      <p className={`mt-2 text-lg font-black ${run.meta.accent}`}>{run.meta.doneLabel}</p>
+      {nextTitle ? (
+        <Button size="lg" className="mt-4 gap-1.5 rounded-2xl font-black" onClick={onNext}>
+          Ir para {nextTitle} <ChevronRight className="h-4 w-4" />
+        </Button>
+      ) : (
+        <p className="mt-3 text-sm font-semibold">Avaliação concluída.</p>
+      )}
+      <div className="mt-4">
+        <Button variant="outline" className="gap-1.5 rounded-2xl" onClick={onRegistry}>
+          <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Registro do aplicador
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────── revisão do aplicador (gabarito; não é vista da criança) ───────────────────────────────
+function ReviewPanel({
+  run,
+  onClassify,
+  onConclude,
+  onBack,
+}: {
+  run: BlockRun;
+  onClassify: (position: number, outcome: Outcome | null) => void;
+  onConclude: () => void;
+  onBack: () => void;
+}) {
+  const ready = canConcludeReview(run.records);
+  return (
+    <section aria-label="Revisão do aplicador" className="space-y-4 rounded-3xl border border-border/60 bg-card p-4 shadow-sm sm:p-6">
+      <div>
+        <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Revisão do aplicador · {run.meta.title}</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          Esta tela mostra o gabarito: não deve ser vista pela criança. Classifique cada item pelo que foi observado. O toque na tela ainda não é registro validado.
+        </p>
+      </div>
+      <ol className="space-y-3">
+        {run.items.map((item, position) => {
+          const record = run.records[position];
+          const id = `classificacao-${run.meta.domain}-${position}`;
+          return (
+            <li key={item.id} className="space-y-2 rounded-2xl border border-border/60 p-3">
+              <p className="text-sm font-semibold">Item {position + 1} · {item.say}</p>
+              <p className="text-xs text-muted-foreground">
+                Gabarito: <strong className="text-foreground">{expectedText(item)}</strong> · Registro: {recordedText(record)}
+              </p>
+              <label htmlFor={id} className="block text-xs font-semibold">
+                Classificação do item {position + 1}
+              </label>
+              <select
+                id={id}
+                value={record.outcome ?? ""}
+                onChange={event => onClassify(position, event.target.value === "" ? null : (event.target.value as Outcome))}
+                className="min-h-11 w-full rounded-xl border bg-background px-3 text-sm"
+              >
+                <option value="">Escolha o desfecho</option>
+                {OUTCOMES.map(outcome => (
+                  <option key={outcome} value={outcome}>
+                    {OUTCOME_LABELS[outcome]}
+                  </option>
+                ))}
+              </select>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={!ready} onClick={onConclude} className="rounded-2xl font-black">
+          Concluir revisão
+        </Button>
+        <Button variant="outline" onClick={onBack} className="rounded-2xl">
+          Voltar à vista infantil
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+// ─────────────────────────────── registro do aplicador (contagens descritivas) ───────────────────────────────
+function RegistryPanel({ runs, age, onBack }: { runs: BlockRun[]; age: number; onBack: () => void }) {
+  const validated = runs.filter(run => run.validated);
+  const totals = summarizeRecords(validated.flatMap(run => run.records));
+  const pending = summarizeRecords(runs.flatMap(run => run.records)).pendentes;
+  const reportItems = validated.flatMap(run =>
+    run.items.map((item, position) => {
+      const record = run.records[position];
+      return {
+        question: `[${run.meta.title}] ${item.say}`,
+        answer: `${recordedText(record)} · desfecho: ${record.outcome ? OUTCOME_LABELS[record.outcome] : "pendente"} · esperado: ${expectedText(item)}`,
+      };
+    }),
+  );
+  return (
+    <section aria-label="Registro do aplicador" className="space-y-4 rounded-3xl border border-border/60 bg-card p-4 shadow-sm sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-black">Registro do aplicador · {ageProfileLabel(age)}</h2>
+        <Button variant="outline" onClick={onBack} className="rounded-2xl">
+          Voltar à vista infantil
+        </Button>
+      </div>
+      <p className="text-xs leading-relaxed text-muted-foreground">{NATURE}</p>
+      <div className="grid gap-2 text-sm sm:grid-cols-2">
+        <p>Blocos validados: {validated.length} de {runs.length}</p>
+        <p>Itens avaliados: {totals.avaliados}</p>
+        <p>Acertos: {totals.acertos}</p>
+        <p>Não acertos: {totals.naoAcertos}</p>
+        <p>Ausências (fora do denominador): {totals.ausencias}</p>
+        <p>Pendentes: {pending}</p>
+      </div>
+      {reportItems.length > 0 ? (
+        <>
+          <ClinicalReport
+            scaleName="Por Faixa Etária · Ditado e Leitura"
+            scaleFullName="Leitura em voz alta, compreensão de texto e ditado/escrita por faixa etária"
+            items={reportItems}
+            patientAge={ageProfileLabel(age)}
+          />
+          <SaveToPatient scaleName="Por Faixa Etária · Ditado e Leitura" responses={reportItems} patientAge={ageProfileLabel(age)} />
+        </>
+      ) : (
+        <p className="text-sm text-muted-foreground">Nenhum bloco validado ainda.</p>
+      )}
+    </section>
   );
 }

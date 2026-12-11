@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Superpowers · roteiro</title>
+</head>
+<body>
+<p>Carregando roteiro…</p>
+<script>
+/* Moldura isolada do Superpowers. Não contém dados nem rede: recebe o HTML já
+   autorizado pela aplicação pai por postMessage e o renderiza nesta moldura.
+   Protocolo fixo (client/src/features/superpowers/frameProtocol.ts):
+   "superpowers:ready" (moldura → pai) e "superpowers:render" (pai → moldura). */
+(function () {
+  "use strict";
+  var rendered = false;
+  window.addEventListener("message", function (event) {
+    if (rendered || event.source !== window.parent) return;
+    var data = event.data;
+    if (!data || data.type !== "superpowers:render" || typeof data.html !== "string") return;
+    rendered = true;
+    document.open();
+    document.write(data.html);
+    document.close();
+  });
+  window.parent.postMessage({ type: "superpowers:ready" }, "*");
+})();
+</script>
+</body>
+</html>

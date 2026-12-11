@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useId, useState, useMemo } from "react";
 import {
   pantScales,
   pantDomains,
@@ -83,6 +83,7 @@ const domainTextColor: Record<number, string> = {
 };
 
 export default function PantPage() {
+  const accordionId = useId();
   const [showResult, setShowResult] = useState(false);
   const [expandedDomain, setExpandedDomain] = useState<number | null>(1);
   const [showAnchor, setShowAnchor] = useState<string | null>(null);
@@ -258,11 +259,17 @@ export default function PantPage() {
         const dp = domainProgress(domain.id);
         const Icon = domainIcons[domain.id];
         const domainScales = scalesByDomain[domain.id] || [];
+        const buttonId = `${accordionId}-domain-${domain.id}`;
+        const panelId = `${buttonId}-panel`;
 
         return (
           <div key={domain.id} className="space-y-3">
             {/* Domain header */}
             <button
+              id={buttonId}
+              type="button"
+              aria-expanded={isExpanded}
+              aria-controls={panelId}
               onClick={() => setExpandedDomain(isExpanded ? null : domain.id)}
               className={`w-full flex items-center justify-between p-4 rounded-xl ${domainAccentBg[domain.id]} border ${domainAccentBorder[domain.id]} transition-colors hover:opacity-90`}
               data-testid={`button-domain-${domain.id}`}
@@ -297,9 +304,15 @@ export default function PantPage() {
             </button>
 
             {/* Scales within domain */}
-            {isExpanded && (
-              <div className="space-y-2 ml-1">
-                {domainScales.map((scale) => {
+            <div
+              id={panelId}
+              role="region"
+              aria-labelledby={buttonId}
+              hidden={!isExpanded}
+              className="space-y-2 ml-1"
+            >
+              {isExpanded &&
+                domainScales.map((scale) => {
                   const currentAnswer = answers[scale.number];
                   const isAnswered = currentAnswer !== undefined;
 
@@ -389,8 +402,7 @@ export default function PantPage() {
                     </Card>
                   );
                 })}
-              </div>
-            )}
+            </div>
           </div>
         );
       })}

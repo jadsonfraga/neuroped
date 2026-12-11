@@ -115,6 +115,7 @@ function render(data) {
   }
   hide($("consent-card"));
   show($("content"));
+  $("content-title").focus();
 }
 
 async function init() {

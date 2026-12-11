@@ -8,6 +8,7 @@
 // devolve um relatório de controle (lacunas, estilo, segunda leitura, linha de
 // prontuário para IA) separado do laudo.
 // ============================================================================
+import { nomeDaFonte, nomeDaVersao } from "../scaleResultProvenance";
 import { escalasSemEscore, mesAno } from "./escalas";
 import { conferirEstilo } from "./estilo";
 import {
@@ -194,10 +195,10 @@ function anexoTecnico(e: EntradaLaudoUmClique): string | null {
   if (!e.incluirAnexoTecnico) return null;
   const sel = e.escalas.filter((s) => s.incluir);
   if (!sel.length) return null;
-  const cab = "| Instrumento | Data | Respondente | Resultado | Leitura em uma linha |\n|---|---|---|---|---|";
+  const cab = "| Instrumento | Data | Respondente | Fonte registrada | Versão | Resultado | Leitura em uma linha |\n|---|---|---|---|---|---|---|";
   const linhas = sel.map((s) => {
     const res = [s.escore !== null ? `escore ${s.escore}` : "", s.classificacao].filter(Boolean).join("; ") || "resultado sem escore registrado";
-    return `| ${s.nome} | ${mesAno(s.data)} | ${s.respondente || "não registrado"} | ${res} | ${t(s.leitura) || "leitura a completar pelo médico"} |`;
+    return `| ${s.nome} | ${mesAno(s.data)} | ${s.respondente || "não registrado"} | ${nomeDaFonte(s.fonte ?? "")} | ${nomeDaVersao(s).replaceAll("|", "\\|").replace(/\s+/g, " ")} | ${res} | ${t(s.leitura) || "leitura a completar pelo médico"} |`;
   });
   return `Anexo técnico\n\n${cab}\n${linhas.join("\n")}`;
 }

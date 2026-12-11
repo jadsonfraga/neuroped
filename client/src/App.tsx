@@ -1,3 +1,5 @@
+import { isGuidedCatalogueJourney } from "@/features/atividades-guiadas/manifest";
+import { GuidedCatalogueFilterScope } from "@/features/atividades-guiadas/CatalogueFilters";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { Switch, Route, Router, Redirect, useLocation } from "wouter";
 import {
@@ -81,6 +83,7 @@ const NeuropedAcompanhamentoPage = lazy(() => import("@/pages/neuroped-acompanha
 const HeadacheCalendarPage = lazy(() => import("@/pages/headache-calendar"));
 const TeaPage = lazy(() => import("@/pages/tea"));
 const TeaBehaviorsPage = lazy(() => import("@/pages/tea-behaviors"));
+const TrilhaTeaPage = lazy(() => import("@/pages/trilha-tea"));
 const PsiquiatriaGuiaPage = lazy(() => import("@/pages/psiquiatria-guia"));
 const BateriaJadsonPage = lazy(() => import("@/pages/bateria-jadson"));
 const EmdiPage = lazy(() => import("@/pages/emdi"));
@@ -122,6 +125,9 @@ const TestesDiretosPage = lazy(() => import("@/pages/sonda-dez-daily"));
 const TestesReconhecimentoPage = lazy(() => import("@/pages/teste-reconhecimento-visual"));
 const TestesCognitivosPage = lazy(() => import("@/pages/testes-cognitivos-faixa-etaria"));
 const AmandaPage = lazy(() => import("@/features/amanda/Amanda"));
+const SuperpowersPage = lazy(() => import("@/features/superpowers/SuperpowersPage"));
+const SuperpowersToolPage = lazy(() => import("@/features/superpowers/SuperpowersToolPage"));
+const AtividadesGuiadas = lazy(() => import("@/features/atividades-guiadas/AtividadesGuiadas"));
 const Direct5Page = lazy(() => import("@/features/direct5/Direct5"));
 const SocialMindPage = lazy(() => import("@/features/social-mind/SocialMind"));
 const EonDigitalPage = lazy(() => import("@/features/eon-digital/EonDigital"));
@@ -309,10 +315,8 @@ function AppRouter() {
     );
   }
 
-  return (
-    <Suspense fallback={<LoadingSpinner />}>
-      <Layout>
-        <Suspense fallback={<LoadingSpinner />}>
+  const isGuidedCatalogue = isGuidedCatalogueJourney(location);
+  const guardedRoutes = (
           <RouteGuard>
             <PageTransition>
           <Switch>
@@ -343,6 +347,7 @@ function AppRouter() {
             <Route path="/cefaleia" component={HeadacheCalendarPage} />
             <Route path="/tea" component={TeaPage} />
             <Route path="/tea-comportamentos" component={TeaBehaviorsPage} />
+            <Route path="/observa-tea-2a6" component={TrilhaTeaPage} />
             <Route path="/psiquiatria" component={PsiquiatriaGuiaPage} />
             <Route path="/bateria-jadson" component={BateriaJadsonPage} />
             <Route path="/emdi" component={EmdiPage} />
@@ -385,7 +390,20 @@ function AppRouter() {
             <Route path="/testes-diretos" component={TestesDiretosPage} />
             <Route path="/testes-reconhecimento" component={TestesReconhecimentoPage} />
             <Route path="/testes-cognitivos" component={TestesCognitivosPage} />
+            <Route path="/atividades-guiadas/:atividade" component={AtividadesGuiadas} />
+            <Route path="/atividades-guiadas" component={AtividadesGuiadas} />
             <Route path="/amanda" component={AmandaPage} />
+            <Route path="/superpowers" component={SuperpowersPage} />
+            <Route path="/superpowers-trilha-6-12-ed1">{() => <SuperpowersToolPage toolId="trilha-observacao-6-a-12" />}</Route>
+            <Route path="/superpowers-trilha-6-12-ed2">{() => <SuperpowersToolPage toolId="trilha-observacao-6-a-12-v2" />}</Route>
+            <Route path="/superpowers-trilha-6-12-ed3">{() => <SuperpowersToolPage toolId="trilha-observacao-6-a-12-v3" />}</Route>
+            <Route path="/superpowers-trilha-6-12-ed4">{() => <SuperpowersToolPage toolId="trilha-observacao-6-a-12-v4" />}</Route>
+            <Route path="/superpowers-trilha-6-12-ed5">{() => <SuperpowersToolPage toolId="trilha-observacao-6-a-12-v5" />}</Route>
+            <Route path="/superpowers-circuito-visual-2-6">{() => <SuperpowersToolPage toolId="circuito-visual-2-a-6" />}</Route>
+            <Route path="/superpowers-circuito-habilidades-2-6">{() => <SuperpowersToolPage toolId="circuito-de-habilidades-2-a-6" />}</Route>
+            <Route path="/superpowers-circuito-habilidades-6-13">{() => <SuperpowersToolPage toolId="circuito-de-habilidades-6-a-13" />}</Route>
+            <Route path="/superpowers-oficina-descobertas-2-6">{() => <SuperpowersToolPage toolId="oficina-de-descobertas-2-a-6" />}</Route>
+            <Route path="/superpowers-oficina-descobertas-6-17">{() => <SuperpowersToolPage toolId="oficina-de-descobertas-6-a-17" />}</Route>
             <Route path="/direct5" component={Direct5Page} />
             <Route path="/social-mind">{() => <SocialMindPage />}</Route>
             <Route path="/habilidades-sociais" component={HabilidadesSociais} />
@@ -600,6 +618,12 @@ function AppRouter() {
           </Switch>
             </PageTransition>
           </RouteGuard>
+  );
+  return (
+    <Suspense fallback={<LoadingSpinner />}>
+      <Layout>
+        <Suspense fallback={<LoadingSpinner />}>
+          {isGuidedCatalogue ? <GuidedCatalogueFilterScope>{guardedRoutes}</GuidedCatalogueFilterScope> : guardedRoutes}
         </Suspense>
       </Layout>
     </Suspense>

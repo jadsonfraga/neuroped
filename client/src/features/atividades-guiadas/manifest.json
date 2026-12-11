@@ -1,0 +1,207 @@
+[
+  {
+    "id": "circuito-visual",
+    "title": "Circuito Visual",
+    "age": "2 a 6 anos",
+    "group": "Circuitos",
+    "source": "Circuito-Visual-2-a-6.html",
+    "minMonths": 24,
+    "maxMonths": 83,
+    "superpowersTabId": "circuito-visual-2-a-6"
+  },
+  {
+    "id": "habilidades-2-6",
+    "title": "Circuito de Habilidades",
+    "age": "2 a 6 anos",
+    "group": "Circuitos",
+    "source": "Circuito-de-Habilidades-2-a-6.html",
+    "minMonths": 24,
+    "maxMonths": 83,
+    "superpowersTabId": "circuito-de-habilidades-2-a-6"
+  },
+  {
+    "id": "habilidades-6-13",
+    "title": "Circuito de Habilidades",
+    "age": "6 a 13 anos",
+    "group": "Circuitos",
+    "source": "Circuito-de-Habilidades-6-a-13.html",
+    "minMonths": 72,
+    "maxMonths": 167,
+    "superpowersTabId": "circuito-de-habilidades-6-a-13"
+  },
+  {
+    "id": "oficina-2-6",
+    "title": "Oficina de Descobertas",
+    "age": "2 a 6 anos",
+    "group": "Circuitos",
+    "source": "Oficina-de-Descobertas-2-a-6.html",
+    "minMonths": 24,
+    "maxMonths": 83,
+    "superpowersTabId": "oficina-de-descobertas-2-a-6"
+  },
+  {
+    "id": "oficina-6-17",
+    "title": "Oficina de Descobertas",
+    "age": "6 a 17 anos",
+    "group": "Circuitos",
+    "source": "Oficina-de-Descobertas-6-a-17.html",
+    "minMonths": 72,
+    "maxMonths": 215,
+    "superpowersTabId": "oficina-de-descobertas-6-a-17"
+  },
+  {
+    "id": "social-6-12-v1",
+    "title": "Trilha de Observação · V1",
+    "age": "6 a 12 anos",
+    "group": "Observação social",
+    "source": "Trilha-Observacao-6-a-12.html",
+    "minMonths": 72,
+    "maxMonths": 155,
+    "superpowersTabId": "trilha-observacao-6-a-12"
+  },
+  {
+    "id": "social-6-12-v2",
+    "title": "Trilha de Observação · V2",
+    "age": "6 a 12 anos",
+    "group": "Observação social",
+    "source": "Trilha-Observacao-6-a-12-v2.html",
+    "minMonths": 72,
+    "maxMonths": 155,
+    "superpowersTabId": "trilha-observacao-6-a-12-v2"
+  },
+  {
+    "id": "social-6-12-v3",
+    "title": "Trilha de Observação · V3",
+    "age": "6 a 12 anos",
+    "group": "Observação social",
+    "source": "Trilha-Observacao-6-a-12-v3.html",
+    "minMonths": 72,
+    "maxMonths": 155,
+    "superpowersTabId": "trilha-observacao-6-a-12-v3"
+  },
+  {
+    "id": "social-6-12-v4",
+    "title": "Trilha de Observação · V4",
+    "age": "6 a 12 anos",
+    "group": "Observação social",
+    "source": "Trilha-Observacao-6-a-12-v4.html",
+    "minMonths": 72,
+    "maxMonths": 155,
+    "superpowersTabId": "trilha-observacao-6-a-12-v4"
+  },
+  {
+    "id": "social-6-12-v5",
+    "title": "Trilha de Observação · V5",
+    "age": "6 a 12 anos",
+    "group": "Observação social",
+    "source": "Trilha-Observacao-6-a-12-v5.html",
+    "minMonths": 72,
+    "maxMonths": 155,
+    "superpowersTabId": "trilha-observacao-6-a-12-v5"
+  },
+  {
+    "id": "social-12-19",
+    "title": "Trilha de Observação",
+    "age": "12 a 19 anos",
+    "group": "Observação social",
+    "source": "Trilha-Observacao-12-a-19.html",
+    "minMonths": 144,
+    "maxMonths": 239
+  },
+  {
+    "id": "social-20-mais",
+    "title": "Entre Contextos",
+    "age": "20 anos ou mais",
+    "group": "Observação social",
+    "source": "Trilha-Observacao-20-mais.html",
+    "minMonths": 240,
+    "maxMonths": null
+  },
+  {
+    "id": "foco-4-10",
+    "title": "Foco em Ação",
+    "age": "4 a 10 anos",
+    "group": "Atenção e organização",
+    "source": "Circuito-TDAH-04-a-10.html",
+    "minMonths": 48,
+    "maxMonths": 131
+  },
+  {
+    "id": "foco-11-19",
+    "title": "Foco em Ação",
+    "age": "11 a 19 anos",
+    "group": "Atenção e organização",
+    "source": "Circuito-TDAH-11-a-19.html",
+    "minMonths": 132,
+    "maxMonths": 239
+  },
+  {
+    "id": "foco-20-mais",
+    "title": "Foco em Ação",
+    "age": "20 anos ou mais",
+    "group": "Atenção e organização",
+    "source": "Circuito-TDAH-20-mais.html",
+    "minMonths": 240,
+    "maxMonths": null
+  },
+  {
+    "id": "estudio-fala",
+    "title": "Estúdio de Fala",
+    "age": "A partir de 3 anos",
+    "group": "Fala e linguagem",
+    "minMonths": 36,
+    "maxMonths": null,
+    "mode": "Tablet + mediação oral",
+    "source": "Estudio-de-Fala-NeuroPed.html"
+  },
+  {
+    "id": "expedicao-escolar",
+    "title": "Expedição Escolar",
+    "age": "1º ao 9º ano",
+    "group": "Leitura, escrita e matemática",
+    "minMonths": null,
+    "maxMonths": null,
+    "mode": "Tablet + instrução da equipe; confirme o ano escolar",
+    "source": "Expedicao-Escolar-NeuroPed.html"
+  },
+  {
+    "id": "mapa-vida",
+    "title": "Mapa da Vida",
+    "age": "Bebês a adultos",
+    "group": "Autonomia e rotina",
+    "minMonths": 0,
+    "maxMonths": null,
+    "mode": "Entrevista; cena pontual opcional",
+    "source": "Mapa-da-Vida-NeuroPed.html"
+  },
+  {
+    "id": "ilha-formas",
+    "title": "Ilha das Formas",
+    "age": "3 a 9 anos",
+    "group": "Percepção visual",
+    "minMonths": 36,
+    "maxMonths": 119,
+    "mode": "Tablet + mediação",
+    "source": "Ilha-das-Formas-NeuroPed.html"
+  },
+  {
+    "id": "pequenas-descobertas",
+    "title": "Pequenas Descobertas",
+    "age": "0 a 42 meses",
+    "group": "Primeira infância",
+    "minMonths": 0,
+    "maxMonths": 42,
+    "mode": "Observação mediada; o bebê não precisa olhar a tela",
+    "source": "Pequenas-Descobertas-NeuroPed.html"
+  },
+  {
+    "id": "rotas-movimento",
+    "title": "Rotas do Movimento",
+    "age": "Bebês a adultos",
+    "group": "Movimento e acesso",
+    "minMonths": 0,
+    "maxMonths": null,
+    "mode": "Guia presencial; não é exame motor pelo tablet",
+    "source": "Rotas-do-Movimento-NeuroPed.html"
+  }
+]

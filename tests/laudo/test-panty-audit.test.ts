@@ -39,3 +39,16 @@ test("bloqueia revisão incompleta de medicação", () => {
   const d = base(); d.medicamentos.push({ principioAtivo: "Fármaco de teste", apresentacao: "", concentracao: "", dosePorTomada: "", frequencia: "", verificacaoMedica: false });
   assert.ok(auditarDossie(d).achados.some(a => a.codigo === "MEDICACAO"));
 });
+
+test("duas referências à mesma fonte não sustentam uma divergência", () => {
+  const d = base();
+  d.divergencias[0].fonteIds = ["f1", "f1"];
+  assert.ok(auditarDossie(d).achados.some(a => a.codigo === "DIVERGENCIA_FONTE"));
+});
+test("bloqueia identificador de fonte duplicado ou vazio", () => {
+  for (const id of ["f1", " "]) {
+    const d = base();
+    d.fontes.push({ ...d.fontes[0], id });
+    assert.ok(auditarDossie(d).achados.some(a => a.codigo === "FONTE_ID"));
+  }
+});
