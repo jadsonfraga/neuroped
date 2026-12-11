@@ -889,7 +889,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                         [sectionKey]: !(prev[sectionKey] ?? false),
                       }))
                     }
-                    className="flex w-full items-center gap-2 rounded-lg px-3 pt-3 pb-1 text-left text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex w-full items-center gap-2 rounded-lg px-3 pt-3 pb-1 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     aria-expanded={sectionOpen}
                     aria-controls={`nav-section-${si}`}
                   >
@@ -942,7 +942,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                             href={item.href}
                           >
                             <div
-                              title={priority ? `${item.label} — acesso prioritário` : undefined}
+                              title={priority ? `${item.label} — acesso prioritário` : item.label}
                               data-testid={`nav-${item.label}`}
                               data-nav-href={item.href}
                               data-tone={tone}
@@ -959,12 +959,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
                                 aria-hidden="true"
                               />
                               {!collapsed && (
-                                <span className="np-nav-item__label text-xs truncate">
+                                <span className="np-nav-item__label text-xs leading-tight line-clamp-2 break-words">
                                   {item.label}
                                 </span>
                               )}
                               {collapsed && (
-                                <span className="np-nav-item__label text-xs truncate lg:hidden">
+                                <span className="np-nav-item__label text-xs leading-tight line-clamp-2 break-words lg:hidden">
                                   {item.label}
                                 </span>
                               )}

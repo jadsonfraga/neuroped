@@ -57,6 +57,11 @@ jobs:
           touch client/index.html
           node tests/e2e/navigation-refinement-proof.mjs depois artifacts/nav-refinement/depois
           echo "${GITHUB_SHA}" > artifacts/nav-refinement/sha-testado.txt
+      - name: Contraste e sobreposição da barra inferior no SHA testado
+        run: |
+          set -euo pipefail
+          npm run audit:contrast
+          node tests/e2e/dock-sobreposicao.mjs
       - name: Preserve synthetic before/after evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

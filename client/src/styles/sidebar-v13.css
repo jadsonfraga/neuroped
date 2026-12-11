@@ -471,6 +471,18 @@
 
 /* ─────────────────────────── Navegação ─────────────────────────── */
 
+/* Foco por teclado: o <a> do Link é inline e envolve o cartão do item; o anel
+   genérico desenhado no <a> não acompanha a caixa do item. O anel vai para o
+   próprio item (mesmo token --ring da busca), sem mudar cor nem layout. */
+.np-app-sidebar a:focus-visible:has(> :is(.np-nav-item, .np-side-hero, .np-side-tile, .np-side-connection, .np-side-rail-icon)) {
+  outline: none;
+}
+
+.np-app-sidebar a:focus-visible > :is(.np-nav-item, .np-side-hero, .np-side-tile, .np-side-connection, .np-side-rail-icon) {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
 #sidebar-nav > div > button {
   min-height: 2rem;
   border-radius: 0.7rem;
