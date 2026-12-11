@@ -120,6 +120,28 @@ async function playObjective(prefix, { maxSteps = 20 } = {}) {
   return { steps: i, certo: await n("acertou"), errado: await n("nao"), pulou: await n("pulou") };
 }
 
+/** Versão para os pais: mesmo jogo objetivo, resultado sem certo/errado nem gabarito. */
+async function playFamily(prefix, { maxSteps = 20 } = {}) {
+  let i = 0;
+  while (await page.getByTestId(`${prefix}-step`).count()) {
+    assert.ok(i < maxSteps, "o jogo termina");
+    if (i === 1) {
+      await manualTap(`${prefix}-pular`);
+      await page.getByTestId(`${prefix}-next`).waitFor();
+      await manualTap(`${prefix}-next`);
+    } else {
+      await pace();
+      await page.getByTestId(`${prefix}-option`).first().click();
+      await page.getByTestId(`${prefix}-next`).waitFor();
+      if (!(await page.getByTestId(`${prefix}-step`).count())) await openResultsAsAdult(prefix);
+      else await manualTap(`${prefix}-next`);
+    }
+    i += 1;
+  }
+  await page.getByTestId(`${prefix}-results`).waitFor();
+  return i;
+}
+
 try {
   // Sonda 10: Modo Fácil objetivo, 3 anos (quatro opções por item)
   await open("testes-diretos", "sonda-track-tabs");
@@ -372,6 +394,34 @@ try {
   assert.equal(await button("Começar o jogo").isEnabled(), true);
   page.off("dialog", acceptAgeChange);
   page.on("dialog", acceptDialog);
+  // Versão para os pais (/jogos-familia): orientação, escolha, mesmo jogo objetivo e
+  // resultado sem certo/errado, contagem de acertos nem resposta esperada.
+  await open("jogos-familia", "jogos-familia");
+  await page.getByTestId("jogos-familia-brief").waitFor();
+  assert.equal(await page.getByTestId("jogos-familia-start").isDisabled(), true, "sem jogo e idade não começa");
+  await page.getByTestId("jogos-familia-tool-sonda").check();
+  await page.getByTestId("jogos-familia-years").fill("1");
+  assert.equal(await page.getByTestId("jogos-familia-start").isDisabled(), true, "1 ano fica fora da versão para os pais");
+  await page.getByTestId("jogos-familia-years").fill("6");
+  await screen("familia-orientacao", '[data-testid="jogos-familia"]');
+  await page.getByTestId("jogos-familia-start").click();
+  await page.getByTestId("jogos-familia-game-step").waitFor();
+  assert.equal(await page.getByTestId("jogos-familia-game-acertou").count(), 0, "sem julgamento manual");
+  const familySteps = await playFamily("jogos-familia-game");
+  const familyResults = await page.getByTestId("jogos-familia-game-results").innerText();
+  assert.doesNotMatch(familyResults, /\bCerto\b|\bErrado\b|Acertou|Não acertou|certo:/, "resultado da família sem certo/errado nem gabarito");
+  assert.equal(await page.getByTestId("jogos-familia-game-count-acertou").count(), 0);
+  assert.equal(await page.getByTestId("jogos-familia-game-count-pulou").innerText(), "1");
+  assert.equal(Number(await page.getByTestId("jogos-familia-game-count-respondidos").innerText()), familySteps - 1);
+  const familyReport = await page.getByLabel("Resultado do jogo").inputValue();
+  assert.match(familyReport, /Versão para os pais/);
+  assert.match(familyReport, /tocou: /);
+  assert.doesNotMatch(familyReport, /certo: |Certo: |Errado: /);
+  await screen("familia-resultado", '[data-testid="jogos-familia-game-results"]');
+  await button("Limpar a tela").click();
+  await page.getByTestId("jogos-familia-brief").waitFor();
+  assert.equal(await page.getByTestId("jogos-familia-game-results").count(), 0, "limpar volta à orientação");
+
   assert.deepEqual(errors, [], "sem erros de página");
   console.log(`Modo Fácil: guia físico 12/23m, transição digital aos 24m e quatro jogos verificados até o resultado (Sonda ${sonda.steps} passos, OBS-10 ${obs.steps} passos, Reconhecimento com toque automático, Cognitivo 16 passos com toque e montagem automáticos).`);
 } finally {
