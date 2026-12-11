@@ -189,16 +189,16 @@ assert.doesNotMatch(confirmDialog, /role="alertdialog"/);
 
 // Nascimento futuro é barrado na UI (max + validação) nas duas telas, e o
 // diálogo live diz a verdade: arquivar preserva dados, não exclui.
-// Detalhe: limite direto no campo. Lista: o limite vem de maxBirthDate (=
-// localIsoDate(), da #1638) e o envio confere com isAcceptableBirthDate.
+for (const page of [patientsPage, patientDetail]) {
+  assert.match(page, /Data de nascimento não pode estar no futuro\./);
+}
+// Detalhe: max direto; lista: o mesmo dia de hoje, em constante usada também na
+// validação do envio (forma canônica da #1638, travada em patient-birth-date-and-archive).
 assert.match(patientDetail, /type="date"\s*\n\s*max=\{localIsoDate\(\)\}/);
-assert.match(patientDetail, /Data de nascimento não pode estar no futuro\./);
 assert.match(patientsPage, /const maxBirthDate = localIsoDate\(\);/);
-assert.match(patientsPage, /type="date"[\s\S]{0,120}?max=\{maxBirthDate\}/);
-assert.match(patientsPage, /isAcceptableBirthDate\(formBirth, maxBirthDate\)[\s\S]{0,120}?Data de nascimento inválida ou no futuro\./);
+assert.match(patientsPage, /id="patient-birth"\s*\n\s*type="date"\s*\n\s*value=\{formBirth\}\s*\n\s*max=\{maxBirthDate\}/);
 assert.match(patientsPage, /Arquivar \$\{confirmingDelete\?\.name/);
-// Texto honesto da #1638: arquivar não apaga e não é a exclusão definitiva.
-assert.match(patientsPage, /Nenhum dado é apagado\. A exclusão definitiva é um processo separado/);
+assert.match(patientsPage, /Arquivar não é excluir definitivamente/);
 assert.match(
   patientsPage,
   /onError: \(error\) => \{[\s\S]*?setConfirmingDelete\(null\);[\s\S]*?invalidateApiQueries/,
