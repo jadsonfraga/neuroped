@@ -9,6 +9,7 @@ import {
   CommandItem,
   CommandShortcut,
 } from "@/components/ui/command";
+import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useRecents } from "@/hooks/useFavorites";
 import { navigablePages } from "@/data/navigation";
 import {
@@ -34,6 +35,21 @@ import { hasConfiguredMasterPin, isMasterPinUnlocked } from "@/lib/masterPin";
  * consultados depois de ao menos 2 caracteres e seus nomes nunca entram no
  * histórico local de "recentes" da paleta.
  */
+
+// As mesmas listas e controles de acesso valem para atalhos e pesquisa.
+const PUBLIC_STARTERS = [
+  "/orientacao-parental",
+  "/marcos-desenvolvimento",
+  "/curvas-crescimento",
+  "/caa",
+  "/ajuda",
+];
+const PRIVATE_STARTERS = [
+  "/amanda",
+  "/avaliar-direto",
+  "/marcos-desenvolvimento",
+  "/ajuda",
+];
 
 interface NavScale {
   id: string;
@@ -83,6 +99,7 @@ export function CommandPalette() {
   const { recents, pushRecent } = useRecents();
   const { accessMode, isAuthenticated, isLoading, user } = useAuth();
   const normalizedSearch = normalize(search);
+  const hasSearch = normalizedSearch.length > 0;
   const onPublicRoute = isPublicRoute(path);
   const privateToolsAllowed = !IS_PUBLIC_ZONE && !onPublicRoute;
   const canRenderClinicalItem = useCallback(
@@ -101,6 +118,8 @@ export function CommandPalette() {
   const canOpenPatients = canRenderClinicalItem("/pacientes");
   const canOpenAgenda = canRenderClinicalItem("/agenda");
   const canOpenFilter = canRenderClinicalItem("/filtro");
+  const canSearchPatients = privateToolsAllowed && canOpenPatients;
+  const loadScaleIndex = privateToolsAllowed && open && (hasSearch || recents.length > 0);
   const patientSearchReady =
     privateToolsAllowed && canOpenPatients && open && normalizedSearch.length >= 2;
 
@@ -119,7 +138,7 @@ export function CommandPalette() {
   }, []);
 
   useEffect(() => {
-    if (!privateToolsAllowed || !open || navigableScales.length > 0) return;
+    if (!loadScaleIndex || navigableScales.length > 0) return;
     let cancelled = false;
     import("@/data/scaleFilter").then((mod) => {
       if (cancelled) return;
@@ -146,13 +165,14 @@ export function CommandPalette() {
     return () => {
       cancelled = true;
     };
-  }, [open, navigableScales.length, privateToolsAllowed]);
+  }, [loadScaleIndex, navigableScales.length]);
 
   const recentScales = useMemo(
     () =>
       recents
         .map((id) => navigableScales.find((s) => s.id === id))
-        .filter(Boolean) as NavScale[],
+        .filter(Boolean)
+        .slice(0, 2) as NavScale[],
     [recents, navigableScales],
   );
 
@@ -163,6 +183,11 @@ export function CommandPalette() {
         : navigablePages.filter((page) => canRenderClinicalItem(page.href)),
     [canRenderClinicalItem, onPublicRoute],
   );
+
+  const starterHrefs = privateToolsAllowed ? PRIVATE_STARTERS : PUBLIC_STARTERS;
+  const pagesToRender = hasSearch
+    ? visiblePages
+    : starterHrefs.flatMap(href => visiblePages.filter(page => page.href === href));
 
   const patients = useMemo<NavPatient[]>(() => {
     const raw = patientQuery.data;
@@ -187,52 +212,72 @@ export function CommandPalette() {
       .slice(0, 8);
   }, [normalizedSearch, patients]);
 
+  const changeOpen = useCallback((nextOpen: boolean) => {
+    setOpen(nextOpen);
+    if (!nextOpen) setSearch("");
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setOpen((value) => !value);
+        changeOpen(!open);
       }
     };
-    const onOpen = () => setOpen(true);
+    const onOpen = () => changeOpen(true);
     window.addEventListener("keydown", onKey);
     window.addEventListener(COMMAND_PALETTE_OPEN_EVENT, onOpen);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener(COMMAND_PALETTE_OPEN_EVENT, onOpen);
     };
-  }, []);
+  }, [changeOpen, open]);
 
   const goScale = useCallback(
     (id: string, href: string) => {
       pushRecent(id);
       navigate(href);
-      setOpen(false);
+      changeOpen(false);
     },
-    [pushRecent],
+    [changeOpen, pushRecent],
   );
 
   const goPage = useCallback((href: string) => {
     navigate(href);
-    setOpen(false);
-  }, []);
+    changeOpen(false);
+  }, [changeOpen]);
 
   const goPatient = useCallback((id: string) => {
     navigate(`/paciente/${encodeURIComponent(id)}`);
-    setOpen(false);
-  }, []);
+    changeOpen(false);
+  }, [changeOpen]);
 
   return (
-    <CommandDialog open={open} onOpenChange={setOpen}>
+    <CommandDialog open={open} onOpenChange={changeOpen}>
+      <div className="border-b px-4 pb-2 pt-3 pr-14">
+        <DialogTitle className="text-base">Busca global</DialogTitle>
+        <DialogDescription className="mt-1 text-xs">
+          {privateToolsAllowed
+            ? canSearchPatients
+              ? "Busca páginas, escalas e nomes de pacientes. Não pesquisa o conteúdo do prontuário."
+              : "Busca páginas e escalas disponíveis neste acesso. Não pesquisa pacientes ou prontuários."
+            : "Busca somente páginas públicas. Não pesquisa pacientes ou prontuários."}
+        </DialogDescription>
+      </div>
       <CommandInput
+        aria-label="Termo da busca global"
         placeholder={
-          privateToolsAllowed
-            ? "Buscar paciente, escala ou página…"
-            : "Buscar conteúdo público…"
+          canSearchPatients ? "Buscar página, escala ou nome de paciente…"
+            : privateToolsAllowed ? "Buscar página ou escala…" : "Buscar página pública…"
         }
         value={search}
         onValueChange={setSearch}
       />
+      {canSearchPatients && normalizedSearch.length === 1 && (
+        <p className="px-4 pt-2 text-xs text-muted-foreground" role="status">
+          Digite ao menos 2 caracteres para buscar nomes de pacientes.
+        </p>
+      )}
       <CommandList>
         <CommandEmpty>Nenhum resultado encontrado.</CommandEmpty>
 
@@ -311,7 +356,7 @@ export function CommandPalette() {
           </CommandGroup>
         )}
 
-        {privateToolsAllowed && recentScales.length > 0 && (
+        {privateToolsAllowed && !hasSearch && recentScales.length > 0 && (
           <CommandGroup heading="Escalas recentes">
             {recentScales.map((scale) => (
               <CommandItem
@@ -329,7 +374,7 @@ export function CommandPalette() {
           </CommandGroup>
         )}
 
-        {privateToolsAllowed && (
+        {privateToolsAllowed && (hasSearch && navigableScales.length > 0) && (
           <CommandGroup heading="Escalas">
             {navigableScales.map((scale) => (
               <CommandItem
@@ -354,8 +399,8 @@ export function CommandPalette() {
           </CommandGroup>
         )}
 
-        <CommandGroup heading="Páginas">
-          {visiblePages.map((page) => (
+        <CommandGroup heading={hasSearch ? "Páginas" : "Atalhos iniciais"}>
+          {pagesToRender.map((page) => (
             <CommandItem
               key={`page-${page.href}`}
               value={`pagina ${page.label} ${page.description ?? ""}`}

@@ -78,5 +78,8 @@ jobs:
           E2E_ROUTE: gad7
         run: npm run test:e2e:scales
 
+      - name: Verify global search scope and keyboard in Chromium
+        run: node tests/e2e/global-search-scope.mjs
+
       - name: Audit real initial JavaScript payload
         run: npm run test:bundle-audit && npm run audit:bundle
