@@ -135,6 +135,9 @@ export async function listLivePatients(
         context.env, clinicId, `patient-profile:${row.id}`, row.profile_encrypted,
       );
       consumed++;
+      // Registros legados inválidos permanecem no backend para correção
+      // administrativa, mas não aparecem como pacientes elegíveis na UI.
+      if (profile.birthDate && profile.birthDate > new Date().toISOString().slice(0, 10)) continue;
       if (searchQuery && !profile.name.toLocaleLowerCase("pt-BR").includes(searchQuery)) continue;
       data.push({
         id: row.id,

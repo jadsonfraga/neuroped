@@ -26,6 +26,7 @@ import {
   X,
   Pencil,
   Trash2,
+  Archive,
   ArrowRight,
   Calendar,
   ShieldCheck,
@@ -945,7 +946,7 @@ export default function PacientesPage() {
                           title={isRemoteClinical ? "Arquivar cadastro" : "Excluir cadastro"}
                           data-testid={`button-delete-${p.id}`}
                         >
-                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          {isRemoteClinical ? <Archive className="w-4 h-4" aria-hidden="true" /> : <Trash2 className="w-4 h-4" aria-hidden="true" />}
                         </Button>
                       </div>
                     </div>
