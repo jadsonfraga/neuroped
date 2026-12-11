@@ -23,6 +23,10 @@ export interface EscalaPontuada {
   /** Data ISO da aplicação (ou vazio). */
   data: string;
   respondente: string;
+  /** Metadados da aplicação, distintos do respondente editável e da origem do escore. */
+  fonte?: string;
+  versao?: string;
+  versaoConflitante?: boolean;
   /** Escore bruto salvo no resultado; null quando não foi registrado. */
   escore: number | null;
   /** Classificação salva ou derivada por ponto de corte oficial já existente. */
