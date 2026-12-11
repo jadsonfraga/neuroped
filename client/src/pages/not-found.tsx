@@ -1,9 +1,12 @@
 import { Suspense, lazy } from "react";
 import { createPortal } from "react-dom";
 import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { AlertCircle, ArrowLeft, Home } from "lucide-react";
 import { useLocation } from "wouter";
 import { RouteGuard } from "@/components/RouteGuard";
+import { useAuth } from "@/contexts/AuthContext";
+import { PUBLIC_HOME } from "@/lib/publicRoutes";
 
 // Ponte de defesa em profundidade exigida pela política de acesso
 // (scripts/guards/audit-access-policy.mjs): rota sensível mantém proteção
@@ -14,7 +17,8 @@ const DocumentosPage = lazy(() => import("./documentos"));
 const EspecialidadesPremiumPage = lazy(() => import("./especialidades-premium"));
 
 export default function NotFound() {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
+  const { isAuthenticated } = useAuth();
 
   if (location === "/documentos") {
     return (
@@ -53,6 +57,26 @@ export default function NotFound() {
           <p className="mt-4 text-sm text-muted-foreground">
             Esta rota ainda não possui tela dedicada no NeuroPed.
           </p>
+
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="not-found-back"
+              onClick={() => window.history.back()}
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+              Voltar
+            </Button>
+            <Button
+              type="button"
+              data-testid="not-found-home"
+              onClick={() => setLocation(isAuthenticated ? "/" : PUBLIC_HOME)}
+            >
+              <Home className="mr-2 h-4 w-4" aria-hidden="true" />
+              Ir para o início
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>
