@@ -4,6 +4,7 @@ import {
   isRemoteIntakeRespondentKind,
   type RemoteIntakeRespondentKind,
 } from "../../../../shared/remote-intake";
+import { PREVISIT_INTAKE_LIMIT, PREVISIT_SUMMARY_VIEW, type PendingIntakeMetadata, type PrevisitIntakeSummary } from "../../../../shared/previsit-summary";
 import { getContextUser } from "../../auth/_authorization";
 import { requireBillingEntitlement } from "../../billing/_guard";
 import {
@@ -113,6 +114,11 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
   const url = new URL(context.request.url);
   const clinicId = cleanIntakeText(url.searchParams.get("clinicId"), 80);
   const patientId = cleanIntakeText(url.searchParams.get("patientId"), 120);
+  const views = url.searchParams.getAll("view");
+  const previsitSummary = views[0] === PREVISIT_SUMMARY_VIEW;
+  if (views.length > 0 && (!previsitSummary || views.length !== 1)) {
+    return tenantError("Recorte de pré-consulta inválido.", "VALIDATION_ERROR", 400);
+  }
   if (!clinicId || !OPAQUE_ID.test(patientId)) {
     return tenantError("clinicId e patientId válidos são obrigatórios.", "VALIDATION_ERROR", 400);
   }
@@ -125,6 +131,26 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
   if (billingError) return billingError;
   if (!(await patientBelongsToClinic(db, clinicId, patientId))) {
     return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
+  }
+
+  if (previsitSummary) {
+    try {
+      // O resumo não solicita nem decifra as respostas. A revisão permanece na ficha.
+      const projected = await db.prepare(
+        `SELECT id, respondent_kind AS respondentKind, form_kind AS formKind, submitted_at AS submittedAt
+           FROM live_intake_submissions
+          WHERE clinic_id = ? AND patient_id = ? AND review_status = 'pending'
+          ORDER BY submitted_at DESC, id DESC
+          LIMIT ?`,
+      ).bind(clinicId, patientId, PREVISIT_INTAKE_LIMIT + 1).all<PendingIntakeMetadata>();
+      const items = projected.results ?? [];
+      return tenantJson({
+        view: PREVISIT_SUMMARY_VIEW, clinicId, patientId,
+        data: items.slice(0, PREVISIT_INTAKE_LIMIT), hasMore: items.length > PREVISIT_INTAKE_LIMIT,
+      } satisfies PrevisitIntakeSummary);
+    } catch {
+      return tenantError("Não foi possível consultar as respostas pendentes.", "INTAKE_READ_FAILED", 503);
+    }
   }
 
   const rows = await db

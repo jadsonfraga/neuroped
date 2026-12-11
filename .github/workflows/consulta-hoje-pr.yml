@@ -9,6 +9,13 @@ on:
       - 'tests/e2e/prontuario-release-gate.mjs'
       - 'tests/e2e/fixtures/run-live-scale-save-retry.mjs'
       - 'client/src/pages/resumo-pre-consulta.tsx'
+      - 'client/src/components/clinical/PrevisitLiveSources.tsx'
+      - 'client/src/components/clinical/RemoteIntakePanel.tsx'
+      - 'client/src/lib/resumoPreConsulta/**'
+      - 'shared/previsit-summary.ts'
+      - 'functions/api/live/intake/index.ts'
+      - 'functions/api/live/diaries/index.ts'
+      - 'tests/**/*previsit-live-metadata*'
       - 'client/src/pages/exame-via-assistente.tsx'
       - 'client/src/components/clinical/TodayVisitWorkspace.tsx'
       - 'client/src/components/LiveDocumentsPanel.tsx'
@@ -32,7 +39,7 @@ jobs:
       - run: npm ci
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
-      - run: node --import tsx --test tests/unit/consulta-hoje.test.ts
+      - run: node --import tsx --test tests/unit/consulta-hoje.test.ts tests/unit/previsit-live-metadata.test.ts
       - run: npx playwright install --with-deps chromium
       - run: npm run build:client
         env:
@@ -40,5 +47,5 @@ jobs:
           VITE_OPEN_ACCESS: 'false'
           VITE_API_URL: ''
           VITE_ZONE: full
-      - run: node tests/e2e/consulta-hoje.mjs && node tests/e2e/resumo-pre-consulta.mjs
+      - run: node tests/e2e/consulta-hoje.mjs && node tests/e2e/resumo-pre-consulta.mjs && node tests/e2e/previsit-live-metadata.mjs
       - run: node tests/e2e/prontuario-release-gate.mjs --consulta-hoje

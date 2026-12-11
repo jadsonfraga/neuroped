@@ -230,6 +230,8 @@ try {
   assert.equal(await focused.count(), 0);
 
   console.log("[diários-retorno] atalho exato, recarga, troca e registro indisponível");
+  // Separate synthetic browser scenario; keep the real per-client limit unchanged.
+  await page.setExtraHTTPHeaders({ "CF-Connecting-IP": "203.0.113.52" });
   await page.goto(routeTo(patientA));
   await region.waitFor();
   // A verified old GET in transit must not populate a different chart.
@@ -274,7 +276,62 @@ try {
   assert.equal(await page.evaluate(needle => [localStorage, sessionStorage].some(store => Object.values(store).some(v => v.includes(needle))), marker), false);
   const count = await d1.prepare("SELECT COUNT(*) AS total FROM live_diary_entries").first("total");
   assert.equal(count, 4, "o cockpit não adicionou registros ao banco");
+  // Another synthetic scenario: avoid consuming the quota of the completed
+  // diary-return journey above. Production rate limits stay untouched.
+  await page.setExtraHTTPHeaders({ "CF-Connecting-IP": "203.0.113.53" });
+  // #1380: exercise the same review entry point with the new summary projections.
+  const summaryTopic = "Queixa fictícia mantida apenas na ficha, sem copiar para o resumo.";
+  const invite = await context.request.post(new URL("/api/live/intake", base).href, {
+    headers, data: { clinicId, patientId: patientA, respondentKind: "family", formKind: "pre_consulta", expiresInHours: 2 },
+  });
+  assert.equal(invite.status(), 201);
+  const { token } = await invite.json();
+  const received = await context.request.post(new URL("/api/public-intake", base).href, {
+    headers: { Authorization: "Intake " + token },
+    data: { consentAccepted: true, responses: { chief_complaint: summaryTopic } },
+  });
+  assert.equal(received.status(), 201);
+  const sleep = await context.request.post(new URL("/api/live/diaries", base).href, {
+    headers, data: { clinicId, patientId: patientA, diaryId: "diario-sono",
+      entryDate: "2026-09-23", reportedBy: "family", fields: { notes: "Sono fictício sem texto no resumo." } },
+  });
+  assert.equal(sleep.status(), 201);
+  const summaryRoute = new URL("/#/resumo-pre-consulta?patientId=" + patientA, base).href;
+  const isProjection = (res, path) => new URL(res.url()).pathname === path && new URL(res.url()).searchParams.get("view") === "previsit-summary";
+  const intakeMeta = page.waitForResponse(res => isProjection(res, "/api/live/intake"));
+  const diaryMeta = page.waitForResponse(res => isProjection(res, "/api/live/diaries"));
+  await page.goto(summaryRoute);
+  const inbox = page.getByTestId("previsit-intake");
+  const latestDiary = page.getByTestId("previsit-latest-diary");
+  await inbox.getByText(/Pré-consulta estruturada.*Família.*Recebida em/).waitFor();
+  await latestDiary.getByText(/Data relatada: 23\/09\/2026.*Família/).waitFor();
+  assert.match(await latestDiary.innerText(), /Diário de sono/);
+  for (const wire of [await intakeMeta, await diaryMeta]) {
+    assert.equal(wire.status(), 200);
+    assert.match(wire.headers()["cache-control"], /no-store/);
+    assert.doesNotMatch(await wire.text(), /Queixa fictícia|Sono fictício|payload|fields|respondentName/);
+  }
+  await inbox.getByRole("link", { name: "Abrir ficha para revisar respostas" }).click();
+  const existingReview = page.getByTestId("remote-intake-panel");
+  await existingReview.getByText(summaryTopic, { exact: true }).waitFor();
+  const rejected = page.waitForResponse(res => new URL(res.url()).pathname === "/api/live/intake" && res.request().method() === "PATCH");
+  await existingReview.getByRole("button", { name: "Rejeitar", exact: true }).click();
+  assert.equal((await rejected).status(), 200);
+  await existingReview.getByText("Rejeitada", { exact: true }).waitFor();
+  await page.goBack();
+  await inbox.getByText("Nenhuma resposta aguardando revisão.", { exact: true }).waitFor();
+
+  // Os endpoints reais responderam, mas uma falha de transporte não pode virar ausência.
+  const failedDiary = "**/api/live/diaries?*view=previsit-summary*";
+  await page.route(failedDiary, fail, { times: 1 });
+  await page.reload();
+  await latestDiary.getByRole("alert").getByText("Não foi possível consultar o último diário.").waitFor();
+  assert.equal(await latestDiary.getByText("Nenhum diário ativo registrado.", { exact: true }).count(), 0);
+  await latestDiary.getByRole("button", { name: "Tentar novamente" }).click();
+  await latestDiary.getByText(/Data relatada: 23\/09\/2026.*Família/).waitFor();
+  assert.equal(await d1.prepare("SELECT COUNT(*) AS total FROM live_diary_entries").first("total"), 5);
   assert.equal(networkAttempt, false);
+  console.log("[resumo-pré] resposta remota recebida no D1, revisão na ficha, releitura sem pendência e diário a partir de projeções de metadados.");
   console.log("[diários-retorno] Chromium → Pages → D1: registro pela tela original, retorno em outra sessão de página, três estados, abertura da fonte, leitura perdida, escopo, sem escrita clínica.");
 } catch (error) {
   console.error(error);
