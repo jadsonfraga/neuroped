@@ -205,9 +205,20 @@ try {
   const bytes = await download(page, save, true);
   await page.getByText(/arquivamento confirmado no Prontuário/i).waitFor();
   console.log("Consultório: após reenvio e duplo clique, PDF confirmado por releitura mesmo sem resposta do POST.");
-  const logout = page.waitForResponse(response => matches(response, "/api/auth/logout", "POST"));
+  // O logout remoto é best-effort: authClient aborta a chamada após 3 s e
+  // mantém a sessão local encerrada. Aguardar uma resposta HTTP aqui pode
+  // prender o gate indefinidamente quando essa chamada é abortada.
+  const logoutRequest = page.waitForRequest(request =>
+    new URL(request.url()).pathname === "/api/auth/logout" && request.method() === "POST",
+    { timeout: 15_000 },
+  );
   await page.getByRole("button", { name: "Sair — encerrar sessão" }).click();
-  assert.ok((await logout).ok());
+  await logoutRequest;
+  await page.waitForFunction(
+    () => !sessionStorage.getItem("neuroped:access") && !sessionStorage.getItem("neuroped:refresh"),
+    null,
+    { timeout: 15_000 },
+  );
   assert.equal(archiveAttempts, 1, "um duplo clique deve gravar uma única vez");
   await session.ctx.close();
   const fresh = await signIn();
