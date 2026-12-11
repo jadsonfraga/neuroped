@@ -23,6 +23,7 @@ const diaryTitles: Record<LiveDiaryId, string> = {
 
 type Scope = { clinicId: string; patientId: string; userId: string; epoch: number };
 type Endpoint = "intake" | "diaries";
+const API_PATH: Record<Endpoint, string> = { intake: "/api/live/intake", diaries: "/api/live/diaries" };
 
 function invalidResponse(): never {
   throw new Error("Resposta de pré-consulta incompatível.");
@@ -32,7 +33,7 @@ async function read<T>(scope: Scope, endpoint: Endpoint, signal: AbortSignal, de
   const { clinicId, patientId } = scope;
   if (scope.epoch !== getAuthSessionEpoch()) invalidResponse();
   const params = new URLSearchParams({ clinicId, patientId, view: PREVISIT_SUMMARY_VIEW });
-  const response = await authFetch(`/api/live/${endpoint}?${params}`, {
+  const response = await authFetch(`${API_PATH[endpoint]}?${params}`, {
     signal, cache: "no-store", headers: { "X-Tenant-Id": clinicId },
   });
   if (!response.ok) invalidResponse();
