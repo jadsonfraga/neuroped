@@ -110,7 +110,7 @@
     "test:e2e:ficha-origem-legada": "node --import tsx tests/e2e/ficha-pedagogica-origem-legada.mjs",
     "test:e2e:por-faixa-etaria": "node --import tsx tests/e2e/por-faixa-etaria-ditado.mjs",
     "test:amanda": "node --import tsx --test tests/unit/amanda.test.ts tests/unit/amanda-p1.test.ts tests/unit/amanda-stimulus-integrity.test.ts tests/unit/amanda-dossie-11-16-17-18.test.ts",
-    "test:e2e:amanda": "node tests/e2e/amanda.mjs",
+    "test:e2e:amanda": "node tests/e2e/amanda.mjs && node tests/e2e/amanda-17-faixas.mjs",
     "test:e2e:eon-digital": "node tests/e2e/eon-digital.mjs",
     "test:social-mind": "node --import tsx --test tests/unit/social-mind.test.ts tests/unit/social-mind-discovery.test.ts",
     "test:direct-track": "node --import tsx --test tests/unit/direct-track-tabs.test.ts && node --import tsx --test tests/unit/aventura-gamification-static.test.mjs && node --import tsx --test tests/unit/modo-facil.test.ts && node --import tsx --test tests/unit/cognitive-age-bank.test.ts && node --import tsx --test tests/unit/objective-bank.test.ts && npm run test:super-neuropad && node --import tsx --test tests/unit/direct5.test.ts",
