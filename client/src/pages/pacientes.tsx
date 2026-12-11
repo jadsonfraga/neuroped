@@ -344,7 +344,7 @@ export default function PacientesPage() {
     onError: () => {
       softError();
       haptic.error();
-      toast({ title: "Erro ao remover paciente.", variant: "destructive" });
+      toast({ title: isRemoteClinical ? "Erro ao arquivar paciente." : "Erro ao remover paciente.", variant: "destructive" });
     },
   });
 
@@ -940,8 +940,8 @@ export default function PacientesPage() {
                             haptic.warning();
                             setConfirmingDelete({ id: p.id, name: p.name });
                           }}
-                          aria-label={`Excluir cadastro de ${p.name}`}
-                          title="Excluir cadastro"
+                          aria-label={`${isRemoteClinical ? "Arquivar" : "Excluir"} cadastro de ${p.name}`}
+                          title={isRemoteClinical ? "Arquivar cadastro" : "Excluir cadastro"}
                           data-testid={`button-delete-${p.id}`}
                         >
                           <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -1025,9 +1025,11 @@ export default function PacientesPage() {
         onConfirm={() => {
           if (confirmingDelete) deleteMutation.mutate(confirmingDelete.id);
         }}
-        title={`Remover ${confirmingDelete?.name ?? "paciente"}?`}
-        description="Esta ação remove o paciente e todos os resultados associados. Não pode ser desfeita."
-        confirmLabel="Remover"
+        title={`${isRemoteClinical ? "Arquivar" : "Remover"} ${confirmingDelete?.name ?? "paciente"}?`}
+        description={isRemoteClinical
+          ? "O cadastro sai da lista, da busca e dos seletores de pacientes ativos. O prontuário permanece guardado. Esta ação não faz exclusão definitiva."
+          : "Esta ação remove o paciente e todos os resultados associados. Não pode ser desfeita."}
+        confirmLabel={isRemoteClinical ? "Arquivar" : "Remover"}
         variant="destructive"
         loading={deleteMutation.isPending}
       />

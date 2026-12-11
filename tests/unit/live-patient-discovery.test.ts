@@ -3,6 +3,7 @@ import test from "node:test";
 import { fixture, ALFA, BETA } from "./_multiclinic-fixture";
 import { onRequestPost as privateSearch } from "../../functions/api/live/patients/search";
 import { onRequestGet } from "../../functions/api/live/patients/index";
+import { onRequestDelete as archive } from "../../functions/api/live/patients/[id]";
 import { encryptClinicalJson } from "../../functions/api/tenant/_crypto";
 
 async function catalog() {
@@ -104,5 +105,33 @@ test("buscar um nome comum não perde ocorrências ao atingir 50 resultados", as
     assert.equal(ids.length, 154);
     assert.equal(new Set(ids).size, 154);
     assert.ok(ids.includes("fake-001"));
+  } finally { f.raw.close(); }
+});
+
+test("arquivar preserva cadastro mas o retira da listagem clínica e da busca privada", async () => {
+  const f = await catalog();
+  try {
+    const id = "fake-040";
+    const query = "sintético distante";
+    assert.deepEqual((await page(await f.get(query))).data.map(row => row.id), [id]);
+    const archived = await f.call("owner-a", (context: never) => archive({ ...(context as object), params: { id } } as never),
+      "/api/live/patients/" + id + "?clinicId=" + ALFA, "DELETE", undefined, ALFA);
+    assert.equal(archived.status, 200);
+    assert.equal((await archived.json() as { deleted: boolean }).deleted, false);
+    assert.equal(f.raw.prepare("SELECT status FROM live_patients WHERE id = ?").get(id)?.status, "archived");
+    const privatePage = await page(await f.call("owner-a", privateSearch as never,
+      "/api/live/patients/search", "POST", { clinicId: ALFA, q: query }, ALFA));
+    assert.deepEqual(privatePage.data, []);
+    let cursor: string | null = null;
+    let count = 0;
+    do {
+      const result: Page = await page(await f.get("", cursor ?? undefined));
+      assert.ok(result.data.every(row => row.id !== id));
+      count += result.data.length;
+      assert.ok(count <= 155);
+      cursor = result.nextCursor;
+    } while (cursor);
+    assert.equal(count, 155);
+    assert.deepEqual((await page(await f.get(query, undefined, BETA, "owner-b"))).data.map(row => row.id), ["fake-beta"]);
   } finally { f.raw.close(); }
 });

@@ -132,7 +132,7 @@ export async function listLivePatients(
       `SELECT id, clinic_id, primary_professional_user_id, profile_encrypted,
               encryption_version, status, created_at, updated_at
          FROM live_patients
-        WHERE clinic_id = ? AND status != 'merged'
+        WHERE clinic_id = ? AND status = 'active'
           ${cursor ? "AND (created_at, id) < (?, ?)" : ""}
         ORDER BY created_at DESC, id DESC
         LIMIT ?`,
