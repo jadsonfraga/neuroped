@@ -85,7 +85,7 @@ assert.match(agenda, /title=\{agendaOf \? `\$\{statusLabel\[status\]\}\$\{agenda
 assert.match(agenda, /const activeProviderId = data\?\.access\.providerUserId \?\? null/);
 assert.match(
   agenda,
-  /setManual\(\{ serviceId: "", startsAtLocal: "", patientId: "", guardianName: "", patientName: "", phone: "", email: "" \}\);\s+setRescheduling\(null\);\s+setPatientSearch\(""\);\s+\}, \[activeProviderId\]\)/,
+  /setManual\(\{ serviceId: "", startsAtLocal: "", patientId: "", guardianName: "", patientName: "", phone: "", email: "" \}\);\s+setRescheduling\(null\);\s+setWaitlistBooking\(null\);\s+setPatientSearch\(""\);\s+\}, \[activeProviderId\]\)/,
 );
 
 // Só a recepção com vários profissionais manda `provider`; escolha obsoleta é esquecida.
