@@ -40,7 +40,7 @@ assert.match(
 );
 assert.match(
   positiveReport.at(-1)?.answer ?? "",
-  /sem cálculo ou interpretação de escore/i,
+  /escore exibido na tela de resultado/i,
 );
 assert.equal(buildPhqaReportItems({ 8: 0 }, false).length, 9);
 
