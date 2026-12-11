@@ -21,9 +21,9 @@ não provado; **RECOMENDAÇÃO** = proposta técnica, sem execução.
 | Alvo | SHA servido | Evidência | Estado |
 |---|---|---|---|
 | Cloudflare Pages (canônico) | `efe20873` (#1634) | run 48830062379: "Verificar publicação pública no Cloudflare", "Validar health autenticado", "Verificar login (auth e2e)" = success; status `NeuroPed / Cloudflare production` = success 17:36 | FATO |
-| Vercel (espelho) | `efe20873` | status `NeuroPed / Vercel production` = success 17:30 | FATO |
+| Vercel (espelho) | `eb89883` | status `NeuroPed / Vercel production` em `eb89883` = success 18:41 (antes: `efe20873`, 17:30) | FATO: espelho à frente do canônico |
 | GitHub Pages (espelho secundário) | — | status = failure 17:49 em `efe20873` | FATO: falhando |
-| `main` HEAD | `eb89883` (#1638) | deploy run 48839008290 **em fila desde 17:41** | FATO: produção atrás da main |
+| `main` HEAD | `eb89883` (#1638) | deploy run 48839008290 **em fila desde 17:41**; reconferido às 19:31: ainda em fila, com 304 runs em fila e 21 em execução no repositório | FATO: canônico atrás da main e do espelho |
 
 FATO: às 18:40 havia ~270 execuções de CI em fila e 18 em andamento. As filas
 vêm quase todas de `pull_request` de cerca de 40 PRs abertas e atualizadas
