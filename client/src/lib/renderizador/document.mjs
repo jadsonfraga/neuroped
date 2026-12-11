@@ -319,8 +319,54 @@ export function assertPageFill(layout) {
   if (layout.closingAlone) throw Error("A assinatura ficaria sozinha numa folha. Gere novamente após ajustar o último parágrafo.");
 }
 
+// Identidade determinística do arquivo: o PDF é função pura de (texto
+// aprovado, metadados, recursos). Sem isto o jsPDF embute o relógio corrente
+// (CreationDate) e um /ID aleatório, e cada reimpressão gera bytes e SHA-256
+// diferentes — o hash gravado no manifesto nunca conferiria. A data de
+// criação do metadado é o instante do aceite médico registrado; sem aceite
+// (rascunho), um marco fixo do template. Nenhuma data é impressa na folha:
+// o instante real de geração/aceite vive no manifesto, não no relógio aqui.
+const DRAFT_CREATION_DATE = new Date(Date.UTC(2020, 0, 1));
+
+function deterministicFileId(parts) {
+  // FNV-1a de 64 bits com quatro sementes: 32 hex estáveis, sem depender de
+  // crypto assíncrono no navegador. Não é assinatura nem prova de autoria;
+  // a integridade registrada continua sendo o SHA-256 do manifesto.
+  const input = parts.join("\u0000");
+  let hex = "";
+  for (let seed = 0; seed < 4; seed++) {
+    let hash = 0xcbf29ce484222325n ^ BigInt(seed * 0x9e3779b1);
+    for (let i = 0; i < input.length; i++) {
+      hash ^= BigInt(input.charCodeAt(i));
+      hash = (hash * 0x100000001b3n) & 0xffffffffffffffffn;
+    }
+    hex += hash.toString(16).padStart(16, "0").slice(0, 8);
+  }
+  return hex.toUpperCase();
+}
+
+function pinDeterministicIdentity(doc, md, meta, assets, releaseStatus) {
+  const acceptedAt = meta.releaseAcceptedAt ? new Date(meta.releaseAcceptedAt) : null;
+  doc.setCreationDate(
+    acceptedAt && !Number.isNaN(acceptedAt.getTime()) ? acceptedAt : DRAFT_CREATION_DATE,
+  );
+  doc.setFileId(deterministicFileId([
+    md,
+    meta.patient || "",
+    meta.detail || "",
+    meta.title || "",
+    meta.subtitle || "",
+    releaseStatus,
+    meta.releaseAcceptedAt || "",
+    assets.signature || "",
+  ]));
+}
+
 function renderPantPdf(jsPDF, md, meta, assets, tail) {
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4", compress: true });
+  pinDeterministicIdentity(
+    doc, md, meta, assets, meta.releaseStatus === "definitive" ? "definitive" : "draft",
+  );
   doc.setProperties({
     title: meta.title,
     author: DOCTOR_NAME,
