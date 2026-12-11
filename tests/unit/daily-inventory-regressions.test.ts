@@ -266,8 +266,8 @@ assert.match(
 assert.match(watchdogWorkflow, /pr_draft=/);
 assert.match(watchdogWorkflow, /repos\/\$\{GITHUB_REPOSITORY\}\/issues/);
 assert.match(watchdogWorkflow, /\.pull_request == null/);
-assert.match(watchdogWorkflow, /contains\("Branch de revisão: " \+ \$branch\)/);
-assert.match(watchdogWorkflow, /contains\("Commit preservado: " \+ \$commit\)/);
+assert.match(watchdogWorkflow, /index\("- Branch de revisão: " \+ \$branch\)/);
+assert.match(watchdogWorkflow, /index\("- Commit preservado: " \+ \$commit\)/);
 assert.match(watchdogWorkflow, /review_issue=/);
 assert.match(watchdogWorkflow, /review_issue_url=/);
 assert.match(

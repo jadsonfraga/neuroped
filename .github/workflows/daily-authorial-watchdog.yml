@@ -370,18 +370,19 @@ jobs:
             # bloqueia PRs criados pelo token padrão: branch + artefato + issue
             # preservam a revisão humana sem promover conteúdo para a main.
             review_title="[revisão] Inventário autoral diário — ${NEUROPED_GENERATION_DATE}"
-            issues_json="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/issues" \
+            issues_json="$(gh api --method GET --paginate --slurp "repos/${GITHUB_REPOSITORY}/issues" \
               -f state=open \
               -F per_page=100)"
             issue_matches="$(jq -c \
               --arg title "$review_title" \
               --arg branch "$branch" \
               --arg commit "$review_branch_commit" '
-                [.[] | select(
+                [.[][] | select(
                   (.pull_request == null) and
                   .title == $title and
-                  ((.body // "") | contains("Branch de revisão: " + $branch)) and
-                  ((.body // "") | contains("Commit preservado: " + $commit))
+                  (((.body // "") | split("\n") | map(rtrimstr("\r"))) |
+                    index("- Branch de revisão: " + $branch) != null and
+                    index("- Commit preservado: " + $commit) != null)
                 )]
               ' <<<"$issues_json")"
             issue_count="$(jq -r 'length' <<<"$issue_matches")"
