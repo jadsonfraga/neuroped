@@ -498,10 +498,16 @@ assert.match(
   /\/api\/patients\?q=\$\{encodeURIComponent\(normalizedSearch\)\}&page=1&limit=20/,
   "busca global deve consultar pacientes reais com busca parametrizada e paginação limitada",
 );
+const paletteScope = fs.readFileSync("client/src/lib/commandPaletteScope.ts", "utf8");
+assert.match(
+  paletteScope,
+  /COMMAND_PALETTE_MIN_QUERY = 2;[\s\S]*normalizedSearch\.length >= COMMAND_PALETTE_MIN_QUERY/,
+  "pacientes só devem ser consultados após intenção de busca (2 caracteres)",
+);
 assert.match(
   palette,
-  /normalizedSearch\.length >= 2/,
-  "pacientes só devem ser consultados após intenção de busca",
+  /const queryReady = commandPaletteQueryReady\(normalizedSearch\);[\s\S]*privateToolsAllowed && canOpenPatients && open && queryReady/,
+  "consulta de pacientes deve exigir o mesmo limiar da busca global",
 );
 assert.match(
   palette,

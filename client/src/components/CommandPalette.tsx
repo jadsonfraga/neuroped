@@ -25,6 +25,7 @@ import { IS_PUBLIC_ZONE } from "@/lib/zone";
 import { useAuth } from "@/contexts/AuthContext";
 import { canRenderNavigationItem } from "@/security/routeGuardPolicy";
 import { hasConfiguredMasterPin, isMasterPinUnlocked } from "@/lib/masterPin";
+import { commandPaletteQueryReady, commandPaletteScopeText } from "@/lib/commandPaletteScope";
 
 /**
  * CommandPalette — busca global orientada a tarefa.
@@ -33,6 +34,9 @@ import { hasConfiguredMasterPin, isMasterPinUnlocked } from "@/lib/masterPin";
  * escalas e, apenas dentro de uma rota privada, pacientes reais. Pacientes são
  * consultados depois de ao menos 2 caracteres e seus nomes nunca entram no
  * histórico local de "recentes" da paleta.
+ * Sem termo de busca, mostra só atalhos e recentes; escalas e páginas
+ * aparecem a partir de 2 caracteres, com o escopo explicado na própria
+ * paleta (ver `commandPaletteScope`).
  */
 
 interface NavScale {
@@ -101,8 +105,14 @@ export function CommandPalette() {
   const canOpenPatients = canRenderClinicalItem("/pacientes");
   const canOpenAgenda = canRenderClinicalItem("/agenda");
   const canOpenFilter = canRenderClinicalItem("/filtro");
+  // Mesmo limiar (2 caracteres) para páginas, escalas e pacientes.
+  const queryReady = commandPaletteQueryReady(normalizedSearch);
   const patientSearchReady =
-    privateToolsAllowed && canOpenPatients && open && normalizedSearch.length >= 2;
+    privateToolsAllowed && canOpenPatients && open && queryReady;
+  const scopeText = commandPaletteScopeText({
+    publicSurface: !privateToolsAllowed,
+    canOpenPatients: privateToolsAllowed && canOpenPatients,
+  });
 
   const patientQuery = useQuery<any>({
     queryKey: [
@@ -232,9 +242,17 @@ export function CommandPalette() {
         }
         value={search}
         onValueChange={setSearch}
+        aria-describedby="command-palette-scope"
       />
+      <p
+        id="command-palette-scope"
+        data-testid="command-palette-scope"
+        className="border-b px-3 py-2 text-xs text-muted-foreground"
+      >
+        {scopeText}
+      </p>
       <CommandList>
-        <CommandEmpty>Nenhum resultado encontrado.</CommandEmpty>
+        {queryReady && <CommandEmpty>Nenhum resultado encontrado.</CommandEmpty>}
 
         {privateToolsAllowed && (canOpenPatients || canOpenAgenda || canOpenFilter) && (
           <CommandGroup heading="Ações rápidas">
@@ -329,7 +347,7 @@ export function CommandPalette() {
           </CommandGroup>
         )}
 
-        {privateToolsAllowed && (
+        {privateToolsAllowed && queryReady && (
           <CommandGroup heading="Escalas">
             {navigableScales.map((scale) => (
               <CommandItem
@@ -354,7 +372,7 @@ export function CommandPalette() {
           </CommandGroup>
         )}
 
-        <CommandGroup heading="Páginas">
+        {queryReady && <CommandGroup heading="Páginas">
           {visiblePages.map((page) => (
             <CommandItem
               key={`page-${page.href}`}
@@ -371,7 +389,7 @@ export function CommandPalette() {
               )}
             </CommandItem>
           ))}
-        </CommandGroup>
+        </CommandGroup>}
       </CommandList>
     </CommandDialog>
   );
