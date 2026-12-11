@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Baby, Move, Hand, MessageCircle, Users, AlertTriangle, AlertCircle } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Checkbox } from "@/components/ui/checkbox";
 import { PageHero } from "@/components/PageHero";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
@@ -579,33 +578,25 @@ const AGE_DATA: AgeData[] = [
   },
 ];
 
-function AgeTab({ data }: { data: AgeData }) {
-  // checked = milestone was observed/present (default: checked = done)
-  const allIds = data.domains.flatMap((d) => d.milestones.map((m) => m.id));
-  const [checked, setChecked] = useState<Set<string>>(new Set(allIds)); // start all checked
+type Observation = "unassessed" | "present" | "absent";
+type Observations = Partial<Record<string, Observation>>;
 
-  function toggle(id: string) {
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
+function AgeTab({ data, observations, onObservation }: {
+  data: AgeData;
+  observations: Observations;
+  onObservation: (id: string, value: Observation) => void;
+}) {
+  const milestones = data.domains.flatMap((domain) => domain.milestones);
+  const count = (value: Observation) => milestones.filter(({ id }) => observations[id] === value).length;
+  const done = count("present");
+  const missed = count("absent");
+  const reviewed = done + missed;
+  const total = milestones.length;
+  const domainMissed = (domain: DomainData) =>
+    domain.milestones.filter(({ id }) => observations[id] === "absent").length;
 
-  const total = allIds.length;
-  const done = checked.size;
-  const missed = total - done;
-  const progress = Math.round((done / total) * 100);
-
-  // Per-domain missed count
-  const domainMissed = data.domains.map((d) => ({
-    name: d.name,
-    missed: d.milestones.filter((m) => !checked.has(m.id)).length,
-  }));
-  const maxDomainMissed = Math.max(...domainMissed.map((d) => d.missed));
-
-  const showDomainWarning = maxDomainMissed >= 2;
+  // As regras existentes só consideram ausências registradas explicitamente.
+  const showDomainWarning = data.domains.some((domain) => domainMissed(domain) >= 2);
   const showTotalWarning = missed >= 4;
 
   return (
@@ -613,25 +604,28 @@ function AgeTab({ data }: { data: AgeData }) {
       {/* Progress */}
       <div className="space-y-1.5">
         <div className="flex justify-between items-center text-xs text-muted-foreground">
-          <span>Marcos atingidos</span>
-          <span className={`font-semibold ${done === total ? "text-emerald-600" : done < total * 0.75 ? "text-amber-600" : "text-foreground"}`}>
-            {done}/{total}
-          </span>
+          <span>Marcos avaliados</span>
+          <span className="font-semibold text-foreground">{reviewed}/{total}</span>
         </div>
-        <Progress value={progress} className="h-2" />
+        <Progress value={Math.round((reviewed / total) * 100)} aria-label="Progresso de preenchimento" className="h-2" />
+        <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground" aria-live="polite">
+          <span>{done} {done === 1 ? "atingido" : "atingidos"}</span>
+          <span>{missed} {missed === 1 ? "não atingido" : "não atingidos"}</span>
+          <span>{total - reviewed} {total - reviewed === 1 ? "não avaliado" : "não avaliados"}</span>
+        </div>
       </div>
 
       {/* Alerts */}
       {showTotalWarning && (
-        <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400">
+        <div role="alert" className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400">
           <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <p className="text-xs font-medium">
-            {missed} ou mais marcos não atingidos — <strong>encaminhar para avaliação especializada</strong>.
+            {missed} marcos não atingidos — <strong>encaminhar para avaliação especializada</strong>.
           </p>
         </div>
       )}
       {!showTotalWarning && showDomainWarning && (
-        <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400">
+        <div role="alert" className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400">
           <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <p className="text-xs font-medium">
             Atenção — 2 ou mais marcos ausentes em um domínio. Considerar avaliação especializada.
@@ -642,7 +636,7 @@ function AgeTab({ data }: { data: AgeData }) {
       {/* Domains */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {data.domains.map((domain) => {
-          const domainMissedCount = domain.milestones.filter((m) => !checked.has(m.id)).length;
+          const domainMissedCount = domainMissed(domain);
           return (
             <div
               key={domain.name}
@@ -663,25 +657,18 @@ function AgeTab({ data }: { data: AgeData }) {
               </div>
               <div className="space-y-2">
                 {domain.milestones.map((milestone) => (
-                  <div key={milestone.id} className="flex items-start gap-2.5">
-                    <Checkbox
-                      id={milestone.id}
-                      checked={checked.has(milestone.id)}
-                      onCheckedChange={() => toggle(milestone.id)}
-                      data-testid={`checkbox-${milestone.id}`}
-                      className="mt-0.5 flex-shrink-0"
-                    />
-                    <label
-                      htmlFor={milestone.id}
-                      className={`text-xs cursor-pointer leading-snug ${
-                        checked.has(milestone.id)
-                          ? "text-foreground"
-                          : "text-muted-foreground line-through"
-                      }`}
+                  <label key={milestone.id} className="grid gap-1.5 text-xs leading-snug text-foreground">
+                    <span>{milestone.label}</span>
+                    <select
+                      value={observations[milestone.id] ?? "unassessed"}
+                      onChange={(event) => onObservation(milestone.id, event.currentTarget.value as Observation)}
+                      className="min-h-10 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      {milestone.label}
-                    </label>
-                  </div>
+                      <option value="unassessed">Não avaliado</option>
+                      <option value="present">Atingido</option>
+                      <option value="absent">Não atingido</option>
+                    </select>
+                  </label>
                 ))}
               </div>
             </div>
@@ -693,6 +680,12 @@ function AgeTab({ data }: { data: AgeData }) {
 }
 
 export default function MarcosDesenvolvimentoPage() {
+  const [observations, setObservations] = useState<Observations>({});
+
+  function recordObservation(id: string, value: Observation) {
+    setObservations((previous) => ({ ...previous, [id]: value }));
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -700,14 +693,14 @@ export default function MarcosDesenvolvimentoPage() {
         icon={Baby}
         eyebrow="desenvolvimento infantil"
         title="Marcos do Desenvolvimento"
-        subtitle="Checklist baseado nos marcos OMS/CDC. Desmarque os marcos não atingidos para avaliação."
+        subtitle="Checklist baseado nos marcos OMS/CDC. Registre apenas os marcos avaliados."
         gradient="from-amber-500 to-orange-500"
       />
 
       <div className="text-xs text-muted-foreground bg-muted/50 rounded-lg px-3 py-2 flex items-start gap-2">
         <AlertTriangle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-amber-500" />
         <span>
-          Por padrão todos os marcos estão marcados como atingidos. <strong>Desmarque</strong> os que a criança ainda não apresenta.
+          Todos os marcos começam como <strong>Não avaliado</strong>. Marque <strong>Atingido</strong> ou <strong>Não atingido</strong> apenas após avaliar o item.
         </span>
       </div>
 
@@ -725,7 +718,7 @@ export default function MarcosDesenvolvimentoPage() {
               <h2 className="text-base font-semibold text-foreground">Marcos dos {a.label}</h2>
               <span className="text-xs text-muted-foreground">(OMS / CDC)</span>
             </div>
-            <AgeTab data={a} />
+            <AgeTab data={a} observations={observations} onObservation={recordObservation} />
           </TabsContent>
         ))}
       </Tabs>
