@@ -140,6 +140,7 @@ function auditActionLabel(value: string): string {
     appointment_payment: "financeiro atualizado",
     financial_report_export: "relatório financeiro exportado (CSV)",
     waitlist_status: "lista de espera alterada",
+    waitlist_book: "encaixe agendado a partir da lista de espera",
     notification_status: "comunicação atualizada",
     notification_retry_email: "reenvio de e-mail solicitado",
     create_service: "serviço criado",
@@ -246,6 +247,7 @@ export default function AgendaPage() {
   const [block, setBlock] = useState({ start: "", end: "", reason: "" });
   const [dayBlock, setDayBlock] = useState({ date: "", reason: "Feriado" });
   const [rescheduling, setRescheduling] = useState<{ id: string; startsAtLocal: string } | null>(null);
+  const [waitlistBooking, setWaitlistBooking] = useState<{ id: string; startsAtLocal: string } | null>(null);
   const [manual, setManual] = useState(() => makeManualDraft());
   const activeProviderId = data?.access.providerUserId ?? null;
   useEffect(() => {
@@ -254,6 +256,7 @@ export default function AgendaPage() {
     // aplicados à agenda errada).
     setManual({ serviceId: "", startsAtLocal: "", patientId: "", guardianName: "", patientName: "", phone: "", email: "" });
     setRescheduling(null);
+    setWaitlistBooking(null);
     setPatientSearch("");
   }, [activeProviderId]);
 
@@ -708,7 +711,50 @@ export default function AgendaPage() {
           />
         </TabsContent>
         <TabsContent value="espera">
-          <Card><CardHeader><CardTitle className="text-base">Lista de espera</CardTitle></CardHeader><CardContent className="space-y-2">{data.waitlist.length === 0 ? <Empty text="Ninguém na lista de espera." /> : data.waitlist.map((item) => <div key={item.id} className="flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><p className="font-semibold">{item.patientName || "Paciente"}</p><p className="text-xs text-muted-foreground">{item.serviceName} · {item.guardianName}{item.guardianPhone ? ` · ${item.guardianPhone}` : ""}</p></div><div className="flex gap-2"><Badge variant="outline">{waitlistStatusLabel[item.status] ?? item.status}</Badge>{item.status === "waiting" && <Button size="sm" onClick={() => mutate({ action: "waitlist_status", id: item.id, status: "offered" }, "Horário marcado como oferecido.")}>Oferecer</Button>}{item.status !== "closed" && <Button size="sm" variant="outline" onClick={() => mutate({ action: "waitlist_status", id: item.id, status: "closed" }, "Item encerrado.")}>Encerrar</Button>}</div></div>)}</CardContent></Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Lista de espera</CardTitle>
+              <p className="text-xs text-muted-foreground">Pedidos de contato aguardando a recepção. Agendar o encaixe cria a consulta e marca a entrada como agendada na mesma operação; se o horário estiver ocupado, nada é gravado e a entrada continua aqui.</p>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {data.waitlist.length === 0 ? <Empty text="Ninguém na lista de espera." /> : data.waitlist.map((item) => (
+                <div key={item.id} className="rounded-2xl border p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold">{item.patientName || "Paciente"}</p>
+                      <p className="text-xs text-muted-foreground">{item.serviceName} · {item.guardianName}{item.guardianPhone ? ` · ${item.guardianPhone}` : ""}{item.preferredDate ? ` · preferência: ${item.preferredDate}` : ""}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge variant="outline">{waitlistStatusLabel[item.status] ?? item.status}</Badge>
+                      {(item.status === "waiting" || item.status === "offered") && waitlistBooking?.id !== item.id && (
+                        <Button size="sm" disabled={busy} onClick={() => setWaitlistBooking({ id: item.id, startsAtLocal: item.preferredDate ? `${item.preferredDate}T09:00` : "" })}>Agendar encaixe</Button>
+                      )}
+                      {item.status === "waiting" && <Button size="sm" variant="outline" disabled={busy} onClick={() => mutate({ action: "waitlist_status", id: item.id, status: "offered" }, "Horário marcado como oferecido.")}>Oferecer</Button>}
+                      {(item.status === "waiting" || item.status === "offered") && <Button size="sm" variant="outline" disabled={busy} onClick={() => mutate({ action: "waitlist_status", id: item.id, status: "closed" }, "Item encerrado.")}>Encerrar</Button>}
+                    </div>
+                  </div>
+                  {waitlistBooking?.id === item.id && (
+                    <div className="mt-3 flex flex-col gap-2 rounded-xl border border-primary/20 bg-primary/[0.04] p-3 sm:flex-row sm:items-end" data-testid="waitlist-book-form">
+                      <div className="flex-1">
+                        <Field label="Data e horário do encaixe">
+                          <Input type="datetime-local" value={waitlistBooking.startsAtLocal} onChange={(e) => setWaitlistBooking({ id: item.id, startsAtLocal: e.target.value })} />
+                        </Field>
+                        {agendaOf && <p className="mt-1 text-[11px] font-semibold text-foreground">Agendando na agenda de {data.access.providerName}.</p>}
+                        <p className="mt-1 text-[11px] text-muted-foreground">A duração é a do serviço pedido. Conflito com consulta ou bloqueio recusa sem consumir a entrada.</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" disabled={busy || !waitlistBooking.startsAtLocal} onClick={async () => {
+                          const saved = await mutate({ action: "waitlist_book", id: item.id, startsAtLocal: waitlistBooking.startsAtLocal }, `Encaixe agendado${agendaOf}.`);
+                          if (saved) setWaitlistBooking(null);
+                        }}>Confirmar encaixe</Button>
+                        <Button size="sm" variant="ghost" disabled={busy} onClick={() => setWaitlistBooking(null)}>Cancelar</Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="comunicacao">
