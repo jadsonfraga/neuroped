@@ -184,7 +184,7 @@ function RenderizadorSession({ scope }: { scope: string }) {
       ]);
       const [regular, bold, italic, logo] = assetsJson as { data: string }[];
       const acceptedAt = released ? new Date().toISOString() : null;
-      const meta = { patient: patient.trim(), detail, title, subtitle, releaseStatus: released ? "definitive" : "draft", releaseAcceptedAt: acceptedAt };
+      const meta = { patient: patient.trim(), detail, title, subtitle, releaseStatus: released ? "definitive" as const : "draft" as const, releaseAcceptedAt: acceptedAt };
       artwork?.assertSameScope();
       const signatureApplied = Boolean(released && artwork?.image);
       const blob = createPdfBlob(jsPDF, prepared.markdown, meta, {
