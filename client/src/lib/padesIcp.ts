@@ -51,8 +51,17 @@ function serialBytes(cert: forge.pki.Certificate): string {
   return forge.util.hexToBytes(hex);
 }
 
-function sha256Bytes(binary: string): string {
-  return forge.md.sha256.create().update(binary).digest().getBytes();
+function sha256Bytes(binary: string | Uint8Array): string {
+  const md = forge.md.sha256.create();
+  if (typeof binary === "string") return md.update(binary).digest().getBytes();
+  // O encoder Forge usa String.fromCharCode.apply: converter todo o PDF
+  // de uma vez excede o limite de argumentos em laudos com fontes/imagens.
+  // Alimentar o mesmo SHA-256 em blocos preserva todos os bytes e o CMS.
+  const chunkSize = 16 * 1024;
+  for (let offset = 0; offset < binary.length; offset += chunkSize) {
+    md.update(forge.util.binary.raw.encode(binary.subarray(offset, offset + chunkSize)));
+  }
+  return md.digest().getBytes();
 }
 
 function signedAttribute(type: string, value: Asn1): Asn1 {
@@ -95,11 +104,10 @@ export function buildCadesDetachedSignature(content: Uint8Array, input: CadesSig
   if (!signerCert) throw new Error("Certificado do signatário ausente.");
   const certNodes = input.certs.map((cert) => forge.pki.certificateToAsn1(cert));
   const signerCertDer = der(certNodes[0]);
-  const contentBinary = forge.util.binary.raw.encode(content);
 
   const attributes = [
     signedAttribute(OID.contentType, oidNode(OID.data)),
-    signedAttribute(OID.messageDigest, octets(sha256Bytes(contentBinary))),
+    signedAttribute(OID.messageDigest, octets(sha256Bytes(content))),
     signedAttribute(OID.signingCertificateV2, signingCertificateV2(signerCert, signerCertDer)),
   ]
     .map((node) => ({ node, bytes: der(node) }))
@@ -198,7 +206,7 @@ export function assertCadesDetachedIntegrity(content: Uint8Array, cmsHex: string
     // obrigatórios. Comparar DER impede duplicatas e ESS de outro certificado.
     const expected = [
       signedAttribute(OID.contentType, oidNode(OID.data)),
-      signedAttribute(OID.messageDigest, octets(sha256Bytes(forge.util.binary.raw.encode(content)))),
+      signedAttribute(OID.messageDigest, octets(sha256Bytes(content))),
       signedAttribute(OID.signingCertificateV2, signingCertificateV2(cert, der(certNode))),
     ].map(der).sort(compareBinary);
     if (attrs.length !== expected.length ||

@@ -155,6 +155,7 @@
     "test:painel": "node --import tsx --test tests/unit/painel-resultados.test.ts && node --import tsx --test tests/unit/painel-resultados-integration.test.ts",
     "test:e2e:painel": "node tests/e2e/painel-resultados.mjs",
     "test:e2e:renderizador": "node tests/e2e/renderizador-pdf.mjs",
+  "test:e2e:pant-contract-synthetic": "node --import tsx tests/e2e/pant-contract-synthetic.ts",
     "superpowers:build": "node scripts/superpowers/build-content.mjs",
     "superpowers:check": "node scripts/superpowers/build-content.mjs --check",
     "test:superpowers": "node --import tsx --test tests/unit/superpowers-content.test.ts tests/unit/superpowers-api.test.ts tests/unit/superpowers-access.test.ts tests/unit/superpowers-tools.test.ts",
