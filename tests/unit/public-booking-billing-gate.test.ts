@@ -1,10 +1,8 @@
 /**
- * Agendamento público respeita o status de cobrança da clínica, com a mesma
- * decisão da agenda interna (billing/_guard.requireBillingEntitlement).
- * Avaliação e assinatura ativa: pedido criado. Avaliação vencida, cobrança
- * suspensa: mensagem amigável e nenhum pedido criado
- * (nem consulta, nem lista de espera, nem remarcação). Consultar e cancelar a
- * própria reserva seguem liberados mesmo com a clínica bloqueada.
+ * Autoagendamento público fechado (2026-12-11) em qualquer estado de
+ * cobrança: book/waitlist/reschedule respondem 403
+ * PUBLIC_SELF_BOOKING_DISABLED sem criar pedido. Consultar e cancelar
+ * reserva já existente seguem liberados mesmo com a clínica bloqueada.
  *
  * Rodar: node --import tsx tests/unit/public-booking-billing-gate.test.ts
  */
@@ -15,6 +13,7 @@ import { DatabaseSync } from "node:sqlite";
 import { onRequest as opsMiddleware } from "../../functions/api/operations/_middleware";
 import { onRequestGet as opsGet, onRequestPost as opsPost } from "../../functions/api/operations/index";
 import { onRequestPost as publicPost } from "../../functions/api/public-booking";
+import { encryptText, sha256 } from "../../functions/api/operations/_core";
 
 const OPERATIONAL_KEY = "chave-operacional-de-teste-com-32-caracteres!!";
 const raw = new DatabaseSync(":memory:");
@@ -121,19 +120,16 @@ const appointmentState = () => ({ ...(raw.prepare(`SELECT starts_at_local, ends_
 async function assertBlocked(label: string) {
   const before = { appointments: count("appointments"), waitlist: count("waitlist_entries"), outbox: count("notification_outbox") };
   const appointmentBefore = appointmentState();
-  const booked = await book("15:00");
-  assert.equal(booked.status, 409, `${label}: ${JSON.stringify(booked.body)}`);
-  assert.equal(booked.body.code, "CLINIC_BOOKING_UNAVAILABLE");
-  assert.match(booked.body.error, /temporariamente indisponível.*contato diretamente com a clínica/);
-  const queued = await waitlist();
-  assert.equal(queued.status, 409, `${label} (espera): ${JSON.stringify(queued.body)}`);
-  assert.equal(queued.body.code, "CLINIC_BOOKING_UNAVAILABLE");
-  // Remarcar ocupa um horário novo e reabre a consulta: mesma decisão do agendamento.
-  const moved = await reschedule("12:00");
-  assert.equal(moved.status, 409, `${label} (remarcação): ${JSON.stringify(moved.body)}`);
-  assert.equal(moved.body.code, "CLINIC_BOOKING_UNAVAILABLE");
-  assert.match(moved.body.error, /remarcação online.*temporariamente indisponível.*contato diretamente com a clínica/);
-  assert.deepEqual(appointmentState(), appointmentBefore, `${label}: a consulta não foi remarcada`);
+  for (const [name, attempt] of [
+    ["book", await book("15:00")],
+    ["waitlist", await waitlist()],
+    ["reschedule", await reschedule("12:00")],
+  ] as const) {
+    assert.equal(attempt.status, 403, `${label}/${name}: ${JSON.stringify(attempt.body)}`);
+    assert.equal(attempt.body.code, "PUBLIC_SELF_BOOKING_DISABLED");
+    assert.match(attempt.body.error, /exclusivamente pela recepção/);
+  }
+  assert.deepEqual(appointmentState(), appointmentBefore, `${label}: a reserva histórica não foi remarcada`);
   assert.deepEqual(
     { appointments: count("appointments"), waitlist: count("waitlist_entries"), outbox: count("notification_outbox") },
     before,
@@ -141,53 +137,61 @@ async function assertBlocked(label: string) {
   );
 }
 
-// 1. Avaliação (criada pelo onboarding da clínica): inalterado.
+// Reserva histórica (já existia antes do fechamento), com código da família.
+bookingToken = "codigo-sintetico-reserva-historica-billing-123";
+raw.prepare(
+  `INSERT INTO appointments
+    (id, provider_user_id, clinic_id, service_id, starts_at_local, ends_at_local, timezone,
+     status, source, booking_token_hash, guardian_name_encrypted, guardian_email_encrypted,
+     guardian_phone_encrypted, patient_name_encrypted, amount_cents, payment_status, created_at, updated_at)
+   VALUES ('apt-historica', 'prof-a', 'clinic-alfa', ?, ?, ?, 'America/Sao_Paulo',
+     'confirmed', 'public', ?, ?, ?, ?, ?, 0, 'pending', ?, ?)`,
+).run(
+  serviceId, `${D}T09:00`, `${D}T10:00`, await sha256(bookingToken),
+  await encryptText(env() as never, "Resp Sintético", "guardian_name"),
+  await encryptText(env() as never, "resp@example.test", "guardian_email"),
+  await encryptText(env() as never, "11999998888", "guardian_phone"),
+  await encryptText(env() as never, "Criança Sintética", "patient_name"),
+  now(), now(),
+);
+
+// 1. Avaliação: autoagendamento fechado do mesmo jeito.
 const customer = raw.prepare(`SELECT id, status FROM billing_customers WHERE clinic_id = 'clinic-alfa'`).get() as Row;
 assert.equal(customer?.status, "trial", "clínica nasce em avaliação");
-const first = await book("09:00");
-assert.equal(first.status, 201, "avaliação agenda normalmente");
-bookingToken = first.body.bookingToken;
-assert.ok(bookingToken, "a reserva devolve o código");
-assert.equal((await waitlist()).status, 201, "avaliação entra na lista de espera normalmente");
+await assertBlocked("avaliação");
 
-// 2. Avaliação vencida sem assinatura: bloqueado.
+// 2. Avaliação vencida sem assinatura: fechado.
 raw.prepare(`UPDATE billing_customers SET trial_ends_at = ? WHERE id = ?`).run(new Date(Date.now() - 864e5).toISOString(), customer.id);
 raw.prepare(`UPDATE billing_subscriptions SET status = 'expired' WHERE customer_id = ?`).run(customer.id);
 await assertBlocked("avaliação vencida");
 
-// 3. Assinatura ativa: inalterado.
+// 3. Assinatura ativa: continua fechado (só recepção agenda).
 raw.prepare(`UPDATE billing_customers SET status = 'active' WHERE id = ?`).run(customer.id);
 raw.prepare(`UPDATE billing_subscriptions SET status = 'active' WHERE customer_id = ?`).run(customer.id);
-assert.equal((await book("10:00")).status, 201, "assinatura ativa agenda normalmente");
-{
-  const moved = await reschedule("11:00");
-  assert.equal(moved.status, 200, `assinatura ativa remarca normalmente: ${JSON.stringify(moved.body)}`);
-  assert.equal(appointmentState().starts_at_local, `${D}T11:00`);
-}
+await assertBlocked("assinatura ativa");
 
-// 4. Cobrança suspensa: bloqueado.
+// 4. Cobrança suspensa: fechado; consultar/cancelar a reserva segue liberado.
 raw.prepare(`UPDATE billing_customers SET status = 'suspended' WHERE id = ?`).run(customer.id);
 raw.prepare(`UPDATE billing_subscriptions SET status = 'past_due' WHERE customer_id = ?`).run(customer.id);
 await assertBlocked("cobrança suspensa");
 {
-  // Consultar e cancelar a própria reserva nunca dependem da cobrança da clínica.
   const managed = await pub({ action: "manage", token: bookingToken });
   assert.equal(managed.status, 200, "consultar a reserva segue liberado");
-  assert.equal(managed.body.appointment.startsAtLocal, `${D}T11:00`);
+  assert.equal(managed.body.appointment.startsAtLocal, `${D}T09:00`);
   const cancelled = await pub({ action: "cancel", token: bookingToken });
   assert.equal(cancelled.status, 200, `cancelar segue liberado: ${JSON.stringify(cancelled.body)}`);
   assert.equal(appointmentState().status, "cancelled");
 }
 
-// 5. Clínica encerrada já era recusada antes (resolução da clínica pública):
-//    continua 409 e sem pedido criado.
+// 5. Clínica encerrada: continua recusada, sem pedido criado.
 raw.prepare(`UPDATE billing_customers SET status = 'active' WHERE id = ?`).run(customer.id);
 raw.prepare(`UPDATE billing_subscriptions SET status = 'active' WHERE customer_id = ?`).run(customer.id);
 raw.prepare(`UPDATE clinics SET status = 'closed' WHERE id = 'clinic-alfa'`).run();
 {
   const before = count("appointments");
-  assert.equal((await book("16:00")).status, 409, "clínica encerrada não recebe pedido");
+  const attempt = await book("16:00");
+  assert.equal(attempt.status, 403, "clínica encerrada não recebe pedido");
   assert.equal(count("appointments"), before);
 }
 
-console.log("public-booking-billing-gate: avaliação e ativa agendam e remarcam; vencida e suspensa bloqueiam agendar, espera e remarcação com mensagem amigável (consultar e cancelar seguem liberados); encerrada segue recusada sem criar pedido OK");
+console.log("public-booking-billing-gate: autoagendamento fechado (403) em avaliação, vencida, ativa, suspensa e encerrada, sem criar pedido; consultar/cancelar reserva histórica seguem liberados OK");

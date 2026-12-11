@@ -21,11 +21,12 @@ assert.match(palette, /enabled: patientSearchReady/, "consulta de pacientes deve
 assert.match(palette, /IS_PUBLIC_ZONE \|\| onPublicRoute/, "páginas privadas devem ser filtradas em qualquer superfície pública");
 assert.match(palette, /privateToolsAllowed && \(/, "ações e escalas privadas devem depender do gate de rota");
 
-assert.match(booking, /function dateInTimeZone\(/, "agendamento deve conhecer o fuso do profissional");
-assert.match(booking, /setDate\(dateInTimeZone\(data\.timezone\)\)/, "data inicial deve usar o fuso retornado pelo perfil");
-assert.match(booking, /const providerToday = profile \? dateInTimeZone\(profile\.timezone\) : todayLocal\(\)/, "limite mínimo deve acompanhar o fuso da agenda");
-assert.match(booking, /min=\{providerToday\}/, "input date deve bloquear datas anteriores no fuso do profissional");
-assert.doesNotMatch(booking, /min=\{todayLocal\(\)\}/, "input date não pode depender do fuso do visitante");
+// Sem autoagendamento: página informativa, só recepção agenda; sem
+// horários/formulário/preço, mantendo consultar/cancelar reserva existente.
+assert.match(booking, /exclusivamente pela recepção/i);
+assert.doesNotMatch(booking, /action=slots|action:\s*"book"|formatMoneyBRL|type="date"/);
+assert.match(booking, /action:\s*"manage"/);
+assert.match(booking, /action:\s*"cancel"/);
 
 assert.match(dailySync, /outputs:\s*\n\s*deploy_sha: \$\{\{ steps\.revision\.outputs\.sha \}\}/, "Cloudflare deve expor o SHA efetivamente fixado");
 assert.match(dailySync, /A sincronização diária não pode promover uma revisão diferente da solicitada/, "drift entre expected_commit e main deve falhar fechado");

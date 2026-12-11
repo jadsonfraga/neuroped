@@ -22,9 +22,8 @@ export const PUBLIC_ROUTES = [
   "/familia", // Capa pública (home das famílias)
   "/brincando-e-aprendendo", // Experiência educativa infantil sem dados clínicos
   "/missao-saude", // Percurso educativo em três estações, sem dados nem avaliação clínica
-  "/agendar", // Perfil e autoagendamento público com dados mínimos cifrados
-  "/marcacao", // Secretaria IA administrativa com widget oficial do BoaConsulta
-  "/eletroencefalograma", // Orientação institucional de Vídeo-EEG, sem conteúdo clínico individual
+  "/agendar", // Página informativa: agendamento exclusivamente pela recepção; consultar/cancelar reserva existente
+  "/marcacao", // Mesma página informativa de agendamento pela recepção
   "/pre-consulta", // Formulário pré-consulta para família/recepção
   "/pre-retorno", // Atualização familiar antes do retorno
   "/efeitos-colaterais", // Alias familiar seguro do pré-retorno
@@ -40,7 +39,7 @@ export const PUBLIC_ROUTES = [
   "/curvas-crescimento", // Curvas de Crescimento (OMS)
   "/caa", // CAA · Vou Falar
   "/sobre", // Sobre
-  "/servicos-clinica", // Serviços institucionais da Clínica Jadson Fraga
+  "/servicos-clinica", // Serviços institucionais do NeuroPed SDG
   "/termos", // Termos de uso e aviso legal público
   "/termos-de-uso", // Termos de Uso da assinatura (versionados, aceitos no cadastro)
   "/privacidade", // Política de Privacidade (versionada, aceita no cadastro)

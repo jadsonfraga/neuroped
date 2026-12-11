@@ -15,6 +15,7 @@ import { DatabaseSync } from "node:sqlite";
 import { onRequest as opsMiddleware } from "../../functions/api/operations/_middleware";
 import { onRequestGet as opsGet, onRequestPost as opsPost } from "../../functions/api/operations/index";
 import { onRequestPost as publicPost } from "../../functions/api/public-booking";
+import { encryptText } from "../../functions/api/operations/_core";
 
 const OPERATIONAL_KEY = "chave-operacional-de-teste-com-32-caracteres!!";
 const raw = new DatabaseSync(":memory:");
@@ -92,13 +93,33 @@ assert.equal((await alfa({ action: "upsert_profile", displayName: "Dra. Alfa", s
 assert.equal((await alfa({ action: "create_service", name: "Consulta", durationMinutes: 60, priceCents: 0 })).status, 200);
 const serviceId = (raw.prepare(`SELECT id FROM booking_services WHERE provider_user_id = 'prof-a'`).get() as Row).id as string;
 const day = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
-async function newEntry(): Promise<string> {
+// Lista de espera pública fechada (só recepção agenda): entrada nova pelo
+// endpoint público é recusada; entradas históricas seguem gerenciáveis
+// pela equipe, e é sobre elas que as transições abaixo são provadas.
+{
   const joined = await pub({
     action: "waitlist", provider: "dra-alfa", clinic: "clinica-alfa", serviceId, preferredDate: day,
     guardianName: "Resp Sintético", guardianPhone: "11999998888", patientName: "Criança Sintética", privacyAccepted: true,
   });
-  assert.equal(joined.status, 201, JSON.stringify(joined.body));
-  return joined.body.waitlistId as string;
+  assert.equal(joined.status, 403, JSON.stringify(joined.body));
+  assert.equal(joined.body.code, "PUBLIC_SELF_BOOKING_DISABLED");
+}
+let entrySeq = 0;
+async function newEntry(): Promise<string> {
+  const id = `wait-historica-${++entrySeq}`;
+  raw.prepare(
+    `INSERT INTO waitlist_entries
+      (id, provider_user_id, clinic_id, service_id, preferred_date, status, access_token_hash,
+       guardian_name_encrypted, guardian_phone_encrypted, patient_name_encrypted, created_at, updated_at)
+     VALUES (?, 'prof-a', 'clinic-alfa', ?, ?, 'waiting', ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    id, serviceId, day, `hash-sintetico-${entrySeq}`,
+    await encryptText(env() as never, "Resp Sintético", "guardian_name"),
+    await encryptText(env() as never, "11999998888", "guardian_phone"),
+    await encryptText(env() as never, "Criança Sintética", "patient_name"),
+    now(), now(),
+  );
+  return id;
 }
 const statusOf = (id: string) => (raw.prepare(`SELECT status FROM waitlist_entries WHERE id = ?`).get(id) as Row).status as string;
 const set = (id: string, status: string) => alfa({ action: "waitlist_status", id, status });

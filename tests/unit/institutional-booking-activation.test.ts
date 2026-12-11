@@ -1,8 +1,9 @@
 /**
  * Ativação auditada do agendamento online institucional (#963 A).
  * Schema real (base + todas as migrações + triggers), contexto criado pelo
- * script real provision-institutional-agenda.mjs e prova final pelo handler
- * real de /api/public-booking (providers + slots).
+ * script real provision-institutional-agenda.mjs. A agenda interna é
+ * configurada, mas o autoagendamento público está fechado (2026-12-11):
+ * providers/slots respondem 403 mesmo após a ativação.
  *
  * Rodar: node --import tsx tests/unit/institutional-booking-activation.test.ts
  */
@@ -116,8 +117,9 @@ const t = freshDb();
 const provisioned = await provisionInstitutionalAgenda(t.adapter, { ownerEmail: OWNER, e2eEmail: E2E, apply: true });
 assert.equal(provisioned.status, "configured");
 {
-  const before = (await publicGet(t.d1, "action=providers")).body.providers;
-  assert.deepEqual(before, [], "estado de produção hoje: diretório vazio");
+  const before = await publicGet(t.d1, "action=providers");
+  assert.equal(before.status, 403, "diretório público fechado");
+  assert.equal(before.body.code, "PUBLIC_SELF_BOOKING_DISABLED");
   // A trava de consentimento é exercitada com confirmedByOwner=false explícito:
   // o arquivo do repositório pode estar true (ativação aprovada) sem enfraquecer o teste.
   const result = await activateInstitutionalBooking(t.adapter, opts({ ...repoConfig, confirmedByOwner: false }));
@@ -158,19 +160,20 @@ assert.equal(provisioned.status, "configured");
   assert.equal(result.slug, "dr-jadson-fraga-agenda");
   assert.equal(result.rulesCreated, 5);
   assert.equal(result.holidayBlocksCreated, 7, "só feriados a partir de hoje");
-  const providers = (await publicGet(t.d1, "action=providers")).body.providers;
-  assert.deepEqual(providers.map((p: { slug: string }) => p.slug), ["dr-jadson-fraga-agenda"], "diretório público deixa de ser []");
+  const providers = await publicGet(t.d1, "action=providers");
+  assert.equal(providers.status, 403, "ativação interna não reabre o diretório público");
+  assert.equal(providers.body.code, "PUBLIC_SELF_BOOKING_DISABLED");
   const service = t.raw.prepare(`SELECT id, clinic_id, duration_minutes, price_cents, modality FROM booking_services WHERE provider_user_id = 'u-owner'`).get() as Record<string, unknown>;
   assert.match(String(service.clinic_id), /^institutional-/);
   assert.equal(service.duration_minutes, 60);
-  // Segunda-feira futura (fora da lista de feriados): 09:30, 10:30, 11:30, 12:30, 13:30.
-  const slots = await publicGet(t.d1, `action=slots&provider=dr-jadson-fraga-agenda&service=${service.id}&date=${MONDAY}`);
-  assert.equal(slots.status, 200);
-  assert.deepEqual(slots.body.slots.map((s: { startsAtLocal: string }) => s.startsAtLocal.slice(11, 16)), ["09:30", "10:30", "11:30", "12:30", "13:30"]);
-  const holiday = await publicGet(t.d1, `action=slots&provider=dr-jadson-fraga-agenda&service=${service.id}&date=2026-10-12`);
-  assert.deepEqual(holiday.body.slots, [], "feriado bloqueado");
-  const sunday = await publicGet(t.d1, `action=slots&provider=dr-jadson-fraga-agenda&service=${service.id}&date=${SUNDAY}`);
-  assert.deepEqual(sunday.body.slots, [], "domingo sem regra");
+  // Regras internas existem (segunda a sexta), mas horários públicos fechados.
+  assert.equal(count(t.raw, `SELECT COUNT(*) AS n FROM booking_availability_rules WHERE provider_user_id = 'u-owner'`), 5);
+  for (const date of [MONDAY, "2026-10-12", SUNDAY]) {
+    const slots = await publicGet(t.d1, `action=slots&provider=dr-jadson-fraga-agenda&service=${service.id}&date=${date}`);
+    assert.equal(slots.status, 403, `slots públicos fechados: ${date}`);
+    assert.equal(slots.body.code, "PUBLIC_SELF_BOOKING_DISABLED");
+    assert.equal(slots.body.slots, undefined);
+  }
   const audit = t.raw.prepare(`SELECT action, metadata_json FROM saas_audit_log WHERE action = 'institutional_booking_activated'`).all() as Array<{ metadata_json: string }>;
   assert.equal(audit.length, 1);
   assert.doesNotMatch(audit[0].metadata_json, /@|Jadson/, "auditoria sem e-mail nem nome");
@@ -200,4 +203,4 @@ assert.equal(provisioned.status, "configured");
 }
 
 t.raw.close();
-console.log("✓ ativação do agendamento institucional: trava de consentimento, contexto real, sem sobrescrever configuração manual, atômica, idempotente e diretório público com slots reais");
+console.log("✓ ativação da agenda institucional interna: trava de consentimento, contexto real, sem sobrescrever configuração manual, atômica, idempotente; diretório/slots públicos fechados (403)");

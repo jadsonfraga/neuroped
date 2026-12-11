@@ -47,7 +47,7 @@ const guard = read(routeGuardPath);
 const passwordGate = read(passwordGatePath);
 
 const publicRoutes = [
-  "/familia", "/marcacao", "/eletroencefalograma", "/missao-saude", "/pre-consulta",
+  "/familia", "/marcacao", "/missao-saude", "/pre-consulta",
   "/pre-retorno", "/efeitos-colaterais", "/verificar", "/portal-familia", "/consentimento-lgpd",
 ];
 
