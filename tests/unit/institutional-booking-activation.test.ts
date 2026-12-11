@@ -77,7 +77,9 @@ function freshDb() {
 const count = (raw: DatabaseSync, sql: string, ...args: unknown[]) => Number((raw.prepare(sql).get(...(args as never[])) as { n: number }).n);
 const opts = (config: unknown, apply = true) => ({ ownerEmail: OWNER, e2eEmail: E2E, config, apply, runId: "test", today: TODAY });
 async function publicGet(d1: unknown, query: string) {
-  const response = await publicBookingGet({ env: { DB: d1 }, request: new Request(`https://x.test/api/public-booking?${query}`) } as never);
+  // Prova do caminho online ativado em #963 (PUBLIC_SELF_BOOKING="on"); por padrão
+  // só a recepção marca (public-booking-reception-only.test.ts).
+  const response = await publicBookingGet({ env: { DB: d1, PUBLIC_SELF_BOOKING: "on" }, request: new Request(`https://x.test/api/public-booking?${query}`) } as never);
   return { status: response.status, body: (await response.json()) as Record<string, any> };
 }
 const rejects = (promise: Promise<unknown>, code: string) => assert.rejects(promise, (e: Error) => e.message === `BOOKING_ACTIVATION_${code}`, code);
