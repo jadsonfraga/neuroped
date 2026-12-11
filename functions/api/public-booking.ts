@@ -33,6 +33,36 @@ import { isValidLocalDate, selectFutureSlots } from "../../shared/operations";
 import { readJsonBody as readBody, nowInProviderTimezone as nowInTimezone } from "./operations/_core";
 
 /**
+ * Autoagendamento público FECHADO (decisão do Dr. Jadson, 2026-12-11):
+ * paciente não se autoagenda — só a recepção marca, pela agenda interna
+ * autenticada. As actions abaixo respondem 403 antes de qualquer leitura
+ * ou escrita. `manage` e `cancel` permanecem abertos: quem já tinha uma
+ * reserva mantém o direito de consultá-la e cancelá-la. Nenhum dado é
+ * apagado e o honorário interno não muda; remarcação passa a ser com a
+ * recepção. O código histórico das actions fechadas fica preservado
+ * abaixo do gate para reversão simples, sem caminho público até ele.
+ */
+export const CLOSED_PUBLIC_BOOKING_ACTIONS: ReadonlySet<string> = new Set([
+  "providers",
+  "profile",
+  "slots",
+  "book",
+  "prepare_booking",
+  "recover_booking",
+  "waitlist",
+  "reschedule",
+  "review",
+]);
+
+function selfBookingClosed(): Response {
+  return errorResponse(
+    "O agendamento é feito exclusivamente pela recepção. Fale com a recepção da clínica pelo WhatsApp para marcar ou remarcar sua consulta.",
+    "PUBLIC_SELF_BOOKING_DISABLED",
+    403,
+  );
+}
+
+/**
  * Mesma decisão de acesso da agenda interna (`requireBillingEntitlement`,
  * escopo clínico, pelo profissional e clínica resolvidos): clínica sem
  * assinatura válida, suspensa ou encerrada não recebe pedido público.
@@ -213,6 +243,9 @@ export const onRequestGet: PagesFunction<OperationsEnv> = async ({ env, request 
   const action = cleanText(url.searchParams.get("action"), 30) || "profile";
   const slug = cleanText(url.searchParams.get("provider"), 60);
   const clinicSlug = cleanOptionalText(url.searchParams.get("clinic"), 80);
+  // GET só servia ao autoagendamento; action desconhecida também fecha
+  // (antes ela caía no perfil público por padrão).
+  if (CLOSED_PUBLIC_BOOKING_ACTIONS.has(action) || action) return selfBookingClosed();
 
   try {
     await ensureOperationsSchema(env.DB);
@@ -259,6 +292,7 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
   const body = await readBody(request);
   if (!body) return errorResponse("JSON inválido.", "INVALID_JSON", 400);
   const action = cleanText(body.action, 30);
+  if (CLOSED_PUBLIC_BOOKING_ACTIONS.has(action)) return selfBookingClosed();
 
   try {
     await ensureOperationsSchema(env.DB);

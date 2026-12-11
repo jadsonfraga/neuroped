@@ -20,6 +20,7 @@ import { DatabaseSync } from "node:sqlite";
 import { onRequest as opsMiddleware } from "../../functions/api/operations/_middleware";
 import { onRequestGet as opsGet, onRequestPost as opsPost } from "../../functions/api/operations/index";
 import { onRequestPost as publicPost } from "../../functions/api/public-booking";
+import { sha256 } from "../../functions/api/operations/_core";
 import {
   EMAIL_RECIPIENT_MAX_PER_HOUR,
   MAX_EMAIL_ATTEMPTS,
@@ -250,7 +251,7 @@ let sentApptId: string;
   assert.ok(sent.at(-1)!.body.text.includes(`Clínica Alfa cancelou a consulta com Dra. Alfa de ${fmt(`${D}T15:00`)}.`));
 }
 
-// ── 3. Fluxo do paciente: solicitação, remarcação, confirmação, cancelamento ─
+// ── 3. Paciente: autoagendamento fechado; reserva histórica consulta/cancela ─
 {
   const before = sent.length;
   const booked = await pub({
@@ -258,37 +259,42 @@ let sentApptId: string;
     guardianName: "Resp Público", guardianEmail: "publico@example.test", guardianPhone: "11999998888",
     patientName: "Criança Pública", privacyAccepted: true,
   });
-  assert.equal(booked.status, 201, JSON.stringify(booked.body));
-  const token = booked.body.bookingToken as string;
-  const apptId = booked.body.appointmentId as string;
-  const [requested] = outboxFor(apptId);
-  assert.equal(requested.template, "booking_requested");
-  assert.equal(requested.status, "delivered");
-  const mail = sent.at(-1)!;
-  assert.equal(sent.length, before + 1);
-  assert.deepEqual(mail.body.to, ["publico@example.test"]);
-  assert.equal(mail.body.subject, "Solicitação de consulta recebida — Clínica Alfa");
-  assert.ok(mail.body.text.includes(`com Dra. Alfa (Clínica Alfa) para ${fmt(`${D}T11:00`)}`), mail.body.text);
-  assert.ok(mail.body.text.includes("https://app.neuroped.test/#/agendar?provider=dra-alfa&clinic=clinica-alfa"), "link da página pública de gestão");
-  assert.ok(!mail.body.text.includes(token), "o código da reserva nunca vai no e-mail");
+  assert.equal(booked.status, 403, JSON.stringify(booked.body));
+  assert.equal(booked.body.code, "PUBLIC_SELF_BOOKING_DISABLED");
+  assert.equal(sent.length, before, "pedido público fechado não envia e-mail");
+
+  // Reserva já existente (criada pela recepção, com código da família):
+  // consultar e cancelar seguem abertos e notificam; remarcar é fechado.
+  const created = await sec({
+    action: "create_appointment", serviceId, startsAtLocal: `${D}T11:00`,
+    guardianName: "Resp Público", guardianEmail: "publico@example.test", guardianPhone: "11999998888",
+    patientName: "Criança Pública",
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const apptId = appointmentAt(`${D}T11:00`);
+  const token = "codigo-sintetico-da-reserva-historica-123456";
+  raw.prepare(`UPDATE appointments SET booking_token_hash = ?, status = 'requested' WHERE id = ?`)
+    .run(await sha256(token), apptId);
 
   const rescheduled = await pub({ action: "reschedule", token, startsAtLocal: `${D}T16:00` });
-  assert.equal(rescheduled.status, 200, JSON.stringify(rescheduled.body));
-  assert.equal(outboxFor(apptId).find((row) => row.template === "booking_rescheduled")!.status, "delivered");
-  assert.equal(sent.at(-1)!.body.subject, "Remarcação solicitada — Clínica Alfa");
-  assert.ok(sent.at(-1)!.body.text.includes(fmt(`${D}T16:00`)));
+  assert.equal(rescheduled.status, 403, "remarcação pública fechada: só pela recepção");
+  assert.equal(rescheduled.body.code, "PUBLIC_SELF_BOOKING_DISABLED");
+
+  const managed = await pub({ action: "manage", token });
+  assert.equal(managed.status, 200, "consultar reserva existente segue aberto");
+  assert.equal(managed.body.appointment.startsAtLocal, `${D}T11:00`);
 
   const confirmed = await prof({ action: "appointment_status", id: apptId, status: "confirmed" });
   assert.equal(confirmed.status, 200);
   assert.equal(outboxFor(apptId).find((row) => row.template === "appointment_confirmed")!.status, "delivered");
   assert.equal(sent.at(-1)!.body.subject, "Consulta confirmada — Clínica Alfa");
-  assert.ok(sent.at(-1)!.body.text.startsWith(`Sua consulta com Dra. Alfa (Clínica Alfa) de ${fmt(`${D}T16:00`)} está confirmada.`));
+  assert.ok(sent.at(-1)!.body.text.startsWith(`Sua consulta com Dra. Alfa (Clínica Alfa) de ${fmt(`${D}T11:00`)} está confirmada.`));
+  assert.ok(!sent.at(-1)!.body.text.includes(token), "o código da reserva nunca vai no e-mail");
 
   const cancelled = await pub({ action: "cancel", token });
   assert.equal(cancelled.status, 200, JSON.stringify(cancelled.body));
   assert.equal(outboxFor(apptId).find((row) => row.template === "booking_cancelled")!.status, "delivered");
   assert.equal(sent.at(-1)!.body.subject, "Reserva cancelada — Clínica Alfa");
-  assert.equal(sent.length, before + 4);
 }
 
 // ── 4. Sem e-mail do responsável: continua manual ─────────────────────────
@@ -459,21 +465,21 @@ for (const [mode, time, failReceipt] of [
     }
   };
 
-  // Fluxo público: reserva, cancelamento e remarcação seguem funcionando, só o e-mail é contido.
-  const first = await pub({
-    action: "book", provider: "dra-alfa", clinic: "clinica-alfa", serviceId, startsAtLocal: `${D2}T09:00`,
+  // Agenda interna: criar/cancelar seguem funcionando, só o e-mail é contido.
+  const first = await sec({
+    action: "create_appointment", serviceId, startsAtLocal: `${D2}T09:00`,
     guardianName: "Resp Teto", guardianEmail: "Bomba+1@Example.test", guardianPhone: "11999997777",
-    patientName: "Criança Teto", privacyAccepted: true,
+    patientName: "Criança Teto",
   });
-  assert.equal(first.status, 201);
+  assert.equal(first.status, 200, JSON.stringify(first.body));
   fillHour();
   const beforeSends = sent.length;
-  const blockedBook = await pub({
-    action: "book", provider: "dra-alfa", clinic: "clinica-alfa", serviceId, startsAtLocal: `${D2}T10:00`,
+  const blockedBook = await sec({
+    action: "create_appointment", serviceId, startsAtLocal: `${D2}T10:00`,
     guardianName: "Resp Teto", guardianEmail: "bomba@example.test", guardianPhone: "11999997777",
-    patientName: "Criança Teto", privacyAccepted: true,
+    patientName: "Criança Teto",
   });
-  assert.equal(blockedBook.status, 201, "o teto de e-mail nunca derruba o agendamento");
+  assert.equal(blockedBook.status, 200, "o teto de e-mail nunca derruba o agendamento");
   assert.equal(sent.length, beforeSends, "variação do mesmo endereço (+etiqueta, caixa) divide o teto e não envia");
   const blockedRow = outboxFor(appointmentAt(`${D2}T10:00`))[0];
   assert.deepEqual(
@@ -481,7 +487,7 @@ for (const [mode, time, failReceipt] of [
     { status: "pending_provider", channel: "manual", attempts: 0, last_error: "rate_limited" },
     "a mensagem fica na caixa de saída para envio manual, sem gastar tentativa",
   );
-  const cancelled = await pub({ action: "cancel", token: first.body.bookingToken });
+  const cancelled = await sec({ action: "appointment_status", id: appointmentAt(`${D2}T09:00`), status: "cancelled" });
   assert.equal(cancelled.status, 200, "cancelar segue funcionando com o teto estourado");
   assert.equal(sent.length, beforeSends, "e o e-mail de cancelamento também é contido");
 
@@ -526,4 +532,4 @@ for (const [mode, time, failReceipt] of [
 }
 
 globalThis.fetch = realFetch;
-console.log(`operations-notification-email: não configurado manual, enviado, falha com limite de ${MAX_EMAIL_ATTEMPTS} tentativas, fluxo público e da equipe, pt-BR/Brasília e logs sem destinatário OK`);
+console.log(`operations-notification-email: não configurado manual, enviado, falha com limite de ${MAX_EMAIL_ATTEMPTS} tentativas, autoagendamento fechado, reserva histórica e equipe, pt-BR/Brasília e logs sem destinatário OK`);

@@ -210,10 +210,11 @@ const asB = contextFor("clinic-b");
   assert.deepEqual(dashboardB.audit, []);
 }
 
-// ── 5. Diretório público não pode misturar profissional com clínica ambígua ─
-// prof-p tem DUAS memberships ativas: nem o perfil público nem os horários
-// podem ser servidos sem saber a qual clínica pertencem (fail-closed, nunca
-// mistura clinic_id=null com dado de uma das duas).
+// ── 5/6. Autoagendamento público fechado (2026-12-11) ─────────────────────
+// Paciente não se autoagenda: providers/profile/slots/book respondem 403
+// PUBLIC_SELF_BOOKING_DISABLED para qualquer clínica (com ou sem ?clinic=),
+// sem expor perfil, serviços ou horários de nenhuma das duas. O isolamento
+// interno entre clínicas segue provado nas seções anteriores.
 {
   await opsPost(asA({
     action: "upsert_profile",
@@ -223,35 +224,33 @@ const asB = contextFor("clinic-b");
     bookingEnabled: true,
   }) as never);
   const profileRow = raw.prepare(`SELECT slug FROM booking_provider_profiles WHERE user_id = 'prof-p'`).get() as { slug: string };
+  await opsPost(asB({ action: "create_service", name: "Consulta B", durationMinutes: 45 }) as never);
+  insertClinic("clinic-c", "clinica-c", "prof-p");
+  insertClinic("clinic-d", "clinica-d", "prof-p");
+  raw.prepare(`UPDATE clinics SET status = 'suspended' WHERE id = 'clinic-d'`).run();
+  insertMembership("clinic-d", "prof-p", "professional");
 
-  const publicProfileResponse = await publicGet({
-    request: new Request(`https://neuroped.test/api/public-booking?provider=${profileRow.slug}`),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
-  } as never);
-  const publicProfileBody = await publicProfileResponse.json();
-  assert.equal(
-    publicProfileBody,
-    null,
-    "OPS-02: profissional com clínica ambígua não pode expor perfil público de nenhuma das duas",
-  );
-
-  const slotsResponse = await publicGet({
-    request: new Request(`https://neuroped.test/api/public-booking?action=slots&provider=${profileRow.slug}&date=2026-10-06`),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
-  } as never);
-  const slotsBody = await slotsResponse.json() as any;
-  assert.equal(slotsBody.bookingEnabled, false, "OPS-02: horários públicos indisponíveis para clínica ambígua");
-
-  const providersResponse = await publicGet({
-    request: new Request("https://neuroped.test/api/public-booking?action=providers"),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
-  } as never);
-  const providersBody = await providersResponse.json() as any;
-  assert.deepEqual(
-    providersBody.providers,
-    [],
-    "OPS-02: diretório público não pode listar profissional com clínica ambígua",
-  );
+  const closedGet = async (query: string) => {
+    const response = await publicGet({
+      request: new Request(`https://neuroped.test/api/public-booking?${query}`),
+      env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
+    } as never);
+    assert.equal(response.status, 403, `autoagendamento fechado: ${query}`);
+    const body = await response.json() as any;
+    assert.equal(body.code, "PUBLIC_SELF_BOOKING_DISABLED");
+    assert.equal(body.providers, undefined);
+    assert.equal(body.services, undefined);
+    assert.equal(body.slots, undefined);
+  };
+  await closedGet(`provider=${profileRow.slug}`);
+  await closedGet(`provider=${profileRow.slug}&clinic=clinica-a`);
+  await closedGet(`provider=${profileRow.slug}&clinic=clinica-b`);
+  await closedGet(`provider=${profileRow.slug}&clinic=clinica-c`);
+  await closedGet(`provider=${profileRow.slug}&clinic=clinica-d`);
+  await closedGet(`provider=${profileRow.slug}&clinic=nao-existe`);
+  await closedGet(`action=slots&provider=${profileRow.slug}&clinic=clinica-b&date=2026-10-07`);
+  await closedGet("action=providers");
+  await closedGet("action=providers&clinic=clinica-a");
 
   const bookAttempt = await publicPost({
     request: new Request("https://neuroped.test/api/public-booking", {
@@ -260,6 +259,7 @@ const asB = contextFor("clinic-b");
       body: JSON.stringify({
         action: "book",
         provider: profileRow.slug,
+        clinic: "clinica-a",
         serviceId: "qualquer",
         startsAtLocal: "2026-10-06T10:00",
         guardianName: "Família Pública",
@@ -270,106 +270,8 @@ const asB = contextFor("clinic-b");
     }),
     env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
   } as never);
-  assert.equal(bookAttempt.status, 409, "OPS-02: agendamento público recusado sem clínica única resolvida");
-}
-
-// ── 6. S13: `?clinic=<slug>` desambigua sem inferir clínica ─────────────────
-// prof-p segue com DUAS memberships ativas (mesmo cenário do item 5). Antes
-// (item 5), qualquer link público para ele falhava fechado por ambiguidade.
-// Agora, um link que já declara `clinic=<slug da clínica>` deve CONFIRMAR a
-// membership exatamente naquela clínica (resolveProviderClinicBySlug), nunca
-// inferir pela contagem total de memberships — e continuar recusando quando
-// a clínica pedida não tem o profissional como membro ativo, não existe, ou
-// está suspensa.
-{
-  const profileRow = raw.prepare(`SELECT slug FROM booking_provider_profiles WHERE user_id = 'prof-p'`).get() as { slug: string };
-  await opsPost(asB({ action: "create_service", name: "Consulta B", durationMinutes: 45 }) as never);
-
-  const profileA = await (await publicGet({
-    request: new Request(`https://neuroped.test/api/public-booking?provider=${profileRow.slug}&clinic=clinica-a`),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
-  } as never)).json() as any;
-  assert.deepEqual(
-    profileA.services.map((s: any) => s.name),
-    ["Consulta A"],
-    "S13: ?clinic=clinica-a deve mostrar só os serviços de A, mesmo com membership ambígua",
-  );
-
-  const profileB = await (await publicGet({
-    request: new Request(`https://neuroped.test/api/public-booking?provider=${profileRow.slug}&clinic=clinica-b`),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
-  } as never)).json() as any;
-  assert.deepEqual(
-    profileB.services.map((s: any) => s.name),
-    ["Consulta B"],
-    "S13: ?clinic=clinica-b deve mostrar só os serviços de B — nunca misturar com A",
-  );
-
-  const slotsB = await (await publicGet({
-    request: new Request(
-      `https://neuroped.test/api/public-booking?action=slots&provider=${profileRow.slug}&clinic=clinica-b&service=${(raw.prepare(`SELECT id FROM booking_services WHERE clinic_id = 'clinic-b' LIMIT 1`).get() as { id: string }).id}&date=2026-10-07`,
-    ),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
-  } as never)).json() as any;
-  assert.equal(slotsB.bookingEnabled, true, "S13: clínica confirmada por slug deve habilitar horários públicos");
-
-  const directoryA = await (await publicGet({
-    request: new Request("https://neuroped.test/api/public-booking?action=providers&clinic=clinica-a"),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
-  } as never)).json() as any;
-  assert.deepEqual(
-    directoryA.providers.map((p: any) => p.slug),
-    [profileRow.slug],
-    "S13: diretório com ?clinic= deve listar o profissional mesmo com membership ambígua no total",
-  );
-
-  // Clínica existente e ativa, mas onde prof-p NÃO é membro: falha fechado,
-  // nunca cai de volta para tentar inferir pela única membership global
-  // (que nem existe aqui — é isso que faz este caso valer a pena).
-  insertClinic("clinic-c", "clinica-c", "prof-p");
-  const profileForeignClinic = await publicGet({
-    request: new Request(`https://neuroped.test/api/public-booking?provider=${profileRow.slug}&clinic=clinica-c`),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
-  } as never);
-  assert.equal(
-    await profileForeignClinic.json(),
-    null,
-    "S13: clínica sem membership ativa do profissional deve recusar, nunca inferir outra",
-  );
-
-  // Slug de clínica inexistente: mesma recusa.
-  const profileGhostClinic = await publicGet({
-    request: new Request(`https://neuroped.test/api/public-booking?provider=${profileRow.slug}&clinic=nao-existe`),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
-  } as never);
-  assert.equal(await profileGhostClinic.json(), null, "S13: slug de clínica inexistente deve recusar");
-
-  // Clínica onde o profissional é membro ativo, mas a clínica está suspensa:
-  // mesma recusa (mesma disciplina de S14 para links públicos).
-  insertClinic("clinic-d", "clinica-d", "prof-p");
-  raw.prepare(`UPDATE clinics SET status = 'suspended' WHERE id = 'clinic-d'`).run();
-  insertMembership("clinic-d", "prof-p", "professional");
-  const profileSuspendedClinic = await publicGet({
-    request: new Request(`https://neuroped.test/api/public-booking?provider=${profileRow.slug}&clinic=clinica-d`),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
-  } as never);
-  assert.equal(
-    await profileSuspendedClinic.json(),
-    null,
-    "S13: clínica suspensa deve recusar mesmo com membership ativa do profissional",
-  );
-
-  // Sem `clinic`, o comportamento antigo (item 5) continua intacto: ambiguidade
-  // total ainda falha fechado, mesmo agora com 4 memberships ativas.
-  const profileNoClinicParam = await publicGet({
-    request: new Request(`https://neuroped.test/api/public-booking?provider=${profileRow.slug}`),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
-  } as never);
-  assert.equal(
-    await profileNoClinicParam.json(),
-    null,
-    "S13: sem ?clinic=, ambiguidade total continua falhando fechado (compatibilidade com links antigos)",
-  );
+  assert.equal(bookAttempt.status, 403, "book público fechado: só a recepção agenda");
+  assert.equal(((await bookAttempt.json()) as any).code, "PUBLIC_SELF_BOOKING_DISABLED");
 }
 
 // O wrapper de batch não pode perder a atomicidade ao aceitar checkpoints da fixture.
@@ -402,8 +304,9 @@ const asB = contextFor("clinic-b");
   } finally { probe.close(); }
 }
 
-// ── 7. S13-R1: diretório exige serviço público NA MESMA clínica ────────────
-// Fixture independente; nenhuma associação do legado ou dado real é alterado.
+// ── 7. Diretório público fechado em qualquer cenário de clínica ───────────
+// Mesmo com serviço público válido nas duas clínicas, providers responde
+// 403 sem listar ninguém e sem alterar dados.
 {
   insertUser("directory-prof", "Profissional Sintético do Diretório", "professional");
   insertClinic("directory-a", "directory-alpha", "directory-prof");
@@ -421,76 +324,23 @@ const asB = contextFor("clinic-b");
      VALUES ('directory-sa', 'directory-prof', 'directory-a', 'Serviço A', 60, 1, 1),
             ('directory-sb', 'directory-prof', 'directory-b', 'Serviço B', 60, 1, 1)`,
   ).run();
-
-  const directory = async (clinicSlug: string | null, database = db) => {
+  for (const clinicSlug of [null, "directory-alpha", "directory-beta", "directory-ghost"]) {
     const url = new URL("https://neuroped.test/api/public-booking?action=providers");
     if (clinicSlug !== null) url.searchParams.set("clinic", clinicSlug);
+    const before = raw.prepare("SELECT total_changes() AS n").get() as { n: number };
     const response = await publicGet({
       request: new Request(url),
-      env: { DB: database, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
+      env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
     } as never);
-    assert.equal(response.status, 200, "S13-R1: diretório responde normalmente, sem ocultar erro SQL como sucesso");
-    const body = await response.json() as { providers: Array<{ slug: string }> };
-    // O diretório sem slug pode listar outros profissionais elegíveis da fixture.
-    return body.providers.filter((provider) => provider.slug === "directory-synthetic");
-  };
-  const scenarios: Array<{ name: string; sql: string; expected: Array<[string | null, number]> }> = [
-    { name: "duas clínicas válidas exigem slug", sql: "", expected: [["directory-alpha", 1], ["directory-beta", 1], [null, 0]] },
-    { name: "serviço somente em B não habilita A", sql: "DELETE FROM booking_services WHERE id = 'directory-sa'", expected: [["directory-alpha", 0], ["directory-beta", 1]] },
-    { name: "serviço somente em A não habilita B", sql: "DELETE FROM booking_services WHERE id = 'directory-sb'", expected: [["directory-beta", 0], ["directory-alpha", 1]] },
-    { name: "serviço privado em A não empresta B", sql: "UPDATE booking_services SET public_visible = 0 WHERE id = 'directory-sa'", expected: [["directory-alpha", 0], ["directory-beta", 1]] },
-    { name: "serviço inativo em A não empresta B", sql: "UPDATE booking_services SET active = 0 WHERE id = 'directory-sa'", expected: [["directory-alpha", 0], ["directory-beta", 1]] },
-    { name: "membership revogada impede clínica explícita", sql: "UPDATE clinic_memberships SET active = 0 WHERE clinic_id = 'directory-a'", expected: [["directory-alpha", 0], ["directory-beta", 1], [null, 1]] },
-    { name: "link antigo não empresta serviço de vínculo revogado", sql: "UPDATE clinic_memberships SET active = 0 WHERE clinic_id = 'directory-b'; DELETE FROM booking_services WHERE id = 'directory-sa'", expected: [[null, 0], ["directory-alpha", 0], ["directory-beta", 0]] },
-    { name: "serviço sem clínica não é fallback", sql: "UPDATE clinic_memberships SET active = 0 WHERE clinic_id = 'directory-b'; UPDATE booking_services SET clinic_id = NULL WHERE provider_user_id = 'directory-prof'", expected: [[null, 0], ["directory-alpha", 0], ["directory-beta", 0]] },
-    { name: "clínica única suspensa não aparece no link antigo", sql: "UPDATE clinic_memberships SET active = 0 WHERE clinic_id = 'directory-b'; UPDATE clinics SET status = 'suspended' WHERE id = 'directory-a'", expected: [[null, 0], ["directory-alpha", 0]] },
-    { name: "clínica única encerrada não aparece no link antigo", sql: "UPDATE clinic_memberships SET active = 0 WHERE clinic_id = 'directory-b'; UPDATE clinics SET status = 'closed' WHERE id = 'directory-a'", expected: [[null, 0], ["directory-alpha", 0]] },
-    { name: "slug desconhecido ou parecido com SQL não amplia escopo", sql: "", expected: [["directory-ghost", 0], ["directory-alpha' OR 1=1 --", 0]] },
-    { name: "dois serviços não duplicam profissional", sql: "INSERT INTO booking_services (id, provider_user_id, clinic_id, name, duration_minutes) VALUES ('directory-sa2', 'directory-prof', 'directory-a', 'Outro serviço A', 30)", expected: [["directory-alpha", 1]] },
-    { name: "sem membership não há fallback", sql: "UPDATE clinic_memberships SET active = 0 WHERE user_id = 'directory-prof'", expected: [[null, 0], ["directory-alpha", 0]] },
-    { name: "agendamento desligado continua oculto", sql: "UPDATE booking_provider_profiles SET booking_enabled = 0 WHERE user_id = 'directory-prof'", expected: [["directory-alpha", 0], ["directory-beta", 0], [null, 0]] },
-  ];
-  for (const scenario of scenarios) {
-    raw.exec("SAVEPOINT directory_case");
-    try {
-      if (scenario.sql) raw.exec(scenario.sql);
-      for (const [clinicSlug, count] of scenario.expected) {
-        const before = raw.prepare("SELECT total_changes() AS n").get() as { n: number };
-        const providers = await directory(clinicSlug);
-        assert.equal(providers.length, count, `S13-R1: ${scenario.name}; clínica=${clinicSlug}`);
-        const after = raw.prepare("SELECT total_changes() AS n").get() as { n: number };
-        assert.equal(after.n, before.n, "S13-R1: consulta do diretório não altera dados");
-      }
-    } finally {
-      raw.exec("ROLLBACK TO directory_case; RELEASE directory_case");
-    }
+    assert.equal(response.status, 403, `diretório fechado: clínica=${clinicSlug}`);
+    assert.equal(((await response.json()) as any).code, "PUBLIC_SELF_BOOKING_DISABLED");
+    const after = raw.prepare("SELECT total_changes() AS n").get() as { n: number };
+    assert.equal(after.n, before.n, "consulta ao diretório fechado não altera dados");
   }
-
-  // Revogar depois de entrar no handler, imediatamente antes do SELECT final,
-  // não pode reaproveitar uma decisão de membership anterior à consulta.
-  raw.exec("SAVEPOINT directory_race");
-  try {
-    let injected = false;
-    const racingDb = {
-      ...db,
-      prepare(sql: string) {
-        if (sql.includes("FROM booking_provider_profiles p")) {
-          injected = true;
-          raw.prepare("UPDATE clinic_memberships SET active = 0 WHERE clinic_id = 'directory-a'").run();
-        }
-        return db.prepare(sql);
-      },
-    } as D1Database;
-    assert.equal((await directory("directory-alpha", racingDb)).length, 0, "S13-R1: revogação antes do SQL final recusa");
-    assert.equal(injected, true, "S13-R1: a corrida foi realmente injetada no SELECT do diretório");
-    assert.equal((await directory("directory-beta")).length, 1, "S13-R1: revogação em A não interfere em B");
-  } finally {
-    raw.exec("ROLLBACK TO directory_race; RELEASE directory_race");
-  }
-  console.log("✓ S13-R1: 15 cenários de diretório/clínica, incluindo revogação no SELECT final e links legados");
+  console.log("✓ diretório público fechado (403) com ou sem slug de clínica, sem escrita");
 }
 
 await assertPublicBookingClinicIsolation(raw, db, OPERATIONAL_KEY);
 
 raw.close();
-console.log("✓ operações: agenda, PHI de consultas, auditoria e diretório público isolados por clínica (OPS-01/OPS-02); link público desambiguado por clínica sem inferência (S13)");
+console.log("✓ operações: agenda, PHI de consultas e auditoria isolados por clínica (OPS-01/OPS-02); autoagendamento público fechado (403) sem vazamento entre clínicas");

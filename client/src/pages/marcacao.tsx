@@ -3,10 +3,9 @@ import AgendarPage from "@/pages/agendar";
 /**
  * Porta pública canônica da Secretaria NeuroPed.
  *
- * Desde esta versão, a marcação não depende de marketplace externo: usa a
- * Operational Suite do próprio NeuroPad, com disponibilidade, bloqueio de
- * conflitos, remarcação, cancelamento, lista de espera e evidência de aceite
- * de privacidade persistidos no backend.
+ * Página informativa: paciente não se autoagenda — o agendamento é
+ * exclusivamente pela recepção (WhatsApp da clínica). Quem já tinha uma
+ * reserva pode consultá-la ou cancelá-la; remarcação é com a recepção.
  *
  * A rota é montada fora do Layout clínico (App.tsx), então o landmark <main>
  * precisa vir daqui; em /agendar, dentro do Layout, o shell já o fornece.

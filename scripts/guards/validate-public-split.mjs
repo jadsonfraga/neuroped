@@ -44,7 +44,7 @@ const MUST_BE_PUBLIC = [
   // ainda não tem sessão. A tela não exibe dado clínico algum — só consome o
   // token de uso único ou pede reenvio (resposta anti-enumeração).
   "/verificar-email",
-  "/familia", "/agendar", "/marcacao", "/eletroencefalograma", "/pre-consulta", "/pre-retorno", "/efeitos-colaterais", "/verificar",
+  "/familia", "/agendar", "/marcacao", "/pre-consulta", "/pre-retorno", "/efeitos-colaterais", "/verificar",
   "/orientacao-parental", "/glossario", "/portal-familia",
   "/portal-familia/novidades", "/portal-familia/acesso",
   "/marcos-desenvolvimento", "/curvas-crescimento", "/caa",

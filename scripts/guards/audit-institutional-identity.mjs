@@ -62,12 +62,21 @@ for (const relPath of tenantIssuerFiles) {
   }
 }
 
+// Identidade pública vem da fonte única shared/public-identity.ts;
+// sobre.tsx importa dela em vez de copiar endereço/telefone à mão.
 const sobre = read("client/src/pages/sobre.tsx");
-if (!sobre.includes("Rua Raimundo Lacerda")) {
-  fail("sobre.tsx deve usar endereço institucional atual: Rua Raimundo Lacerda.");
+const publicIdentity = read("shared/public-identity.ts");
+if (!sobre.includes('@shared/public-identity')) {
+  fail("sobre.tsx deve importar a fonte única de identidade pública.");
 }
-if (!sobre.includes("+5587991097371")) {
-  fail("sobre.tsx deve usar telefone institucional atual no link tel.");
+if (!publicIdentity.includes("Rua Raimundo Lacerda")) {
+  fail("public-identity.ts deve usar endereço institucional atual: Rua Raimundo Lacerda.");
+}
+if (!publicIdentity.includes("+5587991097371")) {
+  fail("public-identity.ts deve usar telefone institucional atual no link tel.");
+}
+if (/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/.test(sobre + publicIdentity)) {
+  fail("dado fiscal não pertence à vitrine pública (sobre/public-identity).");
 }
 
 if (process.exitCode) {

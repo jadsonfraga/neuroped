@@ -310,16 +310,17 @@ let firstId = "";
 
 // ── 8. Bloqueio de dia inteiro com rótulo ───────────────────────────────────
 {
-  const slots = async (date: string) => {
+  // Horários públicos fechados (só recepção agenda); o bloqueio é provado
+  // pela agenda interna abaixo (create_appointment/remarcação recusados).
+  const publicSlotsClosed = async (date: string) => {
     const response = await publicGet({
       request: new Request(`https://neuroped.test/api/public-booking?action=slots&provider=dra-alfa&service=${serviceId}&date=${date}`),
       env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
     } as never);
-    const body = await response.json() as any;
-    assert.equal(body.bookingEnabled, true, JSON.stringify(body));
-    return body.slots as Array<{ startsAtLocal: string }>;
+    assert.equal(response.status, 403);
+    assert.equal(((await response.json()) as any).code, "PUBLIC_SELF_BOOKING_DISABLED");
   };
-  assert.equal((await slots(D2)).length, 4, "antes do bloqueio o dia tem as 4 vagas da regra 08–12");
+  await publicSlotsClosed(D2);
 
   const denied = await sec({ action: "create_day_block", date: D2, reason: "Feriado" });
   assert.equal(denied.status, 403, "recepção não configura bloqueios (mesma política de create_block)");
@@ -341,8 +342,8 @@ let firstId = "";
   assert.equal(entry.actor_user_id, "prof-a");
   assert.deepEqual(JSON.parse(entry.metadata_json), { status: "full_day" });
 
-  assert.deepEqual(await slots(D2), [], "dia bloqueado sem vagas públicas");
-  assert.equal((await slots(D3)).length, 4, "dia seguinte intacto");
+  await publicSlotsClosed(D2);
+  await publicSlotsClosed(D3);
 
   const onBlockedDay = await sec({ action: "create_appointment", serviceId, startsAtLocal: `${D2}T15:00`, patientName: "X" });
   assert.equal(onBlockedDay.status, 409, "nenhuma consulta nova no dia bloqueado");
@@ -359,7 +360,7 @@ let firstId = "";
 
   const removed = await prof({ action: "delete_block", id: row.id });
   assert.equal(removed.status, 200, "bloqueio de dia inteiro removível pelo mecanismo existente");
-  assert.equal((await slots(D2)).length, 4);
+  await publicSlotsClosed(D2);
 }
 
 // ── 9. Nada foi despachado: toda a caixa de saída segue manual/pendente ────

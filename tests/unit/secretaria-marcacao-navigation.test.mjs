@@ -7,7 +7,7 @@ async function source(path) {
   return readFile(new URL(path, root), "utf8");
 }
 
-test("Secretaria pública usa somente o agendamento nativo NeuroPad", async () => {
+test("Secretaria pública é informativa: agendamento só pela recepção", async () => {
   const [app, navigation, page, booking, publicBooking] = await Promise.all([
     source("client/src/App.tsx"),
     source("client/src/data/navigation.ts"),
@@ -19,28 +19,24 @@ test("Secretaria pública usa somente o agendamento nativo NeuroPad", async () =
   assert.match(app, /import\("@\/pages\/marcacao"\)/);
   assert.match(app, /path="\/marcacao" component=\{MarcacaoPage\}/);
   assert.match(navigation, /href: "\/marcacao",[\s\S]{0,200}label: "Secretaria IA"/);
-  assert.match(navigation, /Agendamento próprio NeuroPad · 1 hora por paciente/);
+  assert.match(navigation, /Agendamento exclusivamente pela recepção · 1 hora por paciente/);
 
   assert.match(page, /import AgendarPage from "@\/pages\/agendar"/);
   assert.match(page, /<main id="conteudo"[^>]*>\s*<AgendarPage \/>\s*<\/main>/, "rota montada fora do Layout traz o próprio landmark <main>");
   assert.doesNotMatch(page, /BoaConsulta|boaconsulta|BOACONSULTA_PROFILE_URL/);
 
-  assert.match(booking, /\/api\/public-booking\?action=providers/);
-  assert.match(booking, /\/api\/public-booking\?action=slots/);
-  assert.match(booking, /action: "book"/);
-  assert.match(booking, /action: "reschedule"/);
+  // Sem autoagendamento público: sem horários/formulário/preço na página;
+  // consultar/cancelar reserva já existente permanece.
+  assert.match(booking, /exclusivamente pela recepção/i);
+  assert.doesNotMatch(booking, /action=providers|action=slots|action: "book"|action: "reschedule"|action: "waitlist"/);
+  assert.match(booking, /action: "manage"/);
   assert.match(booking, /action: "cancel"/);
-  assert.match(booking, /action: "waitlist"/);
-  assert.match(booking, /privacyAccepted: booking\.privacy/);
-  assert.match(booking, /sessionStorage\.setItem\("neuroped:booking-token"/);
   assert.doesNotMatch(booking, /BoaConsulta|boaconsulta/);
 
-  assert.match(publicBooking, /INSERT INTO appointments/);
-  assert.match(publicBooking, /slotLockStatements/);
-  assert.match(publicBooking, /public_booking_consent_evidence|ensureOperationsHardeningSchema/);
-  assert.match(publicBooking, /"SLOT_CONFLICT"/);
-  assert.match(publicBooking, /action === "reschedule"/);
+  assert.match(publicBooking, /CLOSED_PUBLIC_BOOKING_ACTIONS/);
+  assert.match(publicBooking, /PUBLIC_SELF_BOOKING_DISABLED/);
+  assert.match(publicBooking, /action === "manage"/);
   assert.match(publicBooking, /action === "cancel"/);
 });
 
-console.log("✓ Secretaria IA usa a agenda própria e não depende do BoaConsulta");
+console.log("✓ Secretaria pública informativa, sem autoagendamento e sem BoaConsulta");
