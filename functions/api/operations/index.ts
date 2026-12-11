@@ -936,12 +936,22 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       if (!(await patientBelongsToClinic(env.DB, patientId, clinicId))) {
         return errorResponse("Paciente LIVE não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
       }
+      // Vínculo é de mão única: sobrescrever o prontuário já vinculado
+      // trocaria o dono do atendimento sem registrar o anterior. Repetir o
+      // mesmo vínculo é idempotente; trocar exige decisão fora desta ação.
       const result = await env.DB.prepare(
         `UPDATE appointments
             SET patient_id = ?, updated_at = ?
-          WHERE id = ? AND provider_user_id = ? AND clinic_id = ?`,
-      ).bind(patientId, now, id, user.id, clinicId).run();
+          WHERE id = ? AND provider_user_id = ? AND clinic_id = ?
+            AND (patient_id IS NULL OR patient_id = ?)`,
+      ).bind(patientId, now, id, user.id, clinicId, patientId).run();
       if ((result.meta?.changes ?? 0) !== 1) {
+        const existing = await env.DB.prepare(
+          `SELECT patient_id FROM appointments WHERE id = ? AND provider_user_id = ? AND clinic_id = ? LIMIT 1`,
+        ).bind(id, user.id, clinicId).first<{ patient_id: string | null }>();
+        if (existing?.patient_id) {
+          return errorResponse("Esta consulta já está vinculada a outro prontuário.", "PATIENT_ALREADY_LINKED", 409);
+        }
         return errorResponse("Consulta não encontrada.", "NOT_FOUND", 404);
       }
       auditTargetType = "appointment";
@@ -961,6 +971,16 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
         completed: [], cancelled: [], no_show: [],
       };
       if (!allowed[current.status].includes(status)) return errorResponse("Transição de status não permitida.", "INVALID_TRANSITION", 409);
+      // Presença/falta só existem no dia da consulta (fuso gravado nela):
+      // check-in ou falta em dia futuro encerraria a consulta e liberaria o
+      // horário antes de a família poder comparecer. Confirmar e cancelar
+      // seguem livres para o futuro; o passado não é tocado aqui.
+      if (
+        ["checked_in", "in_care", "completed", "no_show"].includes(status) &&
+        current.starts_at_local.slice(0, 10) > localNow(current.timezone || profile.timezone).slice(0, 10)
+      ) {
+        return errorResponse("Check-in, atendimento e falta só podem ser registrados no dia da consulta.", "FUTURE_APPOINTMENT", 409);
+      }
       const checkedInAt = status === "checked_in" ? now : current.checked_in_at;
       const completedAt = status === "completed" ? now : current.completed_at;
       const cancelledAt = status === "cancelled" ? now : current.cancelled_at;
