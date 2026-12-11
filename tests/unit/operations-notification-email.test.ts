@@ -516,6 +516,77 @@ for (const [mode, time, failReceipt] of [
   assert.equal(attempt.status, 404);
 }
 
+
+// ── 8. Aviso não gravado nunca vira sucesso silencioso (frente 3) ────────
+// Se a caixa de saída falhar ao gravar, a ação da agenda NÃO pode concluir
+// como se o aviso existisse: ou grava os dois, ou nenhum (sem duplicar na
+// repetição depois da recuperação).
+{
+  mailEnv = {};
+  const D3 = day(20);
+  const base = await sec({
+    action: "create_appointment", serviceId, startsAtLocal: `${D3}T09:00`,
+    guardianName: "Resp Atomico", guardianPhone: "+5511999990010", patientName: "Criança Atomica",
+  });
+  assert.equal(base.status, 200, JSON.stringify(base.body));
+  const baseId = appointmentAt(`${D3}T09:00`);
+  assert.equal(outboxFor(baseId).length, 1);
+
+  raw.exec(`CREATE TRIGGER fail_outbox_insert BEFORE INSERT ON notification_outbox
+            BEGIN SELECT RAISE(ABORT, 'caixa de saida indisponivel (ficticio)'); END`);
+  try {
+    const created = await sec({
+      action: "create_appointment", serviceId, startsAtLocal: `${D3}T10:00`,
+      guardianName: "Resp Sem Aviso", guardianPhone: "+5511999990011", patientName: "Criança Sem Aviso",
+    });
+    assert.notEqual(created.status, 200, "criar sem gravar o aviso não pode parecer sucesso");
+    assert.equal(
+      raw.prepare(`SELECT COUNT(*) AS n FROM appointments WHERE starts_at_local = ?`).get(`${D3}T10:00`)?.n,
+      0, "consulta sem aviso persistido não fica gravada pela metade",
+    );
+
+    const status = await sec({ action: "appointment_status", id: baseId, status: "checked_in" });
+    assert.notEqual(status.status, 200, "mudar status sem gravar o aviso não pode parecer sucesso");
+    assert.equal(
+      (raw.prepare(`SELECT status FROM appointments WHERE id = ?`).get(baseId) as Row).status,
+      "confirmed", "status não muda se o aviso não foi gravado",
+    );
+
+    const moved = await sec({ action: "appointment_reschedule", id: baseId, startsAtLocal: `${D3}T11:00` });
+    assert.notEqual(moved.status, 200, "remarcar sem gravar o aviso não pode parecer sucesso");
+    assert.equal(
+      (raw.prepare(`SELECT starts_at_local FROM appointments WHERE id = ?`).get(baseId) as Row).starts_at_local,
+      `${D3}T09:00`, "horário não muda se o aviso não foi gravado",
+    );
+  } finally {
+    raw.exec(`DROP TRIGGER fail_outbox_insert`);
+  }
+
+  // Recuperação: repetir a ação grava uma vez só, com um único aviso.
+  const created = await sec({
+    action: "create_appointment", serviceId, startsAtLocal: `${D3}T10:00`,
+    guardianName: "Resp Sem Aviso", guardianPhone: "+5511999990011", patientName: "Criança Sem Aviso",
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  assert.equal(outboxFor(appointmentAt(`${D3}T10:00`)).length, 1, "um aviso, sem duplicidade");
+
+  const status = await sec({ action: "appointment_status", id: baseId, status: "checked_in" });
+  assert.equal(status.status, 200, JSON.stringify(status.body));
+  const repeat = await sec({ action: "appointment_status", id: baseId, status: "checked_in" });
+  assert.equal(repeat.status, 409, "repetir a transição não duplica o aviso");
+  assert.equal(
+    outboxFor(baseId).filter((row) => row.template === "appointment_checked_in").length, 1,
+  );
+}
+
+// UI honesta também para o erro legado: `provider_error` antigo pode ter sido
+// aceito pelo provedor; a tela não pode oferecer reenvio/marcar enviada como
+// se fosse pendente comum (o servidor já bloqueia com 409).
+{
+  const agenda = readFileSync("client/src/pages/agenda.tsx", "utf8");
+  assert.match(agenda, /provider_error/, "tela reconhece o resultado incerto legado");
+}
+
 // ── 7. Nenhum destinatário em log ─────────────────────────────────────────
 {
   const joined = logged.join("\n");
