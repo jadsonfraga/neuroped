@@ -187,6 +187,10 @@ export interface ScaleConfig {
    * da mudança fiquem distinguíveis (ver SaveToPatient.tsx).
    */
   instrumentVersion?: string;
+  /** Escore explicitamente autorizado para esta tela; nunca é anexado ao salvamento. */
+  showCalculatedResult?: boolean;
+  /** ClinicalReport já apresenta as respostas; evita uma segunda lista na tela. */
+  hideInlineAnswers?: boolean;
   onCalculate: (answers: Record<string, number>) => {
     total?: number;
     totalLabel?: string;
@@ -550,8 +554,9 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
   }
 
   if (showResult) {
-    // Transcrição por extenso: perguntas + respostas selecionadas. É o resultado
-    // que o app entrega — sem escore, corte ou classificação (pedido do autor).
+    const calculated = config.showCalculatedResult ? config.onCalculate(answers) : null;
+    // Transcrição por extenso: perguntas + respostas selecionadas. É o único
+    // conteúdo entregue ao registro; o escore autorizado fica só nesta tela.
     const qaItems = allItems.map((item) => {
       const answer =
         item.responseType === "text"
@@ -616,6 +621,17 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
           </div>
         ) : null}
 
+        {calculated && (
+          <Card data-testid="scale-calculated-result">
+            <CardContent className="space-y-2 p-5">
+              {calculated.total !== undefined && <p className="font-semibold">{calculated.totalLabel ?? "Pontuação total"}: {calculated.total}</p>}
+              {calculated.classification && <p>{calculated.classification}</p>}
+              <p className="text-sm text-muted-foreground">{calculated.description}</p>
+              <p className="text-xs text-muted-foreground">Resultado exibido nesta tela para revisão profissional; o escore não é enviado ao prontuário ou PDF.</p>
+            </CardContent>
+          </Card>
+        )}
+
         {triggeredSafetyItems.length > 0 && (
           <Card
             className="border-red-500 bg-red-50 dark:bg-red-950/30"
@@ -644,12 +660,10 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
           </Card>
         )}
 
-        <Card className="border-card-border overflow-hidden">
+        {!config.hideInlineAnswers && <Card className="border-card-border overflow-hidden">
           <CardContent className="p-6 space-y-5">
-            {/* RESULTADO = perguntas e respostas por extenso. Sem escore, ponto de
-                corte, percentual ou classificação — o registro fiel do que foi
-                perguntado e do que foi respondido, para o profissional fazer a
-                própria análise clínica (pedido do autor, 2026). */}
+            {/* Registro fiel das respostas; escalas com escore autorizado
+                podem optar por um resumo separado acima. */}
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <h3
@@ -750,7 +764,7 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
               ))}
             </div>
           </CardContent>
-        </Card>
+        </Card>}
 
         <LazyClinicalReport
           scaleName={config.title}

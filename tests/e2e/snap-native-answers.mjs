@@ -40,7 +40,11 @@ try {
   await page.context().setOffline(true);
   await submit.click();
   await page.getByRole("heading", { name: "Respostas registradas — SNAP-IV" }).waitFor();
-  assert.ok(await page.getByText(/→\s*Bastante/).count() >= 1);
+  const totals = page.getByTestId("snap-raw-totals");
+  assert.match(await totals.innerText(), /Desatenção \(itens 1–9\): 2/);
+  assert.match(await totals.innerText(), /Hiperatividade\/impulsividade \(itens 10–18\): 0/);
+  assert.match(await totals.innerText(), /Soma bruta total: 2/);
+  assert.equal(await page.getByText(question, { exact: true }).count(), 1, "resposta aparece uma vez no resultado");
   await page.getByTestId("button-print-report").waitFor();
   await page.locator("[data-scale-response-action]").waitFor();
   await page.context().setOffline(false);
