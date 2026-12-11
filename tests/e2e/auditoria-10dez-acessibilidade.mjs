@@ -97,8 +97,12 @@ test("Curvas de Crescimento: rádio com nome, foco, seleção e recálculo por t
   assert.equal(await group.getByRole("radio").count(), 2);
   assert.equal(await male.isChecked(), true, "opção inicial anunciada como marcada");
   assert.equal(await female.isChecked(), false);
-  await page.getByRole("spinbutton", { name: "Idade (anos)" }).fill("4");
-  await page.getByRole("spinbutton", { name: "Peso (kg)" }).fill("18");
+  // Desde a #1661 os campos são texto com teclado numérico (aceitam vírgula e
+  // validam com mensagem própria); o papel acessível é textbox.
+  assert.equal(await page.getByRole("textbox", { name: "Idade (anos)" }).getAttribute("inputmode"), "numeric");
+  assert.equal(await page.getByRole("textbox", { name: "Peso (kg)" }).getAttribute("inputmode"), "decimal");
+  await page.getByRole("textbox", { name: "Idade (anos)" }).fill("4");
+  await page.getByRole("textbox", { name: "Peso (kg)" }).fill("18");
   await page.getByRole("heading", { name: /Resultados — Masculino/ }).waitFor();
   await male.focus();
   await focused(male);
@@ -110,7 +114,7 @@ test("Curvas de Crescimento: rádio com nome, foco, seleção e recálculo por t
   assert.equal(await male.isChecked(), false);
   await page.getByRole("heading", { name: /Resultados — Feminino/ }).waitFor();
   await page.keyboard.press("Tab");
-  await focused(page.getByRole("spinbutton", { name: "Idade (anos)" }));
+  await focused(page.getByRole("textbox", { name: "Idade (anos)" }));
   await page.keyboard.press("Shift+Tab");
   await focused(female);
   await page.keyboard.press("ArrowLeft");
