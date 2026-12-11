@@ -83,6 +83,24 @@ function moneyCents(value: unknown): number | null {
   return Math.round(parsed);
 }
 
+/**
+ * Valor monetário informado. Ausente, vazio ou nulo = "não informado" (ok, sem
+ * valor). Número inválido (negativo, acima do teto, texto) = recusa, em vez de
+ * virar "sem valor" em silêncio.
+ */
+function moneyInput(value: unknown): { ok: true; cents: number | null } | { ok: false } {
+  if (value === null || value === undefined || value === "") return { ok: true, cents: null };
+  const cents = moneyCents(value);
+  return cents === null ? { ok: false } : { ok: true, cents };
+}
+
+/** Modalidade informada precisa ser uma das aceitas; ausente = não informada. */
+function modalityInput(value: unknown): { ok: true; modality: "in_person" | "remote" | null } | { ok: false } {
+  if (value === null || value === undefined || value === "") return { ok: true, modality: null };
+  const modality = parseModality(value);
+  return modality === null ? { ok: false } : { ok: true, modality };
+}
+
 function integerBetween(value: unknown, min: number, max: number): number | null {
   if (value === null || value === undefined || value === "") return null;
   const parsed = Number(value);
@@ -107,7 +125,7 @@ async function patientBelongsToClinic(
     .prepare(
       `SELECT id
          FROM live_patients
-        WHERE id = ? AND clinic_id = ? AND status <> 'merged'
+        WHERE id = ? AND clinic_id = ? AND status = 'active'
         LIMIT 1`,
     )
     .bind(patientId, clinicId)
@@ -692,14 +710,18 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
     } else if (action === "create_service") {
       const name = cleanText(body.name, 100);
       const duration = integerBetween(body.durationMinutes, 10, 480);
-      const modality = parseModality(body.modality) ?? "in_person";
-      if (!name || duration === null) return errorResponse("Serviço inválido.", "VALIDATION_ERROR", 400);
+      const modalityIn = modalityInput(body.modality);
+      const priceIn = moneyInput(body.priceCents);
+      if (!name || duration === null || !modalityIn.ok || !priceIn.ok) {
+        return errorResponse("Serviço inválido.", "VALIDATION_ERROR", 400);
+      }
+      const modality = modalityIn.modality ?? "in_person";
       const id = `svc-${crypto.randomUUID()}`;
       await env.DB.prepare(
         `INSERT INTO booking_services
           (id, provider_user_id, clinic_id, name, duration_minutes, price_cents, modality, active, public_visible, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1, ?, ?)`,
-      ).bind(id, user.id, clinicId, name, duration, moneyCents(body.priceCents), modality, now, now).run();
+      ).bind(id, user.id, clinicId, name, duration, priceIn.cents, modality, now, now).run();
       auditTargetType = "service";
       auditTargetId = id;
       auditMetadata = { modality };
@@ -708,9 +730,16 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       const existing = await getService(env.DB, user.id, id, false, clinicId);
       if (!existing) return errorResponse("Serviço não encontrado.", "NOT_FOUND", 404);
       const name = cleanText(body.name, 100) || existing.name;
-      const duration = integerBetween(body.durationMinutes, 10, 480) ?? existing.duration_minutes;
-      const modality = parseModality(body.modality) ?? existing.modality;
-      const priceCents = body.priceCents === undefined ? existing.price_cents : moneyCents(body.priceCents);
+      const durationProvided = body.durationMinutes !== undefined && body.durationMinutes !== null && body.durationMinutes !== "";
+      const durationIn = integerBetween(body.durationMinutes, 10, 480);
+      const modalityIn = modalityInput(body.modality);
+      const priceIn = body.priceCents === undefined ? { ok: true as const, cents: existing.price_cents } : moneyInput(body.priceCents);
+      if ((durationProvided && durationIn === null) || !modalityIn.ok || !priceIn.ok) {
+        return errorResponse("Serviço inválido.", "VALIDATION_ERROR", 400);
+      }
+      const duration = durationIn ?? existing.duration_minutes;
+      const modality = modalityIn.modality ?? existing.modality;
+      const priceCents = priceIn.cents;
       const active = body.active === undefined ? existing.active : body.active === true ? 1 : 0;
       const publicVisible = body.publicVisible === undefined ? existing.public_visible : body.publicVisible === true ? 1 : 0;
       const update = await env.DB.prepare(
@@ -1018,10 +1047,13 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       if (paymentMethod && !isAcceptedPaymentMethod(paymentMethod)) {
         return errorResponse("Forma de pagamento inválida.", "VALIDATION_ERROR", 400);
       }
+      // Valor inválido recusa; ausente mantém o valor já gravado (COALESCE).
+      const amountIn = moneyInput(body.amountCents);
+      if (!amountIn.ok) return errorResponse("Valor do pagamento inválido.", "VALIDATION_ERROR", 400);
       const result = await env.DB.prepare(
         `UPDATE appointments SET amount_cents = COALESCE(?, amount_cents), payment_status = ?, payment_method = ?, updated_at = ?
           WHERE id = ? AND provider_user_id = ? AND clinic_id = ?`,
-      ).bind(moneyCents(body.amountCents), status, paymentMethod, now, id, user.id, clinicId).run();
+      ).bind(amountIn.cents, status, paymentMethod, now, id, user.id, clinicId).run();
       if ((result.meta?.changes ?? 0) !== 1) return errorResponse("Consulta não encontrada.", "NOT_FOUND", 404);
       auditTargetType = "appointment_payment";
       auditTargetId = id;
