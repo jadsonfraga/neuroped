@@ -170,7 +170,7 @@ async function registerAbuseAttempt(
  * Teto de tentativas (não só de falhas) para formulários públicos sem
  * captcha — agendamento e cadastro. Conta toda tentativa bem-formada por IP
  * (bucket HMAC, nunca IP bruto) e devolve 429 acima do teto da janela de
- * 15 min. Sem CF-Connecting-IP ou sem segredo, fica inerte (o teto global do
+ * 15 min. Sem o IP do proxy ou sem segredo, fica inerte (o teto global do
  * middleware continua valendo), como o limitador de login.
  */
 export async function enforcePublicAttemptLimit(
