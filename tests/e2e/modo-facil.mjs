@@ -102,7 +102,8 @@ async function playObjective(prefix, { maxSteps = 20 } = {}) {
       assert.ok((await options.count()) >= 2, "ao menos duas opções na tela");
       await pace();
       await options.first().click();
-      await page.getByTestId(`${prefix}-next`).waitFor();
+      // No último item não há Próximo: o motor abre a entrega neutra ao adulto.
+      await page.locator(`[data-testid="${prefix}-next"], [data-testid="${prefix}-handover"]`).first().waitFor();
       assert.equal(await page.getByTestId(`${prefix}-option`).count(), 0, "toque duplo não responde o item seguinte");
       if (!(await page.getByTestId(`${prefix}-step`).count())) {
         // Último toque foi da criança: entrega neutra, sem contagem, antes do resultado.
