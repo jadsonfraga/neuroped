@@ -157,6 +157,14 @@ async function runRound(env, band, run) {
   assert.equal(await radio("Observado após convite").isChecked(), true, "pausa preserva o registro");
 
   // 4) Avançar, estímulo da criança (quando existe), registro das etapas e volta.
+  // A figura é buscada pelo app (recognition-v3 = kawaii; recognition-v2 = sóbrio) e mostrada em blob:,
+  // então o estilo é verificado pelas requisições de rede durante toda a rodada, não pelo src do <img>.
+  const assetFolders = [];
+  const onAsset = request => {
+    const match = /\/recognition-v([23])\/[^/]+\.svg$/.exec(new URL(request.url()).pathname);
+    if (match) assetFolders.push(`recognition-v${match[1]}`);
+  };
+  page.on("request", onAsset);
   const walk = [];
   for (let guard = 0; guard < 25; guard++) {
     const title = await stepTitle();
@@ -170,8 +178,6 @@ async function runRound(env, band, run) {
       await child.waitFor();
       const srcs = await child.locator("img").evaluateAll(imgs => imgs.map(img => img.getAttribute("src") ?? ""));
       result.childImgs += srcs.length;
-      const style = srcs.filter(s => /recognition-v[23]/.test(s));
-      if (style.length) assert.ok(style.every(s => s.includes(month <= 59 ? "recognition-v3" : "recognition-v2")), `figuras kawaii até 59 meses e sóbrias a partir de 60 (mês ${month})`);
       const back = child.getByRole("button", { name: "Voltar à aplicadora", exact: true });
       await back.tap();
       await child.getByText("Segure o botão por 1 segundo.", { exact: true }).waitFor();
@@ -189,6 +195,7 @@ async function runRound(env, band, run) {
     await next.click();
     await waitTitleChange(title);
   }
+  page.off("request", onAsset);
   result.steps = walk.length;
   assert.equal(walk.length, plannedTitles.length, `todas as ${plannedTitles.length} etapas planejadas são percorridas`);
   const stimTotal = walk.filter(w => w.hasStim).length;
@@ -196,6 +203,11 @@ async function runRound(env, band, run) {
     assert.equal(stimTotal, 0, "abaixo de 24 meses nenhuma etapa mostra estímulo à criança");
     assert.equal(result.childImgs, 0, "abaixo de 24 meses nenhuma imagem à criança");
   } else if (month <= 71) assert.ok(stimTotal >= 1, "24 a 71 meses: ao menos uma etapa com estímulo à criança");
+  const folders = [...new Set(assetFolders)];
+  result.assetFolders = folders.length ? folders.join("+") : "nenhuma";
+  const expectedFolder = month <= 59 ? "recognition-v3" : "recognition-v2";
+  if (month < 24) assert.equal(assetFolders.length, 0, "abaixo de 24 meses nenhuma figura de reconhecimento é carregada");
+  else assert.ok(assetFolders.every(folder => folder === expectedFolder), `mês ${month}: figuras devem vir de ${expectedFolder} (kawaii até 59 m, sóbrio a partir de 60 m); carregado: ${result.assetFolders}`);
 
   // 5) Voltar etapa a etapa até a primeira (verificando títulos) e avançar pelo teclado.
   for (let i = walk.length - 2; i >= 0; i--) {
