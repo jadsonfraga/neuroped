@@ -26,7 +26,7 @@ async function open(role) {
   return { server, context, page };
 }
 
-let operator, reader;
+let operator, reader, expired;
 try {
   operator = await open("operator");
   const { page, context } = operator;
@@ -634,6 +634,30 @@ try {
   assert.equal(await reading.getByRole("group", { name: "Cartões para escolher" }).count(), 0);
   await reading.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await reset();
+
+  // P1 — faixas sem cobertura E2E: neonatal `later`, 12–23m e 217–239m.
+  await age.fill("0");
+  await panel.getByLabel("Faixa nos primeiros dias").selectOption("later");
+  await button("Iniciar roteiro").tap();
+  await current.getByRole("heading", { name: "Olá e um silêncio" }).waitFor();
+  assert.equal(await current.getByRole("button", { name: "Mostrar estímulo à criança" }).count(), 0, "later é mediado, sem tela para o bebê");
+  await reset();
+  await age.fill("12");
+  const preview12 = panel.getByRole("list", { name: "Sequência do roteiro" });
+  assert.equal(await preview12.getByRole("listitem").count(), 4, "12 meses tem 4 etapas mediadas, 22 minutos");
+  await button("Iniciar roteiro").tap();
+  await current.getByRole("heading", { name: "A mão que se abre" }).waitFor();
+  assert.equal(await current.getByRole("button", { name: "Mostrar estímulo à criança" }).count(), 0, "12 meses é mediado, sem tela para a criança");
+  assert.ok(await panel.getByText(/\/ 22 min/).count(), "limite de 12 meses é 22 minutos, não 45");
+  await reset();
+  await start(217);
+  await current.getByRole("heading", { name: "Combinar o formato" }).waitFor();
+  await button("Próxima etapa").click();
+  await current.getByRole("heading", { name: "Pedir ajuste em uma situação nova" }).waitFor();
+  assert.equal(await current.getByRole("link", { name: /Pragmática/ }).count(), 0, "Pragmática termina aos 215 meses; 217 meses não abre o banco");
+  assert.equal(await current.getByText("Segunda amostra, só oral:", { exact: false }).count(), 0, "segunda amostra oral só existe até 215 meses");
+  await reset();
+
   await start(216);
   await button("Próxima etapa").click();
   await current.getByRole("heading", { name: "Pedir ajuste em uma situação nova" }).waitFor();
@@ -902,11 +926,29 @@ try {
   assert.deepEqual(writes, [], "nenhuma gravação clínica");
   assert.deepEqual(errors, [], "nenhum erro JS");
 
+  // P1 — expiração de sessão no meio da aplicação. `auth:expired` é o
+  // evento que o próprio cliente emite quando o refresh falha
+  // (authClient.ts); a consequência provada aqui é o descarte das
+  // anotações temporárias e a volta ao login, sem persistência.
+  expired = await open("operator");
+  const expiredPage = expired.page;
+  const expiredPanel = expiredPage.getByTestId("amanda-workspace");
+  const expiredCurrent = expiredPage.getByTestId("amanda-step");
+  await expiredPage.getByRole("heading", { name: "Amanda", exact: true }).waitFor();
+  await expiredPanel.getByLabel("Idade em meses completos").fill("48");
+  await expiredPanel.getByRole("button", { name: "Iniciar roteiro", exact: true }).tap();
+  await expiredCurrent.waitFor();
+  await expiredCurrent.getByLabel("Resposta observada e apoio").fill("AMANDA_TESTE_EXPIRACAO");
+  await expiredPage.evaluate(() => window.dispatchEvent(new CustomEvent("auth:expired")));
+  await expiredPage.getByTestId("login-form").waitFor();
+  assert.equal(await expiredPanel.count(), 0, "expiração desmonta o roteiro e suas anotações");
+  assert.equal(await expiredPage.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("AMANDA_TESTE_EXPIRACAO")), false, "anotação expirada não fica em storage");
+
   reader = await open("reader");
   await reader.page.getByRole("heading", { name: "Acesso não autorizado" }).waitFor();
   assert.equal(await reader.page.getByTestId("amanda-workspace").count(), 0);
-  console.log("Amanda: Destaques, neonatal mediado, aplicação aos 48/84/216 meses, estímulos nativos EON/DIRECT-5, pausas da equipe e da tela infantil, aviso de troca de contexto, axe/zoom, prioridade por foco, trocas EON/DIRECT-5/Reconhecimento Visual, mapa, arte verificada, etapa pulada e anotação parcial distintas, CAA, resguardo de registro, correção em revisão com tempo em pausa, prévia isolada no logout e novo login, e reader bloqueado.");
+  console.log("Amanda: Destaques, neonatal mediado (early e later), aplicação aos 12/48/84/216/217 meses, estímulos nativos EON/DIRECT-5, pausas da equipe e da tela infantil, aviso de troca de contexto, expiração de sessão sem persistência, axe/zoom, prioridade por foco, trocas EON/DIRECT-5/Reconhecimento Visual, mapa, arte verificada, etapa pulada e anotação parcial distintas, CAA, resguardo de registro, correção em revisão com tempo em pausa, prévia isolada no logout e novo login, e reader bloqueado.");
 } finally {
-  for (const session of [reader, operator]) if (session) { await session.context.close(); await session.server.close(); }
+  for (const session of [reader, expired, operator]) if (session) { await session.context.close(); await session.server.close(); }
   await browser.close();
 }
