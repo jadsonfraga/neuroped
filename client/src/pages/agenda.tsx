@@ -734,7 +734,7 @@ export default function AgendaPage() {
               )}
               {data.notifications.length === 0 ? <Empty text="Nenhuma mensagem pendente." /> : data.notifications.map((item) => {
                 const attempts = item.attempts ?? 0;
-                const outcomeUnknown = item.lastError === "provider_outcome_unknown";
+                const outcomeUnknown = item.lastError === "provider_outcome_unknown" || item.lastError === "provider_error";
                 const canEmail = !outcomeUnknown && emailActive && item.status === "pending_provider" && item.emailEligible === true && attempts < maxEmailAttempts;
                 return (
                   <div key={item.id} data-testid="notification-item" className="rounded-2xl border p-4">

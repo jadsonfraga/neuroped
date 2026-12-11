@@ -874,62 +874,117 @@ export async function findAppointmentByToken(
   return row ?? null;
 }
 
+export interface NotificationOptions {
+  appointmentId?: string | null;
+  providerUserId: string;
+  clinicId: string | null;
+  template: string;
+  recipient?: string | null;
+  message: string;
+  /**
+   * E-mail do responsável, em claro, só para a tentativa de entrega. Não é
+   * persistido além do que `recipient` já persiste (cifrado).
+   */
+  email?: string | null;
+  context?: NotificationContext;
+  /**
+   * Estado que a consulta precisa ter DEPOIS da mutação para o aviso nascer.
+   * Usado quando o INSERT entra no mesmo batch de um UPDATE condicional
+   * (remarcação/status): se outra aba venceu a corrida, o UPDATE não muda
+   * nada e o aviso também não é gravado — sem duplicidade. `updatedAt` é o
+   * carimbo que o próprio UPDATE grava, o que amarra o aviso a esta ação.
+   */
+  guard?: { status: string; startsAtLocal: string; updatedAt: string };
+}
+
+/**
+ * Prepara o aviso sem gravá-lo: devolve o INSERT para entrar no MESMO batch
+ * da ação da agenda (criar/remarcar/mudar status) e o disparo de e-mail para
+ * depois do batch. Assim a ação e o evento persistido nascem juntos ou não
+ * nascem — nunca uma consulta "confirmada" cujo aviso sumiu em silêncio.
+ * O INSERT vai por último no batch: a liberação de locks depende de
+ * `changes()` do UPDATE anterior.
+ */
+export async function prepareNotification(
+  db: D1Database,
+  env: OperationsEnv,
+  options: NotificationOptions,
+): Promise<{ id: string; statement: D1PreparedStatement; dispatch: () => Promise<void> }> {
+  const now = new Date().toISOString();
+  const id = `ntf-${crypto.randomUUID()}`;
+  const values = [
+    id,
+    options.appointmentId ?? null,
+    options.providerUserId,
+    options.clinicId,
+    options.template,
+    await encryptText(env, options.recipient ?? null, "recipient"),
+    await encryptText(env, options.message, "payload"),
+    now,
+    now,
+  ];
+  const statement = options.guard
+    ? db
+        .prepare(
+          `INSERT INTO notification_outbox
+            (id, appointment_id, provider_user_id, clinic_id, channel, template,
+             recipient_encrypted, payload_encrypted, status, created_at, updated_at)
+           SELECT ?, ?, ?, ?, 'manual', ?, ?, ?, 'pending_provider', ?, ?
+            WHERE EXISTS (
+              SELECT 1 FROM appointments
+               WHERE id = ? AND provider_user_id = ? AND clinic_id IS ?
+                 AND status = ? AND starts_at_local = ? AND updated_at = ?
+            )`,
+        )
+        .bind(
+          ...values,
+          options.appointmentId ?? null,
+          options.providerUserId,
+          options.clinicId,
+          options.guard.status,
+          options.guard.startsAtLocal,
+          options.guard.updatedAt,
+        )
+    : db
+        .prepare(
+          `INSERT INTO notification_outbox
+            (id, appointment_id, provider_user_id, clinic_id, channel, template,
+             recipient_encrypted, payload_encrypted, status, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'manual', ?, ?, ?, 'pending_provider', ?, ?)`,
+        )
+        .bind(...values);
+  return {
+    id,
+    statement,
+    // Sem transporte configurado, `dispatchNotificationEmail` devolve
+    // `not_configured` sem tocar na linha: comportamento manual intacto.
+    dispatch: async () => {
+      if (!options.email) return;
+      await dispatchNotificationEmail(db, env, {
+        id,
+        providerUserId: options.providerUserId,
+        clinicId: options.clinicId,
+        email: options.email,
+        message: options.message,
+        context: options.context ?? (await loadNotificationContext(db, options.providerUserId, options.clinicId)),
+      });
+    },
+  };
+}
+
 export async function enqueueNotification(
   db: D1Database,
   env: OperationsEnv,
-  options: {
-    appointmentId?: string | null;
-    providerUserId: string;
-    clinicId: string | null;
-    template: string;
-    recipient?: string | null;
-    message: string;
-    /**
-     * E-mail do responsável, em claro, só para a tentativa de entrega. Não é
-     * persistido além do que `recipient` já persiste (cifrado).
-     */
-    email?: string | null;
-    context?: NotificationContext;
-  },
+  options: NotificationOptions,
 ): Promise<boolean> {
-  const now = new Date().toISOString();
-  const id = `ntf-${crypto.randomUUID()}`;
+  const prepared = await prepareNotification(db, env, options);
   try {
-    await db
-      .prepare(
-        `INSERT INTO notification_outbox
-          (id, appointment_id, provider_user_id, clinic_id, channel, template,
-           recipient_encrypted, payload_encrypted, status, created_at, updated_at)
-         VALUES (?, ?, ?, ?, 'manual', ?, ?, ?, 'pending_provider', ?, ?)`,
-      )
-      .bind(
-        id,
-        options.appointmentId ?? null,
-        options.providerUserId,
-        options.clinicId,
-        options.template,
-        await encryptText(env, options.recipient ?? null, "recipient"),
-        await encryptText(env, options.message, "payload"),
-        now,
-        now,
-      )
-      .run();
+    await prepared.statement.run();
   } catch (error) {
     console.error("[operations.notification-outbox]", error);
     return false;
   }
-  // Sem transporte configurado, `dispatchNotificationEmail` devolve
-  // `not_configured` sem tocar na linha: comportamento manual intacto.
-  if (options.email) {
-    await dispatchNotificationEmail(db, env, {
-      id,
-      providerUserId: options.providerUserId,
-      clinicId: options.clinicId,
-      email: options.email,
-      message: options.message,
-      context: options.context ?? (await loadNotificationContext(db, options.providerUserId, options.clinicId)),
-    });
-  }
+  await prepared.dispatch();
   return true;
 }
 
