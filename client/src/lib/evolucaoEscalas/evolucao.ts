@@ -12,6 +12,7 @@
 // Instrumentos fora do registro ficam "pendentes": só listagem, sem alerta.
 // ============================================================================
 import { formatIsoDateBr } from "../clinicalDate";
+import { metadadosDaAplicacao } from "../scaleResultProvenance";
 import { faixasDe, instrumentoDe, rankDaFaixa, type InstrumentoEvolucao } from "./registro";
 
 export type NivelAlerta = "atencao" | "informativo";
@@ -75,12 +76,9 @@ function escoreDe(r: Record<string, unknown>): number | null {
 }
 
 function metadadosDe(r: Record<string, unknown>) {
-  const versoes = [...new Set([r.instrumentVersion, r.instrument_version, r.scaleVersion, r.scale_version].map(s).filter(Boolean))];
   return {
-    versao: versoes.length === 1 ? versoes[0] : "",
-    versaoConflitante: versoes.length > 1,
+    ...metadadosDaAplicacao(r),
     instrumentoId: s(r.instrumentId) || s(r.instrument_id) || s(r.scaleId) || s(r.scale_id),
-    fonte: s(r.provenanceSource) || s(r.provenance_source),
   };
 }
 

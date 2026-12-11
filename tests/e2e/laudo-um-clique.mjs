@@ -5,30 +5,40 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
-import { startStaticServer, auditBrowserLaunchOptions, ACCEPTED_FIRST_VISIT_STORAGE } from "../../scripts/lib/browser-audit-runtime.mjs";
+import { fileURLToPath } from "node:url";
+import { ensureClientBuild, startStaticServer, auditBrowserLaunchOptions, ACCEPTED_FIRST_VISIT_STORAGE } from "../../scripts/lib/browser-audit-runtime.mjs";
 import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts/lib/synthetic-clinical-api.mjs";
 
 const dir = process.env.LAUDO_UM_CLIQUE_ARTIFACT_DIR || "/tmp/laudo-um-clique";
 await mkdir(dir, { recursive: true });
 const PATIENT = "paciente-sintetico-alfa";
+ensureClientBuild(fileURLToPath(new URL("../../", import.meta.url)), "open");
 const server = await startStaticServer("dist/public", { port: 0, apiHandler: createSyntheticClinicalApi({ patients: "populated" }) });
 const browser = await chromium.launch(auditBrowserLaunchOptions());
-const context = await browser.newContext({ viewport: { width: 1280, height: 1000 }, reducedMotion: "reduce" });
+const context = await browser.newContext({ viewport: { width: 1280, height: 1000 }, reducedMotion: "reduce", serviceWorkers: "block" });
 await context.addInitScript((storage) => { for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, v); }, ACCEPTED_FIRST_VISIT_STORAGE);
 const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 const outbound = [];
-page.on("request", (r) => { if (!r.url().startsWith(server.origin) && !r.url().startsWith("data:")) outbound.push(r.url()); });
+page.on("request", (r) => { if (!r.url().startsWith(server.origin + "/") && !r.url().startsWith("data:")) outbound.push(r.url()); });
 
+await page.route("**/*", route => route.request().url().startsWith(server.origin + "/") ? route.continue() : route.abort());
+await page.route("**/api/health", (route) => route.fulfill({ json: { authentication: { required: false, configured: false } } }));
+
+// Mesmo contrato de transporte legado exercitado no histórico da Evolução.
+await page.route(`**/api/patients/${PATIENT}`, (route) => route.fulfill({
+  json: { patient: { id: PATIENT, name: "Paciente Sintético Alfa" } },
+}));
 // Resultados pontuados fictícios para o paciente sintético.
 await page.route(`**/api/patients/${PATIENT}/results**`, (route) => route.fulfill({
   status: 200, contentType: "application/json",
   body: JSON.stringify({ data: [
-    { id: "r1", scaleName: "SNAP-IV (rastreio)", totalScore: 38, classification: "Sugestivo", createdAt: "2026-09-20T12:00:00.000Z" },
+    { id: "r1", scaleName: "SNAP-IV (rastreio)", totalScore: 38, classification: "Sugestivo", scaleVersion: "arquivo-v2", provenanceSource: "school", createdAt: "2026-09-20T12:00:00.000Z" },
     { id: "r2", scaleName: "M-CHAT-R/F", totalScore: 3, classification: "", createdAt: "2026-09-21T12:00:00.000Z" },
     { id: "r3", scaleName: "Escala sem escore", totalScore: null, classification: "Resultado registrado", createdAt: "2026-09-22T12:00:00.000Z" },
-  ], total: 3, page: 1, limit: 200, hasMore: false }),
+    { id: "r4", scaleName: "SNAP-IV (rastreio)", totalScore: 12, scaleVersion: "arquivo-v1", provenanceSource: "family", createdAt: "2026-06-20T12:00:00.000Z" },
+  ], total: 4, page: 1, limit: 200, hasMore: false }),
 }));
 
 const fill = (id, v) => page.getByTestId(id).fill(v);
@@ -53,6 +63,11 @@ try {
   const escalasTxt = await page.getByTestId("luc-escalas").innerText();
   assert.match(escalasTxt, /escore 38/);
   assert.match(escalasTxt, /sem escore salvo/);
+  assert.match(escalasTxt, /Fonte registrada: Escola · Versão: arquivo-v2/);
+  assert.match(escalasTxt, /Fonte registrada: Família · Versão: arquivo-v1/);
+  assert.match(escalasTxt, /Fonte registrada: Não informada · Versão: Não registrada/);
+  assert.equal(await page.getByTestId("luc-escalas").getByRole("checkbox", { name: "Incluir SNAP-IV (rastreio)", exact: true }).count(), 2);
+  assert.ok(!(await page.getByTestId("luc-escala-3").getByRole("checkbox").isChecked()), "aplicação anterior não entra por padrão");
   // M-CHAT-R/F saiu do app (17/10/2026): o escore salvo aparece, sem classificação derivada.
   assert.match(escalasTxt, /escore 3\b/);
   assert.doesNotMatch(escalasTxt, /derivada do corte oficial/);
@@ -88,6 +103,8 @@ try {
   // Escalas só no Anexo técnico.
   const [corpo, anexo] = texto.split("Anexo técnico");
   assert.ok(anexo?.includes("SNAP-IV") && anexo.includes("escore 38"), "anexo traz a escala pontuada");
+  assert.match(anexo, /SNAP-IV.*Escola.*arquivo-v2.*escore 38/);
+  assert.doesNotMatch(anexo, /arquivo-v1|escore 12|Escala sem escore/);
   assert.ok(!/SNAP|M-CHAT|escore/i.test(corpo), "corpo sem escala");
   assert.match(await page.getByTestId("luc-estilo-status").innerText(), /aprovada/);
   assert.equal(await page.getByTestId("luc-segunda-leitura").locator("li").count(), 5);
