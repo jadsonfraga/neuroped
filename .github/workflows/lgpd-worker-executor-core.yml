@@ -11,6 +11,8 @@ on:
       - "functions/api/live/governance/_purge.ts"
       - "functions/api/live/governance/run-deletion.ts"
       - "functions/api/live/governance/run-export.ts"
+      - "functions/api/live/governance/deletion-eligibility.ts"
+      - "client/src/components/settings/DeletionRequestsPanel.tsx"
       - "functions/api/tenant/_exportPayload.ts"
       - "functions/api/live/governance/_artifactStore.ts"
       - "functions/api/tenant/_crypto.ts"
@@ -20,6 +22,7 @@ on:
       - "tests/unit/lgpd-run-deletion-endpoint.test.ts"
       - "tests/unit/lgpd-run-export-endpoint.test.ts"
       - "tests/unit/lgpd-deletion-four-eyes.test.ts"
+      - "tests/unit/lgpd-deletion-eligibility-endpoint.test.ts"
       - ".github/workflows/lgpd-worker-executor-core.yml"
   push:
     branches:
@@ -31,6 +34,8 @@ on:
       - "functions/api/live/governance/_purge.ts"
       - "functions/api/live/governance/run-deletion.ts"
       - "functions/api/live/governance/run-export.ts"
+      - "functions/api/live/governance/deletion-eligibility.ts"
+      - "client/src/components/settings/DeletionRequestsPanel.tsx"
       - "functions/api/tenant/_exportPayload.ts"
       - "functions/api/live/governance/_artifactStore.ts"
       - "functions/api/tenant/_crypto.ts"
@@ -40,6 +45,7 @@ on:
       - "tests/unit/lgpd-run-deletion-endpoint.test.ts"
       - "tests/unit/lgpd-run-export-endpoint.test.ts"
       - "tests/unit/lgpd-deletion-four-eyes.test.ts"
+      - "tests/unit/lgpd-deletion-eligibility-endpoint.test.ts"
       - ".github/workflows/lgpd-worker-executor-core.yml"
 
 permissions:
@@ -87,6 +93,9 @@ jobs:
 
       - name: Deletion approval requires a second, different manager (LTB-10)
         run: node --import tsx tests/unit/lgpd-deletion-four-eyes.test.ts
+
+      - name: Deletion release date matches the purge retention floor
+        run: node --import tsx tests/unit/lgpd-deletion-eligibility-endpoint.test.ts
 
       - name: TypeScript
         run: npm run check

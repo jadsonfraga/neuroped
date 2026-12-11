@@ -10,7 +10,7 @@
  */
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ChevronLeft, ChevronRight, Clock3, Phone, RefreshCw, UserCheck } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Clock3, Phone, Printer, RefreshCw, UserCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +20,7 @@ import {
   RECEPTION_ACTIONS,
   RECEPTION_COLUMN_LABELS,
   buildReceptionBoard,
+  buildReceptionDaySheet,
   receptionDayKey,
   shiftLocalDate,
   telHref,
@@ -28,6 +29,7 @@ import {
   type ReceptionItem,
 } from "@/lib/agendaReception";
 import { appointmentStatusLabel, type Appointment, type ReceptionDay } from "@shared/operations";
+import { printPlainTextDocument } from "@/lib/printDocument";
 
 function dateLabel(value: string): string {
   const [year, month, day] = value.split("-");
@@ -85,6 +87,14 @@ export function AgendaReceptionDay({ providerId, today, date, onDateChange, busy
   const data = isUsableReceptionDay(day.data, date) ? day.data : undefined;
   const invalidResponse = day.isSuccess && !data;
   const board = data ? buildReceptionBoard(data.appointments, date, data.nowLocal, nowMs) : null;
+  const [printBlocked, setPrintBlocked] = useState(false);
+
+  // Plano de queda: a lista do dia em papel, sem fac-símile de assinatura.
+  function printDaySheet() {
+    if (!data) return;
+    const sheet = buildReceptionDaySheet(data.appointments, date, { agendaOf, generatedAtLocal: data.nowLocal, truncated: data.truncated });
+    setPrintBlocked(!printPlainTextDocument({ title: sheet.title, text: sheet.text, includeOwnerFacsimile: false }));
+  }
 
   return (
     <Card data-testid="reception-day">
@@ -102,11 +112,15 @@ export function AgendaReceptionDay({ providerId, today, date, onDateChange, busy
             <Input id="reception-date" type="date" value={date} onChange={(event) => event.target.value && onDateChange(event.target.value)} className="w-auto" data-testid="reception-date" />
             <Button type="button" size="icon" variant="outline" aria-label="Próximo dia" onClick={() => onDateChange(shiftLocalDate(date, 1))}><ChevronRight className="h-4 w-4" /></Button>
             {date !== today && <Button type="button" size="sm" variant="secondary" onClick={() => onDateChange(today)}>Hoje</Button>}
+            <Button type="button" size="sm" variant="outline" className="gap-1.5" disabled={!data} onClick={printDaySheet} data-testid="reception-print" title="Folha em papel para a recepção operar se o sistema cair"><Printer className="h-3.5 w-3.5" aria-hidden="true" />Imprimir lista do dia</Button>
             <Button type="button" size="sm" variant="ghost" className="gap-1.5" disabled={day.isFetching} onClick={() => day.refetch()}><RefreshCw className={`h-3.5 w-3.5 ${day.isFetching ? "animate-spin" : ""}`} aria-hidden="true" />Atualizar</Button>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
+        {printBlocked && (
+          <p className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs" role="alert" data-testid="reception-print-blocked">O navegador bloqueou a janela de impressão. Permita pop-ups para este site e tente de novo.</p>
+        )}
         {day.isLoading && <p className="text-sm text-muted-foreground" role="status">Carregando a recepção de {dateLabel(date)}…</p>}
         {(day.isError || invalidResponse) && (
           <div className="flex flex-col gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm sm:flex-row sm:items-center sm:justify-between" role="alert">

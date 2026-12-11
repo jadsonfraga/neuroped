@@ -1,5 +1,5 @@
 import { getContextUser } from "../../auth/_authorization";
-import { onRequestGet as readHealth } from "../../health";
+import { buildHealthDetail } from "../../health";
 import { tenantError, tenantJson, writeSaasAudit } from "../../tenant/_core";
 import { PRODUCT_EVIDENCE_SQL } from "../../tenant/_productEvidence";
 import { rolesWithPermission } from "../../../../shared/permissions";
@@ -7,7 +7,7 @@ import { buildProductEvidence } from "../../../../shared/product-evidence";
 
 const permittedRoles = JSON.stringify(rolesWithPermission("organization.metrics.read"));
 
-export const onRequestGet: typeof readHealth = async (context) => {
+export const onRequestGet: PagesFunction<Parameters<typeof buildHealthDetail>[0]> = async (context) => {
   const user = getContextUser(context);
   if (!user) return tenantError("Não autenticado.", "UNAUTHENTICATED", 401);
   const clinicId = context.params.id;
@@ -20,8 +20,10 @@ export const onRequestGet: typeof readHealth = async (context) => {
     if (!row) return tenantError("Recurso indisponível.", "NOT_FOUND", 404);
     let health: unknown = null;
     try {
-      const response = await readHealth(context);
-      health = { httpStatus: response.status, body: await response.json() };
+      // Detalhe interno direto: o health público não expõe mais
+      // version/timestamp, dos quais esta evidência depende.
+      const detail = await buildHealthDetail(context.env);
+      health = { httpStatus: detail.degraded ? 503 : 200, body: detail.body };
     } catch { /* Failure remains unknown health, not fake success or fake zero. */ }
     const result = buildProductEvidence(row, clinicId, health);
     const inheritedId = context.data.requestId;

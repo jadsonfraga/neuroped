@@ -1,4 +1,15 @@
-/** GET /api/health — capacidades não sensíveis, sem dados clínicos nem inferência. */
+/**
+ * GET /api/health — superfície pública mínima.
+ *
+ * Só ficam os campos com consumidor externo provado: status/database/
+ * authentication (cliente, smokes) e readiness.* inteiro (workflows
+ * clinical-lgpd-readiness-audit e deploy-cloudflare leem coreReady,
+ * clinicalCryptoConfigured, lgpdSchemaReady, lgpdExport.* e blockers;
+ * enquanto esses consumidores não migrarem, removê-los quebraria o CI).
+ * Stack/versão/ambiente/escuta/semanticSearch não têm consumidor público
+ * provado e vivem apenas em GET /api/admin/health-detail (admin ou
+ * sentinela técnica reservada). Sem dados clínicos nem inferência.
+ */
 import { clinicalLiveEnabled, type TenantEnv } from "./tenant/_core";
 import { clinicalCryptoReady } from "./tenant/_crypto";
 import { resolvePrivateArtifactStore, type ArtifactStoreEnv } from "./live/governance/_artifactStore";
@@ -65,8 +76,33 @@ async function lgpdExportSchemaReady(db: D1Database): Promise<boolean> {
   }
 }
 
-export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const { env } = context;
+export interface HealthDetail {
+  degraded: boolean;
+  body: {
+    status: string;
+    readiness: {
+      coreReady: boolean;
+      clinicalCryptoConfigured: boolean;
+      lgpdSchemaReady: boolean | null;
+      lgpdExport: { configured: boolean; storageBindingPresent: boolean; executionVerified: boolean };
+      blockers: string[];
+    };
+    service: string;
+    version: string;
+    timestamp: string;
+    environment: string;
+    database: string;
+    authentication: { required: boolean; configured: boolean };
+    escuta: {
+      enabled: boolean; configured: boolean; clinicalCryptoConfigured: boolean;
+      nativeAiBinding: boolean; inferenceCheckedByHealth: boolean;
+    };
+    semanticSearch: { status: string; note: string };
+  };
+}
+
+/** Payload completo; só para o detalhe autenticado e consumidores internos. */
+export async function buildHealthDetail(env: Env): Promise<HealthDetail> {
   const now = new Date().toISOString();
   let dbStatus = "not_configured";
   let authSchemaReady: boolean | null = null;
@@ -132,12 +168,22 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       note: "Vectorize/pgvector not yet configured. Fallback to text search.",
     },
   };
-  return new Response(JSON.stringify(response), {
+  return { degraded, body: response };
+}
+
+export const onRequestGet: PagesFunction<Env> = async (context) => {
+  const { degraded, body } = await buildHealthDetail(context.env);
+  const publicBody = {
+    status: body.status,
+    readiness: body.readiness,
+    database: body.database,
+    authentication: body.authentication,
+  };
+  return new Response(JSON.stringify(publicBody), {
     status: degraded ? 503 : 200,
     headers: {
       "Content-Type": "application/json",
       "Cache-Control": "no-cache",
-      "X-Service": "neuroped-edj",
     },
   });
 };
