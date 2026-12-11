@@ -398,6 +398,7 @@ async function assertContainedFailure(page, tab, mode) {
       assert.equal(await panel.getByText(text, { exact: true }).count(), 0, `falha não pode virar "${text}"`);
     }
     if (tab.emptyTestId) assert.equal(await panel.getByTestId(tab.emptyTestId).count(), 0, "falha não pode virar dia vazio");
+    if (tab.id === "recepcao") assert.equal(await panel.getByTestId("reception-print").isDisabled(), true, "leitura inválida não permite imprimir a lista do dia");
   }
   return alert.first();
 }
@@ -413,6 +414,7 @@ async function recover(page, context, tab, alert, { verifyDraft = true } = {}) {
   await panel.getByRole("alert").filter({ hasText: /não foi possível/i }).first().waitFor({ state: "detached", timeout: UI_WAIT });
   await tab.ready(panel).first().waitFor({ timeout: UI_WAIT });
   assert.equal(await triggerOf(page, tab).getAttribute("aria-selected"), "true", "a recuperação não troca de aba");
+  if (tab.id === "recepcao") assert.equal(await panel.getByTestId("reception-print").isEnabled(), true, "leitura válida volta a permitir impressão");
   if (verifyDraft) await tab.verify?.(panel, 0);
 }
 
