@@ -28,6 +28,27 @@ async function open(role) {
 
 let operator, reader, expired;
 try {
+  for (const viewport of [{ width: 1024, height: 768 }, { width: 768, height: 1024 }]) {
+    const firstScreen = await open("operator");
+    try {
+      const tablet = firstScreen.page;
+      await tablet.setViewportSize(viewport);
+      await tablet.getByLabel("Idade em meses completos").fill("48");
+      await tablet.getByRole("button", { name: "Iniciar roteiro" }).click();
+      const brief = tablet.getByTestId("amanda-step");
+      await brief.getByText("Diga:", { exact: true }).waitFor();
+      for (const label of ["Diga:", "Observe:", "Pare quando:"]) {
+        const visible = await brief.getByText(label, { exact: true }).evaluate(node => {
+          const rect = node.getBoundingClientRect();
+          return rect.top >= 0 && rect.bottom <= innerHeight;
+        });
+        assert.equal(visible, true, `${label} precisa estar na primeira tela em ${viewport.width}×${viewport.height}`);
+      }
+    } finally {
+      await firstScreen.context.close();
+      await firstScreen.server.close();
+    }
+  }
   operator = await open("operator");
   const { page, context } = operator;
   const writes = [], errors = [];
