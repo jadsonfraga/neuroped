@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { ConfirmClearDraftButton } from "@/components/ScaleDraftLoading";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -828,18 +829,14 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
             Respostas de uma aplicação anterior foram restauradas. Novo
             paciente? Comece do zero.
           </p>
-          <button
-            type="button"
-            data-testid="button-clear-draft"
-            onClick={() => {
+          <ConfirmClearDraftButton
+            answerCount={answered}
+            onClear={() => {
               setShowResult(false);
               setSubmitAttempted(false);
               void Promise.all([clearDraft(), clearTextDraft()]);
             }}
-            className="shrink-0 rounded-lg border border-amber-400/70 px-2.5 py-1 text-xs font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/40 transition"
-          >
-            Começar do zero
-          </button>
+          />
         </div>
       )}
 

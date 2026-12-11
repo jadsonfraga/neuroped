@@ -326,7 +326,19 @@ export function assertPageFill(layout) {
 // criação do metadado é o instante do aceite médico registrado; sem aceite
 // (rascunho), um marco fixo do template. Nenhuma data é impressa na folha:
 // o instante real de geração/aceite vive no manifesto, não no relógio aqui.
-const DRAFT_CREATION_DATE = new Date(Date.UTC(2020, 0, 1));
+// jsPDF serializa Dates pelos getters locais. Forneça a mesma visão UTC
+// em qualquer fuso, inclusive após 2037 (limite da API de string do jsPDF).
+class UtcPdfDate extends Date {
+  getTimezoneOffset() { return 0; }
+  getFullYear() { return this.getUTCFullYear(); }
+  getMonth() { return this.getUTCMonth(); }
+  getDate() { return this.getUTCDate(); }
+  getHours() { return this.getUTCHours(); }
+  getMinutes() { return this.getUTCMinutes(); }
+  getSeconds() { return this.getUTCSeconds(); }
+}
+
+const DRAFT_CREATION_DATE = new UtcPdfDate(Date.UTC(2020, 0, 1));
 
 function deterministicFileId(parts) {
   // FNV-1a de 64 bits com quatro sementes: 32 hex estáveis, sem depender de
@@ -346,7 +358,7 @@ function deterministicFileId(parts) {
 }
 
 function pinDeterministicIdentity(doc, md, meta, assets, releaseStatus) {
-  const acceptedAt = meta.releaseAcceptedAt ? new Date(meta.releaseAcceptedAt) : null;
+  const acceptedAt = meta.releaseAcceptedAt ? new UtcPdfDate(meta.releaseAcceptedAt) : null;
   doc.setCreationDate(
     acceptedAt && !Number.isNaN(acceptedAt.getTime()) ? acceptedAt : DRAFT_CREATION_DATE,
   );

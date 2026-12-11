@@ -66,6 +66,35 @@ assert.ok(
   "rascunho também é reproduzível: hash do rascunho revisado não muda ao regerar",
 );
 
+// Um dispositivo no UTC e outro no Recife devem produzir o mesmo arquivo.
+const previousTimezone = process.env.TZ;
+const timezoneCases = [
+  ["definitiva", meta, "D:20261211150000-00'00'"],
+  ["rascunho", draftMeta, "D:20200101000000-00'00'"],
+  ["definitiva com aceite futuro", { ...meta, releaseAcceptedAt: "2038-01-01T01:30:00.000Z" }, "D:20380101013000-00'00'"],
+];
+const renderInTimezone = (timezone, expectedOffset) => {
+  process.env.TZ = timezone;
+  assert.equal(new Date(meta.releaseAcceptedAt).getTimezoneOffset(), expectedOffset);
+  return timezoneCases.map(([, metadata]) => generate("## Documento sintético", metadata));
+};
+try {
+  const utc = renderInTimezone("UTC", 0);
+  const recife = renderInTimezone("America/Recife", 180);
+  const creation = (bytes) => bytes.toString("latin1").match(/\/CreationDate \(([^)]+)\)/)?.[1];
+  for (const [i, [status, , expectedCreation]] of timezoneCases.entries()) {
+    assert.ok(
+      utc[i].equals(recife[i]),
+      `Reimpressão ${status} entre fusos mudou os bytes: UTC ${creation(utc[i])} (${sha256(utc[i])}) / Recife ${creation(recife[i])} (${sha256(recife[i])})`,
+    );
+    assert.equal(creation(utc[i]), expectedCreation, `CreationDate deve preservar o instante UTC: ${status}`);
+  }
+} finally {
+  if (previousTimezone === undefined) delete process.env.TZ;
+  else process.env.TZ = previousTimezone;
+}
+console.log("Reimpressão idêntica entre UTC e America/Recife: OK");
+
 // Qualquer mudança de identidade muda o hash: outro paciente, uma palavra,
 // outro status ou outro instante de aceite nunca reaproveitam o registro.
 assert.notEqual(sha256(generate(approvedMarkdown, { ...meta, patient: OTHER_PATIENT })), recordedHash,
