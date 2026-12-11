@@ -20,6 +20,7 @@ import { DatabaseSync } from "node:sqlite";
 import { onRequest as opsMiddleware } from "../../functions/api/operations/_middleware";
 import { onRequestGet as opsGet, onRequestPost as opsPost } from "../../functions/api/operations/index";
 import { onRequestPost as publicPost } from "../../functions/api/public-booking";
+import { nowInProviderTimezone } from "../../functions/api/operations/_core";
 import {
   EMAIL_RECIPIENT_MAX_PER_HOUR,
   MAX_EMAIL_ATTEMPTS,
@@ -235,6 +236,11 @@ let sentApptId: string;
   assert.equal(sent.at(-1)!.body.subject, "Consulta remarcada — Clínica Alfa");
   assert.ok(sent.at(-1)!.body.text.includes(`de ${fmt(`${D}T10:00`)} para ${fmt(`${D}T15:00`)}`));
 
+  // Check-in só existe no dia da consulta: traz a consulta para hoje (fuso do
+  // perfil) antes de registrar a chegada; o foco aqui é a notificação.
+  const todayLocal = nowInProviderTimezone("America/Sao_Paulo").slice(0, 10);
+  raw.prepare(`UPDATE appointments SET starts_at_local = ?, ends_at_local = ? WHERE id = ?`)
+    .run(`${todayLocal}T15:00`, `${todayLocal}T16:00`, sentApptId);
   const checkin = await sec({ action: "appointment_status", id: sentApptId, status: "checked_in" });
   assert.equal(checkin.status, 200);
   const checkinRow = outboxFor(sentApptId).find((row) => row.template === "appointment_checked_in")!;
@@ -247,7 +253,7 @@ let sentApptId: string;
   const cancelRow = outboxFor(sentApptId).find((row) => row.template === "appointment_cancelled")!;
   assert.equal(cancelRow.status, "delivered");
   assert.equal(sent.at(-1)!.body.subject, "Consulta cancelada — Clínica Alfa");
-  assert.ok(sent.at(-1)!.body.text.includes(`Clínica Alfa cancelou a consulta com Dra. Alfa de ${fmt(`${D}T15:00`)}.`));
+  assert.ok(sent.at(-1)!.body.text.includes(`Clínica Alfa cancelou a consulta com Dra. Alfa de ${fmt(`${todayLocal}T15:00`)}.`));
 }
 
 // ── 3. Fluxo do paciente: solicitação, remarcação, confirmação, cancelamento ─

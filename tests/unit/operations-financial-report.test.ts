@@ -180,15 +180,12 @@ assert.equal((await pay("2031-04-01T00:00", "paid", "pix")).status, 200, "fora d
 }
 
 // Estados: 20/03 falta, 15/03 cancelada (estornada), 10/03 09h concluída.
+// Semeados direto no banco: são o período já decorrido do relatório, e a API
+// (corretamente) não registra falta/check-in em dia futuro.
 {
-  const id20 = idAt("2031-03-20T09:00");
-  assert.equal((await post("prof-a", "professional", { action: "appointment_status", id: id20, status: "no_show" })).status, 200);
-  const id15 = idAt("2031-03-15T09:00");
-  assert.equal((await post("prof-a", "professional", { action: "appointment_status", id: id15, status: "cancelled" })).status, 200);
-  const id10 = idAt("2031-03-10T09:00");
-  for (const status of ["checked_in", "in_care", "completed"]) {
-    assert.equal((await post("prof-a", "professional", { action: "appointment_status", id: id10, status })).status, 200, status);
-  }
+  raw.prepare(`UPDATE appointments SET status = 'no_show' WHERE id = ?`).run(idAt("2031-03-20T09:00"));
+  assert.equal((await post("prof-a", "professional", { action: "appointment_status", id: idAt("2031-03-15T09:00"), status: "cancelled" })).status, 200);
+  raw.prepare(`UPDATE appointments SET status = 'completed' WHERE id = ?`).run(idAt("2031-03-10T09:00"));
 }
 
 // ── 1. Totais do período (bordas inclusivas, fora do período excluído) ──────
