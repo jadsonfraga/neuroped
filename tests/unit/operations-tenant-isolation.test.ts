@@ -27,6 +27,15 @@ import {
 
 const OPERATIONAL_KEY = "chave-operacional-de-teste-com-32-caracteres!!";
 
+const futureDay = (days: number): string => {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+};
+const BLOCK_DAY = futureDay(20);
+const APPOINTMENT_DAY = futureDay(21);
+const OTHER_DAY = futureDay(22);
+
 // ── Banco: bootstrap real (mesma política de tests/unit/cliente-zero-journey.test.ts) ──
 const raw = new DatabaseSync(":memory:");
 raw.exec("PRAGMA foreign_keys = OFF;");
@@ -153,7 +162,7 @@ const asB = contextFor("clinic-b");
 // ── 2. Regra de disponibilidade e bloqueio de A não vazam para B ────────────
 {
   await opsPost(asA({ action: "create_rule", weekday: 1, startMinute: 480, endMinute: 720, slotMinutes: 30 }) as never);
-  await opsPost(asA({ action: "create_block", startsAtLocal: "2026-10-05T08:00", endsAtLocal: "2026-10-05T09:00", reason: "Feriado A" }) as never);
+  await opsPost(asA({ action: "create_block", startsAtLocal: `${BLOCK_DAY}T08:00`, endsAtLocal: `${BLOCK_DAY}T09:00`, reason: "Feriado A" }) as never);
 
   const dashboardB = await (await opsGet(asB() as never)).json() as any;
   assert.deepEqual(dashboardB.rules, [], "OPS-01: regra de disponibilidade de A não pode aparecer em B");
@@ -167,7 +176,7 @@ const asB = contextFor("clinic-b");
   const createAppt = await opsPost(asA({
     action: "create_appointment",
     serviceId,
-    startsAtLocal: "2026-10-06T10:00",
+    startsAtLocal: `${APPOINTMENT_DAY}T10:00`,
     guardianName: "Responsável A",
     guardianPhone: "11988887777",
     patientName: "Paciente A",
@@ -236,7 +245,7 @@ const asB = contextFor("clinic-b");
   );
 
   const slotsResponse = await publicGet({
-    request: new Request(`https://neuroped.test/api/public-booking?action=slots&provider=${profileRow.slug}&date=2026-10-06`),
+    request: new Request(`https://neuroped.test/api/public-booking?action=slots&provider=${profileRow.slug}&date=${APPOINTMENT_DAY}`),
     env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
   } as never);
   const slotsBody = await slotsResponse.json() as any;
@@ -261,7 +270,7 @@ const asB = contextFor("clinic-b");
         action: "book",
         provider: profileRow.slug,
         serviceId: "qualquer",
-        startsAtLocal: "2026-10-06T10:00",
+        startsAtLocal: `${APPOINTMENT_DAY}T10:00`,
         guardianName: "Família Pública",
         guardianPhone: "11999998888",
         patientName: "Criança",
@@ -307,7 +316,7 @@ const asB = contextFor("clinic-b");
 
   const slotsB = await (await publicGet({
     request: new Request(
-      `https://neuroped.test/api/public-booking?action=slots&provider=${profileRow.slug}&clinic=clinica-b&service=${(raw.prepare(`SELECT id FROM booking_services WHERE clinic_id = 'clinic-b' LIMIT 1`).get() as { id: string }).id}&date=2026-10-07`,
+      `https://neuroped.test/api/public-booking?action=slots&provider=${profileRow.slug}&clinic=clinica-b&service=${(raw.prepare(`SELECT id FROM booking_services WHERE clinic_id = 'clinic-b' LIMIT 1`).get() as { id: string }).id}&date=${OTHER_DAY}`,
     ),
     env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
   } as never)).json() as any;

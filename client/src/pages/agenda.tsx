@@ -48,6 +48,7 @@ import {
 } from "@/lib/agendaProvider";
 import { canViewClinicDay } from "@/lib/agendaClinicDay";
 import { canOpenTodayVisit } from "@/lib/todayVisit";
+import { isFutureAgendaDateTime } from "@/lib/agendaDateTime";
 import { roleHasPermission } from "@shared/permissions";
 import {
   appointmentStatusLabel as statusLabel,
@@ -397,7 +398,11 @@ export default function AgendaPage() {
   // ambiguidade que faz o backend recusar o agendamento público (ver
   // resolveProviderClinicBySlug em functions/api/operations/_core.ts).
   async function addManualAppointment() {
-    if (busy || !manual.serviceId || !manual.startsAtLocal) return;
+    if (busy || !data || !manual.serviceId || !manual.startsAtLocal) return;
+    if (!isFutureAgendaDateTime(manual.startsAtLocal, data.profile.timezone)) {
+      toast({ title: "Informe uma data e horário futuros e válidos para a consulta.", variant: "destructive" });
+      return;
+    }
     const submitted = manual;
     const submittedSearch = patientSearch;
     const saved = await mutate({
@@ -661,6 +666,10 @@ export default function AgendaPage() {
                       </div>
                       <div className="flex gap-2">
                         <Button size="sm" disabled={busy || !rescheduling.startsAtLocal || rescheduling.startsAtLocal === apt.startsAtLocal} onClick={async () => {
+                          if (!isFutureAgendaDateTime(rescheduling.startsAtLocal, data.profile.timezone)) {
+                            toast({ title: "Informe uma nova data e horário futuros e válidos.", variant: "destructive" });
+                            return;
+                          }
                           const saved = await mutate({ action: "appointment_reschedule", id: apt.id, startsAtLocal: rescheduling.startsAtLocal }, `Consulta remarcada${agendaOf}.`);
                           if (saved) setRescheduling(null);
                         }}>Confirmar remarcação</Button>

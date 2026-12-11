@@ -143,7 +143,11 @@ await ok({ action: "update_service", id: idCom, name: "Com preço" });
 assert.equal(serviceRow("Com preço")!.price_cents, 60000, "sem preço no pedido, o preço fica como estava");
 
 // ── Pagamento: valor inválido não é descartado em silêncio ──────────────────
-await ok({ action: "create_appointment", serviceId: idCom, startsAtLocal: nowInProviderTimezone("America/Recife").slice(0, 10) + "T09:00", patientName: "Criança Sintética", guardianName: "Responsável Sintético", guardianPhone: "+55 (81) 99000-0001" });
+const hojeLocal = nowInProviderTimezone("America/Recife").slice(0, 10);
+const amanha = new Date(`${hojeLocal}T12:00:00Z`);
+amanha.setUTCDate(amanha.getUTCDate() + 1);
+const horarioNovo = `${amanha.toISOString().slice(0, 10)}T11:00`;
+await ok({ action: "create_appointment", serviceId: idCom, startsAtLocal: `${amanha.toISOString().slice(0, 10)}T09:00`, patientName: "Criança Sintética", guardianName: "Responsável Sintético", guardianPhone: "+55 (81) 99000-0001" });
 const apt = raw.prepare(`SELECT id, amount_cents, payment_status FROM appointments WHERE clinic_id = 'clinic-alfa' ORDER BY created_at DESC LIMIT 1`).get() as Row;
 assert.equal(apt.amount_cents, 60000, "consulta herda o preço do serviço");
 await rejected({ action: "appointment_payment", id: apt.id, paymentStatus: "paid", amountCents: -5 }, "pagamento com valor negativo");
@@ -162,12 +166,14 @@ raw.prepare(`INSERT INTO live_patients (id, clinic_id, created_by_user_id, profi
 raw.prepare(`INSERT INTO live_patients (id, clinic_id, created_by_user_id, profile_encrypted, status) VALUES (?, 'clinic-alfa', 'prof-a', 'cifrado-ficticio', ?)`)
   .run("paciente-ativo", "active");
 const consultasAntes = () => (raw.prepare(`SELECT COUNT(*) AS n FROM appointments WHERE clinic_id = 'clinic-alfa'`).get() as Row).n as number;
-const horarioNovo = nowInProviderTimezone("America/Recife").slice(0, 10) + "T11:00";
 const novaConsulta = (patientId: string) => call({
   action: "create_appointment", serviceId: idCom, startsAtLocal: horarioNovo, patientName: "Paciente Sintético",
   patientId, guardianName: "Responsável Sintético", guardianPhone: "+55 (81) 99000-0002",
 });
 const totalAntes = consultasAntes();
+await rejected({ action: "create_appointment", serviceId: idCom, startsAtLocal: `${hojeLocal}T00:00` }, "consulta passada");
+await rejected({ action: "create_appointment", serviceId: idCom, startsAtLocal: "2026-02-30T11:00" }, "data impossível");
+assert.equal(consultasAntes(), totalAntes, "data inválida ou passada não grava consulta");
 const arquivadoNovo = await novaConsulta("paciente-arquivado");
 assert.equal(arquivadoNovo.status, 404, `paciente arquivado não pode receber consulta nova (respondeu ${arquivadoNovo.status})`);
 assert.equal(consultasAntes(), totalAntes, "nenhuma consulta gravada para paciente arquivado");

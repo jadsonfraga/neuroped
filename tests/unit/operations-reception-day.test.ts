@@ -156,11 +156,23 @@ const svcOf = (provider: string) =>
   (raw.prepare(`SELECT id FROM booking_services WHERE provider_user_id = ?`).get(provider) as Row).id as string;
 
 async function book(userId: string, role: string, startsAtLocal: string, patientName: string, guardianPhone = "+55 (81) 99000-0001") {
+  // O contrato de criação exige futuro. Para testar a leitura histórica das
+  // bordas do dia, cria-se uma consulta futura e monta-se o registro legado no
+  // D1 sintético, sem enfraquecer a validação pública.
+  const staging = startsAtLocal <= nowInProviderTimezone("America/Recife")
+    ? `${shiftLocalDate(TODAY, 10)}${startsAtLocal.slice(10)}` : startsAtLocal;
   const created = await call(userId, role, {
-    body: { action: "create_appointment", serviceId: svcOf(userId), startsAtLocal, patientName, guardianName: `Resp. ${patientName}`, guardianPhone },
+    body: { action: "create_appointment", serviceId: svcOf(userId), startsAtLocal: staging, patientName, guardianName: `Resp. ${patientName}`, guardianPhone },
   });
   assert.equal(created.status, 200, `${startsAtLocal}: ${JSON.stringify(created.body)}`);
-  return (raw.prepare(`SELECT id FROM appointments WHERE provider_user_id = ? AND starts_at_local = ?`).get(userId, startsAtLocal) as Row).id as string;
+  const id = (raw.prepare(`SELECT id FROM appointments WHERE provider_user_id = ? AND starts_at_local = ?`).get(userId, staging) as Row).id as string;
+  if (staging !== startsAtLocal) {
+    const ends = new Date(`${startsAtLocal}:00Z`);
+    ends.setUTCMinutes(ends.getUTCMinutes() + 30);
+    raw.prepare(`UPDATE appointments SET starts_at_local = ?, ends_at_local = ? WHERE id = ?`)
+      .run(startsAtLocal, ends.toISOString().slice(0, 16), id);
+  }
+  return id;
 }
 
 const early = await book("prof-a", "professional", `${TODAY}T00:00`, "Ana Borda");
