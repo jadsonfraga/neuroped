@@ -260,7 +260,7 @@ export default function EscalasNeuropsiquiatriaPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">NeuroPed · catálogo mundial gratuito/sem custo</p>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">100 escalas de neuropsiquiatria infantil</h1>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Escalas de neuropsiquiatria infantil</h1>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Registro operacional para triagem, escolha de instrumento e curadoria clínica, com filtros inteligentes por faixa etária, sinais/sintomas e diagnóstico-alvo (curadoria baseada em evidência e referências PubMed). A tela não copia itens protegidos: mostra metadados, nome por extenso, sistema de escore, pontos de corte e política de incorporação.
             </p>

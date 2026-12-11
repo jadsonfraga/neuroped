@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { snapQuestions, snapLabels } from "@/data/scales";
+import { snapQuestions, snapLabels, snapRawScores } from "@/data/scales";
 import { ClinicalReport } from "@/components/ClinicalReport";
 import { SaveToPatient } from "@/components/SaveToPatient";
 import { Button } from "@/components/ui/button";
@@ -27,12 +27,15 @@ const SNAP_DRAFT_VALUES = indexedAllowedValues(
 export default function SnapPage() {
   const [showResult, setShowResult] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
+  // Rascunho restaurado não tem paciente vinculado: confirmar antes de usar.
+  const [draftAcknowledged, setDraftAcknowledged] = useState(false);
   const itemRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const {
     value: answers,
     setValue: setAnswers,
     ready: draftReady,
     restored: draftRestored,
+    restoredAt: draftRestoredAt,
     clearDraft,
   } = useSecureTypedScaleDraft<Record<number, number>>({
     draftId: "dedicated:snap-iv",
@@ -55,6 +58,10 @@ export default function SnapPage() {
   const missingCount = Math.max(total - answered, 0);
 
   function handleSubmit() {
+    if (draftRestored && !draftAcknowledged) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     setSubmitAttempted(true);
     if (!allAnswered) {
       if (firstMissingIndex >= 0) {
@@ -77,11 +84,13 @@ export default function SnapPage() {
     void clearDraft();
     setShowResult(false);
     setSubmitAttempted(false);
+    setDraftAcknowledged(false);
   }
 
   if (!draftReady) return <ScaleDraftLoading />;
 
   if (showResult) {
+    const rawScores = snapRawScores(answers);
     const reportItems = snapQuestions.map((question, index) => ({
       question,
       answer:
@@ -102,35 +111,36 @@ export default function SnapPage() {
           </div>
         </div>
 
-        <Card className="border-card-border">
-          <CardContent className="p-6 space-y-4">
-            <h2 className="text-sm font-semibold text-foreground">
-              Perguntas e respostas
-            </h2>
-            <div className="space-y-3">
-              {snapQuestions.map((q, i) => (
-                <div
-                  key={i}
-                  className="flex items-start gap-2 pb-3 border-b border-border/50 last:border-0 last:pb-0"
-                >
-                  <Badge
-                    variant="outline"
-                    className="text-xs font-mono flex-shrink-0 mt-0.5"
-                  >
-                    {i + 1}
-                  </Badge>
-                  <div className="flex-1 space-y-1">
-                    <p className="text-[15px] font-medium text-foreground leading-relaxed sm:text-base">
-                      {q}
-                    </p>
-                    <p className="text-sm font-medium text-primary">
-                      →{" "}
-                      {answers[i] !== undefined ? snapLabels[answers[i]] : "—"}
-                    </p>
-                  </div>
-                </div>
-              ))}
+        <Card className="border-card-border" data-testid="snap-score-result">
+          <CardContent className="p-6 space-y-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-sm font-semibold text-foreground">
+                Pontuação (soma bruta)
+              </h2>
+              <span className="text-3xl font-black tabular-nums text-primary">
+                {rawScores.total}
+                <span className="text-sm font-semibold text-muted-foreground"> / 54</span>
+              </span>
             </div>
+            <ul className="space-y-1 text-sm text-muted-foreground">
+              <li className="flex justify-between gap-3">
+                <span>Desatenção (itens 1–9)</span>
+                <span className="font-semibold tabular-nums text-foreground">
+                  {rawScores.inattention} / 27
+                </span>
+              </li>
+              <li className="flex justify-between gap-3">
+                <span>Hiperatividade/impulsividade (itens 10–18)</span>
+                <span className="font-semibold tabular-nums text-foreground">
+                  {rawScores.hyperactivity} / 27
+                </span>
+              </li>
+            </ul>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Soma bruta dos itens (0–3 cada), sem faixa de classificação: a
+              interpretação clínica é do profissional, com as respostas por
+              extenso no registro abaixo.
+            </p>
           </CardContent>
         </Card>
 
@@ -138,9 +148,9 @@ export default function SnapPage() {
           scaleName="SNAP-IV"
           scaleFullName="Swanson, Nolan and Pelham Questionnaire"
           items={reportItems}
-          patientAge="6-18 anos"
+          patientAge="6-17 anos"
         />
-        <SaveToPatient scaleName="SNAP-IV" responses={reportItems} patientAge="6-18 anos" />
+        <SaveToPatient scaleName="SNAP-IV" responses={reportItems} patientAge="6-17 anos" />
         <Button
           onClick={handleReset}
           variant="outline"
@@ -156,7 +166,14 @@ export default function SnapPage() {
 
   return (
     <div className="space-y-6">
-      <ScaleDraftRestoredNotice visible={draftRestored} onClear={handleReset} />
+      <ScaleDraftRestoredNotice
+        visible={draftRestored && !draftAcknowledged}
+        restoredAt={draftRestoredAt}
+        answeredCount={answered}
+        totalCount={total}
+        onKeep={() => setDraftAcknowledged(true)}
+        onClear={handleReset}
+      />
       {/* Header */}
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center shadow-sm">
@@ -165,7 +182,7 @@ export default function SnapPage() {
         <div>
           <h1 className="text-lg font-bold">SNAP-IV</h1>
           <p className="text-xs text-muted-foreground">
-            Escala de TDAH — 6 a 18 anos
+            Escala de TDAH — 6 a 17 anos
           </p>
         </div>
       </div>
@@ -370,7 +387,7 @@ export default function SnapPage() {
         size="lg"
         data-testid="button-submit"
       >
-        {allAnswered ? "Ver respostas" : `Responda todas as ${total} perguntas`}
+        {allAnswered ? "Ver resultado" : `Responda todas as ${total} perguntas`}
       </Button>
       <ScaleReference scaleId="snap" />
     </div>

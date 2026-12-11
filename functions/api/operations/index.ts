@@ -5,6 +5,8 @@ import {
   assertLocalDateTime,
   cleanOptionalText,
   cleanText,
+  contactEmailValid,
+  contactPhoneValid,
   decryptText,
   encryptText,
   enqueueNotification,
@@ -785,12 +787,33 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       const service = await getService(env.DB, user.id, serviceId, false, clinicId);
       const starts = assertLocalDateTime(body.startsAtLocal);
       if (!service || !starts) return errorResponse("Agendamento inválido.", "VALIDATION_ERROR", 400);
+      // Mesma disciplina do booking público e da remarcação: horário no
+      // futuro e contato válido. Sem paciente vinculado ao prontuário,
+      // criança, responsável e um canal de contato são obrigatórios; com
+      // vínculo, os campos são opcionais, mas o formato continua valendo.
+      if (starts <= localNow(profile.timezone)) {
+        return errorResponse("O horário do agendamento precisa estar no futuro.", "VALIDATION_ERROR", 400);
+      }
+      const guardianName = cleanText(body.guardianName, 120);
+      const guardianEmail = cleanText(body.guardianEmail, 180).toLocaleLowerCase("pt-BR");
+      const guardianPhone = cleanText(body.guardianPhone, 40);
+      const patientName = cleanText(body.patientName, 120);
+      const linkedPatientId = principal.delegated ? null : cleanOptionalText(body.patientId, 100);
+      if (!linkedPatientId && (guardianName.length < 2 || patientName.length < 1 || (!guardianPhone && !guardianEmail))) {
+        return errorResponse("Dados de contato incompletos: informe criança, responsável e telefone ou e-mail.", "VALIDATION_ERROR", 400);
+      }
+      if (guardianPhone && !contactPhoneValid(guardianPhone)) {
+        return errorResponse("Telefone inválido.", "VALIDATION_ERROR", 400);
+      }
+      if (guardianEmail && !contactEmailValid(guardianEmail)) {
+        return errorResponse("E-mail inválido.", "VALIDATION_ERROR", 400);
+      }
       const token = randomAccessToken();
       const ends = new Date(`${starts}:00Z`);
       ends.setUTCMinutes(ends.getUTCMinutes() + service.duration_minutes);
       const endsAtLocal = ends.toISOString().slice(0, 16);
       const appointmentId = `apt-${crypto.randomUUID()}`;
-      const patientId = principal.delegated ? null : cleanOptionalText(body.patientId, 100);
+      const patientId = linkedPatientId;
       if (patientId && !(await patientBelongsToClinic(env.DB, patientId, clinicId))) {
         return errorResponse("Paciente não encontrado ou sem vínculo com este profissional.", "PATIENT_NOT_FOUND", 404);
       }
@@ -802,9 +825,9 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', 'professional', ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
       ).bind(
         appointmentId, user.id, clinicId, service.id, patientId, starts, endsAtLocal,
-        profile.timezone, await sha256(token), await encryptText(env, cleanOptionalText(body.guardianName, 120), "guardian_name"),
-        await encryptText(env, cleanOptionalText(body.guardianEmail, 180), "guardian_email"), await encryptText(env, cleanOptionalText(body.guardianPhone, 40), "guardian_phone"),
-        await encryptText(env, cleanOptionalText(body.patientName, 120), "patient_name"), service.price_cents, now, now,
+        profile.timezone, await sha256(token), await encryptText(env, guardianName || null, "guardian_name"),
+        await encryptText(env, guardianEmail || null, "guardian_email"), await encryptText(env, guardianPhone || null, "guardian_phone"),
+        await encryptText(env, patientName || null, "patient_name"), service.price_cents, now, now,
       );
       await env.DB.batch([insertAppointment, ...slotLockStatements(env.DB, user.id, appointmentId, starts, endsAtLocal)]);
       // Mesma fila dos fluxos públicos: sem provedor externo a mensagem fica
@@ -815,8 +838,8 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
         providerUserId: user.id,
         clinicId,
         template: "appointment_created",
-        recipient: cleanOptionalText(body.guardianPhone, 40) || cleanOptionalText(body.guardianEmail, 180),
-        email: cleanOptionalText(body.guardianEmail, 180),
+        recipient: guardianPhone || guardianEmail || null,
+        email: guardianEmail || null,
         context: createdContext,
         message: buildPatientMessage("appointment_created", {
           startsAtLocal: starts,

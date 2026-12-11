@@ -17,6 +17,7 @@ import {
   decryptClinicalJson,
   encryptClinicalJson,
 } from "../../tenant/_crypto";
+import { birthDateValidationError } from "./_validation";
 
 interface PatientProfile {
   name: string;
@@ -45,21 +46,6 @@ function cleanText(value: unknown, max: number): string {
 function cleanOptional(value: unknown, max: number): string | null {
   const cleaned = cleanText(value, max);
   return cleaned || null;
-}
-
-function validIsoDate(value: string | null): boolean {
-  if (!value) return true;
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return false;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  );
 }
 
 function requireLiveConfiguration(env: TenantEnv): Response | null {
@@ -131,7 +117,7 @@ export async function listLivePatients(
       `SELECT id, clinic_id, primary_professional_user_id, profile_encrypted,
               encryption_version, status, created_at, updated_at
          FROM live_patients
-        WHERE clinic_id = ? AND status != 'merged'
+        WHERE clinic_id = ? AND status = 'active'
           ${cursor ? "AND (created_at, id) < (?, ?)" : ""}
         ORDER BY created_at DESC, id DESC
         LIMIT ?`,
@@ -216,7 +202,8 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     notes: cleanOptional(body.notes, 12_000),
   };
   if (profile.name.length < 2) return tenantError("Nome do paciente é obrigatório.", "VALIDATION_ERROR", 400);
-  if (!validIsoDate(profile.birthDate)) return tenantError("birthDate deve usar uma data real AAAA-MM-DD.", "VALIDATION_ERROR", 400);
+  const birthDateError = birthDateValidationError(profile.birthDate);
+  if (birthDateError) return tenantError(birthDateError, "VALIDATION_ERROR", 400);
 
   const patientId = crypto.randomUUID();
   const externalReference = cleanOptional(body.externalReference, 240);

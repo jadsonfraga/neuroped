@@ -180,7 +180,7 @@ export function MobilePrimaryDock() {
                 strokeWidth={active ? 2.2 : 1.9}
                 aria-hidden="true"
               />
-              <span className="max-w-full truncate">{item.label}</span>
+              <span className="max-w-full truncate" title={item.label}>{item.label}</span>
             </button>
           );
         })}

@@ -71,18 +71,31 @@ export async function restoreScaleDraft<T>({
   sanitize,
   hasContent,
   createEmpty,
-}: RestoreScaleDraftOptions<T>): Promise<{ value: T; restored: boolean }> {
+}: RestoreScaleDraftOptions<T>): Promise<{
+  value: T;
+  restored: boolean;
+  /** Quando o rascunho foi salvo (epoch ms), para a tela identificá-lo. */
+  restoredAt: number | null;
+}> {
   const stored = await store.get(storageKey);
   const payload = readScaleDraftPayload(stored, schemaVersion);
-  if (payload === null) return { value: createEmpty(), restored: false };
+  if (payload === null) return { value: createEmpty(), restored: false, restoredAt: null };
 
   const normalized = sanitize(payload);
   if (!hasContent(normalized)) {
     // Não mantenha indefinidamente um envelope inválido/vazio.
     await store.clear(storageKey);
-    return { value: createEmpty(), restored: false };
+    return { value: createEmpty(), restored: false, restoredAt: null };
   }
-  return { value: normalized, restored: true };
+  const updatedAt = isObject(stored) ? stored.updatedAt : null;
+  return {
+    value: normalized,
+    restored: true,
+    restoredAt:
+      typeof updatedAt === "number" && Number.isFinite(updatedAt)
+        ? updatedAt
+        : null,
+  };
 }
 
 export async function persistScaleDraft<T>(options: {

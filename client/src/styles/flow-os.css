@@ -12,8 +12,19 @@ body.np-legal-gate-open {
 }
 
 @media screen and (max-width: 1023px) {
+  /* Altura real do dock com acabamento (nav 4.25rem + respiro inferior) é a
+     fonte única do espaço reservado: conteúdo, rolagem até âncoras/foco e
+     overlays derivam do mesmo token, sem valores concorrentes por folha. */
+  body.np-mobile-dock-active {
+    --np-dock-clearance: calc(6rem + env(safe-area-inset-bottom));
+  }
+
+  html:has(body.np-mobile-dock-active) {
+    scroll-padding-bottom: var(--np-dock-clearance, 6rem);
+  }
+
   body.np-mobile-dock-active #main-content {
-    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)) !important;
+    padding-bottom: var(--np-dock-clearance) !important;
   }
 
   body.np-mobile-drawer-open [data-testid="mobile-primary-dock"],
@@ -22,7 +33,7 @@ body.np-legal-gate-open {
   }
 
   body.np-mobile-dock-active [data-testid="button-floating-help"] {
-    bottom: calc(4.6rem + env(safe-area-inset-bottom)) !important;
+    bottom: var(--np-dock-clearance) !important;
   }
 
   /* Jogo em andamento: a barra do app e o botão de ajuda não cobrem os controles de resposta. */
@@ -33,7 +44,7 @@ body.np-legal-gate-open {
 
   body.np-mobile-dock-active [data-radix-toast-viewport] {
     top: auto !important;
-    bottom: calc(4.55rem + env(safe-area-inset-bottom)) !important;
+    bottom: var(--np-dock-clearance) !important;
     pointer-events: none !important;
   }
 }
