@@ -25,7 +25,35 @@ const operation = (response, action) =>
 
 async function signIn() {
   const ctx = await browser.newContext({ acceptDownloads: true, serviceWorkers: "block" });
-  await ctx.route("**/*", route => new URL(route.request().url()).origin === base.origin ? route.continue() : route.abort());
+  // Uma única camada encerra cada interceptação. Registrar/remover handlers na
+  // página enquanto o contexto tratava as mesmas rotas era intermitente no Chromium.
+  const fault = { read: false, save: false, archive: false, readFailed: false, saved: null, committedDraftId: null };
+  await ctx.route("**/*", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.origin !== base.origin) return route.abort();
+    if (url.pathname === "/api/live/events" && request.method() === "GET" && fault.read) {
+      fault.read = false;
+      fault.readFailed = true;
+      return route.fulfill({ status: 503, contentType: "application/json", body: "{}" });
+    }
+    if (url.pathname === "/api/live/events" && request.method() === "POST" && fault.save) {
+      fault.save = false;
+      const response = await route.fetch({ maxRetries: 0 });
+      assert.equal(response.status(), 201);
+      fault.saved = { request: request.postDataJSON(), id: (await response.json()).id };
+      return route.abort("failed");
+    }
+    if (url.pathname === "/api/live/documents" && request.method() === "POST" && fault.archive) {
+      fault.archive = false;
+      const response = await route.fetch({ maxRetries: 0 });
+      assert.equal(response.status(), 201);
+      fault.committedDraftId = (await response.json()).id;
+      assert.ok(fault.committedDraftId);
+      return route.abort("failed");
+    }
+    return route.continue();
+  });
   await ctx.addInitScript(storage => {
     for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
   }, ACCEPTED_FIRST_VISIT_STORAGE);
@@ -41,7 +69,7 @@ async function signIn() {
   const { accessToken } = await response.json();
   await page.waitForURL(url => url.hash === "#/pacientes");
   await page.getByTestId("select-active-clinic").selectOption(clinic);
-  return { ctx, page, headers: { Authorization: "Bearer " + accessToken } };
+  return { ctx, page, fault, headers: { Authorization: "Bearer " + accessToken } };
 }
 
 async function afterRateLimit(request) {
@@ -79,7 +107,7 @@ async function download(page, button, doubleClick = false) {
 
 try {
   const session = await signIn();
-  const { page } = session;
+  const { page, fault } = session;
   const serviceResponse = await session.ctx.request.post(new URL("/api/operations", base).href, {
     headers: { ...session.headers, "X-Tenant-Id": clinic },
     data: { action: "create_service", clinicId: clinic, name: "Consulta sintética", durationMinutes: 60, priceCents: 0 },
@@ -120,39 +148,27 @@ try {
   await page.getByRole("button", { name: "Encerrar", exact: true }).click();
   // Falha transitória ao ler o prontuário: a nota ainda não gravada precisa
   // sobreviver ao "Tentar novamente" da própria tela.
-  let readFailed = false;
-  const readFault = url => url.pathname === "/api/live/events";
-  await page.route(readFault, route => {
-    if (route.request().method() !== "GET" || readFailed) return route.fallback();
-    readFailed = true;
-    return route.fulfill({ status: 503, contentType: "application/json", body: "{}" });
-  });
+  fault.read = true;
   await page.getByRole("link", { name: "Revisar no prontuário", exact: true }).click();
   await page.waitForURL(url => url.href.includes("/prontuario") && url.href.includes(appointment.id) && url.href.includes(patient));
   const loadError = page.getByTestId("prontuario-load-error");
   await loadError.waitFor();
-  assert.ok(readFailed);
-  await page.unroute(readFault);
+  assert.ok(fault.readFailed);
   await loadError.getByRole("button", { name: "Tentar novamente" }).click();
 
   const review = page.getByTestId("consulta-hoje-revisao");
   await review.getByText(note, { exact: false }).waitFor();
   console.log("Consultório: falha de leitura do prontuário não descarta a nota da consulta.");
   const approve = review.getByRole("button", { name: "Aprovar e gravar observação" });
-  let saved;
-  await page.route("**/api/live/events", async route => {
-    if (route.request().method() !== "POST" || saved) return route.fallback();
-    const request = route.request().postDataJSON();
-    const response = await route.fetch({ maxRetries: 0 });
-    assert.equal(response.status(), 201);
-    saved = { request, id: (await response.json()).id };
-    await route.abort("failed");
-  });
+  fault.save = true;
   await approve.click();
   await review.getByRole("alert").getByText(/não foi possível confirmar/i).waitFor();
   const replay = page.waitForResponse(response => matches(response, "/api/live/events", "POST"));
   await review.getByRole("button", { name: "Tentar confirmar gravação" }).click();
-  assert.deepEqual(await (await replay).json(), { id: saved.id, duplicate: true });
+  const receipt = await (await replay).json();
+  const { saved } = fault;
+  assert.ok(saved, "a primeira gravação deve ter persistido antes da perda de resposta");
+  assert.deepEqual(receipt, { id: saved.id, duplicate: true });
   assert.equal(saved.request.patientId, patient);
   assert.equal(saved.request.clinicId, clinic);
   await page.getByTestId("consulta-hoje-gravada").getByText(note, { exact: false }).waitFor();
@@ -185,15 +201,7 @@ try {
   page.on("request", request => {
     if (new URL(request.url()).pathname === "/api/live/documents" && request.method() === "POST") archiveAttempts++;
   });
-  let committedDraftId;
-  await page.route("**/api/live/documents", async route => {
-    if (route.request().method() !== "POST" || committedDraftId) return route.fallback();
-    const committed = await route.fetch({ maxRetries: 0 });
-    assert.equal(committed.status(), 201);
-    committedDraftId = (await committed.json()).id;
-    assert.ok(committedDraftId);
-    await route.abort("failed");
-  });
+  fault.archive = true;
   const bytes = await download(page, save, true);
   await page.getByText(/arquivamento confirmado no Prontuário/i).waitFor();
   console.log("Consultório: após reenvio e duplo clique, PDF confirmado por releitura mesmo sem resposta do POST.");
@@ -215,7 +223,8 @@ try {
   const { data: documents } = await getData(fresh, "/api/live/documents", { clinicId: clinic, patientId: patient });
   assert.equal(documents.length, 1);
   const [draft] = documents;
-  assert.equal(draft.id, committedDraftId);
+  assert.ok(fault.committedDraftId, "a primeira gravação do PDF deve ter persistido antes da perda de resposta");
+  assert.equal(draft.id, fault.committedDraftId);
   assert.equal(draft.clinicId, clinic);
   assert.equal(draft.patientId, patient);
   assert.equal(draft.status, "draft");
