@@ -814,6 +814,9 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       const service = await getService(env.DB, user.id, serviceId, false, clinicId);
       const starts = assertLocalDateTime(body.startsAtLocal);
       if (!service || !starts) return errorResponse("Agendamento inválido.", "VALIDATION_ERROR", 400);
+      if (starts <= localNow(profile.timezone)) {
+        return errorResponse("O horário da consulta precisa estar no futuro.", "VALIDATION_ERROR", 400);
+      }
       const token = randomAccessToken();
       const ends = new Date(`${starts}:00Z`);
       ends.setUTCMinutes(ends.getUTCMinutes() + service.duration_minutes);

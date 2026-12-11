@@ -178,14 +178,25 @@ const svcOf = (provider: string) =>
   (raw.prepare(`SELECT id FROM booking_services WHERE provider_user_id = ?`).get(provider) as Row).id as string;
 
 async function book(userId: string, startsAtLocal: string, patientName: string) {
+  // A leitura do dia inclui consultas históricas. Monta essas linhas no D1
+  // sintético após criar pelo endpoint, que exige horário futuro.
+  const staging = startsAtLocal <= nowInProviderTimezone("America/Recife")
+    ? `${shiftLocalDate(TODAY, 10)}${startsAtLocal.slice(10)}` : startsAtLocal;
   const created = await callPost(userId, "professional", {
     action: "create_appointment",
     serviceId: svcOf(userId),
-    startsAtLocal,
+    startsAtLocal: staging,
     patientName,
     guardianName: `Resp. ${patientName}`,
   });
   assert.equal(created.status, 200, `${userId} ${startsAtLocal}: ${JSON.stringify(created.body)}`);
+  if (staging !== startsAtLocal) {
+    const id = (raw.prepare(`SELECT id FROM appointments WHERE provider_user_id = ? AND starts_at_local = ?`).get(userId, staging) as Row).id;
+    const ends = new Date(`${startsAtLocal}:00Z`);
+    ends.setUTCMinutes(ends.getUTCMinutes() + 30);
+    raw.prepare(`UPDATE appointments SET starts_at_local = ?, ends_at_local = ? WHERE id = ?`)
+      .run(startsAtLocal, ends.toISOString().slice(0, 16), id);
+  }
 }
 
 await book("prof-a", `${TODAY}T08:00`, "Ana Borda");
