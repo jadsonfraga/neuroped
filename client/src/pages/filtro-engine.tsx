@@ -283,7 +283,7 @@ function rowToScale(row: Row): ScaleEntry {
     tempo: "3–10 min",
     description: `Escala mundial sem custo. Política: ${politica}. Usar como triagem/monitoramento, nunca diagnóstico isolado.`,
     fonte:
-      "Catálogo NeuroPed 100 escalas · verificar fonte oficial antes de embutir itens",
+      "Catálogo NeuroPed de escalas mundiais · verificar fonte oficial antes de embutir itens",
     licencaUso: politica === "embed" ? "livre" : "restrita",
     signalTags: sintomasCurados?.length ? sintomasCurados : undefined,
   } as ScaleEntry;
@@ -2055,7 +2055,7 @@ export default function FiltroPage() {
                 ? "Triagem rápida sem cadastro: informe idade e queixa para receber o ranking imediato."
                 : filterVisualPilot
                   ? "Encontre instrumentos compatíveis com a idade, a queixa e quem vai responder."
-                  : "Cruze idade, queixa, respondente e contexto — incluindo 100 escalas mundiais sem custo."}
+                  : `Cruze idade, queixa, respondente e contexto${dedupedWorld.length ? ` — incluindo ${dedupedWorld.length} escalas mundiais sem custo` : ""}.`}
             </p>
           </div>
         </div>

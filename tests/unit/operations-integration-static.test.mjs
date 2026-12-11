@@ -62,7 +62,7 @@ assert.match(
 );
 assert.match(
   professional,
-  /const patientId = principal\.delegated \? null : cleanOptionalText\(body\.patientId, 100\)/,
+  /const linkedPatientId = principal\.delegated \? null : cleanOptionalText\(body\.patientId, 100\)[\s\S]*?const patientId = linkedPatientId;/,
   "recepção não pode associar agendamento diretamente a identificador clínico",
 );
 // AUTHZ-P1-06 (ciclo 4, 2026-09-26): e-mail inexistente, papel/estado

@@ -750,3 +750,22 @@
     transform: none !important;
   }
 }
+
+/* Janela baixa (ex.: 974×521): marca e rodapé compactam para a navegação
+   não ficar esmagada, e a área rolável ganha respiro final real em vez de
+   depender só do fade, que fazia o último item parecer cortado. */
+@media (max-height: 600px) {
+  .np-side-brand {
+    padding-block: 0.35rem;
+  }
+
+  .np-side-footer {
+    flex-shrink: 0;
+    padding-block: 0.35rem;
+  }
+
+  .np-sidebar-scroll {
+    padding-bottom: 1.25rem;
+    scroll-padding-bottom: 1.25rem;
+  }
+}

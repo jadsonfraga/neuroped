@@ -942,7 +942,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                             href={item.href}
                           >
                             <div
-                              title={priority ? `${item.label} — acesso prioritário` : undefined}
+                              title={priority ? `${item.label} — acesso prioritário` : item.label}
                               data-testid={`nav-${item.label}`}
                               data-nav-href={item.href}
                               data-tone={tone}
@@ -959,12 +959,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
                                 aria-hidden="true"
                               />
                               {!collapsed && (
-                                <span className="np-nav-item__label text-xs truncate">
+                                <span className="np-nav-item__label text-xs leading-tight line-clamp-2 break-words">
                                   {item.label}
                                 </span>
                               )}
                               {collapsed && (
-                                <span className="np-nav-item__label text-xs truncate lg:hidden">
+                                <span className="np-nav-item__label text-xs leading-tight line-clamp-2 break-words lg:hidden">
                                   {item.label}
                                 </span>
                               )}

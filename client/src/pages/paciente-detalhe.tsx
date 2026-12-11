@@ -15,6 +15,7 @@ import {
 import { safeTextFilename } from "@/lib/shareText";
 import { fichaOriginLabel } from "@/lib/fichaPedagogicaAutoral";
 import { formatClinicalDateTime, localIsoDate } from "@/lib/clinicalDate";
+import { userFacingErrorMessage } from "@/lib/apiErrorMessage";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -189,6 +190,12 @@ export default function PacienteDetalhePage() {
       setEditOpen(false);
       toast({ title: "Paciente atualizado!" });
     },
+    onError: (error) => {
+      toast({
+        title: userFacingErrorMessage(error, "Erro ao atualizar paciente."),
+        variant: "destructive",
+      });
+    },
   });
 
   const deleteResultMutation = useMutation({
@@ -228,6 +235,13 @@ export default function PacienteDetalhePage() {
   }
 
   function handleUpdate() {
+    if (formBirth && formBirth > localIsoDate()) {
+      toast({
+        title: "Data de nascimento não pode estar no futuro.",
+        variant: "destructive",
+      });
+      return;
+    }
     const data: any = { name: formName.trim() };
     if (formBirth) data.birthDate = formBirth;
     else data.birthDate = null;
@@ -524,6 +538,7 @@ export default function PacienteDetalhePage() {
                   </label>
                   <Input
                     type="date"
+                    max={localIsoDate()}
                     value={formBirth}
                     onChange={(e) => setFormBirth(e.target.value)}
                   />

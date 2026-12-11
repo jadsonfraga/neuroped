@@ -107,6 +107,13 @@ const rejected = async (body: Record<string, unknown>, label: string) => {
   assert.equal(result.status, 400, `${label}: deveria recusar, respondeu ${result.status} ${JSON.stringify(result.body)}`);
   assert.equal(result.body?.code, "VALIDATION_ERROR", `${label}: código`);
 };
+// Agenda manual só aceita horário futuro (correção de 2026-12-11): as
+// consultas sintéticas válidas ficam para amanhã no fuso do profissional.
+const futureLocal = (time: string) => {
+  const day = new Date(nowInProviderTimezone("America/Recife").slice(0, 10) + "T12:00:00Z");
+  day.setUTCDate(day.getUTCDate() + 1);
+  return day.toISOString().slice(0, 10) + "T" + time;
+};
 const serviceRow = (name: string) =>
   raw.prepare(`SELECT * FROM booking_services WHERE provider_user_id = 'prof-a' AND name = ?`).get(name) as Row | undefined;
 
@@ -143,7 +150,7 @@ await ok({ action: "update_service", id: idCom, name: "Com preço" });
 assert.equal(serviceRow("Com preço")!.price_cents, 60000, "sem preço no pedido, o preço fica como estava");
 
 // ── Pagamento: valor inválido não é descartado em silêncio ──────────────────
-await ok({ action: "create_appointment", serviceId: idCom, startsAtLocal: nowInProviderTimezone("America/Recife").slice(0, 10) + "T09:00", patientName: "Criança Sintética", guardianName: "Responsável Sintético", guardianPhone: "+55 (81) 99000-0001" });
+await ok({ action: "create_appointment", serviceId: idCom, startsAtLocal: futureLocal("09:00"), patientName: "Criança Sintética", guardianName: "Responsável Sintético", guardianPhone: "+55 (81) 99000-0001" });
 const apt = raw.prepare(`SELECT id, amount_cents, payment_status FROM appointments WHERE clinic_id = 'clinic-alfa' ORDER BY created_at DESC LIMIT 1`).get() as Row;
 assert.equal(apt.amount_cents, 60000, "consulta herda o preço do serviço");
 await rejected({ action: "appointment_payment", id: apt.id, paymentStatus: "paid", amountCents: -5 }, "pagamento com valor negativo");
@@ -162,7 +169,7 @@ raw.prepare(`INSERT INTO live_patients (id, clinic_id, created_by_user_id, profi
 raw.prepare(`INSERT INTO live_patients (id, clinic_id, created_by_user_id, profile_encrypted, status) VALUES (?, 'clinic-alfa', 'prof-a', 'cifrado-ficticio', ?)`)
   .run("paciente-ativo", "active");
 const consultasAntes = () => (raw.prepare(`SELECT COUNT(*) AS n FROM appointments WHERE clinic_id = 'clinic-alfa'`).get() as Row).n as number;
-const horarioNovo = nowInProviderTimezone("America/Recife").slice(0, 10) + "T11:00";
+const horarioNovo = futureLocal("11:00");
 const novaConsulta = (patientId: string) => call({
   action: "create_appointment", serviceId: idCom, startsAtLocal: horarioNovo, patientName: "Paciente Sintético",
   patientId, guardianName: "Responsável Sintético", guardianPhone: "+55 (81) 99000-0002",

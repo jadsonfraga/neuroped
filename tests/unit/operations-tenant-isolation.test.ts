@@ -164,10 +164,11 @@ const asB = contextFor("clinic-b");
 {
   const dashboardA = await (await opsGet(asA() as never)).json() as any;
   const serviceId = dashboardA.services[0].id;
+  const futureDate = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
   const createAppt = await opsPost(asA({
     action: "create_appointment",
     serviceId,
-    startsAtLocal: "2026-10-06T10:00",
+    startsAtLocal: `${futureDate}T10:00`,
     guardianName: "Responsável A",
     guardianPhone: "11988887777",
     patientName: "Paciente A",
