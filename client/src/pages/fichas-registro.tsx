@@ -1,5 +1,5 @@
 import { printAppHtmlWithOwnerFacsimile } from "@/lib/printDocument";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { localIsoDate } from "@/lib/clinicalDate";
 import { ClipboardList, Printer, Mail, Loader2 } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
@@ -128,6 +128,7 @@ function PatientHeaderForm({
   value: PatientHeader;
   onChange: (v: PatientHeader) => void;
 }) {
+  const fieldId = useId();
   return (
     <div className="grid grid-cols-2 gap-3 mb-4">
       <div className="space-y-1">
@@ -141,8 +142,9 @@ function PatientHeaderForm({
         />
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Data de Nascimento</Label>
+        <Label className="text-xs" htmlFor={`${fieldId}-nascimento`}>Data de Nascimento</Label>
         <Input
+          id={`${fieldId}-nascimento`}
           type="date"
           className="h-8 text-xs"
           value={value.nascimento}
@@ -151,8 +153,9 @@ function PatientHeaderForm({
         />
       </div>
       <div className="space-y-1">
-        <Label className="text-xs">Data da Avaliação</Label>
+        <Label className="text-xs" htmlFor={`${fieldId}-avaliacao`}>Data da Avaliação</Label>
         <Input
+          id={`${fieldId}-avaliacao`}
           type="date"
           className="h-8 text-xs"
           value={value.data}
