@@ -14,23 +14,19 @@ import {
   FileCheck2,
 } from "lucide-react";
 import { createPdfBlob, sample } from "@/lib/renderizador/document.mjs";
-import { clearStoredSignature, readStoredSignature, storeSignature } from "@/lib/renderizador/signature-store";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
-import { captureOwnerPdfScope, loadOwnerPdfFacsimile } from "@/lib/ownerPdfFacsimile";
-import { prepareSignaturePng } from "@/lib/renderizador/signature-image.mjs";
 import { hasUnfilledTableTemplate } from "@/lib/renderizador/table-editor.mjs";
 import { structurePastedText, type StructuredText } from "@/lib/renderizador/auto-structure.mjs";
-type ReleaseArtwork = { image: string; source: "owner_private" | "device_scoped" | "none"; assertSameScope: () => void };
 
 export default function RenderizadorPage() {
   const { user } = useAuth();
   const { activeClinicId } = useClinic();
   const scope = user?.id && activeClinicId ? encodeURIComponent(user.id) + ":" + encodeURIComponent(activeClinicId) : "";
-  return <RenderizadorSession key={scope} scope={scope} />;
+  return <RenderizadorSession key={scope} />;
 }
 
-function RenderizadorSession({ scope }: { scope: string }) {
+function RenderizadorSession() {
   const [md, setMd] = useState(""),
     [name, setName] = useState(""),
     [patient, setPatient] = useState(""),
@@ -41,45 +37,11 @@ function RenderizadorSession({ scope }: { scope: string }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [url, setUrl] = useState(""),
-    [approved, setApproved] = useState(false),
-    [reviewPending, setReviewPending] = useState(false),
     [drag, setDrag] = useState(false),
     [manifest, setManifest] = useState<Record<string, unknown> | null>(null),
     [structure, setStructure] = useState<StructuredText | null>(null);
   const [logoPreview, setLogoPreview] = useState("");
   const [bridgeView, setBridgeView] = useState(false);
-  // Assinatura manuscrita: guardada só neste aparelho (nunca no repositório
-  // nem no servidor) e aplicada apenas na versão definitiva, após o aceite.
-  const [signature, setSignature] = useState(() => readStoredSignature(scope));
-  const signatureInput = useRef<HTMLInputElement>(null);
-  const [signatureNote, setSignatureNote] = useState("");
-  async function loadSignature(f?: File) {
-    if (!f) return;
-    let prepared;
-    try {
-      // Recorta as margens transparentes e reduz PNG grande; a imagem não sai do navegador.
-      prepared = await prepareSignaturePng(f);
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Não foi possível preparar a imagem da assinatura.");
-      return;
-    }
-    // O rascunho nunca leva assinatura: só uma versão definitiva já gerada fica desatualizada.
-    if (approved) invalidate();
-    setError("");
-    setSignature(prepared.dataUrl);
-    setSignatureNote(
-      prepared.opaque
-        ? "A imagem não tem fundo transparente: o fundo dela aparecerá sobre o papel. Prefira um PNG com fundo transparente."
-        : "",
-    );
-    if (!storeSignature(scope, prepared.dataUrl)) setError("A assinatura vale só nesta sessão: o navegador não permitiu guardá-la.");
-  }
-  function removeSignature() {
-    if (approved) invalidate();
-    setSignature("");
-    setSignatureNote("");
-    clearStoredSignature(scope);
-  }
   useEffect(() => {
     let active = true;
     fetch(import.meta.env.BASE_URL + "renderizador/brasao.png.json")
@@ -111,8 +73,6 @@ function RenderizadorSession({ scope }: { scope: string }) {
   );
   function invalidate() {
     generation.current++;
-    setApproved(false);
-    setReviewPending(false);
     setUrl("");
     setManifest(null);
     setStructure(null);
@@ -129,9 +89,16 @@ function RenderizadorSession({ scope }: { scope: string }) {
       return;
     }
     invalidate();
-    setMd(await f.text());
-    setName(f.name);
-    setTab("editor");
+    const selection = generation.current;
+    try {
+      const content = await f.text();
+      if (selection !== generation.current) return;
+      setMd(content);
+      setName(f.name);
+      setTab("editor");
+    } catch {
+      if (selection === generation.current) setError("Não foi possível ler o arquivo selecionado.");
+    }
   }
   function demo() {
     invalidate();
@@ -141,7 +108,7 @@ function RenderizadorSession({ scope }: { scope: string }) {
     setDetail("Exemplo sem dados clínicos");
     setTab("editor");
   }
-  async function render(released = false, artwork?: ReleaseArtwork) {
+  async function render() {
     if (!md.trim() || !patient.trim()) {
       setError("Adicione o texto do laudo e informe o nome para a capa.");
       return;
@@ -155,22 +122,9 @@ function RenderizadorSession({ scope }: { scope: string }) {
       setError(e instanceof Error ? e.message : "Não foi possível estruturar o texto.");
       return;
     }
-    if (released && !artwork) {
-      setError("A versão definitiva exige revisão e uma sessão confirmada.");
-      return;
-    }
-    // A definitive file may only be requested from an existing, reviewable draft.
-    if (released && (!url || approved || manifest?.release_status !== "draft_not_released")) {
-      setError("Gere e revise primeiro o PDF de rascunho antes de autorizar a versão definitiva.");
-      return;
-    }
     const job = ++generation.current;
-    setApproved(false);
-    if (!released) setReviewPending(false);
-    if (!released) {
-      setUrl("");
-      setManifest(null);
-    }
+    setUrl("");
+    setManifest(null);
     setBusy(true);
     setError("");
     try {
@@ -183,27 +137,23 @@ function RenderizadorSession({ scope }: { scope: string }) {
         }),
       ]);
       const [regular, bold, italic, logo] = assetsJson as { data: string }[];
-      const acceptedAt = released ? new Date().toISOString() : null;
-      const meta = { patient: patient.trim(), detail, title, subtitle, releaseStatus: released ? "definitive" : "draft", releaseAcceptedAt: acceptedAt };
-      artwork?.assertSameScope();
-      const signatureApplied = Boolean(released && artwork?.image);
+      // O Studio não possui autoridade, QA canônico integral ou verificação independente.
+      // Não use este caminho como substituto do motor oficial PANT V12.
+      const meta = { patient: patient.trim(), detail, title, subtitle, releaseStatus: "draft" };
       const blob = createPdfBlob(jsPDF, prepared.markdown, meta, {
         fonts: { normal: regular.data, bold: bold.data, italic: italic.data },
         logo: "data:image/png;base64," + logo.data,
-        ...(signatureApplied && artwork ? { signature: artwork.image } : {}),
       });
       const hash = async (b: ArrayBuffer) =>
         Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", b)))
           .map((n) => n.toString(16).padStart(2, "0"))
           .join("");
-      // Compute both hashes before exposing a downloadable or approved PDF.
-      const [markdownHash, renderedHash, pdfHash, imageHash] = await Promise.all([
+      // Amarre o manifesto aos bytes efetivamente exibidos e baixados.
+      const [markdownHash, renderedHash, pdfHash] = await Promise.all([
         hash(new TextEncoder().encode(md).buffer as ArrayBuffer),
         hash(new TextEncoder().encode(prepared.markdown).buffer as ArrayBuffer),
         hash(await blob.arrayBuffer()),
-        signatureApplied && artwork ? hash(new TextEncoder().encode(artwork.image).buffer as ArrayBuffer) : null,
       ]);
-      artwork?.assertSameScope();
       if (job !== generation.current) return;
       const nextManifest = {
         template: "PANT Studio 1.0",
@@ -219,11 +169,12 @@ function RenderizadorSession({ scope }: { scope: string }) {
         },
         pdf_sha256: pdfHash,
         metadata: meta,
-        release_status: released ? "definitive_after_medical_review" : "draft_not_released",
-        medical_acceptance_at: acceptedAt,
-        handwritten_signature_applied: signatureApplied,
-        handwritten_signature_source: signatureApplied ? artwork?.source : "none",
-        handwritten_signature_data_url_sha256: imageHash,
+        release_status: "draft_not_released",
+        clinical_release_allowed: false,
+        medical_acceptance_at: null,
+        handwritten_signature_applied: false,
+        handwritten_signature_source: "none",
+        handwritten_signature_data_url_sha256: null,
       };
       const nextUrl = URL.createObjectURL(blob);
       if (oldUrl.current) URL.revokeObjectURL(oldUrl.current);
@@ -231,11 +182,7 @@ function RenderizadorSession({ scope }: { scope: string }) {
       setManifest(nextManifest);
       setStructure(prepared);
       setUrl(nextUrl);
-      setApproved(released);
-      setReviewPending(false);
     } catch (e: unknown) {
-      setApproved(false);
-      setReviewPending(false);
       setError(
         e instanceof Error ? e.message : "Não foi possível gerar o PDF.",
       );
@@ -243,69 +190,21 @@ function RenderizadorSession({ scope }: { scope: string }) {
       setBusy(false);
     }
   }
-  async function authorizeReviewedPdf() {
-    if (structure && hasUnfilledTableTemplate(structure.markdown)) {
-      setError("A prévia contém campos de exemplo. Substitua ou apague esses campos antes de liberar o PDF definitivo.");
-      return;
-    }
-    const assertSameScope = captureOwnerPdfScope();
-    const releaseGeneration = generation.current;
-    setReviewPending(true);
-    setBusy(true);
-    setError("");
-    try {
-      const ownerImage = await loadOwnerPdfFacsimile();
-      const selected = ownerImage
-        ? (await prepareSignaturePng(new File([ownerImage.bytes], "owner-facsimile", { type: ownerImage.media }), { allowProtectedJpeg: true })).dataUrl
-        : signature;
-      assertSameScope();
-      if (releaseGeneration !== generation.current) return;
-      if (!selected && !window.confirm("Nenhuma assinatura manuscrita está cadastrada neste navegador. A versão definitiva sairá só com a linha para assinar à caneta. Gerar assim mesmo?")) return;
-      await render(true, { image: selected, source: ownerImage ? "owner_private" : signature ? "device_scoped" : "none", assertSameScope });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Não foi possível verificar a imagem manuscrita.");
-    } finally {
-      setReviewPending(false);
-      setBusy(false);
-    }
-  }
-
   function downloadDraft() {
-    if (!url || approved || busy || manifest?.release_status !== "draft_not_released") return;
+    if (!url || busy || manifest?.release_status !== "draft_not_released") return;
     const a = document.createElement("a");
     a.href = url;
     a.download = "PANT_RASCUNHO_NAO_LIBERADO_" + patient.trim().replace(/[^\p{L}\p{N}]+/gu, "_") + ".pdf";
     a.click();
   }
-  function download() {
-    if (!url || !approved || busy || manifest?.release_status !== "definitive_after_medical_review") return;
-    const a = document.createElement("a");
-    a.href = url;
-    a.download =
-      "PANT_" + patient.trim().replace(/[^\p{L}\p{N}]+/gu, "_") + ".pdf";
-    a.click();
-  }
-  function saveManifest() {
-    if (!url || !approved || busy || manifest?.release_status !== "definitive_after_medical_review") return;
+  function saveDraftManifest() {
+    if (!url || busy || manifest?.release_status !== "draft_not_released") return;
     const u = URL.createObjectURL(
-      new Blob(
-        [
-          JSON.stringify(
-            {
-              ...manifest,
-              medical_acceptance_at: manifest?.medical_acceptance_at || new Date().toISOString(),
-              review_confirmed: approved,
-            },
-            null,
-            2,
-          ),
-        ],
-        { type: "application/json" },
-      ),
+      new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json" }),
     );
     const a = document.createElement("a");
     a.href = u;
-    a.download = "PANT_manifesto.json";
+    a.download = "PANT_manifesto_RASCUNHO_NAO_LIBERADO.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(u), 1000);
   }
@@ -328,7 +227,7 @@ function RenderizadorSession({ scope }: { scope: string }) {
               <div className="eyebrow">DO TEXTO AO DOCUMENTO</div>
               <h1>Renderizador</h1>
               <p>
-                Cole o texto do laudo ou envie um Markdown e gere o PDF com a identidade SuperNeuroPed.
+                Cole o texto do laudo ou envie um Markdown e gere a prévia com a identidade SuperNeuroPed.
               </p>
             </div>
             <button type="button" className="text-button" onClick={() => setBridgeView(true)}>
@@ -337,6 +236,11 @@ function RenderizadorSession({ scope }: { scope: string }) {
             <button className="text-button" onClick={demo}>
               Conhecer o modelo <ArrowUpRight size={16} />
             </button>
+          </div>
+          <div data-testid="pant-studio-draft-only" className="clinical-review-note" role="status">
+            <strong>Emissão definitiva indisponível no PANT Studio.</strong>{" "}
+            Aqui você pode revisar e baixar apenas o rascunho sem assinatura e seu manifesto de integridade.
+            Esse manifesto não comprova aceite médico, assinatura ou QA canônico.
           </div>
           <div className="steps">
             <span className="current">
@@ -347,8 +251,8 @@ function RenderizadorSession({ scope }: { scope: string }) {
               <b>2</b> Revise o documento
             </span>
             <i />
-            <span className={approved ? "current" : ""}>
-              <b>3</b> Exporte o PDF
+            <span className={url ? "current" : ""}>
+              <b>3</b> Baixe o rascunho
             </span>
           </div>
           <div className="studio">
@@ -483,40 +387,6 @@ function RenderizadorSession({ scope }: { scope: string }) {
                   />
                 </label>
               </div>
-              <div className={"signature-box" + (signature ? "" : " missing")} data-testid="signature-panel">
-                <span role="status">
-                  {signature ? (
-                    <>
-                      <img src={signature} alt="Assinatura manuscrita cadastrada neste aparelho" />
-                      Assinatura manuscrita cadastrada neste navegador. Entra no fecho, em tamanho 1,5×, só na versão definitiva, depois do seu aceite.
-                    </>
-                  ) : (
-                    <>
-                      <strong>Sem assinatura manuscrita neste navegador.</strong> A imagem privada do titular, se configurada, é verificada ao liberar o PDF.
-                      Cadastre o PNG da sua assinatura: ela fica guardada apenas neste navegador, nesta conta e nesta clínica.
-                    </>
-                  )}
-                  {signatureNote && <em className="signature-note"> {signatureNote}</em>}
-                </span>
-                <input
-                  ref={signatureInput}
-                  type="file"
-                  accept="image/png"
-                  hidden
-                  onChange={(e) => {
-                    void loadSignature(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-                <button type="button" className="text-button" disabled={busy} onClick={() => signatureInput.current?.click()}>
-                  {signature ? "Trocar assinatura (PNG)" : "Cadastrar assinatura (PNG)"}
-                </button>
-                {signature && (
-                  <button type="button" className="text-button" disabled={busy} onClick={removeSignature}>
-                    Remover assinatura
-                  </button>
-                )}
-              </div>
               <div className="render-row">
                 <span>
                   <ShieldCheck size={14} /> Processamento local
@@ -567,7 +437,7 @@ function RenderizadorSession({ scope }: { scope: string }) {
               <div className="preview-toolbar">
                 <div>
                   <span className={"status-dot " + (url ? "ready" : "")} />
-                  {url ? busy ? "Gerando versão definitiva…" : approved ? "Versão definitiva liberada" : "PDF pronto para revisão" : "Modelo SuperNeuroPed"}
+                  {url ? "Rascunho pronto para revisão" : "Modelo SuperNeuroPed"}
                 </div>
                 <span>A4 · RETRATO</span>
               </div>
@@ -615,38 +485,17 @@ function RenderizadorSession({ scope }: { scope: string }) {
               </div>
               {url && (
                 <div className="export-box">
-                  {!approved && (
-                    <button className="text-button" disabled={busy} onClick={downloadDraft}>Baixar PDF de rascunho — não liberado</button>
+                  <p className="clinical-review-note">Confira todo o texto, as páginas e as orientações. O Studio não valida nem altera prescrições.</p>
+                  {structure && hasUnfilledTableTemplate(structure.markdown) && (
+                    <p data-testid="pant-studio-placeholders" className="clinical-review-note">
+                      A prévia contém campos de exemplo. Substitua ou apague esses campos antes de encaminhar o texto para a revisão formal.
+                    </p>
                   )}
-                  <p className="clinical-review-note">O renderizador não valida nem altera a prescrição. Confira a dose por administração, os horários e cada mudança temporal. Ao confirmar abaixo, será gerada uma nova versão definitiva, identificada como revisada.</p>
-                  <label className="approval">
-                    <input
-                      type="checkbox"
-                      checked={approved || reviewPending}
-                      disabled={busy}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          void authorizeReviewedPdf();
-                        } else {
-                          invalidate();
-                        }
-                      }}
-                    />{" "}
-                    Revisei o conteúdo integral, todas as páginas e cada orientação de dose, horário e mudança temporal. Autorizo esta versão para exportação{signature ? ", com a minha assinatura manuscrita cadastrada neste aparelho." : "; se houver imagem privada do titular, ela será incluída."}
-                  </label>
-                  <button
-                    className="primary"
-                    disabled={!approved || busy}
-                    onClick={download}
-                  >
-                    <Download size={17} /> Baixar PDF
+                  <button className="primary" disabled={busy} onClick={downloadDraft}>
+                    <Download size={17} /> Baixar PDF de rascunho — não liberado
                   </button>
-                  <button
-                    className="text-button"
-                    disabled={!approved || busy}
-                    onClick={saveManifest}
-                  >
-                    Baixar manifesto SHA-256
+                  <button className="text-button" disabled={busy} onClick={saveDraftManifest}>
+                    Baixar manifesto do rascunho
                   </button>
                 </div>
               )}
