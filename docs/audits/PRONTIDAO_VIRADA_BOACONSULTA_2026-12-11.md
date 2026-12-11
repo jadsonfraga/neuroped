@@ -68,8 +68,8 @@ Sobreposição medida por arquivos alterados (excluídos `docs/` e
 
 | Tema | PRs | Recomendação |
 |---|---|---|
-| E2E Amanda 17 faixas | #1635, #1637, #1642, #1643 | Manter uma (a de maior cobertura com CI verde) e fechar as demais |
-| LIVE nascimento futuro / arquivados | #1636, #1644 | FATO: a main já valida por `shared/patientBirthDate.ts` em `live/patients/index.ts` e `[id].ts` (#1638). A #1636 criaria um segundo validador (`shared/patient-birth-date.ts`): fechar. A #1644 só agrega o E2E `patient-safety-ui.mjs`: rebase e manter apenas o teste, se passar |
+| E2E Amanda 17 faixas | #1635, #1637, #1642, #1643 | **Executado com autorização do Dr. Jadson em 11/12:** mantida a #1642 (46 asserções, recarga, 6 viewports, pausa e descarte; local contra build da main `eb89883`: 38/38 rodadas OK nas 17 faixas, 310 s). Fechadas #1635, #1637 e #1643 (branches preservadas) |
+| LIVE nascimento futuro / arquivados | #1636, #1644 | FATO: a main já valida por `shared/patientBirthDate.ts` em `live/patients/index.ts` e `[id].ts` (#1638). **#1636 fechada** com autorização (criaria um segundo validador, `shared/patient-birth-date.ts`; branch preservada). A #1644 só agrega o E2E `patient-safety-ui.mjs`: rebase e manter apenas o teste, se passar |
 | Agenda | #1652 × #1664 (6 arquivos) × #1640 | Manter #1652 atômica; retirar agenda da #1664; rebase da #1640 |
 | Escalas | #1645, #1654, #1656 × #1664 | Serializar #1645 → #1656 → #1654 (`phqa.tsx` em comum); retirar escalas da #1664 |
 | Ferramentas | #1661 × #1649, #1651, #1648, #1647 | Escolher um dos lados: a #1661 agrega quatro temas; as `dot/*` são atômicas |
@@ -86,6 +86,7 @@ deploy da main (seção 2).
 |---|---|---|---|
 | `npm ci` | contêiner Linux, Node 22 | 20 s | exit 0 |
 | `npm run test:amanda` | idem | 1 s | exit 0, 27/27 |
+| `node tests/e2e/amanda-17-faixas.mjs` (arquivo da #1642 sobre a main) | idem, Chromium headless, build local | 310 s | exit 0, 38/38 rodadas em 17 faixas |
 | `npm run verify:release` | idem | em execução na abertura desta PR | registrado em commit seguinte |
 
 ## 7. Decisões (sem paralisar a execução)
