@@ -22,7 +22,7 @@ não provado; **RECOMENDAÇÃO** = proposta técnica, sem execução.
 |---|---|---|---|
 | Cloudflare Pages (canônico) | `eb89883` (#1638) | run 48839008290 (saiu da fila após ~2 h): migrações D1 0046/0047 e anteriores, "Deploy para Cloudflare Pages", "Verificar publicação pública no Cloudflare", "Validar health autenticado do backend publicado", "Validar CORS restrito do mirror oficial" e "Verificar login (auth e2e)" = success; status `NeuroPed / Cloudflare production` = success 19:38 (antes: `efe20873`, 17:36) | FATO |
 | Vercel (espelho) | `eb89883` | status `NeuroPed / Vercel production` em `eb89883` = success 18:41 (antes: `efe20873`, 17:30) | FATO: canônico e espelho no mesmo SHA |
-| GitHub Pages (espelho secundário) | — | failure 17:49 em `efe20873`; em `eb89883` = pending desde 18:11 | FATO: sem publicação confirmada |
+| GitHub Pages (espelho secundário) | `f92a22c` (08:11, último sucesso) | de 16:53 a 22:03, nove runs seguidas na `main` terminaram canceladas (`efe2087`, `eb89883` parcial, `c392870`, `2fc035d`, `72cb183`, `4ffbaab`, `d2a5264`, `549baa1`, `1dc48d9`); `e70a9ae` em fila às 23:19 | FATO: espelho parado; causa abaixo |
 | `main` HEAD | `c392870` (#1641, 19:43) | deploy run em fila; às 19:31 havia 304 runs em fila e 21 em execução no repositório | FATO: canônico um merge atrás da main |
 
 FATO: às 18:40 havia ~270 execuções de CI em fila e 18 em andamento. As filas
@@ -31,6 +31,26 @@ continuamente; o deploy da `main` concorre pelo mesmo pool de runners.
 
 Instrumentação de SHA: `deploy-check.json` e `/api/version` existem e são
 verificados no deploy. A #1662 (aberta) acrescenta a prova pós-deploy.
+
+### 2.1 Causa do espelho GitHub Pages parado (FATO, verificado nos logs)
+
+- `.github/workflows/deploy.yml` usava `concurrency: github-pages` com
+  `cancel-in-progress: true`. Cada merge na `main` cancelava o deploy que já
+  estava rodando. Com a fila de runners cheia (100–300 runs em espera) e merges
+  a cada 5–40 min, nenhum deploy chegava ao fim.
+- Exemplo: na run de `d2a5264`, `assert-main`, `status-pending`, `build` e
+  `deploy-frontend` foram cancelados às 21:48. O job `verify-and-report` (`if:
+  always()`) publicou então o status `failure` "Build ou validação técnica
+  falhou", embora nada tivesse falhado: o SHA só foi substituído.
+- Cloudflare e Vercel usam `cancel-in-progress: false` (um em execução e, no
+  máximo, o mais novo pendente) e continuaram publicando no mesmo período.
+
+Correção nesta PR: `cancel-in-progress: false` no Pages e uma asserção em
+`tests/unit/workflow-governance.test.mjs` que exige o mesmo padrão nos três
+deploys de produção. Prova local: a asserção falha com o YAML antigo e passa
+com o novo; `npm run test:cloudflare-release` verde (34 testes). A correção só
+vale para o espelho depois do merge; o efeito precisa ser conferido na
+primeira run do Pages que terminar.
 
 ## 3. Conferência do marco histórico (item 2.4 do prompt)
 
@@ -109,6 +129,7 @@ deploy da main (seção 2).
 | D-17 | Data de virada e critério de retorno | — | — | — | Dr. Jadson | Pendente |
 | D-18 | Honorário | — | — | Não alterar | Dr. Jadson | Pendente |
 | D-19 | Canais públicos | — | — | Marcação só pela recepção | Dr. Jadson | Pendente |
+| D-20 | Deploy do espelho GitHub Pages | cancelar em andamento / serializar | nove cancelamentos seguidos e status falso de falha (seção 2.1) | Serializar, como Cloudflare e Vercel | Técnico | Implementada nesta PR |
 
 `deploy-check`/`version`: resolvido tecnicamente (seção 2).
 
