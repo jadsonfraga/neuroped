@@ -88,6 +88,9 @@ jobs:
       - name: Verify local report review and manual filter inputs in Chromium
         run: node tests/e2e/filter-report-input.mjs
 
+      - name: Verify all filtered catalog results are reachable
+        run: node tests/e2e/filter-catalog-preview.mjs
+
       - name: Prove documented age filtering in the reference catalog
         run: node tests/e2e/catalog-scale-age.mjs
 
