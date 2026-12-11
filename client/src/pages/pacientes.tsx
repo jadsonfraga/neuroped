@@ -1,3 +1,4 @@
+import { patientBirthDateMax } from "@shared/patient-birth-date";
 import { useEffect, useState, useRef } from "react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
@@ -545,6 +546,10 @@ export default function PacientesPage() {
   }
 
   function handleSubmit() {
+    if (formBirth && formBirth > patientBirthDateMax()) {
+      toast({ title: "A data de nascimento não pode estar no futuro.", variant: "destructive" });
+      return;
+    }
     if (isRemoteClinical && !activeClinicId) {
       toast({ title: "Selecione uma clínica ativa antes de salvar.", variant: "destructive" });
       return;
@@ -642,6 +647,7 @@ export default function PacientesPage() {
                 <Input
                   id="patient-birth"
                   type="date"
+                  max={patientBirthDateMax()}
                   value={formBirth}
                   onChange={(e) => setFormBirth(e.target.value)}
                   data-testid="input-patient-birth"

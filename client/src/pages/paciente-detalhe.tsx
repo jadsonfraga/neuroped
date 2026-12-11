@@ -1,3 +1,4 @@
+import { patientBirthDateMax } from "@shared/patient-birth-date";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useLocation, useRoute, Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -228,6 +229,10 @@ export default function PacienteDetalhePage() {
   }
 
   function handleUpdate() {
+    if (formBirth && formBirth > patientBirthDateMax()) {
+      toast({ title: "A data de nascimento não pode estar no futuro.", variant: "destructive" });
+      return;
+    }
     const data: any = { name: formName.trim() };
     if (formBirth) data.birthDate = formBirth;
     else data.birthDate = null;
@@ -524,6 +529,7 @@ export default function PacienteDetalhePage() {
                   </label>
                   <Input
                     type="date"
+                    max={patientBirthDateMax()}
                     value={formBirth}
                     onChange={(e) => setFormBirth(e.target.value)}
                   />

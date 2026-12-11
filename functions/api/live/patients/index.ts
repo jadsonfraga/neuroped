@@ -1,3 +1,4 @@
+import { patientBirthDateMax } from "../../../../shared/patient-birth-date";
 import { getContextUser } from "../../auth/_authorization";
 import { requireBillingEntitlement } from "../../billing/_guard";
 import {
@@ -217,6 +218,9 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   };
   if (profile.name.length < 2) return tenantError("Nome do paciente é obrigatório.", "VALIDATION_ERROR", 400);
   if (!validIsoDate(profile.birthDate)) return tenantError("birthDate deve usar uma data real AAAA-MM-DD.", "VALIDATION_ERROR", 400);
+  if (profile.birthDate && profile.birthDate > patientBirthDateMax()) {
+    return tenantError("A data de nascimento não pode estar no futuro.", "VALIDATION_ERROR", 400);
+  }
 
   const patientId = crypto.randomUUID();
   const externalReference = cleanOptional(body.externalReference, 240);
