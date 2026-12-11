@@ -74,6 +74,23 @@ try {
   assert.equal(await page.getByTestId("weight-error").count(), 0);
   assert.equal(await page.getByTestId("dose-daily").innerText(), "0,1");
 
+  // Transparência (item 19): 25,5 kg de levetiracetam declara 30 mg/kg/dia,
+  // teto não atingido e arredondamento — antes só saía "765 mg/dia".
+  await search.fill("levetira");
+  await page.getByTestId("option-med-Levetiracetam").click();
+  await weight.fill("25,5");
+  assert.equal(await page.getByTestId("dose-daily").innerText(), "765");
+  const summary = await page.getByTestId("dose-calculation-summary").innerText();
+  assert.match(summary, /30 mg\/kg\/dia × 25,5 kg = 765 mg\/dia/);
+  assert.match(summary, /Teto de 3\.000 mg\/dia não atingido/);
+  assert.match(summary, /[Aa]rredondamento/);
+
+  // Busca sem resultado avisa em vez de fechar em silêncio.
+  await search.fill("xyz-inexistente");
+  const notFound = page.getByTestId("medication-not-found");
+  await notFound.waitFor();
+  assert.match(await notFound.innerText(), /Nenhum medicamento encontrado/);
+
   // Lista fecha no Esc e ao sair do campo.
   await search.fill("ris");
   await listbox.waitFor();
@@ -87,7 +104,7 @@ try {
   await page.screenshot({ path: `${dir}/calculadora-390.png`, fullPage: true });
   assert.deepEqual(errors, [], `erros de página: ${errors.join(" | ")}`);
   assert.deepEqual(outbound, [], `rede externa: ${outbound.join(" | ")}`);
-  console.log("✓ calculadora de dose: gotas, esquemas de tomada, precisão, faixa de peso, vírgula e lista acessível");
+  console.log("✓ calculadora de dose: gotas, esquemas de tomada, precisão, faixa de peso, vírgula, transparência mg/kg/teto/arredondamento, busca sem resultado e lista acessível");
 } finally {
   await browser.close();
   await server.close();

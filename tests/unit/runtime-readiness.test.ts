@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { onRequestGet } from "../../functions/api/health";
+import { onRequestGet as healthDetail } from "../../functions/api/admin/health-detail";
 import { onRequestGet as clinicalCryptoDiagnostic } from "../../functions/api/admin/clinical-crypto-readiness";
 import { clinicalCryptoStatus } from "../../functions/api/tenant/_crypto";
 import { resolvePrivateArtifactStore } from "../../functions/api/live/governance/_artifactStore";
@@ -83,8 +84,19 @@ test("refresh-session token hash must remain unique", async () => {
 });
 test("enabled feature with absent encryption is explicitly blocked", async () => {
   const { body } = await health({ CLINICAL_LIVE_ENABLED: "true", ESCUTA_ENABLED: "true" });
-  assert.equal(body.escuta.enabled, true); assert.equal(body.escuta.configured, false);
   assert.ok(body.readiness.blockers.includes("CLINICAL_CRYPTO_NOT_READY"));
+  // escuta saiu da superfície pública: só no detalhe admin/sentinela.
+  assert.equal("escuta" in body, false);
+  const detail = await healthDetail({
+    env: { ENVIRONMENT: "production", DB: db(), NEUROPED_JWT_SECRET: secret,
+      CLINICAL_LIVE_ENABLED: "true", ESCUTA_ENABLED: "true" },
+    data: { authUser: { id: "u-admin", name: "Admin", email: "admin@example.test",
+      role: "admin", mustChangePassword: false } },
+  } as never);
+  assert.equal(detail.status, 200);
+  const detailBody = await detail.json() as { escuta: { enabled: boolean; configured: boolean } };
+  assert.equal(detailBody.escuta.enabled, true);
+  assert.equal(detailBody.escuta.configured, false);
 });
 test("partial R2 bindings fail closed and bucket alone is insufficient", async () => {
   for (const binding of [undefined, {}, { put() {} }, { put() {}, get() {} }]) {
