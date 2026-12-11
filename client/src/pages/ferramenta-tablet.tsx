@@ -12,6 +12,7 @@ import { TabletMotorGuide } from "@/components/TabletMotorGuide";
 import { TabletNeuroBrief } from "@/components/TabletNeuroBrief";
 import { examExamples } from "@/data/clinicalAssistantGuide";
 import { AssistantExamSession } from "@/pages/exame-via-assistente";
+import { FamilyActivityBriefFor } from "@/components/family/FamilyActivityBrief";
 
 type ReferenceStep = "prepare" | "observe" | "review";
 type Tool = "tablet" | "motor" | "neuro";
@@ -81,6 +82,6 @@ function TabletReference({ tool }: { tool: "motor" | "neuro" }) {
 }
 
 export default function FerramentaTablet({ tool }: { tool: Tool }) {
-  if (tool === "tablet") return <AssistantExamSession standaloneTablet />;
+  if (tool === "tablet") return <><FamilyActivityBriefFor id="so-tablet" /><AssistantExamSession standaloneTablet /></>;
   return <TabletReference key={tool} tool={tool} />;
 }

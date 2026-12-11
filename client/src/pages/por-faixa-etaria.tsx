@@ -35,6 +35,7 @@ import {
   type Outcome,
 } from "@/features/reading-dictation-age/session";
 import { ChevronRight, Play, RotateCcw, ShieldCheck } from "lucide-react";
+import { FamilyActivityBriefFor } from "@/components/family/FamilyActivityBrief";
 
 interface BlockMeta {
   domain: CognitiveDomain;
@@ -196,6 +197,7 @@ function SessaoDitado() {
 
   return (
     <div className="space-y-5 pb-8">
+      <FamilyActivityBriefFor id="ditado-leitura" />
       <header className="relative overflow-hidden rounded-3xl border border-border/60 bg-gradient-to-br from-sky-500/[0.08] via-card/70 to-amber-500/[0.07] p-5 shadow-sm backdrop-blur sm:p-6">
         <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-gradient-to-br from-sky-400/25 to-amber-400/10 blur-3xl" />
         <div className="relative flex items-start gap-3">
