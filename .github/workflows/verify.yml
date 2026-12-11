@@ -55,6 +55,10 @@ jobs:
       - name: Run hard release verification gate
         run: npm run verify
 
+      - name: Require unassessed developmental milestones in Chromium
+        timeout-minutes: 5
+        run: node tests/e2e/marcos-desenvolvimento-observation.mjs
+
       - name: Require clinical persistence recovery in Chromium, Pages and D1
         timeout-minutes: 12
         run: npm run test:e2e:clinical-persistence
