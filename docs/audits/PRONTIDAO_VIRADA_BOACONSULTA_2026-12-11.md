@@ -100,6 +100,17 @@ Sobreposição medida por arquivos alterados (excluídos `docs/` e
 Efeito operacional: cada push em PR duplicada dispara ~20 jobs e atrasa o
 deploy da main (seção 2).
 
+### 5.1 Execução autorizada às 23:23 UTC (resposta "Sim, pode fechar")
+
+- Fechadas sem merge, com os branches preservados:
+  - #1648, #1649, #1651 e #1659, cobertas pela #1661 (mesclada às 21:45; as quatro estavam em conflito com a `main`);
+  - #1657, coberta pela #1678, aberta e não rascunho. A #1665, que antes cobria a #1657, foi fechada sem merge às 22:01 e substituída pela #1678.
+- Ficam abertas #1647 (Marcos) e #1650 (Inventário), que não são duplicatas. Corrige a proposta anterior desta auditoria.
+- Pontos únicos que podem ser recuperados dos branches fechados:
+  - a 404 da #1648 leva visitantes a `VISITOR_HOME`;
+  - os E2E `not-found-navigation.mjs`, `global-search-scope.mjs` e `curvas-growth-inputs.mjs`.
+- Canceladas 12 execuções em fila de commits já substituídos nas PRs de `claude/jornada-familia-atividades-diretas`, `claude/modo-facil-resultado-protegido` e `claude/versao-pais-modo-facil`. O head atual de cada PR foi reconferido antes de cada cancelamento. Nenhuma execução da `main` ou de head atual foi tocada.
+
 ## 6. Linha de base local na main `eb89883`
 
 | Comando | Ambiente | Duração | Resultado |
