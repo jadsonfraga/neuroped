@@ -86,6 +86,8 @@ export interface SecureTypedScaleDraftState<T> {
   setValue: Dispatch<SetStateAction<T>>;
   ready: boolean;
   restored: boolean;
+  /** Quando o rascunho restaurado foi salvo (epoch ms), se conhecido. */
+  restoredAt: number | null;
   status: ScaleDraftStatus;
   inMemoryOnly: boolean;
   clearDraft: () => Promise<void>;
@@ -152,6 +154,7 @@ export function useSecureTypedScaleDraft<T>({
   const [value, setValue] = useState<T>(() => createEmpty());
   const [ready, setReady] = useState(false);
   const [restored, setRestored] = useState(false);
+  const [restoredAt, setRestoredAt] = useState<number | null>(null);
   const [status, setStatus] = useState<ScaleDraftStatus>("loading");
   const readyRef = useRef(false);
   const latestValueRef = useRef(value);
@@ -170,6 +173,7 @@ export function useSecureTypedScaleDraft<T>({
     setReady(false);
     readyRef.current = false;
     setRestored(false);
+    setRestoredAt(null);
     setStatus("loading");
     const empty = createEmptyRef.current();
     setValue(empty);
@@ -202,7 +206,7 @@ export function useSecureTypedScaleDraft<T>({
               sanitize: (entry) => sanitizeRef.current(entry),
               hasContent: (entry) => hasContentRef.current(entry),
             });
-            result = { value: normalized, restored: true };
+            result = { value: normalized, restored: true, restoredAt: null };
           }
         }
         removeLegacyDraft(legacyKey);
@@ -211,6 +215,7 @@ export function useSecureTypedScaleDraft<T>({
         lastSerializedRef.current = stableDraftSerialization(result.value);
         setValue(result.value);
         setRestored(result.restored);
+        setRestoredAt(result.restoredAt);
         setStatus(result.restored ? "saved" : "idle");
       } catch {
         if (active && revision === writeRevisionRef.current) setStatus("error");
@@ -290,6 +295,7 @@ export function useSecureTypedScaleDraft<T>({
     setValue(empty);
     latestValueRef.current = empty;
     setRestored(false);
+    setRestoredAt(null);
     setStatus("idle");
     lastSerializedRef.current = stableDraftSerialization(empty);
     suppressPersistRef.current = false;
@@ -314,6 +320,7 @@ export function useSecureTypedScaleDraft<T>({
     suppressPersistRef.current = true;
     removeLegacyDraft(legacyKey);
     setRestored(false);
+    setRestoredAt(null);
     setStatus(hasContentRef.current(sealed) ? "saving" : "idle");
     saveQueueRef.current = saveQueueRef.current
       .catch(() => undefined)
@@ -344,6 +351,7 @@ export function useSecureTypedScaleDraft<T>({
     setValue,
     ready,
     restored,
+    restoredAt,
     status,
     inMemoryOnly: browserPersistenceDenied(storageKey, "write"),
     clearDraft,
@@ -363,6 +371,7 @@ export interface SecureScaleDraftState {
   setAnswers: Dispatch<SetStateAction<Record<string, number>>>;
   ready: boolean;
   restored: boolean;
+  restoredAt: number | null;
   status: ScaleDraftStatus;
   inMemoryOnly: boolean;
   clearDraft: () => Promise<void>;
@@ -435,6 +444,7 @@ export function useSecureScaleDraft({
     setAnswers: state.setValue,
     ready: state.ready,
     restored: state.restored,
+    restoredAt: state.restoredAt,
     status: state.status,
     inMemoryOnly: state.inMemoryOnly,
     clearDraft: state.clearDraft,

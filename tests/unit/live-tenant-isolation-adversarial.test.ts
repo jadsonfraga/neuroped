@@ -8,6 +8,11 @@ import {
   onRequestPatch as patchPatient,
 } from "../../functions/api/live/patients/[id]";
 import { encryptClinicalJson } from "../../functions/api/tenant/_crypto";
+import {
+  listLivePatients,
+  onRequestPost as createPatient,
+} from "../../functions/api/live/patients/index";
+import { birthDateValidationError } from "../../functions/api/live/patients/_validation";
 
 const TENANT_RED = "tenant-red-synthetic";
 const TENANT_BLUE = "tenant-blue-synthetic";
@@ -318,6 +323,85 @@ assert.match(
 );
 assert.match(authContext, /queryClient\.clear\(\)/);
 assert.match(authContext, /secureClearAll\(\)/);
+
+// 10) Data de nascimento: futura ou impossível é rejeitada (POST e PATCH);
+// hoje e passado são aceitos. Regressão dos testes fictícios de 2026-12-11
+// (nascimento 01/01/2099 criava registro com idade negativa).
+assert.equal(birthDateValidationError(null), null);
+assert.equal(birthDateValidationError("2020-01-01", "2026-12-11"), null);
+assert.equal(birthDateValidationError("2026-12-11", "2026-12-11"), null);
+assert.match(birthDateValidationError("2099-01-01", "2026-12-11") ?? "", /futuro/);
+assert.match(birthDateValidationError("2026-02-30", "2026-12-11") ?? "", /data real/);
+assert.match(birthDateValidationError("11/12/2026", "2026-12-11") ?? "", /data real/);
+
+const patientsBefore = (sqlite.prepare("SELECT COUNT(*) AS total FROM live_patients").get() as { total: number }).total;
+const createFuture = await createPatient(context(
+  "POST",
+  "https://example.test/api/live/patients",
+  "",
+  { clinicId: TENANT_RED, name: "Fictício Futuro", birthDate: "2099-01-01" },
+));
+assert.equal(createFuture.status, 400);
+assert.match(String((await body(createFuture)).error), /futuro/);
+assert.equal(
+  (sqlite.prepare("SELECT COUNT(*) AS total FROM live_patients").get() as { total: number }).total,
+  patientsBefore,
+  "POST com nascimento futuro não pode gravar registro",
+);
+
+const redBeforeFuturePatch = sqlite.prepare("SELECT profile_encrypted, updated_at FROM live_patients WHERE id = ?")
+  .get(PATIENT_RED) as { profile_encrypted: string; updated_at: string };
+const patchFuture = await patchPatient(context(
+  "PATCH",
+  `https://example.test/api/live/patients/${PATIENT_RED}`,
+  PATIENT_RED,
+  { clinicId: TENANT_RED, birthDate: "2099-01-01" },
+));
+assert.equal(patchFuture.status, 400);
+assert.deepEqual(
+  sqlite.prepare("SELECT profile_encrypted, updated_at FROM live_patients WHERE id = ?").get(PATIENT_RED),
+  redBeforeFuturePatch,
+  "PATCH para nascimento futuro não pode alterar o perfil",
+);
+
+// 11) Arquivar: some da lista e da busca; repetir é sucesso idempotente,
+// sem duplicar auditoria. Regressão de 2026-12-11 ("excluir" arquivava,
+// mas o paciente continuava listado/pesquisável e a 2ª tentativa falhava).
+const archiveOwn = await deletePatient(context(
+  "DELETE",
+  `https://example.test/api/live/patients/${PATIENT_RED}?clinicId=${TENANT_RED}`,
+  PATIENT_RED,
+));
+assert.equal(archiveOwn.status, 200);
+assert.equal((await body(archiveOwn)).status, "archived");
+
+const listAfterArchive = await listLivePatients(
+  context("GET", `https://example.test/api/live/patients?clinicId=${TENANT_RED}`, "") as never,
+  { clinicId: TENANT_RED },
+);
+assert.equal(listAfterArchive.status, 200);
+assert.deepEqual((await body(listAfterArchive)).data, [], "arquivado não pode aparecer na lista");
+
+const searchAfterArchive = await listLivePatients(
+  context("GET", `https://example.test/api/live/patients?clinicId=${TENANT_RED}`, "") as never,
+  { clinicId: TENANT_RED, q: "Sentinela" },
+);
+assert.deepEqual((await body(searchAfterArchive)).data, [], "arquivado não pode aparecer na busca");
+
+const archiveAgain = await deletePatient(context(
+  "DELETE",
+  `https://example.test/api/live/patients/${PATIENT_RED}?clinicId=${TENANT_RED}`,
+  PATIENT_RED,
+));
+assert.equal(archiveAgain.status, 200, "arquivar de novo deve ser idempotente, não 404");
+assert.equal((await body(archiveAgain)).alreadyArchived, true);
+assert.equal(
+  (sqlite.prepare(
+    "SELECT COUNT(*) AS total FROM saas_audit_log WHERE action = 'live_patient_archive' AND target_id = ?",
+  ).get(PATIENT_RED) as { total: number }).total,
+  1,
+  "arquivamento repetido não pode duplicar auditoria",
+);
 
 sqlite.close();
 console.log("✓ TENANT_RED × TENANT_BLUE: header spoof, GET, PATCH, DELETE, subordinados e hard client boundary fail-closed");

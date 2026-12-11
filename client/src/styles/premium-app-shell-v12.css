@@ -368,6 +368,9 @@ a[class*="inline-flex"]:active {
 
 /* ───────────────────────── Mobile: dock + tela nativa ───────────────────────── */
 @media screen and (max-width: 1023px) {
+  /* A reserva do dock soma #main-content (8rem em app-store-finish.css,
+     prova tests/e2e/dock-sobreposicao.mjs) + este respiro do body: zerar
+     aqui devolve o rodapé para baixo do dock em 320px (58px medidos). */
   body.np-mobile-dock-active {
     padding-bottom: calc(3.75rem + var(--np-safe-bottom));
   }

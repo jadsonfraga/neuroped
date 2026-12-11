@@ -27,7 +27,9 @@ assert.match(draftNotice, /ConfirmClearDraftButton/);
 assert.match(draftNotice, /answerCount/);
 assert.match(draftNotice, /Apagar \{answerCount\}/);
 assert.match(draftNotice, /Manter respostas/);
-assert.match(generic, /ConfirmClearDraftButton/);
+// GenericScale usa ScaleDraftRestoredNotice, que embute o
+// ConfirmClearDraftButton (assert acima) com manter/descartar confirmados.
+assert.match(generic, /<ScaleDraftRestoredNotice/);
 assert.match(runner, /ConfirmClearDraftButton/);
 for (const page of ["phqa", "snap", "cssrs", "pant", "ygtss"]) {
   const src = fs.readFileSync(`client/src/pages/${page}.tsx`, "utf8");
