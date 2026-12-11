@@ -65,6 +65,27 @@ try {
     assert.ok(await startButton.isDisabled(), "sem justificativa o início deveria bloquear");
   });
 
+  await scenario("trocar a faixa invalida a justificativa, inclusive ao voltar para a anterior", async () => {
+    const justification = page.getByTestId("input-band-justification");
+    await justification.fill("Justificativa exclusiva para a faixa de 12 a 14");
+    await page.getByTestId("age-group-8-9").click();
+    const blockedAndEmpty = await startButton.isDisabled() && (await justification.inputValue()) === "";
+    await page.getByTestId("age-group-12-14").click();
+    const oldBandAlsoBlockedAndEmpty = await startButton.isDisabled() && (await justification.inputValue()) === "";
+    await justification.fill("");
+    assert.ok(blockedAndEmpty, "a nova faixa não pode herdar a justificativa anterior");
+    assert.ok(oldBandAlsoBlockedAndEmpty, "voltar à faixa anterior não pode reativar o texto descartado");
+  });
+
+  await scenario("corrigir a idade cronológica invalida a justificativa mesmo quando ainda há incompatibilidade", async () => {
+    const justification = page.getByTestId("input-band-justification");
+    await justification.fill("Justificativa para a idade anterior");
+    await ageInput.fill("6");
+    const blockedAndEmpty = await startButton.isDisabled() && (await justification.inputValue()) === "";
+    await justification.fill("");
+    assert.ok(blockedAndEmpty, "a nova idade não pode herdar a justificativa anterior");
+  });
+
   await scenario("idade ausente bloqueia o início", async () => {
     await ageInput.fill("");
     await page.getByTestId("age-group-8-9").click();

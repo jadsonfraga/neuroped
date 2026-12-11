@@ -90,3 +90,19 @@ Reverter o commit desta PR com `git revert`. Ele remove o workflow, o script e o
 8. **Registro legado real.** A prova do rótulo usa um registro sintético injetado na API simulada, não um registro salvo de verdade.
 9. **Conteúdo clínico dos itens** não foi revisado nesta PR.
 10. **Sem issue de rastreamento vinculada.** O AGENTS.md pede uma; não foi encontrada e não criei uma.
+
+## Correção posterior: justificativa vinculada à seleção
+
+Seguimento do [PR #1621](https://github.com/jadsonfraga/neuroped/pull/1621). Trocar a idade cronológica
+ou a faixa escolhida descarta a justificativa anterior. Voltar à faixa anterior não
+a restaura. Editar somente a escrita da mesma idade numérica não invalida o texto.
+A regra de elegibilidade da ficha, a procedência das respostas e o contexto já congelado
+no início da aplicação não mudam.
+
+Na base `070171a`, os dois novos cenários retornaram RED (9/11); com a correção,
+os 11 passaram no Chromium com API simulada e dados exclusivamente sintéticos.
+Passaram também a ficha autoral com PDF e os três cenários de origem legada.
+Não houve gravação em prontuário real, teste em dispositivo físico ou migração.
+
+Reversão: `git revert <commit-da-correção>` restaura o comportamento anterior sem
+reescrever registros existentes.

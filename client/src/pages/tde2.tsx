@@ -383,7 +383,13 @@ export default function Tde2Page() {
     : null;
 
   // ── handlers ──
+  function handleChildAgeChange(value: string) {
+    if (parseChildAgeYears(value) !== ageYears) setBandJustification("");
+    setChildAge(value);
+  }
+
   function handleSelectAgeGroup(id: string) {
+    if (id !== selectedAgeGroup) setBandJustification("");
     setSelectedAgeGroup(id);
     setAnswers({});
     setOrigins({});
@@ -481,7 +487,7 @@ export default function Tde2Page() {
                 <Input
                   placeholder="Ex: 7"
                   value={childAge}
-                  onChange={(e) => setChildAge(e.target.value)}
+                  onChange={(e) => handleChildAgeChange(e.target.value)}
                   className="text-sm"
                   data-testid="input-child-age"
                 />
