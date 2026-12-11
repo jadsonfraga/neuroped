@@ -85,6 +85,17 @@ try {
   const sign = p.getByTestId("button-sign");
   await sign.waitFor();
   await p.getByTestId("signing-blocked").getByText(/não verifica a assinatura qualificada/).waitFor();
+  await p.getByRole("button", { name: "Visualizar", exact: true }).click();
+  const linkedPreview = p.frameLocator('iframe[title="Receita C1 Preview"]');
+  const linkedPaperSignatures = linkedPreview.locator(".sig");
+  await linkedPaperSignatures.first().waitFor();
+  assert.equal(await linkedPaperSignatures.count(), 2, "a prévia vinculada contém duas vias");
+  for (const copy of await linkedPaperSignatures.allTextContents()) {
+    assert.doesNotMatch(copy, /PAdES|Assinatura digital ICP-Brasil/i, "a prévia vinculada não deve simular assinatura digital");
+    assert.match(copy, /Campo para assinatura manuscrita do prescritor/);
+    assert.match(copy, /Sem assinatura eletrônica/);
+  }
+  await p.getByRole("button", { name: "Fechar prévia", exact: true }).click();
   const pick = p.getByTestId("input-p12");
   await pick.setInputFiles({name:"qa-only.p12",mimeType:"application/x-pkcs12", buffer});
   const code = p.getByTestId("input-p12-senha");

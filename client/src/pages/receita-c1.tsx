@@ -328,7 +328,8 @@ function viaHtml(tag: string, f: ReceitaFields, issuer: DocumentIssuer) {
         <div class="ln"></div>
         <div class="nm">${esc(issuer.doctorName)}</div>
         <div class="rg">${esc(issuerCredentials(issuer))} — assinatura e carimbo</div>
-        <div class="sd">Assinatura digital ICP-Brasil PAdES-BES</div>
+        <div class="sd">Campo para assinatura manuscrita do prescritor</div>
+        <div class="sd">Sem assinatura eletrônica.</div>
       </div>
     </div>
     <div class="disp">
