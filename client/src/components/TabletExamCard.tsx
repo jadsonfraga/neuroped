@@ -127,12 +127,13 @@ export function TabletExamActivity({ card, note, onNote, showNotes = true, initi
         setOpen(true);
       }}>{adult ? "Ver figuras do roteiro da equipe" : "Abrir figuras e demonstração"}</button>
       <dialog ref={dialog} aria-label={card.title + (adult ? " · somente para a equipe" : " · cena virtual")}
+        onCancel={event => { if (adultHold && !adult) event.preventDefault(); }}
         onClose={() => {
           setOpen(false);
           if (!adult) onParticipantClose?.();
           opener.current?.focus({ preventScroll: true });
         }}
-        className="m-auto max-h-[90dvh] w-11/12 max-w-2xl overflow-auto rounded-2xl bg-background p-4 text-foreground backdrop:bg-slate-900">
+        className="m-auto max-h-[92dvh] w-11/12 max-w-2xl overflow-auto overscroll-contain rounded-2xl bg-background p-4 text-foreground backdrop:bg-slate-900">
         {open && <>
           <h3 ref={title} tabIndex={-1} className="mb-2 text-xl font-bold">{card.title}</h3>
           {adult ? <>
