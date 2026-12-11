@@ -174,3 +174,13 @@ test("Testes Cognitivos: Modo Fácil informa progresso e guarda a saída, o rein
   assert.match(cognitive, /onChange=\{\(e\) => \{\s*if \(!resetAdventure\(\)\) return;/, "trocar a idade confirma antes de apagar");
   assert.match(cognitive, /steps=\{easySteps\}\s*onProgress=\{setEasyProgress\}/);
 });
+
+test("entrega ao adulto: resultado com gabarito só abre segurando o botão", () => {
+  const handover = engine.match(/function ResultsHandoverButton[\s\S]*?\n}\n/)?.[0] ?? "";
+  assert.ok(handover, "botão de entrega isolado");
+  assert.match(handover, /useAdultHold\(onOpen, true\)/, "proteção de toque infantil sempre ligada");
+  assert.match(handover, /segure o botão por 1 segundo/);
+  assert.match(engine, /<ResultsHandoverButton testid=\{testid\} onOpen=\{openResults\} \/>/, "entrega não usa o Próximo comum");
+  assert.doesNotMatch(engine, /Jogar de novo/, "sem convite a repetir até mudar o resultado");
+  assert.match(engine, /window\.confirm\("Começar uma nova aplicação apaga este resultado/);
+});

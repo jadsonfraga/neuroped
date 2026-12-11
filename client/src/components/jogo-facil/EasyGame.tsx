@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronRight, Copy, Download, Play, RotateCcw, SkipForward, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { adultHoldHint, useAdultHold } from "@/hooks/useAdultHold";
 import { DEFAULT_HERO, HeroGrid, NEUTRAL_CHEERS, StarCounter, type Hero } from "@/components/aventura";
 import { EASY_OUTCOME_LABEL, OBJECTIVE_OUTCOME_LABEL, acceptManualTap, buildEasyReport, easyCounts, type EasyAnswerDetail, type EasyOutcome, type EasyRecord } from "./easyReport";
 export { EASY_OUTCOME_LABEL, OBJECTIVE_OUTCOME_LABEL, buildEasyReport, easyCounts, type EasyAnswerDetail, type EasyOutcome, type EasyRecord } from "./easyReport";
@@ -58,6 +59,27 @@ function download(text: string, name: string) {
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Entrega ao adulto: o resultado traz o toque e a resposta de cada item, então só
+ * abre com o botão segurado por 1 segundo (dedo ou mouse). Teclado e leitor de
+ * tela ativam direto. Um toque rápido da criança mantém a tela neutra.
+ */
+function ResultsHandoverButton({ testid, onOpen }: { testid: string; onOpen: () => void }) {
+  const hold = useAdultHold(onOpen, true);
+  const hintId = `${testid}-results-open-hint`;
+  return (
+    <>
+      <Button size="lg" data-testid={`${testid}-results-open`} aria-describedby={hintId} className="mt-5 min-h-20 w-full select-none rounded-3xl text-xl font-black sm:w-auto sm:px-10" {...hold.props}>
+        Ver resultado (adulto)
+        <ChevronRight className="ml-2 h-6 w-6" aria-hidden="true" />
+      </Button>
+      <p id={hintId} aria-live="polite" className="mt-2 text-sm text-muted-foreground">
+        {hold.state === "idle" ? "Adulto: segure o botão por 1 segundo para ver o resultado." : adultHoldHint(hold.state)}
+      </p>
+    </>
+  );
 }
 
 export default function EasyGame({ title, ageLabel, nature, steps, testid = "jogo-facil", onProgress, onRestart, footer, objective = false }: EasyGameProps) {
@@ -125,6 +147,11 @@ export default function EasyGame({ title, ageLabel, nature, steps, testid = "jog
       childOpenedAt.current = event.timeStamp;
       setChildOpen(true);
     }
+  }
+  /** Só a entrega final: a trava de 1 segundo já impede o toque duplo. */
+  function openResults() {
+    transitionLock.current = false;
+    setAwaitNext(false);
   }
   function undo(event: { timeStamp: number }) {
     if (!records.length || (childOpen && !objective)) return;
@@ -324,10 +351,7 @@ export default function EasyGame({ title, ageLabel, nature, steps, testid = "jog
           <div className="text-6xl" aria-hidden="true">🏆</div>
           <h2 id={`${testid}-handover-title`} className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Jogo concluído!</h2>
           <p className="mt-1 text-lg font-semibold">Muito bem, {hero.name}! Agora entregue o aparelho para o adulto.</p>
-          <Button size="lg" data-testid={`${testid}-next`} className="mt-5 min-h-20 w-full rounded-3xl text-xl font-black sm:w-auto sm:px-10" onClick={next}>
-            Ver resultado (adulto)
-            <ChevronRight className="ml-2 h-6 w-6" />
-          </Button>
+          <ResultsHandoverButton testid={testid} onOpen={openResults} />
         </section>
       )}
       {finished && !awaitNext && (
@@ -366,7 +390,7 @@ export default function EasyGame({ title, ageLabel, nature, steps, testid = "jog
           <div className="mt-5 flex flex-wrap gap-2">
             <Button size="lg" className="rounded-2xl font-black" onClick={() => void copy()}><Copy className="mr-2 h-4 w-4" /> Copiar resultado</Button>
             <Button size="lg" variant="outline" className="rounded-2xl" onClick={() => download(report, `${title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-modo-facil.txt`)}><Download className="mr-2 h-4 w-4" /> Baixar resultado</Button>
-            <Button size="lg" variant="outline" className="rounded-2xl" onClick={restart}><RotateCcw className="mr-2 h-4 w-4" /> Jogar de novo</Button>
+            <Button size="lg" variant="outline" className="rounded-2xl" onClick={() => { if (window.confirm("Começar uma nova aplicação apaga este resultado da tela. Copie ou baixe antes, se precisar. Continuar?")) restart(); }}><RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" /> Começar nova aplicação</Button>
           </div>
           <textarea aria-label="Resultado do jogo" readOnly value={report} className="mt-4 min-h-64 w-full rounded-xl border bg-background p-3 font-mono text-xs leading-relaxed" />
         </section>
