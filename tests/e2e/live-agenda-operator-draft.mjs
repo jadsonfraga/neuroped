@@ -103,8 +103,28 @@ try {
   assert.equal((await submit()).status(), 200);
   await page.getByText("Criança sintética 2", { exact: true }).first().waitFor();
   await page.waitForFunction(input => input.value === "", await email.elementHandle(), { timeout: 8_000 });
+  await page.locator("#agenda-date").fill(day);
+  const dayResponse = page.waitForResponse(r => {
+    const url = new URL(r.url());
+    return matches(r, "/api/operations", "GET") &&
+      url.searchParams.get("resource") === "day" && url.searchParams.get("date") === day;
+  });
+  await page.getByRole("tab", { name: "Recepção do dia", exact: true }).click();
+  const response = await dayResponse;
+  assert.equal(response.status(), 200, "o papel recepção pode reler a fila síncrona");
+  const decoded = await response.json();
+  assert.equal(decoded.date, day);
+  for (const expected of ["Criança sintética 1", "Criança sintética 2"]) {
+    assert.equal(decoded.appointments.filter(item => item.patientName === expected).length, 1);
+  }
+  const reception = page.getByTestId("reception-day");
+  assert.equal(await reception.getByLabel("Dia da recepção", { exact: true }).inputValue(), day);
+  const cards = reception.getByTestId("reception-card");
+  await cards.filter({ hasText: "Criança sintética 1" }).getByText(/Responsável fictício 1/).waitFor();
+  await cards.filter({ hasText: "Criança sintética 2" }).getByText(/Responsável fictício 2/).waitFor();
+  assert.equal(await reception.getByRole("alert").count(), 0, "contrato real de leitura não é rejeitado");
   await context.close();
-  console.log("Chromium: recepção autorizada, duas famílias isoladas, conflito preserva rascunho.");
+  console.log("Chromium: recepção autorizada, duas famílias isoladas, conflito preserva rascunho e fila relida do D1.");
 } finally {
   await browser.close();
 }
