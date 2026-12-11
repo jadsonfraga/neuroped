@@ -161,7 +161,7 @@
     "test:e2e:pant-contract-synthetic": "node --import tsx tests/e2e/pant-contract-synthetic.ts",
     "superpowers:build": "node scripts/superpowers/build-content.mjs",
     "superpowers:check": "node scripts/superpowers/build-content.mjs --check",
-    "test:superpowers": "node --import tsx --test tests/unit/superpowers-content.test.ts tests/unit/superpowers-api.test.ts tests/unit/superpowers-access.test.ts tests/unit/superpowers-tools.test.ts",
+    "test:superpowers": "node --import tsx --test tests/unit/superpowers-content.test.ts tests/unit/superpowers-child-exit-guard.test.ts tests/unit/superpowers-api.test.ts tests/unit/superpowers-access.test.ts tests/unit/superpowers-tools.test.ts",
     "test:e2e:superpowers": "node tests/e2e/superpowers.mjs"
   },
   "dependencies": {
