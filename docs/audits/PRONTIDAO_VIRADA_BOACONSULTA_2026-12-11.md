@@ -87,7 +87,7 @@ deploy da main (seção 2).
 | `npm ci` | contêiner Linux, Node 22 | 20 s | exit 0 |
 | `npm run test:amanda` | idem | 1 s | exit 0, 27/27 |
 | `node tests/e2e/amanda-17-faixas.mjs` (arquivo da #1642 sobre a main) | idem, Chromium headless, build local | 310 s | exit 0, 38/38 rodadas em 17 faixas |
-| `npm run verify:release` | idem | em execução na abertura desta PR | registrado em commit seguinte |
+| `npm run verify:release` | idem | 754 s | exit 0 (inclui lint, check, testes clínicos, quick-wins, auditorias de bundle e visual, E2E de renderizador, EON e Amanda) |
 
 ## 7. Decisões (sem paralisar a execução)
 
