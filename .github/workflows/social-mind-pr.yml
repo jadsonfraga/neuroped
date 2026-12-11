@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'client/src/features/social-mind/**'
+      - 'client/src/pages/expressoes-idiomaticas.tsx'
+      - 'tests/e2e/expressoes-idiomaticas.mjs'
       - 'client/src/components/SocialMindEntry.tsx'
       - 'client/src/components/ClinicalReport.tsx'
       - 'client/src/components/SaveToPatient.tsx'
@@ -18,6 +20,8 @@ on:
     branches: [main]
     paths:
       - 'client/src/features/social-mind/**'
+      - 'client/src/pages/expressoes-idiomaticas.tsx'
+      - 'tests/e2e/expressoes-idiomaticas.mjs'
       - 'client/src/components/SocialMindEntry.tsx'
       - 'client/src/components/SaveToPatient.tsx'
       - 'shared/social-mind-contract.ts'
@@ -41,5 +45,6 @@ jobs:
       - run: npm run test:social-mind
       - run: npx playwright install --with-deps chromium
       - run: node tests/e2e/prontuario-release-gate.mjs --social-mind
+      - run: node tests/e2e/prontuario-release-gate.mjs --expressoes-idiomaticas
       - run: node tests/e2e/social-mind.mjs
       - run: node tests/e2e/social-mind-navigation.mjs
