@@ -52,6 +52,19 @@ try {
     "input-medicamento":"SUBSTANCIA INEXISTENTE PARA TESTE",
     "textarea-instrucoes":"TESTE DE SOFTWARE. NAO ADMINISTRAR. NAO DISPENSAR.",
   })) await p.getByTestId(id).fill(value);
+  await p.getByRole("button", { name: "Prévia visual", exact: true }).click();
+  const preview = p.frameLocator('iframe[title="Prévia Receita C1"]');
+  const vias = preview.locator(".via");
+  await vias.last().waitFor({ state: "attached" });
+  assert.equal(await vias.count(), 2, "o HTML compartilhado com a impressão mantém as duas vias");
+  for (const via of await vias.all()) {
+    assert.match(await via.locator(".sig-area").innerText(), /Campo para assinatura manuscrita do prescritor/);
+    assert.match(await via.locator(".sig-area").innerText(), /Sem assinatura eletrônica/);
+    assert.doesNotMatch(await via.innerText(), /ICP-Brasil|PAdES|validação digital/i);
+    assert.equal(await via.locator("img, svg, canvas").count(), 0, "prévia sem QR/alusão a assinatura");
+  }
+  await p.getByRole("button", { name: "Fechar prévia", exact: true }).click();
+  assert.deepEqual(downloaded, [], "prévia não gera ou baixa uma receita assinada");
   await p.locator("#senha-cert").fill(password);
   await p.locator("#senha-cert").press("Enter");
   await p.getByRole("button",{name:"Verificar",exact:true}).click();
