@@ -114,7 +114,7 @@ export function isTransientAgendaFailure(error: unknown): boolean {
 const shownText = z.string().nullish();
 const appointmentStatus = z.enum(appointmentStatuses);
 
-/** O que a recepção do dia lê de uma consulta (mesmo contrato do #1628). */
+/** O que a recepção do dia lê de uma consulta (mesmo contrato do PR 1628). */
 const dayAppointmentShape = {
   id: z.string(),
   startsAtLocal: z.string(),
