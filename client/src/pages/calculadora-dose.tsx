@@ -32,13 +32,20 @@ export default function CalculadoraDosePage() {
     : null;
 
   const filteredMeds = useMemo(() => {
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     return medications.filter(m =>
       m.name.toLowerCase().includes(q) || m.indication.toLowerCase().includes(q)
     );
   }, [search]);
 
-  const listOpen = dropdownOpen && filteredMeds.length > 0 && search.length > 0;
+  const hasQuery = search.trim().length > 0;
+  const listOpen = dropdownOpen && filteredMeds.length > 0 && hasQuery;
+  const noMedicationsFound = hasQuery && filteredMeds.length === 0;
+  // O catálogo já distingue a frequência de emergência como dose única.
+  // A unidade no resultado deve espelhar essa indicação, sem mudar o cálculo.
+  const singleDose = med?.frequency.startsWith("dose única") ?? false;
+  const resultUnit = singleDose ? "mg em dose única" : "mg/dia";
+  const coefficientUnit = singleDose ? "mg/kg por dose" : "mg/kg/dia";
 
   function selectMed(name: string) {
     setSelectedMed(name);
@@ -107,7 +114,8 @@ export default function CalculadoraDosePage() {
                 aria-label="Medicamento"
                 role="combobox"
                 aria-autocomplete="list"
-                aria-controls="medication-options"
+                aria-controls={listOpen ? "medication-options" : undefined}
+                aria-describedby={noMedicationsFound ? "medication-search-empty" : undefined}
                 aria-expanded={listOpen}
                 value={search}
                 onChange={e => {
@@ -149,6 +157,11 @@ export default function CalculadoraDosePage() {
                 </div>
               )}
             </div>
+            {noMedicationsFound && (
+              <p id="medication-search-empty" role="status" className="text-sm text-muted-foreground">
+                Nenhum medicamento encontrado.
+              </p>
+            )}
           </div>
 
           {/* Selected med info */}
@@ -196,13 +209,13 @@ export default function CalculadoraDosePage() {
                 {result.exceedsMax && (
                   <div className="flex items-center gap-2 text-xs font-semibold text-red-700 dark:text-red-400 bg-red-100 dark:bg-red-950/30 rounded-lg px-3 py-2">
                     <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-                    Dose calculada excede o máximo recomendado! Usar dose máxima.
+                    O cálculo por peso excede o teto configurado. Consulte o resultado limitado abaixo.
                   </div>
                 )}
                 {!result.exceedsMax && result.nearMax && (
                   <div className="flex items-center gap-2 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/30 rounded-lg px-3 py-2" data-testid="dose-near-max">
                     <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-                    Dose calculada acima de 85% do máximo recomendado.
+                    Dose calculada acima de 85% do teto configurado.
                   </div>
                 )}
 
@@ -210,13 +223,23 @@ export default function CalculadoraDosePage() {
                   <div className="bg-white/70 dark:bg-white/5 rounded-lg p-3 text-center">
                     <p className="text-xs text-muted-foreground">Dose calculada</p>
                     <p className="text-xl font-bold text-foreground" data-testid="dose-daily">{formatDose(result.dailyDose)}</p>
-                    <p className="text-xs text-muted-foreground">mg/dia</p>
+                    <p className="text-xs text-muted-foreground">{resultUnit}</p>
                   </div>
                   <div className="bg-white/70 dark:bg-white/5 rounded-lg p-3 text-center">
-                    <p className="text-xs text-muted-foreground">Dose a usar</p>
+                    <p className="text-xs text-muted-foreground">Resultado limitado pelo teto</p>
                     <p className={`text-xl font-bold ${result.exceedsMax ? "text-red-600" : "text-foreground"}`} data-testid="dose-capped">{formatDose(result.cappedDailyDose)}</p>
-                    <p className="text-xs text-muted-foreground">mg/dia (máx: {formatDose(med.maxDose)} mg)</p>
+                    <p className="text-xs text-muted-foreground">{resultUnit}</p>
                   </div>
+                </div>
+
+                <div className="rounded-lg border border-border/50 bg-white/60 p-3 text-xs dark:bg-white/5" data-testid="dose-calculation-basis">
+                  <p><strong>Coeficiente usado:</strong> {formatDose(med.dosePerKg)} {coefficientUnit}</p>
+                  <p><strong>Teto configurado:</strong> {formatDose(med.maxDose)} {resultUnit}</p>
+                  <p className="mt-1 text-muted-foreground">
+                    Arredondamento apenas na exibição: até 2 algarismos significativos abaixo de 1;
+                    até 2 casas decimais de 1 a menos de 10; até 1 casa a partir de 10.
+                    Não é ajuste para a apresentação do medicamento.
+                  </p>
                 </div>
 
                 <div className="space-y-2" data-testid="dose-intakes">
@@ -231,7 +254,8 @@ export default function CalculadoraDosePage() {
                         <p className="text-xs text-muted-foreground">Por tomada</p>
                         <p className="text-xl font-bold text-foreground">{formatDose(intake.dosePerIntake)}</p>
                         <p className="text-xs text-muted-foreground">
-                          mg · {intake.timesPerDay === 1 ? "1 tomada/dia" : `${intake.timesPerDay} tomadas/dia`} ({intake.label})
+                          mg · {singleDose ? intake.label
+                            : `${intake.timesPerDay === 1 ? "1 tomada/dia" : `${intake.timesPerDay} tomadas/dia`} (${intake.label})`}
                         </p>
                       </div>
                       {med.liquid && intake.volumePerIntake !== null && (

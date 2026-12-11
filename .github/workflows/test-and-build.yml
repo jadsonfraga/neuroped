@@ -141,6 +141,9 @@ jobs:
         run: npm run verify
         continue-on-error: false
 
+      - name: Verify medication calculation labels in Chromium
+        run: npm run test:e2e:calculadora-dose
+
   # Block merge if critical jobs failed
   require-checks:
     runs-on: ubuntu-latest

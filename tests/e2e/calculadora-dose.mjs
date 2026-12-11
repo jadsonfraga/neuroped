@@ -41,6 +41,11 @@ try {
   await page.getByTestId("option-med-Clonazepam").click();
   assert.equal(await listbox.isVisible(), false, "a lista fecha ao escolher");
   assert.equal(await page.getByTestId("dose-daily").innerText(), "1");
+  const basis = page.getByTestId("dose-calculation-basis");
+  assert.equal(await basis.count(), 1, "o cálculo deve explicar a unidade por kg, o teto e o arredondamento");
+  assert.match(await basis.innerText(), /0,05 mg\/kg\/dia/);
+  assert.match(await basis.innerText(), /6 mg\/dia/);
+  assert.match(await basis.innerText(), /arredondamento apenas na exibição/i);
   const clonazepam = await page.getByTestId("dose-intakes").innerText();
   assert.match(clonazepam, /3,33\s*gotas \(0,1 mg\/gota\)/);
   assert.doesNotMatch(clonazepam, /\bmL\b/);
@@ -74,6 +79,39 @@ try {
   assert.equal(await page.getByTestId("weight-error").count(), 0);
   assert.equal(await page.getByTestId("dose-daily").innerText(), "0,1");
 
+  // Limitação diária e apresentação de dose única não são intercambiáveis.
+  await weight.fill("80");
+  await search.fill("metilfen");
+  await page.getByTestId("option-med-Metilfenidato").click();
+  assert.match(await basis.innerText(), /1 mg\/kg\/dia/);
+  assert.match(await basis.innerText(), /60 mg\/dia/);
+  assert.equal(await page.getByTestId("dose-daily").innerText(), "80");
+  assert.equal(await page.getByTestId("dose-capped").innerText(), "60");
+  await search.fill("diazepam");
+  await page.getByTestId("option-med-Diazepam Retal").click();
+  assert.match(await basis.innerText(), /0,5 mg\/kg por dose/);
+  assert.match(await basis.innerText(), /20 mg em dose única/);
+  assert.doesNotMatch(await basis.innerText(), /mg\/kg\/dia|mg\/dia/);
+  assert.doesNotMatch(await page.getByTestId("dose-intakes").innerText(), /tomada\/dia/);
+  assert.equal(await page.getByTestId("dose-daily").innerText(), "40");
+  assert.equal(await page.getByTestId("dose-capped").innerText(), "20");
+  assert.match(await page.getByTestId("dose-capped").locator("..").innerText(), /mg em dose única/);
+
+  // Sem resultado da busca não parece lista vazia nem deixa dose antiga.
+  await search.fill("nenhum-medicamento-ficticio");
+  const noResults = page.getByText("Nenhum medicamento encontrado.", { exact: true });
+  assert.ok(await noResults.isVisible());
+  assert.equal(await noResults.getAttribute("role"), "status");
+  assert.equal(await listbox.count(), 0);
+  assert.equal(await page.getByTestId("dose-intakes").count(), 0);
+
+  // A dose fixa conserva o aviso sem inventar uma regra por peso.
+  await search.fill("melatonina");
+  await page.getByTestId("option-med-Melatonina").click();
+  assert.ok(await page.getByRole("heading", { name: /Dose Fixa/ }).isVisible());
+  assert.equal(await basis.count(), 0);
+  assert.equal(await noResults.count(), 0);
+
   // Lista fecha no Esc e ao sair do campo.
   await search.fill("ris");
   await listbox.waitFor();
@@ -87,7 +125,7 @@ try {
   await page.screenshot({ path: `${dir}/calculadora-390.png`, fullPage: true });
   assert.deepEqual(errors, [], `erros de página: ${errors.join(" | ")}`);
   assert.deepEqual(outbound, [], `rede externa: ${outbound.join(" | ")}`);
-  console.log("✓ calculadora de dose: gotas, esquemas de tomada, precisão, faixa de peso, vírgula e lista acessível");
+  console.log("✓ calculadora de dose: base por kg, teto, dose única, arredondamento, gotas, peso e busca acessível");
 } finally {
   await browser.close();
   await server.close();
