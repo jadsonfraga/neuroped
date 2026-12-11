@@ -166,33 +166,6 @@ export default function PhqaPage() {
             </p>
           </div>
         )}
-        <Card className="border-card-border">
-          <CardContent className="p-6 space-y-4">
-            <h2 className="text-sm font-semibold text-foreground">
-              Perguntas e respostas
-            </h2>
-            <div className="space-y-3">
-              {phqaQuestions.map((q, i) => (
-                <div key={i} className="rounded-lg bg-muted/30 p-3 space-y-1">
-                  <div className="flex items-start gap-2">
-                    <Badge
-                      variant="outline"
-                      className="text-xs font-mono flex-shrink-0 mt-0.5"
-                    >
-                      {i + 1}
-                    </Badge>
-                    <p className="text-sm text-foreground leading-relaxed">
-                      {q}
-                    </p>
-                  </div>
-                  <p className="text-sm font-medium text-primary pl-8">
-                    → {answers[i] !== undefined ? phqaLabels[answers[i]] : "—"}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
         <div className="rounded-xl bg-fuchsia-50 dark:bg-fuchsia-950/20 border border-fuchsia-200 dark:border-fuchsia-800/40 p-4">
           <div className="flex items-start gap-2">
             <Info className="w-4 h-4 text-fuchsia-600 dark:text-fuchsia-400 mt-0.5 flex-shrink-0" />
