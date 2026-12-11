@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Detector de mojibake: texto UTF-8 lido como Latin-1/Windows-1252 e regravado
- * (ex.: "Ã§" no lugar de "ç", "â€”" no lugar de "—", "ð" + três caracteres no
+ * (ex.: "\u00C3\u00A7" no lugar de "ç", "\u00E2\u20AC\u201D" no lugar de "—", "\u00F0" + três caracteres no
  * lugar de um emoji) e o caractere de substituição U+FFFD.
  *
  * Exige a sequência completa de continuação, para não acusar português

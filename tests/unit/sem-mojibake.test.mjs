@@ -27,9 +27,9 @@ test("detector acusa mojibake real e poupa português e IPA legítimos", () => {
   for (const original of ["Clínico", "Correções", "AVALIAÇÃO", "— travessão", "🧠 Fluxograma", "→", "nº 5"]) {
     assert.equal(findMojibake(latin1(original)).length, 1, `${original} lido como Latin-1 é acusado`);
   }
-  assert.equal(findMojibake("HistÃ³rico").length, 1);
-  assert.equal(findMojibake("ðŸ”´ CRÃ\u008DTICO").length, 1, "emoji lido como Windows-1252");
-  assert.equal(findMojibake("valor inv�lido").length, 1, "caractere de substituição");
+  assert.equal(findMojibake("Hist\u00C3\u00B3rico").length, 1);
+  assert.equal(findMojibake("\u00F0\u0178\u201D\u00B4 CR\u00C3\u008DTICO").length, 1, "emoji lido como Windows-1252");
+  assert.equal(findMojibake("valor inv\uFFFDlido").length, 1, "caractere de substituição");
   for (const legit of ["AVALIAÇÃO", "ÂNGULO", "Ângela", "fricativa /ð/ em \"ðə\"", "nº 5 · 30 °C", "à vista", "ação, emoção"]) {
     assert.deepEqual(findMojibake(legit), [], `${legit} é texto legítimo`);
   }
