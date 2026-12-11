@@ -357,12 +357,18 @@
 
 /* ─────────────────────────── Ações rápidas ─────────────────────────── */
 
+.np-side-tile-grid > a {
+  min-width: 0;
+  border-radius: 0.95rem;
+}
+
 .np-side-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.4rem;
+  height: 100%;
   min-height: 4.4rem;
   padding: 0.6rem 0.45rem;
   border-radius: 0.95rem;
@@ -395,6 +401,7 @@
 
 .np-side-tile__icon {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   height: 1.9rem;
@@ -415,11 +422,7 @@
 }
 
 .np-side-tile__label {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   font-size: 10.5px;
   font-weight: 700;
   line-height: 1.25;
