@@ -260,12 +260,13 @@ export default function EscalasNeuropsiquiatriaPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">NeuroPed · catálogo mundial gratuito/sem custo</p>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">100 escalas de neuropsiquiatria infantil</h1>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{escalas.length} escalas de neuropsiquiatria infantil</h1>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Registro operacional para triagem, escolha de instrumento e curadoria clínica, com filtros inteligentes por faixa etária, sinais/sintomas e diagnóstico-alvo (curadoria baseada em evidência e referências PubMed). A tela não copia itens protegidos: mostra metadados, nome por extenso, sistema de escore, pontos de corte e política de incorporação.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div role="group" aria-labelledby="catalogo-totais-globais" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <p id="catalogo-totais-globais" className="col-span-full text-xs font-semibold text-muted-foreground">Totais globais do catálogo</p>
             <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 dark:border-amber-900 dark:bg-amber-950/20">
               <div className="text-xl font-bold text-amber-900 dark:text-amber-100">{escalas.length}</div>
               <div className="text-[10px] uppercase tracking-wide text-amber-800 dark:text-amber-200">escalas</div>
