@@ -1,0 +1,71 @@
+name: Calculadora de dose E2E
+
+# Prova no navegador as travas da calculadora de dose (idade obrigatória,
+# trava por idade da base, volume arredondado, teto em mg/kg e versão da base).
+# Usa API sintética local; nenhum dado real, nenhuma rede externa.
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "client/src/pages/calculadora-dose.tsx"
+      - "client/src/lib/calculadoraDose.ts"
+      - "tests/e2e/calculadora-dose.mjs"
+      - "tests/unit/calculadora-dose-travas.test.ts"
+      - ".github/workflows/calculadora-dose-e2e.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "client/src/pages/calculadora-dose.tsx"
+      - "client/src/lib/calculadoraDose.ts"
+      - "tests/e2e/calculadora-dose.mjs"
+      - ".github/workflows/calculadora-dose-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calculadora-dose-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  calculadora-dose-browser:
+    name: Calculadora de dose no navegador
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+          npm_config_ignore_scripts: false
+
+      - name: Travas da calculadora (unitário)
+        run: node --import tsx tests/unit/calculadora-dose-travas.test.ts
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build remote LIVE client
+        env:
+          NODE_ENV: production
+          VITE_AUTH_MODE: remote
+          VITE_API_URL: ""
+        run: npm run build:client
+
+      - name: Calculadora de dose no navegador
+        env:
+          CALC_ARTIFACT_DIR: /tmp/calculadora-dose
+        run: npm run test:e2e:calculadora-dose
