@@ -83,8 +83,14 @@ function FeaturedShortcuts({
   const withLink = (
     item: (typeof featuredNavigation)[number],
     node: React.ReactNode,
+    iconOnly = false,
   ) => (
-    <Link key={item.href} href={item.href}>
+    <Link
+      key={item.href}
+      href={item.href}
+      aria-current={activeHref === item.href ? "page" : undefined}
+      aria-label={iconOnly ? item.label : undefined}
+    >
       {node}
     </Link>
   );
@@ -154,13 +160,13 @@ function FeaturedShortcuts({
       item,
       <div
         title={`${item.label}${item.description ? ` — ${item.description}` : ""}`}
-        aria-label={item.label}
         onClick={onPick}
         data-active={active || undefined}
         className={`np-side-rail-icon ${golden ? "np-side-rail-icon--golden" : ""}`}
       >
         <Icon className="h-4 w-4" aria-hidden="true" />
       </div>,
+      true,
     );
   });
 
@@ -212,7 +218,7 @@ function FeaturedShortcuts({
   );
 
   return (
-    <div className="px-2 pt-3">
+    <nav className="px-2 pt-3" aria-label="Atalhos do menu lateral">
       {!collapsed ? (
         expanded
       ) : (
@@ -223,7 +229,7 @@ function FeaturedShortcuts({
           </div>
         </>
       )}
-    </div>
+    </nav>
   );
 }
 
@@ -940,6 +946,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                           <Link
                             key={`${sectionKey}-${item.href}-${item.label}`}
                             href={item.href}
+                            aria-current={active ? "page" : undefined}
+                            aria-label={collapsed ? item.label : undefined}
                           >
                             <div
                               title={priority ? `${item.label} — acesso prioritário` : undefined}

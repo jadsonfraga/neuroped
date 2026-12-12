@@ -16,8 +16,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { dashboardKeyFor, type ProviderChoice } from "@/lib/agendaProvider";
+import { readOperationsDashboard, type CheckedDashboard } from "@/lib/agendaResponses";
 import { buildUnifiedDay, selectUnifiedProviders } from "@/lib/agendaUnifiedDay";
-import { appointmentStatusLabel as statusLabel, type OperationsDashboard } from "@shared/operations";
+import { appointmentStatusLabel as statusLabel } from "@shared/operations";
 
 function dateLabel(value: string): string {
   const [year, month, day] = value.split("-");
@@ -36,6 +37,9 @@ export function AgendaUnifiedDay({ providers, date, onDateChange, onOpenAgenda }
   const results = useQueries({
     queries: shown.map((choice) => ({
       queryKey: [dashboardKeyFor(choice.id)],
+      // Mesma leitura conferida da aba Agenda (mesma chave, mesmo formato no cache).
+      queryFn: readOperationsDashboard,
+      networkMode: "always" as const,
       // O padrão do app nunca rebusca; aqui a recepção quer o dia como está agora.
       staleTime: 0,
       refetchOnMount: "always" as const,
@@ -46,9 +50,11 @@ export function AgendaUnifiedDay({ providers, date, onDateChange, onOpenAgenda }
     date,
     shown.map((choice, index) => ({
       choice,
-      data: results[index]?.data as OperationsDashboard | undefined,
+      data: results[index]?.data as CheckedDashboard | undefined,
       isLoading: Boolean(results[index]?.isLoading),
-      isError: Boolean(results[index]?.isError),
+      // Consultas com formato inesperado não viram "dia livre" deste profissional.
+      isError: Boolean(results[index]?.isError)
+        || Boolean((results[index]?.data as CheckedDashboard | undefined)?.invalidSections?.includes("appointments")),
     })),
   );
   const loading = day.providers.some((provider) => provider.status === "loading");
