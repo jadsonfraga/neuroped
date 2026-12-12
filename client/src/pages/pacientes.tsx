@@ -6,6 +6,7 @@ import { apiRequest, invalidateApiQueries } from "@/lib/queryClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { BackupPassphraseDialog } from "@/components/BackupPassphraseDialog";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -51,7 +52,6 @@ import {
 } from "@/lib/patientResultsPagination";
 import {
   BackupPassphraseError,
-  MIN_BACKUP_PASSPHRASE_LENGTH,
   backupPassphraseProblem,
   decryptBackup,
   encryptBackup,
@@ -791,92 +791,24 @@ export default function PacientesPage() {
         </Dialog>
       </motion.div>
 
-      <Dialog
+      <BackupPassphraseDialog
         open={backupPassDialog !== null}
-        onOpenChange={(open) => {
-          if (!open && !backupPassBusy) closeBackupPassDialog();
+        mode={backupPassDialog?.mode}
+        passphrase={backupPass}
+        confirmation={backupPassConfirm}
+        error={backupPassError}
+        busy={backupPassBusy}
+        onPassphraseChange={(value) => {
+          setBackupPass(value);
+          setBackupPassError(null);
         }}
-      >
-        <DialogContent data-testid="backup-passphrase-dialog">
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void submitBackupPassphrase();
-            }}
-            className="space-y-4"
-          >
-            <DialogHeader>
-              <DialogTitle>
-                {backupPassDialog?.mode === "import"
-                  ? "Abrir backup cifrado"
-                  : "Senha do backup cifrado"}
-              </DialogTitle>
-              <DialogDescription>
-                {backupPassDialog?.mode === "import"
-                  ? "Digite a senha escolhida na exportação. Sem ela, o arquivo não abre."
-                  : `O arquivo sai cifrado (AES-256) e só abre com esta senha, que não fica guardada em lugar nenhum. Use pelo menos ${MIN_BACKUP_PASSPHRASE_LENGTH} caracteres e guarde a senha separada do arquivo.`}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-2">
-              <label className="text-sm font-medium" htmlFor="backup-passphrase">
-                Senha do backup
-              </label>
-              <Input
-                id="backup-passphrase"
-                type="password"
-                autoComplete={backupPassDialog?.mode === "import" ? "current-password" : "new-password"}
-                value={backupPass}
-                onChange={(event) => {
-                  setBackupPass(event.target.value);
-                  setBackupPassError(null);
-                }}
-                autoFocus
-              />
-              {backupPassDialog?.mode === "export" ? (
-                <>
-                  <label className="text-sm font-medium" htmlFor="backup-passphrase-confirm">
-                    Repita a senha
-                  </label>
-                  <Input
-                    id="backup-passphrase-confirm"
-                    type="password"
-                    autoComplete="new-password"
-                    value={backupPassConfirm}
-                    onChange={(event) => {
-                      setBackupPassConfirm(event.target.value);
-                      setBackupPassError(null);
-                    }}
-                  />
-                </>
-              ) : null}
-              {backupPassError ? (
-                <p role="alert" className="text-sm text-destructive">
-                  {backupPassError}
-                </p>
-              ) : null}
-            </div>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={closeBackupPassDialog}
-                disabled={backupPassBusy}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={backupPassBusy}>
-                {backupPassBusy ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : backupPassDialog?.mode === "import" ? (
-                  "Abrir e importar"
-                ) : (
-                  "Exportar cifrado"
-                )}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+        onConfirmationChange={(value) => {
+          setBackupPassConfirm(value);
+          setBackupPassError(null);
+        }}
+        onSubmit={() => void submitBackupPassphrase()}
+        onClose={closeBackupPassDialog}
+      />
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Card className="border-primary/15 bg-primary/5 sm:col-span-2">

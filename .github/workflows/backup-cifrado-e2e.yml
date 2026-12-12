@@ -10,6 +10,7 @@ on:
       - main
     paths:
       - "client/src/pages/pacientes.tsx"
+      - "client/src/components/BackupPassphraseDialog.tsx"
       - "client/src/lib/encryptedBackup.ts"
       - "tests/e2e/backup-cifrado.mjs"
       - "tests/unit/encrypted-backup.test.ts"
@@ -19,6 +20,7 @@ on:
       - main
     paths:
       - "client/src/pages/pacientes.tsx"
+      - "client/src/components/BackupPassphraseDialog.tsx"
       - "client/src/lib/encryptedBackup.ts"
       - "tests/e2e/backup-cifrado.mjs"
       - ".github/workflows/backup-cifrado-e2e.yml"

@@ -60,8 +60,24 @@ try {
     return route.fulfill({ status: 201, contentType: "application/json", body: "{}" });
   });
 
+  const consoleErrors = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
   await page.goto(`${server.origin}/#/pacientes`);
-  await page.getByText("Paciente Sintético Alfa").first().waitFor();
+  try {
+    await page.getByText("Paciente Sintético Alfa").first().waitFor({ timeout: 30_000 });
+  } catch (error) {
+    // Diagnóstico: o que a tela mostrou em vez da lista (só dados fictícios).
+    const seen = await page.evaluate(() => ({
+      href: location.href,
+      text: document.body.innerText.slice(0, 2000),
+    }));
+    console.error("[backup-cifrado] lista não apareceu:", JSON.stringify(seen, null, 2));
+    console.error("[backup-cifrado] requisições:", sentBodies.map((entry) => entry.slice(0, 160)));
+    console.error("[backup-cifrado] erros:", pageErrors, consoleErrors.slice(0, 10));
+    throw error;
+  }
 
   // 1) Exportar: senha curta e senhas diferentes são recusadas antes de gerar o arquivo.
   await page.getByRole("button", { name: "Backup", exact: true }).click();
