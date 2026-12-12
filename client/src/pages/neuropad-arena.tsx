@@ -10,6 +10,7 @@ import {
   BANDS,
   BOLT_WINDOW_MS,
   GAME_LABEL,
+  memoryReturnOrder,
   actBolt,
   advanceClock,
   beginRound,
@@ -495,7 +496,7 @@ function PlayField(props: {
             <p>Devolva na mesma ordem.</p>
             <p data-testid="bau-devolvido">{play.given.join(" · ") || "·"}</p>
             <div className="arena-pieces">
-              {play.sequence.map((piece) => (
+              {memoryReturnOrder(play.sequence, `${props.ficha.startedAt}|${play.itemId}`).map((piece) => (
                 <button key={piece.id} type="button" className="arena-piece" disabled={disabled || play.given.includes(piece.id)} data-testid={`bau-${piece.id}`} onClick={() => props.onGive(piece.id)}>{piece.glyph}</button>
               ))}
             </div>
