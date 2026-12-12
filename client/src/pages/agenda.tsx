@@ -32,6 +32,7 @@ import { AgendaUnifiedDay } from "@/components/AgendaUnifiedDay";
 import { AgendaClinicDay } from "@/components/AgendaClinicDay";
 import { AgendaFinancialReport } from "@/components/AgendaFinancialReport";
 import { AgendaReceptionDay } from "@/components/AgendaReceptionDay";
+import { AgendaDashboardTab, AgendaTabBoundary, type DashboardTabState } from "@/components/AgendaTabGuard";
 import { useClinic } from "@/contexts/ClinicContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -47,6 +48,13 @@ import {
   storeProvider,
 } from "@/lib/agendaProvider";
 import { canViewClinicDay } from "@/lib/agendaClinicDay";
+import {
+  agendaFailureReason,
+  checkPatientOptions,
+  isTransientAgendaFailure,
+  readOperationsDashboard,
+  type CheckedDashboard,
+} from "@/lib/agendaResponses";
 import { canOpenTodayVisit } from "@/lib/todayVisit";
 import { roleHasPermission } from "@shared/permissions";
 import {
@@ -56,7 +64,6 @@ import {
   notificationTemplateLabel,
   waitlistStatusLabel,
   type AppointmentStatus,
-  type OperationsDashboard,
 } from "@shared/operations";
 
 const weekdays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -168,7 +175,9 @@ export default function AgendaPage() {
   // então o cache de uma agenda nunca aparece em outra.
   const [providerId, setProviderId] = useState<string | null>(() => readStoredProvider(actor?.id));
   const dashboardKey = dashboardKeyFor(providerId);
-  const dashboard = useQuery<OperationsDashboard>({ queryKey: [dashboardKey] });
+  // Leitura conferida e com prazo; `networkMode: "always"` faz a falta de rede
+  // aparecer como aviso em vez de deixar a leitura pausada sem dizer nada.
+  const dashboard = useQuery<CheckedDashboard>({ queryKey: [dashboardKey], queryFn: readOperationsDashboard, networkMode: "always" });
   const data = dashboard.data;
   function chooseProvider(next: string | null) {
     setProviderId(next);
@@ -210,14 +219,12 @@ export default function AgendaPage() {
     enabled: Boolean(data?.access.canConfigure && clinicId),
     staleTime: 30_000,
   });
-  const patientOptions = useMemo(
-    () => (patientsQuery.data?.data ?? []).map((patient) => ({
-      id: patient.id,
-      name: patient.profile?.name?.trim() || "Paciente",
-      birthDate: patient.profile?.birthDate ?? null,
-    })),
-    [patientsQuery.data?.data],
+  // Lista ilegível não derruba a Agenda nem vira "nenhum paciente" (ver checkPatientOptions).
+  const checkedPatients = useMemo(
+    () => (patientsQuery.data === undefined ? [] : checkPatientOptions(patientsQuery.data)),
+    [patientsQuery.data],
   );
+  const patientOptions = useMemo(() => checkedPatients ?? [], [checkedPatients]);
   const [busy, setBusy] = useState(false);
   const [staffEmail, setStaffEmail] = useState("");
   const [agendaDate, setAgendaDate] = useState(localDateInput);
@@ -355,7 +362,10 @@ export default function AgendaPage() {
   if (selectionRequired) {
     return <ProviderChooser providers={selectionRequired} onChoose={chooseProvider} />;
   }
-  if (dashboard.isError || !data) {
+  // Sem leitura válida, ou leitura recusada (sessão, vínculo, permissão): a
+  // página inteira pede nova tentativa. Falha transitória com dados anteriores
+  // fica na aba em uso, com a última leitura válida marcada como tal.
+  if (!data || (dashboard.isError && !isTransientAgendaFailure(dashboard.error))) {
     const detail = dashboard.error instanceof Error ? dashboard.error.message : "";
     return (
       <div className="space-y-3 rounded-3xl border border-destructive/30 bg-destructive/5 p-6">
@@ -365,7 +375,9 @@ export default function AgendaPage() {
             ? "Esta conta da recepção ainda precisa ser vinculada pelo profissional responsável (aba Equipe da Agenda & Gestão) e ter o convite da clínica aceito."
             : detail.includes("401") || detail.includes("AUTH")
               ? "Sua sessão profissional não está disponível. Entre novamente para acessar a agenda persistente."
-              : "Nenhum dado foi simulado. Verifique autenticação, vínculo de equipe e banco persistente."}
+              : isTransientAgendaFailure(dashboard.error)
+                ? `Não foi possível ler a agenda: ${agendaFailureReason(dashboard.error)}. Nenhum dado foi simulado nem alterado.`
+                : "Nenhum dado foi simulado. Verifique autenticação, vínculo de equipe e banco persistente."}
         </p>
         <div className="flex flex-wrap gap-2">
           {(detail.includes("401") || detail.includes("AUTH")) && <Button asChild><Link href="/login">Entrar na área profissional</Link></Button>}
@@ -424,6 +436,20 @@ export default function AgendaPage() {
   const publicHref = activeClinic
     ? `/agendar?provider=${encodeURIComponent(data.profile.slug)}&clinic=${encodeURIComponent(activeClinic.slug)}`
     : `/agendar?provider=${encodeURIComponent(data.profile.slug)}`;
+
+  // Cada aba contém as próprias falhas (ver AgendaTabGuard): o painel é uma
+  // leitura só, e a situação dela vale para todas as abas que o usam.
+  const dashboardTab: DashboardTabState = {
+    invalidSections: data.invalidSections ?? [],
+    staleError: dashboard.isError ? dashboard.error : null,
+    fetching: dashboard.isFetching,
+    updatedAt: dashboard.dataUpdatedAt,
+    refresh: () => { void dashboard.refetch(); },
+  };
+  // Abas com leitura própria (recepção, clínica, financeiro): o limite da aba relê a agenda.
+  function refreshOperations() {
+    void queryClient.invalidateQueries({ predicate: (query) => apiQueryKeyMatches(query.queryKey, OPERATIONS_ENDPOINT) });
+  }
 
   return (
     <div className="space-y-6 pb-16" data-testid="agenda-shell">
@@ -517,13 +543,14 @@ export default function AgendaPage() {
         </TabsList>
 
         <TabsContent value="agenda" className="space-y-4">
+          <AgendaDashboardTab label="a agenda" sections={["services", "appointments"]} state={dashboardTab} className="space-y-4">{() => (<>
           <Card>
             <CardHeader><CardTitle className="text-base">Novo agendamento manual</CardTitle></CardHeader>
             <CardContent>
               <fieldset disabled={busy} aria-label="Dados do agendamento manual" className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 <Field label="Serviço"><select className="min-h-11 w-full rounded-xl border bg-background px-3 text-sm" value={manual.serviceId} onChange={(e) => setManual((p) => ({ ...p, serviceId: e.target.value }))}><option value="">Selecione</option>{data.services.filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
                 <Field label="Data e horário"><Input type="datetime-local" value={manual.startsAtLocal} onChange={(e) => setManual((p) => ({ ...p, startsAtLocal: e.target.value }))} /></Field>
-                {canConfigure && <Field label="Vincular paciente ao prontuário"><div className="space-y-2"><Input value={patientSearch} onChange={(e) => setPatientSearch(e.target.value)} placeholder="Buscar paciente por nome" aria-label="Buscar paciente para vínculo clínico" /><select aria-label="Selecionar paciente para vínculo clínico" className="min-h-11 w-full rounded-xl border bg-background px-3 text-sm" value={manual.patientId} onChange={(e) => { const patientId = e.target.value; const selected = patientOptions.find((item) => item.id === patientId); setManual((p) => ({ ...p, patientId, patientName: selected?.name ?? p.patientName })); }}><option value="">Sem vínculo clínico</option>{patientsQuery.isFetching && <option disabled>Buscando pacientes…</option>}{patientOptions.map((patient) => <option key={patient.id} value={patient.id}>{patient.name}</option>)}</select><p className="text-[11px] text-muted-foreground">{patientOptions.length} paciente(s) LIVE encontrado(s) nesta clínica.</p></div></Field>}
+                {canConfigure && <Field label="Vincular paciente ao prontuário"><div className="space-y-2"><Input value={patientSearch} onChange={(e) => setPatientSearch(e.target.value)} placeholder="Buscar paciente por nome" aria-label="Buscar paciente para vínculo clínico" /><select aria-label="Selecionar paciente para vínculo clínico" className="min-h-11 w-full rounded-xl border bg-background px-3 text-sm" value={manual.patientId} onChange={(e) => { const patientId = e.target.value; const selected = patientOptions.find((item) => item.id === patientId); setManual((p) => ({ ...p, patientId, patientName: selected?.name ?? p.patientName })); }}><option value="">Sem vínculo clínico</option>{patientsQuery.isFetching && <option disabled>Buscando pacientes…</option>}{patientOptions.map((patient) => <option key={patient.id} value={patient.id}>{patient.name}</option>)}</select><p className="text-[11px] text-muted-foreground">{checkedPatients === null ? "Não foi possível ler a lista de pacientes; busque de novo." : `${patientOptions.length} paciente(s) LIVE encontrado(s) nesta clínica.`}</p></div></Field>}
                 <Field label="Criança"><Input value={manual.patientName} onChange={(e) => setManual((p) => ({ ...p, patientName: e.target.value }))} placeholder="Nome" /></Field>
                 <Field label="Responsável"><Input value={manual.guardianName} onChange={(e) => setManual((p) => ({ ...p, guardianName: e.target.value }))} /></Field>
                 <Field label="Telefone"><Input value={manual.phone} onChange={(e) => setManual((p) => ({ ...p, phone: e.target.value }))} /></Field>
@@ -675,22 +702,26 @@ export default function AgendaPage() {
               ))}
             </CardContent>
           </Card>
+          </>)}</AgendaDashboardTab>
         </TabsContent>
 
         <TabsContent value="recepcao" className="space-y-4">
-          <AgendaReceptionDay
-            providerId={providerId}
-            today={localDateInput()}
-            date={agendaDate}
-            onDateChange={setAgendaDate}
-            busy={busy}
-            agendaOf={agendaOf}
-            mutate={mutate}
-          />
+          <AgendaTabBoundary label="a recepção do dia" onRetry={refreshOperations}>
+            <AgendaReceptionDay
+              providerId={providerId}
+              today={localDateInput()}
+              date={agendaDate}
+              onDateChange={setAgendaDate}
+              busy={busy}
+              agendaOf={agendaOf}
+              mutate={mutate}
+            />
+          </AgendaTabBoundary>
         </TabsContent>
 
         {unifiedAvailable && (
           <TabsContent value="dia" className="space-y-4">
+            <AgendaTabBoundary label="o dia de todos" onRetry={refreshOperations}>
             <AgendaUnifiedDay
               providers={providerChoices}
               date={agendaDate}
@@ -700,17 +731,21 @@ export default function AgendaPage() {
                 setTab("agenda");
               }}
             />
+            </AgendaTabBoundary>
           </TabsContent>
         )}
 
         <TabsContent value="clinica">
-          <AgendaClinicDay
-            today={localDateInput()}
-            date={agendaDate}
-            onDateChange={setAgendaDate}
-          />
+          <AgendaTabBoundary label="a agenda da clínica" onRetry={refreshOperations}>
+            <AgendaClinicDay
+              today={localDateInput()}
+              date={agendaDate}
+              onDateChange={setAgendaDate}
+            />
+          </AgendaTabBoundary>
         </TabsContent>
         <TabsContent value="espera">
+          <AgendaDashboardTab label="a lista de espera" sections={["waitlist"]} state={dashboardTab}>{() => (<>
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Lista de espera</CardTitle>
@@ -755,9 +790,11 @@ export default function AgendaPage() {
               ))}
             </CardContent>
           </Card>
+          </>)}</AgendaDashboardTab>
         </TabsContent>
 
         <TabsContent value="comunicacao">
+          <AgendaDashboardTab label="a caixa de saída" sections={["notifications", "emailDelivery"]} state={dashboardTab}>{() => (<>
           <Card>
             <CardHeader><CardTitle className="text-base">Caixa de saída operacional</CardTitle></CardHeader>
             <CardContent className="space-y-3">
@@ -780,7 +817,7 @@ export default function AgendaPage() {
               )}
               {data.notifications.length === 0 ? <Empty text="Nenhuma mensagem pendente." /> : data.notifications.map((item) => {
                 const attempts = item.attempts ?? 0;
-                const outcomeUnknown = item.lastError === "provider_outcome_unknown";
+                const outcomeUnknown = item.lastError === "provider_outcome_unknown" || item.lastError === "provider_error";
                 const canEmail = !outcomeUnknown && emailActive && item.status === "pending_provider" && item.emailEligible === true && attempts < maxEmailAttempts;
                 return (
                   <div key={item.id} data-testid="notification-item" className="rounded-2xl border p-4">
@@ -810,9 +847,11 @@ export default function AgendaPage() {
               })}
             </CardContent>
           </Card>
+          </>)}</AgendaDashboardTab>
         </TabsContent>
 
         <TabsContent value="atividade">
+          <AgendaDashboardTab label="a trilha operacional" sections={["audit"]} state={dashboardTab}>{() => (<>
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2 text-base"><History className="h-4 w-4 text-primary" />Trilha operacional</CardTitle></CardHeader>
             <CardContent className="space-y-2">
@@ -825,10 +864,12 @@ export default function AgendaPage() {
               ))}
             </CardContent>
           </Card>
+          </>)}</AgendaDashboardTab>
         </TabsContent>
 
         {canConfigure && (
           <TabsContent value="config" className="space-y-4">
+            <AgendaDashboardTab label="a disponibilidade" sections={["services", "rules", "blocks"]} state={dashboardTab} className="space-y-4">{() => (<>
             <Card>
               <CardHeader><CardTitle className="text-base">Serviços</CardTitle></CardHeader>
               <CardContent className="space-y-4">
@@ -873,17 +914,21 @@ export default function AgendaPage() {
                 <div className="space-y-2">{data.blocks.map((item) => { const fullDay = fullDayBlockDate(item.startsAtLocal, item.endsAtLocal); return <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border p-3 text-sm"><span className="flex flex-wrap items-center gap-2">{fullDay ? <><Badge variant="secondary">dia inteiro</Badge>{dateLabel(fullDay)}</> : <>{dateTimeLabel(item.startsAtLocal)} → {dateTimeLabel(item.endsAtLocal)}</>}{item.reason ? ` · ${item.reason}` : ""}</span><Button size="icon" variant="ghost" aria-label="Remover bloqueio" onClick={() => mutate({ action: "delete_block", id: item.id }, "Bloqueio removido.")}><Trash2 className="h-4 w-4" /></Button></div>; })}</div>
               </CardContent>
             </Card>
+            </>)}</AgendaDashboardTab>
           </TabsContent>
         )}
 
         {canConfigure && (
           <TabsContent value="publico">
+            <AgendaDashboardTab label="a página pública" sections={["services", "rules"]} state={dashboardTab}>{() => (<>
             <Card><CardContent className="space-y-5 p-5 sm:p-6"><div className="flex items-start gap-3"><ShieldCheck className="mt-1 h-5 w-5 text-primary" /><div><h2 className="font-bold">Perfil e autoagendamento</h2><p className="text-sm text-muted-foreground">O booking público só abre horários quando você o ativa. Contatos são cifrados antes de persistir; não há campo livre para hipótese diagnóstica.</p></div></div><div className="grid gap-3 md:grid-cols-2"><Field label="Nome público"><Input value={profile.displayName} onChange={(e) => setProfile((p) => ({ ...p, displayName: e.target.value }))} /></Field><Field label="Especialidade"><Input value={profile.specialty} onChange={(e) => setProfile((p) => ({ ...p, specialty: e.target.value }))} /></Field><Field label="Local"><Input value={profile.locationLabel} onChange={(e) => setProfile((p) => ({ ...p, locationLabel: e.target.value }))} /></Field><Field label="Endereço público"><Input value={profile.slug} onChange={(e) => setProfile((p) => ({ ...p, slug: e.target.value.toLowerCase() }))} /></Field></div><div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={() => mutate({ action: "upsert_profile", ...profile, bookingEnabled: data.profile.bookingEnabled }, "Perfil salvo.")}>Salvar perfil</Button><Button variant={data.profile.bookingEnabled ? "destructive" : "default"} disabled={busy} onClick={() => mutate({ action: "upsert_profile", ...profile, bookingEnabled: !data.profile.bookingEnabled }, data.profile.bookingEnabled ? "Agendamento público pausado." : "Agendamento público ativado.")}>{data.profile.bookingEnabled ? "Pausar agendamento" : "Ativar agendamento"}</Button><Button asChild variant="outline"><Link href={publicHref}>Abrir página pública</Link></Button></div>{!data.services.some((item) => item.active && item.publicVisible) || data.rules.length === 0 ? <p className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">Antes de ativar, cadastre pelo menos um serviço ativo e uma regra de disponibilidade.</p> : null}</CardContent></Card>
+            </>)}</AgendaDashboardTab>
           </TabsContent>
         )}
 
         {canConfigure && (
           <TabsContent value="equipe">
+            <AgendaDashboardTab label="a equipe" sections={["staff"]} state={dashboardTab}>{() => (<>
             <Card>
               <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Users className="h-4 w-4 text-primary" />Recepção vinculada</CardTitle></CardHeader>
               <CardContent className="space-y-4">
@@ -903,18 +948,23 @@ export default function AgendaPage() {
                 ))}
               </CardContent>
             </Card>
+            </>)}</AgendaDashboardTab>
           </TabsContent>
         )}
 
         {canConfigure && (
           <TabsContent value="reputacao">
+            <AgendaDashboardTab label="as avaliações" sections={["reviews"]} state={dashboardTab}>{() => (<>
             <Card><CardHeader><CardTitle className="text-base">Avaliações verificadas</CardTitle></CardHeader><CardContent className="space-y-3"><p className="text-xs text-muted-foreground">Somente consultas concluídas podem gerar avaliação. Comentários ficam privados até moderação.</p>{data.reviews.length === 0 ? <Empty text="Nenhuma avaliação recebida." /> : data.reviews.map((item) => <div key={item.id} className="rounded-2xl border p-4"><div className="flex items-center gap-2"><Star className="h-4 w-4 fill-current text-amber-500" /><strong>{item.rating}/5</strong><Badge variant="outline">{item.approved ? "pública" : "aguardando moderação"}</Badge></div>{item.comment && <p className="mt-2 text-sm text-muted-foreground">{item.comment}</p>}<div className="mt-3 flex gap-2"><Button size="sm" onClick={() => mutate({ action: "review_moderate", id: item.id, approved: true }, "Avaliação publicada.")}>Aprovar</Button>{item.approved && <Button size="sm" variant="outline" onClick={() => mutate({ action: "review_moderate", id: item.id, approved: false }, "Avaliação retirada da página pública.")}>Ocultar</Button>}</div></div>)}</CardContent></Card>
+            </>)}</AgendaDashboardTab>
           </TabsContent>
         )}
 
         {canConfigure && (
           <TabsContent value="financeiro">
-            <AgendaFinancialReport today={localDateInput()} busy={busy} mutate={mutate} />
+            <AgendaTabBoundary label="o relatório financeiro" onRetry={refreshOperations}>
+              <AgendaFinancialReport today={localDateInput()} busy={busy} mutate={mutate} />
+            </AgendaTabBoundary>
           </TabsContent>
         )}
       </Tabs>
