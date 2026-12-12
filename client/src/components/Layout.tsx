@@ -782,12 +782,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
           {!collapsed && (
             <div className="overflow-hidden flex-1">
-              <h1
+              {/* Marca da barra lateral não é o título da página: cada página já
+                  tem o próprio h1 (dossiê 11/12/2026, P1 — dois H1 na home). */}
+              <p
                 className="text-base tracking-tight text-sidebar-foreground leading-tight"
                 style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
+                data-testid="sidebar-brand-name"
               >
                 NeuroPed
-              </h1>
+              </p>
               <p className="text-[10px] font-semibold uppercase tracking-widest text-primary leading-tight mt-0.5">
                 Neuropediatria
               </p>
