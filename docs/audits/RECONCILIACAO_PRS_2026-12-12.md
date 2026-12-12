@@ -1043,3 +1043,8 @@ A alteração do head #1752 inclui:
 - Gates no head enviado: `npm ci --no-audit --no-fund` exit 0 (~9 s, fora da restrição de escrita do cache nativo); `npm run check` exit 0 (~27,7 s); `npm run lint` exit 0 (~18,6 s); `npm run test:quick-wins` exit 0 (~58 s). Primeira tentativa de `npm ci` no sandbox restrito falhou na escrita de log/cache de `better-sqlite3`; não houve alteração no pacote ou teste para contornar.
 - Diff contra `main`: só `tests/unit/api-public-surface-contract.test.ts` (195 linhas novas) e `package.json` (um comando de teste). Comparação estruturada dos scripts: 95 comandos da `main` preservados, um acrescentado, nenhum removido. `git diff --check` exit 0.
 - **Destino A pendente:** só mergear depois do CI integralmente verde no head `b3529399` e nova conferência de base/head. Nenhum merge ou fechamento realizado.
+
+## Verificações de duplicata e empilhamento
+
+- #1644 continua necessária: o diff contém filtragem de cadastro legado com nascimento futuro em `functions/api/live/patients/index.ts`, teste D1 correspondente, E2E de interface e ícone de arquivamento. A auditoria da própria branch diz que apenas a validação compartilhada já entrou na `main` via #1638. Não há prova de superação integral; nenhum fechamento.
+- #1746 estava **mergeada na branch base #1745**, e não na `main`: REST de #1746 retorna `merged_at=2026-12-12T20:30:25Z`, commit `576c29760c82f397d0e91de31ec15df1c727c7f9`, base `claude/super-neuropad-adult-controls`. O head atual da #1745 é esse mesmo SHA. Assim, a #1745 contém a #1746 e segue aberta para integrar ambas à `main`; nenhuma branch foi apagada por esta reconciliação.
