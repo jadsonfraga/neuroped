@@ -1,5 +1,3 @@
-import { SaveToolToProntuario } from "@/components/SaveToolToProntuario";
-import { AMANDA_PRONTUARIO, buildToolReportItems } from "@/lib/toolReportProntuario";
 import { useRef, type Dispatch, type SetStateAction } from "react";
 import type { AmandaFinding, AmandaGap } from "./observation";
 import {
@@ -84,7 +82,7 @@ export function AmandaFindingsPreview({ findings, gaps, draft, setDraft }: Props
     </details>}
     {view.status === "edited" && <button type="button" className="min-h-11 text-sm underline"
       onClick={() => rebuild("Desfazer as edições da prévia? O texto editado será perdido e a prévia será remontada pelos achados selecionados.")}>Desfazer edições e remontar pelos achados</button>}
-    <SaveToolToProntuario {...AMANDA_PRONTUARIO} hidden={stale} items={buildToolReportItems([{ label: "Prévia de achados para revisão médica", text: view.text }])} />
+    <p className="text-sm text-muted-foreground">Prévia temporária. Não é gravada nem enviada ao prontuário.</p>
     {gaps.length > 0 && <details>
       <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Lacunas e registros fora da prévia ({gaps.length})</summary>
       <ul className="list-disc space-y-1 pl-5 text-sm" data-testid="amanda-findings-gaps">
