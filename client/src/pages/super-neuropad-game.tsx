@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { ArrowRight, Ban, Check, ClipboardList, Copy, Delete, Download, Eraser, Eye, Flag, Hand, Music, Music2, Pause, Play, Repeat, RotateCcw, ShieldCheck, SkipForward, Smartphone, Sparkles, Undo2, Volume2, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
+import { adultHoldHint, useAdultHold } from "@/hooks/useAdultHold";
 import { acceptManualTap } from "@/components/jogo-facil/easyReport";
 import { celebrate } from "@/lib/confetti";
 import { formatClinicalDateTime, localIsoDate } from "@/lib/clinicalDate";
@@ -152,56 +153,26 @@ function ArcadeButton({ tone = "sun", className = "", children, ...rest }: React
   );
 }
 
-/** Tempo de pressão que separa o gesto da aplicadora do toque de uma criança. */
-export const ADULT_HOLD_MS = 1000;
-
 /**
- * Botão de comando da aplicadora (pausar, desfazer, encerrar, reiniciar): só age depois de
- * segurar por ADULT_HOLD_MS, com mouse, dedo ou teclado (Enter/Espaço mantido). Um toque
- * rápido não faz nada além de mostrar a instrução, para a criança não perder o registro.
+ * Botão de comando da aplicadora (pausar, desfazer, encerrar, reiniciar): usa o mesmo gesto das
+ * demais telas (`useAdultHold`). O ponteiro precisa segurar o botão; teclado e leitor de tela
+ * ativam direto. Um toque rápido de criança só mostra a instrução e não age.
  */
-function AdultHoldButton({ onHold, holdLabel, tone, className = "", children, disabled, title, ...rest }: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> & { tone?: Tone; onHold: () => void; holdLabel: string }) {
-  const timer = useRef<number | null>(null);
-  const [holding, setHolding] = useState(false);
-  const [hint, setHint] = useState(false);
-  const cancel = useCallback(() => {
-    if (timer.current !== null) { window.clearTimeout(timer.current); timer.current = null; }
-    setHolding(false);
-  }, []);
-  const begin = useCallback(() => {
-    if (disabled || timer.current !== null) return;
-    setHint(false);
-    setHolding(true);
-    timer.current = window.setTimeout(() => { timer.current = null; setHolding(false); onHold(); }, ADULT_HOLD_MS);
-  }, [disabled, onHold]);
-  useEffect(() => cancel, [cancel]);
-  useEffect(() => {
-    if (!hint) return;
-    const id = window.setTimeout(() => setHint(false), 2500);
-    return () => window.clearTimeout(id);
-  }, [hint]);
+function AdultHoldButton({ onHold, tone, className = "", children, disabled, title, ...rest }: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> & { tone?: Tone; onHold: () => void }) {
+  const hold = useAdultHold(onHold, true);
   return (
     <ArcadeButton
       {...rest}
+      {...hold.props}
       tone={tone}
       disabled={disabled}
-      className={`${className} ${holding ? "ring-2 ring-offset-1" : ""}`}
-      title={title ? `${title} · ${holdLabel}` : holdLabel}
-      aria-description={holdLabel}
+      className={`${className} ${hold.state === "holding" ? "ring-2 ring-offset-1" : ""}`}
+      title={title ? `${title} · ${adultHoldHint(hold.state)}` : adultHoldHint(hold.state)}
       data-adult-hold="true"
       style={{ touchAction: "none", userSelect: "none" }}
-      onContextMenu={(event) => event.preventDefault()}
-      onPointerDown={begin}
-      onPointerUp={() => { if (timer.current !== null) setHint(true); cancel(); }}
-      onPointerLeave={cancel}
-      onPointerCancel={cancel}
-      onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && !event.repeat) { event.preventDefault(); begin(); } }}
-      onKeyUp={(event) => { if (event.key === "Enter" || event.key === " ") { if (timer.current !== null) setHint(true); cancel(); } }}
-      onBlur={cancel}
-      onClick={(event) => event.preventDefault()}
     >
       {children}
-      {hint && <span role="status" className="text-[10px] font-black">{holdLabel}</span>}
+      {hold.state === "tapped" && <span role="status" className="text-[10px] font-black">Segure 1 s</span>}
     </ArcadeButton>
   );
 }
@@ -320,19 +291,19 @@ function Hud({ years, character, answered, total, phaseIndex, done, musicOn, pau
               <Play className="h-4 w-4" /> Continuar
             </ArcadeButton>
           ) : (
-            <AdultHoldButton tone="paper" className="px-3 py-1.5 text-xs" onHold={onPause} holdLabel="Adulto: segure 1 s" aria-pressed={paused} disabled={!canPause} aria-keyshortcuts="P" title="Pausa o desafio e o cronômetro (tecla P)">
+            <AdultHoldButton tone="paper" className="px-3 py-1.5 text-xs" onHold={onPause} aria-pressed={paused} disabled={!canPause} aria-keyshortcuts="P" title="Pausa o desafio e o cronômetro (tecla P)">
               <Pause className="h-4 w-4" /> Pausa
             </AdultHoldButton>
           )}
-          <AdultHoldButton tone="slate" className="px-3 py-1.5 text-xs" onHold={onUndo} holdLabel="Adulto: segure 1 s" disabled={!canUndo} title="Volta um desafio e apaga o último registro">
+          <AdultHoldButton tone="slate" className="px-3 py-1.5 text-xs" onHold={onUndo} disabled={!canUndo} title="Volta um desafio e apaga o último registro">
             <Undo2 className="h-4 w-4" /> Desfazer último
           </AdultHoldButton>
           {canFinish && (
-            <AdultHoldButton tone="slate" className="px-3 py-1.5 text-xs" onHold={onFinish} holdLabel="Adulto: segure 1 s" title="Encerra agora e mostra o resultado parcial">
+            <AdultHoldButton tone="slate" className="px-3 py-1.5 text-xs" onHold={onFinish} title="Encerra agora e mostra o resultado parcial">
               <Flag className="h-4 w-4" /> Encerrar
             </AdultHoldButton>
           )}
-          <AdultHoldButton tone="paper" className="px-3 py-1.5 text-xs" onHold={onRestart} holdLabel="Adulto: segure 1 s" title="Recomeça do mundo 1 com a mesma idade e o mesmo herói">
+          <AdultHoldButton tone="paper" className="px-3 py-1.5 text-xs" onHold={onRestart} title="Recomeça do mundo 1 com a mesma idade e o mesmo herói">
             <RotateCcw className="h-4 w-4" /> Reiniciar
           </AdultHoldButton>
         </div>
