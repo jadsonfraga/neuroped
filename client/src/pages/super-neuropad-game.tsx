@@ -152,6 +152,60 @@ function ArcadeButton({ tone = "sun", className = "", children, ...rest }: React
   );
 }
 
+/** Tempo de pressão que separa o gesto da aplicadora do toque de uma criança. */
+export const ADULT_HOLD_MS = 1000;
+
+/**
+ * Botão de comando da aplicadora (pausar, desfazer, encerrar, reiniciar): só age depois de
+ * segurar por ADULT_HOLD_MS, com mouse, dedo ou teclado (Enter/Espaço mantido). Um toque
+ * rápido não faz nada além de mostrar a instrução, para a criança não perder o registro.
+ */
+function AdultHoldButton({ onHold, holdLabel, tone, className = "", children, disabled, title, ...rest }: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> & { tone?: Tone; onHold: () => void; holdLabel: string }) {
+  const timer = useRef<number | null>(null);
+  const [holding, setHolding] = useState(false);
+  const [hint, setHint] = useState(false);
+  const cancel = useCallback(() => {
+    if (timer.current !== null) { window.clearTimeout(timer.current); timer.current = null; }
+    setHolding(false);
+  }, []);
+  const begin = useCallback(() => {
+    if (disabled || timer.current !== null) return;
+    setHint(false);
+    setHolding(true);
+    timer.current = window.setTimeout(() => { timer.current = null; setHolding(false); onHold(); }, ADULT_HOLD_MS);
+  }, [disabled, onHold]);
+  useEffect(() => cancel, [cancel]);
+  useEffect(() => {
+    if (!hint) return;
+    const id = window.setTimeout(() => setHint(false), 2500);
+    return () => window.clearTimeout(id);
+  }, [hint]);
+  return (
+    <ArcadeButton
+      {...rest}
+      tone={tone}
+      disabled={disabled}
+      className={`${className} ${holding ? "ring-2 ring-offset-1" : ""}`}
+      title={title ? `${title} · ${holdLabel}` : holdLabel}
+      aria-description={holdLabel}
+      data-adult-hold="true"
+      style={{ touchAction: "none", userSelect: "none" }}
+      onContextMenu={(event) => event.preventDefault()}
+      onPointerDown={begin}
+      onPointerUp={() => { if (timer.current !== null) setHint(true); cancel(); }}
+      onPointerLeave={cancel}
+      onPointerCancel={cancel}
+      onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && !event.repeat) { event.preventDefault(); begin(); } }}
+      onKeyUp={(event) => { if (event.key === "Enter" || event.key === " ") { if (timer.current !== null) setHint(true); cancel(); } }}
+      onBlur={cancel}
+      onClick={(event) => event.preventDefault()}
+    >
+      {children}
+      {hint && <span role="status" className="text-[10px] font-black">{holdLabel}</span>}
+    </ArcadeButton>
+  );
+}
+
 function ShapeArt({ shape }: { shape: ShapeId }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 6, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
   return (
@@ -261,20 +315,26 @@ function Hud({ years, character, answered, total, phaseIndex, done, musicOn, pau
           <ArcadeButton tone={musicOn ? "sky" : "paper"} className="px-3 py-1.5 text-xs" aria-pressed={musicOn} onClick={onToggleMusic} aria-label={musicOn ? "Música ligada" : "Música desligada"}>
             {musicOn ? <Music2 className="h-4 w-4" /> : <Music className="h-4 w-4" />} Música
           </ArcadeButton>
-          <ArcadeButton tone="paper" className="px-3 py-1.5 text-xs" onClick={onPause} aria-pressed={paused} disabled={!canPause} aria-keyshortcuts="P" title="Pausa o desafio e o cronômetro (tecla P)">
-            {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />} {paused ? "Continuar" : "Pausa"}
-          </ArcadeButton>
-          <ArcadeButton tone="slate" className="px-3 py-1.5 text-xs" onClick={onUndo} disabled={!canUndo} title="Volta um desafio e apaga o último registro">
-            <Undo2 className="h-4 w-4" /> Desfazer último
-          </ArcadeButton>
-          {canFinish && (
-            <ArcadeButton tone="slate" className="px-3 py-1.5 text-xs" onClick={onFinish} title="Encerra agora e mostra o resultado parcial">
-              <Flag className="h-4 w-4" /> Encerrar
+          {paused ? (
+            <ArcadeButton tone="paper" className="px-3 py-1.5 text-xs" onClick={onPause} aria-pressed={paused} disabled={!canPause} aria-keyshortcuts="P" title="Retoma o desafio e o cronômetro (tecla P)">
+              <Play className="h-4 w-4" /> Continuar
             </ArcadeButton>
+          ) : (
+            <AdultHoldButton tone="paper" className="px-3 py-1.5 text-xs" onHold={onPause} holdLabel="Adulto: segure 1 s" aria-pressed={paused} disabled={!canPause} aria-keyshortcuts="P" title="Pausa o desafio e o cronômetro (tecla P)">
+              <Pause className="h-4 w-4" /> Pausa
+            </AdultHoldButton>
           )}
-          <ArcadeButton tone="paper" className="px-3 py-1.5 text-xs" onClick={onRestart} title="Recomeça do mundo 1 com a mesma idade e o mesmo herói">
+          <AdultHoldButton tone="slate" className="px-3 py-1.5 text-xs" onHold={onUndo} holdLabel="Adulto: segure 1 s" disabled={!canUndo} title="Volta um desafio e apaga o último registro">
+            <Undo2 className="h-4 w-4" /> Desfazer último
+          </AdultHoldButton>
+          {canFinish && (
+            <AdultHoldButton tone="slate" className="px-3 py-1.5 text-xs" onHold={onFinish} holdLabel="Adulto: segure 1 s" title="Encerra agora e mostra o resultado parcial">
+              <Flag className="h-4 w-4" /> Encerrar
+            </AdultHoldButton>
+          )}
+          <AdultHoldButton tone="paper" className="px-3 py-1.5 text-xs" onHold={onRestart} holdLabel="Adulto: segure 1 s" title="Recomeça do mundo 1 com a mesma idade e o mesmo herói">
             <RotateCcw className="h-4 w-4" /> Reiniciar
-          </ArcadeButton>
+          </AdultHoldButton>
         </div>
       </div>
       <XpBar answered={answered} total={total} />
