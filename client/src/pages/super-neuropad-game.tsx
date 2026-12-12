@@ -775,10 +775,12 @@ export default function SuperNeuroPadGamePage() {
     return () => window.removeEventListener("beforeunload", handler);
   }, [leaveGuard]);
   const [observations, setObservations] = useState("");
-  /** Encaminhamento automático à família: e-mail/WhatsApp cadastrados na 1ª página do teste.
-   *  Fica somente em memória da aba (nenhum dado sai sem o gesto de envio do cliente). */
+  /** Encaminhamento à família: e-mail/WhatsApp cadastrados na 1ª página do teste.
+   *  Fica somente em memória da aba. Ao encerrar, o resumo espera a revisão da aplicadora;
+   *  PDF, WhatsApp e e-mail só abrem depois que ela confirma. */
   const [familyContact, setFamilyContact] = useState<FamilyContact | null>(null);
   const [familyDeliveryStatus, setFamilyDeliveryStatus] = useState<"" | "ready" | "done">("");
+  const [familyReview, setFamilyReview] = useState<GameSession | null>(null);
   const startedAt = useRef<string>("");
   const finishedAt = useRef<string | null>(null);
   const itemStart = useRef<number>(0);
@@ -906,6 +908,7 @@ export default function SuperNeuroPadGamePage() {
     // Repetir com a mesma criança deve rearmar o envio; "done" vale só para a partida anterior.
     const contactValid = Boolean(familyContact && (isValidFamilyEmail(familyContact.email) || isValidPhone(familyContact.phone)));
     setFamilyDeliveryStatus(contactValid ? "ready" : "");
+    setFamilyReview(null);
     setAnswers([]);
     setPhaseIndex(0);
     setItemIndex(0);
@@ -956,6 +959,7 @@ export default function SuperNeuroPadGamePage() {
     setObservations("");
     setPaused(false);
     setFamilyDeliveryStatus("");
+    setFamilyReview(null);
     setFamilyContact(null);
     finishedAt.current = null;
     lastAnswerAt.current = Number.NEGATIVE_INFINITY;
@@ -988,11 +992,12 @@ export default function SuperNeuroPadGamePage() {
     music.current?.stop();
     setPaused(false);
     setScreen("results");
-    if (familyContact && familyDeliveryStatus === "ready" && deliverySnapshot) void deliverToFamily(familyContact, deliverySnapshot);
+    // Nada sai sozinho: o retrato final espera a revisão da aplicadora na tela de resultado.
+    setFamilyReview(familyContact && familyDeliveryStatus === "ready" && deliverySnapshot ? deliverySnapshot : null);
   }
 
-  /** Encaminhamento automático ao encerrar: PDF familiar baixa, WhatsApp abre com o resumo e o e-mail abre em rascunho.
-   *  Nada é transmitido a servidor: o envio final é confirmado pela aplicadora no próprio cliente. */
+  /** Encaminhamento à família depois da revisão: PDF familiar baixa, WhatsApp abre com o resumo e o e-mail abre em rascunho.
+   *  Só roda pelo botão "Revisei, preparar envio". Nada é transmitido a servidor. */
   async function deliverToFamily(contact: FamilyContact, deliveredSession: GameSession) {
     const appliedAt = formatClinicalDateTime(new Date(deliveredSession.finishedAt ?? deliveredSession.startedAt));
     const baseName = `super-neuropad-familia-${deliveredSession.bandId}-${localIsoDate(new Date(deliveredSession.startedAt))}`;
@@ -1338,7 +1343,7 @@ export default function SuperNeuroPadGamePage() {
 
           <div className="snp-panel p-5" data-testid="super-neuropad-family-delivery">
             <h2 className="snp-pixel text-base">4 · Enviar o resultado para a família (opcional)</h2>
-            <p className="text-xs font-bold opacity-70">Cadastre e-mail e/ou WhatsApp: ao encerrar, o app gera o PDF em linguagem simples e prepara o envio automático. Os dados ficam só nesta tela e nada é enviado a servidor.</p>
+            <p className="text-xs font-bold opacity-70">Cadastre e-mail e/ou WhatsApp: ao encerrar, o resumo em linguagem simples fica pronto para você revisar. O PDF e o envio só abrem depois que você confirmar. Os dados ficam só nesta tela e nada é enviado a servidor.</p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="block">
                 <span className="text-xs font-black">E-mail da família</span>
@@ -1383,7 +1388,7 @@ export default function SuperNeuroPadGamePage() {
               {familyContact && (isValidFamilyEmail(familyContact.email) || isValidPhone(familyContact.phone))
                 ? familyDeliveryStatus === "done"
                   ? "Encaminhamento da partida anterior concluído."
-                  : "Ativo: ao encerrar a partida, o resumo e o PDF serão preparados automaticamente."
+                  : "Ativo: ao encerrar a partida, o resumo fica pronto para sua revisão antes do envio."
                 : "Sem cadastro: o resultado continua disponível para baixar, copiar e salvar no prontuário."}
             </p>
           </div>
@@ -1591,6 +1596,21 @@ export default function SuperNeuroPadGamePage() {
               {statsLines(session).map((line) => <li key={line}>{line}</li>)}
             </ul>
           </div>)}
+
+          {familyReview && familyContact && (
+            <div className="snp-panel p-5" data-testid="super-neuropad-family-review">
+              <div className="snp-pixel text-xs">Revisar antes de enviar à família</div>
+              <p className="mt-1 text-xs font-bold opacity-80">Nada foi enviado. Leia o resumo; o PDF, o WhatsApp e o e-mail só abrem quando você confirmar.</p>
+              <p className="mt-1 text-xs font-semibold opacity-80">Para: {[isValidPhone(familyContact.phone) ? `WhatsApp ${formatPhoneNumber(familyContact.phone)}` : "", isValidFamilyEmail(familyContact.email) ? familyContact.email : ""].filter(Boolean).join(" · ")}</p>
+              <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-[var(--snp-paper-fixed)] p-3 text-xs font-semibold" data-testid="super-neuropad-family-review-text">{buildFamilySummary(familyReview, familyContact)}</pre>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <ArcadeButton tone="grass" data-testid="super-neuropad-family-send" disabled={familyDeliveryStatus === "done"} onClick={() => { void deliverToFamily(familyContact, familyReview); }}>
+                  Revisei, preparar envio
+                </ArcadeButton>
+                {familyDeliveryStatus === "done" && <p className="text-xs font-black" role="status">Envio preparado. Confirme no WhatsApp ou no e-mail.</p>}
+              </div>
+            </div>
+          )}
 
           {summary.domains.length > 0 && (
             <div className="snp-panel snp-panel--soft p-4" data-testid="super-neuropad-toddler-domains">
