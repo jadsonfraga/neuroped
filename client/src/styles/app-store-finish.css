@@ -338,7 +338,7 @@
   [data-testid='mobile-primary-dock'] button {
     min-height: 3.45rem !important;
     border-radius: .8rem !important;
-    color: hsl(var(--muted-foreground));
+    color: hsl(var(--foreground) / .65);
     font-size: .6875rem !important;
     letter-spacing: -.01em;
   }
