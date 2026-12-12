@@ -1,3 +1,5 @@
+import { SaveToolToProntuario } from "@/components/SaveToolToProntuario";
+import { EON_DIGITAL_PRONTUARIO, buildToolReportItems } from "@/lib/toolReportProntuario";
 import { supportsEmbeddedEon } from "@/features/amanda/eonEmbedding";
 import { useRef, useState, type PointerEvent } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -433,7 +435,8 @@ function EonWorkspace() {
             }}>Baixar registro</Button>
           </div>
           {message && <p role="status">{message}</p>}
-          <p className="text-sm text-muted-foreground">Não houve envio nem salvamento automático no prontuário. Proteja o arquivo e a área de transferência; não compartilhe fora do ambiente autorizado.</p>
+          <SaveToolToProntuario {...EON_DIGITAL_PRONTUARIO} instrumentVersion={EON_VERSION} items={buildToolReportItems([{ label: "Registro EON Digital", text: report }])} />
+          <p className="text-sm text-muted-foreground">Nada é salvo no prontuário sem o botão acima. Proteja o arquivo e a área de transferência; não compartilhe fora do ambiente autorizado.</p>
           <Button variant="outline" onClick={reset}>Nova sessão (descartar registro atual)</Button>
         </div>}
       </>}

@@ -1,3 +1,5 @@
+import { SaveToolToProntuario } from "@/components/SaveToolToProntuario";
+import { OBSERVACAO_SOCIAL_PRONTUARIO, buildToolReportItems } from "@/lib/toolReportProntuario";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ExamTeachingAid } from "@/components/ExamTeachingAid";
@@ -202,7 +204,7 @@ export default function ObservacaoSocial({ active = true }: { active?: boolean }
       {count > 0 && <button className={button} onClick={() => dispatch({ type: "stage", stage: "review" })}>{socialReviewLabel(count)}</button>}
     </nav>}
     {stage === "review" && <section className={panel}>
-      <p>Revise a descrição antes de transferi-la para o prontuário. Encerrar apaga os registros desta página.</p>
+      <p>Revise a descrição e salve no prontuário do paciente abaixo. Encerrar apaga os registros desta página.</p>
       <div className="whitespace-pre-wrap break-words rounded-lg border p-4">{report}</div>
       <div className="flex flex-wrap gap-2">
         <button className={primary} onClick={async () => {
@@ -212,6 +214,7 @@ export default function ObservacaoSocial({ active = true }: { active?: boolean }
         <button className={button} onClick={() => dispatch({ type: "stage", stage: "choose" })}>Voltar às atividades</button>
         <button className={button} onClick={() => { if (window.confirm("Encerrar e apagar os registros desta sessão?")) { clipSequence.current = 0; setHasOpenedActivity(false); dispatch({ type: "reset" }); } }}>Encerrar e limpar</button>
       </div><p role="status">{copyStatus}</p>
+      <SaveToolToProntuario {...OBSERVACAO_SOCIAL_PRONTUARIO} items={buildToolReportItems([{ label: "Síntese da observação social", text: report }])} />
     </section>}
   </article>;
 }
