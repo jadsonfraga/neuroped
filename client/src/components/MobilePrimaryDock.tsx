@@ -166,10 +166,10 @@ export function MobilePrimaryDock() {
             <button
               key={item.label}
               type="button"
-              className={`relative flex min-h-[2.75rem] flex-col items-center justify-center gap-[1px] rounded-xl px-1 text-[11px] font-semibold leading-none transition-[background-color,color] duration-150 active:scale-[0.97] ${
+              className={`relative flex min-h-[2.75rem] flex-col items-center justify-center gap-[1px] rounded-xl px-1 text-[11px] font-semibold leading-none transition-[background-color,color] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
                 active
                   ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-muted/65 hover:text-foreground"
+                  : "text-foreground/65 hover:bg-muted/65 hover:text-foreground"
               }`}
               onClick={() => navigateTo(item.href)}
               aria-current={active ? "page" : undefined}
