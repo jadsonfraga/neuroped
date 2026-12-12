@@ -423,7 +423,7 @@ export async function runClienteZeroPublishedSmoke(options: SmokeOptions): Promi
         return false;
       };
       const issuedAt = now().toISOString();
-      const patient = await call("POST", "/api/live/patients", {
+      let patient = await call("POST", "/api/live/patients", {
         token,
         tenantId: clinicId,
         body: {
@@ -434,9 +434,33 @@ export async function runClienteZeroPublishedSmoke(options: SmokeOptions): Promi
           notes: "Registro sintético criado pelo smoke automatizado. Não é pessoa real.",
         },
       });
+      // Reexecução na clínica sintética reaproveitada: a trava de duplicidade
+      // (nome + nascimento) recusa recriar o paciente do smoke. Reutilizar o
+      // cadastro existente mantém o smoke idempotente sem acumular duplicados.
+      let patientReused = false;
+      if (patient.status === 409 && codeOf(patient) === "PATIENT_IDENTITY_CONFLICT") {
+        const found = await call(
+          "GET",
+          `/api/live/patients?clinicId=${encodeURIComponent(clinicId)}&q=${encodeURIComponent(SYNTHETIC_PATIENT_NAME)}`,
+          { token, tenantId: clinicId },
+        );
+        const rows = Array.isArray(found.body?.data) ? found.body.data as Array<Record<string, unknown>> : [];
+        const existing = rows.find((row) => {
+          const profile = row.profile as { name?: unknown; birthDate?: unknown } | undefined;
+          return typeof row.id === "string"
+            && profile?.name === SYNTHETIC_PATIENT_NAME
+            && profile?.birthDate === "2020-01-15";
+        });
+        if (existing) {
+          patient = { status: 201, body: { id: existing.id }, headers: null };
+          patientReused = true;
+        }
+      }
       if (clinical("patient", patient, "Paciente") && typeof patient.body?.id === "string") {
         created.patient = patient.body.id;
-        record({ id: "patient", status: "VERIFIED", code: "SYNTHETIC_PATIENT_CREATED", httpStatus: 201, detail: "Paciente sintético criado pelo handler LIVE." });
+        record(patientReused
+          ? { id: "patient", status: "VERIFIED", code: "SYNTHETIC_PATIENT_REUSED", httpStatus: 409, detail: "Paciente sintético já existia e foi reutilizado; a trava de duplicidade recusou recriá-lo." }
+          : { id: "patient", status: "VERIFIED", code: "SYNTHETIC_PATIENT_CREATED", httpStatus: 201, detail: "Paciente sintético criado pelo handler LIVE." });
         const encounter = await call("POST", "/api/live/events", {
           token,
           tenantId: clinicId,

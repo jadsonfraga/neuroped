@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TabletExamActivity } from "@/components/TabletExamCard";
 import { AssistantAccess, ParticipantPace } from "@/components/AssistantAccess";
@@ -21,7 +21,12 @@ import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopSta
 import { ChoiceCards } from "./ChoiceCards";
 import { amendInteraction, hasScreenResponse, sequenceDisplayOrder, type InteractionEvent, type StepInteraction } from "./interaction";
 import { InteractionReview } from "./InteractionReview";
+import { circuito60Enabled } from "./circuito60";
 import "./amanda.css";
+
+// Circuito Amanda 60: flag desligada por padrão (VITE_CIRCUITO_AMANDA_60=1 liga).
+// Com a flag desligada, a Amanda atual é renderizada sem nenhuma mudança.
+const Circuito60 = lazy(() => import("./Circuito60"));
 
 const formats = ["Toque da criança", "Escolha da criança registrada pela aplicadora", "Fala", "Gesto ou olhar", "CAA habitual", "Escrita", "Ação corporal", "Combinação de formas", "Sem resposta"] as const;
 const understanding = [amandaUnderstandingConfirmed, "Precisou de demonstração ou reformulação", "Compreensão não confirmada", "Não foi possível verificar"] as const;
@@ -40,7 +45,12 @@ export default function Amanda() {
   const { user, accessMode, isAuthenticated } = useAuth();
   const { activeClinicId, isLoading: clinicLoading } = useClinic();
   const scope = JSON.stringify([user?.id, user?.role, accessMode, isAuthenticated, activeClinicId, getAuthSessionEpoch()]);
-  return <AmandaSession key={scope} clinicLoading={clinicLoading} />;
+  if (!circuito60Enabled(import.meta.env?.VITE_CIRCUITO_AMANDA_60)) {
+    return <AmandaSession key={scope} clinicLoading={clinicLoading} />;
+  }
+  return <Suspense fallback={<p role="status" className="px-4 py-6">Carregando Amanda…</p>}>
+    <Circuito60 key={scope} />
+  </Suspense>;
 }
 
 
