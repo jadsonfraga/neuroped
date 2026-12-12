@@ -1,4 +1,5 @@
-/* Cenas animadas de pragmática: animação SVG/CSS leve, sem vídeo externo. */
+/* Cenas animadas de pragmática: animação SVG/CSS leve, sem vídeo externo.
+   Paleta da ilustração em tokens --pc-* (styles/tokens.css). */
 .pc-section { margin-top: 1rem; }
 .pc-scene-list, .pc-controls, .pc-comprehension { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .75rem 0; }
 .pc-target { margin: .5rem 0; }
@@ -8,28 +9,28 @@
 .pc-sky { fill: var(--pc-sky); }
 .pc-floor { fill: var(--pc-floor); }
 .pc-sun { fill: var(--pc-sun); }
-.pc-cloud { fill: var(--pc-white); opacity: .9; animation: pc-drift 9s ease-in-out infinite alternate; }
+.pc-cloud { fill: var(--pc-paper); opacity: .9; animation: pc-drift 9s ease-in-out infinite alternate; }
 .pc-cloud--b { animation-duration: 12s; }
 .pc-rain line { stroke: var(--pc-rain); stroke-width: 3; stroke-linecap: round; animation: pc-rain .7s linear infinite; }
 .pc-actor .pc-head { fill: var(--pc-skin); stroke: var(--pc-outline); stroke-width: 2; }
-.pc-actor .pc-eye { fill: var(--pc-eye); }
+.pc-actor .pc-eye { fill: var(--pc-ink); }
 .pc-actor .pc-mouth { stroke: var(--pc-outline); stroke-width: 2; stroke-linecap: round; }
 .pc-actor--left .pc-body { fill: var(--pc-actor-left); }
 .pc-actor--right .pc-body { fill: var(--pc-actor-right); }
 .pc-actor .pc-arm { stroke: var(--pc-outline); stroke-width: 6; stroke-linecap: round; }
-.pc-bubble rect { fill: var(--pc-white); stroke: var(--pc-bubble-border); stroke-width: 2; }
+.pc-bubble rect { fill: var(--pc-paper); stroke: var(--pc-bubble-rim); stroke-width: 2; }
 .pc-bubble text { font-size: 22px; }
 .pc-bubble { animation: pc-pop .45s ease-out both; transform-box: fill-box; transform-origin: center; }
 .pc-progress { display: inline-flex; gap: .3rem; margin-left: auto; }
 .pc-progress i { width: .65rem; height: .65rem; border-radius: 50%; background: var(--pc-progress-off); }
 .pc-progress i[data-on] { background: var(--pc-actor-left); }
-.pc-assistant { border-top: 1px dashed var(--pc-panel-border); margin-top: 1rem; padding-top: .75rem; display: grid; gap: .6rem; }
+.pc-assistant { border-top: 1px dashed hsl(var(--border)); margin-top: 1rem; padding-top: .75rem; display: grid; gap: .6rem; }
 .pc-comprehension { border: 0; padding: 0; }
 .pc-comprehension legend { font-weight: 600; margin-bottom: .4rem; }
 .pc-field { display: grid; gap: .3rem; font-weight: 600; }
-.pc-field textarea { font: inherit; font-weight: 400; border: 1px solid var(--pc-panel-border); border-radius: .6rem; padding: .55rem .7rem; background: var(--pc-white); color: inherit; }
-.pc-records { border-top: 1px dashed var(--pc-panel-border); margin-top: 1rem; padding-top: .75rem; display: grid; gap: .6rem; }
-.pc-child { position: fixed; inset: 0; margin: auto; width: min(56rem, 96vw); height: fit-content; max-height: 96dvh; overflow: auto; background: var(--pc-white); color: inherit; border-radius: 1.2rem; padding: 1rem; z-index: 60; display: grid; gap: .75rem; }
+.pc-field textarea { font: inherit; font-weight: 400; border: 1px solid hsl(var(--border)); border-radius: .6rem; padding: .55rem .7rem; background: hsl(var(--background)); color: inherit; }
+.pc-records { border-top: 1px dashed hsl(var(--border)); margin-top: 1rem; padding-top: .75rem; display: grid; gap: .6rem; }
+.pc-child { position: fixed; inset: 0; margin: auto; width: min(56rem, 96vw); height: fit-content; max-height: 96dvh; overflow: auto; background: hsl(var(--background)); color: inherit; border-radius: 1.2rem; padding: 1rem; z-index: 60; display: grid; gap: .75rem; }
 .pc-child-end { text-align: center; font-size: 1.2rem; font-weight: 700; }
 
 /* Kawaii até 59 meses: paleta pastel e personagens maiores. Sóbrio de 60+. */
