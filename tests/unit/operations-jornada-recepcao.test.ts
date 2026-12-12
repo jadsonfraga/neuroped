@@ -264,6 +264,13 @@ let encaixeId: string;
 
 // ── 6. Falta e cancelamento liberam o horário para nova marcação ────────────
 {
+  // Falta só existe no dia da consulta: no futuro é recusada sem efeito;
+  // quando o dia chega, a falta é registrada e libera o horário.
+  const futureNoShow = await sec({ action: "appointment_status", id: firstId, status: "no_show" });
+  assert.equal(futureNoShow.status, 409, "falta futura recusada");
+  const todayRecife = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Recife" }).format(new Date());
+  raw.prepare(`UPDATE appointments SET starts_at_local = ?, ends_at_local = ? WHERE id = ?`)
+    .run(`${todayRecife}T10:00`, `${todayRecife}T11:00`, firstId);
   const noShow = await sec({ action: "appointment_status", id: firstId, status: "no_show" });
   assert.equal(noShow.status, 200, JSON.stringify(noShow.body));
   const rebooked = await sec({
