@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { PublicBookingFallback } from "@/components/PublicBookingFallback";
+import { brandAssets } from "@/components/BrandAssets";
 import { apiRequest } from "@/lib/queryClient";
 import { errorStatus, userFacingErrorMessage } from "@/lib/apiErrorMessage";
 import {
@@ -394,7 +395,7 @@ export default function AgendarPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-16">
       <header className="overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-primary/10 via-background to-indigo-500/10 p-6 sm:p-8">
-        <div className="flex items-start gap-4"><span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground"><UserRound className="h-6 w-6" /></span><div><Badge className="mb-2 bg-primary/10 text-primary hover:bg-primary/10">Agendamento NeuroPed</Badge><h1 className="text-2xl font-black">{profile.displayName}</h1><p className="mt-1 text-sm text-muted-foreground">{profile.specialty}</p>{profile.locationLabel && <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{profile.locationLabel}</p>}{averageRating !== null && <p className="mt-2 flex items-center gap-1.5 text-xs"><Star className="h-3.5 w-3.5 fill-current text-amber-500" />{averageRating.toFixed(1)} · {profile.reviews.length} avaliação{profile.reviews.length === 1 ? "" : "ões"}</p>}</div></div>
+        <div className="flex items-start gap-4">{/jadson fraga/i.test(profile.displayName) ? <img src={brandAssets.photography.retratoJaleco} alt="Dr. Jadson Fraga, neuropediatra" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-2xl object-cover object-top" /> : <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground"><UserRound className="h-6 w-6" /></span>}<div><Badge className="mb-2 bg-primary/10 text-primary hover:bg-primary/10">Agendamento NeuroPed</Badge><h1 className="text-2xl font-black">{profile.displayName}</h1><p className="mt-1 text-sm text-muted-foreground">{profile.specialty}</p>{profile.locationLabel && <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{profile.locationLabel}</p>}{averageRating !== null && <p className="mt-2 flex items-center gap-1.5 text-xs"><Star className="h-3.5 w-3.5 fill-current text-amber-500" />{averageRating.toFixed(1)} · {profile.reviews.length} avaliação{profile.reviews.length === 1 ? "" : "ões"}</p>}</div></div>
       </header>
 
       {!profile.bookingEnabled ? (

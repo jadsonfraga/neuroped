@@ -73,6 +73,13 @@ export function PageHero({
               className="h-full w-full object-contain"
             />
           </div>
+          <div className="relative h-10 w-10 overflow-hidden rounded-xl ring-1 ring-amber-500/25">
+            <SafeAssetImage
+              src={brandAssets.photography.retratoInstitucional}
+              alt="Dr. Jadson Fraga"
+              className="h-full w-full object-cover object-top"
+            />
+          </div>
           <div className="max-w-[11.5rem] leading-tight">
             <p className="text-[11px] font-semibold tracking-tight text-foreground">
               NeuroPed SDG

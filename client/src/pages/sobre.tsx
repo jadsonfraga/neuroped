@@ -8,8 +8,13 @@ import neuralAbstractImg from "@assets/images/neural-abstract.webp";
 import drSelfie from "@assets/images/dr-jadson-selfie.jpeg";
 import drArte from "@assets/images/dr-jadson-arte.jpeg";
 import drLogoSuper from "@assets/images/dr-jadson-logo-super.jpeg";
+import { brandAssets } from "@/components/BrandAssets";
 
 const photos = [
+  // Fotografia profissional aprovada primeiro; o acervo existente permanece integral depois dela.
+  { src: brandAssets.photography.retratoInstitucional, alt: "Dr. Jadson Fraga em retrato institucional", caption: "Dr. Jadson Fraga — retrato institucional" },
+  { src: brandAssets.photography.atendimentoCrianca, alt: "Dr. Jadson Fraga em atendimento neuropediátrico lúdico", caption: "Atendimento neuropediátrico no consultório" },
+  { src: brandAssets.photography.retratoJaleco, alt: "Dr. Jadson Fraga de jaleco vermelho no consultório", caption: "Dr. Jadson Fraga no consultório" },
   { src: drLogoSuper, alt: "Mascote SuperNeuroPed — arte original", caption: "SuperNeuroPed — o mascote original do app" },
   { src: drSelfie, alt: "Dr. Jadson Fraga", caption: "Dr. Jadson Fraga Araújo Júnior" },
   { src: drArte, alt: "Dr. Jadson — Arte", caption: "Além da medicina — arte e criatividade" },
@@ -26,6 +31,8 @@ function PhotoCarousel() {
         <img
           src={photos[current].src}
           alt={photos[current].alt}
+          loading="lazy"
+          decoding="async"
           className="no-zoom-media h-full w-full object-contain transition-all duration-500"
         />
         <div className="text-overlay-safe absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 to-transparent p-4">
