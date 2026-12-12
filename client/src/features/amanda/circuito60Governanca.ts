@@ -1,7 +1,7 @@
 /**
  * Circuito Amanda 60 — governança da aplicação (funções puras, sem tela, sem rede).
  *
- * Complementa o motor de rota do circuito (PR #1756) sem tocar nos arquivos dele:
+ * Complementa o motor de rota do circuito (PR 1756 do repositório) sem tocar nos arquivos dele:
  * os tipos abaixo são estruturais e o motor os satisfaz quando for integrado.
  *
  * O que entra aqui é regra de produto, não conteúdo clínico:
