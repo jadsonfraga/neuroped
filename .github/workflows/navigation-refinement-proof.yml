@@ -57,6 +57,14 @@ jobs:
           touch client/index.html
           node tests/e2e/navigation-refinement-proof.mjs depois artifacts/nav-refinement/depois
           echo "${GITHUB_SHA}" > artifacts/nav-refinement/sha-testado.txt
+      - name: Relatórios e capturas lado a lado no log
+        if: always()
+        run: |
+          set -euo pipefail
+          echo "===REPORT antes BEGIN==="; cat artifacts/nav-refinement/antes/relatorio.json; echo "===REPORT antes END==="
+          echo "===REPORT depois BEGIN==="; cat artifacts/nav-refinement/depois/relatorio.json; echo "===REPORT depois END==="
+          python3 -m pip install --quiet pillow
+          python3 tests/e2e/navigation-refinement-side-by-side.py artifacts/nav-refinement --log
       - name: Contraste e sobreposição da barra inferior no SHA testado
         run: |
           set -euo pipefail
