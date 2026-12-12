@@ -52,7 +52,8 @@ const server = createServer((req, res) => {
     const action = url.searchParams.get("action");
     calls.push({ method: "GET", action });
     if (action === "profile") return world.profile === "error"
-      ? send(res,503,{ error:"Perfil indisponível na fixture" }) : send(res,200,profile);
+      ? send(res,503,{ error:"Perfil indisponível na fixture" })
+      : send(res,200, world.profile === "reception" ? { ...profile, receptionOnly: true } : profile);
     if (action === "slots") return send(res, 200, { slots: slotsOf(url.searchParams.get("date")) });
     if (action === "providers") return send(res, 200, { providers: [{ slug: SLUG, displayName: profile.displayName, specialty: profile.specialty, locationLabel: profile.locationLabel }] });
     return send(res, 404, { error: "Ação desconhecida.", code: "UNKNOWN_ACTION" });
@@ -64,6 +65,7 @@ const server = createServer((req, res) => {
       const body = raw ? JSON.parse(raw) : {};
       calls.push({ method: "POST", action: body.action });
       if (body.action === "prepare_booking") return send(res, 200, { attemptProof: "synthetic-proof" });
+      if (body.action === "waitlist") return send(res, 201, { ok: true, waitlistId: "wait-1", accessToken: "W".repeat(43), status: "waiting" });
       if (body.action === "book") return send(res, 201, { appointmentId: "apt-1", bookingToken: TOKEN, status: "requested", startsAtLocal: body.startsAtLocal, endsAtLocal: body.startsAtLocal, timezone: "America/Recife", message: "Solicitação registrada. Guarde o código para consultar ou cancelar a reserva." });
       if (body.action === "manage") {
         if (world.manage === "ok") return send(res, 200, { appointment: appointment() });
@@ -246,6 +248,32 @@ try {
     assert.ok(!/Error:|TypeError|Failed to fetch|\{/.test(shown), `falha de rede também não aparece crua: ${shown}`);
     assert.deepEqual(errors, [], "nenhum erro de página");
     await context.close();
+  }
+
+  {
+    // Só a recepção marca: sem horários nem "Solicitar este horário"; o público só pede contato.
+    const { context, page, errors } = await open("reception");
+    const card = page.getByTestId("public-reception-only");
+    await card.getByRole("heading", { name: "Marcação somente pela recepção" }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Consultar horários" }).count(), 0, "nenhuma consulta de horários ao público");
+    assert.equal(await page.getByRole("button", { name: "Solicitar este horário" }).count(), 0, "o público não reserva horário");
+    const ask = card.getByRole("button", { name: "Pedir contato da recepção" });
+    assert.equal(await ask.isDisabled(), true, "sem dados e aceite não envia");
+    await card.getByLabel("Nome da criança").fill("Criança Sintética");
+    await card.getByLabel("Responsável").fill("Resp Sintético");
+    await card.getByLabel("Telefone").fill("11999998888");
+    await card.getByRole("checkbox").check();
+    await axeClean(page, '[data-testid="public-reception-only"]', "modo só recepção");
+    await ask.click();
+    await page.getByText("Pedido enviado à recepção ✓").first().waitFor();
+    const actions = calls.map((call) => call.action);
+    assert.ok(actions.includes("waitlist"), "pedido de contato enviado");
+    for (const forbidden of ["slots", "prepare_booking", "book", "reschedule"]) {
+      assert.equal(actions.includes(forbidden), false, `modo só recepção não chama ${forbidden}`);
+    }
+    assert.deepEqual(errors, [], "nenhum erro de página");
+    await context.close();
+    console.log("[public-booking-page-e2e] ✓ modo só recepção: sem horários, pedido de contato, axe");
   }
 
   console.log("[public-booking-page-e2e] ✓ horário usado sai da lista, estado em português, remarcar com data, 404 ≠ servidor ≠ rede, nenhum erro cru na tela e axe");

@@ -312,6 +312,15 @@ for (const [name, workflow, firstJob] of [
     new RegExp(`${firstJob}:\\n\\s*needs: assert-main`),
     `${name} deve bloquear todos os jobs de publicação atrás de assert-main`,
   );
+  // Com a fila de runners saturada e merges frequentes na main, cancelar o
+  // deploy em andamento impede que qualquer um termine (inanição) e faz o
+  // relatório publicar "falha" num SHA que só foi substituído. O grupo de
+  // concorrência já serializa: um em execução e, no máximo, o mais novo pendente.
+  assert.match(
+    workflow,
+    /\nconcurrency:\n\s+group: [^\n]+\n\s+cancel-in-progress: false\n/,
+    `${name} deve serializar deploys sem cancelar o que já está em andamento`,
+  );
 }
 
 assert.match(

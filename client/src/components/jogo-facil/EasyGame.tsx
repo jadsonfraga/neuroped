@@ -16,8 +16,8 @@ import { Check, ChevronRight, Copy, Download, Play, RotateCcw, SkipForward, Undo
 import { Button } from "@/components/ui/button";
 import { adultHoldHint, useAdultHold } from "@/hooks/useAdultHold";
 import { DEFAULT_HERO, HeroGrid, NEUTRAL_CHEERS, StarCounter, type Hero } from "@/components/aventura";
-import { EASY_OUTCOME_LABEL, OBJECTIVE_OUTCOME_LABEL, acceptManualTap, buildEasyReport, easyCounts, type EasyAnswerDetail, type EasyOutcome, type EasyRecord } from "./easyReport";
-export { EASY_OUTCOME_LABEL, OBJECTIVE_OUTCOME_LABEL, buildEasyReport, easyCounts, type EasyAnswerDetail, type EasyOutcome, type EasyRecord } from "./easyReport";
+import { EASY_OUTCOME_LABEL, OBJECTIVE_OUTCOME_LABEL, acceptManualTap, buildEasyReport, easyCounts, type EasyAnswerDetail, type EasyAudience, type EasyOutcome, type EasyRecord } from "./easyReport";
+export { EASY_OUTCOME_LABEL, OBJECTIVE_OUTCOME_LABEL, buildEasyReport, buildFamilyReport, easyCounts, type EasyAnswerDetail, type EasyAudience, type EasyOutcome, type EasyRecord } from "./easyReport";
 
 export interface EasyStep {
   id: string;
@@ -50,6 +50,12 @@ export interface EasyGameProps {
    * segundo toque de um toque duplo responda o item seguinte.
    */
   objective?: boolean;
+  /**
+   * "familia" (versão para os pais): mesmos itens e mesma sequência, mas o
+   * resultado não mostra certo/errado, contagem de acertos nem resposta
+   * esperada. Padrão "equipe" mantém a versão original intacta.
+   */
+  audience?: EasyAudience;
 }
 
 function download(text: string, name: string) {
@@ -82,7 +88,8 @@ function ResultsHandoverButton({ testid, onOpen }: { testid: string; onOpen: () 
   );
 }
 
-export default function EasyGame({ title, ageLabel, nature, steps, testid = "jogo-facil", onProgress, onRestart, footer, objective = false }: EasyGameProps) {
+export default function EasyGame({ title, ageLabel, nature, steps, testid = "jogo-facil", onProgress, onRestart, footer, objective = false, audience = "equipe" }: EasyGameProps) {
+  const family = audience === "familia";
   const [index, setIndex] = useState(0);
   const [records, setRecords] = useState<EasyRecord[]>([]);
   const [childOpen, setChildOpen] = useState(objective);
@@ -181,7 +188,7 @@ export default function EasyGame({ title, ageLabel, nature, steps, testid = "jog
     onRestart?.();
   }
   const report = finished
-    ? buildEasyReport({ title, ageLabel, nature, records, totalSteps: steps.length, footer, objective })
+    ? buildEasyReport({ title, ageLabel, nature, records, totalSteps: steps.length, footer, objective, audience })
     : "";
   async function copy() {
     try {
@@ -365,32 +372,57 @@ export default function EasyGame({ title, ageLabel, nature, steps, testid = "jog
                 : `${hero.emoji} ${hero.name} completou ${stars} de ${steps.length} passos. Estrelas são participação, não nota.`}
             </p>
           </div>
-          <div className="mt-5 grid gap-3 sm:grid-cols-3" role="list" aria-label="Resumo do jogo">
-            <div role="listitem" className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-center dark:bg-emerald-950/40"><div className="text-3xl font-black tabular-nums" data-testid={`${testid}-count-acertou`}>{counts.acertou}</div><div className="text-sm font-semibold">{label.acertou}</div></div>
-            <div role="listitem" className="rounded-2xl border border-rose-300 bg-rose-50 p-4 text-center dark:bg-rose-950/40"><div className="text-3xl font-black tabular-nums" data-testid={`${testid}-count-nao`}>{counts.nao}</div><div className="text-sm font-semibold">{label.nao}</div></div>
-            <div role="listitem" className="rounded-2xl border border-slate-300 bg-slate-50 p-4 text-center dark:bg-slate-900/60"><div className="text-3xl font-black tabular-nums" data-testid={`${testid}-count-pulou`}>{counts.pulou}</div><div className="text-sm font-semibold">{label.pulou}</div></div>
-          </div>
-          <p className="mt-4 rounded-xl bg-muted p-3 text-xs leading-relaxed text-muted-foreground">
-            {objective
-              ? "Certo e errado são o toque da criança comparado à resposta única de cada item. Não é escore, percentil, ponto de corte nem diagnóstico. Quem lê e conclui é o médico."
-              : "Resultado descritivo do que foi registrado em cada item; alguns itens podem ser concluídos automaticamente pela interação da criança na tela. Não é escore, percentil, ponto de corte nem diagnóstico. Quem lê e conclui é o médico."}
-          </p>
-          <ol className="mt-4 space-y-1 text-sm">
-            {records.map((r, i) => (
-              <li key={`${r.id}-${i}`} className="flex items-center gap-2 rounded-xl border px-3 py-2">
-                <span className="w-6 text-right tabular-nums text-muted-foreground">{i + 1}.</span>
-                <span className="min-w-0 flex-1">
-                  <span className="text-muted-foreground">{r.group} · </span>{r.title}
-                  {r.chosen !== undefined && <span className="ml-2 text-xs text-muted-foreground">tocou {r.chosen}{r.outcome === "nao" && r.correct !== undefined ? ` · certo: ${r.correct}` : ""}</span>}
-                </span>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${r.outcome === "acertou" ? "bg-emerald-100 text-emerald-900" : r.outcome === "nao" ? "bg-rose-100 text-rose-900" : "bg-slate-200 text-slate-800"}`}>{label[r.outcome]}</span>
-              </li>
-            ))}
-          </ol>
+          {family ? (
+            <>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2" role="list" aria-label="Resumo do jogo">
+                <div role="listitem" className="rounded-2xl border bg-muted/40 p-4 text-center"><div className="text-3xl font-black tabular-nums" data-testid={`${testid}-count-respondidos`}>{counts.total - counts.pulou}</div><div className="text-sm font-semibold">Com resposta</div></div>
+                <div role="listitem" className="rounded-2xl border bg-muted/40 p-4 text-center"><div className="text-3xl font-black tabular-nums" data-testid={`${testid}-count-pulou`}>{counts.pulou}</div><div className="text-sm font-semibold">Sem resposta</div></div>
+              </div>
+              <p className="mt-4 rounded-xl bg-muted p-3 text-xs leading-relaxed text-muted-foreground" data-testid={`${testid}-family-note`}>
+                Aqui aparece só o que a criança tocou. O aplicativo não mostra se a resposta foi certa ou errada: quem confere e interpreta é o médico. Não é nota nem diagnóstico. Copie ou baixe o resultado e leve à consulta.
+              </p>
+              <ol className="mt-4 space-y-1 text-sm">
+                {records.map((r, i) => (
+                  <li key={`${r.id}-${i}`} className="flex items-center gap-2 rounded-xl border px-3 py-2">
+                    <span className="w-6 text-right tabular-nums text-muted-foreground">{i + 1}.</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="text-muted-foreground">{r.group} · </span>{r.title}
+                    </span>
+                    <span className="text-xs text-muted-foreground">{r.outcome === "pulou" || r.chosen === undefined ? "sem resposta" : `tocou ${r.chosen}`}</span>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : (
+            <>
+            <div className="mt-5 grid gap-3 sm:grid-cols-3" role="list" aria-label="Resumo do jogo">
+              <div role="listitem" className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-center dark:bg-emerald-950/40"><div className="text-3xl font-black tabular-nums" data-testid={`${testid}-count-acertou`}>{counts.acertou}</div><div className="text-sm font-semibold">{label.acertou}</div></div>
+              <div role="listitem" className="rounded-2xl border border-rose-300 bg-rose-50 p-4 text-center dark:bg-rose-950/40"><div className="text-3xl font-black tabular-nums" data-testid={`${testid}-count-nao`}>{counts.nao}</div><div className="text-sm font-semibold">{label.nao}</div></div>
+              <div role="listitem" className="rounded-2xl border border-slate-300 bg-slate-50 p-4 text-center dark:bg-slate-900/60"><div className="text-3xl font-black tabular-nums" data-testid={`${testid}-count-pulou`}>{counts.pulou}</div><div className="text-sm font-semibold">{label.pulou}</div></div>
+            </div>
+            <p className="mt-4 rounded-xl bg-muted p-3 text-xs leading-relaxed text-muted-foreground">
+              {objective
+                ? "Certo e errado são o toque da criança comparado à resposta única de cada item. Não é escore, percentil, ponto de corte nem diagnóstico. Quem lê e conclui é o médico."
+                : "Resultado descritivo do que foi registrado em cada item; alguns itens podem ser concluídos automaticamente pela interação da criança na tela. Não é escore, percentil, ponto de corte nem diagnóstico. Quem lê e conclui é o médico."}
+            </p>
+            <ol className="mt-4 space-y-1 text-sm">
+              {records.map((r, i) => (
+                <li key={`${r.id}-${i}`} className="flex items-center gap-2 rounded-xl border px-3 py-2">
+                  <span className="w-6 text-right tabular-nums text-muted-foreground">{i + 1}.</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="text-muted-foreground">{r.group} · </span>{r.title}
+                    {r.chosen !== undefined && <span className="ml-2 text-xs text-muted-foreground">tocou {r.chosen}{r.outcome === "nao" && r.correct !== undefined ? ` · certo: ${r.correct}` : ""}</span>}
+                  </span>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${r.outcome === "acertou" ? "bg-emerald-100 text-emerald-900" : r.outcome === "nao" ? "bg-rose-100 text-rose-900" : "bg-slate-200 text-slate-800"}`}>{label[r.outcome]}</span>
+                </li>
+              ))}
+            </ol>
+            </>
+          )}
           <div className="mt-5 flex flex-wrap gap-2">
             <Button size="lg" className="rounded-2xl font-black" onClick={() => void copy()}><Copy className="mr-2 h-4 w-4" /> Copiar resultado</Button>
             <Button size="lg" variant="outline" className="rounded-2xl" onClick={() => download(report, `${title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-modo-facil.txt`)}><Download className="mr-2 h-4 w-4" /> Baixar resultado</Button>
-            <Button size="lg" variant="outline" className="rounded-2xl" onClick={() => { if (window.confirm("Começar uma nova aplicação apaga este resultado da tela. Copie ou baixe antes, se precisar. Continuar?")) restart(); }}><RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" /> Começar nova aplicação</Button>
+            <Button size="lg" variant="outline" className="rounded-2xl" onClick={() => { if (window.confirm(family ? "Limpar a tela apaga este resultado. Copie ou baixe antes de limpar. Continuar?" : "Começar uma nova aplicação apaga este resultado da tela. Copie ou baixe antes, se precisar. Continuar?")) restart(); }}><RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" /> {family ? "Limpar a tela" : "Começar nova aplicação"}</Button>
           </div>
           <textarea aria-label="Resultado do jogo" readOnly value={report} className="mt-4 min-h-64 w-full rounded-xl border bg-background p-3 font-mono text-xs leading-relaxed" />
         </section>

@@ -187,5 +187,5 @@ test("entrega ao adulto: resultado com gabarito só abre segurando o botão", ()
   assert.match(handover, /segure o botão por 1 segundo/);
   assert.match(engine, /<ResultsHandoverButton testid=\{testid\} onOpen=\{openResults\} \/>/, "entrega não usa o Próximo comum");
   assert.doesNotMatch(engine, /Jogar de novo/, "sem convite a repetir até mudar o resultado");
-  assert.match(engine, /window\.confirm\("Começar uma nova aplicação apaga este resultado/);
+  assert.match(engine, /window\.confirm\(family \? "Limpar a tela apaga este resultado\. Copie ou baixe antes de limpar\. Continuar\?" : "Começar uma nova aplicação apaga este resultado/);
 });

@@ -313,7 +313,8 @@ let firstId = "";
   const slots = async (date: string) => {
     const response = await publicGet({
       request: new Request(`https://neuroped.test/api/public-booking?action=slots&provider=dra-alfa&service=${serviceId}&date=${date}`),
-      env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
+      // Horários públicos como observável da disponibilidade: caminho online (PUBLIC_SELF_BOOKING="on").
+      env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" },
     } as never);
     const body = await response.json() as any;
     assert.equal(body.bookingEnabled, true, JSON.stringify(body));
