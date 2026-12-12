@@ -35,7 +35,8 @@ try {
   const resultPosts = [];
   const sentBodies = [];
   page.on("request", (req) => sentBodies.push(req.url() + (req.postData() ?? "")));
-  await page.route("**/api/patients**", async (route) => {
+  // Predicado em vez de glob: casa a rota pelo caminho, com ou sem query.
+  await page.route((url) => url.pathname === "/api/patients" || url.pathname.startsWith("/api/patients/"), async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     if (request.method() === "POST" && url.pathname === "/api/patients") {
@@ -55,12 +56,19 @@ try {
     }
     return route.fulfill({ status: 404, contentType: "application/json", body: "{}" });
   });
-  await page.route("**/api/results**", async (route) => {
+  await page.route((url) => url.pathname === "/api/results" || url.pathname.startsWith("/api/results/"), async (route) => {
     resultPosts.push(route.request().postDataJSON());
     return route.fulfill({ status: 201, contentType: "application/json", body: "{}" });
   });
 
   const consoleErrors = [];
+  const apiResponses = [];
+  page.on("response", async (response) => {
+    const url = new URL(response.url());
+    if (!url.pathname.startsWith("/api/")) return;
+    const type = response.headers()["content-type"] ?? "";
+    apiResponses.push(`${response.request().method()} ${url.pathname}${url.search} -> ${response.status()} ${type}`);
+  });
   page.on("console", (msg) => {
     if (msg.type() === "error") consoleErrors.push(msg.text());
   });
@@ -74,7 +82,8 @@ try {
       text: document.body.innerText.slice(0, 2000),
     }));
     console.error("[backup-cifrado] lista não apareceu:", JSON.stringify(seen, null, 2));
-    console.error("[backup-cifrado] requisições:", sentBodies.map((entry) => entry.slice(0, 160)));
+    console.error("[backup-cifrado] API:", apiResponses);
+    console.error("[backup-cifrado] requisições à API:", sentBodies.filter((entry) => entry.includes("/api/")).map((entry) => entry.slice(0, 160)));
     console.error("[backup-cifrado] erros:", pageErrors, consoleErrors.slice(0, 10));
     throw error;
   }
