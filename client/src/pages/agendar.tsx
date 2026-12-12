@@ -113,7 +113,7 @@ export default function AgendarPage() {
             setLoading(false);
             return;
           }
-          setError("Nenhum profissional está com o agendamento online ativo.");
+          setError("Nenhum profissional está com a página de marcação ativa.");
           setLoading(false);
           return;
         }
@@ -398,7 +398,7 @@ export default function AgendarPage() {
       </header>
 
       {!profile.bookingEnabled ? (
-        <Card><CardContent className="p-6"><h2 className="font-bold">Agendamento online ainda não está ativo</h2><p className="mt-2 text-sm text-muted-foreground">O perfil pode ser consultado, mas nenhum horário é oferecido enquanto a clínica não habilitar a agenda.</p><PublicBookingFallback /></CardContent></Card>
+        <Card><CardContent className="p-6"><h2 className="font-bold">Página de marcação ainda não está ativa</h2><p className="mt-2 text-sm text-muted-foreground">O perfil pode ser consultado, mas nenhum horário é oferecido enquanto a clínica não habilitar a agenda.</p><PublicBookingFallback /></CardContent></Card>
       ) : profile.receptionOnly ? (
         <Card data-testid="public-reception-only"><CardContent className="space-y-5 p-5 sm:p-6">
           <div><h2 className="font-bold">Marcação somente pela recepção</h2><p className="mt-2 text-sm text-muted-foreground">A consulta é marcada pela recepção da clínica. Deixe seu contato e a recepção retorna para combinar o horário. Este pedido não reserva horário.</p><PublicBookingFallback /></div>
