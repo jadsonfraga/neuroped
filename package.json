@@ -114,7 +114,7 @@
     "test:e2e:amanda": "node tests/e2e/amanda.mjs && node tests/e2e/amanda-17-faixas.mjs",
     "test:e2e:eon-digital": "node tests/e2e/eon-digital.mjs",
     "test:social-mind": "node --import tsx --test tests/unit/social-mind.test.ts tests/unit/social-mind-discovery.test.ts",
-    "test:direct-track": "node --import tsx --test tests/unit/direct-track-tabs.test.ts && node --import tsx --test tests/unit/aventura-gamification-static.test.mjs && node --import tsx --test tests/unit/modo-facil.test.ts && node --import tsx --test tests/unit/cognitive-age-bank.test.ts && node --import tsx --test tests/unit/objective-bank.test.ts && npm run test:super-neuropad && node --import tsx --test tests/unit/direct5.test.ts",
+    "test:direct-track": "node --import tsx --test tests/unit/direct-track-tabs.test.ts && node --import tsx --test tests/unit/direct-activities-inventory.test.tsx && node --import tsx --test tests/unit/aventura-gamification-static.test.mjs && node --import tsx --test tests/unit/modo-facil.test.ts && node --import tsx --test tests/unit/cognitive-age-bank.test.ts && node --import tsx --test tests/unit/objective-bank.test.ts && npm run test:super-neuropad && node --import tsx --test tests/unit/direct5.test.ts",
     "test:e2e:visitor-scales": "node tests/e2e/visitor-scales-only.mjs",
     "test:e2e:snap-answers": "node tests/e2e/snap-native-answers.mjs",
     "test:e2e:modo-facil": "node tests/e2e/modo-facil.mjs",
