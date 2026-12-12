@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { adultHoldHint, useAdultHold, useEscapeHold } from "@/hooks/useAdultHold";
 import { Link } from "wouter";
 import { Brain, Eye, Hand, MessageCircle, Users, CheckCircle2, ArrowRight } from "lucide-react";
@@ -12,6 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
 import { getAuthSessionEpoch } from "@/lib/authClient";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
+import { useSpeech } from "@/hooks/useSpeech";
 import { roleHasPermission } from "@shared/permissions";
 import { DIRECT5_VERSION, direct5Stations, tasksForDirect5Age, pendingDirect5Tasks, canRecord, direct5Rows, outcomes, accessOptions, modalities, type Direct5Domain, type Observation, type Task } from "./bank";
 
@@ -44,6 +45,12 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adu
   // toque pausa e avisa; fechar exige segurar Escape por 1 segundo.
   const escape = useEscapeHold(onBack, adultHold, () => { setPaused(true); onPauseChange?.(true); });
   const heading = useRef<HTMLHeadingElement>(null);
+  // Voz para a criança (1 a 6 anos): lê exatamente o enunciado exibido; nada é dito sobre acerto ou erro.
+  const { supported: voiceSupported, speaking, speak, cancel } = useSpeech();
+  const cueText = !hidden && task.preview ? "Veja em que lugar a figura apareceu. Espere a aplicadora esconder a figura." : task.childCue;
+  useEffect(() => cancel, [cancel, task.id]);
+  useEffect(() => { if (paused) cancel(); }, [paused, cancel]);
+  const lastTap = taps.length > 0 ? taps[taps.length - 1] : null;
   return <Dialog.Root open>
     <Dialog.Portal>
       <Dialog.Overlay className="fixed inset-0 z-[100] bg-background" />
@@ -65,15 +72,16 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adu
           {!paused && rule && <p role="status" data-testid="direct5-rule" className="font-semibold">Regra {rule.current} · {rule.current === 1 ? "vermelho" : "azul"}</p>}
           {!paused && rule?.current === 1 && taps.length < 24 && <Button type="button" variant="outline" aria-describedby={adultHold ? hintId : undefined} {...advanceRule.props}>Iniciar segunda regra</Button>}
           {!paused && <p data-testid="direct5-child-cue" className="mx-auto max-w-lg rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 text-base font-semibold sm:text-xl">
-            {!hidden && task.preview ? "Veja em que lugar a figura apareceu. Espere a aplicadora esconder a figura." : task.childCue}
+            {cueText}
           </p>}
+          {!paused && voiceSupported && <Button type="button" variant="outline" size="lg" data-testid="direct5-ouvir" className="mx-auto min-h-12 rounded-full px-6 text-base" aria-label="Ouvir o enunciado" onClick={() => speak(cueText, 0.8)}>{speaking ? "🔊 Falando…" : "🔊 Ouvir"}</Button>}
           {!paused && (!hidden && task.preview ? <>
             <Visuals items={task.preview} fixedPositions />
             <Button type="button" variant="outline" onClick={() => setHidden(true)}>Ocultar estímulo (aplicadora)</Button>
           </> : <>
             {!task.preview && task.stimulus.length > 0 && <Visuals items={task.stimulus} />}
             {task.mode === "touch" && <div className={task.preview ? "grid grid-cols-2 gap-3" : "grid grid-cols-2 gap-3 sm:grid-cols-3"} role="group" aria-label="Alternativas">
-              {task.choices.map(choice => <button data-testid="direct5-choice" type="button" key={choice} aria-label={choice} disabled={taps.length >= 24} onClick={() => onTap(choice)} className="min-h-24 min-w-0 rounded-2xl border-2 border-border bg-card px-2 py-4 text-3xl font-semibold focus-visible:outline focus-visible:outline-2 active:bg-muted sm:text-5xl">{task.preview ? "⬜" : choice}</button>)}
+              {task.choices.map(choice => <button data-testid="direct5-choice" type="button" key={choice} aria-label={choice} disabled={taps.length >= 24} onClick={() => onTap(choice)} data-last-tap={lastTap === choice ? "true" : undefined} className={`min-h-24 min-w-0 rounded-2xl border-2 bg-card px-2 py-4 text-3xl font-semibold transition-transform focus-visible:outline focus-visible:outline-2 active:scale-95 active:bg-muted sm:text-5xl ${lastTap === choice ? "border-primary ring-2 ring-primary/40" : "border-border"}`}>{task.preview ? "⬜" : choice}</button>)}
             </div>}
             {task.mode === "touch" && taps.length > 0 && <p role="status" className="text-sm text-muted-foreground">{taps.length >= 24 ? "Limite de 24 seleções registrado; devolva o dispositivo à aplicadora." : "Toque registrado. Continue quando desejar."}</p>}
           </>)}
