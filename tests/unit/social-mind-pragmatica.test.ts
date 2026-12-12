@@ -38,7 +38,7 @@ test("relatório da Pragmática lista só tarefas de pragmática", () => {
 });
 
 test("escolha da criança não apaga o que o profissional digitou", () => {
-  assert.equal(mergeChildChoice("", "Ele ficou triste"), "Escolha na tela da criança: Ele ficou triste");
+  assert.equal(mergeChildChoice("", "Ele ficou triste"), "Ele ficou triste");
   assert.equal(mergeChildChoice("Disse que o amigo chorou", undefined), "Disse que o amigo chorou");
   const once = mergeChildChoice("Disse que o amigo chorou", "Triste");
   assert.equal(once, "Disse que o amigo chorou\nEscolha na tela da criança: Triste");

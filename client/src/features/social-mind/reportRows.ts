@@ -17,14 +17,15 @@ const CHILD_CHOICE_PREFIX = "Escolha na tela da criança: ";
 
 /**
  * Junta a opção tocada pela criança ao que o profissional já digitou, sem apagar
- * o texto dele. A escolha fica numa linha própria, marcada como da tela da
- * criança; voltar à tela de novo troca só essa linha.
+ * o texto dele. Sem texto digitado, a escolha entra como está (contrato antigo).
+ * Com texto, a escolha fica numa linha própria, marcada como da tela da criança;
+ * voltar à tela de novo troca só essa linha.
  */
 export function mergeChildChoice(typed: string, choice: string | undefined): string {
   if (!choice) return typed;
   const kept = typed.split("\n").filter(line => !line.startsWith(CHILD_CHOICE_PREFIX)).join("\n").trim();
-  const line = `${CHILD_CHOICE_PREFIX}${choice}`;
-  return kept ? `${kept}\n${line}` : line;
+  if (!kept) return choice;
+  return `${kept}\n${CHILD_CHOICE_PREFIX}${choice}`;
 }
 export const socialMindDescription = "Instrumento autoral, observacional, em desenvolvimento e sem validação psicométrica.";
 
