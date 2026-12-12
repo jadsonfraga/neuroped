@@ -3,6 +3,20 @@ import { setTimeout as pause } from "node:timers/promises";
 import { chromium } from "playwright";
 import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions } from "../../scripts/lib/browser-audit-runtime.mjs";
 
+// O app tira o patientId da URL (fica em history.state). Para reabrir a ficha em
+// outra aba ou contexto, o teste monta o link profundo com o patientId explícito.
+const withPatientId = (href, patientId, drop = []) => {
+  const url = new URL(href);
+  const raw = url.hash.replace(/^#/, "");
+  const index = raw.indexOf("?");
+  const path = index >= 0 ? raw.slice(0, index) : raw;
+  const params = new URLSearchParams(index >= 0 ? raw.slice(index + 1) : "");
+  for (const name of drop) params.delete(name);
+  params.set("patientId", patientId);
+  url.hash = path + "?" + params.toString();
+  return url.href;
+};
+
 const base = new URL(process.env.LIVE_DISCOVERY_URL);
 assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(base.hostname));
 assert.ok(process.env.LIVE_DISCOVERY_EMAIL?.endsWith("@example.test"));
@@ -57,11 +71,12 @@ try {
   const writes = [];
   page.on("request", r => { if (r.method() !== "GET" && new URL(r.url()).pathname.startsWith("/api/live/")) writes.push(r.method()); });
   await page.getByRole("link",{name:"Revisar no prontuário",exact:true}).click();
-  await page.waitForURL(url => url.href.includes("/prontuario") && url.href.includes(appointment.id) && url.href.includes(patient));
+  await page.waitForURL(url => url.href.includes("/prontuario") && url.href.includes(appointment.id) && !url.href.includes(patient));
+  assert.equal(await page.evaluate(() => history.state?.npRouteParams?.patientId), patient, "o paciente segue no estado do histórico, fora da URL");
   assert.ok(!decodeURIComponent(page.url()).includes(note));
   await page.getByTestId("consulta-hoje-revisao").getByText(note,{exact:false}).waitFor({timeout:6000});
   assert.deepEqual(writes, [], "abrir a revisão não pode gravar observações");
-  const reviewUrl = page.url();
+  const reviewUrl = withPatientId(page.url(), patient);
   const panel = page.getByTestId("consulta-hoje-revisao");
   const approve = panel.getByRole("button", {name:"Aprovar e gravar observação"});
   await approve.waitFor({timeout:6000});
@@ -99,7 +114,7 @@ try {
   await page.evaluate(({ appointmentId }) => {
     location.hash = "/prontuario?patientId=audit-patient-001&appointmentId=" + encodeURIComponent(appointmentId) + "&consultaReview=1";
   }, { appointmentId: appointment.id });
-  await page.waitForURL(url => url.href.includes("audit-patient-001"));
+  await page.waitForFunction(() => history.state?.npRouteParams?.patientId === "audit-patient-001");
   await page.getByTestId("consulta-hoje-revisao").waitFor({state:"detached"});
   await page.getByTestId("consulta-hoje-gravada").waitFor({state:"detached"});
   await page.goto(reviewUrl);
@@ -119,7 +134,7 @@ try {
   await reread.locator("#login-password").fill(process.env.LIVE_DISCOVERY_PASSWORD);
   await reread.getByTestId("login-form").locator("button[type=submit]").click();
   await reread.waitForURL(url => url.hash === "#/pacientes");
-  await reread.goto(reviewUrl.replace("&consultaReview=1",""));
+  await reread.goto(withPatientId(reviewUrl, patient, ["consultaReview"]));
   await reread.getByTestId("consulta-hoje-gravada").getByText(note,{exact:false}).waitFor();
   assert.equal(await reread.getByTestId("consulta-hoje-revisao").count(),0);
   await reread.goto(new URL("/#/paciente/" + patient, base).href);
