@@ -216,7 +216,11 @@ try {
     await target.waitFor();
     await page.waitForFunction(element => {
       const rect = element.getBoundingClientRect();
-      return document.activeElement === element && rect.top >= 55 && rect.bottom <= innerHeight;
+      const header = document.querySelector(".np-app-mobile-header");
+      const dock = document.querySelector('[data-testid="mobile-primary-dock"]')?.getBoundingClientRect();
+      const top = Math.max(55, header?.getBoundingClientRect().bottom ?? 0);
+      const bottom = dock?.height ? Math.min(innerHeight, dock.top) : innerHeight;
+      return document.activeElement === element && rect.top >= top && rect.bottom <= bottom;
     }, await target.elementHandle(), { timeout: 2500 });
   };
   await page.setViewportSize({ width: 320, height: 390 });

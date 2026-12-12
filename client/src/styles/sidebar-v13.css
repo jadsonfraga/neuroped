@@ -238,10 +238,14 @@
 .np-side-hero__label {
   position: relative;
   z-index: 1;
-  display: block;
+  /* Duas linhas em vez de reticências: "Super NeuroPad Game" e "Dyslexia
+     Risk · Jogo 5–18" eram cortados no menu de 256 px do desktop. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-size: 12px;
   font-weight: 800;
   line-height: 1.25;
@@ -357,12 +361,18 @@
 
 /* ─────────────────────────── Ações rápidas ─────────────────────────── */
 
+.np-side-tile-grid > a {
+  min-width: 0;
+  border-radius: 0.95rem;
+}
+
 .np-side-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.4rem;
+  height: 100%;
   min-height: 4.4rem;
   padding: 0.6rem 0.45rem;
   border-radius: 0.95rem;
@@ -395,6 +405,7 @@
 
 .np-side-tile__icon {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   height: 1.9rem;
@@ -415,11 +426,7 @@
 }
 
 .np-side-tile__label {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   font-size: 10.5px;
   font-weight: 700;
   line-height: 1.25;

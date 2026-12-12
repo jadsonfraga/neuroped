@@ -19,10 +19,6 @@ body.np-legal-gate-open {
     --np-dock-clearance: calc(6rem + env(safe-area-inset-bottom));
   }
 
-  html:has(body.np-mobile-dock-active) {
-    scroll-padding-bottom: var(--np-dock-clearance, 6rem);
-  }
-
   body.np-mobile-dock-active #main-content {
     padding-bottom: var(--np-dock-clearance) !important;
   }

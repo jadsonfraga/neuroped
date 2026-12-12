@@ -160,12 +160,17 @@ test("registro: data local (não UTC) e nome de arquivo sem acentos mutilados", 
   assert.match(engine, /title\.normalize\("NFD"\)\.replace\(\/\[\\u0300-\\u036f\]\/g, ""\)\.toLowerCase\(\)\.replace\(\/\[\^a-z0-9\]\+\/g, "-"\)/, "acentos removidos antes de trocar por hífen: 'Etária' vira 'etaria', não 'et-ria'");
 });
 
-test("Testes Cognitivos, modo guiado: a resposta esperada de itens de fala fica numa dobra do aplicador, não solta na tela compartilhada", () => {
+test("Testes Cognitivos, modo guiado: resposta esperada, palavra do ditado e marcação só aparecem com o adulto segurando o botão", () => {
   assert.doesNotMatch(cognitive, /Esperado: <strong>\{q\.expected\}<\/strong>/);
-  assert.match(cognitive, /data-testid="cognitive-say-expected"/);
-  const fold = cognitive.slice(cognitive.indexOf('data-testid="cognitive-say-expected"'), cognitive.indexOf("</details>", cognitive.indexOf('data-testid="cognitive-say-expected"')));
-  assert.match(fold, /Resposta esperada \(só o aplicador lê\)/);
-  assert.match(fold, /<strong>\{q\.expected\}<\/strong>/);
+  assert.doesNotMatch(cognitive, /<details[^>]*data-testid="cognitive-(say-expected|dictation-word)"/, "dobra <details> fica a um toque da criança");
+  const reveal = cognitive.match(/function AdultReveal[\s\S]*?\n}\n/)?.[0] ?? "";
+  assert.match(reveal, /useAdultHold\(\(\) => setOpen\(true\), !open\)/, "conteúdo do adulto só entra no DOM após segurar");
+  assert.match(reveal, /if \(open\) \{/);
+  const say = cognitive.slice(cognitive.indexOf('testid="cognitive-say-expected"'), cognitive.indexOf("</AdultReveal>", cognitive.indexOf('testid="cognitive-say-expected"')));
+  assert.match(say, /<strong>\{q\.expected\}<\/strong>/);
+  assert.match(say, /register\("Respondeu certo", true\)/, "semântica do registro preservada");
+  assert.doesNotMatch(say, /emerald|rose|<Check|<X /, "sem cor ou ícone de certo e errado");
+  assert.match(cognitive, /<AdultReveal key=\{`dictation-\$\{q\.id\}`\} testid="cognitive-dictation-word"/);
 });
 
 test("Testes Cognitivos: Modo Fácil informa progresso e guarda a saída, o reinício e a troca de idade", () => {
@@ -173,4 +178,14 @@ test("Testes Cognitivos: Modo Fácil informa progresso e guarda a saída, o rein
   assert.match(cognitive, /if \(easyProgress > 0 && !window\.confirm\(EASY_EXIT_PROMPT\)\) return false;\s*setEasyProgress\(0\);\s*setConfirmed\(false\);/, "Reiniciar jogo confirma antes de apagar");
   assert.match(cognitive, /onChange=\{\(e\) => \{\s*if \(!resetAdventure\(\)\) return;/, "trocar a idade confirma antes de apagar");
   assert.match(cognitive, /steps=\{easySteps\}\s*onProgress=\{setEasyProgress\}/);
+});
+
+test("entrega ao adulto: resultado com gabarito só abre segurando o botão", () => {
+  const handover = engine.match(/function ResultsHandoverButton[\s\S]*?\n}\n/)?.[0] ?? "";
+  assert.ok(handover, "botão de entrega isolado");
+  assert.match(handover, /useAdultHold\(onOpen, true\)/, "proteção de toque infantil sempre ligada");
+  assert.match(handover, /segure o botão por 1 segundo/);
+  assert.match(engine, /<ResultsHandoverButton testid=\{testid\} onOpen=\{openResults\} \/>/, "entrega não usa o Próximo comum");
+  assert.doesNotMatch(engine, /Jogar de novo/, "sem convite a repetir até mudar o resultado");
+  assert.match(engine, /window\.confirm\(family \? "Limpar a tela apaga este resultado\. Copie ou baixe antes de limpar\. Continuar\?" : "Começar uma nova aplicação apaga este resultado/);
 });

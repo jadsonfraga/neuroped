@@ -48,6 +48,25 @@ import { readJsonBody as readBody, nowInProviderTimezone as nowInTimezone } from
  * (`cancel`) ficam liberados: a família nunca perde o direito de desfazer a
  * própria reserva por a clínica estar sem assinatura.
  */
+/**
+ * Regra inegociável do Dr. Jadson: o paciente não se autoagenda; só a recepção
+ * marca. Marcar e remarcar pelo link público ficam fechados no servidor, mesmo
+ * com o perfil `booking_enabled`, e só reabrem com PUBLIC_SELF_BOOKING="on".
+ * Ver o perfil, pedir contato da recepção (lista de espera, que não reserva
+ * horário), consultar e cancelar a própria reserva continuam disponíveis.
+ */
+export function publicSelfBookingAllowed(env: Pick<OperationsEnv, "PUBLIC_SELF_BOOKING">): boolean {
+  return env.PUBLIC_SELF_BOOKING === "on";
+}
+
+function receptionOnlyResponse(): Response {
+  return errorResponse(
+    "A marcação de consultas é feita somente pela recepção da clínica. Deixe seu contato para a recepção retornar.",
+    "RECEPTION_ONLY",
+    409,
+  );
+}
+
 async function clinicBookingUnavailable(
   db: D1Database,
   providerUserId: string,
@@ -143,6 +162,7 @@ async function publicProfile(db: D1Database, env: OperationsEnv, slug: string, c
     .all<any>();
   return {
     ...profileToApi(provider),
+    receptionOnly: !publicSelfBookingAllowed(env),
     services: (services.results ?? []).map(serviceToApi),
     reviews: await Promise.all(
       (reviews.results ?? []).map(async (row) => ({
@@ -220,6 +240,9 @@ export const onRequestGet: PagesFunction<OperationsEnv> = async ({ env, request 
     if (!provider) return errorResponse("Perfil não encontrado.", "NOT_FOUND", 404);
 
     if (action === "slots") {
+      if (!publicSelfBookingAllowed(env)) {
+        return jsonResponse({ slots: [], bookingEnabled: false, receptionOnly: true });
+      }
       if (!provider.booking_enabled) {
         return jsonResponse({ slots: [], bookingEnabled: false });
       }
@@ -296,6 +319,8 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
       });
     }
 
+    if (action === "prepare_booking" && !publicSelfBookingAllowed(env)) return receptionOnlyResponse();
+
     if (action === "prepare_booking" || action === "recover_booking") {
       const provider = await getProviderBySlug(env.DB, cleanText(body.provider, 60));
       const clinicSlug = cleanOptionalText(body.clinic, 80);
@@ -349,6 +374,7 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
     }
 
     if (action === "book") {
+      if (!publicSelfBookingAllowed(env)) return receptionOnlyResponse();
       if (body.privacyAccepted !== true) {
         return errorResponse("É necessário aceitar o aviso de privacidade do agendamento.", "CONSENT_REQUIRED", 400);
       }
@@ -515,6 +541,7 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
     }
 
     if (action === "reschedule") {
+      if (!publicSelfBookingAllowed(env)) return receptionOnlyResponse();
       const token = cleanText(body.token, 200);
       const appointment = await findAppointmentByToken(env.DB, token);
       if (!appointment) return errorResponse("Reserva não encontrada.", "NOT_FOUND", 404);

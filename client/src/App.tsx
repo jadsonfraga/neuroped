@@ -129,6 +129,7 @@ const SuperpowersPage = lazy(() => import("@/features/superpowers/SuperpowersPag
 const SuperpowersToolPage = lazy(() => import("@/features/superpowers/SuperpowersToolPage"));
 const AtividadesGuiadas = lazy(() => import("@/features/atividades-guiadas/AtividadesGuiadas"));
 const Direct5Page = lazy(() => import("@/features/direct5/Direct5"));
+const ExpressoesIdiomaticasPage = lazy(() => import("@/pages/expressoes-idiomaticas"));
 const SocialMindPage = lazy(() => import("@/features/social-mind/SocialMind"));
 const EonDigitalPage = lazy(() => import("@/features/eon-digital/EonDigital"));
 const PorFaixaEtariaPage = lazy(() => import("@/pages/por-faixa-etaria"));
@@ -193,6 +194,7 @@ const Alfabeto = lazy(() => import("@/pages/alfabeto"));
 const Numeros = lazy(() => import("@/pages/numeros"));
 const PreConsultaPage = lazy(() => import("@/pages/pre-consulta"));
 const PreConsultaObs10Page = lazy(() => import("@/pages/pre-consulta-obs10"));
+const JogosFamiliaPage = lazy(() => import("@/pages/jogos-familia"));
 const PreRetornoPage = lazy(() => import("@/pages/pre-retorno"));
 const ProntuarioPage = lazy(() => import("@/pages/prontuario"));
 const EscutaClinicaPage = lazy(() => import("@/pages/escuta-clinica"));
@@ -407,6 +409,7 @@ function AppRouter() {
             <Route path="/direct5" component={Direct5Page} />
             <Route path="/social-mind">{() => <SocialMindPage />}</Route>
             <Route path="/habilidades-sociais" component={HabilidadesSociais} />
+            <Route path="/expressoes-idiomaticas" component={ExpressoesIdiomaticasPage} />
             <Route path="/pragmatica">{() => <SocialMindPage pragmaticsOnly />}</Route>
             <Route path="/por-faixa-etaria" component={PorFaixaEtariaPage} />
             <Route path="/memoria-clinica" component={MemoriaClinicaPage} />
@@ -466,6 +469,8 @@ function AppRouter() {
             ))}
 
             <Route path="/avaliacao-pre-consulta-faixa-etaria" component={PreConsultaObs10Page} />
+            {/* Versão para os pais (Sonda 10 e OBS-10 objetivos). Mesmo acesso das versões da equipe. */}
+            <Route path="/jogos-familia" component={JogosFamiliaPage} />
             <Route path="/exame-neurologico-mental"><RouteGuard roles={["admin", "professional"]}><ExamePorIdade /></RouteGuard></Route>
             <Route path="/exame-via-assistente" component={ExameViaAssistente} />
             <Route path="/avaliar-direto" component={AvaliarDireto} />

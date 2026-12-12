@@ -88,7 +88,8 @@ const MAIL_ENV = {
   AUTH_EMAIL_FROM: "NeuroPed <agenda@neuroped.test>",
 };
 let mailEnv: Record<string, string> = {};
-const env = () => ({ DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, ...mailEnv });
+// Caminho online (PUBLIC_SELF_BOOKING="on"); o padrão só-recepção está em public-booking-reception-only.test.ts.
+const env = () => ({ DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on", ...mailEnv });
 
 // ── Fetch do Resend simulado ──────────────────────────────────────────────
 type Sent = { url: string; headers: Record<string, string>; body: any };
