@@ -15,7 +15,7 @@ import {
   CheckCircle2,
   AlertTriangle,
 } from "lucide-react";
-import { activeStorageStatement } from "@/lib/storageModeStatement";
+import { storageStatementForAccessMode } from "@/lib/storageModeStatement";
 import { useAuth } from "@/contexts/AuthContext";
 
 /**
@@ -26,23 +26,24 @@ import { useAuth } from "@/contexts/AuthContext";
  * e expor falhas de carregamento sem bloquear a navegação.
  */
 
-const STORAGE = activeStorageStatement();
-
-const PRINCIPIOS = [
+function principlesFor(storage: ReturnType<typeof storageStatementForAccessMode>) {
+  return [
   { icon: Lock, titulo: "Dados sensíveis protegidos", texto: "Prontuário, documentos e dados identificáveis nunca são expostos publicamente." },
-  { icon: Database, titulo: STORAGE.title, texto: STORAGE.storage },
-  { icon: KeyRound, titulo: "Acesso à área clínica", texto: STORAGE.access },
+  { icon: Database, titulo: storage.title, texto: storage.storage },
+  { icon: KeyRound, titulo: "Acesso à área clínica", texto: storage.access },
   { icon: Smartphone, titulo: "PWA e responsividade", texto: "Funciona offline para conteúdos locais, instala como app e adapta-se a celular, tablet e desktop, com áreas de toque ampliadas." },
   { icon: Eye, titulo: "Acessibilidade", texto: "Compromisso WCAG 2.2 AA: contraste, foco visível, navegação por teclado e semântica HTML5. Ver a Declaração de Acessibilidade." },
   { icon: Server, titulo: "Transparência clínica", texto: "Instrumentos de terceiros remetem à fonte oficial e não reproduzem itens protegidos. Triagens autorais são identificadas como não normatizadas." },
   { icon: GitBranch, titulo: "Evolução versionada", texto: "Cada release significativa passa por revisão de qualidade e acessibilidade antes de ir ao ar." },
 ];
+}
 
 export default function QualidadePage() {
   // Dossiê 11/12/2026 (P1): o painel de auditoria de assets é ferramenta
   // interna de manutenção. Fica só para administrador (ou o modo local de
   // desenvolvimento); profissionais e visitantes veem apenas os princípios.
   const { user, accessMode } = useAuth();
+  const principles = principlesFor(storageStatementForAccessMode(accessMode));
   const showAssetAudit = accessMode === "local" || user?.role === "admin";
   const [assetStatus, setAssetStatus] = useState<Record<string, boolean>>({});
   const loadedCount = useMemo(
@@ -72,7 +73,7 @@ export default function QualidadePage() {
       </div>
 
       <div className="grid sm:grid-cols-2 gap-3">
-        {PRINCIPIOS.map((p) => {
+        {principles.map((p) => {
           const Icon = p.icon;
           return (
             <Card key={p.titulo}>

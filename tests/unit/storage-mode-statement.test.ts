@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolveAuthMode } from "../../client/src/lib/authCapabilityPolicy";
-import { storageStatementFor } from "../../client/src/lib/storageModeStatement";
+import { storageStatementFor, storageStatementForAccessMode } from "../../client/src/lib/storageModeStatement";
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
@@ -27,6 +27,12 @@ const local = storageStatementFor("local");
 assert.match(local.storage, /apenas neste navegador/);
 assert.match(local.access, /PIN/);
 
+// A capacidade observada prevalece sobre o modo inferido no build.
+assert.equal(storageStatementForAccessMode("remote").mode, "remote");
+assert.equal(storageStatementForAccessMode("local").mode, "local");
+const checking = storageStatementForAccessMode("checking");
+assert.doesNotMatch(checking.storage, /servidor da clínica|apenas neste navegador/);
+
 // As telas leem da fonte única e não voltam a afirmar o modo local fixo.
 const pages = {
   "client/src/pages/qualidade.tsx": read("client/src/pages/qualidade.tsx"),
@@ -34,7 +40,7 @@ const pages = {
   "client/src/pages/sobre-neuroped.tsx": read("client/src/pages/sobre-neuroped.tsx"),
 };
 for (const [path, source] of Object.entries(pages)) {
-  assert.match(source, /activeStorageStatement\(\)/, `${path} deve usar a fonte única`);
+  assert.match(source, /storageStatementForAccessMode\(accessMode\)/, `${path} deve usar a fonte única`);
   assert.doesNotMatch(source, /apenas no dispositivo|Armazenamento local por padrão|PIN master|Nada é enviado a servidores/, `${path} não pode afirmar modo fixo`);
 }
 
