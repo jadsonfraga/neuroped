@@ -11,6 +11,25 @@ import { socialMindAgeBands } from "@shared/social-mind-contract";
 export const PRAGMATIC_SCENES_VERSION = "pragmatica-cenas-1.1-proposta-48";
 export const PRAGMATIC_SCENES_APPROVAL = "proposta-aguardando-aprovacao-clinica" as const;
 
+/**
+ * Flag desligada por padrão; só "1"/"true" (VITE_PRAGMATICA_CENAS) ligam.
+ * Piloto não ativado: mesmo após merge, as cenas não aparecem sem ativação
+ * expressa — conteúdo clínico segue aguardando aprovação do Dr. Jadson.
+ */
+export function pragmaticScenesEnabled(value: unknown): boolean {
+  return value === "1" || value === "true";
+}
+
+/**
+ * Tela da criança só a partir de 24 meses e em cena não mediada. Abaixo de
+ * 24 meses a observação é mediada pelo cuidador, sem estímulo digital ao bebê.
+ */
+export function pragmaticChildScreenAllowed(
+  scene: Pick<PragmaticScene, "mediated" | "minMonths">,
+): boolean {
+  return !scene.mediated && scene.minMonths >= 24;
+}
+
 /** Animação de cada tempo da cena, executada em SVG/CSS no próprio app. */
 export type SceneAction =
   | "point" | "reach" | "wave" | "give" | "hide" | "turn-away" | "laugh"
