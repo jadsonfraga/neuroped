@@ -6,8 +6,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { socialMindAgeBands } from "../../shared/social-mind-contract";
 import {
-  buildPragmaticSceneRows, comprehensionReading, pragmaticScenes,
-  pragmaticScenesForAge, sceneStyleForAge,
+  buildPragmaticSceneRows, comprehensionReading, pragmaticChildScreenAllowed,
+  pragmaticScenes, pragmaticScenesEnabled, pragmaticScenesForAge, sceneStyleForAge,
 } from "../../client/src/features/social-mind/pragmaticScenes";
 
 test("quatro cenas por faixa etária existente, ids únicos e enredo completo", () => {
@@ -77,6 +77,7 @@ test("registro salvável traz cena, faixa, alvo, pergunta, literal, classificaç
 test("aba Pragmática integra as cenas e a tela da criança não mostra registro clínico", () => {
   const socialMind = readFileSync("client/src/features/social-mind/SocialMind.tsx", "utf8");
   assert.match(socialMind, /pragmaticsOnly && months !== null && band/);
+  assert.match(socialMind, /pragmaticScenesEnabled\(import\.meta\.env\?\.VITE_PRAGMATICA_CENAS\)/);
   assert.match(socialMind, /<PragmaticScenes months=\{months\} patientId=\{patientId\} \/>/);
   const scenes = readFileSync("client/src/features/social-mind/PragmaticScenes.tsx", "utf8");
   assert.match(scenes, /SaveToPatient/);
@@ -85,4 +86,38 @@ test("aba Pragmática integra as cenas e a tela da criança não mostra registro
   const child = scenes.slice(scenes.indexOf("<Dialog.Root"));
   assert.doesNotMatch(child, /comprehension|expectedUnderstanding|target|literal/);
   assert.doesNotMatch(scenes, /localStorage|sessionStorage/);
+});
+
+test("flag desligada por padrão: merge sem aprovação não expõe as cenas", () => {
+  for (const value of [undefined, null, "", "0", "false", "sim", 1, true]) {
+    assert.equal(pragmaticScenesEnabled(value), false, String(value));
+  }
+  assert.equal(pragmaticScenesEnabled("1"), true);
+  assert.equal(pragmaticScenesEnabled("true"), true);
+  assert.match(readFileSync(".env.example", "utf8"), /^VITE_PRAGMATICA_CENAS=$/m);
+});
+
+test("<24m mediada sem tela da criança; >=24m não mediada pode abrir", () => {
+  for (const scene of pragmaticScenes) {
+    assert.equal(pragmaticChildScreenAllowed(scene), scene.minMonths >= 24, scene.id);
+    if (scene.mediated) assert.equal(pragmaticChildScreenAllowed(scene), false, scene.id);
+  }
+  assert.equal(pragmaticChildScreenAllowed({ mediated: false, minMonths: 12 }), false);
+  assert.equal(pragmaticChildScreenAllowed({ mediated: true, minMonths: 48 }), false);
+  const scenes = readFileSync("client/src/features/social-mind/PragmaticScenes.tsx", "utf8");
+  // Botão e diálogo condicionados; cena mediada mostra roteiro textual, sem animação.
+  assert.match(scenes, /\{childScreenAllowed && \(/);
+  assert.match(scenes, /open=\{childOpen && childScreenAllowed\}/);
+  assert.match(scenes, /scene\.mediated \? \(/);
+  assert.match(scenes, /não há tela da criança nem animação para o bebê/);
+  assert.equal(scenes.match(/Abrir tela da criança/g)?.length, 1);
+});
+
+test("saída da tela da criança só por gesto de adulto (pressionar e segurar)", () => {
+  const scenes = readFileSync("client/src/features/social-mind/PragmaticScenes.tsx", "utf8");
+  assert.match(scenes, /pressione e segure para voltar ao painel/);
+  assert.match(scenes, /onPointerDown=\{startExitHold\}/);
+  assert.match(scenes, /onEscapeKeyDown=\{\(event\) => event\.preventDefault\(\)\}/);
+  assert.match(scenes, /onInteractOutside=\{\(event\) => event\.preventDefault\(\)\}/);
+  assert.doesNotMatch(scenes, /Voltar ao painel da assistente\s*<\/Button>/);
 });

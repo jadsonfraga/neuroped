@@ -23,6 +23,7 @@ import {
 import { SceneArt, SocialMindChild, type SensoryPreferences } from "./SocialMindChild";
 import { SocialMindReport } from "./SocialMindReport";
 import { PragmaticScenes } from "./PragmaticScenes";
+import { pragmaticScenesEnabled } from "./pragmaticScenes";
 import { mergeChildChoice } from "./reportRows";
 import { leavesSocialMindRoute, readSocialMindRouteParam } from "./routeParams";
 import "./SocialMind.css";
@@ -398,7 +399,8 @@ function SocialMindSession({ initialAge, pragmaticsOnly, patientId, invalidPatie
         </div>
       )}
 
-      {screen === "setup" && pragmaticsOnly && months !== null && band && (
+      {screen === "setup" && pragmaticsOnly && months !== null && band &&
+        pragmaticScenesEnabled(import.meta.env?.VITE_PRAGMATICA_CENAS) && (
         <PragmaticScenes months={months} patientId={patientId} />
       )}
 

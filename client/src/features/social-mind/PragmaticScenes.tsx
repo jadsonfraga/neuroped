@@ -9,7 +9,7 @@ import { useClinic } from "@/contexts/ClinicContext";
 import { roleHasPermission } from "@shared/permissions";
 import {
   buildPragmaticSceneRows, comprehensionLabels, comprehensionReading,
-  PRAGMATIC_SCENES_VERSION, pragmaticScenesForAge, sceneStyleForAge,
+  PRAGMATIC_SCENES_VERSION, pragmaticChildScreenAllowed, pragmaticScenesForAge, sceneStyleForAge,
   type Comprehension, type PragmaticScene, type PragmaticSceneRecord, type SceneAction,
 } from "./pragmaticScenes";
 import { pragmaticSceneNexus } from "./pragmaticNexus";
@@ -79,7 +79,9 @@ export function PragmaticScenes({ months, patientId }: { months: number; patient
   const [observation, setObservation] = useState("");
   const [records, setRecords] = useState<PragmaticSceneRecord[]>([]);
   const [savedPatientId, setSavedPatientId] = useState<string>();
+  const [holdingExit, setHoldingExit] = useState(false);
   const timer = useRef<number | undefined>(undefined);
+  const exitTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (!playing || !scene) return;
@@ -91,10 +93,12 @@ export function PragmaticScenes({ months, patientId }: { months: number; patient
   }, [playing, beatIndex, scene]);
 
   if (!scene) return null;
+  const childScreenAllowed = pragmaticChildScreenAllowed(scene);
   const finished = beatIndex >= scene.beats.length - 1 && !playing;
   const rows = records.length ? buildPragmaticSceneRows(months, records) : [];
 
   function selectScene(id: string) {
+    setChildOpen(false);
     setSceneId(id);
     setBeatIndex(0);
     setPlaying(false);
@@ -115,6 +119,23 @@ export function PragmaticScenes({ months, patientId }: { months: number; patient
     };
     setRecords((previous) => [...previous.filter((item) => item.sceneId !== scene.id), record]);
     setSavedPatientId(undefined);
+  }
+
+  // Saída da tela da criança só por gesto de adulto: pressionar e segurar.
+  function startExitHold() {
+    if (exitTimer.current !== undefined) return;
+    setHoldingExit(true);
+    exitTimer.current = window.setTimeout(() => {
+      exitTimer.current = undefined;
+      setHoldingExit(false);
+      setChildOpen(false);
+      setPlaying(false);
+    }, 1200);
+  }
+  function cancelExitHold() {
+    if (exitTimer.current !== undefined) window.clearTimeout(exitTimer.current);
+    exitTimer.current = undefined;
+    setHoldingExit(false);
   }
 
   const stage = (
@@ -166,12 +187,24 @@ export function PragmaticScenes({ months, patientId }: { months: number; patient
         <p className="sm-muted"><strong>Nexo na avaliação:</strong> {pragmaticSceneNexus(scene).circuitoStation}
           {" "}· faixa {scene.minMonths}–{scene.maxMonths} meses · registro com compreensão, resposta
           literal e observação salvando no prontuário pelo mecanismo observacional existente.</p>
-        {childOpen ? <p className="sm-muted">Cena aberta na tela da criança.</p> : stage}
-        <div className="pc-controls">
-          <Button type="button" variant="outline" onClick={() => { setBeatIndex(0); setPlaying(true); setChildOpen(true); }}>
-            Abrir tela da criança
-          </Button>
-        </div>
+        {scene.mediated ? (
+          <div className="pc-mediated" aria-label="Roteiro de observação mediada">
+            <p className="sm-muted">
+              Abaixo de 24 meses não há tela da criança nem animação para o bebê:
+              a equipe conduz a observação com o cuidador, guiada por este roteiro.
+            </p>
+            <ol>
+              {scene.beats.map((beat) => <li key={beat.caption}>{beat.caption}</li>)}
+            </ol>
+          </div>
+        ) : childOpen ? <p className="sm-muted">Cena aberta na tela da criança.</p> : stage}
+        {childScreenAllowed && (
+          <div className="pc-controls">
+            <Button type="button" variant="outline" onClick={() => { setBeatIndex(0); setPlaying(true); setChildOpen(true); }}>
+              Abrir tela da criança
+            </Button>
+          </div>
+        )}
 
         <div className="pc-assistant" aria-label="Painel da assistente">
           <h3>Perguntar e registrar (não mostrar à criança)</h3>
@@ -237,16 +270,23 @@ export function PragmaticScenes({ months, patientId }: { months: number; patient
         )}
       </Card>
 
-      <Dialog.Root open={childOpen} onOpenChange={(open) => { setChildOpen(open); if (!open) setPlaying(false); }}>
+      <Dialog.Root open={childOpen && childScreenAllowed} onOpenChange={(open) => { if (open) setChildOpen(true); }}>
         <Dialog.Portal>
           <Dialog.Overlay className="sm-child-overlay" />
           <Dialog.Content className="pc-child" aria-describedby={undefined}
-            onInteractOutside={(event) => event.preventDefault()}>
+            onInteractOutside={(event) => event.preventDefault()}
+            onEscapeKeyDown={(event) => event.preventDefault()}>
             <Dialog.Title>{scene.mediated ? "Vamos ver uma história" : "Vamos ver uma história"}</Dialog.Title>
             {stage}
             {finished && <p className="pc-child-end">Fim da história. Agora é a sua vez de contar!</p>}
-            <Button type="button" variant="outline" onClick={() => { setChildOpen(false); setPlaying(false); }}>
-              Voltar ao painel da assistente
+            <Button type="button" variant="outline"
+              aria-label="Adulto: pressione e segure para voltar ao painel da assistente"
+              onClick={(event) => event.preventDefault()}
+              onPointerDown={startExitHold} onPointerUp={cancelExitHold}
+              onPointerLeave={cancelExitHold} onPointerCancel={cancelExitHold}
+              onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && !event.repeat) startExitHold(); }}
+              onKeyUp={cancelExitHold} onBlur={cancelExitHold}>
+              {holdingExit ? "Segurando… solte para cancelar" : "Adulto: pressione e segure para voltar ao painel"}
             </Button>
           </Dialog.Content>
         </Dialog.Portal>
