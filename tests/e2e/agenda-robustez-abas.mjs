@@ -300,7 +300,7 @@ const TABS = [
   },
   {
     id: "publico", name: "Página pública", source: "dashboard",
-    ready: (panel) => panel.getByText("Perfil e autoagendamento", { exact: true }),
+    ready: (panel) => panel.getByText("Perfil e página pública de marcação", { exact: true }),
     async draft(panel) { await panel.getByLabel("Nome público", { exact: true }).fill("Nome público em rascunho"); },
     async verify(panel) {
       assert.equal(await panel.getByLabel("Nome público", { exact: true }).inputValue(), "Nome público em rascunho", "perfil em edição mantido");
