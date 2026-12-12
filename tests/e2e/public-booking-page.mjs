@@ -136,6 +136,11 @@ try {
     const { context, page } = await open("error");
     try {
       await page.getByRole("heading",{name:"Agendamento indisponível",exact:true}).waitFor();
+      // Plano B (dossiê 11/12): a família nunca fica sem caminho para marcar.
+      const whatsapp = page.getByTestId("public-booking-fallback-whatsapp");
+      await whatsapp.waitFor();
+      assert.match(await whatsapp.getAttribute("href"), /^https:\/\/wa\.me\/5587991097371\?/);
+      assert.equal(await page.getByTestId("public-booking-fallback-phone").getAttribute("href"), "tel:+5587991097371");
       world.profile="ok";
       await page.getByRole("button",{name:"Tentar novamente",exact:true}).click({timeout:3000});
       await page.getByRole("heading",{name:"Dra. Sintética",exact:true}).waitFor();

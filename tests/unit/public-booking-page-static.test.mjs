@@ -63,4 +63,15 @@ assert.doesNotMatch(agenda, />\{item\.template\}</, "identificador interno do mo
 assert.match(unifiedDay, /appointmentStatusLabel as statusLabel/);
 assert.doesNotMatch(unifiedDay, /const statusLabel: Record</, "sem cópia local do mapa na visão do dia");
 
+// ── Plano B (dossiê 11/12/2026, P0 item 1) ────────────────────────────────
+// Tela "Agendamento indisponível" e agenda não ativa sempre oferecem o
+// telefone/WhatsApp da recepção, sem depender da API.
+const fallback = read("client/src/components/PublicBookingFallback.tsx");
+assert.match(booking, /import \{ PublicBookingFallback \} from "@\/components\/PublicBookingFallback"/);
+assert.ok((booking.match(/<PublicBookingFallback \/>/g) ?? []).length >= 2, "plano B na tela de erro e na agenda não ativa");
+assert.match(booking, /Tentar novamente<\/Button><PublicBookingFallback \/>/, "plano B junto do Tentar novamente");
+assert.match(fallback, /https:\/\/wa\.me\/5587991097371/);
+assert.match(fallback, /tel:\+5587991097371/);
+assert.doesNotMatch(fallback, /apiRequest|fetch\(/, "o plano B não pode depender da API");
+
 console.log("public-booking-page-static: erro nunca cru, 'não encontrada' só com 404, estados e modelos em português, horário usado sai da lista OK");

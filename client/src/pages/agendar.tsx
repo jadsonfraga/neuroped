@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { PublicBookingFallback } from "@/components/PublicBookingFallback";
 import { apiRequest } from "@/lib/queryClient";
 import { errorStatus, userFacingErrorMessage } from "@/lib/apiErrorMessage";
 import {
@@ -385,7 +386,7 @@ export default function AgendarPage() {
       </div>
     );
   }
-  if (error || !profile) return <div className="mx-auto max-w-2xl rounded-3xl border p-8 text-center"><h1 className="text-xl font-bold">Agendamento indisponível</h1><p className="mt-2 text-sm text-muted-foreground">{error || "Perfil não encontrado."}</p><Button type="button" variant="outline" className="mt-4" onClick={() => setProfileAttempt((attempt) => attempt + 1)}>Tentar novamente</Button></div>;
+  if (error || !profile) return <div className="mx-auto max-w-2xl rounded-3xl border p-8 text-center"><h1 className="text-xl font-bold">Agendamento indisponível</h1><p className="mt-2 text-sm text-muted-foreground">{error || "Perfil não encontrado."}</p><Button type="button" variant="outline" className="mt-4" onClick={() => setProfileAttempt((attempt) => attempt + 1)}>Tentar novamente</Button><PublicBookingFallback /></div>;
 
   const contactFields = <div className="grid gap-4 sm:grid-cols-2"><Field label="Nome da criança"><Input maxLength={120} value={booking.patientName} onChange={(e) => setBooking((p) => ({ ...p, patientName: e.target.value }))} autoComplete="off" /></Field><Field label="Responsável"><Input maxLength={120} value={booking.guardianName} onChange={(e) => setBooking((p) => ({ ...p, guardianName: e.target.value }))} autoComplete="name" /></Field><Field label="Telefone"><Input maxLength={40} value={booking.guardianPhone} onChange={(e) => setBooking((p) => ({ ...p, guardianPhone: e.target.value }))} inputMode="tel" autoComplete="tel" /></Field><Field label="E-mail"><Input maxLength={180} value={booking.guardianEmail} onChange={(e) => setBooking((p) => ({ ...p, guardianEmail: e.target.value }))} type="email" autoComplete="email" /></Field></div>;
   const privacyNotice = <label className="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 text-sm"><input type="checkbox" checked={booking.privacy} onChange={(e) => setBooking((p) => ({ ...p, privacy: e.target.checked }))} className="mt-1 h-4 w-4" /><span><strong>Aviso de privacidade do agendamento.</strong><span className="mt-1 block text-xs leading-relaxed text-muted-foreground">Concordo com o uso destes dados mínimos para solicitar, confirmar, remarcar ou cancelar a consulta. Não informe diagnóstico, medicação ou detalhes clínicos nesta etapa.</span></span></label>;
@@ -397,7 +398,7 @@ export default function AgendarPage() {
       </header>
 
       {!profile.bookingEnabled ? (
-        <Card><CardContent className="p-6"><h2 className="font-bold">Agendamento online ainda não está ativo</h2><p className="mt-2 text-sm text-muted-foreground">O perfil pode ser consultado, mas nenhum horário é oferecido enquanto a clínica não habilitar a agenda.</p></CardContent></Card>
+        <Card><CardContent className="p-6"><h2 className="font-bold">Agendamento online ainda não está ativo</h2><p className="mt-2 text-sm text-muted-foreground">O perfil pode ser consultado, mas nenhum horário é oferecido enquanto a clínica não habilitar a agenda.</p><PublicBookingFallback /></CardContent></Card>
       ) : profile.receptionOnly ? (
         <Card data-testid="public-reception-only"><CardContent className="space-y-5 p-5 sm:p-6">
           <div><h2 className="font-bold">Marcação somente pela recepção</h2><p className="mt-2 text-sm text-muted-foreground">A consulta é marcada pela recepção da clínica. Deixe seu contato e a recepção retorna para combinar o horário. Este pedido não reserva horário.</p></div>
