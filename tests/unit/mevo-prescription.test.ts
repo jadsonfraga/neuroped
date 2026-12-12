@@ -65,4 +65,36 @@ await assert.rejects(
   /ALREADY_DISPENSED/,
 );
 
+// Regressão 2026-12-12: mesmo draftId com outro paciente/itens não devolve
+// a receita anterior em silêncio; é conflito explícito.
+await assert.rejects(
+  () =>
+    mock.issue(
+      {
+        ...draft,
+        patientId: "outro-paciente-sintetico",
+        items: [{ medicamento: "Outro Sintético", apresentacao: "5 mg", posologia: "2x/dia", quantidade: "10" }],
+      },
+      "2026-12-12T12:30:00-03:00",
+    ),
+  /PRESCRIPTION_DRAFT_CONFLICT/,
+);
+// Repetir o conteúdo idêntico continua idempotente (mesmo registro).
+assert.equal((await mock.issue(draft, "2026-12-12T12:31:00-03:00")).status, "cancelada");
+
+// Regressão 2026-12-12: notificação sem numeração SNCR do provedor nunca
+// sai como "emitida" com sncrNumber null; bloqueia sem inventar número.
+for (const kind of ["notificacao_a", "notificacao_b1", "notificacao_b2", "notificacao_especial"] as const) {
+  await assert.rejects(
+    () => new MockPrescriptionProvider().issue({ ...draft, draftId: `sncr-${kind}`, kind }, "2026-12-12T12:32:00-03:00"),
+    /PRESCRIPTION_SNCR_UNAVAILABLE/,
+  );
+}
+
+// Validação: vínculo só com espaços e item sem apresentação são inválidos.
+assert.ok(validateDraft({ ...draft, patientId: "   " }).length > 0);
+assert.ok(
+  validateDraft({ ...draft, items: [{ ...draft.items[0], apresentacao: " " }] }).length > 0,
+);
+
 console.log("mevo-prescription: OK");
