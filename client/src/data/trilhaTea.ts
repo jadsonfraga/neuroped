@@ -264,6 +264,19 @@ export interface TrilhaState {
   domains: Record<string, TrilhaDomainRecord>;
 }
 
+/** Faixa da trilha: 2 a 6 anos, ou seja, de 24 a 83 meses completos. */
+export const TRILHA_AGE_MIN_MONTHS = 24;
+export const TRILHA_AGE_MAX_MONTHS = 83;
+
+/** "ok" dentro da faixa, "vazio" sem idade, "fora" fora da faixa de 24 a 83 meses. */
+export function trilhaAgeStatus(ageMonths: string): "ok" | "vazio" | "fora" {
+  const text = ageMonths.trim();
+  if (!text) return "vazio";
+  const n = Number(text);
+  if (!Number.isInteger(n)) return "fora";
+  return n >= TRILHA_AGE_MIN_MONTHS && n <= TRILHA_AGE_MAX_MONTHS ? "ok" : "fora";
+}
+
 export function emptyTrilhaState(today: string): TrilhaState {
   return {
     id: { code: "", ageMonths: "", date: today, observer: "", communication: "", languages: "", caregiver: "" },
@@ -385,6 +398,12 @@ export function buildRecord(state: TrilhaState): string {
 export function buildResponseItems(state: TrilhaState): { ids: string[]; items: Array<{ question: string; answer: string }> } {
   const ids: string[] = [];
   const items: Array<{ question: string; answer: string }> = [];
+  const id = state.id;
+  ids.push("contexto");
+  items.push({
+    question: "Contexto da aplicação",
+    answer: `Data: ${filled(id.date)} · Observador: ${filled(id.observer)} · Língua(s): ${filled(id.languages)} · Comunicação habitual: ${filled(id.communication)} · Cuidador presente: ${filled(id.caregiver)}`,
+  });
   TRILHA_STATIONS.forEach((station, index) => {
     const rec = state.stations[index];
     for (const target of station.targets) {
@@ -398,12 +417,29 @@ export function buildResponseItems(state: TrilhaState): { ids: string[]; items: 
         answer: [rec.note.trim() && `Resposta: ${rec.note.trim()}`, rec.support.trim() && `Apoio: ${rec.support.trim()}`].filter(Boolean).join(" · "),
       });
     }
+    const sources = TRILHA_SOURCES.filter((s) => rec.sources[s.id]).map((s) => s.label.toLocaleLowerCase("pt-BR")).join(", ") || "não indicada";
+    ids.push(`fonte-${station.id}`);
+    items.push({
+      question: `Estação ${station.id} · fonte${rec.pause ? " e pausa" : ""}`,
+      answer: rec.pause ? `${sources} · pausa ou adaptação oferecida` : sources,
+    });
   });
   ids.push("historia");
   items.push({
     question: "História e outros ambientes",
     answer: `Família: ${filled(state.history.family)} · Escola: ${filled(state.history.school)} · Perda de habilidade: ${filled(state.history.loss)}`,
   });
+  ids.push("ainda-nao-verificado");
+  items.push({ question: "Ainda não verificado / como verificar", answer: filled(state.history.pending) });
+  for (const d of TRILHA_DOMAINS) {
+    const r = state.domains[d.id];
+    if (!r || !(r.supports.trim() || r.contrasts.trim() || r.missing.trim())) continue;
+    ids.push(`matriz-${d.id}`);
+    items.push({
+      question: `Matriz ${d.id} · ${d.name}`,
+      answer: `Sustenta: ${filled(r.supports, "—")} · Contrasta/limita: ${filled(r.contrasts, "—")} · Falta esclarecer: ${filled(r.missing, "—")}`,
+    });
+  }
   ids.push("variante");
   items.push({ question: "Variante aplicada", answer: TRILHA_VARIANTS[state.variant] });
   return { ids, items };

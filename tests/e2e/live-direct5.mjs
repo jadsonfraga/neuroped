@@ -53,7 +53,7 @@ async function reviewOne({ page }) {
   await workspace.getByRole("button", { name: "Abrir tela da criança", exact: true }).click();
   const child = page.getByTestId("direct5-child");
   await child.getByTestId("direct5-choice").first().tap();
-  await child.getByRole("button", { name: "Voltar à aplicadora", exact: true }).click();
+  await child.getByRole("button", { name: "Voltar à aplicadora", exact: true }).press("Enter");
   await workspace.getByLabel("Controle de acesso e compreensão").selectOption({ label: "Acesso e compreensão suficientes para esta tarefa" });
   await workspace.getByLabel("Como respondeu?").selectOption({ label: "Toque direto pela criança" });
   await workspace.getByLabel("Após convite inicial", { exact: true }).check();

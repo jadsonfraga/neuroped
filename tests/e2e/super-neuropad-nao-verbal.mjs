@@ -62,7 +62,7 @@ async function run(viewport, tag, years) {
       if (total === 0) await axe("desafio");
       total++;
       if (total === 2) {
-        await page.getByRole("button", { name: "Sem resposta" }).click();
+        await page.getByRole("button", { name: "Sem resposta" }).press("Enter");
       } else {
         await group.getByRole("button").first().click();
         // Durante a festa a resposta já foi registrada: repetir o enunciado fica bloqueado.
@@ -111,7 +111,7 @@ async function controlsDuringCelebration() {
     // Pausa durante a festa: não avança; ao voltar, segue para o próximo.
     await group.waitFor();
     await group.getByRole("button").first().click();
-    await page.getByRole("button", { name: "Pausar" }).click();
+    await page.getByRole("button", { name: "Pausar" }).press("Enter");
     await page.waitForTimeout(2000);
     assert.equal(await counter.textContent(), "1 de 12", "avançou durante a pausa");
     await page.getByRole("button", { name: "Voltar" }).last().click();
@@ -124,7 +124,7 @@ async function controlsDuringCelebration() {
       assert.equal(await counter.textContent(), `${n + 1} de 12`);
     }
     await group.getByRole("button").first().click();
-    await page.getByRole("navigation", { name: "Controles da aplicadora" }).getByRole("button", { name: "Encerrar", exact: true }).click();
+    await page.getByRole("navigation", { name: "Controles da aplicadora" }).getByRole("button", { name: "Encerrar", exact: true }).press("Enter");
     await page.waitForTimeout(2000);
     assert.ok(await page.getByRole("heading", { name: /Você conseguiu/ }).count(), "saiu da tela de fim");
     await page.getByRole("button", { name: "Área da aplicadora" }).click();
