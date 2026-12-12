@@ -39,7 +39,7 @@ const hue={teal:'verde',gold:'dourado',berry:'rosa escuro',navy:'azul'};
 const transform=a.angle?(a.angle===180?'virado meia volta':a.angle===90?'virado um quarto de volta':'virado três quartos de volta'):'na orientação inicial';
 return {alt:[a.s,hue[a.c],a.scale<.9?'menor':'maior',transform,marker[a.mark]||'sem marca'].join(', '),body:'<svg viewBox="0 0 96 88" aria-hidden="true" focusable="false"><g transform="translate(48 44) rotate('+a.angle+') scale('+a.scale+')"><g fill="'+palette[a.c]+'" stroke="'+palette.ink+'" stroke-width="1.35">'+fills[a.s]+'</g><g fill="'+(a.c==='gold'?'var(--np-stim-7)':'white')+'">'+(marks[a.mark]||'')+'</g></g></svg>'};
 }
-const make=(a,label)=>{const n=document.createElement('div'),d=svg(a); n.className='stim';n.setAttribute('role','img');n.setAttribute('aria-label',label+': '+d.alt);n.innerHTML=d.body;return n;};
+const make=(a,label)=>{const n=document.createElement('div'),d=svg(a); n.className='stim';n.setAttribute('role','img');n.setAttribute('aria-label',label);n.innerHTML=d.body;return n;};
 let route=0,idx=0,records=new Map();
 function screen(which){for(const id of ['home','session','review'])q(id).hidden=id!==which;}
 function panel(open){q('observer').hidden=!open;q('toggle').setAttribute('aria-expanded',String(open));q('toggle').textContent=open?'Fechar registro do aplicador':'Abrir registro do aplicador';}

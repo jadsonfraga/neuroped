@@ -7,6 +7,7 @@ import TrialStage from "./TrialStage";
 import { DEFAULT_HERO, HeroGrid, NEUTRAL_CHEERS, StarCounter, type Hero } from "@/components/aventura";
 import EasyGame, { type EasyStep } from "@/components/jogo-facil/EasyGame";
 import "./visual-recognition.css";
+import { FamilyActivityBriefFor } from "@/components/family/FamilyActivityBrief";
 
 const icons={animais:PawPrint,frutas:Apple,transportes:Bus,cores:Palette,opostos:Layers,objetos:Images};
 const PREPARATION=["Revisei as figuras e retirei as que não são adequadas ao repertório da criança.","Conferi conforto, iluminação, brilho e filtros de cor do tablet.","Vou registrar o que foi observado, sem inferir diagnóstico ou desempenho normativo."];
@@ -130,6 +131,7 @@ export default function VisualRecognitionWorkspace(){
       <div className="rv-hero-copy"><span className="rv-eyebrow"><Eye size={16}/> NEUROPED · AVALIAÇÃO DIRETA</span><h1>Teste de<br/><span>Reconhecimento Visual</span></h1><p>Figuras claras. Uma pergunta de cada vez.<br/>Um registro fiel ao que a criança demonstra.</p><div className="rv-tags"><span>{ITEMS.length} estímulos</span><span>6 categorias</span><span>8 roteiros etários</span></div></div>
       <div className="rv-hero-pictures" aria-hidden="true"><div><Stimulus id="gato" artStyle={artStyle}/></div><div><Stimulus id="banana" artStyle={artStyle}/></div><div><Stimulus id="carro" artStyle={artStyle}/></div><div><Stimulus id="vermelho" artStyle={artStyle}/></div></div>
     </header>
+    {phase==="prepare"&&<FamilyActivityBriefFor id={easy?"reconhecimento-visual-facil":"reconhecimento-visual"}/>}
     <div className="rv-notice rv-no-print"><ShieldCheck size={19}/><p><strong>Registro observacional · sem normas diagnósticas.</strong> A idade organiza o roteiro, não determina o que a criança é obrigada a saber. Avaliação e assinatura permanecem com o profissional.</p></div>
     {phase==="prepare"&&<div className="rv-tracks rv-no-print" role="tablist" aria-label="Modo de aplicação" data-testid="rv-track-tabs">
       <button type="button" role="tab" aria-selected={easy} className={easy?"":"rv-track-easy"} data-testid="rv-easy-tab" disabled={loading||easyProgress>0} onClick={()=>{setTrack("easy");setMessage("Modo Fácil: informe a idade e toque em Começar. Leia a pergunta, mostre as figuras e a criança toca. Acertou ou errou, o jogo passa sozinho.");}}><strong>🎮 Modo Fácil · joguinho</strong><span>A criança toca na figura e o jogo passa sozinho. Resultado no fim.</span></button>

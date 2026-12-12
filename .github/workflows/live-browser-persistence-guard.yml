@@ -19,6 +19,12 @@ on:
       - "tests/e2e/clinic-context-readiness.mjs"
       - "tests/e2e/agenda-multi-provider.mjs"
       - "tests/e2e/agenda-tab-legibility.mjs"
+      - "tests/e2e/agenda-robustez-abas.mjs"
+      - "client/src/lib/agendaResponses.ts"
+      - "client/src/components/AgendaTabGuard.tsx"
+      - "client/src/components/AgendaReceptionDay.tsx"
+      - "client/src/components/AgendaClinicDay.tsx"
+      - "client/src/components/AgendaFinancialReport.tsx"
       - "tests/e2e/public-booking-page.mjs"
       - "client/src/pages/agendar.tsx"
       - "client/src/lib/apiErrorMessage.ts"
@@ -125,6 +131,9 @@ jobs:
 
       - name: Verify agenda tab labels and keyboard navigation at four widths
         run: node tests/e2e/agenda-tab-legibility.mjs
+
+      - name: Prove each agenda tab contains malformed, slow, failing and offline reads at four widths
+        run: node tests/e2e/agenda-robustez-abas.mjs
 
       - name: Prove the public booking page shows clean messages and Portuguese states
         run: node tests/e2e/public-booking-page.mjs
