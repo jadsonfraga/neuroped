@@ -9,7 +9,7 @@ import { dirname, resolve } from "node:path";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions, ensureClientBuild, startStaticServer } from "../../scripts/lib/browser-audit-runtime.mjs";
-import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts/lib/synthetic-clinical-api.mjs";
+import { createSyntheticClinicalApi, SYNTHETIC_CLINICS, SYNTHETIC_CREDENTIALS } from "../../scripts/lib/synthetic-clinical-api.mjs";
 
 // Faixas de client/src/data/assistantAgeRouting.ts (endingByLabel). Faixa 2 inclui 0 m (tardio) e 2 m.
 const BANDS = [
@@ -36,8 +36,20 @@ const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const dist = ensureClientBuild(process.cwd(), "authenticated");
 const browser = await chromium.launch(auditBrowserLaunchOptions());
 
-async function openSession() {
-  const server = await startStaticServer(dist, { port: 0, apiHandler: createSyntheticClinicalApi({ patients: "empty", userRole: "operator", multiTenant: true }) });
+async function openSession(circuit) {
+  const synthetic = createSyntheticClinicalApi({ patients: "empty", userRole: "operator", multiTenant: true });
+  const apiHandler = (request, response, path, params) => {
+    if (circuit && request.method === "GET" && path === `/api/tenants/${SYNTHETIC_CLINICS.primary.id}/features`) {
+      response.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      response.end(JSON.stringify({
+        clinicId: circuit === "wrong-clinic" ? SYNTHETIC_CLINICS.secondary.id : SYNTHETIC_CLINICS.primary.id,
+        features: [{ key: "amanda_circuito_60", enabled: circuit !== "off", source: circuit === "off" ? "default" : "clinic" }],
+      }));
+      return true;
+    }
+    return synthetic(request, response, path, params);
+  };
+  const server = await startStaticServer(dist, { port: 0, apiHandler });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce", serviceWorkers: "block" });
   await context.addInitScript(storage => { for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value); }, ACCEPTED_FIRST_VISIT_STORAGE);
   const writes = [];
@@ -51,12 +63,14 @@ async function openSession() {
   page.on("pageerror", error => pageErrors.push(error.message));
   // beforeunload é recusado (prova de confirmação ao recarregar); confirmações nativas do próprio fluxo, como descartar, são aceitas.
   page.on("dialog", dialog => { dialogs.push(dialog.type()); (dialog.type() === "beforeunload" ? dialog.dismiss() : dialog.accept()).catch(() => {}); });
+  const features = circuit ? page.waitForResponse(response => new URL(response.url()).pathname.endsWith("/features")) : null;
   await page.goto(server.origin + "/?next=%2Famanda#/login");
   await page.locator("#login-email").fill(SYNTHETIC_CREDENTIALS.email);
   await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
   await page.getByTestId("login-form").locator('button[type="submit"]').click();
   await page.waitForURL(url => url.hash === "#/amanda");
   await page.getByRole("heading", { name: "Amanda", exact: true }).waitFor();
+  if (features) await features;
   return { server, context, page, writes, pageErrors, dialogs };
 }
 
@@ -330,9 +344,47 @@ async function runPictureRound(env, band, run) {
   return { swap: "prancha escolhida", picture: checked, figures: [...new Set(figures)].join(" ") };
 }
 
+async function checkCircuitPilot() {
+  for (const state of ["off", "wrong-clinic", "on"]) {
+    const env = await openSession(state);
+    const { page, writes, pageErrors } = env;
+    try {
+      const panel = page.getByTestId("amanda-workspace");
+      const pilot = page.getByTestId("amanda-circuito-60");
+      await page.setViewportSize({ width: 320, height: 640 });
+      await panel.getByLabel("Idade em meses completos").fill("24");
+      await panel.getByRole("list", { name: "Sequência do roteiro" }).waitFor();
+      if (state !== "on") {
+        assert.equal(await pilot.count(), 0, `Circuito indisponível: ${state}`);
+        continue;
+      }
+      await pilot.waitFor();
+      assert.equal(await pilot.getByRole("heading", { level: 3 }).count(), 6);
+      await pilot.getByTestId("amanda-circuito-motor-grosso").getByText(/aguardando decisão clínica/).waitFor();
+      await pilot.getByRole("checkbox", { name: "Sono diferente do habitual" }).check();
+      const checked = await new AxeBuilder({ page }).include('[data-testid="amanda-circuito-60"]').withTags(WCAG).analyze();
+      assert.deepEqual(checked.violations.map(item => item.id), []);
+      assert.ok(await pilot.evaluate(element => element.scrollWidth <= element.clientWidth + 1), "painel não transborda em 320 px");
+      await panel.getByRole("button", { name: "Iniciar roteiro", exact: true }).click();
+      assert.equal(await pilot.count(), 0, "painel de planejamento não aparece durante estímulo");
+      await panel.getByRole("button", { name: "Encerrar e revisar", exact: true }).click();
+      await pilot.getByText(/Contexto informado: Sono diferente do habitual/).waitFor();
+      await pilot.getByText(/Etapa não alcançada/).first().waitFor();
+      assert.doesNotMatch(await storageText(page), /Sono diferente do habitual|amanda_circuito_60/);
+      assert.deepEqual(writes, []);
+      assert.deepEqual(pageErrors, []);
+    } finally {
+      await env.context.close();
+      await env.server.close();
+    }
+  }
+  console.log("Circuito 60: off, clínica divergente e on; preparo/revisão temporários, axe e 320 px OK.");
+}
+
 const rows = [];
 let failed = 0;
 try {
+  await checkCircuitPilot();
   const only = process.env.AMANDA_17_ONLY ? process.env.AMANDA_17_ONLY.split(",").map(Number) : null;
   for (const band of BANDS.filter(b => !only || only.includes(b.n))) {
     for (const run of band.runs) {

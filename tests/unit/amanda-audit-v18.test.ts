@@ -131,3 +131,39 @@ test("cobertura: 241 configurações válidas e rejeição fora do intervalo", (
   for (const bad of ["240", "-1", "1.5", "abc", ""]) assert.equal(prepareAmandaPlan(bad).plan, null, bad);
   assert.equal(prepareAmandaPlan("0").plan, null, "0 mês exige escolher o ramo neonatal");
 });
+
+test("Circuito 60: 241 configurações sem criar etapas nem confundir lacuna com resultado", async () => {
+  const { circuitCoverage } = await import("../../client/src/features/amanda/circuito");
+  let count = 0;
+  for (let age = 0; age <= 239; age++) {
+    for (const neonatal of (age === 0 ? ["early", "later"] : [""]) as Array<"" | "early" | "later">) {
+      const existing = plan(age, neonatal);
+      const oldPlan = structuredClone(existing);
+      const map = circuitCoverage(existing);
+      assert.deepEqual(map.domains.map((d) => d.id), ["linguagem", "social", "cognicao", "motor-grosso", "motor-fino"]);
+      const listed = [...map.domains.flatMap((d) => d.stations), ...map.unclassified];
+      assert.deepEqual(listed.map((s) => s.index).sort((a, b) => a - b), existing.steps.map((_, i) => i));
+      assert.equal(map.plannedMinutes, existing.minutes);
+      assert.ok(map.plannedMinutes <= 60);
+      assert.deepEqual(existing, oldPlan);
+      if (age < 24) assert.ok(existing.steps.every((station) => station.mode === "mediated"));
+      assert.ok(map.unclassified.some((station) => station.title === "Movimento no apoio habitual"), "movimento genérico não vira subdomínio");
+      count++;
+    }
+  }
+  assert.equal(count, 241);
+  assert.ok(circuitCoverage(plan(24)).domains.find((d) => d.id === "motor-fino")?.stations.some((s) => s.title === "Minha marca no tablet"));
+  assert.equal(circuitCoverage(plan(60)).domains.find((d) => d.id === "motor-fino")?.stations.length, 0, "desenho em turnos é social, não motor fino");
+});
+
+test("Circuito 60 só ativa após confirmação explícita da mesma clínica", async () => {
+  const { circuitAuthorized } = await import("../../client/src/features/amanda/circuito");
+  const flag = { key: "amanda_circuito_60", enabled: true, source: "clinic" };
+  assert.equal(circuitAuthorized({ clinicId: "a", features: [flag] }, "a"), true);
+  assert.equal(circuitAuthorized({ clinicId: "b", features: [flag] }, "a"), false);
+  assert.equal(circuitAuthorized({ clinicId: "a", features: [flag] }, null), false);
+  assert.equal(circuitAuthorized({ clinicId: "a", features: [{ ...flag, source: "default" }] }, "a"), false);
+  assert.equal(circuitAuthorized({ clinicId: "a", features: [{ ...flag, enabled: "true" }] }, "a"), false);
+  assert.equal(circuitAuthorized({ clinicId: "a", features: [flag, { ...flag, enabled: false }] }, "a"), false);
+  assert.equal(circuitAuthorized(null, "a"), false);
+});

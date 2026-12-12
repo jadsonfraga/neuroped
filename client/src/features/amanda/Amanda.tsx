@@ -9,7 +9,9 @@ import { useClinic } from "@/contexts/ClinicContext";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { emptyAssistantObservation } from "@/lib/assistantObservation";
 import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
-import { getAuthSessionEpoch } from "@/lib/authClient";
+import { authFetch, getAuthSessionEpoch } from "@/lib/authClient";
+import { Circuito60Panel, type CircuitContext } from "./Circuito60Panel";
+import { circuitAuthorized } from "./circuito";
 import { EonSingleMission } from "@/features/eon-digital/EonDigital";
 import { Direct5ChildView } from "@/features/direct5/Direct5";
 import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, amandaSharedBandNote, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
@@ -38,9 +40,10 @@ const leaveAmanda = (href: string, active: string, sessionInvalid = false) => {
 
 export default function Amanda() {
   const { user, accessMode, isAuthenticated } = useAuth();
-  const { activeClinicId, isLoading: clinicLoading } = useClinic();
+  const { activeClinic, activeClinicId, isLoading: clinicLoading } = useClinic();
   const scope = JSON.stringify([user?.id, user?.role, accessMode, isAuthenticated, activeClinicId, getAuthSessionEpoch()]);
-  return <AmandaSession key={scope} clinicLoading={clinicLoading} />;
+  const circuitClinic = accessMode === "remote" && isAuthenticated && activeClinic?.status === "active" && activeClinic.id === activeClinicId ? activeClinicId : null;
+  return <AmandaSession key={scope} clinicLoading={clinicLoading} circuitClinic={circuitClinic} />;
 }
 
 
@@ -245,7 +248,22 @@ function ObservationFields({ record, update, updateRetry, months }: { record: Ob
   );
 }
 
-function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
+function AmandaSession({ clinicLoading, circuitClinic }: { clinicLoading: boolean; circuitClinic: string | null }) {
+  const [circuitEnabledFor, setCircuitEnabledFor] = useState<string | null>(null);
+  const circuitEnabled = !!circuitClinic && circuitEnabledFor === circuitClinic;
+  const [circuitInSession, setCircuitInSession] = useState(false);
+  const [circuitContext, setCircuitContext] = useState<CircuitContext[]>([]);
+  useEffect(() => {
+    if (!circuitClinic) return;
+    const controller = new AbortController();
+    void authFetch(`/api/tenants/${encodeURIComponent(circuitClinic)}/features`, { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(payload => {
+        if (!controller.signal.aborted) setCircuitEnabledFor(circuitAuthorized(payload, circuitClinic) ? circuitClinic : null);
+      })
+      .catch(() => { if (!controller.signal.aborted) setCircuitEnabledFor(null); });
+    return () => controller.abort();
+  }, [circuitClinic]);
   const [age, setAge] = useState("");
   const [swaps, setSwaps] = useState<Record<string, string>>({});
   const [calm, setCalm] = useState(false);
@@ -318,6 +336,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
     const t = Date.now();
     setNow(t);
     setSince(t);
+    setCircuitInSession(circuitEnabled);
     setPlan(preview);
   }
   function freeze() {
@@ -384,6 +403,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   // pelo navegador e o clique parecia não fazer nada, sem confirmação nem erro.
   function reset() {
     setConfirmingDiscard(false);
+    setCircuitContext([]); setCircuitInSession(false);
     setPlan(null); setAge(""); setFocus(""); setSwaps({}); setNeonatal(""); setReview(false); setTimedNoteComplete(false); setIndex(0); setFurthest(0);
     setReviewEditStep(null);
     setRecords({}); setInteractions({}); setHabitual(""); setResources([]); setPreviewDraft(emptyAmandaPreviewDraft); setSince(null); setPausedBy(null); setAccumulated(0);
@@ -459,6 +479,8 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
           </select>
         </label>
         <p className="text-sm text-muted-foreground">O foco muda a ordem, não a idade indicada nem o tempo máximo. A primeira etapa é mantida.</p>
+        {circuitEnabled && <Circuito60Panel plan={preview} context={circuitContext}
+          onContext={(item, checked) => setCircuitContext(previous => checked ? [...previous.filter(value => value !== item), item] : previous.filter(value => value !== item))} />}
         <ol aria-label="Sequência do roteiro" className="list-decimal space-y-1 pl-5 text-sm">{preview.steps.map(item =>
           <li key={item.id}>{item.title} · {item.minutes} min · {modes[item.mode]}</li>)}</ol>
       </div>}
@@ -507,6 +529,12 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         <CircuitMap plan={plan} index={index} furthest={furthest} records={records} interactions={interactions} />
       </details>}
       {review && <div className="space-y-4" data-testid="amanda-review">
+        {circuitInSession && <Circuito60Panel plan={plan} context={circuitContext}
+          describe={position => {
+            const id = plan.steps[position].id;
+            return amandaRecordState(records[id], position <= furthest, interactions[id]);
+          }} />}
+
         <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">Revisão para o médico</h2>
         <p>Resumo temporário, não salvo. Sem classificação global.</p>
         {canReturnFromReview && <div className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
