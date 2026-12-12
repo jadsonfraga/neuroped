@@ -275,7 +275,7 @@ export default function PreConsultaPage() {
           <Card>
             <CardContent className="space-y-3 p-4">
               <p className="text-sm font-semibold text-foreground">Resumo para o médico</p>
-              <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap rounded-2xl bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">{summary}</pre>
+              <pre tabIndex={0} role="region" aria-label="Resumo para o médico" className="max-h-[420px] overflow-auto whitespace-pre-wrap rounded-2xl bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{summary}</pre>
             </CardContent>
           </Card>
         </div>

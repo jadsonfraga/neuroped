@@ -1,0 +1,73 @@
+name: Acessibilidade LIVE e textos sem mojibake
+
+on:
+  pull_request:
+    paths:
+      - client/**
+      - scripts/lib/browser-audit-runtime.mjs
+      - scripts/lib/synthetic-clinical-api.mjs
+      - scripts/lib/mojibake.mjs
+      - tests/unit/sem-mojibake.test.mjs
+      - tests/e2e/auditoria-10dez-acessibilidade.mjs
+      - tests/e2e/evolucao-lote1-semantica.mjs
+      - tests/e2e/axe-rotas-live.mjs
+      - .github/workflows/acessibilidade-live.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: acessibilidade-live-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  controles-e-textos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: "Textos versionados sem mojibake"
+        run: node --test tests/unit/sem-mojibake.test.mjs
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+      - name: "Controles e títulos semânticos (API sintética)"
+        run: npm run test:e2e:acessibilidade-live
+
+  axe-rotas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        viewport: ["1280x800", "390x844"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+      - name: "axe no modo LIVE em todas as rotas conhecidas"
+        run: npm run audit:a11y:live
+        env:
+          AXE_VIEWPORT: ${{ matrix.viewport }}
+      - name: Relatório axe
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: axe-rotas-live-${{ matrix.viewport }}
+          path: test-results/axe-rotas-live-*.json
+          if-no-files-found: ignore
+          retention-days: 14
