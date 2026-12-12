@@ -100,7 +100,7 @@ export function stashPendingRouteParams(path: string, params: ParamBag): void {
 /** Se a rota atual é o destino guardado antes do login, devolve os parâmetros ao estado. */
 export function restorePendingRouteParams(): boolean {
   if (typeof window === "undefined" || !window.history?.replaceState) return false;
-  let raw: string | null = null;
+  let raw: string | null;
   try {
     raw = window.sessionStorage.getItem(PENDING_KEY);
   } catch {
