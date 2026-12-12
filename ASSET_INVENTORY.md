@@ -24,11 +24,18 @@ Este inventário consolida os assets premium reaproveitados na identidade atual,
 | Asset | Classificação | Reaproveitamento |
 | --- | --- | --- |
 | `attached_assets/images/dr-jadson-logo-super.jpeg` | A — premium e reutilizável | Mascote principal de boas-vindas/home e estados vazios; renderizado em `/qualidade`. |
-| `attached_assets/images/dr-jadson-consultorio-superman.jpeg` | A — premium e reutilizável | Recomendações, resultados de escalas e mensagens clínicas; renderizado em `/qualidade`. |
 | `attached_assets/images/dr-jadson-arte.jpeg` | A — premium e reutilizável | Celebrações, conclusão de fluxos e exportações; renderizado em `/qualidade`. |
 | `attached_assets/images/dr-jadson-selfie.jpeg` | B — aceitável | Estado vazio neutro e apoio humano pontual; renderizado em `/qualidade`. |
-| `attached_assets/images/dr-jadson-consultorio-batman.jpeg` | B — aceitável | Uso pediátrico/superpoder pontual, sem visual gamer; renderizado em `/qualidade`. |
-| `attached_assets/images/dr-jadson-consultorio-full.jpeg` | B — aceitável | Conteúdo institucional e sobre a clínica; renderizado em `/qualidade`. |
+
+## Arquivados fora de produção (12/12/2026)
+
+Fotos e mascotes com personagens de terceiros (Superman, Batman, figuras Marvel)
+saíram do bundle por causa de direito autoral e marca. Os originais ficam em
+`attached_assets/arquivo/personagens-terceiros-2026-12-12/`, sem import no cliente:
+`dr-jadson-consultorio-superman.jpeg`, `dr-jadson-consultorio-batman.jpeg`,
+`dr-jadson-consultorio-full.jpeg`, o guia `dr-jadson-mascot-guide-original.webp`
+e `dr-fraga-kids-mascote-original.png`. O guia publicado (`client/public/dr-jadson-mascot-guide.webp`)
+e `attached_assets/images/dr-fraga-kids/mascote.png` são as versões sem o emblema do Superman na camisa.
 
 ## Fotografia institucional
 
