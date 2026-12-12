@@ -114,6 +114,8 @@ function FeaturedShortcuts({
         onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
+        aria-current={active ? "page" : undefined}
+        title={item.description ? `${item.label} — ${item.description}` : item.label}
         className="np-side-hero group"
         data-tone="clinical"
       >
@@ -141,6 +143,7 @@ function FeaturedShortcuts({
         onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
+        aria-current={active ? "page" : undefined}
         title={item.description}
         className="np-side-tile group"
       >
@@ -179,6 +182,7 @@ function FeaturedShortcuts({
         onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
+        aria-current={active ? "page" : undefined}
         title={item.description}
         className="np-side-connection group"
       >
@@ -834,8 +838,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Search className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
             {!collapsed && (
               <>
-                <span className="text-xs">Buscar escala, teste ou módulo</span>
-                <kbd className="ml-auto hidden text-[10px] font-mono px-1.5 py-0.5 rounded border border-sidebar-border bg-background/50 lg:inline-flex">
+                <span className="min-w-0 truncate whitespace-nowrap text-xs">Buscar escala, teste ou módulo</span>
+                <kbd className="ml-auto hidden shrink-0 whitespace-nowrap text-[10px] font-mono px-1.5 py-0.5 rounded border border-sidebar-border bg-background/50 lg:inline-flex">
                   Ctrl K
                 </kbd>
               </>
@@ -955,6 +959,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                               data-nav-href={item.href}
                               data-tone={tone}
                               data-active={active || undefined}
+                              aria-current={active ? "page" : undefined}
                               onClick={() => {
                                 softTap();
                                 haptic.select();
