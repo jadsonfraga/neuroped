@@ -114,6 +114,9 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname === "/combinado.html" || url.pathname === "/combinado.js") return;
   // Ferramenta local de prontuário: nunca trocar seu documento pelo shell offline.
   if (/(?:^|\/)historico-boaconsulta(?:\/|$)/.test(url.pathname)) return;
+  // Superpowers: moldura isolada (documento estático sem dados). Nunca receber o
+  // shell offline nem ser guardada aqui; o conteúdo vem da API autenticada.
+  if (url.pathname === "/superpowers/frame.html") return;
 
   // Apresentação pública independente: nunca substituir por shell clínico/offline.
   if (url.pathname === "/obs10-global" || url.pathname.startsWith("/obs10-global/")) return;

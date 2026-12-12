@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PageHero } from "@/components/PageHero";
+import { nomeDaFonte, nomeDaVersao } from "@/lib/scaleResultProvenance";
 import { localIsoDate } from "@/lib/clinicalDate";
 import { escapeHtml } from "@/lib/htmlEscape";
 import { issuerCredentials, useIssuer } from "@/lib/issuer";
@@ -209,7 +210,7 @@ export default function LaudoUmCliquePage() {
         {e.escalas.map((s, i) => (
           <div key={s.id} className="grid gap-2 rounded-lg border p-2 sm:grid-cols-[auto_2fr_1fr_2fr]" data-testid={`luc-escala-${i}`}>
             <input type="checkbox" aria-label={`Incluir ${s.nome}`} checked={s.incluir} onChange={(ev) => set("escalas", e.escalas.map((x, idx) => (idx === i ? { ...x, incluir: ev.target.checked } : x)))} />
-            <span className="text-sm">{s.nome}<span className="block text-xs text-muted-foreground">{s.escore !== null ? `escore ${s.escore}` : "sem escore salvo"}{s.classificacao ? ` · ${s.classificacao}` : ""}{s.origem === "derivado" ? " (classificação derivada do corte oficial)" : ""}</span></span>
+            <span className="text-sm">{s.nome}<span className="block text-xs text-muted-foreground">{s.escore !== null ? `escore ${s.escore}` : "sem escore salvo"}{s.classificacao ? ` · ${s.classificacao}` : ""}{s.origem === "derivado" ? " (classificação derivada do corte oficial)" : ""}</span><span className="block text-xs text-muted-foreground">Fonte registrada: {nomeDaFonte(s.fonte ?? "")} · Versão: {nomeDaVersao(s)}</span></span>
             <Input aria-label={`Respondente de ${s.nome}`} placeholder="Respondente" value={s.respondente} onChange={(ev) => set("escalas", e.escalas.map((x, idx) => (idx === i ? { ...x, respondente: ev.target.value } : x)))} />
             <Input aria-label={`Leitura de ${s.nome}`} placeholder="Leitura em uma linha" value={s.leitura} onChange={(ev) => set("escalas", e.escalas.map((x, idx) => (idx === i ? { ...x, leitura: ev.target.value } : x)))} />
           </div>

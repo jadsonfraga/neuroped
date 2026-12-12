@@ -7,7 +7,7 @@ import {
   cleanText,
   decryptText,
   encryptText,
-  enqueueNotification,
+  prepareNotification,
   ensureOperationsSchema,
   ensureProviderProfile,
   errorResponse,
@@ -81,6 +81,24 @@ function moneyCents(value: unknown): number | null {
   return Math.round(parsed);
 }
 
+/**
+ * Valor monetário informado. Ausente, vazio ou nulo = "não informado" (ok, sem
+ * valor). Número inválido (negativo, acima do teto, texto) = recusa, em vez de
+ * virar "sem valor" em silêncio.
+ */
+function moneyInput(value: unknown): { ok: true; cents: number | null } | { ok: false } {
+  if (value === null || value === undefined || value === "") return { ok: true, cents: null };
+  const cents = moneyCents(value);
+  return cents === null ? { ok: false } : { ok: true, cents };
+}
+
+/** Modalidade informada precisa ser uma das aceitas; ausente = não informada. */
+function modalityInput(value: unknown): { ok: true; modality: "in_person" | "remote" | null } | { ok: false } {
+  if (value === null || value === undefined || value === "") return { ok: true, modality: null };
+  const modality = parseModality(value);
+  return modality === null ? { ok: false } : { ok: true, modality };
+}
+
 function integerBetween(value: unknown, min: number, max: number): number | null {
   if (value === null || value === undefined || value === "") return null;
   const parsed = Number(value);
@@ -105,7 +123,7 @@ async function patientBelongsToClinic(
     .prepare(
       `SELECT id
          FROM live_patients
-        WHERE id = ? AND clinic_id = ? AND status <> 'merged'
+        WHERE id = ? AND clinic_id = ? AND status = 'active'
         LIMIT 1`,
     )
     .bind(patientId, clinicId)
@@ -690,14 +708,18 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
     } else if (action === "create_service") {
       const name = cleanText(body.name, 100);
       const duration = integerBetween(body.durationMinutes, 10, 480);
-      const modality = parseModality(body.modality) ?? "in_person";
-      if (!name || duration === null) return errorResponse("Serviço inválido.", "VALIDATION_ERROR", 400);
+      const modalityIn = modalityInput(body.modality);
+      const priceIn = moneyInput(body.priceCents);
+      if (!name || duration === null || !modalityIn.ok || !priceIn.ok) {
+        return errorResponse("Serviço inválido.", "VALIDATION_ERROR", 400);
+      }
+      const modality = modalityIn.modality ?? "in_person";
       const id = `svc-${crypto.randomUUID()}`;
       await env.DB.prepare(
         `INSERT INTO booking_services
           (id, provider_user_id, clinic_id, name, duration_minutes, price_cents, modality, active, public_visible, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1, ?, ?)`,
-      ).bind(id, user.id, clinicId, name, duration, moneyCents(body.priceCents), modality, now, now).run();
+      ).bind(id, user.id, clinicId, name, duration, priceIn.cents, modality, now, now).run();
       auditTargetType = "service";
       auditTargetId = id;
       auditMetadata = { modality };
@@ -706,9 +728,16 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       const existing = await getService(env.DB, user.id, id, false, clinicId);
       if (!existing) return errorResponse("Serviço não encontrado.", "NOT_FOUND", 404);
       const name = cleanText(body.name, 100) || existing.name;
-      const duration = integerBetween(body.durationMinutes, 10, 480) ?? existing.duration_minutes;
-      const modality = parseModality(body.modality) ?? existing.modality;
-      const priceCents = body.priceCents === undefined ? existing.price_cents : moneyCents(body.priceCents);
+      const durationProvided = body.durationMinutes !== undefined && body.durationMinutes !== null && body.durationMinutes !== "";
+      const durationIn = integerBetween(body.durationMinutes, 10, 480);
+      const modalityIn = modalityInput(body.modality);
+      const priceIn = body.priceCents === undefined ? { ok: true as const, cents: existing.price_cents } : moneyInput(body.priceCents);
+      if ((durationProvided && durationIn === null) || !modalityIn.ok || !priceIn.ok) {
+        return errorResponse("Serviço inválido.", "VALIDATION_ERROR", 400);
+      }
+      const duration = durationIn ?? existing.duration_minutes;
+      const modality = modalityIn.modality ?? existing.modality;
+      const priceCents = priceIn.cents;
       const active = body.active === undefined ? existing.active : body.active === true ? 1 : 0;
       const publicVisible = body.publicVisible === undefined ? existing.public_visible : body.publicVisible === true ? 1 : 0;
       const update = await env.DB.prepare(
@@ -747,10 +776,20 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       const ends = assertLocalDateTime(body.endsAtLocal);
       if (!starts || !ends || ends <= starts) return errorResponse("Bloqueio inválido.", "VALIDATION_ERROR", 400);
       const id = `blk-${crypto.randomUUID()}`;
-      await env.DB.prepare(
+      // Duplo clique/recarga não duplica o bloqueio: o mesmo intervalo exato
+      // já registrado responde 409 sem criar um segundo registro (remover um
+      // deles deixaria o outro bloqueando sem a equipe perceber).
+      const inserted = await env.DB.prepare(
         `INSERT INTO booking_blocks (id, provider_user_id, clinic_id, starts_at_local, ends_at_local, reason, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(id, user.id, clinicId, starts, ends, cleanOptionalText(body.reason, 160), now).run();
+         SELECT ?, ?, ?, ?, ?, ?, ?
+          WHERE NOT EXISTS (
+            SELECT 1 FROM booking_blocks
+             WHERE provider_user_id = ? AND clinic_id = ? AND starts_at_local = ? AND ends_at_local = ?
+          )`,
+      ).bind(id, user.id, clinicId, starts, ends, cleanOptionalText(body.reason, 160), now, user.id, clinicId, starts, ends).run();
+      if ((inserted.meta?.changes ?? 0) !== 1) {
+        return errorResponse("Este bloqueio já existe neste horário.", "BLOCK_ALREADY_EXISTS", 409);
+      }
       auditTargetType = "availability_block";
       auditTargetId = id;
     } else if (action === "create_day_block") {
@@ -765,10 +804,17 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       const starts = `${date}T00:00`;
       const ends = addMinutesLocal(starts, 24 * 60);
       const id = `blk-${crypto.randomUUID()}`;
-      await env.DB.prepare(
+      const inserted = await env.DB.prepare(
         `INSERT INTO booking_blocks (id, provider_user_id, clinic_id, starts_at_local, ends_at_local, reason, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(id, user.id, clinicId, starts, ends, reason, now).run();
+         SELECT ?, ?, ?, ?, ?, ?, ?
+          WHERE NOT EXISTS (
+            SELECT 1 FROM booking_blocks
+             WHERE provider_user_id = ? AND clinic_id = ? AND starts_at_local = ? AND ends_at_local = ?
+          )`,
+      ).bind(id, user.id, clinicId, starts, ends, reason, now, user.id, clinicId, starts, ends).run();
+      if ((inserted.meta?.changes ?? 0) !== 1) {
+        return errorResponse("Este dia já está bloqueado.", "BLOCK_ALREADY_EXISTS", 409);
+      }
       auditTargetType = "availability_block";
       auditTargetId = id;
       auditMetadata = { status: "full_day" };
@@ -806,11 +852,11 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
         await encryptText(env, cleanOptionalText(body.guardianEmail, 180), "guardian_email"), await encryptText(env, cleanOptionalText(body.guardianPhone, 40), "guardian_phone"),
         await encryptText(env, cleanOptionalText(body.patientName, 120), "patient_name"), service.price_cents, now, now,
       );
-      await env.DB.batch([insertAppointment, ...slotLockStatements(env.DB, user.id, appointmentId, starts, endsAtLocal)]);
       // Mesma fila dos fluxos públicos: sem provedor externo a mensagem fica
-      // `pending_provider` na caixa de saída para envio manual.
+      // `pending_provider` na caixa de saída para envio manual. O aviso entra
+      // no MESMO batch da consulta: ou nascem os dois, ou nenhum.
       const createdContext = await loadNotificationContext(env.DB, user.id, clinicId);
-      await enqueueNotification(env.DB, env, {
+      const createdNotice = await prepareNotification(env.DB, env, {
         appointmentId,
         providerUserId: user.id,
         clinicId,
@@ -824,6 +870,8 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
           context: createdContext,
         }),
       });
+      await env.DB.batch([insertAppointment, ...slotLockStatements(env.DB, user.id, appointmentId, starts, endsAtLocal), createdNotice.statement]);
+      await createdNotice.dispatch();
       auditTargetType = "appointment";
       auditTargetId = appointmentId;
       auditMetadata = { source: principal.delegated ? "operator" : "professional", serviceId };
@@ -854,6 +902,24 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       const service = await getService(env.DB, user.id, current.service_id, false, clinicId);
       if (!service) return errorResponse("Serviço da consulta não encontrado.", "NOT_FOUND", 404);
       const endsAtLocal = addMinutesLocal(starts, service.duration_minutes);
+      const movedEmail = await decryptText(env, current.guardian_email_encrypted, "guardian_email");
+      const movedContext = await loadNotificationContext(env.DB, user.id, clinicId);
+      const movedNotice = await prepareNotification(env.DB, env, {
+        appointmentId: id,
+        providerUserId: user.id,
+        clinicId,
+        template: "appointment_rescheduled",
+        recipient: await decryptText(env, current.guardian_phone_encrypted, "guardian_phone") || movedEmail,
+        email: movedEmail,
+        context: movedContext,
+        message: buildPatientMessage("appointment_rescheduled", {
+          startsAtLocal: starts,
+          previousStartsAtLocal: current.starts_at_local,
+          timezone: current.timezone,
+          context: movedContext,
+        }),
+        guard: { status: current.status, startsAtLocal: starts, updatedAt: now },
+      });
       const rescheduleResults = await env.DB.batch([
         env.DB.prepare(
           `UPDATE appointments
@@ -873,27 +939,12 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
         ),
         releaseSlotLocksAfterSuccessfulMutationStatement(env.DB, id),
         ...slotLockStatementsForAppointmentState(env.DB, user.id, id, starts, endsAtLocal, current.status),
+        movedNotice.statement,
       ]);
       if ((rescheduleResults[0]?.meta?.changes ?? 0) !== 1) {
         return errorResponse("A consulta mudou durante a remarcação. Recarregue a agenda.", "STALE_APPOINTMENT", 409);
       }
-      const movedEmail = await decryptText(env, current.guardian_email_encrypted, "guardian_email");
-      const movedContext = await loadNotificationContext(env.DB, user.id, clinicId);
-      await enqueueNotification(env.DB, env, {
-        appointmentId: id,
-        providerUserId: user.id,
-        clinicId,
-        template: "appointment_rescheduled",
-        recipient: await decryptText(env, current.guardian_phone_encrypted, "guardian_phone") || movedEmail,
-        email: movedEmail,
-        context: movedContext,
-        message: buildPatientMessage("appointment_rescheduled", {
-          startsAtLocal: starts,
-          previousStartsAtLocal: current.starts_at_local,
-          timezone: current.timezone,
-          context: movedContext,
-        }),
-      });
+      await movedNotice.dispatch();
       auditTargetType = "appointment";
       auditTargetId = id;
       // safeAuditMetadata (_access.ts) só aceita chaves da allowlist.
@@ -953,19 +1004,10 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
         current.starts_at_local,
         current.ends_at_local,
       );
-      const releasesSchedule = ["cancelled", "no_show", "completed"].includes(status);
-      const transitionResults = await env.DB.batch(
-        releasesSchedule
-          ? [updateStatus, releaseSlotLocksAfterSuccessfulMutationStatement(env.DB, id)]
-          : [updateStatus],
-      );
-      if ((transitionResults[0]?.meta?.changes ?? 0) !== 1) {
-        return errorResponse("A consulta mudou durante a atualização. Recarregue a agenda.", "STALE_APPOINTMENT", 409);
-      }
       const statusEmail = await decryptText(env, current.guardian_email_encrypted, "guardian_email");
       const statusContext = await loadNotificationContext(env.DB, user.id, clinicId);
       const statusTemplate = `appointment_${status}`;
-      await enqueueNotification(env.DB, env, {
+      const statusNotice = await prepareNotification(env.DB, env, {
         appointmentId: id,
         providerUserId: user.id,
         clinicId,
@@ -980,7 +1022,18 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
           status,
           context: statusContext,
         }),
+        guard: { status, startsAtLocal: current.starts_at_local, updatedAt: now },
       });
+      const releasesSchedule = ["cancelled", "no_show", "completed"].includes(status);
+      const transitionResults = await env.DB.batch(
+        releasesSchedule
+          ? [updateStatus, releaseSlotLocksAfterSuccessfulMutationStatement(env.DB, id), statusNotice.statement]
+          : [updateStatus, statusNotice.statement],
+      );
+      if ((transitionResults[0]?.meta?.changes ?? 0) !== 1) {
+        return errorResponse("A consulta mudou durante a atualização. Recarregue a agenda.", "STALE_APPOINTMENT", 409);
+      }
+      await statusNotice.dispatch();
       auditTargetType = "appointment";
       auditTargetId = id;
       auditMetadata = { previousStatus: current.status, status };
@@ -995,10 +1048,13 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       if (paymentMethod && !isAcceptedPaymentMethod(paymentMethod)) {
         return errorResponse("Forma de pagamento inválida.", "VALIDATION_ERROR", 400);
       }
+      // Valor inválido recusa; ausente mantém o valor já gravado (COALESCE).
+      const amountIn = moneyInput(body.amountCents);
+      if (!amountIn.ok) return errorResponse("Valor do pagamento inválido.", "VALIDATION_ERROR", 400);
       const result = await env.DB.prepare(
         `UPDATE appointments SET amount_cents = COALESCE(?, amount_cents), payment_status = ?, payment_method = ?, updated_at = ?
           WHERE id = ? AND provider_user_id = ? AND clinic_id = ?`,
-      ).bind(moneyCents(body.amountCents), status, paymentMethod, now, id, user.id, clinicId).run();
+      ).bind(amountIn.cents, status, paymentMethod, now, id, user.id, clinicId).run();
       if ((result.meta?.changes ?? 0) !== 1) return errorResponse("Consulta não encontrada.", "NOT_FOUND", 404);
       auditTargetType = "appointment_payment";
       auditTargetId = id;
@@ -1026,6 +1082,96 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       auditTargetType = "waitlist";
       auditTargetId = id;
       auditMetadata = { status };
+    } else if (action === "waitlist_book") {
+      // Encaixe: a recepção converte o pedido de contato (lista de espera)
+      // em consulta. Antes não havia caminho: a tela só oferecia/encerrava a
+      // entrada, e converter à mão (criar consulta + encerrar em chamadas
+      // separadas) duplicava em duplo clique e deixava a entrada aberta
+      // quando a criação falhava. Aqui as duas escritas vão no mesmo batch:
+      // a entrada só vira `booked` se a consulta e os locks entrarem, e
+      // conflito de horário aborta tudo sem consumir a entrada. Os dados de
+      // contato são copiados cifrados da própria entrada, sem redigitar.
+      const id = cleanText(body.id, 80);
+      const starts = assertLocalDateTime(body.startsAtLocal);
+      if (!id || !starts) return errorResponse("Encaixe inválido: informe a entrada e o horário.", "VALIDATION_ERROR", 400);
+      if (starts <= localNow(profile.timezone)) {
+        return errorResponse("O horário do encaixe precisa estar no futuro.", "VALIDATION_ERROR", 400);
+      }
+      const entry = await env.DB.prepare(
+        `SELECT * FROM waitlist_entries WHERE id = ? AND provider_user_id = ? AND clinic_id = ? LIMIT 1`,
+      ).bind(id, user.id, clinicId).first<{
+        service_id: string; status: string;
+        guardian_name_encrypted: string | null; guardian_email_encrypted: string | null;
+        guardian_phone_encrypted: string | null; patient_name_encrypted: string | null;
+      }>();
+      if (!entry) return errorResponse("Entrada da lista de espera não encontrada.", "NOT_FOUND", 404);
+      if (!["waiting", "offered"].includes(entry.status)) {
+        return errorResponse(
+          entry.status === "booked"
+            ? "Esta entrada já virou consulta. Atualize a agenda para vê-la."
+            : "Esta entrada já foi encerrada e não pode virar consulta.",
+          "INVALID_TRANSITION",
+          409,
+        );
+      }
+      const service = await getService(env.DB, user.id, entry.service_id, false, clinicId);
+      if (!service) return errorResponse("Serviço da entrada não encontrado.", "NOT_FOUND", 404);
+      const endsAtLocal = addMinutesLocal(starts, service.duration_minutes);
+      const appointmentId = `apt-${crypto.randomUUID()}`;
+      const token = randomAccessToken();
+      // Aviso no MESMO batch da conversão (padrão da main): ou nascem
+      // consulta, locks e notificação, ou nenhum. O `guard` só grava o
+      // aviso se a consulta do encaixe existir — em duplo clique a segunda
+      // chamada não deixa notificação órfã nem duplicada.
+      const bookedEmail = await decryptText(env, entry.guardian_email_encrypted, "guardian_email");
+      const bookedContext = await loadNotificationContext(env.DB, user.id, clinicId);
+      const bookedNotice = await prepareNotification(env.DB, env, {
+        appointmentId,
+        providerUserId: user.id,
+        clinicId,
+        template: "appointment_created",
+        recipient: await decryptText(env, entry.guardian_phone_encrypted, "guardian_phone") || bookedEmail,
+        email: bookedEmail,
+        context: bookedContext,
+        message: buildPatientMessage("appointment_created", {
+          startsAtLocal: starts,
+          timezone: profile.timezone,
+          context: bookedContext,
+        }),
+        guard: { status: "confirmed", startsAtLocal: starts, updatedAt: now },
+      });
+      const bookResults = await env.DB.batch([
+        env.DB.prepare(
+          `UPDATE waitlist_entries SET status = 'booked', updated_at = ?
+            WHERE id = ? AND provider_user_id = ? AND clinic_id = ?
+              AND status IN ('waiting', 'offered')`,
+        ).bind(now, id, user.id, clinicId),
+        // Só cria a consulta se a atualização acima venceu: em duplo clique
+        // ou disputa entre duas recepções, a segunda chamada não duplica.
+        env.DB.prepare(
+          `INSERT INTO appointments
+            (id, provider_user_id, clinic_id, service_id, patient_id, starts_at_local, ends_at_local, timezone,
+             status, source, booking_token_hash, guardian_name_encrypted, guardian_email_encrypted,
+             guardian_phone_encrypted, patient_name_encrypted, amount_cents, payment_status, created_at, updated_at)
+           SELECT ?, ?, ?, ?, NULL, ?, ?, ?, 'confirmed', 'waitlist', ?, ?, ?, ?, ?, ?, 'pending', ?, ?
+            WHERE changes() = 1`,
+        ).bind(
+          appointmentId, user.id, clinicId, service.id, starts, endsAtLocal,
+          profile.timezone, await sha256(token),
+          entry.guardian_name_encrypted, entry.guardian_email_encrypted,
+          entry.guardian_phone_encrypted, entry.patient_name_encrypted,
+          service.price_cents, now, now,
+        ),
+        ...slotLockStatementsForAppointmentState(env.DB, user.id, appointmentId, starts, endsAtLocal, "confirmed"),
+        bookedNotice.statement,
+      ]);
+      if ((bookResults[0]?.meta?.changes ?? 0) !== 1 || (bookResults[1]?.meta?.changes ?? 0) !== 1) {
+        return errorResponse("Esta entrada já virou consulta. Atualize a agenda para vê-la.", "INVALID_TRANSITION", 409);
+      }
+      await bookedNotice.dispatch();
+      auditTargetType = "waitlist";
+      auditTargetId = id;
+      auditMetadata = { status: "booked", source: principal.delegated ? "operator" : "professional", serviceId: service.id };
     } else if (action === "review_moderate") {
       const id = cleanText(body.id, 80);
       if (!id) return errorResponse("Avaliação inválida.", "VALIDATION_ERROR", 400);

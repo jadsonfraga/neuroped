@@ -539,6 +539,10 @@ assert.doesNotMatch(
   "paleta não deve persistir nomes de pacientes em recentes",
 );
 
+// Dossiê 11/12/2026, P1: a marca da barra lateral não disputa o h1 com a página.
+assert.doesNotMatch(layout, /<h1[\s>]/, "Layout não pode renderizar h1; o título é de cada página");
+assert.match(layout, /data-testid="sidebar-brand-name"/);
+
 console.log(
   "[flow-os] ✓ shell compacto, ajuda única, impressão, fronteira pública, stacking, busca clínica real e privacidade aprovados.",
 );

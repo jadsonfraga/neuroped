@@ -1,0 +1,42 @@
+name: Modo Fácil e versão para os pais
+on:
+  pull_request:
+    paths:
+      - 'client/src/components/jogo-facil/**'
+      - 'client/src/pages/jogos-familia.tsx'
+      - 'client/src/pages/pre-consulta-obs10.tsx'
+      - 'client/src/pages/testes-cognitivos-faixa-etaria.tsx'
+      - 'client/src/components/sonda-dez/SondaDigitalGuided.tsx'
+      - 'client/src/features/visual-recognition/Workspace.tsx'
+      - 'client/src/hooks/useAdultHold.ts'
+      - 'tests/e2e/modo-facil.mjs'
+      - 'tests/unit/modo-facil.test.ts'
+      - 'tests/unit/jogos-familia.test.tsx'
+      - '.github/workflows/modo-facil.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  modo-facil-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: node --import tsx --test tests/unit/modo-facil.test.ts tests/unit/jogos-familia.test.tsx
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:client
+      - run: npm run test:e2e:modo-facil
+      - name: Preserve synthetic browser evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: modo-facil-browser-${{ github.sha }}
+          path: /tmp/modo-facil/
+          retention-days: 7
+          if-no-files-found: warn

@@ -7,15 +7,25 @@ import {
   navSections,
 } from "../../client/src/data/navigation";
 
+import { guidedActivities, guidedActivityHref } from "../../client/src/features/atividades-guiadas/manifest";
+
 const OBS_ROUTE = "/avaliacao-pre-consulta-faixa-etaria";
 const VISUAL_ROUTE = "/testes-reconhecimento";
 const COGNITIVE_ROUTE = "/testes-cognitivos";
 const GAME_ROUTE = "/super-neuropad-game";
 const READING_DICTATION_ROUTE = "/por-faixa-etaria";
+const SUPERPOWERS_ROUTES = [
+  "/superpowers-trilha-6-12-ed1", "/superpowers-trilha-6-12-ed2", "/superpowers-trilha-6-12-ed3",
+  "/superpowers-trilha-6-12-ed4", "/superpowers-trilha-6-12-ed5",
+  "/superpowers-circuito-visual-2-6", "/superpowers-circuito-habilidades-2-6", "/superpowers-circuito-habilidades-6-13",
+  "/superpowers-oficina-descobertas-2-6", "/superpowers-oficina-descobertas-6-17",
+];
 
-test("Super NeuroPad Game, Sonda, OBS, reconhecimento visual e testes cognitivos precedem os atalhos da rotina clínica", () => {
-  assert.deepEqual(featuredNavigation.slice(0, 9).map((item) => item.href), [
-    GAME_ROUTE, "/testes-diretos", OBS_ROUTE, VISUAL_ROUTE, COGNITIVE_ROUTE, "/pacientes", "/agenda", "/laudo-neuroped", "/receita-c1",
+test("Super NeuroPad Game, Sonda, OBS, OBSERVA-TEA e os dez roteiros Superpowers abrem o destaque; reconhecimento e cognitivos vêm logo depois", () => {
+  // Inserção deliberada (PR Superpowers): os dez roteiros entram logo abaixo de OBSERVA-TEA-2A6.
+  assert.deepEqual(featuredNavigation.slice(0, 20).map((item) => item.href), [
+    GAME_ROUTE, "/testes-diretos", OBS_ROUTE, "/observa-tea-2a6", ...SUPERPOWERS_ROUTES,
+    VISUAL_ROUTE, COGNITIVE_ROUTE, "/pacientes", "/agenda", "/laudo-neuroped", "/receita-c1",
   ]);
 });
 
@@ -152,4 +162,22 @@ test("DIRECT-5 é uma estação clínica destacada com rota própria e sem dupli
   assert.deepEqual(heroes.map(item => item.href), ["/super-neuropad-game", "/dyslexia-risk"]);
   assert.equal(findNavigationMatch("/direct5")?.section.title, "TRIAGEM E FERRAMENTAS");
   assert.equal(navigablePages.filter(item => item.href === "/direct5").length, 1);
+});
+
+test("cada atividade da coleção abre por um Destaque clínico próprio", () => {
+  assert.equal(guidedActivities.length, 21);
+  assert.equal(new Set(guidedActivities.map(guidedActivityHref)).size, 21);
+  for (const activity of guidedActivities) {
+    const href = guidedActivityHref(activity);
+    const shortcuts = featuredNavigation.filter(row => row.href === href);
+    assert.equal(shortcuts.length, 1, href);
+    if (activity.superpowersTabId) assert.equal(featuredNavigation.some(row => row.href === `/atividades-guiadas/${activity.id}`), false, href);
+    assert.match(shortcuts[0].label, / · /, href);
+    assert.equal(shortcuts[0].tone, "priority", href);
+    assert.equal(findNavigationMatch(href)?.item.href, href);
+  }
+});
+
+test("os atalhos de atividades não deslocam os dois últimos ícones do menu compacto", () => {
+  assert.deepEqual(featuredNavigation.slice(-2).map(item => item.href), ["/marcacao", "/conecta"]);
 });

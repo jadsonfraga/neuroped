@@ -1,9 +1,12 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { AlertCircle, ArrowLeft, Home } from "lucide-react";
 import { useLocation } from "wouter";
 import { RouteGuard } from "@/components/RouteGuard";
+import { useAuth } from "@/contexts/AuthContext";
+import { PUBLIC_HOME } from "@/lib/publicRoutes";
 
 // Ponte de defesa em profundidade exigida pela política de acesso
 // (scripts/guards/audit-access-policy.mjs): rota sensível mantém proteção
@@ -13,8 +16,40 @@ import { RouteGuard } from "@/components/RouteGuard";
 const DocumentosPage = lazy(() => import("./documentos"));
 const EspecialidadesPremiumPage = lazy(() => import("./especialidades-premium"));
 
+/**
+ * O Cloudflare Pages devolve o index.html (HTTP 200) para qualquer caminho, de
+ * propósito: links por caminho (`/agendar`, `/c/clinica/agendar`) dependem
+ * disso para virar rota por hash (lib/pathDeepLink.ts). Um 404 de servidor
+ * exigiria a lista de rotas no servidor e quebraria links compartilhados se
+ * ficasse defasada. A tela de rota inexistente marca a página como noindex
+ * enquanto está montada, para buscadores não indexarem endereços inválidos.
+ */
+export const NOT_FOUND_ROBOTS_META_ID = "neuroped-not-found-robots";
+
+function NoIndexWhileMounted() {
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const previousTitle = document.title;
+    let meta = document.getElementById(NOT_FOUND_ROBOTS_META_ID) as HTMLMetaElement | null;
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.id = NOT_FOUND_ROBOTS_META_ID;
+      meta.name = "robots";
+      document.head.appendChild(meta);
+    }
+    meta.content = "noindex";
+    document.title = "Página não encontrada · NeuroPed";
+    return () => {
+      document.getElementById(NOT_FOUND_ROBOTS_META_ID)?.remove();
+      document.title = previousTitle;
+    };
+  }, []);
+  return null;
+}
+
 export default function NotFound() {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
+  const { isAuthenticated } = useAuth();
 
   if (location === "/documentos") {
     return (
@@ -42,7 +77,8 @@ export default function NotFound() {
   }
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-background">
+    <div className="min-h-screen w-full flex items-center justify-center bg-background" data-testid="not-found-page">
+      <NoIndexWhileMounted />
       <Card className="w-full max-w-md mx-4">
         <CardContent className="pt-6">
           <div className="flex mb-4 gap-2">
@@ -53,6 +89,26 @@ export default function NotFound() {
           <p className="mt-4 text-sm text-muted-foreground">
             Esta rota ainda não possui tela dedicada no NeuroPed.
           </p>
+
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="not-found-back"
+              onClick={() => window.history.back()}
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+              Voltar
+            </Button>
+            <Button
+              type="button"
+              data-testid="not-found-home"
+              onClick={() => setLocation(isAuthenticated ? "/" : PUBLIC_HOME)}
+            >
+              <Home className="mr-2 h-4 w-4" aria-hidden="true" />
+              Ir para o início
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>

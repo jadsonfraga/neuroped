@@ -22,6 +22,7 @@ import {
 } from "./bank";
 import { SceneArt, SocialMindChild, type SensoryPreferences } from "./SocialMindChild";
 import { SocialMindReport } from "./SocialMindReport";
+import { mergeChildChoice } from "./reportRows";
 import { leavesSocialMindRoute, readSocialMindRouteParam } from "./routeParams";
 import "./SocialMind.css";
 
@@ -234,6 +235,7 @@ function SocialMindSession({ initialAge, pragmaticsOnly, patientId, invalidPatie
   if (screen === "child" && current && currentDraft && months !== null) {
     return (
       <SocialMindChild
+        pragmaticsOnly={pragmaticsOnly}
         task={childTask(current, currentSimplified)}
         months={months}
         sensory={sensory}
@@ -244,7 +246,7 @@ function SocialMindSession({ initialAge, pragmaticsOnly, patientId, invalidPatie
             editDraft(current, {
               ...currentDraft,
               modality: choice && current.modalities.includes("visual") ? "visual" : currentDraft.modality,
-              response: choice ?? currentDraft.response,
+              response: mergeChildChoice(currentDraft.response, choice),
               sceneReplays: ((currentDraft.sceneReplays ?? 0) + replays) || undefined,
             });
           }
@@ -463,7 +465,7 @@ function SocialMindSession({ initialAge, pragmaticsOnly, patientId, invalidPatie
             </ul>
           </Card>
           {!invalidPatientLink && pendingDrafts.length === 0 && <SocialMindReport
-            key={reportKey} months={months} entries={entries} patientId={patientId} profile={profile}
+            key={reportKey} months={months} entries={entries} patientId={patientId} profile={profile} pragmaticsOnly={pragmaticsOnly}
             applicationDate={applicationDate} savedPatientId={savedPatientId} onSavePending={setSavePending}
             onSaved={(id) => { setSavedPatientId(id); setSavePending(false); }}
           />}

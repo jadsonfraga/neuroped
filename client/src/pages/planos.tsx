@@ -51,9 +51,9 @@ const MONTHLY_PRICE = priceFormatter.format(CANONICAL_PRICE_CENTS / 100);
 const INCLUDED = [
   {
     icon: CalendarDays,
-    title: "Agenda própria e agendamento online",
+    title: "Agenda própria com marcação pela recepção",
     body:
-      "Agenda da clínica com serviços e horários de atendimento. A família solicita o horário pela página de agendamento online e pode remarcar ou cancelar com o código da reserva; a equipe também remarca e cancela pela agenda. Feriados e férias são bloqueados por dia inteiro, com rótulo.",
+      "Agenda da clínica com serviços e horários de atendimento. Só a recepção marca: a família deixa o pedido de contato na página da clínica, sem reservar horário, e a equipe marca, remarca e cancela pela agenda. Feriados e férias são bloqueados por dia inteiro, com rótulo.",
   },
   {
     icon: Mail,

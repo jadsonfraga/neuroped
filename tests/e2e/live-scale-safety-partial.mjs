@@ -60,6 +60,21 @@ try {
   await groups.nth(8).waitFor();
   assert.equal(await groups.count(), 9);
 
+  // Uma marcação comum permanece só na sessão da aba, sem induzir o operador a recarregar.
+  await groups.first().locator("label").first().click();
+  const draftStatus = page.getByRole("status").filter({ hasText: /Rascunho (criptografado|temporário)/ });
+  await draftStatus.waitFor();
+  assert.equal((await draftStatus.innerText()).trim(),
+    "Rascunho temporário. Recarregar ou fechar esta aba apaga as respostas.",
+    "LIVE deve informar que o rascunho existe somente na aba.");
+  assert.deepEqual(posts, []);
+  assert.deepEqual(await page.evaluate(() =>
+    [localStorage, sessionStorage].flatMap(store => Object.keys(store).filter(key => /scale-draft:/.test(key)))), []);
+  await page.reload();
+  await groups.nth(8).waitFor();
+  assert.equal(await groups.first().getByRole("radio").first().getAttribute("aria-checked"), "false");
+  assert.deepEqual(posts, []);
+
   // Positiva no item configurado, antes de qualquer outra resposta.
   await groups.nth(8).locator("label").nth(1).click();
   const gate = page.getByRole("alert").filter({ has: page.getByRole("heading", { name: alertHeading, exact: true }) });

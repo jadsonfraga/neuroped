@@ -20,9 +20,11 @@ import {
 import { ClinicalReport } from "@/components/ClinicalReport";
 import { SaveToPatient } from "@/components/SaveToPatient";
 import {
-  canReviewPedagogicalAnswers, PEDAGOGICAL_ANSWERS, PEDAGOGICAL_INSTRUMENT_ID,
-  PEDAGOGICAL_INSTRUMENT_VERSION, PEDAGOGICAL_LIMITS, PEDAGOGICAL_TITLE,
-  pedagogicalAnswerLabel, type PedagogicalAnswer,
+  PEDAGOGICAL_AGE_COVERAGE, PEDAGOGICAL_ANSWERS, PEDAGOGICAL_INSTRUMENT_ID, PEDAGOGICAL_INSTRUMENT_VERSION,
+  PEDAGOGICAL_LIMITS, PEDAGOGICAL_ORIGINS, PEDAGOGICAL_TITLE, answerOriginSuffix, canReviewPedagogicalRecord,
+  isAgeWithinBand, parseChildAgeYears, pedagogicalAnswerLabel, pedagogicalContextRows, pedagogicalOriginLabel,
+  requiresOrigin, startBlockReason, type AgeBand, type PedagogicalAnswer, type PedagogicalOrigin,
+  type StartBlockReason,
 } from "@/lib/fichaPedagogicaAutoral";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -67,6 +69,23 @@ const AGE_GROUPS: AgeGroup[] = [
     range: "12-14 anos",
   },
 ];
+
+// Faixa de idade que cada material cobre. Usada para conferir a idade cronológica.
+const AGE_BAND: Record<string, AgeBand> = {
+  "4-5": { min: 4, max: 5 },
+  "6-7": { min: 6, max: 7 },
+  "8-9": { min: 8, max: 9 },
+  "10-11": { min: 10, max: 11 },
+  "12-14": { min: 12, max: 14 },
+};
+
+function blockReasonMessage(reason: StartBlockReason, ageYears: number | null, bandLabel: string): string {
+  if (reason === "idade_ausente") return "Informe a idade da criança em anos para iniciar.";
+  if (reason === "idade_fora_da_ficha") {
+    return `Esta ficha cobre de ${PEDAGOGICAL_AGE_COVERAGE.min} a ${PEDAGOGICAL_AGE_COVERAGE.max} anos. Confira a idade informada.`;
+  }
+  return `Idade ${ageYears} anos está fora da faixa do material (${bandLabel}). Escolha a faixa compatível ou registre a justificativa abaixo.`;
+}
 
 const AGE_DATA: AgeGroupData[] = [
   {
@@ -334,7 +353,12 @@ export default function Tde2Page() {
   const [selectedAgeGroup, setSelectedAgeGroup] = useState<string | null>(null);
   const [childName, setChildName] = useState("");
   const [childAge, setChildAge] = useState("");
+  const [childSchooling, setChildSchooling] = useState("");
+  const [bandJustification, setBandJustification] = useState("");
   const [answers, setAnswers] = useState<Record<string, PedagogicalAnswer>>({});
+  const [origins, setOrigins] = useState<Record<string, PedagogicalOrigin | undefined>>({});
+  // Idade, escolaridade e justificativa são congeladas no início: o registro não muda se o campo for editado depois.
+  const [applied, setApplied] = useState<{ ageYears: number; schooling: string; justification: string } | null>(null);
 
   // ── derived ──
   const ageGroupData = AGE_DATA.find((d) => d.id === selectedAgeGroup);
@@ -345,16 +369,35 @@ export default function Tde2Page() {
     : 0;
   const answeredCount = Object.keys(answers).length;
   const progress = totalItems > 0 ? (answeredCount / totalItems) * 100 : 0;
-  const canReview = canReviewPedagogicalAnswers(answers);
+  const canReview = canReviewPedagogicalRecord(answers, origins);
+  const ageYears = parseChildAgeYears(childAge);
+  const selectedBand = selectedAgeGroup ? AGE_BAND[selectedAgeGroup] : undefined;
+  const bandMismatch =
+    ageYears !== null &&
+    selectedBand !== undefined &&
+    ageYears >= PEDAGOGICAL_AGE_COVERAGE.min &&
+    ageYears <= PEDAGOGICAL_AGE_COVERAGE.max &&
+    !isAgeWithinBand(ageYears, selectedBand);
+  const blockReason: StartBlockReason | null = selectedBand
+    ? startBlockReason({ ageYears, band: selectedBand, justification: bandJustification })
+    : null;
 
   // ── handlers ──
+  function handleChildAgeChange(value: string) {
+    if (parseChildAgeYears(value) !== ageYears) setBandJustification("");
+    setChildAge(value);
+  }
+
   function handleSelectAgeGroup(id: string) {
+    if (id !== selectedAgeGroup) setBandJustification("");
     setSelectedAgeGroup(id);
     setAnswers({});
+    setOrigins({});
   }
 
   function handleStartAssess() {
-    if (!selectedAgeGroup) return;
+    if (!selectedAgeGroup || blockReason !== null || ageYears === null) return;
+    setApplied({ ageYears, schooling: childSchooling, justification: bandMismatch ? bandJustification : "" });
     setStep("assess");
   }
 
@@ -367,8 +410,12 @@ export default function Tde2Page() {
     setStep("select");
     setSelectedAgeGroup(null);
     setAnswers({});
+    setOrigins({});
     setChildName("");
     setChildAge("");
+    setChildSchooling("");
+    setBandJustification("");
+    setApplied(null);
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -436,23 +483,48 @@ export default function Tde2Page() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Idade</Label>
+                <Label className="text-xs text-muted-foreground">Idade (anos)</Label>
                 <Input
-                  placeholder="Ex: 7 anos"
+                  placeholder="Ex: 7"
                   value={childAge}
-                  onChange={(e) => setChildAge(e.target.value)}
+                  onChange={(e) => handleChildAgeChange(e.target.value)}
                   className="text-sm"
                   data-testid="input-child-age"
                 />
               </div>
             </div>
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Ano ou série escolar (opcional)</Label>
+              <Input
+                placeholder="Ex: 2º ano"
+                value={childSchooling}
+                onChange={(e) => setChildSchooling(e.target.value)}
+                className="text-sm"
+                data-testid="input-child-schooling"
+              />
+            </div>
+            {bandMismatch && (
+              <div className="space-y-1 rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-800/50 dark:bg-amber-950/20">
+                <Label htmlFor="band-justification" className="text-xs font-semibold text-amber-900 dark:text-amber-200">
+                  Idade fora da faixa do material. Justifique para usar esta faixa (obrigatório)
+                </Label>
+                <Input
+                  id="band-justification"
+                  placeholder="Ex: leitura em nível de 1º ano, avaliação funcional"
+                  value={bandJustification}
+                  onChange={(e) => setBandJustification(e.target.value)}
+                  className="text-sm"
+                  data-testid="input-band-justification"
+                />
+              </div>
+            )}
           </CardContent>
         </Card>
 
         {/* Age group selection */}
         <div className="space-y-3">
           <p className="text-sm font-semibold text-foreground">
-            Selecione a faixa etária:
+            Selecione a faixa do material:
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {AGE_GROUPS.map((group) => (
@@ -500,9 +572,18 @@ export default function Tde2Page() {
           </div>
         </div>
 
+        {blockReason && (
+          <p
+            role="status"
+            data-testid="start-block-reason"
+            className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900 dark:border-amber-800/50 dark:bg-amber-950/20 dark:text-amber-200"
+          >
+            {blockReasonMessage(blockReason, ageYears, ageGroupMeta?.label ?? "")}
+          </p>
+        )}
         <Button
           onClick={handleStartAssess}
-          disabled={!selectedAgeGroup}
+          disabled={!selectedAgeGroup || blockReason !== null}
           className="w-full gap-2"
           size="lg"
           data-testid="button-start"
@@ -667,6 +748,30 @@ export default function Tde2Page() {
                             </div>
                           ))}
                         </RadioGroup>
+                        {requiresOrigin(currentAnswer) && (
+                          <div className="space-y-1">
+                            <Label htmlFor={`${key}-origem`} className="text-xs text-muted-foreground">
+                              Origem da informação (obrigatória)
+                            </Label>
+                            <select
+                              id={`${key}-origem`}
+                              data-testid={`origin-${key}`}
+                              value={origins[key] ?? ""}
+                              onChange={(e) => {
+                                const origin = PEDAGOGICAL_ORIGINS.find((option) => option === e.target.value);
+                                setOrigins((prev) => ({ ...prev, [key]: origin }));
+                              }}
+                              className="min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm"
+                            >
+                              <option value="">Escolha a origem</option>
+                              {PEDAGOGICAL_ORIGINS.map((option) => (
+                                <option key={option} value={option}>
+                                  {pedagogicalOriginLabel(option)}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
                       </CardContent>
                     </Card>
                   );
@@ -694,7 +799,11 @@ export default function Tde2Page() {
             size="lg"
             data-testid="button-submit"
           >
-            {canReview ? "Revisar registro" : "Registre pelo menos um item para revisar"}
+            {canReview
+              ? "Revisar registro"
+              : answeredCount > 0
+                ? "Informe a origem das respostas pontuadas"
+                : "Registre pelo menos um item para revisar"}
             {canReview && <ChevronRight className="w-4 h-4" />}
           </Button>
         </div>
@@ -710,18 +819,26 @@ export default function Tde2Page() {
   // ─────────────────────────────────────────────────────────────────────────────
   // STEP: RESULT
   // ─────────────────────────────────────────────────────────────────────────────
-  if (step === "result" && ageGroupData && ageGroupMeta) {
-    const reportItems = ageGroupData.domains.flatMap((domain, di) =>
+  if (step === "result" && ageGroupData && ageGroupMeta && applied) {
+    const contextRows = pedagogicalContextRows({
+      ageYears: applied.ageYears,
+      bandLabel: ageGroupMeta.label,
+      justification: applied.justification,
+      schooling: applied.schooling,
+    });
+    const itemRows = ageGroupData.domains.flatMap((domain, di) =>
       domain.items.map((item, ii) => {
         const answer = answers[`${di}-${ii}`];
+        const origin = origins[`${di}-${ii}`];
         return {
           question: `[${domain.name}] ${item.text}`,
-          answer: pedagogicalAnswerLabel(answer),
+          answer: `${pedagogicalAnswerLabel(answer)}${answerOriginSuffix(answer, origin)}`,
         };
       }),
     );
+    const reportItems = [...contextRows, ...itemRows];
 
-    const patientLabel = `${ageGroupMeta.label} (${ageGroupMeta.sublabel})${childName ? ` · ${childName}` : ""}${childAge ? ` · ${childAge}` : ""}`;
+    const patientLabel = `${applied.ageYears} anos${childName ? ` · ${childName}` : ""}`;
 
     return (
       <div className="space-y-6">
@@ -738,7 +855,7 @@ export default function Tde2Page() {
           instrumentId={PEDAGOGICAL_INSTRUMENT_ID}
           instrumentVersion={PEDAGOGICAL_INSTRUMENT_VERSION}
           observational
-          patientAge={ageGroupMeta.range}
+          patientAge={`${applied.ageYears} anos`}
         />
 
         <Button

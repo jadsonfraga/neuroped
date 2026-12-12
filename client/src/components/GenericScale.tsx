@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { ConfirmClearDraftButton } from "@/components/ScaleDraftLoading";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -251,6 +252,7 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
     ready: draftReady,
     restored: draftRestored,
     status: draftStatus,
+    inMemoryOnly: choiceDraftInMemory,
     clearDraft,
     clearPersistedDraft,
   } = useSecureScaleDraft({
@@ -273,6 +275,7 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
     ready: textDraftReady,
     restored: textDraftRestored,
     status: textDraftStatus,
+    inMemoryOnly: textDraftInMemory,
     clearDraft: clearTextDraft,
     clearPersistedDraft: clearPersistedTextDraft,
   } = useSecureTypedScaleDraft<Record<string, string>>({
@@ -360,6 +363,7 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
       ) ?? false,
   );
   const draftRestoredAny = draftRestored || textDraftRestored;
+  const draftInMemory = choiceDraftInMemory || textDraftInMemory;
   const draftStatusAny =
     draftStatus === "error" || textDraftStatus === "error"
       ? "error"
@@ -825,18 +829,14 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
             Respostas de uma aplicação anterior foram restauradas. Novo
             paciente? Comece do zero.
           </p>
-          <button
-            type="button"
-            data-testid="button-clear-draft"
-            onClick={() => {
+          <ConfirmClearDraftButton
+            answerCount={answered}
+            onClear={() => {
               setShowResult(false);
               setSubmitAttempted(false);
               void Promise.all([clearDraft(), clearTextDraft()]);
             }}
-            className="shrink-0 rounded-lg border border-amber-400/70 px-2.5 py-1 text-xs font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/40 transition"
-          >
-            Começar do zero
-          </button>
+          />
         </div>
       )}
 
@@ -870,10 +870,12 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
             >
               <Save className="h-3.5 w-3.5" />
               {draftStatusAny === "saving"
-                ? "Criptografando…"
+                ? (draftInMemory ? "Atualizando rascunho temporário…" : "Criptografando…")
                 : draftStatusAny === "error"
                   ? "Não foi possível salvar"
-                  : "Rascunho criptografado"}
+                  : draftInMemory
+                    ? "Rascunho temporário. Recarregar ou fechar esta aba apaga as respostas."
+                    : "Rascunho criptografado"}
             </span>
           ) : (
             <span className="text-[11px] text-muted-foreground">
