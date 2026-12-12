@@ -1,12 +1,12 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { DESCRIPTIVE_NOTICE } from "@/lib/descriptiveNotice";
 import { CONTROL, DITADO, DITADO_PSEUDO, CF, FLUENCY_TEXT, ICED_FLUENCY_WORD_COUNT, ICED_VERSION, icedFluencyRate, PSEUDO, RAN, WORDS, describeIced, type IcedInput, type Tri } from "@/features/dyslexia-risk/model";
-import { buildIcedDocSpec, buildIcedFullRecord, buildIcedSummary, icedInputOf, icedResponseItems, ICED_OBSERVATIONS_MAX } from "@/features/dyslexia-risk/report";
+import { buildIcedDocSpec, buildIcedFullRecord, buildIcedSummary, icedInputOf, icedPatientAge, icedResponseItems, ICED_OBSERVATIONS_MAX } from "@/features/dyslexia-risk/report";
 import { useToast } from "@/hooks/use-toast";
 import { useIssuer } from "@/lib/issuer";
 import { issuerCredentials } from "@/lib/issuer";
 import { issuerLines } from "@/features/super-neuropad/pdf";
-import { formatClinicalDateTime } from "@/lib/clinicalDate";
+import { formatClinicalDateTime, localIsoDate, parseTypedApplicationDate } from "@/lib/clinicalDate";
 import { safeTextFilename } from "@/lib/shareText";
 import { clearDraft, readDraft, writeDraft } from "@/features/dyslexia-risk/localDraft";
 import "@/styles/super-neuropad-arcade.css";
@@ -44,7 +44,8 @@ const WORLDS: { id: Phase; nome: string; emoji: string; fala: string }[] = [
 
 function blank() {
   return {
-    nome: "", data: "", nasc: "", idade: "8", ano: "" as "" | "2" | "3" | "outro", escola: "", anosEsc: "", examinador: "",
+    idadeInformada: false, idadeLegadaPendente: false,
+    nome: "", data: localIsoDate(), nasc: "", idade: "", ano: "" as "" | "2" | "3" | "outro", escola: "", anosEsc: "", examinador: "",
     controle: Object.fromEntries(CONTROL.map(([k]) => [k, "" as Tri])),
     palavras: WORDS.map(() => ({ ok: false, err: false, prod: "" })),
     pseudo: PSEUDO.map(() => ({ ok: false, err: false, lex: false, prod: "" })),
@@ -75,7 +76,16 @@ export default function DyslexiaRiskPage() {
   useEffect(() => {
     // Rascunho com validade de 72 h; armazenamento bloqueado começa sessão nova.
     const saved = readDraft<Partial<ReturnType<typeof blank>>>(KEY);
-    if (saved && typeof saved === "object") setS({ ...blank(), ...saved });
+    if (saved && typeof saved === "object") {
+      const restored = { ...blank(), ...saved };
+      // O formulário antigo gravava "8" mesmo sem preenchimento.
+      // Preserve o restante do rascunho sem publicar essa idade como fato.
+      if (restored.idade === "8" && restored.idadeInformada !== true) {
+        restored.idade = "";
+        restored.idadeLegadaPendente = true;
+      }
+      setS(restored);
+    }
   }, []);
   useEffect(() => { writeDraft(KEY, s); }, [s]);
   useEffect(() => { try { localStorage.setItem(MODE_KEY, mode); } catch { /* modo só da sessão */ } }, [mode]);
@@ -211,9 +221,25 @@ export default function DyslexiaRiskPage() {
       {phase === "portao" && (
         <section className="snp-panel space-y-2 p-4">
           <h2 className="snp-pixel text-base">Portão</h2>
-          {([["nome", "Nome completo"], ["data", "Data"], ["nasc", "Nascimento"], ["idade", "Idade"], ["escola", "Tipo de escola"], ["anosEsc", "Escolarização formal (anos)"], ["examinador", "Examinador"]] as const).map(([k, lab]) => (
-            <label key={k} className="grid text-sm font-bold">{lab}<input className="mt-1 rounded-xl border-[3px] border-[var(--snp-ink-fixed)] px-2 py-1" value={s[k as GateField]} onChange={(e) => setS((prev) => ({ ...prev, [k]: e.target.value }))} /></label>
+          {([["nome", "Nome completo"], ["data", "Data da aplicação"], ["nasc", "Nascimento"], ["idade", "Idade (anos)"], ["escola", "Tipo de escola"], ["anosEsc", "Escolarização formal (anos)"], ["examinador", "Examinador"]] as const).map(([k, lab]) => (
+            <label key={k} className="grid text-sm font-bold">{lab}<input
+              className="mt-1 rounded-xl border-[3px] border-[var(--snp-ink-fixed)] px-2 py-1"
+              data-testid={`iced-gate-${k}`}
+              type={k === "data" || k === "nasc" ? "date" : "text"}
+              inputMode={k === "idade" || k === "anosEsc" ? "numeric" : undefined}
+              placeholder={k === "idade" ? "informe a idade" : undefined}
+              value={s[k as GateField]}
+              aria-describedby={k === "idade" && s.idadeLegadaPendente ? "iced-idade-legado" : undefined}
+              onChange={(e) => {
+                const value = e.target.value;
+                setS((prev) => k === "idade"
+                  ? { ...prev, idade: value, idadeInformada: !!value.trim(), idadeLegadaPendente: prev.idadeLegadaPendente && !value.trim() }
+                  : { ...prev, [k]: value });
+              }}
+            /></label>
           ))}
+          {s.idadeLegadaPendente && <p id="iced-idade-legado" data-testid="iced-idade-legado" className="text-xs font-bold" role="note">O rascunho antigo trazia 8 anos, que era o padrão do formulário. Confira e digite a idade correta. As outras respostas foram mantidas.</p>}
+          {!s.idade.trim() && <p className="text-xs font-bold" role="note" data-testid="iced-idade-ausente">Idade não informada: o registro sai como “idade não informada” até você preencher.</p>}
           <label className="grid text-sm font-bold">Ano escolar
             <select className="mt-1 rounded-xl border-[3px] border-[var(--snp-ink-fixed)] px-2 py-1" value={s.ano} onChange={(e) => setS({ ...s, ano: e.target.value as typeof s.ano })}>
               <option value="">escolher</option><option value="2">2º</option><option value="3">3º</option><option value="outro">outro</option>
@@ -385,8 +411,8 @@ export default function DyslexiaRiskPage() {
             <LazySaveToPatient
               scaleName="ICED-8 — dyslexia risk"
               responses={icedResponseItems(s, result)}
-              patientAge={s.idade || "8 anos"}
-              applicationDate={new Date()}
+              patientAge={icedPatientAge(s.idade)}
+              applicationDate={parseTypedApplicationDate(s.data) ?? undefined}
               instrumentVersion={ICED_VERSION}
               onSaved={() => setSavedPatient(true)}
             />

@@ -101,7 +101,7 @@ export function buildGameRecord(state: GameState, appliedAt: string): string {
     `Criança: ${state.nome || "não informado"} · Idade: ${state.idade ?? "—"} anos · Faixa: ${s.band?.label ?? "—"}`,
     `Forma dos textos de compreensão: ${state.forma ?? "A"}`,
     ...(bandSpanNote({ band: s.band, idade: state.idade }) ? [bandSpanNote({ band: s.band, idade: state.idade }) as string] : []),
-    `Aplicador: ${state.examinador || "não informado"} · Emissão: ${appliedAt} · Tempo ativo: ${decimalBr(s.minutos)} min · ${state.endedReason === "tempo" ? "encerrada pelo limite de 15 min" : state.endedReason ? "sessão encerrada" : "sessão em andamento"}`,
+    `Aplicador: ${state.examinador || "não informado"} · Emissão: ${appliedAt} · Tempo ativo: ${decimalBr(s.minutos)} min · ${state.endedReason === "tempo" ? "encerrada pelo limite de 15 min" : state.endedReason === "encerrado" ? "encerrada pelo aplicador antes do fim" : state.endedReason === "completo" ? "sessão completa" : state.endedReason ? "sessão encerrada" : "sessão em andamento"}`,
     "",
     ...domainLines(s),
     ...timingLines(s, state),

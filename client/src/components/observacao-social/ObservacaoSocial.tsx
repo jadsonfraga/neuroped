@@ -1,3 +1,5 @@
+import { SaveToolToProntuario } from "@/components/SaveToolToProntuario";
+import { OBSERVACAO_SOCIAL_PRONTUARIO, buildToolReportItems } from "@/lib/toolReportProntuario";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ExamTeachingAid } from "@/components/ExamTeachingAid";
@@ -14,6 +16,13 @@ import {
   hasSocialResponse, session, socialConditions, socialModalities, socialNoOpportunity as noOpportunity,
   socialObservationLines, socialReviewLabel, socialStopped as stopped,
 } from "./session";
+
+/** Primeiro mês da faixa ("15 anos" → 180; "12–17 meses" → 12), para a linguagem por idade. */
+const bandMonths = (label?: string) => {
+  const match = label?.match(/^(\d+)/);
+  if (!match) return undefined;
+  return label?.includes("anos") ? Number(match[1]) * 12 : Number(match[1]);
+};
 
 const input = "mt-1 block min-h-12 w-full rounded-lg border bg-background p-3";
 const button = "min-h-12 rounded-lg border bg-background px-4 py-2 font-medium";
@@ -134,14 +143,14 @@ export default function ObservacaoSocial({ active = true }: { active?: boolean }
         <button type="button" className={button + " mb-3"} onClick={() => openActivity(alternativeScene)}>Abrir brincadeira sem tela</button>
       </details>}
       {selected && <ExamTeachingAid aid={socialTeaching[selected[0]]} />}
-      <AssistantAccess key={band + "/" + scene} />
+      <AssistantAccess key={band + "/" + scene} months={bandMonths(selected?.[0])} />
       <details><summary className="cursor-pointer py-2">Adaptar esta atividade</summary><p>{activity[5]}</p><p>Toque, fala, gesto ou comunicação alternativa são opcionais. Não conduza a mão, não peça contato visual e respeite uma pausa ou recusa.</p></details>
       {interruptionChoices}
     </section>}
     {stage === "prepare" && alternative && <section className={panel}>
       <p className="rounded-xl bg-primary/5 p-3"><strong>Proposta sem tela. </strong>{alternative}</p>
       {selected && <ExamTeachingAid aid={socialTeaching[selected[0]]} />}
-      <AssistantAccess key={band + "/alternativa"} />
+      <AssistantAccess key={band + "/alternativa"} months={bandMonths(selected?.[0])} />
       <button type="button" className={primary} onClick={() => dispatch({ type: "stage", stage: "record" })}>Registrar esta brincadeira</button>
       {interruptionChoices}
     </section>}
@@ -195,7 +204,7 @@ export default function ObservacaoSocial({ active = true }: { active?: boolean }
       {count > 0 && <button className={button} onClick={() => dispatch({ type: "stage", stage: "review" })}>{socialReviewLabel(count)}</button>}
     </nav>}
     {stage === "review" && <section className={panel}>
-      <p>Revise a descrição antes de transferi-la para o prontuário. Encerrar apaga os registros desta página.</p>
+      <p>Revise a descrição e salve no prontuário do paciente abaixo. Encerrar apaga os registros desta página.</p>
       <div className="whitespace-pre-wrap break-words rounded-lg border p-4">{report}</div>
       <div className="flex flex-wrap gap-2">
         <button className={primary} onClick={async () => {
@@ -205,6 +214,7 @@ export default function ObservacaoSocial({ active = true }: { active?: boolean }
         <button className={button} onClick={() => dispatch({ type: "stage", stage: "choose" })}>Voltar às atividades</button>
         <button className={button} onClick={() => { if (window.confirm("Encerrar e apagar os registros desta sessão?")) { clipSequence.current = 0; setHasOpenedActivity(false); dispatch({ type: "reset" }); } }}>Encerrar e limpar</button>
       </div><p role="status">{copyStatus}</p>
+      <SaveToolToProntuario {...OBSERVACAO_SOCIAL_PRONTUARIO} items={buildToolReportItems([{ label: "Síntese da observação social", text: report }])} />
     </section>}
   </article>;
 }

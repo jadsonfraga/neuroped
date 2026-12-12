@@ -101,6 +101,11 @@ jobs:
         run: npm run test:ownership
         continue-on-error: false
 
+      # Controles do adulto nas telas da criança (toque longo e confirmações)
+      - name: Test Adult Controls On Child Screens
+        run: node --import tsx --test tests/unit/controles-adulto.test.ts
+        continue-on-error: false
+
       # Type check
       - name: Full Type Check
         run: npm run check

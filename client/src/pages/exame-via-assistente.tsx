@@ -19,6 +19,8 @@ import { assistantExamResources } from "@/data/examResources";
 import { assistantAgePlaybooks } from "@/data/assistantAgePlaybook";
 import { examExamples } from "@/data/clinicalAssistantGuide";
 import { assistantObservationLines, emptyAssistantObservation, type AssistantObservation } from "@/lib/assistantObservation";
+import { SaveToolToProntuario } from "@/components/SaveToolToProntuario";
+import { buildExameViaAssistenteProntuarioItems, EXAME_VIA_ASSISTENTE_PRONTUARIO } from "@/lib/examProntuario";
 
 const ageBands = Object.keys(examExamples);
 
@@ -188,7 +190,7 @@ export function AssistantExamSession({ onReviewText, standaloneTablet = false }:
                 <TabletNeuroBrief key={"neuro-" + ageLabel} band={ageLabel} />
                 <TabletMotorGuide key={ageLabel} band={ageLabel} />
               </>}
-              <AssistantAccess tablet={mode === "tablet"} />
+              <AssistantAccess tablet={mode === "tablet"} months={firstMonthOfExamBand(ageLabel)} />
               <div className="space-y-3" ref={cards}>
               {mode === "tablet" ? tabletCards.map(card => <TabletExamActivity key={card.title} card={card}
                 note={notes[card.title] ?? emptyAssistantObservation}
@@ -208,7 +210,12 @@ export function AssistantExamSession({ onReviewText, standaloneTablet = false }:
                   <strong>{title}</strong><p className="whitespace-pre-wrap break-words">{lines.join("\n")}</p>
                 </li>)}
               </ul> : <p className="text-sm text-muted-foreground">Nenhuma observação registrada.</p>}
-              <p className="text-sm text-muted-foreground">Comunique os achados à equipe responsável. O app não salva nem envia este registro.</p>
+              {onReviewText ? <p className="text-sm text-muted-foreground">Comunique os achados à equipe responsável. Em Encerrar, a consulta leva estas notas à revisão do prontuário.</p>
+                : <>
+                  <p className="text-sm text-muted-foreground">Comunique os achados à equipe responsável. Salve no prontuário do paciente abaixo; o que não for salvo some ao sair.</p>
+                  <SaveToolToProntuario {...EXAME_VIA_ASSISTENTE_PRONTUARIO}
+                    items={buildExameViaAssistenteProntuarioItems({ ageLabel, mode, records })} />
+                </>}
               <button type="button" onClick={finish} className="min-h-11 rounded-lg border border-destructive/40 bg-card px-3 text-sm font-semibold text-destructive">Encerrar e limpar</button>
             </section>
           </>}

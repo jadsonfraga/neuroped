@@ -4,6 +4,10 @@ import { PageHero } from "@/components/PageHero";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import {
+  GROWTH_INPUT_LIMITS,
+  validateGrowthInputs,
+} from "@/lib/curvasCrescimento";
 
 // WHO simplified reference data (percentiles: P3, P10, P25, P50, P75, P90, P97)
 // Age in months for 0-5y, years for 5-18y
@@ -224,34 +228,40 @@ export default function CurvasCrescimentoPage() {
   const [height, setHeight] = useState<string>("");
   const [hc, setHc] = useState<string>("");
 
-  const ageMonths = useMemo(() => {
-    const y = parseInt(years) || 0;
-    const m = parseInt(months) || 0;
-    return y * 12 + m;
-  }, [years, months]);
-
-  const weightNum = parseFloat(weight);
-  const heightNum = parseFloat(height);
-  const hcNum = parseFloat(hc);
-  const bmi = weightNum && heightNum ? weightNum / ((heightNum / 100) ** 2) : null;
+  // Validação de plausibilidade de entrada (item 12, dossiê 11/12/2026):
+  // extremo/negativo/zero não calcula percentil nem IMC e gera erro visível.
+  const validation = useMemo(
+    () => validateGrowthInputs({ years, months, weight, height, hc }),
+    [years, months, weight, height, hc],
+  );
+  const { errors } = validation;
+  const ageMonths = validation.ageMonths;
+  const weightNum = validation.weightKg;
+  const heightNum = validation.heightCm;
+  const hcNum = validation.hcCm;
+  const bmi = validation.bmi;
+  const errorMessages = Object.values(errors);
+  const anyMeasurementFilled =
+    weight.trim() !== "" || height.trim() !== "" || hc.trim() !== "";
 
   const weightRow = useMemo(() =>
-    interpolate(sex === "M" ? weightBoys : weightGirls, ageMonths),
+    ageMonths !== null ? interpolate(sex === "M" ? weightBoys : weightGirls, ageMonths) : null,
     [sex, ageMonths]);
 
   const heightRow = useMemo(() =>
-    interpolate(sex === "M" ? heightBoys : heightGirls, ageMonths),
+    ageMonths !== null ? interpolate(sex === "M" ? heightBoys : heightGirls, ageMonths) : null,
     [sex, ageMonths]);
 
   const hcRow = useMemo(() =>
-    ageMonths <= 60 ? interpolate(sex === "M" ? hcBoys : hcGirls, ageMonths) : null,
+    ageMonths !== null && ageMonths <= 60 ? interpolate(sex === "M" ? hcBoys : hcGirls, ageMonths) : null,
     [sex, ageMonths]);
 
   const bmiRow = useMemo(() =>
-    ageMonths >= 24 ? interpolate(sex === "M" ? bmiBoys : bmiGirls, ageMonths) : null,
+    ageMonths !== null && ageMonths >= 24 ? interpolate(sex === "M" ? bmiBoys : bmiGirls, ageMonths) : null,
     [sex, ageMonths]);
 
-  const hasResults = ageMonths > 0 && (weightNum || heightNum || hcNum);
+  const hasResults =
+    ageMonths !== null && (weightNum !== null || heightNum !== null || hcNum !== null);
 
   return (
     <div className="space-y-6">
@@ -298,27 +308,33 @@ export default function CurvasCrescimentoPage() {
             <div className="flex gap-2">
               <div className="flex-1 relative">
                 <Input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
                   placeholder="0"
                   value={years}
                   onChange={e => setYears(e.target.value)}
                   className="pr-10"
-                  min={0} max={18}
                   data-testid="input-age-years"
                   aria-label="Idade (anos)"
+                  aria-invalid={errors.years ? true : undefined}
+                  aria-describedby={errors.years ? "growth-error-years" : undefined}
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">anos</span>
               </div>
               <div className="flex-1 relative">
                 <Input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
                   placeholder="0"
                   value={months}
                   onChange={e => setMonths(e.target.value)}
                   className="pr-12"
-                  min={0} max={11}
                   data-testid="input-age-months"
                   aria-label="Idade (meses)"
+                  aria-invalid={errors.months ? true : undefined}
+                  aria-describedby={errors.months ? "growth-error-months" : undefined}
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">meses</span>
               </div>
@@ -330,39 +346,77 @@ export default function CurvasCrescimentoPage() {
             <div className="space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Peso (kg)</label>
               <Input
-                type="number"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
                 placeholder="0"
                 value={weight}
                 onChange={e => setWeight(e.target.value)}
                 data-testid="input-weight-growth"
                 aria-label="Peso (kg)"
+                aria-invalid={errors.weight ? true : undefined}
+                aria-describedby={errors.weight ? "growth-error-weight" : undefined}
               />
             </div>
             <div className="space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Altura (cm)</label>
               <Input
-                type="number"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
                 placeholder="0"
                 value={height}
                 onChange={e => setHeight(e.target.value)}
                 data-testid="input-height"
                 aria-label="Altura (cm)"
+                aria-invalid={errors.height ? true : undefined}
+                aria-describedby={errors.height ? "growth-error-height" : undefined}
               />
             </div>
             <div className="space-y-1">
               <label className="text-xs font-medium text-muted-foreground">PC (cm)</label>
               <Input
-                type="number"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
                 placeholder="0"
                 value={hc}
                 onChange={e => setHc(e.target.value)}
                 data-testid="input-hc"
                 aria-label="Perímetro cefálico (cm)"
+                aria-invalid={errors.hc ? true : undefined}
+                aria-describedby={errors.hc ? "growth-error-hc" : undefined}
               />
             </div>
           </div>
 
-          {bmi && (
+          <p className="text-xs text-muted-foreground">
+            Faixas aceitas (conferência de digitação, não norma clínica): idade de 0 a{" "}
+            {GROWTH_INPUT_LIMITS.maxYears} anos com meses de 0 a {GROWTH_INPUT_LIMITS.maxMonthsPart};
+            peso maior que zero até {GROWTH_INPUT_LIMITS.maxWeightKg} kg; altura de{" "}
+            {GROWTH_INPUT_LIMITS.minHeightCm} a {GROWTH_INPUT_LIMITS.maxHeightCm} cm; PC de{" "}
+            {GROWTH_INPUT_LIMITS.minHcCm} a {GROWTH_INPUT_LIMITS.maxHcCm} cm. Valor fora da faixa
+            não calcula percentil nem IMC.
+          </p>
+
+          {errorMessages.length > 0 && (
+            <div
+              role="alert"
+              data-testid="growth-input-errors"
+              className="rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/20 p-3 space-y-1"
+            >
+              <p className="text-xs font-semibold text-red-700 dark:text-red-400">
+                Confira os valores — nada foi calculado com dado fora da faixa:
+              </p>
+              <ul className="text-xs text-red-700 dark:text-red-400 list-disc pl-4 space-y-0.5">
+                {Object.entries(errors).map(([field, message]) => (
+                  <li key={field} id={`growth-error-${field}`}>{message}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {bmi !== null && (
             <div className="flex items-center gap-2 text-xs bg-muted/40 rounded-lg px-3 py-2">
               <span className="text-muted-foreground">IMC calculado:</span>
               <span className="font-bold text-foreground">{bmi.toFixed(1)} kg/m²</span>
@@ -377,35 +431,39 @@ export default function CurvasCrescimentoPage() {
           <CardContent className="p-5 space-y-5">
             <h2 className="text-sm font-bold flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-primary" />
-              Resultados — {sex === "M" ? "Masculino" : "Feminino"}, {Math.floor(ageMonths / 12)}a {ageMonths % 12}m
+              Resultados — {sex === "M" ? "Masculino" : "Feminino"}, {Math.floor((ageMonths ?? 0) / 12)}a {(ageMonths ?? 0) % 12}m
             </h2>
 
-            {weightNum > 0 && weightRow && (
+            {weightNum !== null && weightRow && (
               <ResultBlock label="Peso para Idade" value={weightNum} unit="kg" row={weightRow} />
             )}
-            {heightNum > 0 && heightRow && (
+            {heightNum !== null && heightRow && (
               <ResultBlock label="Altura para Idade" value={heightNum} unit="cm" row={heightRow} />
             )}
-            {hcNum > 0 && hcRow && (
+            {hcNum !== null && hcRow && (
               <ResultBlock label="Perímetro Cefálico para Idade" value={hcNum} unit="cm" row={hcRow} />
             )}
-            {bmi && bmiRow && (
+            {bmi !== null && bmiRow && (
               <ResultBlock label="IMC para Idade" value={bmi} unit="kg/m²" row={bmiRow} />
             )}
-            {hcNum > 0 && !hcRow && ageMonths > 60 && (
+            {hcNum !== null && !hcRow && ageMonths !== null && ageMonths > 60 && (
               <p className="text-xs text-muted-foreground italic">Perímetro cefálico: referência OMS disponível até 5 anos.</p>
             )}
-            {bmi && !bmiRow && ageMonths < 24 && (
+            {bmi !== null && !bmiRow && ageMonths !== null && ageMonths < 24 && (
               <p className="text-xs text-muted-foreground italic">IMC para idade: referência disponível a partir de 2 anos.</p>
             )}
           </CardContent>
         </Card>
       )}
 
-      {!hasResults && (
+      {!hasResults && errorMessages.length === 0 && (
         <div className="text-center py-10 space-y-2">
           <TrendingUp className="w-12 h-12 mx-auto text-muted-foreground/30" />
-          <p className="text-sm text-muted-foreground">Preencha os dados da criança para ver os percentis.</p>
+          <p className="text-sm text-muted-foreground">
+            {anyMeasurementFilled && ageMonths === null
+              ? "Informe a idade (anos e/ou meses) para ver os percentis."
+              : "Preencha os dados da criança para ver os percentis."}
+          </p>
         </div>
       )}
 

@@ -156,7 +156,11 @@ export default function SnapPage() {
 
   return (
     <div className="space-y-6">
-      <ScaleDraftRestoredNotice visible={draftRestored} onClear={handleReset} />
+      <ScaleDraftRestoredNotice
+        visible={draftRestored}
+        onClear={handleReset}
+        answerCount={answered}
+      />
       {/* Header */}
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center shadow-sm">
