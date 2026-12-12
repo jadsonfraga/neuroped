@@ -149,6 +149,7 @@
     "test:e2e:resumo-pre-consulta": "node tests/e2e/resumo-pre-consulta.mjs",
     "test:checagem-dose": "node --import tsx --test tests/unit/checagem-dose.test.ts",
     "test:e2e:checagem-dose": "node tests/e2e/checagem-dose.mjs",
+    "test:e2e:rota-inexistente": "node tests/e2e/rota-inexistente-noindex.mjs",
     "test:e2e:calculadora-dose": "node tests/e2e/calculadora-dose.mjs",
     "verify:doses-sources": "node scripts/doses/verify-sources.mjs",
     "test:portal-familia": "node --import tsx --test tests/unit/family-portal.test.ts tests/unit/family-portal-picker.test.ts && node tests/unit/family-portal-static.test.mjs && python3 tests/unit/family-portal-sql.test.py",
