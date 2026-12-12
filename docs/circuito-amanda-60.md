@@ -1,0 +1,69 @@
+# Circuito Amanda 60 — rota por faixa etária (atrás de flag)
+
+Roteiro observacional autoral **não validado**: sem diagnóstico, escore, norma,
+percentil, corte, classificação ou idade equivalente. Gamificação só da jornada
+(mapa/personagem/celebração de participação), nunca ponto por acerto, pista de
+correção ou som de erro. A criança nunca vê domínio, registro ou resultado.
+Notas da sessão são temporárias, sem identificador, sem API, sem
+localStorage/sessionStorage e sem mídia, até o Dr. Jadson decidir o destino.
+
+- **Flag:** `VITE_CIRCUITO_AMANDA_60=1` liga (desligada por padrão). Com a flag
+  desligada, `/amanda` renderiza a Amanda atual sem mudança. Rollback = desligar
+  a flag (ou reverter o PR); nenhuma rota, API, schema ou ID persistido muda.
+- **Motor puro:** `client/src/features/amanda/circuito60.ts` sobre o plano
+  Amanda existente (`plan.ts`: EON, DIRECT-5, Reconhecimento Visual, Só tablet,
+  observação motora/mediada). Domínio deriva da atividade de origem.
+- **UI:** `client/src/features/amanda/Circuito60.tsx` (entrada <1 min com
+  contexto/recursos/foco, mapa da jornada, painel da assistente com cartão
+  executável, registro em 1 toque com 8 desfechos distinguindo apoio, pausa que
+  congela o relógio, saída/descarte com confirmação, revisão reversível e mapa
+  descritivo por domínio, caixa de material imprimível e modo sem material).
+- **Testes:** `tests/unit/circuito-amanda-60.test.ts`
+  (`node --import tsx --test tests/unit/circuito-amanda-60.test.ts`) e
+  `tests/e2e/circuito-amanda-60.mjs` (isolamento do mapa infantil, foco,
+  Escape, recarga e 320 px; somente dados sintéticos).
+
+## Inventário do que já existia (base 81e0ebdc)
+
+Amanda v1.8 com 17 bandas (0–239 meses completos; neonatal com escolha
+explícita), plano de 14 min (<12m), 22 min (12–23m) ou 45 min (≥24m), pausas,
+substituições de uma etapa (24–71m, prancha até `AMANDA_PICTURE_SWAP_MAX_MONTHS
+= 71`), registro temporário com revisão e prévia de achados. Domínios internos
+da Amanda (interação, visual, linguagem, aprendizagem, raciocínio, motor) são
+mapeados aos 5 domínios do circuito pela origem: interação→social;
+linguagem→linguagem; aprendizagem/raciocínio→cognição; cartões de marca ou traço explicitamente observáveis→motor fino; movimento no apoio habitual→motor grosso. Reconhecimento visual e outras atividades com resposta por desenho não recebem um desses domínios automaticamente.
+
+## Matriz faixa × domínio
+
+A matriz canônica está em [`docs/clinical/CIRCUITO_AMANDA_60_MATRIZ.md`](clinical/CIRCUITO_AMANDA_60_MATRIZ.md), gerada de `prepareAmandaPlan` e `circuitMatrix`. Ela lista as 17 faixas, os cartões de origem e as lacunas. A atribuição de motricidade fina só cobre cartões cujo texto de origem descreve marca ou traço; a opção de desenhar uma resposta não equivale a uma estação motora fina. Uma lacuna clínica é pulável e nunca oferece roteiro inventado à criança.
+
+## Lacunas clínicas — propostas descritivas separadas (NÃO estão na rota ativa)
+
+Cada proposta abaixo aguarda o Dr. Jadson aprovar, corrigir ou rejeitar. Nada
+disso aparece para a criança nem entra na rota antes da aprovação.
+
+1. **Motor fino <24m e ≥60m** (maior lacuna: só há cartão de desenho 24–59m).
+   Proposta: estação mediada com material da caixa (encaixe, preensão, desenho
+   em papel, recorte/escrita conforme a faixa), roteiro e desfechos a aprovar.
+2. **Linguagem 0–11m, 15–17m, 24–47m, 60–107m, 144–179m e 216–239m** na rota
+   padrão (24–71m é cobrível por substituição DIRECT-5). Proposta: narrativa/
+   pragmática mediada por faixa, ou promover a substituição a etapa padrão.
+3. **Social 48–59m (estação não verbal/social de 4 anos)** — estrutura vazia
+   mantida, como decidido; cobrível hoje só por substituição EON. Proposta:
+   atividade não verbal de atenção compartilhada/turnos a desenhar com o médico.
+4. **Cognição 0–17m**. Proposta: observação mediada de permanência/causa-efeito
+   com o cuidador, sem estímulo digital ao bebê.
+5. **Motor grosso ≥72m** existe só como observação espontânea de 4 min.
+   Proposta: estação ativa (equilíbrio, lançar/receber, ritmo) com espaço e
+   material simples, respeitando segurança e apoio habitual.
+6. **Prancha visual ≥72m**: `AMANDA_PICTURE_SWAP_MAX_MONTHS = 71` impede a
+   oferta acima de 71m; elevar o limite é decisão clínica (conteúdo infantil
+   da prancha atual foi o motivo do teto).
+
+## Decisões pendentes do Dr. Jadson (isoladas, sem bloquear o resto)
+
+- Aprovar/corrigir/rejeitar as propostas 1–6 acima.
+- Destino definitivo do registro (hoje temporário, sem persistência).
+- Idade corrigida, `seededOrder`, TabletExamCard no registro central e EON
+  trace/assembled seguem as decisões já registradas; nada foi alterado aqui.
+- Ligar a flag em produção após revisão da matriz.

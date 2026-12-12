@@ -44,6 +44,7 @@ const WORLDS: { id: Phase; nome: string; emoji: string; fala: string }[] = [
 
 function blank() {
   return {
+    idadeInformada: false, idadeLegadaPendente: false,
     nome: "", data: localIsoDate(), nasc: "", idade: "", ano: "" as "" | "2" | "3" | "outro", escola: "", anosEsc: "", examinador: "",
     controle: Object.fromEntries(CONTROL.map(([k]) => [k, "" as Tri])),
     palavras: WORDS.map(() => ({ ok: false, err: false, prod: "" })),
@@ -75,7 +76,16 @@ export default function DyslexiaRiskPage() {
   useEffect(() => {
     // Rascunho com validade de 72 h; armazenamento bloqueado começa sessão nova.
     const saved = readDraft<Partial<ReturnType<typeof blank>>>(KEY);
-    if (saved && typeof saved === "object") setS({ ...blank(), ...saved });
+    if (saved && typeof saved === "object") {
+      const restored = { ...blank(), ...saved };
+      // O formulário antigo gravava "8" mesmo sem preenchimento.
+      // Preserve o restante do rascunho sem publicar essa idade como fato.
+      if (restored.idade === "8" && restored.idadeInformada !== true) {
+        restored.idade = "";
+        restored.idadeLegadaPendente = true;
+      }
+      setS(restored);
+    }
   }, []);
   useEffect(() => { writeDraft(KEY, s); }, [s]);
   useEffect(() => { try { localStorage.setItem(MODE_KEY, mode); } catch { /* modo só da sessão */ } }, [mode]);
@@ -219,9 +229,16 @@ export default function DyslexiaRiskPage() {
               inputMode={k === "idade" || k === "anosEsc" ? "numeric" : undefined}
               placeholder={k === "idade" ? "informe a idade" : undefined}
               value={s[k as GateField]}
-              onChange={(e) => setS((prev) => ({ ...prev, [k]: e.target.value }))}
+              aria-describedby={k === "idade" && s.idadeLegadaPendente ? "iced-idade-legado" : undefined}
+              onChange={(e) => {
+                const value = e.target.value;
+                setS((prev) => k === "idade"
+                  ? { ...prev, idade: value, idadeInformada: !!value.trim(), idadeLegadaPendente: prev.idadeLegadaPendente && !value.trim() }
+                  : { ...prev, [k]: value });
+              }}
             /></label>
           ))}
+          {s.idadeLegadaPendente && <p id="iced-idade-legado" data-testid="iced-idade-legado" className="text-xs font-bold" role="note">O rascunho antigo trazia 8 anos, que era o padrão do formulário. Confira e digite a idade correta. As outras respostas foram mantidas.</p>}
           {!s.idade.trim() && <p className="text-xs font-bold" role="note" data-testid="iced-idade-ausente">Idade não informada: o registro sai como “idade não informada” até você preencher.</p>}
           <label className="grid text-sm font-bold">Ano escolar
             <select className="mt-1 rounded-xl border-[3px] border-[var(--snp-ink-fixed)] px-2 py-1" value={s.ano} onChange={(e) => setS({ ...s, ano: e.target.value as typeof s.ano })}>
