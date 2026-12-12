@@ -416,6 +416,11 @@ async function exerciseCaa(page, base) {
   assert.equal(await customCard.count(), 0, "reload não pode restaurar a personalização LIVE");
   await assertNoTouches(page, "CAA: reload sem leitura/gravação legada");
 
+  // A tela abre no modo Criança, que esconde as ferramentas do adulto; a importação fica no modo Terapeuta.
+  await page.getByRole("group", { name: "Selecionar modo de uso da CAA" })
+    .getByRole("button", { name: "Terapeuta", exact: true }).press("Enter");
+  // Importar substitui a prancha atual, então o app pede confirmação.
+  page.once("dialog", (dialog) => dialog.accept());
   await page.getByLabel("Importar prancha de um arquivo JSON", { exact: true }).setInputFiles({
     name: "caa-synthetic.json",
     mimeType: "application/json",
