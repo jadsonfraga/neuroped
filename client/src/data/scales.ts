@@ -24,6 +24,30 @@ export const snapQuestions = [
 
 export const snapLabels = ["Nem um pouco", "Só um pouco", "Bastante", "Demais"];
 
+/**
+ * Somas brutas do SNAP-IV (itens 1–9 desatenção, 10–18
+ * hiperatividade/impulsividade; cada item 0–3, subescala máx. 27, total
+ * máx. 54). Sem classificação: o repo tem três regras de corte conflitantes
+ * (média ≥1,5 em classifySnap, ≥6 sintomas frequentes no catálogo do filtro
+ * e média ≥2 no SNAP-IV-26) e a escolha entre elas é decisão clínica do
+ * autor — até lá, a tela mostra só a soma bruta rotulada como tal.
+ */
+export function snapRawScores(answers: Record<number, number>): {
+  inattention: number;
+  hyperactivity: number;
+  total: number;
+} {
+  const sumRange = (from: number, to: number) =>
+    snapQuestions.reduce(
+      (sum, _, index) =>
+        index >= from && index <= to ? sum + (answers[index] ?? 0) : sum,
+      0,
+    );
+  const inattention = sumRange(0, 8);
+  const hyperactivity = sumRange(9, 17);
+  return { inattention, hyperactivity, total: inattention + hyperactivity };
+}
+
 export function classifySnap(inattention: number, hyperactivity: number): {
   inattentionResult: string;
   hyperactivityResult: string;

@@ -178,14 +178,26 @@ const svcOf = (provider: string) =>
   (raw.prepare(`SELECT id FROM booking_services WHERE provider_user_id = ?`).get(provider) as Row).id as string;
 
 async function book(userId: string, startsAtLocal: string, patientName: string) {
+  // Cria no futuro (create_appointment recusa passado) e reposiciona a linha:
+  // o quadro do dia lê consultas já existentes, criadas quando o horário
+  // ainda era futuro.
+  const seedDate = shiftLocalDate(startsAtLocal.slice(0, 10), 30);
+  const seedStarts = `${seedDate}${startsAtLocal.slice(10)}`;
   const created = await callPost(userId, "professional", {
     action: "create_appointment",
     serviceId: svcOf(userId),
-    startsAtLocal,
+    startsAtLocal: seedStarts,
     patientName,
     guardianName: `Resp. ${patientName}`,
+    guardianPhone: "+5587999990000",
   });
   assert.equal(created.status, 200, `${userId} ${startsAtLocal}: ${JSON.stringify(created.body)}`);
+  const ends = new Date(`${startsAtLocal}:00Z`);
+  ends.setUTCMinutes(ends.getUTCMinutes() + 30);
+  raw.prepare(
+    `UPDATE appointments SET starts_at_local = ?, ends_at_local = ?
+      WHERE provider_user_id = ? AND starts_at_local = ?`,
+  ).run(startsAtLocal, ends.toISOString().slice(0, 16), userId, seedStarts);
 }
 
 await book("prof-a", `${TODAY}T08:00`, "Ana Borda");

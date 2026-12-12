@@ -17,7 +17,7 @@ import {
   decryptClinicalJson,
   encryptClinicalJson,
 } from "../../tenant/_crypto";
-import { isAcceptableBirthDate, todayIsoUtc } from "../../../../shared/patientBirthDate";
+import { birthDateValidationError } from "./_validation";
 
 interface PatientProfile {
   name: string;
@@ -202,7 +202,8 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     notes: cleanOptional(body.notes, 12_000),
   };
   if (profile.name.length < 2) return tenantError("Nome do paciente é obrigatório.", "VALIDATION_ERROR", 400);
-  if (!isAcceptableBirthDate(profile.birthDate, todayIsoUtc())) return tenantError("birthDate deve ser uma data real AAAA-MM-DD e não pode ser posterior a hoje.", "VALIDATION_ERROR", 400);
+  const birthDateError = birthDateValidationError(profile.birthDate);
+  if (birthDateError) return tenantError(birthDateError, "VALIDATION_ERROR", 400);
 
   const patientId = crypto.randomUUID();
   const externalReference = cleanOptional(body.externalReference, 240);

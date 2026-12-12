@@ -40,7 +40,13 @@ try {
   await page.context().setOffline(true);
   await submit.click();
   await page.getByRole("heading", { name: "Respostas registradas — SNAP-IV" }).waitFor();
-  assert.ok(await page.getByText(/→\s*Bastante/).count() >= 1);
+  const scoreCard = page.getByTestId("snap-score-result");
+  await scoreCard.waitFor();
+  assert.match(await scoreCard.innerText(), /Pontuação \(soma bruta\)/);
+  assert.match(await scoreCard.innerText(), /2\s*\/ 54/);
+  assert.match(await scoreCard.innerText(), /Desatenção \(itens 1–9\)\s*2 \/ 27/);
+  assert.equal(await page.getByRole("heading", { name: "Perguntas e respostas" }).count(), 0,
+    "resultado não duplica o card de perguntas e respostas");
   await page.getByTestId("button-print-report").waitFor();
   await page.locator("[data-scale-response-action]").waitFor();
   await page.context().setOffline(false);

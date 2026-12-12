@@ -298,7 +298,24 @@ export type Patient = typeof patients.$inferSelect;
 export const patientApiSchema = z
   .object({
     name: z.string().min(2).max(120),
-    birthDate: z.string().max(10).optional(),
+    birthDate: z
+      .string()
+      .max(10)
+      .refine((value) => {
+        // Mesma semântica do Functions (legado e LIVE): data real
+        // AAAA-MM-DD, nunca no futuro.
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+        if (!match) return false;
+        const date = new Date(
+          Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
+        );
+        const isRealDate =
+          date.getUTCFullYear() === Number(match[1]) &&
+          date.getUTCMonth() === Number(match[2]) - 1 &&
+          date.getUTCDate() === Number(match[3]);
+        return isRealDate && value <= new Date().toISOString().slice(0, 10);
+      }, "Data de nascimento inválida ou no futuro.")
+      .optional(),
     cpf: z
       .string()
       .regex(/^\d{11}$|^\d{3}\.\d{3}\.\d{3}-\d{2}$/, "CPF invalido")

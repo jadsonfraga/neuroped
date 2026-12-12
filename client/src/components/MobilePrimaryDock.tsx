@@ -166,7 +166,7 @@ export function MobilePrimaryDock() {
             <button
               key={item.label}
               type="button"
-              className={`relative flex min-h-[2.75rem] flex-col items-center justify-center gap-[1px] rounded-xl px-1 text-[11px] font-semibold leading-none transition-[background-color,color] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
+              className={`relative flex min-h-[2.75rem] flex-col items-center justify-center gap-[1px] rounded-xl px-1 text-[10.5px] font-semibold leading-none transition-[background-color,color] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
                 active
                   ? "bg-primary/10 text-primary"
                   : "text-foreground/65 hover:bg-muted/65 hover:text-foreground"
@@ -180,7 +180,7 @@ export function MobilePrimaryDock() {
                 strokeWidth={active ? 2.2 : 1.9}
                 aria-hidden="true"
               />
-              <span className="max-w-full truncate">{item.label}</span>
+              <span className="max-w-full truncate" title={item.label}>{item.label}</span>
             </button>
           );
         })}

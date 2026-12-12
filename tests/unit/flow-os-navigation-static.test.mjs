@@ -390,7 +390,7 @@ assert.match(
 );
 assert.match(
   css,
-  /\[data-testid="button-floating-help"\][\s\S]*?bottom:\s*calc\(4\.6rem \+ env\(safe-area-inset-bottom\)\)/,
+  /\[data-testid="button-floating-help"\][\s\S]*?bottom:\s*var\(--np-dock-clearance\)/,
   "ajuda flutuante única deve ficar acima do dock no shell compacto",
 );
 // O dock raso é contrato: nenhuma pastilha elevada pode voltar a cobrar quase
