@@ -97,3 +97,9 @@ test("continuidade do filtro fica restrita ao catálogo e às dez rotas canônic
     assert.equal(isGuidedCatalogueJourney(route), false, route);
   }
 });
+
+test("Ilha das Formas: o leitor de tela anuncia só o número do cartão, sem descrever forma, tamanho, giro ou marca", () => {
+  const ilha = readFileSync(rt + "/ilha-formas.js", "utf8");
+  assert.match(ilha, /n\.setAttribute\('aria-label',label\);/);
+  assert.doesNotMatch(ilha, /setAttribute\('aria-label',[^)]*d\.alt/, "descrição verbal permitiria comparar as figuras sem olhar");
+});
