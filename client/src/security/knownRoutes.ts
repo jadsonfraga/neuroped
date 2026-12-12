@@ -32,6 +32,7 @@ export const KNOWN_ROUTE_PATTERNS: readonly string[] = [
   "/assinatura-digital",
   "/avaliacao-multiprofissional",
   "/avaliacao-pre-consulta-faixa-etaria",
+  "/jogos-familia",
   "/ballard",
   "/bateria-jadson",
   "/biblioteca-instrumentos",
