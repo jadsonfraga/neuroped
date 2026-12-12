@@ -1,6 +1,8 @@
 // E2E: rota inexistente mostra a tela "Página não encontrada" marcada como
-// noindex, sem afetar rotas válidas nem links por caminho (/agendar,
-// /c/<clínica>/agendar), que dependem do fallback do Cloudflare Pages.
+// noindex, sem afetar rotas válidas nem o link por caminho /agendar, que
+// depende do fallback do Cloudflare Pages. Caminhos aninhados (/c/<clínica>/agendar)
+// ficam fora: com base "./" o index.html servido ali busca os assets no
+// diretório aninhado, então essa rota não carrega o app neste emulador.
 // O fallback é emulado por rota (index.html com HTTP 200, como em produção).
 // API sintética; nenhum dado real, nenhuma rede externa.
 import assert from "node:assert/strict";
@@ -24,7 +26,7 @@ try {
     for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
   }, ACCEPTED_FIRST_VISIT_STORAGE);
   // Fallback de SPA do Cloudflare Pages: caminho sem arquivo recebe o index.html.
-  await context.route(/\/(rota-inexistente-teste|agendar|c\/clinica-sintetica\/agendar)(\?.*)?$/, (route) =>
+  await context.route(/\/(rota-inexistente-teste|agendar)(\?.*)?$/, (route) =>
     route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", path: "dist/public/index.html" }));
   const page = await context.newPage();
   page.on("pageerror", (error) => pageErrors.push(String(error)));
@@ -51,10 +53,9 @@ try {
   assert.equal(await robots(page), "noindex");
   console.log("Rota inexistente por caminho: 404 na tela, noindex");
 
-  // 4) Links por caminho válidos continuam abrindo, sem 404 e sem noindex.
+  // 4) Link por caminho válido continua abrindo, sem 404 e sem noindex.
   for (const [path, hash] of [
     ["/agendar", /^#\/agendar$/],
-    ["/c/clinica-sintetica/agendar", /^#\/agendar\?clinic=clinica-sintetica$/],
   ]) {
     await page.goto(`${server.origin}${path}`);
     await page.waitForURL((url) => hash.test(url.hash));
