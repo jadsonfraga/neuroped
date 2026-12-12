@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useId, useRef, useState } from "react";
-import { adultHoldHint, useAdultHold } from "@/hooks/useAdultHold";
+import { adultHoldHint, useAdultHold, useEscapeHold } from "@/hooks/useAdultHold";
 import { Link } from "wouter";
 import { Brain, Eye, Hand, MessageCircle, Users, CheckCircle2, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,9 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adu
   const back = useAdultHold(onBack, adultHold);
   const pause = useAdultHold(() => { setPaused(!paused); onPauseChange?.(!paused); }, adultHold);
   const advanceRule = useAdultHold(() => rule?.onNext(), adultHold);
+  // Escape com a mesma proteção do botão quando a Amanda abre (item 16):
+  // toque pausa e avisa; fechar exige segurar Escape por 1 segundo.
+  const escape = useEscapeHold(onBack, adultHold, () => { setPaused(true); onPauseChange?.(true); });
   const heading = useRef<HTMLHeadingElement>(null);
   return <Dialog.Root open>
     <Dialog.Portal>
@@ -49,11 +52,13 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adu
         onEscapeKeyDown={event => { event.preventDefault(); setPaused(true); onPauseChange?.(true); }}
         onOpenAutoFocus={event => { event.preventDefault(); heading.current?.focus(); }}
         onCloseAutoFocus={event => event.preventDefault()}>
-        <div className="flex flex-wrap justify-between gap-2 border-b pb-3">
+        <div className="sticky top-0 z-10 flex flex-wrap justify-between gap-2 border-b bg-background pb-3">
           <Button type="button" variant="outline" aria-describedby={adultHold ? hintId : undefined} {...back.props}>Voltar à aplicadora</Button>
           <Button type="button" variant="outline" aria-describedby={adultHold ? hintId : undefined} {...pause.props}>{paused ? "Retomar" : "Pausar"}</Button>
         </div>
-        {adultHold && <p id={hintId} aria-live="polite" className="pt-2 text-xs text-muted-foreground">{adultHoldHint(back.state !== "idle" ? back.state : pause.state !== "idle" ? pause.state : advanceRule.state)}</p>}
+        {adultHold && <p id={hintId} aria-live="polite" className="pt-2 text-xs text-muted-foreground">{escape.tapped
+          ? "Para voltar, segure Esc ou o botão “Voltar à aplicadora” por 1 segundo."
+          : adultHoldHint(back.state !== "idle" ? back.state : pause.state !== "idle" ? pause.state : advanceRule.state)}</p>}
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-5 py-5 text-center">
           <Dialog.Title ref={heading} tabIndex={-1} className="text-2xl font-semibold">{paused ? "Atividade em pausa" : "Sua vez"}</Dialog.Title>
           {!paused && <ActivityPath label="Passos da oportunidade" steps={["Ver ou ouvir", "Sua vez", "Devolver a tela"]} current={!hidden && task.preview ? 0 : 1} />}

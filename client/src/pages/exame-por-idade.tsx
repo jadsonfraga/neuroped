@@ -5,6 +5,7 @@ import { ExamTeachingAid } from "@/components/ExamTeachingAid";
 import { medicalTeaching } from "@/data/examTeachingAids";
 import { ExamSessionTrail } from "@/components/ExamSessionTrail";
 import { AssistantAccess } from "@/components/AssistantAccess";
+import { firstMonthOfExamBand } from "@/data/assistantAgeRouting";
 import { assistantObservationLines, emptyAssistantObservation, type AssistantObservation } from "@/lib/assistantObservation";
 import { ExamResourceChecklist, ExamActivityResources } from "@/components/ExamActivityResources";
 import { assistantExamResources, medicalExamResources } from "@/data/examResources";
@@ -64,7 +65,7 @@ export default function ExamePorIdade() {
             <h3 id="exam-prepare" tabIndex={-1} className="scroll-mt-24 text-sm font-semibold">Preparar a atividade</h3>
             <ExamResourceChecklist activities={assistantExamResources[band.age]} title="Conferir materiais das atividades guiadas" />
           </div>
-          <AssistantAccess />
+          <AssistantAccess months={firstMonthOfExamBand(band.age)} />
           {examExamples[band.age]?.map((example, index) => <ClinicalAssistantCard key={example.title} example={example} resource={assistantExamResources[band.age][index]}
             canPresent={visit.band !== null && visit.band >= 8} note={assistantNotes[example.title] ?? emptyAssistantObservation}
             onNote={(field, value) => setAssistantNotes(notes => ({ ...notes, [example.title]: { ...(notes[example.title] ?? emptyAssistantObservation), [field]: value } }))} />)}
