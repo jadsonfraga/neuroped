@@ -365,7 +365,8 @@ async function exerciseCaa(page, base) {
   for (const mode of ["Criança", "Família", "Terapeuta"]) {
     const button = page.getByRole("group", { name: "Selecionar modo de uso da CAA" })
       .getByRole("button", { name: mode, exact: true });
-    await button.click();
+    // Sair do modo Criança pede toque longo; o teclado (Enter) ativa direto.
+    await button.press("Enter");
     assert.equal(await button.getAttribute("aria-pressed"), "true");
   }
   await page.getByLabel("Cartão personalizado", { exact: true }).fill(customText);
