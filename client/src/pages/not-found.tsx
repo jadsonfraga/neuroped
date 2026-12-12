@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,37 @@ import { PUBLIC_HOME } from "@/lib/publicRoutes";
 // a página para o chunk principal, anulando o code-splitting.
 const DocumentosPage = lazy(() => import("./documentos"));
 const EspecialidadesPremiumPage = lazy(() => import("./especialidades-premium"));
+
+/**
+ * O Cloudflare Pages devolve o index.html (HTTP 200) para qualquer caminho, de
+ * propósito: links por caminho (`/agendar`, `/c/clinica/agendar`) dependem
+ * disso para virar rota por hash (lib/pathDeepLink.ts). Um 404 de servidor
+ * exigiria a lista de rotas no servidor e quebraria links compartilhados se
+ * ficasse defasada. A tela de rota inexistente marca a página como noindex
+ * enquanto está montada, para buscadores não indexarem endereços inválidos.
+ */
+export const NOT_FOUND_ROBOTS_META_ID = "neuroped-not-found-robots";
+
+function NoIndexWhileMounted() {
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const previousTitle = document.title;
+    let meta = document.getElementById(NOT_FOUND_ROBOTS_META_ID) as HTMLMetaElement | null;
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.id = NOT_FOUND_ROBOTS_META_ID;
+      meta.name = "robots";
+      document.head.appendChild(meta);
+    }
+    meta.content = "noindex";
+    document.title = "Página não encontrada · NeuroPed";
+    return () => {
+      document.getElementById(NOT_FOUND_ROBOTS_META_ID)?.remove();
+      document.title = previousTitle;
+    };
+  }, []);
+  return null;
+}
 
 export default function NotFound() {
   const [location, setLocation] = useLocation();
@@ -46,7 +77,8 @@ export default function NotFound() {
   }
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-background">
+    <div className="min-h-screen w-full flex items-center justify-center bg-background" data-testid="not-found-page">
+      <NoIndexWhileMounted />
       <Card className="w-full max-w-md mx-4">
         <CardContent className="pt-6">
           <div className="flex mb-4 gap-2">
