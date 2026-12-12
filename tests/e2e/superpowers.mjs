@@ -191,6 +191,17 @@ try {
   console.log(`superpowers e2e · bloqueios de foco conhecidos: ${permissionNotes.length}`);
 
   if (shotsDir) await page.screenshot({ path: join(shotsDir, "superpowers-trilha.png") });
+  // 8b) Menu enxuto (por último: trocar de rota desmonta as molduras do hub): só a Edição 1 da Trilha 6–12 aparece no menu lateral;
+  // as Edições 2 a 5 saem do menu e continuam abrindo por link direto.
+  const sidebar = page.locator(".np-app-sidebar");
+  assert.ok(await sidebar.locator('a[href="/superpowers-trilha-6-12-ed1"]').count() >= 1, "Edição 1 segue no menu");
+  for (const edition of [2, 3, 4, 5]) {
+    assert.equal(await sidebar.locator(`a[href="/superpowers-trilha-6-12-ed${edition}"]`).count(), 0, `Edição ${edition} fora do menu`);
+  }
+  await page.evaluate(() => { window.location.hash = "/superpowers-trilha-6-12-ed3"; });
+  await page.getByRole("heading", { name: "Trilha 6–12 · Edição 3 · Superpowers", level: 1, exact: true }).waitFor({ timeout: 15000 });
+  assert.equal(await sidebar.locator('a[href="/superpowers-trilha-6-12-ed3"]').count(), 0, "abrir por link não recoloca a edição no menu");
+
   console.log("superpowers e2e · profissional: ok");
 
   // 9) Operador: liberado por decisão do responsável. Hub, primeira aba e uma rota própria.

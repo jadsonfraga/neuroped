@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, it } from "node:test";
 import { SUPERPOWERS_TABS, SUPERPOWERS_TOOLS } from "../../shared/superpowers/catalog";
-import { featuredNavigation, findNavigationMatch, navSections, navigablePages } from "../../client/src/data/navigation";
+import { featuredNavigation, findNavigationMatch, isMenuVisible, navSections, navigablePages } from "../../client/src/data/navigation";
 import { isKnownRoute } from "../../client/src/security/knownRoutes";
 import { decideRouteAccess, isRouteSensitive } from "../../client/src/security/routeGuardPolicy";
 
@@ -121,6 +121,19 @@ describe("Superpowers · destaque e menu", () => {
       assert.ok(start > 0, "OBSERVA-TEA-2A6 presente");
       assert.deepEqual(hrefs.slice(start, start + ROUTES.length), [...ROUTES], "bloco contínuo na ordem do catálogo");
     }
+  });
+
+  it("Edições 2 a 5 da Trilha 6–12 ficam fora do menu, mas a rota segue reconhecida; as demais continuam visíveis", () => {
+    const hidden = ["/superpowers-trilha-6-12-ed2", "/superpowers-trilha-6-12-ed3", "/superpowers-trilha-6-12-ed4", "/superpowers-trilha-6-12-ed5"];
+    for (const items of [featuredNavigation, triagem!.items]) {
+      for (const route of ROUTES) {
+        const item = items.find((entry) => entry.href === route)!;
+        assert.equal(isMenuVisible(item), !hidden.includes(route), route);
+      }
+    }
+    for (const route of hidden) assert.equal(findNavigationMatch(route)?.item.href, route, route);
+    const layout = read("client/src/components/Layout.tsx");
+    assert.equal((layout.match(/isMenuVisible\((item|i)\) &&/g) ?? []).length, 3, "destaques e seções filtram itens ocultos");
   });
 
   it("uma rota de roteiro cai na seção TRIAGEM, e o hub /superpowers continua separado", () => {
