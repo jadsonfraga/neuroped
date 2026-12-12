@@ -13,6 +13,17 @@ try {
   browser = await chromium.launch(auditBrowserLaunchOptions());
   const context = await browser.newContext({ viewport: { width: 768, height: 1024 }, hasTouch: true, reducedMotion: "reduce", serviceWorkers: "block" });
   await context.addInitScript(storage => { for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value); }, ACCEPTED_FIRST_VISIT_STORAGE);
+  // Voz sintética: registra o que a tela da criança fala, sem áudio real.
+  await context.addInitScript(() => {
+    window.__direct5Spoken = [];
+    if (typeof window.SpeechSynthesisUtterance === "undefined") {
+      window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+    }
+    const stub = { speaking: false, pending: false, paused: false, onvoiceschanged: null,
+      speak(u) { window.__direct5Spoken.push(String(u.text)); }, cancel() {}, pause() {}, resume() {},
+      getVoices() { return []; }, addEventListener() {}, removeEventListener() {} };
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, get: () => stub });
+  });
   const page = await context.newPage();
   const errors = [], writes = [], external = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -73,6 +84,14 @@ try {
     const cue = child.getByTestId("direct5-child-cue");
     assert.ok((await cue.innerText()).trim(), "cada tarefa apresenta uma instrução infantil");
     if (expected === "Caminho de três alvos") assert.match(await cue.innerText(), /Toque no vermelho, no amarelo e no azul/);
+    const listen = child.getByTestId("direct5-ouvir");
+    if (await listen.count()) {
+      const before = await page.evaluate(() => window.__direct5Spoken.length);
+      await listen.press("Enter");
+      const spoken = await page.evaluate(() => window.__direct5Spoken);
+      assert.equal(spoken.length, before + 1, "Ouvir fala o enunciado uma vez");
+      assert.equal(spoken.at(-1).trim(), (await cue.innerText()).trim(), "fala o mesmo enunciado da tela");
+    }
     assert.doesNotMatch(await child.innerText(), /resposta esperada|critério clínico|diagnóstico|prontuário/i);
     if (pause) {
       await page.keyboard.press("Escape");
@@ -97,6 +116,7 @@ try {
       }
       if (pause) await alternatives.first().press("Enter");
       else await alternatives.first().tap();
+      assert.equal(await alternatives.first().getAttribute("data-last-tap"), "true", "último toque fica marcado");
     }
     else assert.equal(await alternatives.count(), 0);
     await button("Voltar à aplicadora", child).press("Enter");
@@ -114,12 +134,18 @@ try {
     assert.equal(await stations.count(), 5);
     for (const name of names) await stations.getByRole("heading", { name, exact: true }).waitFor();
     await page.screenshot({ path: artifactDir + "/stations-" + (24+i*12) + ".png" });
+    if (i === 0) await page.getByTestId("direct5-conducted-by").fill("Aplicadora sintética");
     await button("Iniciar cinco estações").click();
     for (let j=0; j<10; j++) await apply(titles[i][j], touchIndices[i].includes(j), { pause: i === 0 && j === 0 });
     const report = panel.getByTestId("direct5-review");
     await report.waitFor();
     assert.equal(await report.getByTestId("direct5-report-item").count(), 10);
     assert.doesNotMatch(await report.innerText(), /Não aplicado nesta sessão/);
+    const header = page.getByTestId("clinical-session-header");
+    assert.match(await header.innerText(), /Situação: concluída \(10 de 10\)/);
+    assert.match(await header.innerText(), /Conduzido por: (Aplicadora sintética|Não informado)/);
+    if (i === 0) assert.match(await header.innerText(), /Conduzido por: Aplicadora sintética/);
+    assert.match(await header.innerText(), /Início: \d{2}:\d{2}/);
     assert.equal(await panel.getByText("Registro salvo no prontuário.", { exact: true }).count(), 0);
     assert.equal(await panel.getByTestId("button-whatsapp-report").count(), 0);
     assert.equal(await panel.getByTestId("button-send-email").count(), 0);
@@ -179,6 +205,7 @@ try {
   assert.equal(await review.getByText("Não aplicado nesta sessão", {exact:true}).count(), 7);
   assert.match(await review.innerText(), /Preferiu não realizar ou parar; Estímulo aberto: não/);
   assert.match(await review.innerText(), /Criança sintética preferiu parar antes da apresentação/);
+  assert.match(await page.getByTestId("clinical-session-header").innerText(), /Situação: encerrada antes do fim, parou em 3 de 10/);
   await button("Nova sessão").click();
   await age.waitFor();
   await page.setViewportSize({ width: 320, height: 740 });
