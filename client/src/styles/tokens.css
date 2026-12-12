@@ -822,3 +822,28 @@
   --cogteste-card-icon-sky: #e0edf6;
   --cogteste-card-icon-rose: #f6e3e8;
 }
+
+/* Cenas pragmáticas propostas: tintas da ilustração centralizadas sem alterar a arte. */
+:root {
+  --pc-sky: #dff2ff;
+  --pc-floor: #bfe3c0;
+  --pc-sun: #ffd95e;
+  --pc-white: #ffffff;
+  --pc-rain: #5b8fd6;
+  --pc-skin: #ffd9b3;
+  --pc-outline: #8a5a33;
+  --pc-eye: #263238;
+  --pc-actor-left: #7c6bd9;
+  --pc-actor-right: #ef8354;
+  --pc-bubble-border: #b9c6d3;
+  --pc-progress-off: #cfd8e3;
+  --pc-panel-border: #d7dee8;
+  --pc-kawaii-sky: #ffeef7;
+  --pc-kawaii-floor: #d8f3dc;
+  --pc-kawaii-left: #f4a7c3;
+  --pc-kawaii-right: #8ecae6;
+  --pc-sober-sky: #e8edf3;
+  --pc-sober-floor: #c9d4c5;
+  --pc-sober-left: #4a5a7a;
+  --pc-sober-right: #7a5a4a;
+}

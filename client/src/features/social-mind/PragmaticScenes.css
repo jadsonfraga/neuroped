@@ -5,42 +5,42 @@
 .pc-stage { margin: 0; }
 .pc-stage svg { width: 100%; height: auto; display: block; border-radius: 1rem; }
 .pc-stage figcaption { text-align: center; font-size: 1.15rem; font-weight: 600; padding: .6rem .5rem; min-height: 2.6rem; }
-.pc-sky { fill: #dff2ff; }
-.pc-floor { fill: #bfe3c0; }
-.pc-sun { fill: #ffd95e; }
-.pc-cloud { fill: #ffffff; opacity: .9; animation: pc-drift 9s ease-in-out infinite alternate; }
+.pc-sky { fill: var(--pc-sky); }
+.pc-floor { fill: var(--pc-floor); }
+.pc-sun { fill: var(--pc-sun); }
+.pc-cloud { fill: var(--pc-white); opacity: .9; animation: pc-drift 9s ease-in-out infinite alternate; }
 .pc-cloud--b { animation-duration: 12s; }
-.pc-rain line { stroke: #5b8fd6; stroke-width: 3; stroke-linecap: round; animation: pc-rain .7s linear infinite; }
-.pc-actor .pc-head { fill: #ffd9b3; stroke: #8a5a33; stroke-width: 2; }
-.pc-actor .pc-eye { fill: #263238; }
-.pc-actor .pc-mouth { stroke: #8a5a33; stroke-width: 2; stroke-linecap: round; }
-.pc-actor--left .pc-body { fill: #7c6bd9; }
-.pc-actor--right .pc-body { fill: #ef8354; }
-.pc-actor .pc-arm { stroke: #8a5a33; stroke-width: 6; stroke-linecap: round; }
-.pc-bubble rect { fill: #ffffff; stroke: #b9c6d3; stroke-width: 2; }
+.pc-rain line { stroke: var(--pc-rain); stroke-width: 3; stroke-linecap: round; animation: pc-rain .7s linear infinite; }
+.pc-actor .pc-head { fill: var(--pc-skin); stroke: var(--pc-outline); stroke-width: 2; }
+.pc-actor .pc-eye { fill: var(--pc-eye); }
+.pc-actor .pc-mouth { stroke: var(--pc-outline); stroke-width: 2; stroke-linecap: round; }
+.pc-actor--left .pc-body { fill: var(--pc-actor-left); }
+.pc-actor--right .pc-body { fill: var(--pc-actor-right); }
+.pc-actor .pc-arm { stroke: var(--pc-outline); stroke-width: 6; stroke-linecap: round; }
+.pc-bubble rect { fill: var(--pc-white); stroke: var(--pc-bubble-border); stroke-width: 2; }
 .pc-bubble text { font-size: 22px; }
 .pc-bubble { animation: pc-pop .45s ease-out both; transform-box: fill-box; transform-origin: center; }
 .pc-progress { display: inline-flex; gap: .3rem; margin-left: auto; }
-.pc-progress i { width: .65rem; height: .65rem; border-radius: 50%; background: #cfd8e3; }
-.pc-progress i[data-on] { background: #7c6bd9; }
-.pc-assistant { border-top: 1px dashed var(--border, #d7dee8); margin-top: 1rem; padding-top: .75rem; display: grid; gap: .6rem; }
+.pc-progress i { width: .65rem; height: .65rem; border-radius: 50%; background: var(--pc-progress-off); }
+.pc-progress i[data-on] { background: var(--pc-actor-left); }
+.pc-assistant { border-top: 1px dashed var(--pc-panel-border); margin-top: 1rem; padding-top: .75rem; display: grid; gap: .6rem; }
 .pc-comprehension { border: 0; padding: 0; }
 .pc-comprehension legend { font-weight: 600; margin-bottom: .4rem; }
 .pc-field { display: grid; gap: .3rem; font-weight: 600; }
-.pc-field textarea { font: inherit; font-weight: 400; border: 1px solid var(--border, #d7dee8); border-radius: .6rem; padding: .55rem .7rem; background: var(--background, #fff); color: inherit; }
-.pc-records { border-top: 1px dashed var(--border, #d7dee8); margin-top: 1rem; padding-top: .75rem; display: grid; gap: .6rem; }
-.pc-child { position: fixed; inset: 0; margin: auto; width: min(56rem, 96vw); height: fit-content; max-height: 96dvh; overflow: auto; background: var(--background, #fff); color: inherit; border-radius: 1.2rem; padding: 1rem; z-index: 60; display: grid; gap: .75rem; }
+.pc-field textarea { font: inherit; font-weight: 400; border: 1px solid var(--pc-panel-border); border-radius: .6rem; padding: .55rem .7rem; background: var(--pc-white); color: inherit; }
+.pc-records { border-top: 1px dashed var(--pc-panel-border); margin-top: 1rem; padding-top: .75rem; display: grid; gap: .6rem; }
+.pc-child { position: fixed; inset: 0; margin: auto; width: min(56rem, 96vw); height: fit-content; max-height: 96dvh; overflow: auto; background: var(--pc-white); color: inherit; border-radius: 1.2rem; padding: 1rem; z-index: 60; display: grid; gap: .75rem; }
 .pc-child-end { text-align: center; font-size: 1.2rem; font-weight: 700; }
 
 /* Kawaii até 59 meses: paleta pastel e personagens maiores. Sóbrio de 60+. */
-.pc-stage--kawaii .pc-sky { fill: #ffeef7; }
-.pc-stage--kawaii .pc-floor { fill: #d8f3dc; }
-.pc-stage--kawaii .pc-actor--left .pc-body { fill: #f4a7c3; }
-.pc-stage--kawaii .pc-actor--right .pc-body { fill: #8ecae6; }
-.pc-stage--sober .pc-sky { fill: #e8edf3; }
-.pc-stage--sober .pc-floor { fill: #c9d4c5; }
-.pc-stage--sober .pc-actor--left .pc-body { fill: #4a5a7a; }
-.pc-stage--sober .pc-actor--right .pc-body { fill: #7a5a4a; }
+.pc-stage--kawaii .pc-sky { fill: var(--pc-kawaii-sky); }
+.pc-stage--kawaii .pc-floor { fill: var(--pc-kawaii-floor); }
+.pc-stage--kawaii .pc-actor--left .pc-body { fill: var(--pc-kawaii-left); }
+.pc-stage--kawaii .pc-actor--right .pc-body { fill: var(--pc-kawaii-right); }
+.pc-stage--sober .pc-sky { fill: var(--pc-sober-sky); }
+.pc-stage--sober .pc-floor { fill: var(--pc-sober-floor); }
+.pc-stage--sober .pc-actor--left .pc-body { fill: var(--pc-sober-left); }
+.pc-stage--sober .pc-actor--right .pc-body { fill: var(--pc-sober-right); }
 
 /* Ações dos personagens */
 .pc-actor--point .pc-arm--b, .pc-actor--reach .pc-arm--b { animation: pc-reach 1s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }
