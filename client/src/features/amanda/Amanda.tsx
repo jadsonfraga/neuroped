@@ -18,6 +18,7 @@ import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visua
 import { amandaAttemptGaps, amandaFindings, amandaHabitualModes, amandaInitialIssues, amandaPreparationText, amandaResources, amandaRecordIssues, amandaRetryIssues, amandaReviewFacts, amandaRetryOutcomes, blankAmandaRetry, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation, type AmandaRetry } from "./observation";
 import { AmandaFindingsPreview, emptyAmandaPreviewDraft } from "./FindingsPreview";
 import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
+import { brandAssets } from "@/components/BrandAssets";
 import { ChoiceCards } from "./ChoiceCards";
 import { amendInteraction, hasScreenResponse, sequenceDisplayOrder, type InteractionEvent, type StepInteraction } from "./interaction";
 import { InteractionReview } from "./InteractionReview";
@@ -398,7 +399,10 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         <p className="flex items-center gap-2 text-sm font-semibold"><Compass aria-hidden="true" size={19} /> Avaliação direta · roteiro da equipe</p>
         <Button variant="outline" className="min-h-11" aria-pressed={calm} onClick={() => setCalm(!calm)}>Visual tranquilo</Button>
       </div>
-      <h1 className={plan ? "text-2xl font-bold" : "text-3xl font-bold"}>Amanda</h1>
+      <div className="flex items-center gap-4">
+        <h1 className={plan ? "text-2xl font-bold" : "text-3xl font-bold"}>Amanda</h1>
+        {!plan && <img src={brandAssets.photography.selfieBrinquedos} alt="Dr. Jadson Fraga sorrindo junto à mesa com brinquedos" loading="lazy" decoding="async" className="h-20 w-16 shrink-0 rounded-2xl object-cover object-top shadow-sm sm:h-24 sm:w-20" />}
+      </div>
       {!plan && <p>Uma seleção de atividades por idade, sem repetir baterias. Até 45 minutos, com pausa e encerramento antecipado. Apresente o convite, espere e só então ofereça apoio. Respeite a recusa.</p>}
       <div className="flex flex-wrap gap-2 text-xs font-semibold" role="group" aria-label="Como aplicar">
         {phases.map(({ label, Icon }, i) => <span key={label} className="amanda-tag" aria-current={i === phase ? "step" : undefined} data-done={i < phase ? "true" : undefined}>
