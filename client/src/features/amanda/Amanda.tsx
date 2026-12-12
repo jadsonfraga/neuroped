@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TabletExamActivity } from "@/components/TabletExamCard";
 import { AssistantAccess, ParticipantPace } from "@/components/AssistantAccess";
@@ -21,8 +21,12 @@ import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopSta
 import { ChoiceCards } from "./ChoiceCards";
 import { amendInteraction, hasScreenResponse, sequenceDisplayOrder, type InteractionEvent, type StepInteraction } from "./interaction";
 import { InteractionReview } from "./InteractionReview";
-import { circuitEnabled, circuitMatrix, circuitReview } from "./circuito60";
+import { circuito60Enabled } from "./circuito60";
 import "./amanda.css";
+
+// Circuito Amanda 60: flag desligada por padrão (VITE_CIRCUITO_AMANDA_60=1 liga).
+// Com a flag desligada, a Amanda atual é renderizada sem nenhuma mudança.
+const Circuito60 = lazy(() => import("./Circuito60"));
 
 const formats = ["Toque da criança", "Escolha da criança registrada pela aplicadora", "Fala", "Gesto ou olhar", "CAA habitual", "Escrita", "Ação corporal", "Combinação de formas", "Sem resposta"] as const;
 const understanding = [amandaUnderstandingConfirmed, "Precisou de demonstração ou reformulação", "Compreensão não confirmada", "Não foi possível verificar"] as const;
@@ -41,7 +45,21 @@ export default function Amanda() {
   const { user, accessMode, isAuthenticated } = useAuth();
   const { activeClinicId, isLoading: clinicLoading } = useClinic();
   const scope = JSON.stringify([user?.id, user?.role, accessMode, isAuthenticated, activeClinicId, getAuthSessionEpoch()]);
-  return <AmandaSession key={scope} clinicLoading={clinicLoading} />;
+  const [circuito60, setCircuito60] = useState(false);
+  if (!circuito60Enabled(import.meta.env?.VITE_CIRCUITO_AMANDA_60)) {
+    return <AmandaSession key={scope} clinicLoading={clinicLoading} />;
+  }
+  return <div key={scope}>
+    <div className="mx-auto flex max-w-4xl flex-wrap gap-2 px-4 pt-4 sm:px-6" role="group" aria-label="Escolher roteiro">
+      <Button variant={circuito60 ? "outline" : "default"} className="min-h-11" aria-pressed={!circuito60}
+        onClick={() => setCircuito60(false)}>Amanda atual</Button>
+      <Button variant={circuito60 ? "default" : "outline"} className="min-h-11" aria-pressed={circuito60}
+        onClick={() => setCircuito60(true)}>Circuito Amanda 60 (experimental)</Button>
+    </div>
+    {circuito60
+      ? <Suspense fallback={<p role="status" className="px-4 py-6">Carregando o circuito…</p>}><Circuito60 /></Suspense>
+      : <AmandaSession clinicLoading={clinicLoading} />}
+  </div>;
 }
 
 
@@ -393,14 +411,13 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   const phase = !plan ? 0 : review ? 2 : 1;
   const displayMinutes = Math.floor(elapsed / 60_000);
   const displaySeconds = String(Math.floor((elapsed % 60_000) / 1000)).padStart(2, "0");
-  const circuitReport = circuitEnabled && plan ? circuitReview(plan, records) : null;
   return <section data-testid="amanda-workspace" data-palette={calm ? "calm" : "circuit"} className="amanda-workspace mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
     <header className={`amanda-hero space-y-2 rounded-3xl border ${plan ? "p-3 sm:p-4" : "p-5 sm:p-6"}`} data-compact={plan ? "true" : undefined}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-sm font-semibold"><Compass aria-hidden="true" size={19} /> Avaliação direta · roteiro da equipe</p>
         <Button variant="outline" className="min-h-11" aria-pressed={calm} onClick={() => setCalm(!calm)}>Visual tranquilo</Button>
       </div>
-      <h1 className={plan ? "text-2xl font-bold" : "text-3xl font-bold"}>{circuitEnabled ? "Circuito Amanda 60" : "Amanda"}</h1>
+      <h1 className={plan ? "text-2xl font-bold" : "text-3xl font-bold"}>Amanda</h1>
       {!plan && <p>Uma seleção de atividades por idade, sem repetir baterias. Até 45 minutos, com pausa e encerramento antecipado. Apresente o convite, espere e só então ofereça apoio. Respeite a recusa.</p>}
       <div className="flex flex-wrap gap-2 text-xs font-semibold" role="group" aria-label="Como aplicar">
         {phases.map(({ label, Icon }, i) => <span key={label} className="amanda-tag" aria-current={i === phase ? "step" : undefined} data-done={i < phase ? "true" : undefined}>
@@ -463,13 +480,6 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         <p className="text-sm text-muted-foreground">O foco muda a ordem, não a idade indicada nem o tempo máximo. A primeira etapa é mantida.</p>
         <ol aria-label="Sequência do roteiro" className="list-decimal space-y-1 pl-5 text-sm">{preview.steps.map(item =>
           <li key={item.id}>{item.title} · {item.minutes} min · {modes[item.mode]}</li>)}</ol>
-        {circuitEnabled && <section aria-label="Cobertura observacional por domínio" className="rounded-xl border p-3 text-sm" data-testid="circuito-matrix">
-          <h3 className="font-semibold">Mapa de cobertura desta faixa</h3>
-          <p>Esta é a curadoria das atividades já existentes. Lacunas não são aplicadas nem exibidas à criança.</p>
-          <ul className="mt-2 space-y-2">{circuitMatrix(preview).map(row => <li key={row.domain}>
-            <strong>{row.domain}:</strong> {row.activities.length ? row.activities.map(activity => `${activity.title} (${activity.source}, ${activity.minutes} min)`).join("; ") : row.status}
-          </li>)}</ul>
-        </section>}
       </div>}
       <Button className="min-h-11" disabled={!preview || clinicLoading} onClick={begin}>Iniciar roteiro</Button>
     </div>}
@@ -518,18 +528,6 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
       {review && <div className="space-y-4" data-testid="amanda-review">
         <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">Revisão para o médico</h2>
         <p>Resumo temporário, não salvo. Sem classificação global.</p>
-        {circuitEnabled && <section className="rounded-xl border p-3" aria-label="Mapa descritivo do circuito" data-testid="circuito-review">
-          <h3 className="font-semibold">Mapa descritivo por domínio</h3>
-          <p className="text-sm">{circuitReport?.disclaimer}</p>
-          {circuitMatrix(plan).map(row => <div key={row.domain} className="mt-3">
-            <h4 className="font-medium">{row.domain}</h4>
-            {row.activities.length ? <ul className="list-disc pl-5 text-sm">{row.activities.map(activity => {
-              const entry = circuitReport!.entries.find(value => value.id === activity.id)!;
-              return <li key={activity.id}>{entry.title}: {entry.outcome}. Apoio: {entry.support}.{entry.note ? ` Nota: ${entry.note}` : ""}</li>;
-            })}</ul> : <p className="text-sm">{row.status}. Sem oportunidade planejada neste domínio.</p>}
-          </div>)}
-          <p className="mt-3 text-sm">Prévia temporária para conferência médica; não exportada nem salva.</p>
-        </section>}
         {canReturnFromReview && <div className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
           <p className="text-sm">Revisão parcial. Você pode voltar à mesma etapa sem perder anotações. O tempo só volta a contar ao retomar.</p>
           <Button variant="outline" className="min-h-11" onClick={returnFromReview}>Voltar ao roteiro sem descartar</Button>

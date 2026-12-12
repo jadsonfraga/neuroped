@@ -1,43 +1,534 @@
-import type { AmandaObservation } from "./observation";
-import type { AmandaPlan, AmandaStep } from "./plan";
+/**
+ * Circuito Amanda 60 — motor puro de rota e sessão sobre a Amanda existente.
+ *
+ * Roteiro observacional autoral NÃO validado: sem diagnóstico, escore, norma,
+ * percentil, corte, classificação ou idade equivalente. Usa somente atividades
+ * já existentes/aprovadas no repo (plano Amanda: EON, DIRECT-5, Reconhecimento
+ * Visual, Só tablet, observação motora/mediada). Domínio sem atividade aprovada
+ * na faixa vira lacuna explícita "aguardando decisão clínica", pulável, sem
+ * roteiro inventado. Nada persiste: sem API, sem storage, sem mídia — a sessão
+ * vive só na memória da aba até o Dr. Jadson decidir o destino do registro.
+ */
+import {
+  AMANDA_PICTURE_SWAP_MAX_MONTHS, amandaSwaps, prepareAmandaPlan,
+  type AmandaStep, type NeonatalBand,
+} from "./plan";
 
-export const circuitDomains = ["Linguagem", "Interação social", "Cognição/conhecimento", "Motricidade grossa", "Motricidade fina"] as const;
-export type CircuitDomain = typeof circuitDomains[number];
-export const circuitEnabled = import.meta.env?.VITE_CIRCUITO_AMANDA_60 === "true";
-export const clinicalPending = "aguardando decisão clínica do Dr. Jadson" as const;
+export const CIRCUITO_VERSION = "Circuito Amanda 60 · roteiro observacional autoral não validado";
+export const CIRCUITO_LIMIT_MINUTES = 60;
 
-/** Etiqueta de leitura da atividade de origem. Não reclassifica o instrumento de origem. */
-export function circuitDomainOf(step: AmandaStep): CircuitDomain | null {
-  if (step.source === "Observação Motora") return "Motricidade grossa";
-  // "draw" permite desenhar uma resposta, mas não aprova uma observação de motricidade fina.
-  if (step.domain === "linguagem") return "Linguagem";
-  if (step.domain === "interacao") return "Interação social";
-  if (step.domain === "raciocinio" || step.domain === "aprendizagem") return "Cognição/conhecimento";
-  return null;
+/** Flag desligada por padrão; só "1"/"true" (VITE_CIRCUITO_AMANDA_60) ligam. */
+export function circuito60Enabled(value: unknown): boolean {
+  return value === "1" || value === "true";
 }
 
-export function circuitMatrix(plan: AmandaPlan) {
-  return circuitDomains.map(domain => {
-    const activities = plan.steps.filter(step => circuitDomainOf(step) === domain).map(step => ({
-      id: step.id, title: step.title, source: step.source, minutes: step.minutes,
-      material: step.setup, script: step.prompt, observable: step.observe, stop: step.limit,
-    }));
-    return { domain, activities, status: activities.length ? "atividade existente · revisão clínica pendente" as const : clinicalPending };
+export const CIRCUITO_DOMAINS = ["linguagem", "social", "cognicao", "motor-grosso", "motor-fino"] as const;
+export type CircuitoDomain = (typeof CIRCUITO_DOMAINS)[number];
+export const circuitoDomainLabels: Record<CircuitoDomain, string> = {
+  linguagem: "Linguagem",
+  social: "Interação social",
+  cognicao: "Cognição e conhecimento",
+  "motor-grosso": "Motricidade grossa",
+  "motor-fino": "Motricidade fina",
+};
+
+export const CIRCUITO_OUTCOMES = [
+  "demonstrou-espontaneamente",
+  "demonstrou-com-apoio-verbal",
+  "demonstrou-com-modelo-ou-gesto",
+  "demonstrou-com-ajuda-fisica",
+  "nao-demonstrou-nesta-oportunidade",
+  "recusou",
+  "sem-oportunidade",
+  "nao-alcancado",
+] as const;
+export type CircuitoOutcome = (typeof CIRCUITO_OUTCOMES)[number];
+export const circuitoOutcomeLabels: Record<CircuitoOutcome, string> = {
+  "demonstrou-espontaneamente": "Demonstrou espontaneamente",
+  "demonstrou-com-apoio-verbal": "Demonstrou com apoio verbal",
+  "demonstrou-com-modelo-ou-gesto": "Demonstrou com modelo ou gesto",
+  "demonstrou-com-ajuda-fisica": "Demonstrou com ajuda física",
+  "nao-demonstrou-nesta-oportunidade": "Não demonstrou nesta oportunidade",
+  "recusou": "Recusou",
+  "sem-oportunidade": "Sem oportunidade (material, tempo ou contexto)",
+  "nao-alcancado": "Não alcançado",
+};
+
+export const CIRCUITO_CONTEXT_OPTIONS = [
+  "Sono alterado", "Fome", "Doença ou mal-estar hoje", "Medicação hoje",
+  "Humor diferente do habitual", "Acompanhante presente",
+] as const;
+
+export type CircuitoResources = {
+  tablet: boolean; materialBox: boolean; grossSpace: boolean; caregiver: boolean;
+};
+export const defaultCircuitoResources: CircuitoResources = {
+  tablet: true, materialBox: true, grossSpace: true, caregiver: true,
+};
+
+export type CircuitoStationStatus = "ativa" | "sem-oportunidade" | "aguardando-decisao";
+export type CircuitoStation = {
+  id: string;
+  /** Deriva da atividade de origem, nunca do slot. null = abertura/combinado. */
+  domain: CircuitoDomain | null;
+  title: string;
+  source: string;
+  minutes: number;
+  maxMinutes: number;
+  mode: AmandaStep["mode"];
+  /** true só quando há estímulo digital apresentado à criança (nunca <24m). */
+  childScreen: boolean;
+  prompt: string;
+  observe: string;
+  limit: string;
+  setup: string;
+  material: string;
+  needsMaterialBox: boolean;
+  essential: boolean;
+  skippable: boolean;
+  status: CircuitoStationStatus;
+  statusReason?: string;
+};
+
+export type CircuitoSubstitution = { slot: string; title: string; source: string; domain: CircuitoDomain | null; pictureBoard: boolean };
+
+export type CircuitoRoute = {
+  months: number;
+  band: string;
+  neonatal: NeonatalBand;
+  visualStyle: "kawaii" | "sobrio";
+  mediatedOnly: boolean;
+  stations: CircuitoStation[];
+  /** Minutos ativos planejados das estações ativas (sem lacunas/sem-oportunidade). */
+  plannedMinutes: number;
+  transitionMinutes: number;
+  totalWithTransitions: number;
+  substitutions: CircuitoSubstitution[];
+  pictureSwapOffered: boolean;
+  appliedSubstitutions: string[];
+  context: string[];
+  resources: CircuitoResources;
+  focus: CircuitoDomain[];
+};
+
+export type CircuitoRouteInput = {
+  months: number;
+  neonatal?: NeonatalBand;
+  context?: readonly string[];
+  resources?: Partial<CircuitoResources>;
+  focus?: readonly CircuitoDomain[];
+};
+
+/** Domínio do circuito derivado do domínio da atividade de origem na Amanda. */
+function circuitoDomainOf(step: AmandaStep): CircuitoDomain | null {
+  switch (step.domain) {
+    case "interacao": return "social";
+    case "linguagem": return "linguagem";
+    case "visual":
+    case "aprendizagem":
+    case "raciocinio": return "cognicao";
+    // Cartão de desenho/marca no tablet observa manipulação fina; observação de
+    // movimento no apoio habitual (mediada) é motricidade grossa.
+    case "motor": return step.mode === "tablet" ? "motor-fino" : "motor-grosso";
+    default: return null;
+  }
+}
+
+function materialOf(step: AmandaStep, domain: CircuitoDomain | null): { material: string; needsMaterialBox: boolean } {
+  if (step.card?.draw) return { material: "Tablet (prancha de desenho) ou papel e lápis da caixa de material", needsMaterialBox: true };
+  if (domain === "motor-grosso") return { material: "Espaço livre e seguro; apoio habitual", needsMaterialBox: false };
+  if (step.mode === "tablet") return { material: "Tablet da clínica", needsMaterialBox: false };
+  return { material: "Sem material — interação mediada", needsMaterialBox: false };
+}
+
+function stationFromStep(step: AmandaStep, months: number, resources: CircuitoResources): CircuitoStation {
+  const domain = circuitoDomainOf(step);
+  const { material, needsMaterialBox } = materialOf(step, domain);
+  let status: CircuitoStationStatus = "ativa";
+  let statusReason: string | undefined;
+  if (months < 24 && !resources.caregiver) {
+    status = "sem-oportunidade";
+    statusReason = "Sem cuidador disponível: abaixo de 24 meses a observação é mediada pelo cuidador.";
+  } else if (step.mode === "tablet" && !resources.tablet) {
+    status = "sem-oportunidade";
+    statusReason = "Sem tablet disponível nesta sessão.";
+  } else if (domain === "motor-grosso" && !resources.grossSpace && months >= 24) {
+    status = "sem-oportunidade";
+    statusReason = "Sem espaço para motricidade grossa nesta sessão.";
+  }
+  return {
+    id: step.id, domain, title: step.title, source: step.source,
+    minutes: step.minutes, maxMinutes: step.minutes + 3, mode: step.mode,
+    childScreen: months >= 24 && step.mode === "tablet",
+    prompt: step.prompt, observe: step.observe, limit: step.limit, setup: step.setup,
+    material, needsMaterialBox, essential: false, skippable: true, status, statusReason,
+  };
+}
+
+function gapStation(domain: CircuitoDomain, band: string): CircuitoStation {
+  return {
+    id: `lacuna-${domain}`, domain,
+    title: `${circuitoDomainLabels[domain]} — aguardando decisão clínica`,
+    source: "Circuito Amanda 60 · lacuna declarada",
+    minutes: 0, maxMinutes: 0, mode: "mediated", childScreen: false,
+    prompt: "", observe: "", limit: "", setup: "",
+    material: "A definir após decisão clínica", needsMaterialBox: false,
+    essential: false, skippable: true, status: "aguardando-decisao",
+    statusReason: `Sem atividade aprovada de ${circuitoDomainLabels[domain].toLowerCase()} na faixa ${band} no repo. Estação pulável; proposta descritiva separada aguarda o Dr. Jadson.`,
+  };
+}
+
+export function buildRoute(input: CircuitoRouteInput): CircuitoRoute | null {
+  const { months } = input;
+  if (!Number.isInteger(months) || months < 0 || months > 239) return null;
+  const neonatal = input.neonatal ?? "";
+  const { plan } = prepareAmandaPlan(String(months), neonatal);
+  if (!plan) return null;
+  const resources: CircuitoResources = { ...defaultCircuitoResources, ...input.resources };
+  const focus = [...(input.focus ?? [])];
+
+  let stations = plan.steps.map((step) => stationFromStep(step, months, resources));
+  // Essencial = primeira estação ativa de cada domínio; aprofundamento é opcional.
+  const seen = new Set<CircuitoDomain>();
+  stations = stations.map((station) => {
+    if (station.domain && station.status === "ativa" && !seen.has(station.domain)) {
+      seen.add(station.domain);
+      return { ...station, essential: true };
+    }
+    return station;
+  });
+  // Lacuna explícita para todo domínio sem estação ativa nem sem-oportunidade declarada.
+  for (const domain of CIRCUITO_DOMAINS) {
+    if (!stations.some((s) => s.domain === domain)) stations.push(gapStation(domain, plan.band));
+  }
+  // Reorganização: abertura primeiro, foco do médico em seguida, ativas antes de
+  // sem-oportunidade e lacunas por último — sem remover cobertura de domínio.
+  const rank = (s: CircuitoStation) =>
+    s.domain === null ? 0 : s.status === "aguardando-decisao" ? 3 : s.status === "sem-oportunidade" ? 2 : 1;
+  stations = stations
+    .map((station, index) => ({ station, index }))
+    .sort((a, b) =>
+      rank(a.station) - rank(b.station) ||
+      Number(focus.includes(b.station.domain as CircuitoDomain)) - Number(focus.includes(a.station.domain as CircuitoDomain)) ||
+      a.index - b.index)
+    .map(({ station }) => station);
+
+  const active = stations.filter((s) => s.status === "ativa");
+  const plannedMinutes = active.reduce((total, s) => total + s.minutes, 0);
+  const transitionMinutes = Math.max(0, active.length - 1);
+  const substitutions: CircuitoSubstitution[] = months < 24 ? [] : amandaSwaps(plan).map((swap) => ({
+    slot: swap.slot,
+    title: swap.alternative.title,
+    source: swap.alternative.source,
+    domain: circuitoDomainOf(swap.alternative),
+    pictureBoard: swap.alternative.title === "Prancha de figuras",
+  })).filter((sub) => !sub.pictureBoard || months <= AMANDA_PICTURE_SWAP_MAX_MONTHS);
+
+  return {
+    months, band: plan.band, neonatal,
+    visualStyle: months < 60 ? "kawaii" : "sobrio",
+    mediatedOnly: months < 24,
+    stations, plannedMinutes, transitionMinutes,
+    totalWithTransitions: plannedMinutes + transitionMinutes,
+    substitutions,
+    pictureSwapOffered: substitutions.some((s) => s.pictureBoard),
+    appliedSubstitutions: [],
+    context: [...(input.context ?? [])],
+    resources, focus,
+  };
+}
+
+/**
+ * Substituição troca exatamente uma etapa (24–71m; prancha só até o limite
+ * AMANDA_PICTURE_SWAP_MAX_MONTHS), preservando as demais e o tempo planejado.
+ */
+export function applySubstitution(route: CircuitoRoute, slot: string): CircuitoRoute {
+  const sub = route.substitutions.find((s) => s.slot === slot);
+  if (!sub || route.months < 24) return route;
+  if (sub.pictureBoard && route.months > AMANDA_PICTURE_SWAP_MAX_MONTHS) return route;
+  const { plan } = prepareAmandaPlan(String(route.months), route.neonatal);
+  const alternative = plan ? amandaSwaps(plan).find((s) => s.slot === slot)?.alternative : undefined;
+  if (!alternative) return route;
+  const replacement = stationFromStep(alternative, route.months, route.resources);
+  const stations = route.stations.map((station) =>
+    station.id === slot && station.status !== "aguardando-decisao"
+      ? { ...replacement, essential: station.essential }
+      : station);
+  const active = stations.filter((s) => s.status === "ativa");
+  const plannedMinutes = active.reduce((total, s) => total + s.minutes, 0);
+  return {
+    ...route, stations, plannedMinutes,
+    transitionMinutes: Math.max(0, active.length - 1),
+    totalWithTransitions: plannedMinutes + Math.max(0, active.length - 1),
+    appliedSubstitutions: [...route.appliedSubstitutions, slot],
+  };
+}
+
+export type CircuitoStationCard = {
+  objective: string; material: string; script: string; doNotSay: string;
+  attempts: number; stopSignals: string; setup: string;
+};
+
+/** Cartão executável da assistente, derivado da atividade de origem aprovada. */
+export function stationCard(station: CircuitoStation): CircuitoStationCard {
+  if (station.status === "aguardando-decisao") {
+    return {
+      objective: "Aguardando decisão clínica — pular sem travar a rota.",
+      material: station.material, script: "", attempts: 0,
+      doNotSay: "Não improvise atividade clínica não aprovada.",
+      stopSignals: "Estação vazia por decisão pendente; siga para a próxima.",
+      setup: station.statusReason ?? "",
+    };
+  }
+  return {
+    objective: `Observar: ${station.observe}`,
+    material: station.material,
+    script: station.prompt,
+    doNotSay: "Não diga se a resposta está certa ou errada, não nomeie a resposta antes da criança e não complete a resposta por ela.",
+    attempts: 2,
+    stopSignals: `${station.limit} Pare também diante de recusa repetida, choro ou sofrimento e ofereça a próxima estação.`,
+    setup: station.setup,
+  };
+}
+
+/** Visão da criança: só jornada (mapa/personagem/celebração de participação). */
+export function childJourney(route: CircuitoRoute, currentIndex: number) {
+  const visible = route.stations.filter((s) => s.status !== "aguardando-decisao");
+  return {
+    theme: route.visualStyle === "kawaii" ? "Trilha das descobertas" : "Percurso da sessão",
+    guidePhrase: route.visualStyle === "kawaii" ? "Vamos olhar juntos?" : "Vamos seguir o percurso.",
+    celebration: "Você participou do percurso. Obrigado por estar aqui.",
+    stops: visible.map((_, index) => ({
+      position: index + 1,
+      state: index < currentIndex ? "visitada" : index === currentIndex ? "agora" : "adiante",
+    })),
+  };
+}
+
+export type CircuitoMaterialBox = {
+  mode: "com-caixa" | "sem-material";
+  items: string[];
+  checklist: string[];
+  declaredGaps: string[];
+};
+
+/** Caixa de material da faixa, derivada das estações ativas; modo sem material declara lacunas. */
+export function materialBox(route: CircuitoRoute): CircuitoMaterialBox {
+  const active = route.stations.filter((s) => s.status === "ativa");
+  const items = [...new Set(active.map((s) => s.material))];
+  items.push("Papel toalha ou lenço para higiene das mãos e do tablet");
+  const declaredGaps = route.resources.materialBox ? [] : active
+    .filter((s) => s.needsMaterialBox)
+    .map((s) => `${s.title}: sem a caixa, usar só o tablet ou declarar sem oportunidade hoje.`);
+  return {
+    mode: route.resources.materialBox ? "com-caixa" : "sem-material",
+    items,
+    checklist: [
+      "Conferir tablet carregado e brilho confortável (3 minutos de preparo).",
+      "Separar o material das estações ativas da faixa e higienizar o que for compartilhado.",
+      "Confirmar espaço seguro para motricidade grossa e quem acompanha a criança.",
+      "Repor o que faltar antes da próxima sessão; item quebrado sai da caixa.",
+    ],
+    declaredGaps,
+  };
+}
+
+// ---------------------------------------------------------------- sessão
+
+export type CircuitoRecord = { outcome: CircuitoOutcome; note: string; touches: number; revisions: number };
+export type CircuitoAdaptation = {
+  rule: "aprofundar" | "apoio-uma-vez" | "trocar-dominio-na-recusa" | "declarar-sem-oportunidade";
+  stationId: string;
+  reason: string;
+  suggestion: string;
+};
+export type CircuitoSession = {
+  route: CircuitoRoute;
+  order: string[];
+  records: Record<string, CircuitoRecord>;
+  adaptations: CircuitoAdaptation[];
+  accumulatedMs: number;
+  runningSince: number | null;
+};
+
+export function createSession(route: CircuitoRoute, now: number): CircuitoSession {
+  return {
+    route, order: route.stations.map((s) => s.id), records: {}, adaptations: [],
+    accumulatedMs: 0, runningSince: now,
+  };
+}
+
+export function elapsedMs(session: CircuitoSession, now: number): number {
+  const running = session.runningSince === null ? 0 : Math.max(0, now - session.runningSince);
+  return Math.min(CIRCUITO_LIMIT_MINUTES * 60_000, session.accumulatedMs + running);
+}
+
+export function pauseSession(session: CircuitoSession, now: number): CircuitoSession {
+  return { ...session, accumulatedMs: elapsedMs(session, now), runningSince: null };
+}
+
+export function resumeSession(session: CircuitoSession, now: number): CircuitoSession {
+  return session.runningSince === null ? { ...session, runningSince: now } : session;
+}
+
+const stationById = (route: CircuitoRoute, id: string) => route.stations.find((s) => s.id === id);
+
+/**
+ * Registro em 1 toque (desfecho já distingue o apoio) + adaptação por regra
+ * transparente, sempre registrada com o motivo. Nenhuma regra classifica a criança.
+ */
+export function recordOutcome(
+  session: CircuitoSession, stationId: string, outcome: CircuitoOutcome, _now: number, note = "",
+): CircuitoSession {
+  const station = stationById(session.route, stationId);
+  if (!station || station.status === "aguardando-decisao") return session;
+  const previous = session.records[stationId];
+  const records = {
+    ...session.records,
+    [stationId]: { outcome, note: note || previous?.note || "", touches: (previous?.touches ?? 0) + 1, revisions: previous?.revisions ?? 0 },
+  };
+  const adaptations = [...session.adaptations];
+  let order = [...session.order];
+
+  if (outcome === "demonstrou-espontaneamente") {
+    const sub = session.route.substitutions.find((s) => s.slot === stationId);
+    adaptations.push({
+      rule: "aprofundar", stationId,
+      reason: "Demonstrou espontaneamente nesta estação.",
+      suggestion: sub
+        ? `Oferecer a variação já aprovada "${sub.title}" (${sub.source}) como aprofundamento, se houver clima.`
+        : "Sem variação de aprofundamento aprovada nesta estação; seguir a rota sem insistir.",
+    });
+  } else if (outcome === "nao-demonstrou-nesta-oportunidade") {
+    if (!adaptations.some((a) => a.rule === "apoio-uma-vez" && a.stationId === stationId)) {
+      adaptations.push({
+        rule: "apoio-uma-vez", stationId,
+        reason: "Não demonstrou nesta oportunidade.",
+        suggestion: "Oferecer a variação com apoio uma única vez e seguir, sem transformar em treino.",
+      });
+    }
+  } else if (outcome === "recusou") {
+    adaptations.push({
+      rule: "trocar-dominio-na-recusa", stationId,
+      reason: "Recusa registrada; recusa é estado próprio, nunca falha.",
+      suggestion: "Trocar para estação de outro domínio e voltar depois, se houver clima.",
+    });
+    const remaining = order.filter((id) => {
+      const s = stationById(session.route, id);
+      return s?.status === "ativa" && !records[id];
+    });
+    const first = remaining[0] ? stationById(session.route, remaining[0]) : undefined;
+    if (first && first.domain === station.domain) {
+      const other = remaining.find((id) => stationById(session.route, id)?.domain !== station.domain);
+      if (other) {
+        order = order.filter((id) => id !== other);
+        order.splice(order.indexOf(remaining[0]), 0, other);
+      }
+    }
+  } else if (outcome === "sem-oportunidade") {
+    adaptations.push({
+      rule: "declarar-sem-oportunidade", stationId,
+      reason: "Sem oportunidade nesta sessão (material, tempo ou contexto).",
+      suggestion: "Declarar no mapa como sem oportunidade; ausência de oportunidade não é ausência de habilidade.",
+    });
+  }
+  return { ...session, records, adaptations, order };
+}
+
+/** Revisão reversível: corrige o desfecho sem perder toques nem nota. */
+export function reviseOutcome(
+  session: CircuitoSession, stationId: string, outcome: CircuitoOutcome, note?: string,
+): CircuitoSession {
+  const previous = session.records[stationId];
+  if (!previous) return recordOutcome(session, stationId, outcome, 0, note ?? "");
+  return {
+    ...session,
+    records: {
+      ...session.records,
+      [stationId]: { ...previous, outcome, note: note ?? previous.note, revisions: previous.revisions + 1 },
+    },
+  };
+}
+
+// ---------------------------------------------------------------- mapa
+
+export type CircuitoDomainMapEntry = {
+  domain: CircuitoDomain;
+  label: string;
+  demonstrated: { title: string; outcome: string; note: string }[];
+  notDemonstrated: { title: string; note: string }[];
+  refused: string[];
+  noOpportunity: { title: string; reason: string }[];
+  awaitingDecision: string[];
+  plannedMinutes: number;
+  adaptations: CircuitoAdaptation[];
+};
+
+export function buildDomainMap(session: CircuitoSession): CircuitoDomainMapEntry[] {
+  return CIRCUITO_DOMAINS.map((domain) => {
+    const stations = session.route.stations.filter((s) => s.domain === domain);
+    const entry: CircuitoDomainMapEntry = {
+      domain, label: circuitoDomainLabels[domain], demonstrated: [], notDemonstrated: [],
+      refused: [], noOpportunity: [], awaitingDecision: [], plannedMinutes: 0,
+      adaptations: session.adaptations.filter((a) => stationById(session.route, a.stationId)?.domain === domain),
+    };
+    for (const station of stations) {
+      if (station.status === "aguardando-decisao") {
+        entry.awaitingDecision.push(station.statusReason ?? station.title);
+        continue;
+      }
+      if (station.status === "ativa") entry.plannedMinutes += station.minutes;
+      const record = session.records[station.id];
+      if (station.status === "sem-oportunidade") {
+        entry.noOpportunity.push({ title: station.title, reason: station.statusReason ?? "Sem oportunidade hoje." });
+      } else if (!record || record.outcome === "nao-alcancado") {
+        entry.noOpportunity.push({ title: station.title, reason: "Não alcançado nesta sessão." });
+      } else if (record.outcome.startsWith("demonstrou")) {
+        entry.demonstrated.push({ title: station.title, outcome: circuitoOutcomeLabels[record.outcome], note: record.note });
+      } else if (record.outcome === "nao-demonstrou-nesta-oportunidade") {
+        entry.notDemonstrated.push({ title: station.title, note: record.note });
+      } else if (record.outcome === "recusou") {
+        entry.refused.push(station.title);
+      } else {
+        entry.noOpportunity.push({ title: station.title, reason: circuitoOutcomeLabels[record.outcome] });
+      }
+    }
+    return entry;
   });
 }
 
-/** Mapa apenas em memória; a revisão médica é necessária antes de qualquer exportação. */
-export function circuitReview(plan: AmandaPlan, records: Readonly<Record<string, AmandaObservation>>) {
-  return {
-    band: plan.band,
-    months: plan.months,
-    disclaimer: "Roteiro observacional experimental, sem escore, norma, classificação ou diagnóstico. Ausência de oportunidade não indica ausência de habilidade.",
-    entries: plan.steps.map(step => {
-      const record = records[step.id];
-      return { id: step.id, domain: circuitDomainOf(step), title: step.title, source: step.source,
-        outcome: record?.outcome || "Etapa não alcançada", support: record?.support || "Não registrado",
-        note: record?.note || "", retry: record?.retry ?? null };
-    }),
-    gaps: circuitMatrix(plan).filter(row => row.status === clinicalPending).map(row => row.domain),
-  };
+/** Mapa descritivo de uma página por domínio: sem escore e sem conclusão automática. */
+export function renderDomainMapText(session: CircuitoSession): string {
+  const { route } = session;
+  const lines: string[] = [
+    `${CIRCUITO_VERSION}`,
+    `Faixa: ${route.band} (${route.months} meses completos) · tempo ativo planejado: ${route.plannedMinutes} min (+${route.transitionMinutes} min de transições; teto de ${CIRCUITO_LIMIT_MINUTES} min)`,
+    route.context.length ? `Contexto de hoje: ${route.context.join("; ")}.` : "Contexto de hoje: não informado.",
+    "Mapa descritivo do que foi observado, com o apoio usado. Sem escore, sem classificação e sem conclusão automática; não é diagnóstico. Quem interpreta é o médico.",
+  ];
+  for (const entry of buildDomainMap(session)) {
+    lines.push("", `## ${entry.label} (tempo planejado: ${entry.plannedMinutes} min)`);
+    lines.push("Demonstrado:");
+    lines.push(...(entry.demonstrated.length
+      ? entry.demonstrated.map((d) => `- ${d.title}: ${d.outcome.toLowerCase()}${d.note ? ` — nota: ${d.note}` : ""}`)
+      : ["- Nada registrado como demonstrado nesta sessão."]));
+    lines.push("Não demonstrado nesta oportunidade:");
+    lines.push(...(entry.notDemonstrated.length
+      ? entry.notDemonstrated.map((d) => `- ${d.title}${d.note ? ` — nota: ${d.note}` : ""}`)
+      : ["- Nenhum registro nesta categoria."]));
+    if (entry.refused.length) lines.push(`Recusou (respeitado): ${entry.refused.join("; ")}.`);
+    lines.push("Sem oportunidade:");
+    lines.push(...(entry.noOpportunity.length
+      ? entry.noOpportunity.map((d) => `- ${d.title}: ${d.reason}`)
+      : ["- Nenhuma estação sem oportunidade."]));
+    if (entry.awaitingDecision.length) {
+      lines.push("Lacuna para a próxima sessão / decisão clínica:");
+      lines.push(...entry.awaitingDecision.map((reason) => `- ${reason}`));
+    }
+    if (entry.adaptations.length) {
+      lines.push("Adaptações da rota (regra e motivo):");
+      lines.push(...entry.adaptations.map((a) => `- ${a.rule}: ${a.reason} ${a.suggestion}`));
+    }
+  }
+  return lines.join("\n");
 }
