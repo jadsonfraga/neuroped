@@ -143,7 +143,7 @@ function brDate(value: string): string {
 export function buildReceptionDaySheet(
   appointments: Appointment[],
   date: string,
-  options: { agendaOf: string; generatedAtLocal: string; truncated: boolean },
+  options: { agendaOf: string; generatedAtLocal: string; truncated: boolean; staleRead?: boolean },
 ): { title: string; text: string } {
   const dayItems = appointments
     .filter((item) => item.startsAtLocal.startsWith(`${date}T`) && /^\d{2}:\d{2}$/.test(item.startsAtLocal.slice(11, 16)))
@@ -169,8 +169,9 @@ export function buildReceptionDaySheet(
   if (options.truncated || discarded > 0 || !readTimeKnown) {
     lines.push("ATENÇÃO: esta folha pode estar incompleta (o dia tem mais consultas do que a recepção carrega de uma vez, ou a leitura veio inconsistente). Confira na aba Agenda enquanto o sistema estiver no ar.");
   }
+  if (options.staleRead) lines.push("ATENÇÃO: última leitura disponível, sem confirmação de atualização. Confira as mudanças quando o sistema voltar.");
   lines.push("", `${active.length} consulta(s) ativa(s); ${cancelled.length} cancelada(s).`, "");
-  if (dayItems.length === 0) lines.push("Nenhuma consulta marcada neste dia.");
+  if (dayItems.length === 0) lines.push(options.staleRead ? "Nenhuma consulta constava na última leitura." : "Nenhuma consulta marcada neste dia.");
   for (const item of active) {
     lines.push(describe(item));
     if (item.guardianName || item.guardianPhone) {
