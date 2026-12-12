@@ -25,6 +25,14 @@ import {
   type PreConsultaRecord,
   type PreConsultaRespondente,
 } from "@/lib/preConsultaCore";
+import {
+  buildPreConsultaProntuarioItems,
+  PRE_CONSULTA_PRONTUARIO_INSTRUMENT_ID,
+  PRE_CONSULTA_PRONTUARIO_INSTRUMENT_VERSION,
+  PRE_CONSULTA_PRONTUARIO_ITEM_IDS,
+  PRE_CONSULTA_PRONTUARIO_TITLE,
+} from "@/lib/preConsultaProntuario";
+import { SaveToPatient } from "@/components/SaveToPatient";
 
 const contextos: Array<{ id: PreConsultaContexto; label: string }> = [
   { id: "primeira-consulta", label: "Primeira consulta" },
@@ -72,6 +80,14 @@ export default function PreConsultaPage() {
       ? buildPreConsultaSummary(saved || draft, recommendations)
       : "Corrija a idade antes de gerar o resumo clínico.",
     [ageValidation.isValid, saved, draft, recommendations],
+  );
+
+  const prontuarioItems = useMemo(
+    () => buildPreConsultaProntuarioItems(draft, recommendations, {
+      respondente: respondentes.find((item) => item.id === respondente)?.label ?? respondente,
+      contexto: contextos.find((item) => item.id === contexto)?.label ?? contexto,
+    }),
+    [draft, recommendations, respondente, contexto],
   );
 
   async function salvar() {
@@ -252,6 +268,21 @@ export default function PreConsultaPage() {
               <p className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive" role="alert">
                 {storageError}
               </p>
+            )}
+            {ageValidation.isValid && (
+              <div className="space-y-2" data-testid="pre-consulta-salvar-prontuario">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Salvar no prontuário do paciente</p>
+                <SaveToPatient
+                  scaleName={PRE_CONSULTA_PRONTUARIO_TITLE}
+                  instrumentId={PRE_CONSULTA_PRONTUARIO_INSTRUMENT_ID}
+                  instrumentVersion={PRE_CONSULTA_PRONTUARIO_INSTRUMENT_VERSION}
+                  responseItemIds={PRE_CONSULTA_PRONTUARIO_ITEM_IDS}
+                  patientAge={ageValidation.label}
+                  responses={prontuarioItems}
+                  existingPatientsOnly
+                  observational
+                />
+              </div>
             )}
           </CardContent>
         </Card>
