@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 env:
   # SHA-base registrado no início do refinamento (main em 2026-12-11).
-  NAV_PROOF_BASE_SHA: fc78196d15a21083a7c206a2214f7d3db6e98c8a
+  NAV_PROOF_BASE_SHA: 15bfc024f2216ab694044b83f17774969590cd8d
 jobs:
   before-after:
     runs-on: ubuntu-latest
