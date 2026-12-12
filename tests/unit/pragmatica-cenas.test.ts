@@ -10,13 +10,13 @@ import {
   pragmaticScenesForAge, sceneStyleForAge,
 } from "../../client/src/features/social-mind/pragmaticScenes";
 
-test("duas cenas por faixa etária existente, ids únicos e enredo completo", () => {
-  assert.equal(pragmaticScenes.length, socialMindAgeBands.length * 2);
+test("quatro cenas por faixa etária existente, ids únicos e enredo completo", () => {
+  assert.equal(pragmaticScenes.length, socialMindAgeBands.length * 4);
   assert.equal(new Set(pragmaticScenes.map((scene) => scene.id)).size, pragmaticScenes.length);
   for (const band of socialMindAgeBands) {
     const scenes = pragmaticScenesForAge(band.minMonths);
-    assert.equal(scenes.length, 2, `faixa ${band.minMonths}`);
-    assert.equal(pragmaticScenesForAge(band.maxMonths).length, 2, `faixa ${band.maxMonths}`);
+    assert.equal(scenes.length, 4, `faixa ${band.minMonths}`);
+    assert.equal(pragmaticScenesForAge(band.maxMonths).length, 4, `faixa ${band.maxMonths}`);
     for (const scene of scenes) {
       assert.ok(scene.beats.length >= 3, scene.id);
       assert.ok(scene.beats.every((beat) => beat.caption.trim().length > 0), scene.id);

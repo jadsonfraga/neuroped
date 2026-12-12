@@ -8,7 +8,7 @@
 // Não compreender nesta oportunidade não conclui déficit isoladamente.
 import { socialMindAgeBands } from "@shared/social-mind-contract";
 
-export const PRAGMATIC_SCENES_VERSION = "pragmatica-cenas-1.0-proposta";
+export const PRAGMATIC_SCENES_VERSION = "pragmatica-cenas-1.1-proposta-48";
 export const PRAGMATIC_SCENES_APPROVAL = "proposta-aguardando-aprovacao-clinica" as const;
 
 /** Animação de cada tempo da cena, executada em SVG/CSS no próprio app. */
@@ -383,10 +383,354 @@ const seeds: Record<number, readonly [SceneSeed, SceneSeed]> = {
   ],
 };
 
+// Ampliação autorizada pelo Dr. Jadson em 12/12/2026 ("várias animações em
+// português, curtas, por faixa etária"): +2 cenas por faixa, 48 no total.
+// Mesmo estatuto: proposta clínica aguardando aprovação, sem norma/escore.
+const extraSeeds: Record<number, readonly [SceneSeed, SceneSeed]> = {
+  12: [
+    {
+      id: "pc-12-cadê", title: "Cadê? Achou!", mediated: true,
+      target: "Atenção compartilhada e antecipação social na brincadeira de esconder o rosto.",
+      beats: [
+        { caption: "A cuidadora cobre o rosto com as mãos.", action: "hide", bubble: "?" },
+        { caption: "Ela espera um pouquinho, quietinha.", action: "wait" },
+        { caption: "Ela abre as mãos: achou!", action: "laugh", bubble: "♥" },
+        { caption: "O bebê olha para ela e sorri de volta.", action: "laugh" },
+      ],
+      question: "Pergunte ao cuidador: o bebê antecipou a brincadeira? Ele procurou o rosto ou pediu para repetir?",
+      followUps: ["Ele riu junto na hora do “achou”?", "Ele tentou puxar as mãos ou vocalizou para continuar?"],
+      expectedUnderstanding: "Antecipa, procura o rosto, compartilha o riso ou pede repetição com gesto/som dirigido.",
+    },
+    {
+      id: "pc-12-tchau", title: "Tchau, tchau!", mediated: true,
+      target: "Gesto social convencional: imitar e usar o aceno para se despedir.",
+      beats: [
+        { caption: "A vovó está indo embora e acena da porta.", action: "wave", bubble: "♥" },
+        { caption: "O cuidador acena também: tchau, vovó!", action: "wave" },
+        { caption: "O bebê olha para a mão do cuidador.", action: "point", bubble: "!" },
+        { caption: "A vovó sorri e manda um beijo de longe.", action: "laugh", bubble: "♥" },
+      ],
+      question: "Pergunte ao cuidador: o bebê acenou, tentou acenar ou respondeu de outro jeito à despedida?",
+      followUps: ["Ele imitou o gesto na hora ou depois?", "Ele usa gestos sociais em outras rotinas, como mandar beijo?"],
+      expectedUnderstanding: "Responde à despedida com aceno, tentativa de aceno ou gesto social dirigido.",
+    },
+  ],
+  24: [
+    {
+      id: "pc-24-machucou", title: "Ai, meu joelho!", mediated: false,
+      target: "Buscar conforto: mostrar onde dói e procurar o adulto.",
+      beats: [
+        { caption: "Malu tropeça no tapete e cai sentada.", action: "shrug", bubble: "!" },
+        { caption: "Ela segura o joelho e faz beicinho.", action: "wait", bubble: "…" },
+        { caption: "Malu estende os braços para o adulto.", action: "reach", bubble: "♥" },
+        { caption: "O adulto abraça e ela se acalma.", action: "help", bubble: "♥" },
+      ],
+      question: "Você entendeu o que aconteceu? O que a Malu fez quando se machucou?",
+      followUps: ["Por que ela estendeu os braços?", "O que você faz quando se machuca?"],
+      expectedUnderstanding: "Conta que Malu procurou o adulto para conforto mostrando onde doía.",
+    },
+    {
+      id: "pc-24-meu", title: "É meu!", mediated: false,
+      target: "Posse e protesto: defender o próprio brinquedo com palavras e gesto.",
+      beats: [
+        { caption: "Nico brinca com o tambor dele.", action: "laugh", bubble: "♪" },
+        { caption: "Outra criança tenta pegar o tambor.", action: "reach", bubble: "!" },
+        { caption: "Nico abraça o tambor e diz: é meu!", action: "hide", bubble: "✕" },
+        { caption: "O adulto traz outro tambor e tocam juntos.", action: "group", bubble: "♪" },
+      ],
+      question: "Você entendeu o que aconteceu? Por que o Nico abraçou o tambor?",
+      followUps: ["Ele bateu ou usou palavras?", "Como terminou a brincadeira?"],
+      expectedUnderstanding: "Percebe o protesto de posse e a solução com outro brinquedo para cada um.",
+    },
+  ],
+  36: [
+    {
+      id: "pc-36-espera", title: "Espera um pouquinho", mediated: false,
+      target: "Esperar a vez de falar: perceber que o adulto está ocupado e aguardar sinal.",
+      beats: [
+        { caption: "Otto quer mostrar o desenho para a mãe.", action: "give", bubble: "🎨" },
+        { caption: "A mãe está ao telefone e faz sinal de espera.", action: "phone", bubble: "✋" },
+        { caption: "Otto segura o desenho e espera olhando.", action: "wait" },
+        { caption: "A mãe desliga e diz: agora mostra!", action: "laugh", bubble: "♥" },
+      ],
+      question: "Você entendeu o que aconteceu? Por que o Otto esperou para mostrar o desenho?",
+      followUps: ["Como ele soube que era para esperar?", "Esperar foi fácil ou difícil para ele?"],
+      expectedUnderstanding: "Liga o sinal da mãe à espera e à retomada da conversa depois.",
+    },
+    {
+      id: "pc-36-consola", title: "Não chora, amigo", mediated: false,
+      target: "Empatia inicial: perceber a tristeza do outro e oferecer conforto.",
+      beats: [
+        { caption: "A torre de blocos da Pati desmorona.", action: "shrug", bubble: "!" },
+        { caption: "Pati senta no chão e começa a chorar.", action: "wait", bubble: "…" },
+        { caption: "O amigo traz um bloco e diz: a gente monta de novo.", action: "help", bubble: "♥" },
+        { caption: "Eles montam a torre juntos, mais alta.", action: "group", bubble: "★" },
+      ],
+      question: "Você entendeu o que aconteceu? Por que a Pati chorou e o que o amigo fez?",
+      followUps: ["Como o amigo percebeu que ela estava triste?", "O que você faria para consolar?"],
+      expectedUnderstanding: "Identifica a causa da tristeza e a oferta de ajuda/conforto do amigo.",
+    },
+  ],
+  48: [
+    {
+      id: "pc-48-segredo", title: "Um segredo bom", mediated: false,
+      target: "Segredo e confiança: guardar uma informação para fazer surpresa.",
+      beats: [
+        { caption: "Ravi sussurra no ouvido da irmã.", action: "speak", bubble: "…" },
+        { caption: "Ele diz: é segredo, não conta para a mamãe!", action: "hide", bubble: "🤫" },
+        { caption: "A irmã faz sinal de boca fechada.", action: "wait", bubble: "✕" },
+        { caption: "No aniversário, eles gritam juntos: surpresa!", action: "group", bubble: "🎉" },
+      ],
+      question: "Você entendeu o que aconteceu? Por que o Ravi pediu para a irmã não contar?",
+      followUps: ["Segredo de surpresa é igual a segredo que faz mal?", "Para quem se conta um segredo que machuca?"],
+      expectedUnderstanding: "Entende guardar o segredo da surpresa e distingue de segredo prejudicial.",
+    },
+    {
+      id: "pc-48-fingir", title: "Fingindo dormir", mediated: false,
+      target: "Fingimento e leitura do outro: perceber que o outro está fingindo.",
+      beats: [
+        { caption: "O pai deita no sofá e fecha os olhos.", action: "wait", bubble: "💤" },
+        { caption: "Ele ronca bem alto, de brincadeira.", action: "speak", bubble: "♪" },
+        { caption: "Sofia cutuca o pai rindo: você está fingindo!", action: "laugh", bubble: "!" },
+        { caption: "O pai abre os olhos e faz cócegas nela.", action: "laugh", bubble: "♥" },
+      ],
+      question: "Você entendeu o que aconteceu? O pai estava dormindo de verdade?",
+      followUps: ["Como a Sofia percebeu o fingimento?", "Fingir de brincadeira é mentir?"],
+      expectedUnderstanding: "Reconhece o fingimento lúdico pelas pistas exageradas e pelo riso compartilhado.",
+    },
+  ],
+  60: [
+    {
+      id: "pc-60-fila", title: "Furar a fila?", mediated: false,
+      target: "Regra social e perspectiva do outro: entender por que a fila existe.",
+      beats: [
+        { caption: "A fila do escorregador está grande.", action: "group", bubble: "…" },
+        { caption: "Téo tenta passar na frente de todos.", action: "reach", bubble: "!" },
+        { caption: "Uma criança diz: ei, a gente estava esperando!", action: "speak", bubble: "✕" },
+        { caption: "Téo volta para o fim da fila e espera.", action: "wait" },
+      ],
+      question: "Você entendeu o que aconteceu? Por que as crianças reclamaram com o Téo?",
+      followUps: ["Como quem esperava se sentiu?", "Existe hora em que passar na frente é certo?"],
+      expectedUnderstanding: "Explica a regra da fila pela perspectiva de quem esperava.",
+    },
+    {
+      id: "pc-60-desculpa", title: "Desculpa de verdade", mediated: false,
+      target: "Pedido de desculpas: reconhecer o erro e reparar, não só dizer a palavra.",
+      beats: [
+        { caption: "Uma esbarra e derruba o suco da amiga.", action: "shrug", bubble: "!" },
+        { caption: "A amiga olha a roupa molhada, triste.", action: "wait", bubble: "…" },
+        { caption: "Uma diz: desculpa, foi sem querer. Vou ajudar a limpar.", action: "help", bubble: "♥" },
+        { caption: "Elas limpam juntas e voltam a brincar.", action: "laugh" },
+      ],
+      question: "Você entendeu o que aconteceu? O que a Uma fez além de dizer desculpa?",
+      followUps: ["Dizer desculpa sem ajudar resolve?", "Como a amiga se sentiu no fim?"],
+      expectedUnderstanding: "Distingue desculpa com reparação de desculpa só da boca para fora.",
+    },
+  ],
+  72: [
+    {
+      id: "pc-72-sussurro", title: "O sussurro na sala", mediated: false,
+      target: "Inclusão e exclusão: perceber o efeito de segredar na frente de quem ficou de fora.",
+      beats: [
+        { caption: "Duas amigas sussurram e riem olhando para Vini.", action: "speak", bubble: "…" },
+        { caption: "Vini abaixa a cabeça, achando que riem dele.", action: "turn-away" },
+        { caption: "Uma amiga percebe e chama: vem cá, era da festa surpresa!", action: "wave", bubble: "🎉" },
+        { caption: "Vini sorri aliviado e entra na conversa.", action: "group", bubble: "♥" },
+      ],
+      question: "Você entendeu o que aconteceu? Por que o Vini ficou triste antes de saber do que falavam?",
+      followUps: ["As amigas queriam excluir ou foi sem querer?", "O que elas podiam ter feito diferente?"],
+      expectedUnderstanding: "Infere o sentimento de exclusão e a reparação ao incluir Vini.",
+    },
+    {
+      id: "pc-72-piada", title: "A piada que machuca", mediated: false,
+      target: "Humor e limite: diferenciar piada compartilhada de zombaria.",
+      beats: [
+        { caption: "Um colega imita o jeito de falar de Xande.", action: "speak", bubble: "♪" },
+        { caption: "Alguns riem, mas Xande fica quieto e vermelho.", action: "turn-away", bubble: "…" },
+        { caption: "Outra colega diz: isso não é engraçado, para.", action: "help", bubble: "✕" },
+        { caption: "O colega pede desculpa e muda de assunto.", action: "wait" },
+      ],
+      question: "Você entendeu o que aconteceu? Por que a imitação não foi uma piada boa?",
+      followUps: ["Quem estava rindo e quem não estava?", "Como saber quando a piada passou do limite?"],
+      expectedUnderstanding: "Distingue rir junto de rir de alguém, usando a reação de Xande.",
+    },
+  ],
+  84: [
+    {
+      id: "pc-84-boato", title: "Ouvi dizer que…", mediated: false,
+      target: "Boato e verificação: não repassar o que não se sabe se é verdade.",
+      beats: [
+        { caption: "No recreio, dizem que Yasmin colou na prova.", action: "group", bubble: "…" },
+        { caption: "Um colega pergunta: quem viu? Ninguém sabe.", action: "shrug", bubble: "?" },
+        { caption: "Yasmin ouve e fica muito triste.", action: "turn-away" },
+        { caption: "O colega diz: sem prova, não vou espalhar.", action: "help", bubble: "✕" },
+      ],
+      question: "Você entendeu o que aconteceu? Por que o colega decidiu não espalhar a história?",
+      followUps: ["O que um boato pode causar mesmo sendo mentira?", "Como verificar antes de contar?"],
+      expectedUnderstanding: "Percebe o boato sem fonte, o dano possível e a decisão de não repassar.",
+    },
+    {
+      id: "pc-84-convite2", title: "Não posso, mas queria", mediated: false,
+      target: "Recusa educada: dizer não sem magoar e oferecer alternativa.",
+      beats: [
+        { caption: "Zeca convida o amigo para jogar bola sábado.", action: "wave", bubble: "⚽" },
+        { caption: "O amigo lembra que tem compromisso com a família.", action: "think", bubble: "…" },
+        { caption: "Ele diz: sábado não posso, mas domingo eu vou!", action: "speak", bubble: "♥" },
+        { caption: "Zeca sorri: combinado, domingo!", action: "laugh", bubble: "★" },
+      ],
+      question: "Você entendeu o que aconteceu? O amigo recusou o convite ou recusou o Zeca?",
+      followUps: ["O que a alternativa de domingo comunicou?", "Como recusar sem parecer desinteresse?"],
+      expectedUnderstanding: "Distingue recusar o plano de rejeitar a pessoa, pelo cuidado e pela alternativa.",
+    },
+  ],
+  96: [
+    {
+      id: "pc-96-grupo", title: "O trabalho em grupo", mediated: false,
+      target: "Colaboração e crédito: reconhecer a contribuição de cada um.",
+      beats: [
+        { caption: "O grupo apresenta o cartaz para a turma.", action: "group", bubble: "🎨" },
+        { caption: "A professora elogia: que desenho bonito!", action: "point", bubble: "★" },
+        { caption: "Alana diz: o desenho foi do Bento, eu fiz o texto.", action: "speak", bubble: "♥" },
+        { caption: "Bento sorri e agradece o reconhecimento.", action: "laugh" },
+      ],
+      question: "Você entendeu o que aconteceu? Por que a Alana corrigiu o elogio da professora?",
+      followUps: ["O que aconteceria se ela aceitasse o elogio calada?", "Dar crédito muda o clima do grupo?"],
+      expectedUnderstanding: "Entende o reconhecimento justo do trabalho do outro e seu efeito social.",
+    },
+    {
+      id: "pc-96-critica", title: "Crítica que ajuda", mediated: false,
+      target: "Feedback construtivo: separar crítica ao trabalho de ataque à pessoa.",
+      beats: [
+        { caption: "Caio lê o texto dele para a colega.", action: "speak", bubble: "📖" },
+        { caption: "Ela diz: o começo está ótimo; o fim ficou confuso.", action: "think", bubble: "…" },
+        { caption: "Caio relê o fim e percebe o problema.", action: "point", bubble: "!" },
+        { caption: "Ele reescreve e agradece a ajuda.", action: "help", bubble: "♥" },
+      ],
+      question: "Você entendeu o que aconteceu? A colega criticou o Caio ou o texto dele?",
+      followUps: ["O que fez a crítica ser fácil de ouvir?", "Como dar uma crítica sem magoar?"],
+      expectedUnderstanding: "Distingue crítica específica ao trabalho de julgamento da pessoa.",
+    },
+  ],
+  120: [
+    {
+      id: "pc-120-print", title: "O print da conversa", mediated: false,
+      target: "Privacidade digital: não compartilhar conversa privada sem permissão.",
+      beats: [
+        { caption: "Davi conta um segredo para a amiga no chat.", action: "phone", bubble: "…" },
+        { caption: "Ela tira print e pensa em mandar ao grupo.", action: "phone", bubble: "!" },
+        { caption: "Ela lembra: ele confiou em mim. E apaga o print.", action: "think", bubble: "✕" },
+        { caption: "Davi agradece a confiança no dia seguinte.", action: "help", bubble: "♥" },
+      ],
+      question: "Você entendeu o que aconteceu? Por que ela apagou o print?",
+      followUps: ["Print de conversa privada é igual a contar o segredo?", "Quando compartilhar pode ser necessário para proteger alguém?"],
+      expectedUnderstanding: "Liga confiança, privacidade e a decisão de não compartilhar, com exceção de proteção.",
+    },
+    {
+      id: "pc-120-silencio", title: "O silêncio no grupo", mediated: false,
+      target: "Leitura de sinais sociais: interpretar silêncio e mudar de abordagem.",
+      beats: [
+        { caption: "Elisa conta uma novidade animada no grupo.", action: "group", bubble: "♪" },
+        { caption: "Ninguém responde; o clima fica estranho.", action: "wait", bubble: "…" },
+        { caption: "Um colega percebe e pergunta: conta mais!", action: "help", bubble: "?" },
+        { caption: "Elisa sorri e continua a história.", action: "laugh", bubble: "♥" },
+      ],
+      question: "Você entendeu o que aconteceu? O que o silêncio do grupo comunicou?",
+      followUps: ["Silêncio sempre quer dizer desinteresse?", "O que o colega fez para reparar?"],
+      expectedUnderstanding: "Interpreta o silêncio como sinal social possível e a reparação pela pergunta.",
+    },
+  ],
+  144: [
+    {
+      id: "pc-144-limite", title: "Preciso de um tempo", mediated: false,
+      target: "Limite pessoal: comunicar necessidade sem romper a relação.",
+      beats: [
+        { caption: "Fábio está sobrecarregado com mensagens.", action: "phone", bubble: "!!" },
+        { caption: "Ele respira e pensa no que dizer.", action: "think", bubble: "…" },
+        { caption: "Ele escreve: gosto de conversar, mas hoje preciso descansar.", action: "speak", bubble: "♥" },
+        { caption: "A amiga responde: tudo bem, descansa!", action: "laugh" },
+      ],
+      question: "Você entendeu o que aconteceu? O Fábio rejeitou a amiga ou cuidou de si?",
+      followUps: ["O que na mensagem protegeu a amizade?", "Sumir sem avisar comunicaria o quê?"],
+      expectedUnderstanding: "Distingue limite comunicado com cuidado de afastamento silencioso.",
+    },
+    {
+      id: "pc-144-perspectiva", title: "Do outro lado", mediated: false,
+      target: "Perspectiva e mediação: ouvir os dois lados antes de julgar.",
+      beats: [
+        { caption: "Dois colegas brigam pelo mesmo horário de quadra.", action: "group", bubble: "!" },
+        { caption: "Gabi ouve um lado da história.", action: "wait", bubble: "…" },
+        { caption: "Depois ouve o outro lado, bem diferente.", action: "think", bubble: "?" },
+        { caption: "Ela propõe dividir o horário e eles aceitam.", action: "help", bubble: "♥" },
+      ],
+      question: "Você entendeu o que aconteceu? Por que ouvir os dois lados mudou a solução?",
+      followUps: ["Cada um estava mentindo ou vendo parte da história?", "Mediar é tomar partido?"],
+      expectedUnderstanding: "Entende perspectivas parciais e mediação sem tomar partido.",
+    },
+  ],
+  168: [
+    {
+      id: "pc-168-reputacao", title: "A foto fora de contexto", mediated: false,
+      target: "Contexto e reputação: como recortes mudam o sentido do que se compartilha.",
+      beats: [
+        { caption: "Uma foto de Heitor rindo circula no grupo.", action: "phone", bubble: "📷" },
+        { caption: "Fora de contexto, parece deboche do colega.", action: "group", bubble: "…" },
+        { caption: "Heitor explica: era do ensaio da peça, todos riam.", action: "speak", bubble: "🎭" },
+        { caption: "Quem postou apaga e pede desculpa.", action: "help", bubble: "♥" },
+      ],
+      question: "Você entendeu o que aconteceu? Por que a mesma foto parecia outra coisa?",
+      followUps: ["Quem compartilha recorte tem responsabilidade?", "Como corrigir um mal-entendido público?"],
+      expectedUnderstanding: "Relaciona contexto, interpretação e responsabilidade ao compartilhar.",
+    },
+    {
+      id: "pc-168-feedback", title: "Discordar sem romper", mediated: false,
+      target: "Discordância respeitosa: defender ideia sem atacar a pessoa.",
+      beats: [
+        { caption: "No debate, Íris discorda da proposta do colega.", action: "group", bubble: "…" },
+        { caption: "Ela diz: entendo seu ponto, mas vejo outro risco.", action: "speak", bubble: "?" },
+        { caption: "O colega ouve e ajusta a proposta.", action: "think", bubble: "!" },
+        { caption: "A turma aprova a versão melhorada.", action: "laugh", bubble: "★" },
+      ],
+      question: "Você entendeu o que aconteceu? Como a Íris discordou sem criar briga?",
+      followUps: ["Discordar da ideia é discordar da pessoa?", "O que o colega ganhou ouvindo?"],
+      expectedUnderstanding: "Identifica discordância centrada na ideia e escuta que melhora a proposta.",
+    },
+  ],
+  192: [
+    {
+      id: "pc-192-etica", title: "O atalho no trabalho", mediated: false,
+      target: "Ética e comunicação: recusar pedido inadequado mantendo profissionalismo.",
+      beats: [
+        { caption: "Um colega pede para assinar presença por ele.", action: "speak", bubble: "…" },
+        { caption: "Joana pensa nas consequências.", action: "think", bubble: "?" },
+        { caption: "Ela diz: não posso fazer isso, mas te ajudo a falar com a chefia.", action: "help", bubble: "♥" },
+        { caption: "O colega aceita e resolve do jeito certo.", action: "laugh" },
+      ],
+      question: "Você entendeu o que aconteceu? Como a Joana recusou sem humilhar o colega?",
+      followUps: ["Ajudar sempre é dizer sim?", "O que a alternativa oferecida comunicou?"],
+      expectedUnderstanding: "Distingue recusa ética com apoio de cumplicidade ou de rejeição seca.",
+    },
+    {
+      id: "pc-192-escuta", title: "Escutar até o fim", mediated: false,
+      target: "Escuta ativa: confirmar compreensão antes de responder ou julgar.",
+      beats: [
+        { caption: "Um cliente reclama, irritado, do atendimento.", action: "speak", bubble: "!!" },
+        { caption: "Kléber ouve sem interromper e anota.", action: "wait", bubble: "…" },
+        { caption: "Ele resume: se entendi, o problema foi o prazo. É isso?", action: "think", bubble: "?" },
+        { caption: "O cliente confirma, mais calmo, e resolvem.", action: "help", bubble: "♥" },
+      ],
+      question: "Você entendeu o que aconteceu? O que mudou quando ele resumiu o que ouviu?",
+      followUps: ["Responder rápido demais pode piorar o quê?", "Resumir é concordar com tudo?"],
+      expectedUnderstanding: "Entende escuta ativa e confirmação de compreensão como reparo comunicativo.",
+    },
+  ],
+};
+
 export const pragmaticScenes: readonly PragmaticScene[] = socialMindAgeBands.flatMap((band) => {
   const bandSeeds = seeds[band.minMonths];
   if (!bandSeeds) throw new Error(`Cenas de pragmática sem faixa ${band.minMonths}.`);
-  return bandSeeds.map((seed) => ({
+  const more = extraSeeds[band.minMonths];
+  if (!more) throw new Error(`Cenas de pragmática (ampliação) sem faixa ${band.minMonths}.`);
+  return [...bandSeeds, ...more].map((seed) => ({
     ...seed,
     minMonths: band.minMonths,
     maxMonths: band.maxMonths,
