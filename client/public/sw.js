@@ -37,8 +37,10 @@ const APP_SHELL = [
   "./index.html",
   "./manifest.json",
   "./offline.html",
+  // Só o ícone leve entra no precache: o icon-512.png (380 KB) é buscado pelo
+  // navegador na instalação e não precisa competir com a rede fraca do shell.
   "./icon-192.png",
-  "./icon-512.png",
+  "./icon-maskable.svg",
   ...PRECACHE_ASSETS,
 ];
 
