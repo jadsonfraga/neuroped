@@ -531,7 +531,22 @@ try {
               assert.equal(await tab.ready(panel).first().isVisible(), true, "a última leitura válida continua na tela");
               assert.match(await alert.innerText(), /última leitura bem-sucedida/i, "o aviso diz que é a última leitura");
             }
+            const verifyPrint = async (expectedStale) => {
+              const popupPromise = page.waitForEvent("popup");
+              await panel.getByTestId("reception-print").click();
+              const popup = await popupPromise;
+              try {
+                const report = popup.locator("#report");
+                await report.waitFor({ state: "attached" });
+                const body = await report.innerText();
+                assert.equal(/última leitura disponível, sem confirmação de atualização/i.test(body), expectedStale);
+              } finally {
+                await popup.close();
+              }
+            };
+            if (tab.id === "recepcao" && mode === "erro-500") await verifyPrint(true);
             await recover(page, context, tab, alert);
+            if (tab.id === "recepcao" && mode === "erro-500") await verifyPrint(false);
           });
         }
         await scenario({ viewport: width, tab: tab.id, mode: "rascunho-geral", flow: "recarga" }, async () => {

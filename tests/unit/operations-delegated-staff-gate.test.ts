@@ -28,6 +28,7 @@ import { DatabaseSync } from "node:sqlite";
 
 import { onRequest as opsMiddleware } from "../../functions/api/operations/_middleware";
 import { onRequestGet as opsGet, onRequestPost as opsPost } from "../../functions/api/operations/index";
+import { nowInProviderTimezone } from "../../functions/api/operations/_core";
 
 const OPERATIONAL_KEY = "chave-operacional-de-teste-com-32-caracteres!!";
 
@@ -172,7 +173,8 @@ assert.equal(dashboardProf.status, 200, "controle: profissional passa pelo gate"
 const serviceId = dashboardProf.body.services[0].id as string;
 
 {
-  const tomorrow = new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 10);
+  // Hoje no fuso da clínica: o passo 2 faz check-in, que só existe no dia.
+  const tomorrow = nowInProviderTimezone("America/Recife").slice(0, 10);
   const created = await call("prof-a", "professional", {
     body: {
       action: "create_appointment",

@@ -131,6 +131,19 @@ const targetOf = (s: SourceAppointment, over: Partial<TargetAppointment> = {}): 
   console.log("✓ importador idempotente; produção exige aprovação de lote/corte/reversão; retorno só em homologação");
 }
 
+// Uma chave de origem é o par sistema + ID, mesmo quando outro sistema
+// utiliza o mesmo valor de ID. O limite temporal não apaga identidade.
+{
+  const other = { ...base, sourceSystem: "outra-origem", startsAtLocal: "2026-12-16T11:00" };
+  const mixed = planAgendaImport([base, other], [targetOf(other)], { cutoffLocal: CUTOFF, environment: "homologacao" });
+  assert.deepEqual(mixed.creates.map((entry) => entry.idempotencyKey), ["boaconsulta:AG-1"], "não recriar item existente de outra origem");
+  const shifted = targetOf(base, { startsAtLocal: "2026-12-14T09:00" });
+  const report = reconcileFutureAgenda([base], [shifted], { cutoffLocal: CUTOFF });
+  assert.equal(report.items[0]?.classification, "divergente", "registro com mesma chave antes do corte deve ser conferido");
+  assert.equal(report.items[0]?.divergences[0]?.field, "startsAtLocal");
+  assert.deepEqual(planAgendaImport([base], [shifted], { cutoffLocal: CUTOFF, environment: "homologacao" }).creates, []);
+}
+
 // ── Proveniência do histórico: separar, não juntar por nome/telefone ──────
 {
   const records = [

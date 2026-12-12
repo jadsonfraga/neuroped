@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { ensureClientBuild } from "../../scripts/lib/browser-audit-runtime.mjs";
 
 const [mode, ...otherArgs] = process.argv.slice(2);
-assert.ok(!otherArgs.length && [undefined, "--with-archive", "--with-all-archive", "--scale-safety-partial", "--scale-provenance", "--scale-remote-confirmation", "--consulta-hoje", "--social-mind", "--expressoes-idiomaticas", "--consultorio"].includes(mode), "Modo inválido para o gate clínico.");
+assert.ok(!otherArgs.length && [undefined, "--with-archive", "--with-all-archive", "--scale-safety-partial", "--scale-provenance", "--scale-remote-confirmation", "--scale-remote", "--consulta-hoje", "--social-mind", "--expressoes-idiomaticas", "--consultorio"].includes(mode), "Modo inválido para o gate clínico.");
 const onlyConsultorio = mode === "--consultorio";
 const onlyTodayVisit = mode === "--consulta-hoje";
 const onlyIdioms = mode === "--expressoes-idiomaticas";
@@ -17,6 +17,7 @@ const onlySocialMind = mode === "--social-mind";
 const onlyScaleProvenance = mode === "--scale-provenance";
 const onlyScaleSafety = mode === "--scale-safety-partial";
 const onlyRemoteConfirmation = mode === "--scale-remote-confirmation";
+const onlyRemote = mode === "--scale-remote";
 const withArchive = mode === "--with-archive" || mode === "--with-all-archive";
 const wranglerVersion = "4.168.0";
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
@@ -60,9 +61,10 @@ try {
   run(process.execPath, [wrangler, "pages", "functions", "build", "functions", "--outdir", bundle]);
 
   // Each process recreates the synthetic D1 fixture. No case reuses a session or DB.
-  const cases = onlyConsultorio || onlyTodayVisit || onlySocialMind || onlyIdioms || onlyScaleSafety || onlyScaleProvenance || onlyRemoteConfirmation ? [] : [
+  const cases = onlyConsultorio || onlyTodayVisit || onlySocialMind || onlyIdioms || onlyScaleSafety || onlyScaleProvenance || onlyRemoteConfirmation || onlyRemote ? [] : [
     { title: "Prontuário LIVE · criação gravada antes de perder a resposta", suite: "--prontuario", fault: { PRONTUARIO_FAULT_LOST_RESPONSE: "create" } },
     { title: "Prontuário LIVE · correção gravada antes de perder a resposta", suite: "--prontuario", fault: { PRONTUARIO_FAULT_LOST_RESPONSE: "correct" } },
+    { title: "Ferramentas · exame por idade gravado e relido no paciente fictício", suite: "--tool-prontuario", fault: {} },
   ];
   if (onlyConsultorio || withArchive) cases.push({ title: "Consultório · da Agenda ao PDF privado do atendimento", suite: "--consultorio", fault: {}, timeout: 180_000 });
   if (onlyTodayVisit) cases.push({ title: "Consulta de hoje · observações chegam ao prontuário correto para revisão", suite: "--consulta-hoje", fault: {} });
@@ -85,20 +87,26 @@ try {
   if (onlyScaleProvenance) cases.push(
     { title: "Evolução e Laudo Um Clique · origem e versão das aplicações vigentes", suite: "--scale-provenance", fault: {} },
   );
-  if (onlyRemoteConfirmation) cases.push(
+  if (onlyRemoteConfirmation || onlyRemote) cases.push(
     { title: "Escalas remotas · estado correto após perda de confirmação e reenvio", suite: "--remote-confirmation", fault: {}, runner: "tests/e2e/fixtures/run-remote-scales-local.mjs" },
+  );
+  if (onlyRemote) cases.push(
+    { title: "Escalas remotas · jornada familiar integral q-chat-10", runner: "tests/e2e/fixtures/run-remote-scales-local.mjs", runnerArgs: [], fault: {}, env: { NP_REMOTE_FAMILY_SCALE: "q-chat-10" } },
+    { title: "Escalas remotas · jornada familiar integral psc17", runner: "tests/e2e/fixtures/run-remote-scales-local.mjs", runnerArgs: [], fault: {}, env: { NP_REMOTE_FAMILY_SCALE: "psc17" } },
+    { title: "Escalas remotas · jornada familiar integral ari", runner: "tests/e2e/fixtures/run-remote-scales-local.mjs", runnerArgs: [], fault: {}, env: { NP_REMOTE_FAMILY_SCALE: "ari" } },
   );
   for (const [index, scenario] of cases.entries()) {
     const tag = `[clinical-persistence ${index + 1}/${cases.length}]`;
     const started = performance.now();
     console.log(tag, "INÍCIO", scenario.title);
-    run(process.execPath, [scenario.runner ?? "tests/e2e/fixtures/run-live-scale-save-retry.mjs", scenario.suite], {
+    run(process.execPath, [scenario.runner ?? "tests/e2e/fixtures/run-live-scale-save-retry.mjs", ...(scenario.runnerArgs ?? [scenario.suite])], {
       ...(scenario.timeout ? { timeout: scenario.timeout } : {}),
       env: {
         ...env,
         SCALE_RETRY_MINIFLARE: miniflare,
         SCALE_RETRY_WORKER: join(bundle, "index.js"),
         ...scenario.fault,
+        ...(scenario.env ?? {}),
       },
     });
     console.log(tag, "OK", `${((performance.now() - started) / 1000).toFixed(1)}s`, scenario.title);

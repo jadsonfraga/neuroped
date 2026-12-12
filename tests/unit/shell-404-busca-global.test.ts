@@ -73,6 +73,19 @@ test("404 tem voltar e início no conteúdo", () => {
   assert.match(page, /history\.back\(\)/);
 });
 
+test("404 marca a página como noindex só enquanto está na tela", () => {
+  const page = read("client/src/pages/not-found.tsx");
+  assert.match(page, /function NoIndexWhileMounted\(\)/);
+  assert.match(page, /meta\.name = "robots"/);
+  assert.match(page, /meta\.content = "noindex"/);
+  assert.match(page, /getElementById\(NOT_FOUND_ROBOTS_META_ID\)\?\.remove\(\)/);
+  assert.match(page, /<NoIndexWhileMounted \/>/);
+  // O fallback de SPA (HTTP 200 para qualquer caminho) é o que mantém os
+  // links por caminho funcionando; não pode virar 404 de servidor.
+  const headers = read("client/public/_headers");
+  assert.doesNotMatch(headers, /X-Robots-Tag:\s*noindex/i, "o site público não pode ficar inteiro noindex");
+});
+
 test("paleta exibe escopo, dica inicial e nota de limite sem quebrar gates", () => {
   const palette = read("client/src/components/CommandPalette.tsx");
   assert.match(palette, /commandPaletteScopeText/);
