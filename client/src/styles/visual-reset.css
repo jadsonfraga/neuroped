@@ -246,6 +246,7 @@ header.fixed.md\:hidden {
 }
 
 /* Avisos globais continuam integrais, mas sem competir com a tarefa principal. */
+#main-content aside[aria-label="Aviso de uso profissional"],
 #main-content aside[aria-label="Aviso de finalidade educativa"] {
   max-width: 76rem;
   margin: 2.8rem auto 0 !important;
@@ -260,6 +261,7 @@ header.fixed.md\:hidden {
   box-shadow: none !important;
 }
 
+#main-content aside[aria-label="Aviso de uso profissional"] > span[aria-hidden="true"],
 #main-content aside[aria-label="Aviso de finalidade educativa"] > span[aria-hidden="true"] {
   display: none !important;
 }

@@ -268,6 +268,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { accessMode, isAuthenticated, isLoading, logout, user } = useAuth();
   // Login de visitante: só escalas. Sem clínica, sem páginas institucionais.
   const isVisitor = user?.role === "visitor";
+  // Dossiê 11/12/2026: o aviso "Uso educativo" fica nas áreas públicas e educativas;
+  // a área profissional autenticada tem o aviso próprio, sem se dizer educativa.
+  const showEducationalNotice = !isAuthenticated || isVisitor || isPublicRoute(location);
   const { soundOn, toggleSound } = useUiPreferences();
   const [dark, setDark] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -1223,10 +1226,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
         )}
         <div className="np-app-content p-3 md:p-5 max-w-[1600px] mx-auto">
           <div ref={routeContentRef} className="min-h-[calc(100vh-4rem)]">{children}</div>
-          {/* Aviso educativo: síntese sempre visível; fundamentação completa sob demanda. */}
+          {/* Aviso legal: educativo nas áreas públicas; de uso profissional na área autenticada. */}
+          {showEducationalNotice ? (
           <aside
             role="note"
             aria-label="Aviso de finalidade educativa"
+            data-testid="aviso-uso-educativo"
             className="np-legal-disclosure mt-8 rounded-2xl border border-amber-300/55 bg-amber-50/75 px-3.5 py-3 text-amber-950 shadow-sm dark:border-amber-800/45 dark:bg-amber-950/25 dark:text-amber-100"
           >
             <details className="group">
@@ -1267,6 +1272,45 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </div>
             </details>
           </aside>
+          ) : (
+          <aside
+            role="note"
+            aria-label="Aviso de uso profissional"
+            data-testid="aviso-uso-profissional"
+            className="np-legal-disclosure mt-8 rounded-2xl border border-amber-300/55 bg-amber-50/75 px-3.5 py-3 text-amber-950 shadow-sm dark:border-amber-800/45 dark:bg-amber-950/25 dark:text-amber-100"
+          >
+            <details className="group">
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-[12px] font-semibold leading-relaxed marker:content-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                <span aria-hidden="true" className="text-sm">
+                  ⚕️
+                </span>
+                <span className="flex-1">
+                  Ferramenta de apoio ao profissional de saúde — a decisão
+                  clínica é do profissional responsável.
+                </span>
+                <span className="rounded-full border border-amber-400/45 bg-white/55 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.08em] text-amber-900 transition group-open:hidden dark:bg-white/5 dark:text-amber-100">
+                  Detalhes
+                </span>
+                <span className="hidden rounded-full border border-amber-400/45 bg-white/55 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.08em] text-amber-900 group-open:inline-flex dark:bg-white/5 dark:text-amber-100">
+                  Recolher
+                </span>
+              </summary>
+              <div className="mt-3 border-t border-amber-300/45 pt-3 text-[12px] leading-relaxed text-amber-900 dark:border-amber-800/45 dark:text-amber-100">
+                O NeuroPed organiza escalas, registros e documentos para o
+                profissional habilitado. Escores, resumos e textos gerados
+                servem de apoio e dependem da revisão do profissional, a quem
+                cabem diagnóstico, conduta, prescrição e assinatura.{" "}
+                <Link
+                  href="/termos"
+                  className="font-bold underline underline-offset-2 hover:opacity-80"
+                >
+                  Termos de Uso e Aviso Legal
+                </Link>
+                .
+              </div>
+            </details>
+          </aside>
+          )}
           {/* Assinatura autoral global: reconhecimento visível, sem competir com o
               conteúdo. A 9,5px com opacidade 85% o texto media 4.15:1 sobre o
               fundo claro — abaixo do mínimo AA e desconfortável no celular. O
