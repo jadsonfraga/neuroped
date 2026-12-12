@@ -16,6 +16,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { activeStorageStatement } from "@/lib/storageModeStatement";
+import { useAuth } from "@/contexts/AuthContext";
 
 /**
  * Qualidade NeuroPed — princípios de qualidade e segurança.
@@ -38,6 +39,11 @@ const PRINCIPIOS = [
 ];
 
 export default function QualidadePage() {
+  // Dossiê 11/12/2026 (P1): o painel de auditoria de assets é ferramenta
+  // interna de manutenção. Fica só para administrador (ou o modo local de
+  // desenvolvimento); profissionais e visitantes veem apenas os princípios.
+  const { user, accessMode } = useAuth();
+  const showAssetAudit = accessMode === "local" || user?.role === "admin";
   const [assetStatus, setAssetStatus] = useState<Record<string, boolean>>({});
   const loadedCount = useMemo(
     () => visualAssetRegistry.filter((asset) => assetStatus[asset.id] === true).length,
@@ -84,7 +90,8 @@ export default function QualidadePage() {
         })}
       </div>
 
-      <section className="space-y-3">
+      {showAssetAudit && (
+      <section className="space-y-3" data-testid="qualidade-auditoria-assets">
         <div className="flex flex-col gap-3 rounded-3xl border border-border bg-card/80 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -143,6 +150,7 @@ export default function QualidadePage() {
           })}
         </div>
       </section>
+      )}
 
       <p className="text-[11px] text-muted-foreground border-t border-border pt-3 text-center">
         Dr. Jadson Fraga Araújo Júnior · Neuropediatria · CRM-PE 25227 · RQE 17756
