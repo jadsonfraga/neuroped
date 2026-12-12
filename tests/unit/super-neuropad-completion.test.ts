@@ -20,11 +20,12 @@ function handler(name: string, scope: Record<string, unknown>) {
 }
 
 const noop = () => {};
-test("encerramento entrega retrato final com última resposta, motivo e data, sem alterar render anterior", () => {
+test("encerramento guarda retrato final para revisão (com última resposta, motivo e data) e não envia sozinho", () => {
   const previous = { answers: [{ itemId: "primeiro" }], skipped: [], finishedAt: null, pausedSeconds: 0 };
   const answers = [...previous.answers, { itemId: "ultimo" }];
   const skipped = [{ phaseId: "corpo", reason: "Recusa registrada" }];
   const delivered: unknown[][] = [];
+  const reviewed: unknown[] = [];
   const finishedAt = { current: null };
   const finish = handler("finishGame", {
     session: previous, answers: previous.answers, skipped: previous.skipped,
@@ -33,10 +34,12 @@ test("encerramento entrega retrato final com última resposta, motivo e data, se
     familyContact: { email: "familia@example.invalid" }, familyDeliveryStatus: "ready",
     snapshotCompletedFamilySession,
     deliverToFamily: (...args: unknown[]) => delivered.push(args),
+    setFamilyReview: (value: unknown) => reviewed.push(value),
   });
   finish(answers, skipped);
-  assert.equal(delivered.length, 1);
-  const snapshot = delivered[0][1] as typeof previous;
+  assert.equal(delivered.length, 0, "nada é enviado à família sem a revisão da aplicadora");
+  assert.equal(reviewed.length, 1);
+  const snapshot = reviewed[0] as typeof previous;
   assert.ok(snapshot, "entrega recebe sessão explícita, sem closure antiga");
   assert.deepEqual(snapshot.answers, answers);
   assert.deepEqual(snapshot.skipped, skipped);
