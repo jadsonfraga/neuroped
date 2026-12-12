@@ -12,6 +12,7 @@ import {
   isMasterPinUnlocked,
 } from "@/lib/masterPin";
 import { isKnownRoute } from "@/security/knownRoutes";
+import { readStateRouteParam, stashPendingRouteParams, withoutSensitiveParams } from "@/lib/sensitiveRouteParams";
 import { isLiveBrowserLocalClinicalRouteDenied } from "@/lib/clinicalBrowserPersistencePolicy";
 
 import { ClinicRouteBoundary } from "@/components/ClinicRouteBoundary";
@@ -29,6 +30,17 @@ function currentHashTarget(path: string): string {
   if (hashQuery) return `${path}${hashQuery}`;
   const search = window.location.search;
   return search ? `${path}${search}` : path;
+}
+
+/**
+ * Destino do `next=` sem o identificador do paciente: o valor fica guardado na
+ * aba e volta ao estado do histórico quando a pessoa chega ao destino.
+ */
+function loginTarget(path: string): string {
+  const { target, params } = withoutSensitiveParams(currentHashTarget(path));
+  const patientId = params.patientId || readStateRouteParam("patientId");
+  if (patientId) stashPendingRouteParams(path, { patientId });
+  return target;
 }
 
 function operationalRolesForPath(path: string, roles?: RouteRole[]): RouteRole[] | undefined {
@@ -85,7 +97,7 @@ export function RouteGuard({ children, roles }: { children: ReactNode; roles?: R
     // O destino pós-login precisa preservá-la: sem isso, um link profundo como
     // `#/prontuario?patientId=abc` voltaria depois do login como um prontuário
     // em branco, sem o paciente que motivou o acesso.
-    return <Redirect to={`/login?next=${encodeURIComponent(currentHashTarget(location))}`} />;
+    return <Redirect to={`/login?next=${encodeURIComponent(loginTarget(location))}`} />;
   }
 
   if (decision === "forbidden" && user?.role === "visitor") {

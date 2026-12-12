@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { useHashLocation } from "wouter/use-hash-location";
+import { restorePendingRouteParams, scrubSensitiveRouteParams } from "@/lib/sensitiveRouteParams";
 
 /**
  * Caminho da rota a partir do hash, SEM a query.
@@ -25,5 +27,12 @@ export function hashPathWithoutQuery(location: string): string {
 
 export const useAppHashLocation: typeof useHashLocation = (options) => {
   const [location, navigate] = useHashLocation(options);
+  const search = typeof window === "undefined" ? "" : window.location.search;
+  // Identificador do paciente fora da URL: a cada navegação, o valor sai da
+  // URL e vai para o estado da entrada do histórico.
+  useEffect(() => {
+    restorePendingRouteParams();
+    scrubSensitiveRouteParams();
+  }, [location, search]);
   return [hashPathWithoutQuery(location), navigate];
 };
