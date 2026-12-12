@@ -44,6 +44,7 @@ export const PUBLIC_ROUTES = [
   "/termos", // Termos de uso e aviso legal público
   "/termos-de-uso", // Termos de Uso da assinatura (versionados, aceitos no cadastro)
   "/privacidade", // Política de Privacidade (versionada, aceita no cadastro)
+  "/exclusao-de-conta", // Exclusão de conta: link web público (Play); solicitação exige login + senha atual
   "/sobre-neuroped", // Sobre o NeuroPed
   "/ajuda", // Ajuda
   "/acessibilidade", // Acessibilidade
