@@ -108,6 +108,10 @@ try {
   const steps = page.getByRole("list", { name: "Passos da preparação" });
   await steps.getByText(/Idade, concluído/).waitFor(); // idade 7 já escolhida
   await steps.getByText(/Herói, concluído/).waitFor();
+  // Busca visual e circuito clínico usam keys distintas: depois de trocar a idade de 2 a 17 anos
+  // e voltar a 7, cada painel existe uma vez só (antes, a key repetida duplicava o cartão).
+  assert.equal(await page.getByTestId("super-neuropad-visual-search").count(), 1, "uma única missão de busca visual após trocar a idade");
+  assert.equal(await page.getByRole("region", { name: "Circuito clínico complementar" }).count(), 1, "um único circuito clínico após trocar a idade");
   await screen("01-setup");
   await button("Começar a aventura").click();
 
@@ -125,6 +129,7 @@ try {
     const enredoDoMundo = page.getByTestId("super-neuropad-mundo-anual");
     assert.match(await enredoDoMundo.innerText(), /7 anos/, "microenredo anual aparece em cada mundo");
     if (phase === 1) {
+      assert.equal(await page.locator('[data-testid="super-neuropad-visual-search"]:visible').count(), 0, "busca visual fica escondida durante a partida");
       await screen("02-intro");
       assert.equal(await button("Desfazer último").isDisabled(), true, "nada a desfazer antes do primeiro registro");
     }
