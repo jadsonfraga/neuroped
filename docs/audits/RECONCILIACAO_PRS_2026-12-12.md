@@ -1026,3 +1026,11 @@ A alteração do head #1752 inclui:
 - `tests/e2e/live-consultorio.mjs`
 - `tests/unit/cliente-zero-published-smoke.test.ts`
 - `tests/unit/patient-duplicate-identity.test.ts`
+
+## Ciclo serial #1750 — 20:50 UTC
+
+- Segurança/log de paciente LIVE. Branch preservada: `fix/live-patient-error-log-redaction-20261212`.
+- A branch foi atualizada por merge de `main` (`c3108515802b095e5a361adad9b6691a42a4a071`), sem reescrever histórico e sem conflito. Head enviado: `b8cb2f527ee4a36d8a05f40b67cc555f8b745083`. REST confirma base `c3108515`, `mergeable=true`, `mergeable_state=blocked` por checks pendentes.
+- Diferença contra `main`: cinco arquivos no escopo (endpoint e índice de pacientes LIVE, teste de regressão, script em `package.json`, auditoria). `git diff --check` passou; sem alteração de migração, permissão ou flag MEVO.
+- Testes locais no head enviado: `npm ci --no-audit --no-fund` exit 0 (~11,9 s); `npm run check` exit 0 (~29,3 s); `npm run lint` exit 0 (~20,3 s); `npm run test:patient-safety` exit 0 (~3,9 s); `npm run test:quick-wins` exit 0 (~58 s) com execução fora do sandbox restrito. Na execução restrita, `catalog-validation-census.test.mjs` recebeu saída vazia de processo filho; executado isoladamente fora dessa restrição passou 4/4, sem mudar teste, timeout ou asserção.
+- Às 20:50 UTC, 22 workflows no head `b8cb2f52` estavam `queued`, inclusive `Test, Lint & Build` (`49024542503`) e `Verify NeuroPed` (`49024542542`). **Destino pendente de CI integralmente verde no head final. Nenhum merge desta PR foi feito.**
