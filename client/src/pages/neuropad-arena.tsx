@@ -1,3 +1,5 @@
+import { SaveToolToProntuario } from "@/components/SaveToolToProntuario";
+import { ARENA_PRONTUARIO, buildToolReportItems } from "@/lib/toolReportProntuario";
 import { useEffect, useState } from "react";
 import { DESCRIPTIVE_NOTICE } from "@/lib/descriptiveNotice";
 import { useSpeech } from "@/hooks/useSpeech";
@@ -325,6 +327,7 @@ function ArenaWorkspace({ persistLocally }: { persistLocally: boolean }) {
             <button type="button" className="arena-quiet" data-testid="leitura-json" onClick={downloadReading}>Baixar JSON</button>
             <button type="button" className="arena-danger" data-testid="leitura-apagar" onClick={erase}>{armedClear ? "Apagar agora" : "Apagar a ficha"}</button>
           </div>
+          <SaveToolToProntuario {...ARENA_PRONTUARIO} items={buildToolReportItems([{ label: "Leitura da rodada", text: readingDocument(ficha) }])} />
         </section>
       )}
     </div>
