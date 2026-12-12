@@ -300,7 +300,7 @@ export default function DyslexiaGame() {
       {screen === "fim" && (
         <section className="snp-panel snp-scanlines snp-panel--sun p-6 text-center">
           <div className="drx-bob text-6xl" aria-hidden="true">🏆</div>
-          <h2 className="snp-pixel text-xl">{game.endedReason === "tempo" ? "Tempo de jogo completo!" : "Aventura concluída!"}</h2>
+          <h2 className="snp-pixel text-xl">{game.endedReason === "tempo" ? "Tempo de jogo completo!" : game.endedReason === "encerrado" ? "Partida encerrada antes do fim" : "Aventura concluída!"}</h2>
           <p className="font-bold">{game.avatar} Você juntou {game.xp} XP e a maior sequência foi {game.bestStreak}. Obrigado pelo esforço!</p>
           <button type="button" className="snp-btn snp-btn--sky drx-tap mt-4 px-6" onClick={() => setScreen("painel")}>Painel do aplicador</button>
         </section>
