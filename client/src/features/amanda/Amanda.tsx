@@ -21,7 +21,10 @@ import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopSta
 import { ChoiceCards } from "./ChoiceCards";
 import { amendInteraction, hasScreenResponse, sequenceDisplayOrder, type InteractionEvent, type StepInteraction } from "./interaction";
 import { InteractionReview } from "./InteractionReview";
+import { snapshotAmandaProtocol, type AmandaProtocolSnapshot } from "./protocolSnapshot";
 import "./amanda.css";
+
+const protocolSnapshotEnabled = ["1", "true"].includes(String(import.meta.env?.VITE_CIRCUITO_AMANDA_60 ?? "").toLowerCase());
 
 const formats = ["Toque da criança", "Escolha da criança registrada pela aplicadora", "Fala", "Gesto ou olhar", "CAA habitual", "Escrita", "Ação corporal", "Combinação de formas", "Sem resposta"] as const;
 const understanding = [amandaUnderstandingConfirmed, "Precisou de demonstração ou reformulação", "Compreensão não confirmada", "Não foi possível verificar"] as const;
@@ -252,6 +255,9 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   const [focus, setFocus] = useState<AmandaFocus | "">("");
   const [neonatal, setNeonatal] = useState<NeonatalBand>("");
   const [plan, setPlan] = useState<AmandaPlan | null>(null);
+  const [protocol, setProtocol] = useState<AmandaProtocolSnapshot | null>(null);
+  const [protocolPending, setProtocolPending] = useState(false);
+  const [protocolIssue, setProtocolIssue] = useState(false);
   const [index, setIndex] = useState(0);
   const [furthest, setFurthest] = useState(0);
   const [review, setReview] = useState(false);
@@ -313,12 +319,29 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   useLayoutEffect(() => {
     if (reviewEditStep) reviewEditor.current?.focus();
   }, [reviewEditStep]);
-  function begin() {
-    if (!preview || clinicLoading) return;
-    const t = Date.now();
-    setNow(t);
-    setSince(t);
-    setPlan(preview);
+  async function begin() {
+    if (!preview || clinicLoading || protocolPending) return;
+    if (!protocolSnapshotEnabled) {
+      const t = Date.now();
+      setNow(t);
+      setSince(t);
+      setPlan(preview);
+      return;
+    }
+    setProtocolPending(true);
+    setProtocolIssue(false);
+    try {
+      const snapshot = await snapshotAmandaProtocol(preview);
+      const t = Date.now();
+      setProtocol(snapshot);
+      setNow(t);
+      setSince(t);
+      setPlan(preview);
+    } catch {
+      setProtocolIssue(true);
+    } finally {
+      setProtocolPending(false);
+    }
   }
   function freeze() {
     const t = Date.now();
@@ -384,7 +407,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   // pelo navegador e o clique parecia não fazer nada, sem confirmação nem erro.
   function reset() {
     setConfirmingDiscard(false);
-    setPlan(null); setAge(""); setFocus(""); setSwaps({}); setNeonatal(""); setReview(false); setTimedNoteComplete(false); setIndex(0); setFurthest(0);
+    setPlan(null); setProtocol(null); setProtocolIssue(false); setAge(""); setFocus(""); setSwaps({}); setNeonatal(""); setReview(false); setTimedNoteComplete(false); setIndex(0); setFurthest(0);
     setReviewEditStep(null);
     setRecords({}); setInteractions({}); setHabitual(""); setResources([]); setPreviewDraft(emptyAmandaPreviewDraft); setSince(null); setPausedBy(null); setAccumulated(0);
     requestAnimationFrame(() => ageInput.current?.focus());
@@ -462,7 +485,8 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         <ol aria-label="Sequência do roteiro" className="list-decimal space-y-1 pl-5 text-sm">{preview.steps.map(item =>
           <li key={item.id}>{item.title} · {item.minutes} min · {modes[item.mode]}</li>)}</ol>
       </div>}
-      <Button className="min-h-11" disabled={!preview || clinicLoading} onClick={begin}>Iniciar roteiro</Button>
+      {protocolIssue && <p role="alert">Não foi possível identificar a versão dos cartões. Tente iniciar novamente; nenhum registro foi criado.</p>}
+      <Button className="min-h-11" disabled={!preview || clinicLoading || protocolPending} onClick={() => void begin()}>{protocolPending ? "Preparando versão…" : "Iniciar roteiro"}</Button>
     </div>}
     {plan && <div className="space-y-4 rounded-2xl border p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -509,6 +533,13 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
       {review && <div className="space-y-4" data-testid="amanda-review">
         <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">Revisão para o médico</h2>
         <p>Resumo temporário, não salvo. Sem classificação global.</p>
+        {protocolSnapshotEnabled && protocol && <details className="rounded-xl border p-3 text-sm" data-testid="amanda-protocol-version">
+          <summary className="cursor-pointer font-semibold">Versão exata dos cartões aplicados</summary>
+          <p>{protocol.version} · SHA-256: <code className="break-all">{protocol.sha256}</code></p>
+          <ol className="list-decimal pl-5">{protocol.stations.map(item =>
+            <li key={item.id}>{item.id} · {item.title} · {item.source} · {item.minutes} min</li>)}</ol>
+          <p>Identificador temporário deste roteiro; não contém paciente, observações ou interpretação.</p>
+        </details>}
         {canReturnFromReview && <div className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
           <p className="text-sm">Revisão parcial. Você pode voltar à mesma etapa sem perder anotações. O tempo só volta a contar ao retomar.</p>
           <Button variant="outline" className="min-h-11" onClick={returnFromReview}>Voltar ao roteiro sem descartar</Button>

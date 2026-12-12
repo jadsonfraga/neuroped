@@ -355,6 +355,14 @@ try {
   await page.getByRole("alertdialog", { name: /Descartar e iniciar outro roteiro/ })
     .getByRole("button", { name: "Manter roteiro", exact: true }).click();
   await summary.waitFor();
+  const protocol = summary.getByTestId("amanda-protocol-version");
+  if (["1", "true"].includes(String(process.env.VITE_CIRCUITO_AMANDA_60 ?? "").toLowerCase())) {
+    await protocol.locator("summary").click();
+    assert.match(await protocol.locator("code").innerText(), /^[a-f0-9]{64}$/);
+    assert.equal(await protocol.locator("li").count(), 6, "snapshot inclui os seis cartões escolhidos da faixa");
+  } else {
+    assert.equal(await protocol.count(), 0, "Amanda atual permanece igual com a flag desligada");
+  }
   await discard();
 
   // Integridade da revisão aos 48 meses (P0): conciliação de apoio (F2), elegibilidade por tentativa (F3),
@@ -515,8 +523,8 @@ try {
   await page.getByRole("dialog", { name: "Tela da criança" }).getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   assert.equal(await chosen(current), "", "sem desfecho marcado automaticamente");
   await button("Encerrar e revisar").click();
-  await summary.getByText("Reconhecimento Visual · banco ilustrado", { exact: false }).waitFor();
-  await summary.getByText("Comando simples", { exact: true }).waitFor();
+  await summary.locator(":scope > ul > li").filter({ hasText: "Reconhecimento Visual · banco ilustrado" }).first().waitFor();
+  await summary.locator(":scope > ul > li").filter({ hasText: "Comando simples" }).first().waitFor();
   assert.equal(await summary.getByText("Torre dos amigos", { exact: true }).count(), 0);
   await discard();
 
