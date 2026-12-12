@@ -188,7 +188,7 @@ export function AssistantExamSession({ onReviewText, standaloneTablet = false }:
                 <TabletNeuroBrief key={"neuro-" + ageLabel} band={ageLabel} />
                 <TabletMotorGuide key={ageLabel} band={ageLabel} />
               </>}
-              <AssistantAccess tablet={mode === "tablet"} />
+              <AssistantAccess tablet={mode === "tablet"} months={firstMonthOfExamBand(ageLabel)} />
               <div className="space-y-3" ref={cards}>
               {mode === "tablet" ? tabletCards.map(card => <TabletExamActivity key={card.title} card={card}
                 note={notes[card.title] ?? emptyAssistantObservation}
