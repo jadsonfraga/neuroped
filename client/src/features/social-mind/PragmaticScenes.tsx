@@ -184,9 +184,6 @@ export function PragmaticScenes({ months, patientId }: { months: number; patient
         </div>
         <p className="pc-target"><strong>Alvo pragmático (assistente):</strong> {scene.target}
           {scene.mediated && " Observação mediada pelo cuidador; o tablet guia a equipe."}</p>
-        <p className="sm-muted"><strong>Nexo na avaliação:</strong> {pragmaticSceneNexus(scene).circuitoStation}
-          {" "}· faixa {scene.minMonths}–{scene.maxMonths} meses · registro com compreensão, resposta
-          literal e observação salvando no prontuário pelo mecanismo observacional existente.</p>
         {scene.mediated ? (
           <div className="pc-mediated" aria-label="Roteiro de observação mediada">
             <p className="sm-muted">
@@ -211,6 +208,9 @@ export function PragmaticScenes({ months, patientId }: { months: number; patient
           <p><strong>Pergunte:</strong> {scene.question}</p>
           <ul>{scene.followUps.map((followUp) => <li key={followUp}>{followUp}</li>)}</ul>
           <p className="sm-muted"><strong>Compreensão esperada:</strong> {scene.expectedUnderstanding}</p>
+          <p className="sm-muted"><strong>Nexo na avaliação:</strong> {pragmaticSceneNexus(scene).circuitoStation}
+            {" "}· faixa {scene.minMonths}–{scene.maxMonths} meses · registro com compreensão, resposta
+            literal e observação salvando no prontuário pelo mecanismo observacional existente.</p>
           <fieldset className="pc-comprehension">
             <legend>A criança entendeu a cena?</legend>
             {(Object.entries(comprehensionLabels) as [Comprehension, string][]).map(([value, label]) => (
