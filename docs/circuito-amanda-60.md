@@ -67,3 +67,25 @@ disso aparece para a criança nem entra na rota antes da aprovação.
 - Idade corrigida, `seededOrder`, TabletExamCard no registro central e EON
   trace/assembled seguem as decisões já registradas; nada foi alterado aqui.
 - Ligar a flag em produção após revisão da matriz.
+
+## Camada de rigor observacional (protocolo v1.1, aditiva)
+
+`client/src/features/amanda/circuito60Rigor.ts`, atrás da mesma flag desligada:
+protocolo versionado com status de não validação explícito; calibração
+descritiva por faixa (essenciais = cobertura mínima dos cinco domínios antes
+de aprofundar, lacuna declarada); critérios observáveis de demonstração
+parcial no cartão da assistente; treinamento embutido de 2 minutos para
+assistente leiga (dizer/mostrar/observar/registrar em até 3 toques); trilha de
+auditoria completa da sessão; controle de qualidade da aplicação (cobertura,
+registros, contexto, adaptações com motivo, teto de tempo, mediação <24m);
+reprodutibilidade entre aplicadores como contagem de concordância para treino
+da equipe; exportação de pesquisa somente anonimizada (sem nota livre nem
+identificador; em teste, só sintético; uso real exige base legal e
+consentimento próprios — LGPD).
+
+Limites: nenhum algoritmo classifica, estima idade de desenvolvimento ou
+diagnostica; sem escore, norma, percentil ou corte. O resultado é observação
+estruturada assertiva para a decisão do Dr. Jadson. Normatização/validação é
+etapa futura de estudo próprio (amostra, ética e análise próprias), registrada
+como futura, nunca como fato. Testes:
+`tests/unit/circuito-amanda-60-rigor.test.ts`.
