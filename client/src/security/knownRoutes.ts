@@ -165,6 +165,7 @@ export const KNOWN_ROUTE_PATTERNS: readonly string[] = [
   "/social-mind",
   "/habilidades-sociais",
   "/pragmatica",
+  "/expressoes-idiomaticas",
   "/super-neuropad-game",
   "/super-neuropad-nao-verbal",
   "/tde2",

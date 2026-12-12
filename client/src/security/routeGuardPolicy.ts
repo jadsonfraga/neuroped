@@ -64,6 +64,7 @@ export const SENSITIVE_ROUTES = [
   "/social-mind",
   "/habilidades-sociais",
   "/pragmatica",
+  "/expressoes-idiomaticas",
   "/por-faixa-etaria",
   "/epilepsia",
   "/cefaleia",
