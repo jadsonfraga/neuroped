@@ -36,6 +36,18 @@ body.np-legal-gate-open {
     bottom: calc(4.55rem + env(safe-area-inset-bottom)) !important;
     pointer-events: none !important;
   }
+
+  /* Convite de instalação do PWA: fica acima do dock (altura máxima medida
+     do dock com acabamento, 6rem) e some com drawer aberto ou tarefa em
+     andamento, para nunca cobrir navegação nem controles de resposta. */
+  body.np-mobile-dock-active [data-testid="install-prompt"] {
+    bottom: calc(6rem + env(safe-area-inset-bottom)) !important;
+  }
+
+  body.np-mobile-drawer-open [data-testid="install-prompt"],
+  body.np-task-running [data-testid="install-prompt"] {
+    display: none !important;
+  }
 }
 
 @media print {

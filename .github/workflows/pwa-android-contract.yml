@@ -9,9 +9,13 @@ on:
       - "client/public/sw.js"
       - "client/public/_headers"
       - "client/public/.well-known/**"
+      - "client/src/components/InstallPrompt.tsx"
+      - "client/src/lib/installPromptPolicy.ts"
+      - "client/src/styles/flow-os.css"
       - "android-twa/**"
       - "tests/unit/android-twa-static.test.mjs"
       - "tests/unit/pwa-manifest-static.test.mjs"
+      - "tests/unit/install-prompt-policy.test.ts"
       - ".github/workflows/pwa-android-contract.yml"
   push:
     branches: [main]
@@ -21,9 +25,13 @@ on:
       - "client/public/sw.js"
       - "client/public/_headers"
       - "client/public/.well-known/**"
+      - "client/src/components/InstallPrompt.tsx"
+      - "client/src/lib/installPromptPolicy.ts"
+      - "client/src/styles/flow-os.css"
       - "android-twa/**"
       - "tests/unit/android-twa-static.test.mjs"
       - "tests/unit/pwa-manifest-static.test.mjs"
+      - "tests/unit/install-prompt-policy.test.ts"
       - ".github/workflows/pwa-android-contract.yml"
   workflow_dispatch:
 
@@ -47,9 +55,14 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: "24"
+          cache: "npm"
 
-      - name: Contratos estáticos (sem dependências)
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Contratos estáticos
         run: |
           set -euo pipefail
           node tests/unit/pwa-manifest-static.test.mjs
           node tests/unit/android-twa-static.test.mjs
+          node --import tsx --test tests/unit/install-prompt-policy.test.ts
