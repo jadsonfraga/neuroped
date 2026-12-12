@@ -20,3 +20,15 @@ test("AdultHoldButton reaproveita useAdultHold (sem lógica de segurar duplicada
   assert.match(body, /useAdultHold\(onHold, true\)/);
   assert.doesNotMatch(body, /setTimeout/);
 });
+
+const read = (path: string) => readFileSync(path, "utf8");
+
+test("outras telas da criança: Encerrar partida (dislexia), busca visual e pausa dos opcionais exigem segurar", () => {
+  const dys = read("client/src/features/dyslexia-risk/game/DyslexiaGame.tsx");
+  assert.match(dys, /<AdultHoldButton[^>]*onHold=\{[^]*?Encerrar partida<\/AdultHoldButton>/);
+  const vs = read("client/src/features/super-neuropad/VisualSearchBonusPanel.tsx");
+  assert.match(vs, /<AdultHoldButton[^>]*onHold=\{\(\) => setRunning\(false\)\}>Encerrar sem registro<\/AdultHoldButton>/);
+  assert.match(vs, /<AdultHoldButton[^>]*onHold=\{\(\) => setPaused/);
+  assert.match(page, /<AdultHoldButton[^>]*onHold=\{\(\) => \{ softTap\(\); setPausado\(true\)/);
+  assert.match(read("client/src/components/AdultHoldButton.tsx"), /useAdultHold\(onHold, true\)/);
+});

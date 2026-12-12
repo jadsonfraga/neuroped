@@ -672,9 +672,15 @@ function OpcionaisPanel({ years, registros, copiados, seed, onRegistrar, onCopia
             {mostrarVariacoes ? "✓ Todas as variações (inclui conceitos repetidos)" : `🧩 Sem repetição · ${quantidadeSemRepetir} tarefas`}
           </button>
           {aberto && (
-            <ArcadeButton tone="paper" aria-pressed={pausado} onClick={() => { softTap(); setPausado((current) => !current); }}>
-              {pausado ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />} {pausado ? "Retomar opcionais" : "Pausar opcionais"}
-            </ArcadeButton>
+            pausado ? (
+              <ArcadeButton tone="paper" aria-pressed={pausado} onClick={() => { softTap(); setPausado(false); }}>
+                <Play className="h-4 w-4" /> Retomar opcionais
+              </ArcadeButton>
+            ) : (
+              <AdultHoldButton tone="paper" aria-pressed={pausado} onHold={() => { softTap(); setPausado(true); }}>
+                <Pause className="h-4 w-4" /> Pausar opcionais
+              </AdultHoldButton>
+            )
           )}
           <ArcadeButton tone={aberto ? "slate" : "sky"} aria-expanded={aberto} onClick={() => { softTap(); setAberto((current) => !current); setPausado(false); }}>
             {aberto ? "Recolher opcionais" : "Abrir opcionais"}
