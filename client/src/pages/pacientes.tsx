@@ -263,12 +263,17 @@ export default function PacientesPage() {
     queryKey: patientQueryKey,
     enabled: !isRemoteClinical || (liveContextReady && !liveSearchPending),
     placeholderData: isRemoteClinical ? undefined : (previousData: any) => previousData,
-    queryFn: isRemoteClinical ? async () => {
-      const response = searchQuery
-        ? await apiRequest("POST", `${liveEndpoint}/search`, { clinicId: activeClinicId, q: searchQuery, cursor: liveCursor })
-        : await apiRequest("GET", `${liveEndpoint}?clinicId=${liveClinic}${liveCursor ? `&cursor=${encodeURIComponent(liveCursor)}` : ""}`);
-      return response.json();
-    } : undefined,
+    // No modo local vale o queryFn padrão (GET na própria chave). Passar
+    // `queryFn: undefined` apagaria esse padrão no React Query v5 e a lista
+    // nunca carregaria; por isso a chave só entra no modo remoto.
+    ...(isRemoteClinical ? {
+      queryFn: async () => {
+        const response = searchQuery
+          ? await apiRequest("POST", `${liveEndpoint}/search`, { clinicId: activeClinicId, q: searchQuery, cursor: liveCursor })
+          : await apiRequest("GET", `${liveEndpoint}?clinicId=${liveClinic}${liveCursor ? `&cursor=${encodeURIComponent(liveCursor)}` : ""}`);
+        return response.json();
+      },
+    } : {}),
   });
   const isLoading = isPatientQueryLoading || liveSearchPending;
   const patientPayload: any = patientsRaw;
