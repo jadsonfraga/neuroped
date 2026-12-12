@@ -1,3 +1,5 @@
+import { SaveToolToProntuario } from "@/components/SaveToolToProntuario";
+import { SONDA_DEZ_PRONTUARIO, buildToolReportItems } from "@/lib/toolReportProntuario";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -1717,6 +1719,16 @@ export default function SondaDigitalGuided({
               className="min-h-96 w-full rounded-xl border bg-background p-4 font-mono text-sm leading-relaxed"
             />
           </section>
+          <section className={panel}>
+            <SaveToolToProntuario
+              {...SONDA_DEZ_PRONTUARIO}
+              instrumentVersion={DIGITAL_VERSION}
+              items={buildToolReportItems([
+                { label: "Resumo factual para a consulta", text: handoff },
+                { label: "Registro completo", text: report },
+              ])}
+            />
+          </section>
         </>
       )}
       <footer className="rounded-2xl border p-4 text-xs leading-relaxed text-muted-foreground">
@@ -1725,7 +1737,7 @@ export default function SondaDigitalGuided({
           {DIGITAL_NATURE}
         </p>
         <p className="mt-2">
-          Dados ficam apenas nesta sessão da tela. Copie ou baixe antes de sair.
+          Dados ficam apenas nesta sessão da tela até você salvar no prontuário do paciente. Salve, copie ou baixe antes de sair.
           Sem gravação de áudio/vídeo. Som e vetores são gerados no dispositivo,
           sem serviços externos para os estímulos.
         </p>
