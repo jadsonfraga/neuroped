@@ -30,6 +30,14 @@
 /manifest.json
   Cache-Control: no-cache
 
+# Digital Asset Links (TWA/Android): precisa ser JSON, sem redirect, no host
+# exato do app. O arquivo so existe apos android-twa/scripts/prepare.mjs rodar
+# com os fingerprints reais do Play Console; sem ele, o fallback da SPA
+# responde HTML e a verificacao falha (app abre com barra do navegador).
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Cache-Control: no-cache
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
