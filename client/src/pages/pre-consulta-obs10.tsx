@@ -27,6 +27,7 @@ import { buildObjectiveSteps, objectiveNature } from "@/components/jogo-facil/Ob
 import { OBJECTIVE_MAX_YEARS, OBJECTIVE_MIN_YEARS, objectiveBandForYears } from "@/components/jogo-facil/objectiveBank";
 import { issuerSignatureLine, useIssuer } from "@/lib/issuer";
 import FasesMode, { type FasesState } from "@/features/obs10/fases/FasesMode";
+import { useScreenWakeLock, wakeLockNote } from "@/hooks/useScreenWakeLock";
 import "@/features/obs10/obs10.css";
 
 const CHECKS = [
@@ -125,6 +126,7 @@ export default function PreConsultaObs10Page() {
   const guidedReady = Boolean(!importBusy && selectedBand && checks.every(Boolean) && correctedValid && completeKit(selectedBand.id, kits[selectedBand.id] ?? {}) && kits[selectedBand.id]?.device === "ready");
   const ready = direct ? Boolean(!importBusy && selectedBand && correctedValid) : guidedReady;
   const running = stage === "running";
+  const wake = useScreenWakeLock(running);
   const finished = stage === "finished";
   const expectedStep = phaseForSeconds(elapsed);
   const nowSecond = useCallback(() => {
@@ -512,6 +514,7 @@ export default function PreConsultaObs10Page() {
         <nav className="obs10-stepper" aria-label="Blocos de observação">{PHASES.map((phase, index) => <button type="button" key={phase.title} className={step === index ? "is-active" : ""} aria-current={step === index ? "step" : undefined} onClick={() => setStep(index)}><span aria-hidden="true">{phase.icon}</span><strong>{index + 1}. {phase.title}</strong><small>{clock(phase.start)}–{clock(phase.end)}</small></button>)}</nav>
         {running && expectedStep !== step && <div className="obs10-time-hint" role="status">Janela sugerida pelo cronômetro: {PHASES[expectedStep].title}. Não prolongue uma tentativa.<button type="button" onClick={() => setStep(expectedStep)}>Abrir bloco sugerido</button></div>}
         {running && <LiveHelp />}
+        {running && wakeLockNote(wake) && <p className="obs10-wake-note" role="status" data-testid="obs10-wake-lock">{wakeLockNote(wake)}</p>}
         {finished && <NextSteps steps={steps} />}
         <div className="obs10-live-grid">
           <section className="obs10-panel obs10-task">
