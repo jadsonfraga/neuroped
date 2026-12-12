@@ -22,6 +22,10 @@ localStorage/sessionStorage e sem mídia, até o Dr. Jadson decidir o destino.
   (`node --import tsx --test tests/unit/circuito-amanda-60.test.ts`) e
   `tests/e2e/circuito-amanda-60.mjs` (isolamento do mapa infantil, foco,
   Escape, recarga e 320 px; somente dados sintéticos).
+- **Versão do percurso:** antes de iniciar, um SHA-256 identifica o conteúdo
+  integral das estações escolhidas e das substituições. A revisão da assistente
+  mostra a versão e a lista de cartões; a tela infantil não mostra esses dados.
+  O identificador é temporário e não é salvo até decisão sobre o destino do registro.
 
 ## Inventário do que já existia (base 81e0ebdc)
 
