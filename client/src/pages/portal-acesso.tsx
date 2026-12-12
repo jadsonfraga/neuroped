@@ -9,6 +9,9 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { activeStorageStatement } from "@/lib/storageModeStatement";
+
+const STORAGE = activeStorageStatement();
 
 const SECOES = [
   {
@@ -29,9 +32,9 @@ const SECOES = [
   },
   {
     n: "3",
-    titulo: "Backup sob responsabilidade do usuário",
+    titulo: "Backup e onde os dados ficam",
     texto:
-      "Como os dados são locais, use a função de exportação de backup antes de trocar de aparelho, limpar o navegador ou reinstalar o aplicativo.",
+      STORAGE.backup,
     tone: "warn" as const,
     icon: Download,
   },
