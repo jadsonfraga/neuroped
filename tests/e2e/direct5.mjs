@@ -78,7 +78,7 @@ try {
       await page.keyboard.press("Escape");
       await child.getByRole("heading", { name: "Atividade em pausa" }).waitFor();
       assert.equal(await child.getByTestId("direct5-choice").count(), 0);
-      await button("Retomar", child).click();
+      await button("Retomar", child).press("Enter");
     }
     const hide = child.getByRole("button", { name: "Ocultar estímulo (aplicadora)" });
     if (await hide.count()) {
@@ -99,7 +99,7 @@ try {
       else await alternatives.first().tap();
     }
     else assert.equal(await alternatives.count(), 0);
-    await button("Voltar à aplicadora", child).click();
+    await button("Voltar à aplicadora", child).press("Enter");
     await task.waitFor();
     await panel.getByLabel("Controle de acesso e compreensão").selectOption({ label: "Acesso ou compreensão não confirmados" });
     await panel.getByLabel("Como respondeu?").selectOption({ label: touch ? "Toque direto pela criança" : "Ação corporal" });

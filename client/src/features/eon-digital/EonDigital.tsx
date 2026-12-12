@@ -3,6 +3,7 @@ import { useRef, useState, type PointerEvent } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
+import { adultHoldHint, useAdultHold } from "@/hooks/useAdultHold";
 import { copyText, downloadTextDocument } from "@/lib/shareText";
 import { Button } from "@/components/ui/button";
 import { ActivityAgeContext, ActivityPath } from "@/components/ActivityAgeContext";
@@ -302,6 +303,12 @@ function EonWorkspace() {
   }
   const report = phase === "review" && age ? eonReport(months, records, startedAt, context, selectedAge) : "";
 
+  // Na tela da criança, os controles da assistente pedem toque longo (teclado ativa direto).
+  const holdReveal = useAdultHold(reveal, true);
+  const holdPause = useAdultHold(pause, true);
+  const holdRecord = useAdultHold(() => finishMission(false), true);
+  const holdStop = useAdultHold(() => finishMission(true), true);
+  const holdState = [holdReveal, holdPause, holdRecord, holdStop].map(h => h.state).find(st => st !== "idle") ?? "idle";
   return <section className="eon-workspace" data-testid="eon-digital">
     {phase !== "game" && <header className="eon-hero">
       <span className="eon-eyebrow">NEUROPED · EXPERIÊNCIA MEDIADA</span>
@@ -353,11 +360,12 @@ function EonWorkspace() {
             current={play.adultTurn ? 2 : 1} />
           <Game mission={mission} play={play} select={select} onStroke={stroke} />
           <div className="eon-adult-controls">
-            {mission.kind === "request" && !play.revealed && <Button variant="outline" onClick={reveal}>Abrir baú agora</Button>}
-            {mission.kind === "wrong" && play.selected && !play.revealed && <Button variant="outline" onClick={reveal}>Corrigir entrega agora</Button>}
-            <Button variant="outline" onClick={pause}>Pausar · controles da assistente</Button>
-            <Button onClick={() => finishMission(false)}>Registrar observação</Button>
-            <Button variant="ghost" onClick={() => finishMission(true)}>Parar atividade</Button>
+            {mission.kind === "request" && !play.revealed && <Button variant="outline" {...holdReveal.props}>Abrir baú agora</Button>}
+            {mission.kind === "wrong" && play.selected && !play.revealed && <Button variant="outline" {...holdReveal.props}>Corrigir entrega agora</Button>}
+            <Button variant="outline" {...holdPause.props}>Pausar · controles da assistente</Button>
+            <Button {...holdRecord.props}>Registrar observação</Button>
+            <Button variant="ghost" {...holdStop.props}>Parar atividade</Button>
+            <p className="w-full text-xs text-muted-foreground" aria-live="polite" data-testid="eon-adult-hint">{adultHoldHint(holdState)}</p>
           </div>
         </>}
         {phase === "pause" && <div className="eon-panel">

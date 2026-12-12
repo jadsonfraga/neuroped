@@ -170,7 +170,7 @@ function Direct5Session() {
 
   if (phase === "child" && task) return <Direct5ChildView key={task.id} task={task} taps={draft.taps}
     onTap={value => editDraft(previous => ({ ...previous, taps: previous.taps.length < 24 ? [...previous.taps, value] : previous.taps }))}
-    onBack={() => setPhase("apply")} />;
+    onBack={() => setPhase("apply")} adultHold />;
 
   return <section data-testid="direct5-workspace" className="mx-auto max-w-5xl space-y-4 pb-12">
     <header className="space-y-3 rounded-3xl border bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-7">
