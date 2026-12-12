@@ -31,6 +31,7 @@ import { SkipNav } from "@/components/SkipNav";
 import { OfflineBanner } from "@/components/ui/VisualStates";
 import {
   featuredNavigation,
+  isMenuVisible,
   navSections,
   SOCIAL_NAV_SECTION_TITLE,
   getNavigationMatch,
@@ -72,7 +73,7 @@ function FeaturedShortcuts({
   if (IS_PUBLIC_ZONE) return null;
 
   const visibleFeaturedNavigation = featuredNavigation.filter((item) =>
-    canRenderNavItem(item.href),
+    isMenuVisible(item) && canRenderNavItem(item.href),
   );
   if (visibleFeaturedNavigation.length === 0) return null;
 
@@ -532,13 +533,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
     ? navSections
         .map((s) => ({
           ...s,
-          items: s.items.filter((i) => isPublicRoute(i.href)),
+          items: s.items.filter((i) => isMenuVisible(i) && isPublicRoute(i.href)),
         }))
         .filter((s) => s.items.length > 0)
     : navSections
         .map((s) => ({
           ...s,
-          items: s.items.filter((i) => canRenderNavItem(i.href)),
+          items: s.items.filter((i) => isMenuVisible(i) && canRenderNavItem(i.href)),
         }))
         .filter((s) => s.items.length > 0);
   const flowSteps = [

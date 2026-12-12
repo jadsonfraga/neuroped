@@ -218,6 +218,20 @@ async function play(age) {
   if (overlap != null) assert.ok(overlap <= 0, `dock cobre ${overlap}px do fim da aba`);
   await shot("11-iced8-fim-sem-dock");
   if (age === 5) {
+    // Portão do ICED-8: idade não vem preenchida e a data da aplicação é a de hoje.
+    await page.getByRole("button", { name: /1\. Portão/ }).click();
+    assert.equal(await page.getByTestId("iced-gate-idade").inputValue(), "", "idade começa vazia");
+    const hoje = await page.evaluate(() => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    });
+    assert.equal(await page.getByTestId("iced-gate-data").inputValue(), hoje, "data da aplicação = hoje");
+    await page.getByTestId("iced-idade-ausente").waitFor();
+    await page.getByTestId("iced-gate-idade").fill("5");
+    await page.getByTestId("iced-idade-ausente").waitFor({ state: "detached" });
+    await btn("Mapa").click();
+  }
+  if (age === 5) {
     await page.getByRole("button", { name: /Corrida do Parque/ }).click();
     assert.ok(await btn("Parar").isDisabled(), "sem iniciar não há tempo registrado");
     await btn("Iniciar 60 s").click();
