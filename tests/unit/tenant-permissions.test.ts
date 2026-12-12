@@ -33,6 +33,7 @@ import {
 const EXPECTED: Record<ClinicMembershipRole, TenantPermission[]> = {
   owner: [
     "organization.manage",
+    "organization.features.manage_amanda_circuito",
     "organization.lifecycle.read",
     "organization.lifecycle.manage",
     "organization.export",

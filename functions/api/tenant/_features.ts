@@ -97,7 +97,12 @@ export async function setClinicFeatures(
   }
   if (params.changes.length === 0) return false;
   const now = new Date().toISOString();
-  const manageRoles = rolesWithPermission("organization.manage");
+  // A restrição vale sobre o lote inteiro, inclusive se a associação mudar
+  // entre a leitura de autorização na rota e o batch de escrita.
+  const permission = params.changes.some(({ key }) => key === "amanda_circuito_60")
+    ? "organization.features.manage_amanda_circuito"
+    : "organization.manage";
+  const manageRoles = rolesWithPermission(permission);
   const results = await db.batch(params.changes.flatMap((change) => [
     db
       .prepare(

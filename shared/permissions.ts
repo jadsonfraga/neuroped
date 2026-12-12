@@ -22,6 +22,7 @@ import {
  */
 export const tenantPermissions = [
   "organization.manage",
+  "organization.features.manage_amanda_circuito",
   "organization.lifecycle.read",
   "organization.lifecycle.manage",
   "organization.export",
@@ -49,6 +50,7 @@ const GRANTS: Readonly<
   Record<TenantPermission, readonly ClinicMembershipRole[]>
 > = Object.freeze({
   "organization.manage": MANAGERS,
+  "organization.features.manage_amanda_circuito": ["owner"],
   "organization.lifecycle.read": MANAGERS,
   "organization.lifecycle.manage": ["owner"],
   "organization.export": MANAGERS,

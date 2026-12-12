@@ -78,7 +78,8 @@ export const onRequestPatch: PagesFunction<TenantEnv> = async (context) => {
     changes.push({ key, enabled: value });
   }
   if (changes.length === 0) return tenantError("Nenhum recurso informado.", "VALIDATION_ERROR", 400);
-  if (membership.role !== "owner" && changes.some(({ key }) => key === "amanda_circuito_60")) {
+  if (changes.some(({ key }) => key === "amanda_circuito_60") &&
+      !membershipHas(membership, "organization.features.manage_amanda_circuito")) {
     return tenantError("Somente o titular pode alterar o piloto Circuito Amanda 60.", "TENANT_FORBIDDEN", 403);
   }
 

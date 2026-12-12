@@ -34,6 +34,7 @@ const SYNTHETIC_PASSWORD = "Auditoria-Visual-2026!";
 const SYNTHETIC_PERMISSIONS_BY_ROLE = {
   owner: [
     "organization.manage",
+    "organization.features.manage_amanda_circuito",
     "organization.lifecycle.read",
     "organization.lifecycle.manage",
     "organization.export",

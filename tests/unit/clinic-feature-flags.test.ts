@@ -8,7 +8,7 @@ import {
   isClinicFeatureKey,
   resolveClinicFeatures,
 } from "../../shared/clinicFeatures";
-import { isClinicFeatureEnabled } from "../../functions/api/tenant/_features";
+import { isClinicFeatureEnabled, setClinicFeatures } from "../../functions/api/tenant/_features";
 import { PURGE_PRESERVED_TABLES } from "../../functions/api/live/governance/_purge";
 import {
   onRequestGet as getFeatures,
@@ -360,6 +360,16 @@ assert.equal((await patchFeatures(tenantContext("PATCH", ADMIN_RED, RED,
 assert.equal((await patchFeatures(tenantContext("PATCH", ADMIN_RED, RED,
   { features: { remote_intake: false, amanda_circuito_60: true } }))).status, 403);
 assert.equal(await isClinicFeatureEnabled(env.DB, RED, "remote_intake"), true, "pedido misto recusado inteiro");
+assert.equal(await isClinicFeatureEnabled(env.DB, RED, "amanda_circuito_60"), false);
+assert.equal(await setClinicFeatures(env.DB, {
+  clinicId: RED,
+  actorUserId: ADMIN_RED,
+  changes: [
+    { key: "remote_intake", enabled: false },
+    { key: "amanda_circuito_60", enabled: true },
+  ],
+}), false, "a escrita final precisa negar o lote, independentemente da autorização anterior da rota");
+assert.equal(await isClinicFeatureEnabled(env.DB, RED, "remote_intake"), true);
 assert.equal(await isClinicFeatureEnabled(env.DB, RED, "amanda_circuito_60"), false);
 const circuitEnabled = await patchFeatures(tenantContext("PATCH", OWNER_RED, RED,
   { features: { amanda_circuito_60: true } }));
