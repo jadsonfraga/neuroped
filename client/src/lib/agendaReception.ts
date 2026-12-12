@@ -4,7 +4,7 @@
  * testáveis sem navegador. O servidor é a autoridade das transições
  * (`appointment_status`); aqui só se organiza e se sugere a próxima ação.
  */
-import type { Appointment, AppointmentStatus } from "@shared/operations";
+import { appointmentStatusLabel, type Appointment, type AppointmentStatus } from "@shared/operations";
 
 export type ReceptionColumn = "arriving" | "waiting" | "in_care" | "done";
 
@@ -127,6 +127,56 @@ export function receptionDayKey(date: string, providerId: string | null): string
   const params = new URLSearchParams({ resource: "day", date });
   if (providerId && SAFE_ID.test(providerId)) params.set("provider", providerId);
   return `/api/operations?${params.toString()}`;
+}
+
+function brDate(value: string): string {
+  const [year, month, day] = value.slice(0, 10).split("-");
+  return year && month && day ? `${day}/${month}/${year}` : value;
+}
+
+/**
+ * Folha de contingência da recepção (plano de queda): a lista do dia em texto
+ * simples para imprimir em papel. Leva só o necessário para o balcão operar sem
+ * o sistema — horário, paciente, serviço, situação, responsável e telefone —,
+ * nunca financeiro, e-mail ou motivo interno. Lista incompleta é avisada.
+ */
+export function buildReceptionDaySheet(
+  appointments: Appointment[],
+  date: string,
+  options: { agendaOf: string; generatedAtLocal: string; truncated: boolean },
+): { title: string; text: string } {
+  const dayItems = appointments
+    .filter((item) => item.startsAtLocal.startsWith(`${date}T`))
+    .sort((a, b) => a.startsAtLocal.localeCompare(b.startsAtLocal) || a.id.localeCompare(b.id));
+  const active = dayItems.filter((item) => item.status !== "cancelled");
+  const cancelled = dayItems.filter((item) => item.status === "cancelled");
+  const title = `Agenda do dia ${brDate(date)}${options.agendaOf}`;
+  const describe = (item: Appointment) => {
+    const service = `${item.serviceName || "Serviço"}${item.serviceModality === "remote" ? " (remota)" : ""}`;
+    return `${item.startsAtLocal.slice(11, 16)}  ${item.patientName || "Paciente não informado"} · ${service} · situação: ${appointmentStatusLabel[item.status] ?? item.status}`;
+  };
+  const lines = [
+    title,
+    `Gerada em ${brDate(options.generatedAtLocal)} às ${options.generatedAtLocal.slice(11, 16)} — folha de contingência da recepção.`,
+    "Uso interno: contém dados pessoais. Guardar em local restrito e fragmentar ao fim do dia.",
+  ];
+  if (options.truncated) {
+    lines.push("ATENÇÃO: esta folha pode estar incompleta (o dia tem mais consultas do que a recepção carrega de uma vez). Confira na aba Agenda enquanto o sistema estiver no ar.");
+  }
+  lines.push("", `${active.length} consulta(s) ativa(s); ${cancelled.length} cancelada(s).`, "");
+  if (dayItems.length === 0) lines.push("Nenhuma consulta marcada neste dia.");
+  for (const item of active) {
+    lines.push(describe(item));
+    if (item.guardianName || item.guardianPhone) {
+      lines.push(`       ${[item.guardianName || "Responsável", item.guardianPhone].filter(Boolean).join(" · ")}`);
+    }
+    lines.push("       [ ] chegou ____:____   [ ] atendido   [ ] faltou   Obs.: ______________________", "");
+  }
+  if (cancelled.length > 0) {
+    lines.push("Canceladas (não esperar):");
+    for (const item of cancelled) lines.push(`  ${describe(item)}`);
+  }
+  return { title, text: lines.join("\n") };
 }
 
 /** Data AAAA-MM-DD deslocada em dias (calendário puro, sem fuso). */
