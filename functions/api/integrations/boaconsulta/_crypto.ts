@@ -120,3 +120,24 @@ export async function sha256Hex(input: ArrayBuffer | string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return bytesToHex(new Uint8Array(digest));
 }
+
+export async function decryptImportBytesFromText(
+  key: CryptoKey,
+  ciphertext: string,
+  iv: string,
+): Promise<Uint8Array> {
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: base64UrlToBytes(iv) },
+    key,
+    base64UrlToBytes(ciphertext),
+  );
+  return new Uint8Array(plain);
+}
+
+export async function decryptImportText(
+  key: CryptoKey,
+  ciphertext: string,
+  iv: string,
+): Promise<string> {
+  return new TextDecoder().decode(await decryptImportBytesFromText(key, ciphertext, iv));
+}
