@@ -223,9 +223,9 @@ assert.match(professional, /env\.DB\.batch/);
 assert.match(publicBooking, /env\.DB\.batch/);
 assert.match(publicBooking, /ensureOperationsHardeningSchema/);
 assert.match(publicBooking, /SCHEDULE_CONFLICT/);
-assert.match(publicBooking, /selectFutureSlots/);
-assert.match(publicBooking, /isValidLocalDate\(preferredDate\)/);
-assert.match(publicBooking, /!isValidLocalDate\(date\)/, "consulta de slots deve rejeitar data calendárica impossível");
+assert.doesNotMatch(publicBooking, /selectFutureSlots/, "horários públicos não são mais calculados nem oferecidos");
+assert.match(publicBooking, /"slots"/, "slots permanece no conjunto fechado (403)");
+assert.match(publicBooking, /isValidLocalDate\(preferredDate\)/, "data de preferência da lista de espera rejeita data calendárica impossível");
 assert.match(
   professional,
   /value === null \|\| value === undefined \|\| value === ""/,
@@ -237,7 +237,8 @@ assert.match(sharedOperations, /hour >= 0 && hour <= 23/);
 assert.doesNotMatch(publicBooking, /searchParams\.get\("token"\)/, "capability token não pode trafegar em query string");
 assert.match(publicBooking, /action === "manage"/);
 assert.match(booking, /apiRequest\("POST", "\/api\/public-booking", \{ action: "manage"/);
-assert.match(booking, /rescheduleBooking/);
+assert.doesNotMatch(booking, /rescheduleBooking|action:\s*"reschedule"/, "remarcação pública fechada: só pela recepção");
+assert.match(publicBooking, /PUBLIC_SELF_BOOKING_DISABLED/, "autoagendamento fechado no servidor");
 assert.match(migration, /booking_token_hash TEXT NOT NULL UNIQUE/);
 assert.match(core, /AES-GCM/);
 assert.match(core, /neuroped-operational-v1/);
@@ -283,6 +284,8 @@ assert.match(recepcao, /Agenda oficial: Agenda & Gestão/);
 assert.match(recepcao, /href="\/agenda"/);
 
 assert.match(booking, /Não informe diagnóstico, medicação ou detalhes clínicos/);
+assert.match(booking, /action: "waitlist"/, "pedido de contato/lista de espera aberto");
+assert.doesNotMatch(booking, /action=slots|action: "book"|formatMoneyBRL|priceCents/, "página pública sem horários, reserva ou preço");
 assert.doesNotMatch(booking, /pagamento aprovado|pix gerado|teleconsulta ativa/i);
 
 assert.match(workflow, /0007_operational_suite\.sql/);
