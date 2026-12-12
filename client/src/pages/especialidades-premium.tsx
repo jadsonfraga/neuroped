@@ -165,7 +165,7 @@ function BrandHeader() {
           className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-2xl border border-amber-200/55 bg-gradient-to-b from-amber-300 to-amber-500 px-4 py-2 text-[12px] font-bold text-[hsl(214_76%_11%)] shadow-lg lg:ml-1"
         >
           <CalendarDays className="h-4 w-4" />
-          <span className="hidden sm:inline">Agendar consulta</span>
+          <span className="sr-only sm:not-sr-only">Agendar consulta</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </a>
       </div>

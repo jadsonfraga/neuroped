@@ -1,5 +1,5 @@
 import { useLocation } from "wouter";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Clock, Home as HomeIcon } from "lucide-react";
 import { fadeIn, slideUpFadeIn, easing, duration } from "@/lib/motion";
@@ -8,11 +8,14 @@ import { haptic } from "@/lib/haptic";
 
 export default function SessionExpiredPage() {
   const [, setLocation] = useLocation();
+  // Com movimento reduzido, a tela entra já visível: sem esmaecer o botão
+  // único da página (nem medir contraste no meio de um fade).
+  const reduceMotion = useReducedMotion();
 
   return (
     <motion.div
       variants={fadeIn}
-      initial="hidden"
+      initial={reduceMotion ? false : "hidden"}
       animate="visible"
       className="min-h-screen flex items-center justify-center px-4"
       data-testid="sessao-expirada-shell"
@@ -25,7 +28,7 @@ export default function SessionExpiredPage() {
         className="max-w-md w-full text-center space-y-6"
       >
         <motion.div
-          initial={{ scale: 0.7, opacity: 0 }}
+          initial={reduceMotion ? false : { scale: 0.7, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ duration: duration.normal, ease: easing.spring, delay: 0.1 }}
           className="relative inline-block"
@@ -61,7 +64,7 @@ export default function SessionExpiredPage() {
         </div>
 
         <motion.div
-          initial={{ opacity: 0, y: 8 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3, duration: duration.normal, ease: easing.smooth }}
           className="flex flex-col gap-2 max-w-xs mx-auto"

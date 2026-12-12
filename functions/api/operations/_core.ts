@@ -18,6 +18,8 @@ import { dispatchNotificationEmail, loadNotificationContext, type NotificationCo
 
 export interface OperationsEnv extends MailTransportEnv {
   DB?: D1Database;
+  /** "on" reabre marcar/remarcar pelo link público; ausente = só a recepção marca. */
+  PUBLIC_SELF_BOOKING?: string;
   NEUROPED_JWT_SECRET?: string;
   OPERATIONAL_DATA_KEY?: string;
   OPERATIONAL_DATA_KEY_ID?: string;

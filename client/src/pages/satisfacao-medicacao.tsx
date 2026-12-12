@@ -643,10 +643,11 @@ export default function SatisfacaoMedicacaoPage() {
           <h3 className="text-sm font-bold">Identificação</h3>
           <div className="grid sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">
+              <Label htmlFor="satisfacao-nome-crianca" className="text-xs text-muted-foreground">
                 Nome da criança
               </Label>
               <Input
+                id="satisfacao-nome-crianca"
                 value={nomeCrianca}
                 onChange={(e) => setNomeCrianca(e.target.value)}
                 className="h-9 text-sm"

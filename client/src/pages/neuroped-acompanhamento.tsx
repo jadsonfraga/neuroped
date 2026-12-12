@@ -294,7 +294,7 @@ export default function NeuropedAcompanhamentoPage() {
         <div className="absolute -right-16 -top-20 h-52 w-52 rounded-full bg-sky-200/30 blur-3xl dark:bg-sky-700/10" />
         <div className="relative max-w-3xl space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge className="bg-sky-600 text-white hover:bg-sky-600">Neuroped · versão brasileira</Badge>
+            <Badge className="bg-sky-700 text-white hover:bg-sky-700">Neuroped · versão brasileira</Badge>
             <Badge variant="outline" className="border-sky-300 text-sky-800 dark:border-sky-800 dark:text-sky-200">Acompanhamento longitudinal</Badge>
             {isRemoteClinical && <Badge variant="outline" className="border-amber-400 text-amber-800 dark:border-amber-700 dark:text-amber-200">LIVE · sem prontuário local paralelo</Badge>}
           </div>
