@@ -30,6 +30,7 @@ import {
   CAA_SYMBOL_COUNT,
 } from "@/data/caaExpandedBoard";
 import { useSpeech } from "@/hooks/useSpeech";
+import { adultHoldHint, useAdultHold } from "@/hooks/useAdultHold";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
@@ -302,6 +303,10 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
   }, [board, favs, hist, messageHist, storageReady, persistWorkspace]);
 
   const activeUsage = usageModes[usageMode];
+  // No modo Criança, sair para Família ou Terapeuta pede toque longo (teclado ativa direto).
+  const holdFamilia = useAdultHold(() => setUsageMode("familia"), usageMode === "crianca");
+  const holdTerapeuta = useAdultHold(() => setUsageMode("terapeuta"), usageMode === "crianca");
+  const modeHoldState = holdFamilia.state !== "idle" ? holdFamilia.state : holdTerapeuta.state;
 
   const allItems = useMemo(
     () =>
@@ -475,6 +480,11 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
         description: "Use uma prancha JSON de até 2 MB.",
         variant: "destructive",
       });
+      event.target.value = "";
+      return;
+    }
+
+    if (!window.confirm("Importar substitui a prancha, os favoritos e o histórico atuais pelos deste arquivo. Exporte antes se quiser guardar a prancha atual. Continuar?")) {
       event.target.value = "";
       return;
     }
@@ -775,7 +785,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
                     key={key}
                     type="button"
                     aria-pressed={usageMode === key}
-                    onClick={() => setUsageMode(key)}
+                    {...(key === "familia" ? holdFamilia.props : key === "terapeuta" ? holdTerapeuta.props : { onClick: () => setUsageMode(key) })}
                     className={`rounded-xl border px-2 py-2 text-[11px] font-bold transition-colors ${
                       usageMode === key
                         ? "border-primary bg-primary text-primary-foreground"
@@ -786,6 +796,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
                   </button>
                 ))}
               </div>
+              {usageMode === "crianca" && <p className="mt-2 text-[11px] text-muted-foreground" aria-live="polite" data-testid="caa-adult-hint">{modeHoldState === "idle" ? "Adulto: segure Família ou Terapeuta por 1 segundo para mudar de modo." : adultHoldHint(modeHoldState)}</p>}
             </div>
 
             <div className="space-y-1">
@@ -901,6 +912,11 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
               </div>
             </div>
 
+            {usageMode === "crianca" ? (
+              <p className="border-t border-border pt-3 text-[11px] text-muted-foreground" data-testid="caa-adult-tools-hidden">
+                Criar cartões, exportar e importar ficam nos modos Família e Terapeuta.
+              </p>
+            ) : (<>
             <div className="space-y-2 border-t border-border pt-3">
               <Label htmlFor="caa-custom" className="text-xs">Cartão personalizado</Label>
               <div className="grid grid-cols-[64px_1fr] gap-2">
@@ -971,6 +987,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
                 onChange={importBoard}
               />
             </div>
+            </>)}
           </CardContent>
         </Card>
 

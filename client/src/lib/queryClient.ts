@@ -10,7 +10,7 @@ import { apiQueryKeyMatches } from "@/lib/apiQueryKey";
 // (credentials + SameSite=None) — cross-origin só é seguro p/ endpoints públicos.
 const API_BASE = (import.meta.env?.VITE_API_URL ?? "").replace(/\/$/, "");
 
-async function throwIfResNotOk(res: Response) {
+export async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
     const text = (await res.text()) || res.statusText;
     let code: string | undefined;

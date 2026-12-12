@@ -6,17 +6,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { drJadsonMasterShieldLogo } from "@/assets/drJadsonMasterShieldLogo";
 import neuralAbstractImg from "@assets/images/neural-abstract.webp";
 import drSelfie from "@assets/images/dr-jadson-selfie.jpeg";
-import drBatman from "@assets/images/dr-jadson-consultorio-batman.jpeg";
-import drSuperman from "@assets/images/dr-jadson-consultorio-superman.jpeg";
-import drFull from "@assets/images/dr-jadson-consultorio-full.jpeg";
 import drArte from "@assets/images/dr-jadson-arte.jpeg";
 import drLogoSuper from "@assets/images/dr-jadson-logo-super.jpeg";
 
 const photos = [
-  { src: drSuperman, alt: "Dr. Jadson — SuperNeuroPed", caption: "O SuperNeuroPed no consultório" },
   { src: drLogoSuper, alt: "Mascote SuperNeuroPed — arte original", caption: "SuperNeuroPed — o mascote original do app" },
-  { src: drBatman, alt: "Dr. Jadson — Consultório", caption: "Avaliação lúdica com brinquedos terapêuticos" },
-  { src: drFull, alt: "Dr. Jadson — Sala de Avaliação", caption: "Sala de avaliação neuropediátrica completa" },
   { src: drSelfie, alt: "Dr. Jadson Fraga", caption: "Dr. Jadson Fraga Araújo Júnior" },
   { src: drArte, alt: "Dr. Jadson — Arte", caption: "Além da medicina — arte e criatividade" },
 ];
@@ -243,7 +237,7 @@ export default function SobrePage() {
           <address className="not-italic rounded-xl border border-border/70 bg-muted/30 p-4 text-xs leading-relaxed text-muted-foreground">
             <p className="font-semibold text-foreground">Fraga Serviços Médicos Ltda. · CNPJ 33.158.207/0001-48</p>
             <p>Telefone: <a className="underline underline-offset-2" href="tel:+5587991097371">(87) 9 9109-7371</a></p>
-            <p>WhatsApp: <a className="underline underline-offset-2" href="https://wa.me/5587991055790" target="_blank" rel="noopener noreferrer">(87) 9 9105-5790</a></p>
+            <p>WhatsApp: <a className="underline underline-offset-2" href="https://wa.me/5587991097371" target="_blank" rel="noopener noreferrer">(87) 9 9109-7371</a></p>
             <p>E-mail: <a className="underline underline-offset-2" href="mailto:drjadsonfraga@proton.me">drjadsonfraga@proton.me</a></p>
             <p>Instagram: <a className="underline underline-offset-2" href="https://www.instagram.com/drjadsonfraganeuroped/" target="_blank" rel="noopener noreferrer">@drjadsonfraganeuroped</a></p>
           </address>

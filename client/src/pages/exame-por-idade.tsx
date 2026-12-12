@@ -5,6 +5,7 @@ import { ExamTeachingAid } from "@/components/ExamTeachingAid";
 import { medicalTeaching } from "@/data/examTeachingAids";
 import { ExamSessionTrail } from "@/components/ExamSessionTrail";
 import { AssistantAccess } from "@/components/AssistantAccess";
+import { firstMonthOfExamBand } from "@/data/assistantAgeRouting";
 import { assistantObservationLines, emptyAssistantObservation, type AssistantObservation } from "@/lib/assistantObservation";
 import { ExamResourceChecklist, ExamActivityResources } from "@/components/ExamActivityResources";
 import { assistantExamResources, medicalExamResources } from "@/data/examResources";
@@ -12,6 +13,8 @@ import { examExamples } from "@/data/clinicalAssistantGuide";
 import { useSondaExitGuard as useVolatileExamExitGuard } from "@/hooks/useSondaExitGuard";
 import { examBands } from "@/data/exame-por-idade";
 import { examStatuses, examVisit, initialExam, summarizeExam, type ExamStatus } from "@/lib/examVisitSession";
+import { SaveToolToProntuario } from "@/components/SaveToolToProntuario";
+import { buildExamePorIdadeProntuarioItems, EXAME_POR_IDADE_PRONTUARIO } from "@/lib/examProntuario";
 
 export default function ExamePorIdade() {
   const [visit, dispatch] = useReducer(examVisit, initialExam);
@@ -64,7 +67,7 @@ export default function ExamePorIdade() {
             <h3 id="exam-prepare" tabIndex={-1} className="scroll-mt-24 text-sm font-semibold">Preparar a atividade</h3>
             <ExamResourceChecklist activities={assistantExamResources[band.age]} title="Conferir materiais das atividades guiadas" />
           </div>
-          <AssistantAccess />
+          <AssistantAccess months={firstMonthOfExamBand(band.age)} />
           {examExamples[band.age]?.map((example, index) => <ClinicalAssistantCard key={example.title} example={example} resource={assistantExamResources[band.age][index]}
             canPresent={visit.band !== null && visit.band >= 8} note={assistantNotes[example.title] ?? emptyAssistantObservation}
             onNote={(field, value) => setAssistantNotes(notes => ({ ...notes, [example.title]: { ...(notes[example.title] ?? emptyAssistantObservation), [field]: value } }))} />)}
@@ -126,7 +129,9 @@ export default function ExamePorIdade() {
               {line.note && <p className="mt-1 whitespace-pre-wrap break-words">{line.note}</p>}
             </li>)}
           </ul> : <p className="text-sm text-muted-foreground">{descriptive.length ? "Sem registro na ficha médica." : "Nenhum registro neste exame."}</p>}
-          <p className="text-sm text-muted-foreground">A síntese mostra apenas registros feitos nesta tela. Transcreva o necessário ao prontuário. O app não salva nem envia essas notas; elas somem ao sair ou recarregar.</p>
+          <p className="text-sm text-muted-foreground">A síntese mostra apenas registros feitos nesta tela. Salve no prontuário do paciente abaixo; o que não for salvo some ao sair ou recarregar.</p>
+          <SaveToolToProntuario {...EXAME_POR_IDADE_PRONTUARIO}
+            items={buildExamePorIdadeProntuarioItems({ ageLabel: band.age, descriptive, records })} />
           <button type="button" onClick={finish} className="min-h-11 rounded-lg border border-destructive/40 bg-card px-3 text-sm font-semibold text-destructive">Encerrar e limpar</button>
         </section>
         <details className="rounded-lg border p-3">

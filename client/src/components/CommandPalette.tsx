@@ -25,6 +25,11 @@ import { IS_PUBLIC_ZONE } from "@/lib/zone";
 import { useAuth } from "@/contexts/AuthContext";
 import { canRenderNavigationItem } from "@/security/routeGuardPolicy";
 import { hasConfiguredMasterPin, isMasterPinUnlocked } from "@/lib/masterPin";
+import {
+  COMMAND_PALETTE_CAPS,
+  commandPaletteScopeText,
+  filterAndCap,
+} from "@/lib/commandPaletteSearch";
 
 /**
  * CommandPalette — busca global orientada a tarefa.
@@ -176,6 +181,30 @@ export function CommandPalette() {
       .map((patient: any) => ({ id: String(patient.id), name: patient.name }));
   }, [patientQuery.data]);
 
+  // Lista inicial contida (item 20): escalas/páginas só depois de digitar,
+  // com teto de itens renderizados e total declarado na UI.
+  const hasQuery = normalizedSearch.length > 0;
+  const scaleResults = useMemo(
+    () =>
+      filterAndCap(
+        navigableScales,
+        search,
+        (scale) => `${scale.name} ${scale.fullName}`,
+        COMMAND_PALETTE_CAPS.scales,
+      ),
+    [navigableScales, search],
+  );
+  const pageResults = useMemo(
+    () =>
+      filterAndCap(
+        visiblePages,
+        search,
+        (page) => `${page.label} ${page.description ?? ""}`,
+        COMMAND_PALETTE_CAPS.pages,
+      ),
+    [visiblePages, search],
+  );
+
   const patientMatches = useMemo(() => {
     if (normalizedSearch.length < 2) return [];
     return [...patients]
@@ -223,7 +252,13 @@ export function CommandPalette() {
   }, []);
 
   return (
-    <CommandDialog open={open} onOpenChange={setOpen}>
+    <CommandDialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setSearch("");
+      }}
+    >
       <CommandInput
         placeholder={
           privateToolsAllowed
@@ -233,8 +268,29 @@ export function CommandPalette() {
         value={search}
         onValueChange={setSearch}
       />
+      <p
+        data-testid="command-palette-scope"
+        className="border-b px-3 py-2 text-xs text-muted-foreground"
+      >
+        {commandPaletteScopeText(privateToolsAllowed)}
+      </p>
       <CommandList>
         <CommandEmpty>Nenhum resultado encontrado.</CommandEmpty>
+
+        {!hasQuery && (
+          <CommandGroup heading="Busca">
+            <CommandItem disabled forceMount value="dica digite para buscar">
+              <Search
+                className="mr-2 h-4 w-4 text-muted-foreground"
+                aria-hidden="true"
+              />
+              Digite para buscar
+              {privateToolsAllowed
+                ? " pacientes, escalas e páginas clínicas."
+                : " nas páginas públicas."}
+            </CommandItem>
+          </CommandGroup>
+        )}
 
         {privateToolsAllowed && (canOpenPatients || canOpenAgenda || canOpenFilter) && (
           <CommandGroup heading="Ações rápidas">
@@ -311,7 +367,7 @@ export function CommandPalette() {
           </CommandGroup>
         )}
 
-        {privateToolsAllowed && recentScales.length > 0 && (
+        {privateToolsAllowed && !hasQuery && recentScales.length > 0 && (
           <CommandGroup heading="Escalas recentes">
             {recentScales.map((scale) => (
               <CommandItem
@@ -329,9 +385,9 @@ export function CommandPalette() {
           </CommandGroup>
         )}
 
-        {privateToolsAllowed && (
+        {privateToolsAllowed && hasQuery && scaleResults.total > 0 && (
           <CommandGroup heading="Escalas">
-            {navigableScales.map((scale) => (
+            {scaleResults.shown.map((scale) => (
               <CommandItem
                 key={`scale-${scale.id}`}
                 value={`${scale.name} ${scale.fullName}`}
@@ -351,11 +407,18 @@ export function CommandPalette() {
                 </span>
               </CommandItem>
             ))}
+            {scaleResults.total > scaleResults.shown.length && (
+              <CommandItem disabled forceMount value="mais escalas refine a busca">
+                Mostrando {scaleResults.shown.length} de {scaleResults.total}{" "}
+                escalas — continue digitando para refinar.
+              </CommandItem>
+            )}
           </CommandGroup>
         )}
 
+        {hasQuery && pageResults.total > 0 && (
         <CommandGroup heading="Páginas">
-          {visiblePages.map((page) => (
+          {pageResults.shown.map((page) => (
             <CommandItem
               key={`page-${page.href}`}
               value={`pagina ${page.label} ${page.description ?? ""}`}
@@ -371,7 +434,14 @@ export function CommandPalette() {
               )}
             </CommandItem>
           ))}
+          {pageResults.total > pageResults.shown.length && (
+            <CommandItem disabled forceMount value="mais paginas refine a busca">
+              Mostrando {pageResults.shown.length} de {pageResults.total}{" "}
+              páginas — continue digitando para refinar.
+            </CommandItem>
+          )}
         </CommandGroup>
+        )}
       </CommandList>
     </CommandDialog>
   );

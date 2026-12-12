@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { shiftLocalDate } from "@/lib/agendaReception";
 import { buildClinicDayBoard, clinicDayKey, clockLabel } from "@/lib/agendaClinicDay";
+import { AgendaReadError, agendaFailureReason, checkClinicDay, readAgendaJson } from "@/lib/agendaResponses";
 import { appointmentStatusLabel, type ClinicDay } from "@shared/operations";
 
 function dateLabel(value: string): string {
@@ -37,12 +38,16 @@ interface AgendaClinicDayProps {
 export function AgendaClinicDay({ today, date, onDateChange }: AgendaClinicDayProps) {
   const day = useQuery<ClinicDay>({
     queryKey: [clinicDayKey(date)],
+    // Formato (e dia pedido) conferido, com prazo; sem rede, avisa em vez de pausar.
+    queryFn: ({ signal }) => readAgendaJson(clinicDayKey(date), (value) => checkClinicDay(value, date), signal),
+    networkMode: "always",
     // A visão gerencial acompanha o dia como ele está agora.
     staleTime: 0,
     refetchOnMount: "always",
     refetchInterval: REFRESH_MS,
   });
-  const data = day.data;
+  // Resposta de formato inesperado não vira grade (nem vazia) a partir de dado que não fecha.
+  const data = day.error instanceof AgendaReadError && day.error.kind === "format" ? undefined : day.data;
   const board = data ? buildClinicDayBoard(data) : null;
   return (
     <Card data-testid="clinic-day">
@@ -93,7 +98,7 @@ export function AgendaClinicDay({ today, date, onDateChange }: AgendaClinicDayPr
         )}
         {day.isError && (
           <div className="flex flex-col gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm sm:flex-row sm:items-center sm:justify-between" role="alert">
-            <p>Não foi possível carregar a agenda da clínica em {dateLabel(date)}.</p>
+            <p>Não foi possível carregar a agenda da clínica em {dateLabel(date)}. <span className="text-xs text-muted-foreground">Motivo: {agendaFailureReason(day.error)}.{data ? " Abaixo, a última leitura bem-sucedida." : ""}</span></p>
             <Button type="button" size="sm" variant="outline" onClick={() => day.refetch()}>
               Tentar novamente
             </Button>

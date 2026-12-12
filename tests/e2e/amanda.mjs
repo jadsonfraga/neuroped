@@ -55,9 +55,15 @@ try {
     if (!(await map.isVisible())) await panel.getByText("Ver mapa completo", { exact: true }).click();
     return map;
   }
+  async function discard() {
+    await button("Descartar e iniciar outro roteiro").click();
+    await page.getByRole("alertdialog", { name: /Descartar e iniciar outro roteiro/ })
+      .getByRole("button", { name: "Descartar e iniciar outro", exact: true }).click();
+    await age.waitFor();
+  }
   async function reset() {
     await button("Encerrar e revisar").click();
-    await button("Descartar e iniciar outro roteiro").click();
+    await discard();
   }
   async function start(m) {
     await age.fill(String(m));
@@ -163,7 +169,15 @@ try {
   await visualEntry.getByText("Registre a tentativa inicial antes da nova tentativa com apoio.", { exact: true }).waitFor();
   await visualEntry.getByText("Texto livre: Reapresentação sintética.", { exact: false }).waitFor();
   assert.match(await summary.innerText(), /24 meses completos · Reconhecimento e pareamento visual/);
+  // Item 11: cancelar a confirmação mantém a revisão; confirmar descarta de verdade.
   await button("Descartar e iniciar outro roteiro").click();
+  const discardDialog = page.getByRole("alertdialog", { name: /Descartar e iniciar outro roteiro/ });
+  await discardDialog.getByText(/não poderão ser recuperadas/).waitFor();
+  await discardDialog.getByRole("button", { name: "Manter roteiro", exact: true }).click();
+  await summary.getByText(/24 meses completos/).waitFor();
+  await discard();
+  assert.equal(await age.inputValue(), "", "descartar limpa a idade e volta a Montar roteiro");
+  assert.equal(await summary.count(), 0, "descartar limpa a revisão temporária");
 
   await start(48);
   await button("Pausar roteiro").click();
@@ -226,7 +240,29 @@ try {
   assert.equal(await assembled.locator("span").count(), 1, "figura repetida não entra duas vezes");
   await eonGame.getByRole("button", { name: "Regar a planta", exact: true }).tap();
   await eonScreen.getByRole("button", { name: "Retirar última peça (aplicadora)" }).tap();
-  await eonScreen.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
+  // Itens 16/17: em 974×521 o Voltar fica alcançável sem rolar e um toque em
+  // Escape não fecha a tela; segurar Escape fecha preservando a sequência.
+  await page.setViewportSize({ width: 974, height: 521 });
+  const eonBackBox = await eonScreen.getByRole("button", { name: "Voltar à aplicadora" }).boundingBox();
+  assert.ok(eonBackBox && eonBackBox.y >= 0 && eonBackBox.y + eonBackBox.height <= 521,
+    "Voltar à aplicadora visível em 974×521 sem rolar");
+  const tilesFit = await eonGame.evaluate(node => {
+    const dialog = node.closest("dialog").getBoundingClientRect();
+    return [...node.querySelectorAll("button")].every(tile => {
+      const r = tile.getBoundingClientRect();
+      return r.left >= dialog.left - 1 && r.right <= dialog.right + 1;
+    });
+  });
+  assert.equal(tilesFit, true, "cartões EON sem corte horizontal em 974×521");
+  await page.keyboard.press("Escape");
+  await eonScreen.getByText(/segure Esc ou o botão/).waitFor();
+  assert.equal(await eonScreen.isVisible(), true, "um toque em Escape não fecha a tela EON");
+  assert.equal(await assembled.locator("span").count(), 1, "Escape não apaga a sequência montada");
+  await page.keyboard.down("Escape");
+  await page.waitForTimeout(1300);
+  await page.keyboard.up("Escape");
+  await eonScreen.waitFor({ state: "hidden" });
+  await page.setViewportSize({ width: 390, height: 844 });
   await current.getByRole("button", { name: "Mostrar estímulo à criança" }).click();
   assert.equal(await assembled.locator("span").count(), 1, "sequência preservada após reapresentação");
   assert.deepEqual(await sceneLabels(), sceneOrder, "ordem apresentada preservada na reapresentação");
@@ -251,6 +287,10 @@ try {
   await direct.getByRole("button", { name: "Voltar à aplicadora" }).tap();
   await direct.getByText("Segure o botão por 1 segundo.", { exact: true }).waitFor();
   assert.equal(await direct.isVisible(), true, "um toque não tira a criança do DIRECT-5");
+  await page.keyboard.press("Escape");
+  await direct.getByText(/segure Esc ou o botão/).waitFor();
+  assert.equal(await direct.isVisible(), true, "um toque em Escape não fecha o DIRECT-5");
+  await direct.getByRole("button", { name: "Retomar", exact: true }).press("Enter");
   await direct.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await current.getByRole("button", { name: "Abrir tarefa DIRECT-5" }).click();
   await direct.getByTestId("direct5-rule").getByText("Regra 1 · vermelho").waitFor();
@@ -310,11 +350,12 @@ try {
   await findings.getByText("Lacunas e registros fora da prévia", { exact: false }).click();
   assert.ok((await findings.getByTestId("amanda-findings-gaps").innerText()).includes("Preferiu parar ou não realizar"));
   assert.equal(await page.evaluate(() => /MARCADOR_SINTETICO_(AMANDA|REAPRESENTACAO|PREVIA)/.test(JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]))), false);
-  acceptDialog = false;
+  // Cancelar a confirmação na página mantém a revisão e a prévia editada.
   await button("Descartar e iniciar outro roteiro").click();
+  await page.getByRole("alertdialog", { name: /Descartar e iniciar outro roteiro/ })
+    .getByRole("button", { name: "Manter roteiro", exact: true }).click();
   await summary.waitFor();
-  acceptDialog = true;
-  await button("Descartar e iniciar outro roteiro").click();
+  await discard();
 
   // Integridade da revisão aos 48 meses (P0): conciliação de apoio (F2), elegibilidade por tentativa (F3),
   // desfecho de aplicação distinto da observação parcial (F4) e prévia editada preservada na sessão (F1).
@@ -420,7 +461,7 @@ try {
   assert.equal(await findings.getAttribute("data-preview-state"), "empty");
   assert.equal(await page.evaluate(() => /MARCADOR_F[1-4]/.test(JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]))), false);
   assert.deepEqual(writes, [], "revisão P0 sem gravação clínica");
-  await button("Descartar e iniciar outro roteiro").click();
+  await discard();
 
   await age.fill("24");
   await panel.getByText("Trocar atividades, sem aumentar o tempo", { exact: true }).click();
@@ -477,7 +518,7 @@ try {
   await summary.getByText("Reconhecimento Visual · banco ilustrado", { exact: false }).waitFor();
   await summary.getByText("Comando simples", { exact: true }).waitFor();
   assert.equal(await summary.getByText("Torre dos amigos", { exact: true }).count(), 0);
-  await button("Descartar e iniciar outro roteiro").click();
+  await discard();
 
   await start(60);
   await panel.getByRole("button", { name: "Próxima etapa", exact: true }).click();
@@ -618,6 +659,14 @@ try {
   await button("Retomar roteiro").click();
   assert.equal(await current.getByRole("heading", { level: 2 }).textContent(), stageBeforeCorrection);
   await reset();
+  // Item 18: aos 180 meses a linguagem é de adolescente, sem infantilizar.
+  await age.fill("180");
+  await panel.getByLabel("Como o adolescente costuma responder").waitFor();
+  await button("Iniciar roteiro").tap();
+  await current.waitFor();
+  await panel.getByText("Ajustar para este adolescente", { exact: true }).waitFor();
+  assert.equal(await panel.getByText("Ajustar para esta criança", { exact: true }).count(), 0);
+  await reset();
   await start(192);
   await button("Próxima etapa").click();
   await current.getByRole("heading", { name: "Negociar uma mudança de plano" }).waitFor();
@@ -628,8 +677,8 @@ try {
   await button("Próxima etapa").click();
   await button("Próxima etapa").click();
   await current.getByText("Segunda amostra, só oral:", { exact: true }).waitFor();
-  await button("Mostrar estímulo à criança").click();
-  const reading = page.getByRole("dialog", { name: "Tela da criança" });
+  await button("Mostrar estímulo ao adolescente").click();
+  const reading = page.getByRole("dialog", { name: "Tela do adolescente" });
   await reading.getByText("Separe a lista dos materiais.", { exact: false }).waitFor();
   assert.equal(await reading.getByRole("group", { name: "Cartões para escolher" }).count(), 0);
   await reading.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
@@ -671,7 +720,7 @@ try {
   assert.equal(await current.count(), 0);
   await button("Encerrar e revisar").click();
   await summary.getByText("Resumo temporário, não salvo.", { exact: false }).waitFor();
-  await button("Descartar e iniciar outro roteiro").click();
+  await discard();
   await start(48);
   for (let i = 0; i < 4; i++) await button("Próxima etapa").click();
   await current.getByRole("heading", { name: "Mude a regra" }).waitFor();
@@ -722,7 +771,7 @@ try {
   assert.equal(await summary.getByRole("button", { name: "Corrigir anotação", exact: true }).count(), 0,
     "com o tempo esgotado, vale apenas a conclusão da última anotação");
   assert.equal(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("MARCADOR_SINTETICO_LIMITE")), false);
-  await button("Descartar e iniciar outro roteiro").click();
+  await discard();
   await start(48);
   await button("Próxima etapa").click();
   await button("Mostrar estímulo à criança").click();
@@ -779,7 +828,7 @@ try {
   await findingText.waitFor();
   assert.equal(await findingText.inputValue(), "", "a clínica nova abre outra sessão de revisão");
   assert.equal(await oldPreview.count(), 0, "a clínica nova não recebe a edição anterior");
-  await button("Descartar e iniciar outro roteiro").click();
+  await discard();
   // Limites de faixa no Chromium: cada par muda a faixa exibida; 240 não inicia.
   const bandHeading = () => panel.getByRole("heading", { level: 2 }).filter({ hasText: /· até \d+ min$/ }).innerText();
   for (const [last, first] of [[23, 24], [35, 36], [47, 48], [59, 60], [71, 72], [107, 108], [143, 144], [179, 180], [215, 216], [239, 240]]) {
@@ -824,7 +873,7 @@ try {
   await button("Encerrar e revisar").click();
   assert.doesNotMatch(await summary.innerText(), /Nada observável nesta vez/i);
   assert.match(await summary.innerText(), /Apontou antes da interrupção/);
-  await button("Descartar e iniciar outro roteiro").click();
+  await discard();
   for (const item of [
     { months: 24, original: "Torre dos amigos", alternate: "Animal escondido" },
     { months: 36, original: "Detetive da floresta", alternate: "Pedido trocado" },
@@ -871,7 +920,7 @@ try {
       await summary.getByText("Rodada 1: Sol", { exact: true }).waitFor();
       await summary.getByText("Rodada 2: Lua", { exact: true }).waitFor();
     }
-    await button("Descartar e iniciar outro roteiro").click();
+    await discard();
   }
   await start(72);
   await button("Próxima etapa").click();

@@ -5,13 +5,17 @@ on:
     branches:
       - main
 
-# Evita deploys concorrentes do Pages. cancel-in-progress: true faz o commit
-# mais novo cancelar um deploy anterior ainda em andamento — o último main é o
-# que deve ir ao ar. Evita o erro "deployment in progress" quando pushes/merges
-# chegam próximos (ex.: um PR mesclado logo antes de outro deploy).
+# Evita deploys concorrentes do Pages: o grupo mantém um deploy em execução e,
+# no máximo, o commit mais novo da main pendente (pendentes mais antigos são
+# descartados), então nunca há dois "deployment in progress" ao mesmo tempo.
+# Não cancelar o que já está em andamento: com a fila de runners cheia e merges
+# frequentes, cada push novo cancelava o anterior e nenhum deploy terminava
+# (11/12: quatro cancelamentos seguidos desde o último sucesso às 08:11), e o
+# relatório publicava "falha" num SHA apenas substituído. Mesmo padrão do
+# Cloudflare e do Vercel.
 concurrency:
   group: github-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   assert-main:

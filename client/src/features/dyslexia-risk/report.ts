@@ -194,3 +194,14 @@ export function icedResponseItems(s: IcedState, result: IcedRecord): { question:
 }
 
 export { describeIced };
+
+/**
+ * Idade que vai ao prontuário. Só o que o examinador digitou: número puro vira
+ * "N anos"; vazio fica sem idade (o prontuário mostra "não informado"). Antes a
+ * tela vinha com "8" preenchido e mandava "8 anos" mesmo sem ninguém informar.
+ */
+export function icedPatientAge(idade: string | null | undefined): string | undefined {
+  const text = (idade ?? "").trim();
+  if (!text) return undefined;
+  return /^\d{1,2}$/.test(text) ? `${text} anos` : text;
+}
