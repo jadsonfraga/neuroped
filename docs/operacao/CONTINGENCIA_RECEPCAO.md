@@ -44,7 +44,10 @@ para o site do NeuroPed e clique de novo.
 
 1. Lance na **Recepção do dia** as chegadas, atendimentos concluídos e faltas
    anotados na folha (o sistema grava quem fez e quando; a hora real da chegada
-   vai na observação da folha arquivada até o lançamento).
+   vai na observação da folha arquivada até o lançamento). Risque cada linha
+   lançada: linha riscada não se lança de novo. Se o sistema recusar uma
+   transição, confira a situação atual na tela antes de tentar outra vez —
+   pode já ter sido lançada.
 2. Lance as **Pendências para lançar** pela aba **Agenda**, que valida conflito,
    horário passado e duplicidade de paciente. Só então confirme com a família.
 3. Atendimento que aconteceu durante a queda **sem estar na agenda** não é
@@ -53,7 +56,17 @@ para o site do NeuroPed e clique de novo.
 4. Confira se a contagem do dia no painel bate com a folha.
 5. Fragmente as folhas depois de tudo lançado.
 
-## 4. Quem avisar
+## 4. Avisos às famílias
+
+Na aba **Comunicação**, **pendente** significa que o aviso ainda não foi
+enviado: copie, envie pelo canal da clínica e só então marque como enviada.
+**Aceita pelo provedor de e-mail** não é confirmação de leitura. **Envio a
+conferir** significa que o provedor pode ter aceitado: não reenvie antes de
+conferir, para não duplicar o aviso. Se uma ação da agenda der erro, ela não
+foi gravada — nem a consulta, nem o aviso; tente de novo e, se repetir, avise
+o Dr. Jadson sem presumir que a família foi avisada.
+
+## 5. Quem avisar
 
 - Avise o Dr. Jadson de qualquer queda que dure mais que alguns minutos ou que
   atrapalhe o atendimento.

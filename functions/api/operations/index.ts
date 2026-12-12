@@ -7,7 +7,7 @@ import {
   cleanText,
   decryptText,
   encryptText,
-  enqueueNotification,
+  prepareNotification,
   ensureOperationsSchema,
   ensureProviderProfile,
   errorResponse,
@@ -835,11 +835,11 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
         await encryptText(env, cleanOptionalText(body.guardianEmail, 180), "guardian_email"), await encryptText(env, cleanOptionalText(body.guardianPhone, 40), "guardian_phone"),
         await encryptText(env, cleanOptionalText(body.patientName, 120), "patient_name"), service.price_cents, now, now,
       );
-      await env.DB.batch([insertAppointment, ...slotLockStatements(env.DB, user.id, appointmentId, starts, endsAtLocal)]);
       // Mesma fila dos fluxos públicos: sem provedor externo a mensagem fica
-      // `pending_provider` na caixa de saída para envio manual.
+      // `pending_provider` na caixa de saída para envio manual. O aviso entra
+      // no MESMO batch da consulta: ou nascem os dois, ou nenhum.
       const createdContext = await loadNotificationContext(env.DB, user.id, clinicId);
-      await enqueueNotification(env.DB, env, {
+      const createdNotice = await prepareNotification(env.DB, env, {
         appointmentId,
         providerUserId: user.id,
         clinicId,
@@ -853,6 +853,8 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
           context: createdContext,
         }),
       });
+      await env.DB.batch([insertAppointment, ...slotLockStatements(env.DB, user.id, appointmentId, starts, endsAtLocal), createdNotice.statement]);
+      await createdNotice.dispatch();
       auditTargetType = "appointment";
       auditTargetId = appointmentId;
       auditMetadata = { source: principal.delegated ? "operator" : "professional", serviceId };
@@ -883,6 +885,24 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       const service = await getService(env.DB, user.id, current.service_id, false, clinicId);
       if (!service) return errorResponse("Serviço da consulta não encontrado.", "NOT_FOUND", 404);
       const endsAtLocal = addMinutesLocal(starts, service.duration_minutes);
+      const movedEmail = await decryptText(env, current.guardian_email_encrypted, "guardian_email");
+      const movedContext = await loadNotificationContext(env.DB, user.id, clinicId);
+      const movedNotice = await prepareNotification(env.DB, env, {
+        appointmentId: id,
+        providerUserId: user.id,
+        clinicId,
+        template: "appointment_rescheduled",
+        recipient: await decryptText(env, current.guardian_phone_encrypted, "guardian_phone") || movedEmail,
+        email: movedEmail,
+        context: movedContext,
+        message: buildPatientMessage("appointment_rescheduled", {
+          startsAtLocal: starts,
+          previousStartsAtLocal: current.starts_at_local,
+          timezone: current.timezone,
+          context: movedContext,
+        }),
+        guard: { status: current.status, startsAtLocal: starts, updatedAt: now },
+      });
       const rescheduleResults = await env.DB.batch([
         env.DB.prepare(
           `UPDATE appointments
@@ -902,27 +922,12 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
         ),
         releaseSlotLocksAfterSuccessfulMutationStatement(env.DB, id),
         ...slotLockStatementsForAppointmentState(env.DB, user.id, id, starts, endsAtLocal, current.status),
+        movedNotice.statement,
       ]);
       if ((rescheduleResults[0]?.meta?.changes ?? 0) !== 1) {
         return errorResponse("A consulta mudou durante a remarcação. Recarregue a agenda.", "STALE_APPOINTMENT", 409);
       }
-      const movedEmail = await decryptText(env, current.guardian_email_encrypted, "guardian_email");
-      const movedContext = await loadNotificationContext(env.DB, user.id, clinicId);
-      await enqueueNotification(env.DB, env, {
-        appointmentId: id,
-        providerUserId: user.id,
-        clinicId,
-        template: "appointment_rescheduled",
-        recipient: await decryptText(env, current.guardian_phone_encrypted, "guardian_phone") || movedEmail,
-        email: movedEmail,
-        context: movedContext,
-        message: buildPatientMessage("appointment_rescheduled", {
-          startsAtLocal: starts,
-          previousStartsAtLocal: current.starts_at_local,
-          timezone: current.timezone,
-          context: movedContext,
-        }),
-      });
+      await movedNotice.dispatch();
       auditTargetType = "appointment";
       auditTargetId = id;
       // safeAuditMetadata (_access.ts) só aceita chaves da allowlist.
@@ -982,19 +987,10 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
         current.starts_at_local,
         current.ends_at_local,
       );
-      const releasesSchedule = ["cancelled", "no_show", "completed"].includes(status);
-      const transitionResults = await env.DB.batch(
-        releasesSchedule
-          ? [updateStatus, releaseSlotLocksAfterSuccessfulMutationStatement(env.DB, id)]
-          : [updateStatus],
-      );
-      if ((transitionResults[0]?.meta?.changes ?? 0) !== 1) {
-        return errorResponse("A consulta mudou durante a atualização. Recarregue a agenda.", "STALE_APPOINTMENT", 409);
-      }
       const statusEmail = await decryptText(env, current.guardian_email_encrypted, "guardian_email");
       const statusContext = await loadNotificationContext(env.DB, user.id, clinicId);
       const statusTemplate = `appointment_${status}`;
-      await enqueueNotification(env.DB, env, {
+      const statusNotice = await prepareNotification(env.DB, env, {
         appointmentId: id,
         providerUserId: user.id,
         clinicId,
@@ -1009,7 +1005,18 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
           status,
           context: statusContext,
         }),
+        guard: { status, startsAtLocal: current.starts_at_local, updatedAt: now },
       });
+      const releasesSchedule = ["cancelled", "no_show", "completed"].includes(status);
+      const transitionResults = await env.DB.batch(
+        releasesSchedule
+          ? [updateStatus, releaseSlotLocksAfterSuccessfulMutationStatement(env.DB, id), statusNotice.statement]
+          : [updateStatus, statusNotice.statement],
+      );
+      if ((transitionResults[0]?.meta?.changes ?? 0) !== 1) {
+        return errorResponse("A consulta mudou durante a atualização. Recarregue a agenda.", "STALE_APPOINTMENT", 409);
+      }
+      await statusNotice.dispatch();
       auditTargetType = "appointment";
       auditTargetId = id;
       auditMetadata = { previousStatus: current.status, status };

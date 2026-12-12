@@ -77,7 +77,7 @@ assert.doesNotMatch(sheet.text, /456|R\$|pix|pending|@example|motivo ficticio/i)
 // Lista incompleta é dita na folha, nunca omitida em silêncio.
 const truncated = buildReceptionDaySheet(appointments, DATE, { agendaOf: "", generatedAtLocal: `${DATE}T07:45`, truncated: true });
 assert.match(truncated.text, /ATENÇÃO: esta folha pode estar incompleta/);
-assert.doesNotMatch(sheet.text, /ATENÇÃO: esta folha pode estar incompleta/);
+assert.match(sheet.text, /ATENÇÃO: esta folha pode estar incompleta/, "item de outro dia na carga é inconsistência avisada, não descarte silencioso");
 
 // Dia vazio continua imprimível e honesto.
 const empty = buildReceptionDaySheet([], DATE, { agendaOf: "", generatedAtLocal: `${DATE}T07:45`, truncated: false });
@@ -95,3 +95,24 @@ assert.match(procedure, /Imprimir lista do dia/);
 assert.match(procedure, /só a recepção marca/i);
 
 console.log("agenda-contingency-sheet: folha do dia ordenada, sem financeiro, aviso LGPD e de lista incompleta, impressão sem assinatura OK");
+
+// Carga inválida não vira folha vazia oficial: item com horário ilegível ou de
+// outro dia sai da lista, mas a folha avisa que pode estar incompleta.
+const invalidLoad = buildReceptionDaySheet(
+  [appt({ id: "z", startsAtLocal: "horario-ilegivel", status: "confirmed", patientName: "Criança Fictícia Zeta" })],
+  DATE, { agendaOf: "", generatedAtLocal: `${DATE}T07:45`, truncated: false },
+);
+assert.match(invalidLoad.text, /ATENÇÃO: esta folha pode estar incompleta/);
+assert.doesNotMatch(invalidLoad.text, /Criança Fictícia Zeta/);
+
+// Última leitura sem horário confiável também é dita, nunca fingida atual.
+const unknownRead = buildReceptionDaySheet([], DATE, { agendaOf: "", generatedAtLocal: "sem-horario", truncated: false });
+assert.match(unknownRead.text, /ATENÇÃO: esta folha pode estar incompleta/);
+assert.doesNotMatch(unknownRead.text, /Gerada em sem-horario/);
+
+// Carga limpa do dia não ganha aviso falso.
+const clean = buildReceptionDaySheet(
+  [appt({ id: "a", startsAtLocal: `${DATE}T08:00`, status: "confirmed", patientName: "Criança Fictícia Alfa" })],
+  DATE, { agendaOf: "", generatedAtLocal: `${DATE}T07:45`, truncated: false },
+);
+assert.doesNotMatch(clean.text, /ATENÇÃO: esta folha pode estar incompleta/);

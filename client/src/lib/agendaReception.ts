@@ -146,8 +146,12 @@ export function buildReceptionDaySheet(
   options: { agendaOf: string; generatedAtLocal: string; truncated: boolean },
 ): { title: string; text: string } {
   const dayItems = appointments
-    .filter((item) => item.startsAtLocal.startsWith(`${date}T`))
+    .filter((item) => item.startsAtLocal.startsWith(`${date}T`) && /^\d{2}:\d{2}$/.test(item.startsAtLocal.slice(11, 16)))
     .sort((a, b) => a.startsAtLocal.localeCompare(b.startsAtLocal) || a.id.localeCompare(b.id));
+  // Item fora do dia ou com horário ilegível na carga é inconsistência de
+  // leitura: sai da folha, mas a folha avisa — nunca vira lista vazia oficial.
+  const discarded = appointments.length - dayItems.length;
+  const readTimeKnown = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(options.generatedAtLocal);
   const active = dayItems.filter((item) => item.status !== "cancelled");
   const cancelled = dayItems.filter((item) => item.status === "cancelled");
   const title = `Agenda do dia ${brDate(date)}${options.agendaOf}`;
@@ -157,11 +161,13 @@ export function buildReceptionDaySheet(
   };
   const lines = [
     title,
-    `Gerada em ${brDate(options.generatedAtLocal)} às ${options.generatedAtLocal.slice(11, 16)} — folha de contingência da recepção.`,
+    readTimeKnown
+      ? `Gerada em ${brDate(options.generatedAtLocal)} às ${options.generatedAtLocal.slice(11, 16)} — folha de contingência da recepção.`
+      : "Horário da última leitura não confirmado — folha de contingência da recepção.",
     "Uso interno: contém dados pessoais. Guardar em local restrito e fragmentar ao fim do dia.",
   ];
-  if (options.truncated) {
-    lines.push("ATENÇÃO: esta folha pode estar incompleta (o dia tem mais consultas do que a recepção carrega de uma vez). Confira na aba Agenda enquanto o sistema estiver no ar.");
+  if (options.truncated || discarded > 0 || !readTimeKnown) {
+    lines.push("ATENÇÃO: esta folha pode estar incompleta (o dia tem mais consultas do que a recepção carrega de uma vez, ou a leitura veio inconsistente). Confira na aba Agenda enquanto o sistema estiver no ar.");
   }
   lines.push("", `${active.length} consulta(s) ativa(s); ${cancelled.length} cancelada(s).`, "");
   if (dayItems.length === 0) lines.push("Nenhuma consulta marcada neste dia.");
