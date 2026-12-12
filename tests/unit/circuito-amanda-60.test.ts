@@ -71,6 +71,12 @@ test("motricidade fina exige atividade de origem explícita, não apenas via de 
   assert.ok(!older.stations.some(s => s.domain === "motor-fino" && s.status === "ativa"));
 });
 
+test("reconhecimento visual não preenche cognição por reclassificação automática", () => {
+  const infant = routeFor(4);
+  assert.ok(infant.stations.some(s => s.domain === "cognicao" && s.status === "aguardando-decisao"));
+  assert.ok(!infant.stations.some(s => s.domain === "cognicao" && s.status === "ativa"));
+});
+
 test("24–71m: substituição troca exatamente uma etapa, sem mudar o tempo", () => {
   for (const months of [30, 42, 54, 66]) {
     const route = routeFor(months);
@@ -244,4 +250,11 @@ test("nada persiste: motor e UI sem API, localStorage, sessionStorage ou mídia"
       assert.ok(!source.includes(forbidden), `${file} contém ${forbidden}`);
     }
   }
+});
+
+test("matriz das 17 faixas é gerável e determinística", async () => {
+  const path = "docs/clinical/CIRCUITO_AMANDA_60_MATRIZ.md";
+  const before = readFileSync(path, "utf8");
+  await import("../../scripts/circuito-amanda-matrix.mts");
+  assert.equal(readFileSync(path, "utf8"), before);
 });

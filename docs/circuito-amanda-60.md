@@ -31,7 +31,7 @@ substituições de uma etapa (24–71m, prancha até `AMANDA_PICTURE_SWAP_MAX_MO
 = 71`), registro temporário com revisão e prévia de achados. Domínios internos
 da Amanda (interação, visual, linguagem, aprendizagem, raciocínio, motor) são
 mapeados aos 5 domínios do circuito pela origem: interação→social;
-linguagem→linguagem; visual/aprendizagem/raciocínio→cognição; cartões de marca ou traço explicitamente observáveis→motor fino; movimento no apoio habitual→motor grosso. Outras atividades com resposta por desenho não recebem domínio motor automaticamente.
+linguagem→linguagem; aprendizagem/raciocínio→cognição; cartões de marca ou traço explicitamente observáveis→motor fino; movimento no apoio habitual→motor grosso. Reconhecimento visual e outras atividades com resposta por desenho não recebem um desses domínios automaticamente.
 
 ## Matriz faixa × domínio
 

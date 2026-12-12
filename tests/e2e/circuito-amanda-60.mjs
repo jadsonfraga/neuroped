@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { chromium } from "playwright";
+import AxeBuilder from "@axe-core/playwright";
 import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions, startStaticServer } from "../../scripts/lib/browser-audit-runtime.mjs";
 import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts/lib/synthetic-clinical-api.mjs";
 
@@ -29,6 +30,9 @@ try {
     await page.getByRole("button", { name: "Iniciar circuito" }).click();
     await page.getByRole("button", { name: "Mostrar mapa à criança" }).click();
     await page.getByTestId("circuito60-child-only").waitFor();
+    const childAxe = await new AxeBuilder({ page }).include('[data-testid="circuito60-child-only"]').analyze();
+    assert.deepEqual(childAxe.violations.filter(v => ["critical", "serious"].includes(v.impact)), [],
+      "mapa infantil contém violação grave de acessibilidade");
     assert.equal(await page.getByRole("article", { name: "Painel da assistente" }).count(), 0);
     assert.equal(await page.getByText("Registrar desfecho").count(), 0);
     assert.equal(await page.getByText("Cognição e conhecimento").count(), 0);

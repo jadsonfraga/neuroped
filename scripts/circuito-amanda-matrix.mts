@@ -1,11 +1,10 @@
 import { writeFileSync } from "node:fs";
-import { prepareAmandaPlan } from "../client/src/features/amanda/plan";
-import { circuitMatrix } from "../client/src/features/amanda/circuito60";
+import { buildRoute, CIRCUITO_DOMAINS, circuitoDomainLabels } from "../client/src/features/amanda/circuito60";
 
 const months = [0, 1, 3, 6, 9, 12, 15, 18, 24, 36, 48, 60, 72, 108, 144, 180, 216];
 const out = [
   "# Circuito Amanda 60 · matriz de curadoria", "",
-  "Gerado de `prepareAmandaPlan` e `circuitMatrix`. Roteiro observacional experimental; esta matriz não valida conteúdo clínico.",
+  "Gerado de `buildRoute`. Roteiro observacional experimental; esta matriz não valida conteúdo clínico.",
   "A flag `VITE_CIRCUITO_AMANDA_60` está desligada por padrão. Ativar apenas após decisão clínica. A Amanda atual permanece na rota `/amanda`.", "",
   "## Inventário preservado", "",
   "Amanda v1.8 já oferece 17 faixas, preparação, EON, DIRECT-5, Reconhecimento Visual, Só tablet, TabletExamCard, pausa, revisão e prévia temporária. A rota `/amanda` e seus contratos de navegação permanecem. Escalas, prontuário, agenda, documentos/PDF, perfis e permissões não são modificados por este incremento. Não foram adicionados API, schema ou IDs persistidos.",
@@ -15,23 +14,26 @@ const out = [
 const pending: string[] = [];
 const details: string[] = ["", "## Cartões existentes por faixa", "", "Cada linha reproduz o texto da atividade existente; não acrescenta critério clínico. Tempo máximo individual e variação de apoio ainda precisam de decisão clínica.", ""];
 for (const month of months) {
-  const plan = prepareAmandaPlan(String(month), month === 0 ? "early" : "").plan;
-  if (!plan) throw new Error(`Sem plano para ${month} meses`);
-  const rows = circuitMatrix(plan);
-  details.push(`### ${plan.band}`, "");
-  for (const row of rows) {
-    for (const activity of row.activities) details.push(
-      `- **${row.domain} · ${activity.title}** (${activity.source}; alvo ${activity.minutes} min). Material/preparo: ${activity.material} Convite: ${activity.script} Observe: ${activity.observable} Parada: ${activity.stop}`,
+  const route = buildRoute({ months: month, neonatal: month === 0 ? "early" : "" });
+  if (!route) throw new Error(`Sem rota para ${month} meses`);
+  details.push(`### ${route.band}`, "");
+  for (const domain of CIRCUITO_DOMAINS) {
+    const label = circuitoDomainLabels[domain];
+    const stations = route.stations.filter(station => station.domain === domain);
+    for (const activity of stations.filter(station => station.status === "ativa")) details.push(
+      `- **${label} · ${activity.title}** (${activity.source}; alvo ${activity.minutes} min). Material/preparo: ${activity.material}. Convite: ${activity.prompt} Observe: ${activity.observe} Parada: ${activity.limit}`,
     );
-    if (!row.activities.length) details.push(`- **${row.domain}:** ${row.status}; estação não ofertada à criança.`);
+    if (stations.some(station => station.status === "aguardando-decisao")) details.push(`- **${label}:** aguardando decisão clínica do Dr. Jadson; estação não ofertada à criança.`);
   }
   details.push("");
-  out.push(`| ${plan.band} | ${plan.minutes} | ${rows.map(row => {
-    if (!row.activities.length) {
-      pending.push(`- **${plan.band} · ${row.domain}:** aguardando decisão clínica do Dr. Jadson. Proposta para revisão: selecionar uma atividade de origem aprovada, com objetivo observável, material, convite literal, apoio permitido, critério descritivo e regra de parada; até lá, declarar sem oportunidade planejada.`);
+  out.push(`| ${route.band} | ${route.plannedMinutes} | ${CIRCUITO_DOMAINS.map(domain => {
+    const label = circuitoDomainLabels[domain];
+    const stations = route.stations.filter(station => station.domain === domain && station.status === "ativa");
+    if (!stations.length) {
+      pending.push(`- **${route.band} · ${label}:** aguardando decisão clínica do Dr. Jadson. Proposta para revisão: selecionar uma atividade de origem aprovada, com objetivo observável, material, convite literal, apoio permitido, critério descritivo e regra de parada; até lá, declarar sem oportunidade planejada.`);
       return "Aguardando decisão clínica";
     }
-    return row.activities.map(activity => `${activity.title} (${activity.source})`).join("; ");
+    return stations.map(activity => `${activity.title} (${activity.source})`).join("; ");
   }).join(" | ")} |`);
 }
 out.push(...details, "## Lacunas e proposta para decisão", "", ...pending, "", "## Decisões transversais", "",

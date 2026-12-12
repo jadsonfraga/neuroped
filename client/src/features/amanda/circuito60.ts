@@ -129,7 +129,7 @@ function circuitoDomainOf(step: AmandaStep): CircuitoDomain | null {
   switch (step.domain) {
     case "interacao": return "social";
     case "linguagem": return "linguagem";
-    case "visual":
+    case "visual": return null;
     case "aprendizagem":
     case "raciocinio": return "cognicao";
     // `motor` agrega tarefas diferentes na Amanda legada. Sem origem explícita,
