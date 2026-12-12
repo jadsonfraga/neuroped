@@ -1,7 +1,7 @@
 # Circuito Amanda 60 · matriz de curadoria
 
 Gerado de `buildRoute`. Roteiro observacional experimental; esta matriz não valida conteúdo clínico.
-A flag `VITE_CIRCUITO_AMANDA_60` está desligada por padrão. Ativar apenas após decisão clínica. A Amanda atual permanece na rota `/amanda`.
+A flag por clínica `amanda_circuito_60` está desligada por padrão; só o titular liga em Configurações → Recursos, após decisão clínica. A Amanda atual permanece na rota `/amanda`.
 
 ## Inventário preservado
 
@@ -236,4 +236,4 @@ Cada linha reproduz o texto da atividade existente; não acrescenta critério cl
 
 ## Rollback
 
-Desligar `VITE_CIRCUITO_AMANDA_60` e republicar o mesmo código. A rota, API e banco existentes não mudam.
+Desligar `amanda_circuito_60` em Configurações → Recursos. Sem migração; rota, API e banco existentes não mudam.

@@ -23,7 +23,7 @@ export interface ClinicFeatureDefinition {
   defaultEnabled: boolean;
 }
 
-export const clinicFeatureKeys = ["remote_intake", "remote_scales", "mevo_prescription"] as const;
+export const clinicFeatureKeys = ["remote_intake", "remote_scales", "mevo_prescription", "amanda_circuito_60"] as const;
 
 export type ClinicFeatureKey = (typeof clinicFeatureKeys)[number];
 
@@ -48,6 +48,12 @@ export const clinicFeatureCatalog: ReadonlyArray<ClinicFeatureDefinition> = Obje
     description:
       "Permite encaminhar questionários de registro para a família responder fora da clínica. Desligado, nenhum link novo é emitido e os já enviados param de aceitar respostas.",
     defaultEnabled: true,
+  }),
+  Object.freeze({
+    key: "amanda_circuito_60",
+    label: "Circuito Amanda 60 · experimental",
+    description: "Rota observacional experimental dentro da Amanda: cinco domínios, sessão temporária e mapa descritivo para o médico, sem escore. Desligado por padrão; somente o titular da clínica altera. Nada é gravado no prontuário.",
+    defaultEnabled: false,
   }),
 ]);
 

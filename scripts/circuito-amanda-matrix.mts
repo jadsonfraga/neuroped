@@ -5,7 +5,7 @@ const months = [0, 1, 3, 6, 9, 12, 15, 18, 24, 36, 48, 60, 72, 108, 144, 180, 21
 const out = [
   "# Circuito Amanda 60 · matriz de curadoria", "",
   "Gerado de `buildRoute`. Roteiro observacional experimental; esta matriz não valida conteúdo clínico.",
-  "A flag `VITE_CIRCUITO_AMANDA_60` está desligada por padrão. Ativar apenas após decisão clínica. A Amanda atual permanece na rota `/amanda`.", "",
+  "A flag por clínica `amanda_circuito_60` está desligada por padrão; só o titular liga em Configurações → Recursos, após decisão clínica. A Amanda atual permanece na rota `/amanda`.", "",
   "## Inventário preservado", "",
   "Amanda v1.8 já oferece 17 faixas, preparação, EON, DIRECT-5, Reconhecimento Visual, Só tablet, TabletExamCard, pausa, revisão e prévia temporária. A rota `/amanda` e seus contratos de navegação permanecem. Escalas, prontuário, agenda, documentos/PDF, perfis e permissões não são modificados por este incremento. Não foram adicionados API, schema ou IDs persistidos.",
   "A classificação abaixo é apenas leitura da atividade de origem existente. Uma via de resposta por desenho não comprova, por si, observação de motricidade fina. Onde há ambiguidade, o domínio fica pendente.", "",
@@ -43,5 +43,5 @@ out.push(...details, "## Lacunas e proposta para decisão", "", ...pending, "", 
   "- EON `trace`/`assembled`: definir proveniência de cada toque antes de sintetizar o registro.",
   "- Evidência persistente, foto e exportação: definir consentimento, destino e conferência médica; continuam indisponíveis.",
   "- Substituição visual de 72–239 meses: requer decisão sobre `AMANDA_PICTURE_SWAP_MAX_MONTHS`; o limite atual é 71.",
-  "", "## Rollback", "", "Desligar `VITE_CIRCUITO_AMANDA_60` e republicar o mesmo código. A rota, API e banco existentes não mudam.", "");
+  "", "## Rollback", "", "Desligar `amanda_circuito_60` em Configurações → Recursos. Sem migração; rota, API e banco existentes não mudam.", "");
 writeFileSync("docs/clinical/CIRCUITO_AMANDA_60_MATRIZ.md", out.join("\n"));

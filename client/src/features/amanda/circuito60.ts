@@ -17,9 +17,19 @@ import {
 export const CIRCUITO_VERSION = "Circuito Amanda 60 · roteiro observacional autoral não validado";
 export const CIRCUITO_LIMIT_MINUTES = 60;
 
-/** Flag desligada por padrão; só "1"/"true" (VITE_CIRCUITO_AMANDA_60) ligam. */
-export function circuito60Enabled(value: unknown): boolean {
-  return value === "1" || value === "true";
+/** Chave da flag por clínica em shared/clinicFeatures.ts (desligada por padrão; só o titular liga). */
+export const CIRCUITO_FLAG = "amanda_circuito_60";
+
+/**
+ * Lê a resposta de GET /api/tenants/:id/features e só libera o circuito quando a
+ * resposta é da clínica ativa e traz a flag explicitamente ligada.
+ */
+export function circuito60Authorized(payload: unknown, clinicId: string | null): boolean {
+  if (!clinicId || !payload || typeof payload !== "object") return false;
+  const body = payload as { clinicId?: unknown; features?: unknown };
+  if (body.clinicId !== clinicId || !Array.isArray(body.features)) return false;
+  return body.features.some((feature) => Boolean(feature) && typeof feature === "object"
+    && (feature as { key?: unknown }).key === CIRCUITO_FLAG && (feature as { enabled?: unknown }).enabled === true);
 }
 
 export const CIRCUITO_DOMAINS = ["linguagem", "social", "cognicao", "motor-grosso", "motor-fino"] as const;

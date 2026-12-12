@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   CIRCUITO_DOMAINS, CIRCUITO_OUTCOMES, applySubstitution, buildDomainMap, buildRoute,
-  childJourney, circuito60Enabled, createSession, elapsedMs, materialBox, pauseSession,
+  CIRCUITO_FLAG, childJourney, circuito60Authorized, createSession, elapsedMs, materialBox, pauseSession,
   recordOutcome, renderDomainMapText, resumeSession, reviseOutcome, stationCard,
   type CircuitoRoute,
 } from "../../client/src/features/amanda/circuito60";
@@ -237,10 +237,12 @@ test("caixa de material imprimível por faixa e modo sem material declarando lac
 });
 
 test("flag desligada por padrão", () => {
-  assert.equal(circuito60Enabled(undefined), false);
-  assert.equal(circuito60Enabled(""), false);
-  assert.equal(circuito60Enabled("0"), false);
-  assert.equal(circuito60Enabled("1"), true);
+  const on = { clinicId: "c-sint", features: [{ key: CIRCUITO_FLAG, enabled: true }] };
+  assert.equal(circuito60Authorized(on, "c-sint"), true);
+  assert.equal(circuito60Authorized(on, "outra-clinica"), false, "resposta de outra clínica não liga");
+  assert.equal(circuito60Authorized(on, null), false);
+  assert.equal(circuito60Authorized({ clinicId: "c-sint", features: [{ key: CIRCUITO_FLAG, enabled: "true" }] }, "c-sint"), false);
+  for (const bad of [null, undefined, "x", 1, [], { clinicId: "c-sint", features: {} }]) assert.equal(circuito60Authorized(bad, "c-sint"), false);
 });
 
 test("nada persiste: motor e UI sem API, localStorage, sessionStorage ou mídia", () => {

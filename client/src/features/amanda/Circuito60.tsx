@@ -4,6 +4,12 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 import type { NeonatalBand } from "./plan";
+import { examBandForCompletedMonths } from "@/data/assistantAgeRouting";
+import {
+  CIRCUITO_PROTOCOL_VERSION, appendAudit, applicationQuality, carryJustification, decideEntry, pendingAdaptations, protocolStamp,
+  type AuditActor, type AuditAction, type AuditTrail, type EntryRequest, type ProtocolStamp,
+} from "./circuito60Governanca";
+import { OUTCOME_DEFINITIONS, TRAINING_CASES, TRAINING_STATUS, checkTraining, type TrainingResult } from "./circuito60Treino";
 import {
   CIRCUITO_CONTEXT_OPTIONS, CIRCUITO_DOMAINS, CIRCUITO_OUTCOMES, CIRCUITO_VERSION,
   applySubstitution, buildRoute, childJourney, circuitoDomainLabels, circuitoOutcomeLabels,
@@ -50,12 +56,32 @@ export default function Circuito60() {
   const [now, setNow] = useState(Date.now);
   const heading = useRef<HTMLHeadingElement>(null);
   const childDialog = useRef<HTMLDialogElement>(null);
+  // Governança: faixa aplicada, versão, trilha e tempo por estação (só memória desta aba).
+  const [otherBand, setOtherBand] = useState("");
+  const [justification, setJustification] = useState("");
+  const [stamp, setStamp] = useState<ProtocolStamp | null>(null);
+  const [trail, setTrail] = useState<AuditTrail>([]);
+  const [stationMs, setStationMs] = useState<Record<string, number>>({});
+  const [enteredMs, setEnteredMs] = useState(0);
+  const [mapChecked, setMapChecked] = useState(false);
+  const [trainingAnswers, setTrainingAnswers] = useState<Record<string, CircuitoOutcome>>({});
+  const [trainingResult, setTrainingResult] = useState<TrainingResult | null>(null);
 
   const months = /^\d{1,3}$/.test(age) ? Number(age) : null;
+  const requested = otherBand !== "" && /^\d{1,3}$/.test(otherBand) ? Number(otherBand) : undefined;
+  const entry = months !== null && months > 0 && requested !== undefined && requested > 0
+    ? decideEntry({ months, requestedMonths: requested, justification }, (value) => examBandForCompletedMonths(String(value)))
+    : null;
+  const appliedMonths = entry?.ok ? entry.bandMonths : months;
+  const entryBlocked = Boolean(otherBand !== "" && (!entry || !entry.ok));
   const preview = useMemo(
-    () => (months === null ? null : buildRoute({ months, neonatal, context, resources, focus })),
-    [months, neonatal, context, resources, focus],
+    () => (appliedMonths === null ? null : buildRoute({ months: appliedMonths, neonatal, context, resources, focus })),
+    [appliedMonths, neonatal, context, resources, focus],
   );
+  function changeEntry(next: EntryRequest) {
+    const carried = carryJustification({ months: months ?? -1, requestedMonths: requested, justification }, next);
+    setJustification(carried.justification ?? "");
+  }
   const ordered = session
     ? session.order.map((id) => session.route.stations.find((s) => s.id === id)).filter(Boolean)
     : [];
@@ -102,9 +128,47 @@ export default function Circuito60() {
     return () => window.clearInterval(id);
   }, [session, review]);
 
+  function audit(action: AuditAction, actor: AuditActor, extra: Partial<Parameters<typeof appendAudit>[1]> = {}, base: AuditTrail = trail, at = session ? elapsedMs(session, Date.now()) : 0) {
+    const next = appendAudit(base, { atActiveMs: at, actor, action, ...extra });
+    setTrail(next);
+    return next;
+  }
+  function stationSha(id: string) { return stamp?.stations.find((v) => v.stationId === id)?.short; }
+  /** Fecha o tempo da estação atual antes de navegar (tempo ativo, pausas não contam). */
+  function leaveStation(target: CircuitoSession) {
+    const current = ordered[index];
+    const at = elapsedMs(target, Date.now());
+    if (current) setStationMs((previous) => ({ ...previous, [current.id]: (previous[current.id] ?? 0) + Math.max(0, at - enteredMs) }));
+    setEnteredMs(at);
+  }
+  function goTo(next: number) {
+    if (!session) return;
+    leaveStation(session);
+    const target = ordered[next];
+    if (target) audit("estacao-iniciada", "assistente", { stationId: target.id, stationSha: stationSha(target.id) });
+    setIndex(next);
+  }
+  function openReview() {
+    if (!session) return;
+    leaveStation(session);
+    const paused = pauseSession(session, Date.now());
+    setSession(paused);
+    audit("revisao-aberta", "assistente", {}, trail, elapsedMs(paused, Date.now()));
+    setReview(true);
+  }
+
   function begin() {
-    if (!preview) return;
-    const started = createSession(route ?? preview, Date.now());
+    if (!preview || entryBlocked) return;
+    const applied = route ?? preview;
+    const started = createSession(applied, Date.now());
+    let opened = appendAudit([], { atActiveMs: 0, actor: "assistente", action: "rota-montada" });
+    if (entry?.outOfBand) opened = appendAudit(opened, { atActiveMs: 0, actor: "assistente", action: "inicio-fora-da-faixa" });
+    setTrail(opened);
+    setStationMs({});
+    setEnteredMs(0);
+    setMapChecked(false);
+    setStamp(null);
+    void protocolStamp(applied.stations).then(setStamp);
     setSession(started);
     setIndex(0);
     setReview(false);
@@ -120,11 +184,23 @@ export default function Circuito60() {
     setIndex(0);
     setNotes({});
     setChildOpen(false);
+    setTrail([]);
+    setStamp(null);
+    setStationMs({});
+    setEnteredMs(0);
+    setMapChecked(false);
   }
 
   function choose(outcome: CircuitoOutcome) {
     if (!session || !station) return;
-    setSession(recordOutcome(session, station.id, outcome, Date.now(), notes[station.id]?.trim()));
+    const next = recordOutcome(session, station.id, outcome, Date.now(), notes[station.id]?.trim());
+    const at = elapsedMs(session, Date.now());
+    let nextTrail = appendAudit(trail, { atActiveMs: at, actor: "assistente", action: "desfecho-registrado", stationId: station.id, stationSha: stationSha(station.id), outcome });
+    for (const adaptation of next.adaptations.slice(session.adaptations.length)) {
+      nextTrail = appendAudit(nextTrail, { atActiveMs: at, actor: "sistema", action: "adaptacao-sugerida", stationId: adaptation.stationId, rule: adaptation.rule });
+    }
+    setTrail(nextTrail);
+    setSession(next);
     setNotes(previous => { const next = { ...previous }; delete next[station.id]; return next; });
   }
 
@@ -168,7 +244,7 @@ export default function Circuito60() {
           <label className="block max-w-xs font-medium">
             Idade em meses completos
             <input className={field} value={age} inputMode="numeric" maxLength={3} autoComplete="off"
-              onChange={(event) => { setAge(event.target.value); setRoute(null); }} />
+              onChange={(event) => { changeEntry({ months: Number(event.target.value), requestedMonths: requested }); setAge(event.target.value); setRoute(null); }} />
           </label>
           {months === 0 && (
             <label className="block max-w-xs font-medium">
@@ -181,6 +257,22 @@ export default function Circuito60() {
               </select>
             </label>
           )}
+          <details className="rounded-xl border p-3" open={otherBand !== ""}>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Aplicar a rota de outra faixa (exige justificativa)</summary>
+            <label className="block max-w-xs text-sm font-medium">
+              Mês da faixa a aplicar
+              <input className={field} value={otherBand} inputMode="numeric" maxLength={3} autoComplete="off"
+                onChange={(event) => { changeEntry({ months: months ?? -1, requestedMonths: Number(event.target.value) }); setOtherBand(event.target.value); setRoute(null); }} />
+            </label>
+            {otherBand !== "" && <label className="block text-sm font-medium">
+              Justificativa escrita (sem identificador)
+              <textarea className={field} rows={2} maxLength={400} value={justification}
+                onChange={(event) => setJustification(event.target.value)} />
+            </label>}
+            {otherBand !== "" && entry?.issue && <p role="alert" className="text-sm">{entry.issue}</p>}
+            {otherBand !== "" && !entry && <p role="alert" className="text-sm">Informe a idade da criança e um mês de 1 a 239 para a outra faixa.</p>}
+            {entry?.ok && entry.outOfBand && <p role="status" className="text-sm">Rota da faixa {examBandForCompletedMonths(String(entry.bandMonths))}, fora da faixa da idade; a justificativa entra na revisão. Trocar idade ou faixa apaga a justificativa.</p>}
+          </details>
           <fieldset className="space-y-1 rounded-xl border p-3">
             <legend className="px-1 text-sm font-semibold">Contexto de hoje (opcional)</legend>
             {CIRCUITO_CONTEXT_OPTIONS.map((option) => (
@@ -262,7 +354,10 @@ export default function Circuito60() {
               </details>
             </div>
           )}
-          <Button className="min-h-11" disabled={!preview} onClick={begin}>Iniciar circuito</Button>
+          <TrainingPanel answers={trainingAnswers} result={trainingResult}
+            onAnswer={(id, value) => { setTrainingAnswers((previous) => ({ ...previous, [id]: value })); setTrainingResult(null); }}
+            onCheck={() => setTrainingResult(checkTraining(trainingAnswers))} />
+          <Button className="min-h-11" disabled={!preview || entryBlocked} onClick={begin}>Iniciar circuito</Button>
         </div>
       )}
 
@@ -275,11 +370,15 @@ export default function Circuito60() {
             </p>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" className="min-h-11"
-                onClick={() => setSession(paused ? resumeSession(session, Date.now()) : pauseSession(session, Date.now()))}>
+                onClick={() => {
+                  const next = paused ? resumeSession(session, Date.now()) : pauseSession(session, Date.now());
+                  audit(paused ? "retomada" : "pausa", "assistente", {}, trail, elapsedMs(next, Date.now()));
+                  setSession(next);
+                }}>
                 {paused ? "Retomar" : "Pausar"}
               </Button>
               <Button variant="outline" className="min-h-11"
-                onClick={() => { setSession(pauseSession(session, Date.now())); setReview(true); }}>
+                onClick={openReview}>
                 Encerrar e revisar
               </Button>
               <Button variant="outline" className="min-h-11" onClick={() => setConfirmingDiscard(true)}>
@@ -322,23 +421,30 @@ export default function Circuito60() {
                     onChange={(event) => setNotes(previous => ({ ...previous, [station.id]: event.target.value }))}
                     placeholder="Descreva o que ocorreu, sem nomes." />
                 </label>
-                {session.adaptations.filter((a) => a.stationId === station.id).map((adaptation) => (
-                  <p key={adaptation.rule} role="status" className="rounded-lg border border-dashed p-2 text-sm">
+                {session.adaptations.filter((a) => a.stationId === station.id).map((adaptation, i) => (
+                  <p key={`${adaptation.rule}-${i}`} role="status" className="rounded-lg border border-dashed p-2 text-sm">
                     Adaptação registrada ({adaptation.rule}): {adaptation.reason} {adaptation.suggestion}
                   </p>
+                ))}
+                {pendingAdaptations(trail).filter((event) => event.stationId === station.id).map((event) => (
+                  <div key={event.seq} role="group" aria-label={`Confirmar adaptação ${event.rule ?? ""}`} className="flex flex-wrap items-center gap-2 text-sm">
+                    <span>Seguir a sugestão “{event.rule}”?</span>
+                    <Button variant="outline" className="min-h-11" onClick={() => audit("adaptacao-confirmada", "assistente", { refersTo: event.seq, stationId: event.stationId, rule: event.rule })}>Seguir</Button>
+                    <Button variant="outline" className="min-h-11" onClick={() => audit("adaptacao-recusada", "assistente", { refersTo: event.seq, stationId: event.stationId, rule: event.rule })}>Não seguir</Button>
+                  </div>
                 ))}
               </>
             )}
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" className="min-h-11" disabled={index === 0}
-                onClick={() => setIndex(index - 1)}>Anterior</Button>
+                onClick={() => goTo(index - 1)}>Anterior</Button>
               {index < ordered.length - 1 ? (
-                <Button className="min-h-11" onClick={() => setIndex(index + 1)}>
+                <Button className="min-h-11" onClick={() => goTo(index + 1)}>
                   {station.status === "ativa" ? "Próxima estação" : "Pular estação"}
                 </Button>
               ) : (
                 <Button className="min-h-11"
-                  onClick={() => { setSession(pauseSession(session, Date.now())); setReview(true); }}>
+                  onClick={openReview}>
                   Revisar circuito
                 </Button>
               )}
@@ -369,7 +475,9 @@ export default function Circuito60() {
                       <select className={field} value={session.records[item.id]?.outcome ?? ""}
                         onChange={(event) => {
                           if (event.target.value) {
-                            setSession(reviseOutcome(session, item.id, event.target.value as CircuitoOutcome));
+                            const outcome = event.target.value as CircuitoOutcome;
+                            audit("desfecho-corrigido", "assistente", { stationId: item.id, stationSha: stationSha(item.id), outcome });
+                            setSession(reviseOutcome(session, item.id, outcome));
                           }
                         }}>
                         <option value="">Não registrado (não alcançado)</option>
@@ -404,10 +512,17 @@ export default function Circuito60() {
               </ul>
             </div>
           )}
+          <ReviewGovernance session={session} stamp={stamp} stationMs={stationMs} trail={trail}
+            justification={entry?.ok && entry.outOfBand ? entry.justification : ""} />
           <h3 className="font-semibold">Mapa descritivo por domínio</h3>
           <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border p-3 text-sm">
             {renderDomainMapText(session)}
+            {`\n\nVersão do protocolo: ${CIRCUITO_PROTOCOL_VERSION} · rota ${stamp ? stamp.routeSha256.slice(0, 12) : "calculando"}`}
           </pre>
+          <Button variant="outline" className="min-h-11" disabled={mapChecked}
+            onClick={() => { audit("mapa-conferido", "medico"); setMapChecked(true); }}>
+            {mapChecked ? "Mapa conferido pelo médico" : "Registrar que o médico conferiu o mapa"}
+          </Button>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" className="min-h-11" onClick={() => setReview(false)}>
               Voltar ao circuito sem perder registros
@@ -482,5 +597,53 @@ function ChildJourney({ route, index, finished = false }: { route: CircuitoRoute
         ))}
       </ol>
     </div>
+  );
+}
+
+/** Revisão: versão aplicada, controle de qualidade da aplicação e trilha (sem gravar nada). */
+function ReviewGovernance({ session, stamp, stationMs, trail, justification }: {
+  session: CircuitoSession; stamp: ProtocolStamp | null; stationMs: Record<string, number>; trail: AuditTrail; justification: string;
+}) {
+  const issues = applicationQuality({ stations: session.route.stations, records: session.records, stationActiveMs: stationMs, trail });
+  return (
+    <section aria-label="Qualidade da aplicação" className="space-y-2 rounded-xl border p-3 text-sm" data-testid="circuito60-quality">
+      <h3 className="font-semibold">Qualidade da aplicação e versão</h3>
+      <p>Versão do protocolo {CIRCUITO_PROTOCOL_VERSION}{stamp ? ` · rota ${stamp.routeSha256.slice(0, 12)} · ${stamp.stations.length} estações carimbadas` : " · calculando versão"}.</p>
+      {justification && <p>Rota fora da faixa da idade. Justificativa: {justification}</p>}
+      {issues.length === 0
+        ? <p>Nenhum ponto de conferência na aplicação.</p>
+        : <ul className="list-disc pl-5">{issues.map((issue, i) => <li key={`${issue.kind}-${issue.stationId ?? issue.domain ?? i}`}>{issue.message}</li>)}</ul>}
+      <p className="text-muted-foreground">Fala da aplicação, nunca da criança. Trilha desta sessão: {trail.length} eventos, só nesta aba.</p>
+    </section>
+  );
+}
+
+/** Treino com situações fictícias. Proposta aguardando aprovação do Dr. Jadson. */
+function TrainingPanel({ answers, result, onAnswer, onCheck }: {
+  answers: Record<string, CircuitoOutcome>; result: TrainingResult | null;
+  onAnswer: (id: string, value: CircuitoOutcome) => void; onCheck: () => void;
+}) {
+  return (
+    <details className="rounded-xl border p-3" data-testid="circuito60-training">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Treino da aplicadora com situações fictícias</summary>
+      <p className="text-sm text-muted-foreground">Status: {TRAINING_STATUS}. Mede só o treino de registro, nunca a criança.</p>
+      <ol className="mt-2 space-y-3 text-sm">
+        {TRAINING_CASES.map((item) => (
+          <li key={item.id}>
+            <label className="block font-medium">{item.situation}
+              <select className={field} value={answers[item.id] ?? ""} onChange={(event) => onAnswer(item.id, event.target.value as CircuitoOutcome)}>
+                <option value="">Escolha o registro</option>
+                {CIRCUITO_OUTCOMES.map((outcome) => <option key={outcome} value={outcome}>{circuitoOutcomeLabels[outcome]}</option>)}
+              </select>
+            </label>
+          </li>
+        ))}
+      </ol>
+      <Button variant="outline" className="mt-2 min-h-11" onClick={onCheck}>Conferir respostas do treino</Button>
+      {result && <div role="status" className="mt-2 space-y-1 text-sm">
+        <p>{result.passed ? `Treino concluído: ${result.agreed} de ${result.total} iguais ao gabarito.` : `${result.agreed} de ${result.total} iguais ao gabarito. Revise as definições abaixo e tente de novo.`}</p>
+        {result.mismatches.map((miss) => <p key={miss.id}>{circuitoOutcomeLabels[miss.expected]}: {OUTCOME_DEFINITIONS[miss.expected]}</p>)}
+      </div>}
+    </details>
   );
 }

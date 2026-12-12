@@ -760,7 +760,7 @@ function RecursosSection({ clinicId, permissions }: { clinicId: string; permissi
               <Switch
                 aria-label={`${feature.label}: ${feature.enabled ? "ligado" : "desligado"}`}
                 checked={feature.enabled}
-                disabled={!editable || busyKey !== null}
+                disabled={!editable || busyKey !== null || (feature.key === "amanda_circuito_60" && !hasPermission(permissions, "organization.lifecycle.manage"))}
                 onCheckedChange={(next) => void toggle(feature, next)}
               />
             </div>

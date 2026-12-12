@@ -7,9 +7,11 @@ correção ou som de erro. A criança nunca vê domínio, registro ou resultado.
 Notas da sessão são temporárias, sem identificador, sem API, sem
 localStorage/sessionStorage e sem mídia, até o Dr. Jadson decidir o destino.
 
-- **Flag:** `VITE_CIRCUITO_AMANDA_60=1` liga (desligada por padrão). Com a flag
-  desligada, `/amanda` renderiza a Amanda atual sem mudança. Rollback = desligar
-  a flag (ou reverter o PR); nenhuma rota, API, schema ou ID persistido muda.
+- **Flag:** por clínica, `amanda_circuito_60` em `shared/clinicFeatures.ts`,
+  desligada por padrão; só o titular liga em Configurações → Recursos (auditado).
+  A Amanda lê `GET /api/tenants/:id/features` uma vez, fail-closed. Desligada,
+  `/amanda` renderiza a Amanda atual sem mudança. Rollback = desligar a flag (ou
+  reverter o PR); nenhuma rota, API, schema ou ID persistido muda.
 - **Motor puro:** `client/src/features/amanda/circuito60.ts` sobre o plano
   Amanda existente (`plan.ts`: EON, DIRECT-5, Reconhecimento Visual, Só tablet,
   observação motora/mediada). Domínio deriva da atividade de origem.

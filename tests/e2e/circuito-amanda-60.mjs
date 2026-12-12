@@ -1,19 +1,36 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
-import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions, startStaticServer } from "../../scripts/lib/browser-audit-runtime.mjs";
+import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions, ensureClientBuild, startStaticServer } from "../../scripts/lib/browser-audit-runtime.mjs";
 import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts/lib/synthetic-clinical-api.mjs";
 
-execFileSync("npm", ["run", "build:client"], {
-  cwd: process.cwd(), env: { ...process.env, VITE_CIRCUITO_AMANDA_60: "1" }, stdio: "ignore",
-});
-const server = await startStaticServer(`${process.cwd()}/dist/public`, {
+// Flag por clínica: o mesmo build serve as duas situações; só a API sintética muda.
+const dist = ensureClientBuild(process.cwd(), "authenticated");
+const offServer = await startStaticServer(dist, {
   port: 0, apiHandler: createSyntheticClinicalApi({ patients: "empty", userRole: "operator", multiTenant: true }),
+});
+const server = await startStaticServer(dist, {
+  port: 0, apiHandler: createSyntheticClinicalApi({ patients: "empty", userRole: "operator", multiTenant: true, clinicFeatures: { amanda_circuito_60: true } }),
 });
 let browser;
 try {
   browser = await chromium.launch(auditBrowserLaunchOptions());
+  {
+    // Flag desligada (padrão do catálogo): Amanda atual, sem circuito.
+    const context = await browser.newContext({ viewport: { width: 1024, height: 800 }, serviceWorkers: "block" });
+    await context.addInitScript(storage => {
+      for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
+    }, ACCEPTED_FIRST_VISIT_STORAGE);
+    const page = await context.newPage();
+    await page.goto(offServer.origin + "/?next=%2Famanda#/login");
+    await page.locator("#login-email").fill(SYNTHETIC_CREDENTIALS.email);
+    await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
+    await page.getByTestId("login-form").locator('button[type="submit"]').click();
+    await page.waitForURL(url => url.hash === "#/amanda");
+    await page.getByRole("heading", { name: "Amanda", exact: true }).waitFor();
+    assert.equal(await page.getByRole("heading", { name: "Circuito Amanda 60" }).count(), 0, "flag desligada mostrou o circuito");
+    await context.close();
+  }
   for (const width of [1024, 320]) {
     const context = await browser.newContext({ viewport: { width, height: 800 }, serviceWorkers: "block" });
     await context.addInitScript(storage => {
@@ -55,11 +72,9 @@ try {
     assert.equal(overflowing, false, `${width}px com rolagem horizontal`);
     await context.close();
   }
-  console.log("Circuito Amanda 60: isolamento infantil, Escape e 320px OK");
+  console.log("Circuito Amanda 60: flag por clínica desligada e ligada, isolamento infantil, Escape e 320px OK");
 } finally {
   if (browser) await browser.close();
   await server.close();
-  execFileSync("npm", ["run", "build:client"], {
-    cwd: process.cwd(), env: { ...process.env, VITE_CIRCUITO_AMANDA_60: "0" }, stdio: "ignore",
-  });
+  await offServer.close();
 }

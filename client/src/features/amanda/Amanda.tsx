@@ -9,7 +9,7 @@ import { useClinic } from "@/contexts/ClinicContext";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { emptyAssistantObservation } from "@/lib/assistantObservation";
 import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
-import { getAuthSessionEpoch } from "@/lib/authClient";
+import { authFetch, getAuthSessionEpoch } from "@/lib/authClient";
 import { EonSingleMission } from "@/features/eon-digital/EonDigital";
 import { Direct5ChildView } from "@/features/direct5/Direct5";
 import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, amandaSharedBandNote, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
@@ -21,12 +21,32 @@ import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopSta
 import { ChoiceCards } from "./ChoiceCards";
 import { amendInteraction, hasScreenResponse, sequenceDisplayOrder, type InteractionEvent, type StepInteraction } from "./interaction";
 import { InteractionReview } from "./InteractionReview";
-import { circuito60Enabled } from "./circuito60";
+import { circuito60Authorized } from "./circuito60";
 import "./amanda.css";
 
-// Circuito Amanda 60: flag desligada por padrão (VITE_CIRCUITO_AMANDA_60=1 liga).
-// Com a flag desligada, a Amanda atual é renderizada sem nenhuma mudança.
+// Circuito Amanda 60: flag por clínica `amanda_circuito_60`, desligada por padrão e
+// alterável só pelo titular. Desligada (ou ilegível), a Amanda atual sem nenhuma mudança.
 const Circuito60 = lazy(() => import("./Circuito60"));
+
+/**
+ * Lê a flag da clínica ativa uma vez por escopo. Enquanto lê, nada é montado, para
+ * que a resposta nunca troque um roteiro já em andamento. Erro, resposta de outra
+ * clínica ou valor não booleano = desligada (fail-closed).
+ */
+function useCircuito60(clinicId: string | null): boolean | "loading" {
+  const [state, setState] = useState<{ clinicId: string; enabled: boolean } | null>(null);
+  useEffect(() => {
+    if (!clinicId) return;
+    const controller = new AbortController();
+    void authFetch(`/api/tenants/${encodeURIComponent(clinicId)}/features`, { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(payload => { if (!controller.signal.aborted) setState({ clinicId, enabled: circuito60Authorized(payload, clinicId) }); })
+      .catch(() => { if (!controller.signal.aborted) setState({ clinicId, enabled: false }); });
+    return () => controller.abort();
+  }, [clinicId]);
+  if (!clinicId) return false;
+  return state?.clinicId === clinicId ? state.enabled : "loading";
+}
 
 const formats = ["Toque da criança", "Escolha da criança registrada pela aplicadora", "Fala", "Gesto ou olhar", "CAA habitual", "Escrita", "Ação corporal", "Combinação de formas", "Sem resposta"] as const;
 const understanding = [amandaUnderstandingConfirmed, "Precisou de demonstração ou reformulação", "Compreensão não confirmada", "Não foi possível verificar"] as const;
@@ -43,9 +63,12 @@ const leaveAmanda = (href: string, active: string, sessionInvalid = false) => {
 
 export default function Amanda() {
   const { user, accessMode, isAuthenticated } = useAuth();
-  const { activeClinicId, isLoading: clinicLoading } = useClinic();
+  const { activeClinic, activeClinicId, isLoading: clinicLoading } = useClinic();
   const scope = JSON.stringify([user?.id, user?.role, accessMode, isAuthenticated, activeClinicId, getAuthSessionEpoch()]);
-  if (!circuito60Enabled(import.meta.env?.VITE_CIRCUITO_AMANDA_60)) {
+  const circuitClinic = accessMode === "remote" && isAuthenticated && activeClinic?.status === "active" && activeClinic.id === activeClinicId ? activeClinicId : null;
+  const circuit = useCircuito60(circuitClinic);
+  if (circuit === "loading") return <p role="status" className="px-4 py-6">Carregando Amanda…</p>;
+  if (!circuit) {
     return <AmandaSession key={scope} clinicLoading={clinicLoading} />;
   }
   return <Suspense fallback={<p role="status" className="px-4 py-6">Carregando Amanda…</p>}>
