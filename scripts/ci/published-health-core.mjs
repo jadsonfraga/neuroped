@@ -9,6 +9,10 @@ export const PUBLISHED_HEALTH_CHECKS = Object.freeze([
   { platform: "cloudflare", kind: "deploy-sentinel", url: "https://neuroped.pages.dev/deploy-check.json" },
   { platform: "cloudflare", kind: "api-health", url: "https://neuroped.pages.dev/api/health" },
   { platform: "cloudflare", kind: "public-shell", url: "https://neuroped.pages.dev/" },
+  // PWA instalável e base do app Android (TWA): o manifesto publicado precisa
+  // manter a identidade estável e os ícones maskable que o Android recorta.
+  { platform: "cloudflare", kind: "pwa-manifest", url: "https://neuroped.pages.dev/manifest.json" },
+  { platform: "cloudflare", kind: "pwa-maskable-icon", url: "https://neuroped.pages.dev/icon-maskable-512.png" },
   { platform: "vercel", kind: "deploy-sentinel", url: "https://superneuroped.vercel.app/deploy-check.json" },
   { platform: "vercel", kind: "public-shell", url: "https://superneuroped.vercel.app/" },
   { platform: "github-pages", kind: "canonical-redirector", url: "https://jadsonfraga.github.io/neuroped/" },
@@ -62,6 +66,25 @@ export function evaluatePublishedHealthCheck(check, body, expectedCommit) {
         throw new Error(`commit divergente: ${json.commit}`);
       }
     }
+    return true;
+  }
+  if (check.kind === "pwa-manifest") {
+    const json = JSON.parse(body);
+    if (json.id !== "/index.html") throw new Error(`manifesto sem id estável: ${json.id}`);
+    if (json.lang !== "pt-BR") throw new Error("manifesto sem lang pt-BR");
+    const maskable = (json.icons ?? []).filter((icon) => String(icon.purpose ?? "").split(/\s+/).includes("maskable"));
+    if (!maskable.some((icon) => /icon-maskable-512\.png$/.test(String(icon.src)))) {
+      throw new Error("manifesto sem ícone maskable 512 próprio");
+    }
+    if (/nesplora|\beeg\b|eletroencefalograma/i.test(body)) {
+      throw new Error("manifesto cita serviço abandonado");
+    }
+    return true;
+  }
+  if (check.kind === "pwa-maskable-icon") {
+    // fetch().text() troca o byte 0x89 da assinatura PNG por U+FFFD; o resto
+    // da assinatura continua legível.
+    if (body.slice(1, 4) !== "PNG") throw new Error("ícone maskable não é PNG");
     return true;
   }
   if (!/neuroped|NeuroPed|canonical/i.test(body)) {
