@@ -1,13 +1,14 @@
 /**
- * Regra inegociável: o paciente não se autoagenda; só a recepção marca.
+ * Regra inegociável (2026-12-11/12): o paciente não se autoagenda; só a
+ * recepção autenticada converte pedido em consulta.
  *
- * Por padrão (sem PUBLIC_SELF_BOOKING="on") o servidor fecha marcar e remarcar
- * pelo link público, mesmo com o perfil `booking_enabled`: sem horários
- * oferecidos, `book`/`prepare_booking`/`reschedule` recusados com
- * RECEPTION_ONLY e nenhuma consulta criada. Continuam: ver o perfil, pedir
- * contato da recepção (lista de espera, que não reserva horário), consultar e
- * cancelar a própria reserva. Com a flag ligada, o caminho online antigo segue
- * igual (caracterização).
+ * NENHUMA flag reabre: mesmo com PUBLIC_SELF_BOOKING="on" no ambiente e
+ * perfil `booking_enabled`, `slots`/`book`/`prepare_booking`/
+ * `recover_booking`/`reschedule`/`review` respondem 403
+ * PUBLIC_SELF_BOOKING_DISABLED e nenhuma consulta é criada. Continuam
+ * abertos: ver profissionais/perfil, pedir contato da recepção (lista de
+ * espera com consentimento, que não reserva horário), consultar e
+ * cancelar a própria reserva.
  *
  * Rodar: node --import tsx tests/unit/public-booking-reception-only.test.ts
  * Só dados fictícios.
@@ -19,6 +20,7 @@ import { DatabaseSync } from "node:sqlite";
 import { onRequest as opsMiddleware } from "../../functions/api/operations/_middleware";
 import { onRequestGet as opsGet, onRequestPost as opsPost } from "../../functions/api/operations/index";
 import { onRequestGet as publicGet, onRequestPost as publicPost } from "../../functions/api/public-booking";
+import { encryptText, sha256 } from "../../functions/api/operations/_core";
 
 const OPERATIONAL_KEY = "chave-operacional-de-teste-com-32-caracteres!!";
 const raw = new DatabaseSync(":memory:");
@@ -56,6 +58,7 @@ const db = {
 } as unknown as D1Database;
 
 const receptionEnv = () => ({ DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY });
+// Ambiente hostil: a flag antiga ligada não pode reabrir nada.
 const onlineEnv = () => ({ ...receptionEnv(), PUBLIC_SELF_BOOKING: "on" });
 
 const now = () => new Date().toISOString();
@@ -100,61 +103,87 @@ const serviceId = (raw.prepare(`SELECT id FROM booking_services`).get() as { id:
 const D = new Date(Date.now() + 15 * 864e5).toISOString().slice(0, 10);
 const count = (table: string) => (raw.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
 const contact = { guardianName: "Resp Sintético", guardianEmail: "resp@example.test", guardianPhone: "11999998888", patientName: "Criança Sintética", privacyAccepted: true };
-const bookAt = (env: Record<string, unknown>, hour: string) => pub(env, { action: "book", provider: "dra-alfa", clinic: "clinica-alfa", serviceId, startsAtLocal: `${D}T${hour}`, ...contact });
 
-// Padrão: só a recepção marca.
-{
-  const profile = await pubGet(receptionEnv(), "action=profile&provider=dra-alfa&clinic=clinica-alfa");
-  assert.equal(profile.status, 200);
-  assert.equal(profile.body.bookingEnabled, true, "o perfil continua público");
-  assert.equal(profile.body.receptionOnly, true, "o cliente sabe que a marcação é pela recepção");
+// Só a recepção marca — sem flag e com a flag antiga ligada, igual.
+for (const [label, env] of [["sem flag", receptionEnv()], ["flag=on", onlineEnv()]] as const) {
+  const profile = await pubGet(env, "action=profile&provider=dra-alfa&clinic=clinica-alfa");
+  assert.equal(profile.status, 200, label);
+  assert.equal(profile.body.bookingEnabled, true, `${label}: o perfil continua público`);
+  assert.equal(profile.body.receptionOnly, true, `${label}: marcação é pela recepção`);
+  assert.equal(profile.body.userId, undefined, `${label}: perfil público sem id interno`);
+  assert.ok(profile.body.services.length > 0, `${label}: serviços para o pedido de contato`);
+  for (const service of profile.body.services) {
+    assert.equal(service.priceCents, undefined, `${label}: vitrine pública sem preço`);
+    assert.equal(service.providerUserId, undefined, `${label}: vitrine pública sem id interno`);
+  }
 
-  const slots = await pubGet(receptionEnv(), `action=slots&provider=dra-alfa&clinic=clinica-alfa&service=${serviceId}&date=${D}`);
-  assert.equal(slots.status, 200);
-  assert.deepEqual(slots.body.slots, [], "nenhum horário oferecido ao público");
-  assert.equal(slots.body.receptionOnly, true);
+  const providers = await pubGet(env, "action=providers&clinic=clinica-alfa");
+  assert.equal(providers.status, 200, label);
+  assert.deepEqual(providers.body.providers.map((item: any) => item.slug), ["dra-alfa"], `${label}: diretório para pedir contato`);
+
+  const slots = await pubGet(env, `action=slots&provider=dra-alfa&clinic=clinica-alfa&service=${serviceId}&date=${D}`);
+  assert.equal(slots.status, 403, `${label}: nenhum horário oferecido ao público`);
+  assert.equal(slots.body.code, "PUBLIC_SELF_BOOKING_DISABLED");
+  assert.equal(slots.body.slots, undefined);
 
   const before = count("appointments");
-  const booked = await bookAt(receptionEnv(), "09:00");
-  assert.equal(booked.status, 409);
-  assert.equal(booked.body.code, "RECEPTION_ONLY");
-  assert.match(booked.body.error, /somente pela recepção/);
-  const prepared = await pub(receptionEnv(), { action: "prepare_booking", provider: "dra-alfa", clinic: "clinica-alfa", serviceId, startsAtLocal: `${D}T09:00` });
-  assert.equal(prepared.status, 409);
-  assert.equal(prepared.body.code, "RECEPTION_ONLY");
-  assert.equal(count("appointments"), before, "nenhuma consulta criada pelo público");
+  for (const [action, body] of [
+    ["book", { action: "book", provider: "dra-alfa", clinic: "clinica-alfa", serviceId, startsAtLocal: `${D}T09:00`, ...contact }],
+    ["prepare_booking", { action: "prepare_booking", provider: "dra-alfa", clinic: "clinica-alfa", serviceId, startsAtLocal: `${D}T09:00` }],
+    ["recover_booking", { action: "recover_booking", provider: "dra-alfa", clinic: "clinica-alfa", attemptProof: "sintetico" }],
+    ["reschedule", { action: "reschedule", token: "sintetico", startsAtLocal: `${D}T11:00` }],
+    ["review", { action: "review", token: "sintetico", rating: 5, comment: "sintetico" }],
+  ] as const) {
+    const attempt = await pub(env, body);
+    assert.equal(attempt.status, 403, `${label}/${action}: ${JSON.stringify(attempt.body)}`);
+    assert.equal(attempt.body.code, "PUBLIC_SELF_BOOKING_DISABLED", `${label}/${action}`);
+    assert.match(attempt.body.error, /exclusivamente pela recepção/, `${label}/${action}`);
+  }
+  assert.equal(count("appointments"), before, `${label}: nenhuma consulta criada pelo público`);
 
-  // Pedir contato da recepção continua (não reserva horário).
+  // Pedir contato da recepção continua (não reserva horário), com consentimento.
   const waitBefore = count("waitlist_entries");
-  const waited = await pub(receptionEnv(), { action: "waitlist", provider: "dra-alfa", clinic: "clinica-alfa", serviceId, preferredDate: D, ...contact });
-  assert.equal(waited.status, 201, JSON.stringify(waited.body));
+  const noConsent = await pub(env, { action: "waitlist", provider: "dra-alfa", clinic: "clinica-alfa", serviceId, preferredDate: D, ...contact, privacyAccepted: false });
+  assert.equal(noConsent.status, 400, `${label}: sem consentimento não entra`);
+  assert.equal(noConsent.body.code, "CONSENT_REQUIRED");
+  assert.equal(count("waitlist_entries"), waitBefore, `${label}: sem consentimento nada grava`);
+  const waited = await pub(env, { action: "waitlist", provider: "dra-alfa", clinic: "clinica-alfa", serviceId, preferredDate: D, ...contact });
+  assert.equal(waited.status, 201, `${label}: ${JSON.stringify(waited.body)}`);
+  assert.equal(waited.body.status, "waiting");
   assert.equal(count("waitlist_entries"), waitBefore + 1);
-  assert.equal(count("appointments"), before, "pedido de contato não ocupa horário");
+  assert.equal(count("appointments"), before, `${label}: pedido de contato não ocupa horário`);
+  const evidence = raw.prepare(`SELECT COUNT(*) AS n FROM public_booking_consent_evidence WHERE waitlist_entry_id = ?`).get(waited.body.waitlistId) as { n: number };
+  assert.equal(evidence.n, 1, `${label}: evidência de consentimento gravada com a entrada`);
 }
 
-// Caracterização: com a flag ligada, o caminho online antigo segue igual.
-let token: string;
+// Reserva já existente (histórica, com código da família): remarcar pelo
+// público fecha mesmo com flag; consultar e cancelar seguem.
+const token = "codigo-sintetico-reserva-historica-recepcao-1";
 {
-  const profile = await pubGet(onlineEnv(), "action=profile&provider=dra-alfa&clinic=clinica-alfa");
-  assert.equal(profile.body.receptionOnly, false);
-  const slots = await pubGet(onlineEnv(), `action=slots&provider=dra-alfa&clinic=clinica-alfa&service=${serviceId}&date=${D}`);
-  assert.ok(slots.body.slots.length > 0, "horários oferecidos com a flag ligada");
-  const booked = await bookAt(onlineEnv(), "10:00");
-  assert.equal(booked.status, 201, JSON.stringify(booked.body));
-  token = booked.body.bookingToken ?? "";
-  assert.ok(token, "reserva online devolve o código");
-}
-
-// Reserva já existente: remarcar pelo público fecha; consultar e cancelar seguem.
-{
-  const rescheduled = await pub(receptionEnv(), { action: "reschedule", token, startsAtLocal: `${D}T11:00` });
-  assert.equal(rescheduled.status, 409);
-  assert.equal(rescheduled.body.code, "RECEPTION_ONLY");
-  const managed = await pub(receptionEnv(), { action: "manage", token });
+  const nowIso = new Date().toISOString();
+  raw.prepare(
+    `INSERT INTO appointments
+      (id, provider_user_id, clinic_id, service_id, starts_at_local, ends_at_local, timezone,
+       status, source, booking_token_hash, guardian_name_encrypted, guardian_email_encrypted,
+       guardian_phone_encrypted, patient_name_encrypted, amount_cents, payment_status, created_at, updated_at)
+     VALUES ('apt-historica-recepcao', 'prof-a', 'clinic-alfa', ?, ?, ?, 'America/Recife',
+       'confirmed', 'public', ?, ?, ?, ?, ?, 0, 'pending', ?, ?)`,
+  ).run(
+    serviceId, `${D}T10:00`, `${D}T11:00`, await sha256(token),
+    await encryptText(receptionEnv() as never, contact.guardianName, "guardian_name"),
+    await encryptText(receptionEnv() as never, contact.guardianEmail, "guardian_email"),
+    await encryptText(receptionEnv() as never, contact.guardianPhone, "guardian_phone"),
+    await encryptText(receptionEnv() as never, contact.patientName, "patient_name"),
+    nowIso, nowIso,
+  );
+  const rescheduled = await pub(onlineEnv(), { action: "reschedule", token, startsAtLocal: `${D}T11:00` });
+  assert.equal(rescheduled.status, 403);
+  assert.equal(rescheduled.body.code, "PUBLIC_SELF_BOOKING_DISABLED");
+  const managed = await pub(onlineEnv(), { action: "manage", token });
   assert.equal(managed.status, 200);
   assert.equal(managed.body.appointment.startsAtLocal, `${D}T10:00`, "remarcação recusada não mexe na reserva");
-  const cancelled = await pub(receptionEnv(), { action: "cancel", token });
+  const cancelled = await pub(onlineEnv(), { action: "cancel", token });
   assert.equal(cancelled.status, 200, JSON.stringify(cancelled.body));
 }
 
-console.log("public-booking-reception-only: só a recepção marca por padrão; contato, consulta e cancelamento seguem; flag liga o caminho online antigo OK");
+console.log("public-booking-reception-only: só a recepção marca, nenhuma flag reabre; contato/lista de espera com consentimento, consulta e cancelamento seguem OK");
