@@ -383,14 +383,14 @@ const stationById = (route: CircuitoRoute, id: string) => route.stations.find((s
  * transparente, sempre registrada com o motivo. Nenhuma regra classifica a criança.
  */
 export function recordOutcome(
-  session: CircuitoSession, stationId: string, outcome: CircuitoOutcome, _now: number, note = "",
+  session: CircuitoSession, stationId: string, outcome: CircuitoOutcome, _now: number, note?: string,
 ): CircuitoSession {
   const station = stationById(session.route, stationId);
   if (!station || station.status === "aguardando-decisao") return session;
   const previous = session.records[stationId];
   const records = {
     ...session.records,
-    [stationId]: { outcome, note: note || previous?.note || "", touches: (previous?.touches ?? 0) + 1, revisions: previous?.revisions ?? 0 },
+    [stationId]: { outcome, note: note === undefined ? previous?.note ?? "" : note, touches: (previous?.touches ?? 0) + 1, revisions: previous?.revisions ?? 0 },
   };
   const adaptations = [...session.adaptations];
   let order = [...session.order];

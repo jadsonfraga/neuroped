@@ -64,6 +64,13 @@ test("visual: kawaii até 59m, sóbrio de 60m em diante", () => {
   assert.equal(routeFor(228).visualStyle, "sobrio");
 });
 
+test("motricidade fina exige atividade de origem explícita, não apenas via de desenho", () => {
+  assert.ok(routeFor(30).stations.some(s => s.domain === "motor-fino" && s.title === "Minha marca no tablet"));
+  const older = routeFor(126);
+  assert.ok(older.stations.some(s => s.domain === "motor-fino" && s.status === "aguardando-decisao"));
+  assert.ok(!older.stations.some(s => s.domain === "motor-fino" && s.status === "ativa"));
+});
+
 test("24–71m: substituição troca exatamente uma etapa, sem mudar o tempo", () => {
   for (const months of [30, 42, 54, 66]) {
     const route = routeFor(months);
@@ -144,6 +151,18 @@ test("8 desfechos distinguindo apoio; registro em 1 toque por estação", () => 
   session = recordOutcome(session, active.id, "demonstrou-com-apoio-verbal", 2_000);
   assert.equal(session.records[active.id].outcome, "demonstrou-com-apoio-verbal");
   assert.equal(session.records[active.id].touches, 1);
+});
+
+test("nota de uma estação pode ser limpa sem transportar texto para outra", () => {
+  const route = routeFor(42);
+  const [first, second] = route.stations.filter(s => s.status === "ativa").slice(0, 2);
+  let session = createSession(route, 0);
+  session = recordOutcome(session, first.id, "demonstrou-espontaneamente", 1_000, "nota sintética");
+  session = recordOutcome(session, second.id, "recusou", 2_000);
+  assert.equal(session.records[second.id].note, "");
+  session = recordOutcome(session, first.id, "demonstrou-com-apoio-verbal", 3_000, "");
+  assert.equal(session.records[first.id].note, "");
+  assert.equal(session.records[first.id].touches, 2);
 });
 
 test("pausa congela o relógio e retoma do mesmo ponto", () => {

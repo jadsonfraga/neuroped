@@ -42,13 +42,14 @@ export default function Circuito60() {
   const [route, setRoute] = useState<CircuitoRoute | null>(null);
   const [session, setSession] = useState<CircuitoSession | null>(null);
   const [index, setIndex] = useState(0);
-  const [note, setNote] = useState("");
+  const [notes, setNotes] = useState<Record<string, string>>({});
   const [review, setReview] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [childOpen, setChildOpen] = useState(false);
   const [confirmingChildClose, setConfirmingChildClose] = useState(false);
   const [now, setNow] = useState(Date.now);
   const heading = useRef<HTMLHeadingElement>(null);
+  const childDialog = useRef<HTMLDialogElement>(null);
 
   const months = /^\d{1,3}$/.test(age) ? Number(age) : null;
   const preview = useMemo(
@@ -73,9 +74,26 @@ export default function Circuito60() {
     if (!childOpen) return;
     const hold = (event: KeyboardEvent) => {
       if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); }
+      if (event.key === "Tab") {
+        const controls = Array.from(childDialog.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []);
+        if (!controls.length) return;
+        event.preventDefault();
+        const current = controls.indexOf(document.activeElement as HTMLButtonElement);
+        const next = event.shiftKey ? (current <= 0 ? controls.length - 1 : current - 1) : (current + 1) % controls.length;
+        controls[next].focus();
+      }
     };
     window.addEventListener("keydown", hold, true);
     return () => window.removeEventListener("keydown", hold, true);
+  }, [childOpen]);
+  useEffect(() => {
+    if (!childOpen) return;
+    const dialog = childDialog.current;
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector("button")?.focus();
+    }
+    return () => { if (dialog?.open) dialog.close(); };
   }, [childOpen]);
 
   useEffect(() => {
@@ -100,14 +118,14 @@ export default function Circuito60() {
     setRoute(null);
     setReview(false);
     setIndex(0);
-    setNote("");
+    setNotes({});
     setChildOpen(false);
   }
 
   function choose(outcome: CircuitoOutcome) {
     if (!session || !station) return;
-    setSession(recordOutcome(session, station.id, outcome, Date.now(), note.trim()));
-    setNote("");
+    setSession(recordOutcome(session, station.id, outcome, Date.now(), notes[station.id]?.trim()));
+    setNotes(previous => { const next = { ...previous }; delete next[station.id]; return next; });
   }
 
   const toggle = (list: string[], value: string, set: (next: string[]) => void) =>
@@ -115,14 +133,20 @@ export default function Circuito60() {
 
   // Renderização separada: durante a tela infantil, nenhum painel, roteiro,
   // domínio ou registro clínico é montado no DOM.
-  if (childOpen && session) return <main className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 overflow-auto bg-background p-4" data-testid="circuito60-child-only">
-    <ChildJourney route={session.route} index={index} />
-    <Button variant="outline" className="min-h-12" onClick={() => setConfirmingChildClose(true)}>Chamar a assistente</Button>
-    <ConfirmDialog open={confirmingChildClose} onClose={() => setConfirmingChildClose(false)}
-      onConfirm={() => { setConfirmingChildClose(false); setChildOpen(false); }}
-      title="Voltar ao painel da assistente?" description="Confirme antes de mostrar o roteiro da equipe."
-      confirmLabel="Voltar ao painel" cancelLabel="Continuar no mapa" />
-  </main>;
+  if (childOpen && session) return <dialog ref={childDialog} onCancel={event => event.preventDefault()}
+    className="fixed inset-0 m-0 h-screen max-h-none w-screen max-w-none overflow-auto bg-background p-4 text-foreground"
+    aria-label="Mapa da jornada" data-testid="circuito60-child-only">
+    <div className="flex min-h-full flex-col items-center justify-center gap-6">
+      <ChildJourney route={session.route} index={index} />
+      {confirmingChildClose ? <div className="space-y-3 rounded-xl border p-4 text-center" role="group" aria-label="Confirmar retorno à assistente">
+        <p>Voltar ao painel da assistente?</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button variant="outline" className="min-h-12" onClick={() => setConfirmingChildClose(false)}>Continuar no mapa</Button>
+          <Button className="min-h-12" onClick={() => { setConfirmingChildClose(false); setChildOpen(false); }}>Voltar ao painel</Button>
+        </div>
+      </div> : <Button variant="outline" className="min-h-12" onClick={() => setConfirmingChildClose(true)}>Chamar a assistente</Button>}
+    </div>
+  </dialog>;
 
   return (
     <section data-testid="circuito60" className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
@@ -265,7 +289,7 @@ export default function Circuito60() {
           </div>
           {paused && <p role="status">Sessão em pausa — o relógio está congelado. Retome do mesmo ponto quando houver clima.</p>}
 
-          <Button variant="outline" className="min-h-11" onClick={() => setChildOpen(true)}>Mostrar mapa à criança</Button>
+          {!session.route.mediatedOnly && <Button variant="outline" className="min-h-11" onClick={() => setChildOpen(true)}>Mostrar mapa à criança</Button>}
 
           <article aria-label="Painel da assistente" className="space-y-3 rounded-2xl border p-4">
             <p className="text-sm text-muted-foreground">
@@ -293,8 +317,9 @@ export default function Circuito60() {
                 </div>
                 <label className="block text-sm font-medium">
                   Nota curta opcional (sem identificador)
-                  <textarea className={field} rows={2} maxLength={400} value={note}
-                    onChange={(event) => setNote(event.target.value)}
+                  <textarea className={field} rows={2} maxLength={400}
+                    value={notes[station.id] ?? session.records[station.id]?.note ?? ""}
+                    onChange={(event) => setNotes(previous => ({ ...previous, [station.id]: event.target.value }))}
                     placeholder="Descreva o que ocorreu, sem nomes." />
                 </label>
                 {session.adaptations.filter((a) => a.stationId === station.id).map((adaptation) => (
@@ -338,26 +363,32 @@ export default function Circuito60() {
                   {session.records[item.id] ? ` · toques registrados: ${session.records[item.id].touches}` : ""}
                 </p>
                 {item.status === "ativa" ? (
-                  <label className="block max-w-md text-sm font-medium">
-                    Desfecho
-                    <select className={field} value={session.records[item.id]?.outcome ?? ""}
-                      onChange={(event) => {
-                        if (event.target.value) {
-                          setSession(reviseOutcome(session, item.id, event.target.value as CircuitoOutcome));
-                        }
-                      }}>
-                      <option value="">Não registrado (não alcançado)</option>
-                      {CIRCUITO_OUTCOMES.map((outcome) => (
-                        <option key={outcome} value={outcome}>{circuitoOutcomeLabels[outcome]}</option>
-                      ))}
-                    </select>
-                  </label>
+                  <div className="space-y-2">
+                    <label className="block max-w-md text-sm font-medium">
+                      Desfecho
+                      <select className={field} value={session.records[item.id]?.outcome ?? ""}
+                        onChange={(event) => {
+                          if (event.target.value) {
+                            setSession(reviseOutcome(session, item.id, event.target.value as CircuitoOutcome));
+                          }
+                        }}>
+                        <option value="">Não registrado (não alcançado)</option>
+                        {CIRCUITO_OUTCOMES.map((outcome) => (
+                          <option key={outcome} value={outcome}>{circuitoOutcomeLabels[outcome]}</option>
+                        ))}
+                      </select>
+                    </label>
+                    {session.records[item.id] && <label className="block text-sm font-medium">Nota da estação (sem identificador)
+                      <textarea className={field} rows={2} maxLength={400} value={session.records[item.id].note}
+                        onChange={event => setSession(reviseOutcome(session, item.id, session.records[item.id].outcome, event.target.value))} />
+                    </label>}
+                  </div>
                 ) : (
                   <p className="text-sm">{item.statusReason}</p>
                 )}
-                {session.records[item.id]?.note && (
-                  <p className="text-sm">Nota da assistente: {session.records[item.id].note}</p>
-                )}
+                {notes[item.id] !== undefined && <p className="text-sm" role="status">
+                  Nota ainda não vinculada ao desfecho: {notes[item.id] || "texto removido nesta revisão"}. Volte à estação e confirme o desfecho para incluí-la no mapa.
+                </p>}
               </li>
             ))}
           </ul>
@@ -380,9 +411,6 @@ export default function Circuito60() {
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" className="min-h-11" onClick={() => setReview(false)}>
               Voltar ao circuito sem perder registros
-            </Button>
-            <Button variant="outline" className="min-h-11" onClick={() => window.print()}>
-              Imprimir mapa
             </Button>
             <Button variant="outline" className="min-h-11" onClick={() => setConfirmingDiscard(true)}>
               Descartar e iniciar outro
@@ -440,6 +468,7 @@ function ChildJourney({ route, index, finished = false }: { route: CircuitoRoute
   const journey = childJourney(route, finished ? Number.MAX_SAFE_INTEGER : index);
   return (
     <div aria-label="Mapa da jornada" className="rounded-2xl border p-4 text-center">
+      {route.visualStyle === "kawaii" && <span className="amanda-mascot mx-auto" aria-hidden="true" />}
       <p className="font-semibold">{journey.theme}</p>
       <p className="text-sm">{finished ? journey.celebration : journey.guidePhrase}</p>
       <ol className="mt-3 flex flex-wrap justify-center gap-2" aria-label="Estações do percurso">

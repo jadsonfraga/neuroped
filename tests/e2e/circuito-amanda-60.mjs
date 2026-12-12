@@ -34,9 +34,19 @@ try {
     assert.equal(await page.getByText("Cognição e conhecimento").count(), 0);
     await page.keyboard.press("Escape");
     assert.equal(await page.getByTestId("circuito60-child-only").count(), 1);
+    for (let i = 0; i < 8; i++) {
+      await page.keyboard.press("Tab");
+      const focus = await page.evaluate(() => ({ inside: document.activeElement?.closest('[data-testid="circuito60-child-only"]') !== null, tag: document.activeElement?.outerHTML?.slice(0, 180) }));
+      assert.equal(focus.inside, true, `foco escapou do mapa infantil: ${focus.tag}`);
+    }
     await page.getByRole("button", { name: "Chamar a assistente" }).click();
     await page.getByRole("button", { name: "Voltar ao painel" }).click();
     await page.getByRole("article", { name: "Painel da assistente" }).waitFor();
+    await page.getByRole("button", { name: "Demonstrou espontaneamente" }).click();
+    await page.reload();
+    await page.getByRole("heading", { name: "Circuito Amanda 60" }).waitFor();
+    assert.equal(await page.getByRole("article", { name: "Painel da assistente" }).count(), 0,
+      "recarregar restaurou um registro temporário");
     const overflowing = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     assert.equal(overflowing, false, `${width}px com rolagem horizontal`);
     await context.close();
