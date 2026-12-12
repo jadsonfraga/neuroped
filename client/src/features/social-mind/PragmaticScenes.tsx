@@ -12,6 +12,7 @@ import {
   PRAGMATIC_SCENES_VERSION, pragmaticScenesForAge, sceneStyleForAge,
   type Comprehension, type PragmaticScene, type PragmaticSceneRecord, type SceneAction,
 } from "./pragmaticScenes";
+import { pragmaticSceneNexus } from "./pragmaticNexus";
 import "./PragmaticScenes.css";
 
 const BEAT_MS = 3200;
@@ -162,6 +163,9 @@ export function PragmaticScenes({ months, patientId }: { months: number; patient
         </div>
         <p className="pc-target"><strong>Alvo pragmático (assistente):</strong> {scene.target}
           {scene.mediated && " Observação mediada pelo cuidador; o tablet guia a equipe."}</p>
+        <p className="sm-muted"><strong>Nexo na avaliação:</strong> {pragmaticSceneNexus(scene).circuitoStation}
+          {" "}· faixa {scene.minMonths}–{scene.maxMonths} meses · registro com compreensão, resposta
+          literal e observação salvando no prontuário pelo mecanismo observacional existente.</p>
         {childOpen ? <p className="sm-muted">Cena aberta na tela da criança.</p> : stage}
         <div className="pc-controls">
           <Button type="button" variant="outline" onClick={() => { setBeatIndex(0); setPlaying(true); setChildOpen(true); }}>
