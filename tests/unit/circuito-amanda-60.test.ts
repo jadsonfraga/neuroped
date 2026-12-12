@@ -7,11 +7,12 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   CIRCUITO_DOMAINS, CIRCUITO_OUTCOMES, applySubstitution, buildDomainMap, buildRoute,
-  childJourney, circuito60Enabled, createSession, elapsedMs, materialBox, pauseSession,
-  recordOutcome, renderDomainMapText, resumeSession, reviseOutcome, stationCard,
+  CIRCUITO_FLAG, CIRCUITO_MOTOR_CARDS, childJourney, circuito60Authorized, circuitoDomainOf, circuitoNoteIssue, createSession, elapsedMs, materialBox, pauseSession,
+  recordOutcome, renderDomainMapText, resumeSession, reviseOutcome, stationCard, stationOvertime, triage,
   type CircuitoRoute,
 } from "../../client/src/features/amanda/circuito60";
-import { AMANDA_PICTURE_SWAP_MAX_MONTHS } from "../../client/src/features/amanda/plan";
+import { AMANDA_PICTURE_SWAP_MAX_MONTHS, amandaPlan, amandaSwaps } from "../../client/src/features/amanda/plan";
+import { clinicFeatureCatalog } from "../../shared/clinicFeatures";
 
 const REPS = [0, 1, 4, 7, 10, 13, 16, 20, 30, 42, 54, 66, 90, 126, 162, 198, 228];
 const routeFor = (months: number, extra: object = {}): CircuitoRoute => {
@@ -211,11 +212,84 @@ test("caixa de material imprimível por faixa e modo sem material declarando lac
   assert.ok(semMaterial.declaredGaps.length > 0);
 });
 
-test("flag desligada por padrão", () => {
-  assert.equal(circuito60Enabled(undefined), false);
-  assert.equal(circuito60Enabled(""), false);
-  assert.equal(circuito60Enabled("0"), false);
-  assert.equal(circuito60Enabled("1"), true);
+test("flag por clínica: desligada por padrão e fail-closed na leitura", () => {
+  const entry = clinicFeatureCatalog.find((item) => item.key === CIRCUITO_FLAG);
+  assert.ok(entry, "flag no catálogo da clínica");
+  assert.equal(entry.defaultEnabled, false);
+  const on = { clinicId: "c-sint", features: [{ key: CIRCUITO_FLAG, enabled: true }] };
+  assert.equal(circuito60Authorized(on, "c-sint"), true);
+  assert.equal(circuito60Authorized(on, "outra-clinica"), false, "resposta de outra clínica não liga");
+  assert.equal(circuito60Authorized(on, null), false);
+  assert.equal(circuito60Authorized({ clinicId: "c-sint", features: [{ key: CIRCUITO_FLAG, enabled: "true" }] }, "c-sint"), false);
+  assert.equal(circuito60Authorized({ clinicId: "c-sint", features: [{ key: CIRCUITO_FLAG, enabled: false }] }, "c-sint"), false);
+  assert.equal(circuito60Authorized({ clinicId: "c-sint", features: {} }, "c-sint"), false);
+  for (const bad of [null, undefined, "x", 1, []]) assert.equal(circuito60Authorized(bad, "c-sint"), false);
+  const amanda = readFileSync(new URL("../../client/src/features/amanda/Amanda.tsx", import.meta.url), "utf8");
+  assert.ok(!amanda.includes("VITE_CIRCUITO_AMANDA_60"), "sem flag de build paralela");
+});
+
+test("domínio deriva da atividade de origem: todo cartão motor tem curadoria explícita", () => {
+  const months = [...Array(240).keys()];
+  const seenMotorCards = new Set<string>();
+  for (const m of months) {
+    for (const neonatal of m === 0 ? ["early", "later"] as const : [""] as const) {
+      const plan = amandaPlan(String(m), neonatal);
+      assert.ok(plan, `${m}m sem plano`);
+      const steps = [...plan.steps, ...amandaSwaps(plan).map((swap) => swap.alternative)];
+      for (const step of steps) {
+        const domain = circuitoDomainOf(step);
+        if (domain === null) assert.ok(["warmup", "start"].includes(step.id), `${m}m ${step.title}: sem domínio fora da abertura`);
+        if (step.domain === "motor" && step.card) seenMotorCards.add(step.card.title);
+      }
+    }
+  }
+  assert.deepEqual([...seenMotorCards].sort(), Object.keys(CIRCUITO_MOTOR_CARDS).sort(), "curadoria motora cobre exatamente os cartões existentes");
+});
+
+test("cobertura antes de profundidade: essenciais de todos os domínios antes de aprofundar", () => {
+  for (const months of REPS) {
+    const route = routeFor(months);
+    const active = route.stations.filter((s) => s.status === "ativa" && s.domain);
+    const lastEssential = active.map((s) => s.essential).lastIndexOf(true);
+    const firstDeep = active.findIndex((s) => !s.essential);
+    if (firstDeep >= 0) assert.ok(firstDeep > lastEssential, `${months}m aprofunda antes de cobrir`);
+  }
+});
+
+test("relógio: restante, pendências por domínio e sugestão quando o tempo aperta", () => {
+  const route = routeFor(90);
+  let session = createSession(route, 0);
+  const calm = triage(session, 60_000);
+  assert.equal(calm.tight, false);
+  assert.equal(calm.remainingMinutes, 59);
+  assert.ok(calm.pendingByDomain.length >= 3);
+  const tight = triage(session, 50 * 60_000);
+  assert.equal(tight.tight, true);
+  assert.ok(tight.essentials.length >= 1);
+  const covered = new Set(tight.essentials.map((id) => route.stations.find((s) => s.id === id)?.domain));
+  assert.equal(covered.size, tight.essentials.length, "uma essencial por domínio");
+  for (const id of tight.deferrable) assert.ok(!tight.essentials.includes(id));
+  session = recordOutcome(session, tight.deferrable[0] ?? tight.essentials[0], "sem-oportunidade", 0, "Sem oportunidade hoje: tempo.");
+  assert.ok(Object.values(session.records).some((r) => r.outcome === "sem-oportunidade"));
+  assert.equal(triage(pauseSession(session, 60 * 60_000), 61 * 60_000).remainingMinutes, 0, "teto de 60 min");
+});
+
+test("saída elegante: estação acima do máximo sugere a próxima", () => {
+  const station = routeFor(42).stations.find((s) => s.status === "ativa" && s.minutes > 0)!;
+  assert.equal(stationOvertime(station, station.maxMinutes * 60_000), false);
+  assert.equal(stationOvertime(station, station.maxMinutes * 60_000 + 1), true);
+});
+
+test("nota sem identificador: números longos e e-mail são recusados", () => {
+  assert.equal(circuitoNoteIssue("Apontou com a mão direita após o modelo."), null);
+  assert.ok(circuitoNoteIssue("CPF 123.456.789-00"));
+  assert.ok(circuitoNoteIssue("nasceu 12/03/2022"));
+  assert.ok(circuitoNoteIssue("fone 87 99999 0000"));
+  assert.ok(circuitoNoteIssue("mae@exemplo.test"));
+  const route = routeFor(42);
+  const active = route.stations.find((s) => s.status === "ativa" && s.domain)!;
+  const session = recordOutcome(createSession(route, 0), active.id, "recusou", 0, "tel 87999990000");
+  assert.equal(session.records[active.id], undefined, "nota com identificador não grava");
 });
 
 test("nada persiste: motor e UI sem API, localStorage, sessionStorage ou mídia", () => {
@@ -224,5 +298,14 @@ test("nada persiste: motor e UI sem API, localStorage, sessionStorage ou mídia"
     for (const forbidden of ["localStorage", "sessionStorage", "fetch(", "XMLHttpRequest", "sendBeacon", "getUserMedia"]) {
       assert.ok(!source.includes(forbidden), `${file} contém ${forbidden}`);
     }
+  }
+});
+
+test("matriz por faixa e domínio é reproduzida pelo gerador (não editada à mão)", async () => {
+  const { renderCircuitoMatrix, MATRIX_PATH } = await import("../../scripts/circuito-amanda-matrix.mts");
+  const committed = readFileSync(new URL(`../../${MATRIX_PATH}`, import.meta.url), "utf8");
+  assert.equal(committed, renderCircuitoMatrix(), "rode node --import tsx scripts/circuito-amanda-matrix.mts");
+  for (const forbidden of [/percentil/i, /idade equivalente/i, /\bnormal\b/i, /atrasad/i]) {
+    assert.ok(!forbidden.test(committed.replace(/sem escore, norma, percentil, corte, classificação ou idade equivalente/gi, "")), `matriz contém ${forbidden}`);
   }
 });

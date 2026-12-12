@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ParticipantPace } from "@/components/AssistantAccess";
+import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
+import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 import type { NeonatalBand } from "./plan";
 import {
   CIRCUITO_CONTEXT_OPTIONS, CIRCUITO_DOMAINS, CIRCUITO_OUTCOMES, CIRCUITO_VERSION,
   applySubstitution, buildRoute, childJourney, circuitoDomainLabels, circuitoOutcomeLabels,
-  createSession, elapsedMs, materialBox, pauseSession, recordOutcome, renderDomainMapText,
-  resumeSession, reviseOutcome, stationCard,
+  circuitoNoteIssue, createSession, elapsedMs, leavesAmandaRoute, materialBox, pauseSession, recordOutcome,
+  renderDomainMapText, resumeSession, reviseOutcome, stationCard, stationOvertime, triage,
   type CircuitoDomain, type CircuitoOutcome, type CircuitoResources, type CircuitoRoute,
   type CircuitoSession,
 } from "./circuito60";
@@ -39,7 +42,16 @@ export default function Circuito60() {
   const [review, setReview] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [now, setNow] = useState(Date.now);
+  const [enteredMs, setEnteredMs] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
+  useSondaExitGuard(Boolean(session), "Sair descarta o circuito e seus registros nesta aba. Deseja sair?", leavesAmandaRoute);
+  useLayoutEffect(() => {
+    if (!session) return;
+    return guardWorkspaceTransition(kind => window.confirm(
+      (kind === "clinic" ? "Trocar de clínica" : "Encerrar a sessão")
+      + " descarta o circuito e os registros temporários. Deseja continuar?",
+    ));
+  }, [session]);
 
   const months = /^\d{1,3}$/.test(age) ? Number(age) : null;
   const preview = useMemo(
@@ -52,6 +64,13 @@ export default function Circuito60() {
   const station = ordered[index];
   const paused = Boolean(session && session.runningSince === null && !review);
   const elapsed = session ? elapsedMs(session, now) : 0;
+  const clock = session ? triage(session, now) : null;
+  const overtime = Boolean(station && stationOvertime(station, elapsed - enteredMs));
+  const noteIssue = circuitoNoteIssue(note);
+  function goTo(next: number) {
+    if (session) setEnteredMs(elapsedMs(session, Date.now()));
+    setIndex(next);
+  }
 
   useEffect(() => {
     if (!session || session.runningSince === null || review) return;
@@ -64,6 +83,7 @@ export default function Circuito60() {
     const started = createSession(route ?? preview, Date.now());
     setSession(started);
     setIndex(0);
+    setEnteredMs(0);
     setReview(false);
     setNow(Date.now());
     requestAnimationFrame(() => heading.current?.focus());
@@ -79,7 +99,7 @@ export default function Circuito60() {
   }
 
   function choose(outcome: CircuitoOutcome) {
-    if (!session || !station) return;
+    if (!session || !station || noteIssue) return;
     setSession(recordOutcome(session, station.id, outcome, Date.now(), note.trim()));
     setNote("");
   }
@@ -228,7 +248,28 @@ export default function Circuito60() {
           </div>
           {paused && <p role="status">Sessão em pausa — o relógio está congelado. Retome do mesmo ponto quando houver clima.</p>}
 
-          <ChildJourney route={session.route} index={index} />
+          {clock && <section aria-label="Relógio da assistente" className="space-y-1 rounded-xl border p-3 text-sm" data-testid="circuito60-clock">
+            <p>Decorrido: {clock.elapsedMinutes} min · restante: {clock.remainingMinutes} min · estações pendentes: {clock.pendingMinutes} min previstos.</p>
+            {clock.pendingByDomain.length > 0
+              ? <p>Ainda sem registro: {clock.pendingByDomain.map((entry) => entry.label).join(" · ")}.</p>
+              : <p>Todos os domínios com estação ativa já têm algum registro.</p>}
+            {clock.tight && <div role="status" className="rounded-lg border border-dashed p-2">
+              <p className="font-medium">O tempo não comporta todas as estações pendentes.</p>
+              <p>Priorize: {clock.essentials.map((id) => session.route.stations.find((s) => s.id === id)?.title).join("; ") || "nenhuma essencial pendente"}.</p>
+              {clock.deferrable.length > 0 && <div className="mt-1 flex flex-wrap gap-2">
+                {clock.deferrable.map((id) => {
+                  const item = session.route.stations.find((s) => s.id === id);
+                  return item ? <Button key={id} variant="outline" className="min-h-11"
+                    onClick={() => setSession(recordOutcome(session, id, "sem-oportunidade", Date.now(), "Sem oportunidade hoje: tempo."))}>
+                    {item.title}: sem oportunidade hoje
+                  </Button> : null;
+                })}
+              </div>}
+            </div>}
+          </section>}
+
+          <ChildScreen route={session.route} index={index}
+            onPauseChange={(pausedNow) => setSession(pausedNow ? pauseSession(session, Date.now()) : resumeSession(session, Date.now()))} />
 
           <article aria-label="Painel da assistente" className="space-y-3 rounded-2xl border p-4">
             <p className="text-sm text-muted-foreground">
@@ -242,6 +283,9 @@ export default function Circuito60() {
             ) : (
               <StationCardView stationId={station.id} route={session.route} />
             )}
+            {overtime && <p role="status" className="rounded-lg border p-2 text-sm">
+              Passou do tempo máximo desta estação ({station.maxMinutes} min). Diga apenas: “Vamos ver a próxima estação.”
+            </p>}
             {station.status === "ativa" && (
               <>
                 <div role="group" aria-label="Registrar desfecho" className="flex flex-wrap gap-2">
@@ -258,8 +302,9 @@ export default function Circuito60() {
                   Nota curta opcional (sem identificador)
                   <textarea className={field} rows={2} maxLength={400} value={note}
                     onChange={(event) => setNote(event.target.value)}
-                    placeholder="Descreva o que ocorreu, sem nomes." />
+                    placeholder="Descreva o que ocorreu, sem nomes." aria-invalid={Boolean(noteIssue)} />
                 </label>
+                {noteIssue && <p role="alert" className="text-sm">{noteIssue}</p>}
                 {session.adaptations.filter((a) => a.stationId === station.id).map((adaptation) => (
                   <p key={adaptation.rule} role="status" className="rounded-lg border border-dashed p-2 text-sm">
                     Adaptação registrada ({adaptation.rule}): {adaptation.reason} {adaptation.suggestion}
@@ -269,9 +314,9 @@ export default function Circuito60() {
             )}
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" className="min-h-11" disabled={index === 0}
-                onClick={() => setIndex(index - 1)}>Anterior</Button>
+                onClick={() => goTo(index - 1)}>Anterior</Button>
               {index < ordered.length - 1 ? (
-                <Button className="min-h-11" onClick={() => setIndex(index + 1)}>
+                <Button className="min-h-11" onClick={() => goTo(index + 1)}>
                   {station.status === "ativa" ? "Próxima estação" : "Pular estação"}
                 </Button>
               ) : (
@@ -418,4 +463,33 @@ function ChildJourney({ route, index, finished = false }: { route: CircuitoRoute
       </ol>
     </div>
   );
+}
+
+/**
+ * Tela da criança em diálogo próprio: só tema, guia e paradas do percurso. Nada de
+ * domínio, título clínico, registro ou desfecho. Sair exige o gesto de adulto
+ * (segurar o botão ou Esc por 1 s). Abaixo de 24 meses não há tela para o bebê.
+ */
+function ChildScreen({ route, index, onPauseChange }: { route: CircuitoRoute; index: number; onPauseChange: (paused: boolean) => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  if (route.mediatedOnly) {
+    return <p className="rounded-xl border p-3 text-sm" data-testid="circuito60-no-child-screen">
+      Abaixo de 24 meses não há tela para o bebê: observação mediada com o cuidador.
+    </p>;
+  }
+  return <>
+    <Button ref={trigger} variant="outline" className="min-h-12" onClick={() => { setOpen(true); dialog.current?.showModal(); }}>
+      Mostrar o mapa para a criança
+    </Button>
+    <dialog ref={dialog} aria-label="Mapa da jornada para a criança" data-testid="circuito60-child-screen"
+      className="m-auto max-h-[92dvh] w-11/12 max-w-3xl overflow-auto overscroll-contain rounded-2xl bg-background p-4 text-foreground backdrop:bg-slate-900"
+      onCancel={(event) => event.preventDefault()}
+      onClose={() => { setOpen(false); trigger.current?.focus(); }}>
+      {open && <ParticipantPace adultHold onPauseChange={onPauseChange} closeLabel="Voltar à aplicadora" onClose={() => dialog.current?.close()}>
+        <ChildJourney route={route} index={index} />
+      </ParticipantPace>}
+    </dialog>
+  </>;
 }

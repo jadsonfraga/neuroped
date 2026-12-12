@@ -17,9 +17,28 @@ import {
 export const CIRCUITO_VERSION = "Circuito Amanda 60 · roteiro observacional autoral não validado";
 export const CIRCUITO_LIMIT_MINUTES = 60;
 
-/** Flag desligada por padrão; só "1"/"true" (VITE_CIRCUITO_AMANDA_60) ligam. */
-export function circuito60Enabled(value: unknown): boolean {
-  return value === "1" || value === "true";
+/** Chave da flag por clínica em shared/clinicFeatures.ts (desligada por padrão; só o titular liga). */
+export const CIRCUITO_FLAG = "amanda_circuito_60";
+
+/**
+ * Lê a resposta de GET /api/tenants/:id/features e só libera o circuito quando a
+ * resposta é da clínica ativa e traz a flag explicitamente ligada. Qualquer outra
+ * forma (erro, outra clínica, chave ausente, valor não booleano) fica desligada.
+ */
+export function circuito60Authorized(payload: unknown, clinicId: string | null): boolean {
+  if (!clinicId || !payload || typeof payload !== "object") return false;
+  const body = payload as { clinicId?: unknown; features?: unknown };
+  if (body.clinicId !== clinicId || !Array.isArray(body.features)) return false;
+  return body.features.some((feature) => Boolean(feature) && typeof feature === "object"
+    && (feature as { key?: unknown }).key === CIRCUITO_FLAG && (feature as { enabled?: unknown }).enabled === true);
+}
+
+/** Sair de /amanda com circuito em andamento pede confirmação (mesma regra da Amanda). */
+export function leavesAmandaRoute(href: string, active: string, sessionInvalid = false): boolean {
+  if (sessionInvalid) return false;
+  const target = new URL(href, active);
+  return target.origin !== new URL(active).origin
+    || (target.hash.startsWith("#/") ? target.hash.slice(1) : target.pathname).split("?")[0] !== "/amanda";
 }
 
 export const CIRCUITO_DOMAINS = ["linguagem", "social", "cognicao", "motor-grosso", "motor-fino"] as const;
@@ -119,17 +138,31 @@ export type CircuitoRouteInput = {
   focus?: readonly CircuitoDomain[];
 };
 
-/** Domínio do circuito derivado do domínio da atividade de origem na Amanda. */
-function circuitoDomainOf(step: AmandaStep): CircuitoDomain | null {
+/**
+ * Curadoria de navegação (não classificação clínica) dos cartões motores existentes.
+ * Lista fechada por título do cartão de origem: cartão motor novo sem entrada aqui
+ * falha no teste, em vez de cair num domínio por suposição. Para revisão médica.
+ */
+export const CIRCUITO_MOTOR_CARDS: Readonly<Record<string, "motor-grosso" | "motor-fino">> = {
+  "Minha marca no tablet": "motor-fino",
+  "Um risco de referência": "motor-fino",
+  "Reto ou ondulado": "motor-fino",
+  "Mãos no colo": "motor-fino",
+  "Pés no campo de visão": "motor-grosso",
+};
+
+/** Domínio do circuito derivado do domínio da atividade de origem na Amanda (nunca do slot). */
+export function circuitoDomainOf(step: AmandaStep): CircuitoDomain | null {
   switch (step.domain) {
     case "interacao": return "social";
     case "linguagem": return "linguagem";
     case "visual":
     case "aprendizagem":
     case "raciocinio": return "cognicao";
-    // Cartão de desenho/marca no tablet observa manipulação fina; observação de
-    // movimento no apoio habitual (mediada) é motricidade grossa.
-    case "motor": return step.mode === "tablet" ? "motor-fino" : "motor-grosso";
+    case "motor":
+      // Observação Motora (movimento no apoio habitual) é motricidade grossa.
+      if (step.source === "Observação Motora") return "motor-grosso";
+      return step.card ? CIRCUITO_MOTOR_CARDS[step.card.title] ?? null : null;
     default: return null;
   }
 }
@@ -203,8 +236,10 @@ export function buildRoute(input: CircuitoRouteInput): CircuitoRoute | null {
   }
   // Reorganização: abertura primeiro, foco do médico em seguida, ativas antes de
   // sem-oportunidade e lacunas por último — sem remover cobertura de domínio.
+  // Cobertura antes de profundidade: a primeira estação ativa de cada domínio (essencial)
+  // vem antes de qualquer estação de aprofundamento do mesmo ou de outro domínio.
   const rank = (s: CircuitoStation) =>
-    s.domain === null ? 0 : s.status === "aguardando-decisao" ? 3 : s.status === "sem-oportunidade" ? 2 : 1;
+    s.domain === null ? 0 : s.status === "aguardando-decisao" ? 4 : s.status === "sem-oportunidade" ? 3 : s.essential ? 1 : 2;
   stations = stations
     .map((station, index) => ({ station, index }))
     .sort((a, b) =>
@@ -374,6 +409,77 @@ export function resumeSession(session: CircuitoSession, now: number): CircuitoSe
 const stationById = (route: CircuitoRoute, id: string) => route.stations.find((s) => s.id === id);
 
 /**
+ * Saída elegante por estação: passou do tempo máximo previsto → sugerir a próxima
+ * estação ("vamos ver a próxima estação"). O tempo é só operacional, nunca norma.
+ */
+export function stationOvertime(station: CircuitoStation, activeMsInStation: number): boolean {
+  return station.status === "ativa" && station.maxMinutes > 0 && activeMsInStation > station.maxMinutes * 60_000;
+}
+
+export type CircuitoTriage = {
+  elapsedMinutes: number;
+  remainingMinutes: number;
+  /** Minutos-alvo das estações ativas ainda sem registro. */
+  pendingMinutes: number;
+  /** Domínios ainda sem nenhum registro, com as estações ativas pendentes. */
+  pendingByDomain: { domain: CircuitoDomain; label: string; stations: string[] }[];
+  tight: boolean;
+  /** Estações essenciais (primeira de domínio ainda não coberto) a priorizar. */
+  essentials: string[];
+  /** Estações que podem virar "sem oportunidade hoje" sem tirar domínio do mapa. */
+  deferrable: string[];
+};
+
+/**
+ * Relógio para a assistente: tempo decorrido, restante e o que falta por domínio.
+ * Quando o restante não comporta as estações pendentes, sugere priorizar a
+ * cobertura de domínio e marcar aprofundamentos como "sem oportunidade hoje".
+ */
+export function triage(session: CircuitoSession, now: number): CircuitoTriage {
+  const elapsed = elapsedMs(session, now);
+  const remainingMinutes = Math.max(0, CIRCUITO_LIMIT_MINUTES - elapsed / 60_000);
+  const active = session.order
+    .map((id) => stationById(session.route, id))
+    .filter((s): s is CircuitoStation => Boolean(s && s.status === "ativa"));
+  const pending = active.filter((s) => !session.records[s.id]);
+  const covered = new Set(active.filter((s) => session.records[s.id] && s.domain).map((s) => s.domain as CircuitoDomain));
+  const pendingMinutes = pending.reduce((total, s) => total + s.minutes, 0);
+  const pendingByDomain = CIRCUITO_DOMAINS
+    .filter((domain) => !covered.has(domain))
+    .map((domain) => ({ domain, label: circuitoDomainLabels[domain], stations: pending.filter((s) => s.domain === domain).map((s) => s.title) }))
+    .filter((entry) => entry.stations.length > 0);
+  const transitions = Math.max(0, pending.length - 1);
+  const tight = pending.length > 0 && pendingMinutes + transitions > remainingMinutes;
+  const essentials: string[] = [];
+  const firstPerDomain = new Set<CircuitoDomain>();
+  for (const station of pending) {
+    if (station.domain && !covered.has(station.domain) && !firstPerDomain.has(station.domain)) {
+      firstPerDomain.add(station.domain);
+      essentials.push(station.id);
+    }
+  }
+  return {
+    elapsedMinutes: Math.floor(elapsed / 60_000),
+    remainingMinutes: Math.floor(remainingMinutes),
+    pendingMinutes,
+    pendingByDomain,
+    tight,
+    essentials: tight ? essentials : [],
+    deferrable: tight ? pending.filter((s) => !essentials.includes(s.id)).map((s) => s.id) : [],
+  };
+}
+
+/**
+ * Nota curta sem identificador: recusa sequência longa de dígitos (documento,
+ * telefone, data completa) e e-mail. Não é anonimização; é uma trava de digitação.
+ */
+export function circuitoNoteIssue(note: string): string | null {
+  if (/\d[\d.\-/ ]{4,}\d/.test(note)) return "Retire números longos (documento, telefone ou data): a nota não leva identificador.";
+  if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(note)) return "Retire o e-mail: a nota não leva identificador.";
+  return null;
+}
+
+/**
  * Registro em 1 toque (desfecho já distingue o apoio) + adaptação por regra
  * transparente, sempre registrada com o motivo. Nenhuma regra classifica a criança.
  */
@@ -381,7 +487,7 @@ export function recordOutcome(
   session: CircuitoSession, stationId: string, outcome: CircuitoOutcome, _now: number, note = "",
 ): CircuitoSession {
   const station = stationById(session.route, stationId);
-  if (!station || station.status === "aguardando-decisao") return session;
+  if (!station || station.status === "aguardando-decisao" || circuitoNoteIssue(note)) return session;
   const previous = session.records[stationId];
   const records = {
     ...session.records,
@@ -440,6 +546,7 @@ export function reviseOutcome(
   session: CircuitoSession, stationId: string, outcome: CircuitoOutcome, note?: string,
 ): CircuitoSession {
   const previous = session.records[stationId];
+  if (note && circuitoNoteIssue(note)) return session;
   if (!previous) return recordOutcome(session, stationId, outcome, 0, note ?? "");
   return {
     ...session,

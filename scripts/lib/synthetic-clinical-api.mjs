@@ -620,6 +620,30 @@ export function createSyntheticClinicalApi(scenario = {}) {
       return true;
     }
 
+    // GET /api/tenants/:id/features (functions/api/tenants/[id]/features.ts):
+    // qualquer membro ativo lê; padrão do catálogo, com `scenario.clinicFeatures`
+    // ligando chaves só na clínica principal. A clínica secundária fica no padrão.
+    const featuresMatch = pathname.match(/^\/api\/tenants\/([^/]+)\/features$/);
+    if (featuresMatch && request.method === "GET") {
+      const id = decodeURIComponent(featuresMatch[1]);
+      const clinic = clinics.find((candidate) => candidate.id === id);
+      if (!clinic) {
+        send(response, 403, { error: "Acesso negado para esta clínica.", code: "TENANT_FORBIDDEN" });
+        return true;
+      }
+      const overrides = id === primaryClinic.id ? scenario.clinicFeatures ?? {} : {};
+      const defaults = { remote_intake: true, remote_scales: true, mevo_prescription: false, amanda_circuito_60: false };
+      send(response, 200, {
+        clinicId: id,
+        canManage: clinic.role === "owner" || clinic.role === "clinic_admin",
+        features: Object.entries(defaults).map(([key, enabled]) => ({
+          key, label: key, description: "", enabled: key in overrides ? overrides[key] === true : enabled,
+          source: key in overrides ? "clinic" : "default", updatedAt: null,
+        })),
+      });
+      return true;
+    }
+
     // OnboardingProgressCard (client/src/components/OnboardingProgressCard.tsx)
     // busca isso na home autenticada. Sem este handler específico, a rota cai
     // no prefixo genérico /api/tenants/ abaixo — que trata "onboarding" como

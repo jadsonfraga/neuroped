@@ -9,7 +9,7 @@ import { useClinic } from "@/contexts/ClinicContext";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { emptyAssistantObservation } from "@/lib/assistantObservation";
 import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
-import { getAuthSessionEpoch } from "@/lib/authClient";
+import { authFetch, getAuthSessionEpoch } from "@/lib/authClient";
 import { EonSingleMission } from "@/features/eon-digital/EonDigital";
 import { Direct5ChildView } from "@/features/direct5/Direct5";
 import { AMANDA_VERSION, amandaDomains, amandaElapsed, amandaFocusOptions, amandaSharedBandNote, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
@@ -21,12 +21,27 @@ import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopSta
 import { ChoiceCards } from "./ChoiceCards";
 import { amendInteraction, hasScreenResponse, sequenceDisplayOrder, type InteractionEvent, type StepInteraction } from "./interaction";
 import { InteractionReview } from "./InteractionReview";
-import { circuito60Enabled } from "./circuito60";
+import { circuito60Authorized } from "./circuito60";
 import "./amanda.css";
 
-// Circuito Amanda 60: flag desligada por padrão (VITE_CIRCUITO_AMANDA_60=1 liga).
-// Com a flag desligada, a Amanda atual é renderizada sem nenhuma mudança.
+// Circuito Amanda 60: flag por clínica `amanda_circuito_60`, desligada por padrão e
+// alterável só pelo titular. Desligada (ou ilegível), a Amanda atual é renderizada sem mudança.
 const Circuito60 = lazy(() => import("./Circuito60"));
+
+/** Lê a flag da clínica ativa; erro, outra clínica ou ausência = desligada (fail-closed). */
+function useCircuito60(clinicId: string | null): boolean {
+  const [enabledFor, setEnabledFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!clinicId) return;
+    const controller = new AbortController();
+    void authFetch(`/api/tenants/${encodeURIComponent(clinicId)}/features`, { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(payload => { if (!controller.signal.aborted) setEnabledFor(circuito60Authorized(payload, clinicId) ? clinicId : null); })
+      .catch(() => { if (!controller.signal.aborted) setEnabledFor(null); });
+    return () => controller.abort();
+  }, [clinicId]);
+  return Boolean(clinicId) && enabledFor === clinicId;
+}
 
 const formats = ["Toque da criança", "Escolha da criança registrada pela aplicadora", "Fala", "Gesto ou olhar", "CAA habitual", "Escrita", "Ação corporal", "Combinação de formas", "Sem resposta"] as const;
 const understanding = [amandaUnderstandingConfirmed, "Precisou de demonstração ou reformulação", "Compreensão não confirmada", "Não foi possível verificar"] as const;
@@ -43,23 +58,34 @@ const leaveAmanda = (href: string, active: string, sessionInvalid = false) => {
 
 export default function Amanda() {
   const { user, accessMode, isAuthenticated } = useAuth();
-  const { activeClinicId, isLoading: clinicLoading } = useClinic();
+  const { activeClinic, activeClinicId, isLoading: clinicLoading } = useClinic();
   const scope = JSON.stringify([user?.id, user?.role, accessMode, isAuthenticated, activeClinicId, getAuthSessionEpoch()]);
+  const circuitClinic = accessMode === "remote" && isAuthenticated && activeClinic?.status === "active" && activeClinic.id === activeClinicId ? activeClinicId : null;
+  const circuitEnabled = useCircuito60(circuitClinic);
+  return <AmandaShell key={scope} clinicLoading={clinicLoading} circuitEnabled={circuitEnabled} />;
+}
+
+/**
+ * Mesma árvore com a flag ligada ou desligada: a resposta tardia da flag nunca
+ * remonta a Amanda em andamento. Os dois roteiros ficam montados ao alternar,
+ * para que trocar de aba não descarte anotações temporárias.
+ */
+function AmandaShell({ clinicLoading, circuitEnabled }: { clinicLoading: boolean; circuitEnabled: boolean }) {
   const [circuito60, setCircuito60] = useState(false);
-  if (!circuito60Enabled(import.meta.env?.VITE_CIRCUITO_AMANDA_60)) {
-    return <AmandaSession key={scope} clinicLoading={clinicLoading} />;
-  }
-  return <div key={scope}>
-    <div className="mx-auto flex max-w-4xl flex-wrap gap-2 px-4 pt-4 sm:px-6" role="group" aria-label="Escolher roteiro">
-      <Button variant={circuito60 ? "outline" : "default"} className="min-h-11" aria-pressed={!circuito60}
+  const [circuitMounted, setCircuitMounted] = useState(false);
+  const showCircuit = circuitEnabled && circuito60;
+  return <>
+    {circuitEnabled && <div className="mx-auto flex max-w-4xl flex-wrap gap-2 px-4 pt-4 sm:px-6" role="group" aria-label="Escolher roteiro">
+      <Button variant={showCircuit ? "outline" : "default"} className="min-h-11" aria-pressed={!showCircuit}
         onClick={() => setCircuito60(false)}>Amanda atual</Button>
-      <Button variant={circuito60 ? "default" : "outline"} className="min-h-11" aria-pressed={circuito60}
-        onClick={() => setCircuito60(true)}>Circuito Amanda 60 (experimental)</Button>
-    </div>
-    {circuito60
-      ? <Suspense fallback={<p role="status" className="px-4 py-6">Carregando o circuito…</p>}><Circuito60 /></Suspense>
-      : <AmandaSession clinicLoading={clinicLoading} />}
-  </div>;
+      <Button variant={showCircuit ? "default" : "outline"} className="min-h-11" aria-pressed={showCircuit}
+        onClick={() => { setCircuitMounted(true); setCircuito60(true); }}>Circuito Amanda 60 (experimental)</Button>
+    </div>}
+    <div hidden={showCircuit}><AmandaSession clinicLoading={clinicLoading} /></div>
+    {circuitEnabled && circuitMounted && <div hidden={!showCircuit}>
+      <Suspense fallback={<p role="status" className="px-4 py-6">Carregando o circuito…</p>}><Circuito60 /></Suspense>
+    </div>}
+  </>;
 }
 
 

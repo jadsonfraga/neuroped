@@ -24,6 +24,9 @@ on:
       - 'db/migrations/**'
       - 'package-lock.json'
       - '.github/workflows/direct5.yml'
+      - 'shared/clinicFeatures.ts'
+      - 'scripts/lib/synthetic-clinical-api.mjs'
+      - 'scripts/circuito-amanda-matrix.mts'
       - 'package.json'
   push:
     branches: [main]
@@ -49,6 +52,9 @@ on:
       - 'db/migrations/**'
       - 'package-lock.json'
       - '.github/workflows/direct5.yml'
+      - 'shared/clinicFeatures.ts'
+      - 'scripts/lib/synthetic-clinical-api.mjs'
+      - 'scripts/circuito-amanda-matrix.mts'
       - 'package.json'
 permissions:
   contents: read
@@ -67,13 +73,14 @@ jobs:
       - run: npm ci
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
-      - run: node --import tsx --test tests/unit/direct5.test.ts tests/unit/direct5-voz.test.ts tests/unit/cabecalho-sessao.test.ts tests/unit/amanda.test.ts tests/unit/amanda-audit-v18.test.ts tests/unit/featured-navigation.test.ts
+      - run: node --import tsx --test tests/unit/direct5.test.ts tests/unit/direct5-voz.test.ts tests/unit/cabecalho-sessao.test.ts tests/unit/amanda.test.ts tests/unit/amanda-audit-v18.test.ts tests/unit/featured-navigation.test.ts tests/unit/circuito-amanda-60.test.ts
       - run: npm run test:known-routes
       - run: node --import tsx tests/unit/route-guard-policy.test.ts
       - run: npm run check
       - run: npx playwright install --with-deps chromium
       - run: node tests/e2e/direct5.mjs
       - run: node tests/e2e/amanda.mjs
+      - run: node tests/e2e/amanda-circuito-60.mjs
       - name: Gravação e releitura reais em Pages Functions e D1 sintético
         env:
           WRANGLER_SEND_METRICS: 'false'
