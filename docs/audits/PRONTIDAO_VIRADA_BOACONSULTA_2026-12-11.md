@@ -18,12 +18,25 @@ não provado; **RECOMENDAÇÃO** = proposta técnica, sem execução.
 
 ## 2. Deploy efetivo
 
+Atualização de 12/12, 03:40 UTC (horários em UTC):
+
 | Alvo | SHA servido | Evidência | Estado |
 |---|---|---|---|
-| Cloudflare Pages (canônico) | `eb89883` (#1638) | run 48839008290 (saiu da fila após ~2 h): migrações D1 0046/0047 e anteriores, "Deploy para Cloudflare Pages", "Verificar publicação pública no Cloudflare", "Validar health autenticado do backend publicado", "Validar CORS restrito do mirror oficial" e "Verificar login (auth e2e)" = success; status `NeuroPed / Cloudflare production` = success 19:38 (antes: `efe20873`, 17:36) | FATO |
-| Vercel (espelho) | `eb89883` | status `NeuroPed / Vercel production` em `eb89883` = success 18:41 (antes: `efe20873`, 17:30) | FATO: canônico e espelho no mesmo SHA |
-| GitHub Pages (espelho secundário) | `f92a22c` (08:11, último sucesso) | de 16:53 a 22:03, nove runs seguidas na `main` terminaram canceladas (`efe2087`, `eb89883` parcial, `c392870`, `2fc035d`, `72cb183`, `4ffbaab`, `d2a5264`, `549baa1`, `1dc48d9`); `e70a9ae` em fila às 23:19 | FATO: espelho parado; causa abaixo |
-| `main` HEAD | `c392870` (#1641, 19:43) | deploy run em fila; às 19:31 havia 304 runs em fila e 21 em execução no repositório | FATO: canônico um merge atrás da main |
+| Cloudflare Pages (canônico) | `a78e16f` (#1694) | run 48923355096: "Deploy para Cloudflare Pages" 03:38:35–03:39:00; status `NeuroPed / Cloudflare production` = success 03:39:36 "Backend canônico, D1, CORS e autenticação confirmados." | FATO |
+| Vercel (espelho) | `a78e16f` | run 48923354919: espera pelo backend 03:31:09–03:39:07 (45 leituras, Cloudflare `pending`), "Backend canônico confirma a78e16f…"; status `NeuroPed / Vercel production` = success 03:40:05 | FATO: canônico e espelho no mesmo SHA |
+| GitHub Pages (espelho secundário) | `a78e16f` | run 48923354925; status `NeuroPed / GitHub Pages` = success 03:32:17 | FATO: espelho voltou a publicar (seção 2.1) |
+| `main` HEAD | `a78e16f` (#1694, 03:08) | os três status de produção acima em `success` no próprio HEAD | FATO: os três alvos no SHA da `main` |
+
+Sequência desde a correção do Pages (status de produção = success nos três
+alvos, salvo indicação): `fc78196` (Pages 01:36; Vercel falhou na espera,
+seção 2.2), `15bfc02` (02:22–02:24), `7797acb` (02:42–02:47), `cb96df9`
+(03:05–03:13), `a78e16f` (03:32–03:40).
+
+Linha de base anterior (11/12): Cloudflare e Vercel em `eb89883` (19:38 e
+18:41); Cloudflare depois em `c392870` (23:21) com o Vercel preso em `eb89883`;
+GitHub Pages parado em `f92a22c` (08:11) após nove runs seguidas canceladas
+entre 16:53 e 22:03 (`efe2087`, `eb89883` parcial, `c392870`, `2fc035d`,
+`72cb183`, `4ffbaab`, `d2a5264`, `549baa1`, `1dc48d9`).
 
 FATO: às 18:40 havia ~270 execuções de CI em fila e 18 em andamento. As filas
 vêm quase todas de `pull_request` de cerca de 40 PRs abertas e atualizadas
@@ -45,12 +58,50 @@ verificados no deploy. A #1662 (aberta) acrescenta a prova pós-deploy.
 - Cloudflare e Vercel usam `cancel-in-progress: false` (um em execução e, no
   máximo, o mais novo pendente) e continuaram publicando no mesmo período.
 
-Correção nesta PR: `cancel-in-progress: false` no Pages e uma asserção em
+Correção: #1667 (mesclada em `b554a17`, 01:07 de 12/12). Ela define
+`cancel-in-progress: false` no Pages e uma asserção em
 `tests/unit/workflow-governance.test.mjs` que exige o mesmo padrão nos três
 deploys de produção. Prova local: a asserção falha com o YAML antigo e passa
-com o novo; `npm run test:cloudflare-release` verde (34 testes). A correção só
-vale para o espelho depois do merge; o efeito precisa ser conferido na
-primeira run do Pages que terminar.
+com o novo; `npm run test:cloudflare-release` verde (34 testes).
+
+Efeito em produção (FATO): a run do Pages de `fc78196` continuou em execução
+com `7b162e4`, `04ba708` e `3e5b970` chegando atrás dela (pendentes antigos
+foram substituídos, sem cancelar a que rodava) e terminou com sucesso às 01:36,
+o primeiro sucesso desde 08:11 de 11/12. Depois disso, `3e5b970`, `15bfc02`,
+`7797acb`, `cb96df9` e `a78e16f` também terminaram com sucesso. As runs
+canceladas ainda pendentes (por exemplo `b554a17`) não chegaram a iniciar jobs
+e, portanto, não publicaram status falso de falha.
+
+### 2.2 Causa do espelho Vercel preso (FATO, verificado nos logs)
+
+- O passo "Wait for matching Cloudflare backend release" do
+  `.github/workflows/deploy-vercel.yml` desistia após 90 leituras de 10 s,
+  contadas do fim da própria catraca do Vercel (~15–19 min). O job do
+  Cloudflare começa minutos depois, com os runners saturados, e só publica após
+  a própria catraca (~22 min), a fila de escrita D1 e as migrações.
+- `c392870` (11/12): a espera do Vercel falhou de 21:58:23 a 22:13:30 e o
+  Cloudflare publicou depois (status success 23:21).
+- `fc78196` (12/12): a espera do Vercel falhou de 01:29:45 a 01:44:52; o
+  Cloudflare publicou o mesmo SHA de 01:45:44 a 01:46:13.
+- Resultado: o espelho ficou em `eb89883` (11/12 18:41) até `15bfc02`
+  (12/12 02:24), quando o Cloudflare terminou dentro do prazo.
+
+Correção: #1694 (mesclada em `a78e16f`). A espera segue o estado real do
+Cloudflare. Ela libera só quando o backend serve o SHA com health íntegro,
+condição que não mudou. Ela encerra cedo quando o status
+`NeuroPed / Cloudflare production` do SHA é failure/error ou quando o backend
+já serve um commit posterior, porque nesse caso o SHA foi substituído e nunca
+será servido. O prazo máximo, de 45 min, fica só como proteção. Continua
+fail-closed.
+
+Prova: `tests/unit/vercel-backend-wait.test.mjs` executa o passo real com
+`curl`, `gh` e `sleep` simulados. Com o script antigo ele falha, desistindo na
+tentativa 90/90 com o backend atrasado. Com a correção passa nos cinco
+cenários. O teste entrou em `test:quick-wins`.
+
+Efeito em produção (FATO): na run Vercel de `a78e16f`, a espera leu o status do
+Cloudflare (`pending`) por 45 leituras e confirmou o backend às 03:39:07, 7 s
+depois de o Cloudflare publicar.
 
 ## 3. Conferência do marco histórico (item 2.4 do prompt)
 
@@ -140,15 +191,23 @@ deploy da main (seção 2).
 | D-17 | Data de virada e critério de retorno | — | — | — | Dr. Jadson | Pendente |
 | D-18 | Honorário | — | — | Não alterar | Dr. Jadson | Pendente |
 | D-19 | Canais públicos | — | — | Marcação só pela recepção | Dr. Jadson | Pendente |
-| D-20 | Deploy do espelho GitHub Pages | cancelar em andamento / serializar | nove cancelamentos seguidos e status falso de falha (seção 2.1) | Serializar, como Cloudflare e Vercel | Técnico | Implementada nesta PR |
+| D-20 | Deploy do espelho GitHub Pages | cancelar em andamento / serializar | nove cancelamentos seguidos e status falso de falha (seção 2.1) | Serializar, como Cloudflare e Vercel | Técnico | Implementada (#1667); efeito confirmado em produção (seção 2.1) |
+| D-21 | Espera do Vercel pelo backend canônico | prazo fixo de 15 min / seguir o estado real do Cloudflare | espelho preso em `eb89883` por ~8 h (seção 2.2) | Seguir o estado real, fail-closed, prazo máximo de 45 min | Técnico | Implementada (#1694); efeito confirmado em `a78e16f` |
 
 `deploy-check`/`version`: resolvido tecnicamente (seção 2).
 
 ## 8. Próximo trabalho executável
 
 1. Consolidar as duplicidades da seção 5 para liberar o CI e o deploy da `eb89883`.
-2. Após o deploy, confirmar o SHA no canônico e no espelho e reclassificar.
-3. Etapa I: reexecutar o ensaio de DR e investigar `LGPD_EXPORT_EXECUTION_NOT_VERIFIED`.
-4. D-15: plano em etapas para reduzir `/api/health` sem quebrar o deploy.
+2. ~~Após o deploy, confirmar o SHA no canônico e no espelho e reclassificar.~~
+   Feito em 12/12: Cloudflare, Vercel e GitHub Pages em `a78e16f` (seção 2).
+   Reconferir a cada merge.
+3. Investigar o E2E `tests/e2e/amanda.mjs` intermitente (FATO). Na run 48919357808
+   (PR #1694, `a929e7b`, 02:42), a linha 102 esperou 30 s por "Diga:" em
+   `amanda-step` e falhou. O mesmo teste passou na reexecução, localmente com
+   build idêntico e no commit anterior. A causa ainda não foi identificada e o
+   teste não deve ser afrouxado.
+4. Etapa I: reexecutar o ensaio de DR e investigar `LGPD_EXPORT_EXECUTION_NOT_VERIFIED`.
+5. D-15: plano em etapas para reduzir `/api/health` sem quebrar o deploy.
 
 Rollback deste documento: reverter o commit; não há efeito em runtime.
