@@ -9,11 +9,11 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { activeStorageStatement } from "@/lib/storageModeStatement";
+import { storageStatementForAccessMode } from "@/lib/storageModeStatement";
+import { useAuth } from "@/contexts/AuthContext";
 
-const STORAGE = activeStorageStatement();
-
-const SECOES = [
+function sectionsFor(storage: ReturnType<typeof storageStatementForAccessMode>) {
+  return [
   {
     n: "1",
     titulo: "Acesso protegido",
@@ -34,7 +34,7 @@ const SECOES = [
     n: "3",
     titulo: "Backup e onde os dados ficam",
     texto:
-      STORAGE.backup,
+      storage.backup,
     tone: "warn" as const,
     icon: Download,
   },
@@ -47,6 +47,7 @@ const SECOES = [
     icon: AlertTriangle,
   },
 ];
+}
 
 const REGRAS = [
   "Rotas clínicas falham fechadas: sem sessão ou PIN válido, o conteúdo não é exibido.",
@@ -62,6 +63,8 @@ const TONE: Record<string, string> = {
 };
 
 export default function PortalAcessoPage() {
+  const { accessMode } = useAuth();
+  const sections = sectionsFor(storageStatementForAccessMode(accessMode));
   return (
     <div className="space-y-6 pb-12">
       <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-primary/15 via-chart-2/10 to-transparent p-6">
@@ -84,7 +87,7 @@ export default function PortalAcessoPage() {
       </div>
 
       <div className="space-y-3">
-        {SECOES.map((secao) => {
+        {sections.map((secao) => {
           const Icon = secao.icon;
           return (
             <Card key={secao.n} className={`border-l-4 ${TONE[secao.tone]}`}>

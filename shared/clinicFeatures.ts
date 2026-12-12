@@ -10,9 +10,9 @@
  * Regras:
  * - toda flag nasce aqui, com padrão explícito; código nunca consulta uma
  *   chave que não esteja no catálogo (fail-closed: chave desconhecida = off);
- * - o padrão de toda flag existente é LIGADA, porque cada uma representa um
- *   recurso que já operava antes de existir o interruptor — ausência de
- *   linha no banco preserva o comportamento atual;
+ * - o padrão das flags de recursos já operantes é LIGADA — ausência de linha
+ *   no banco preserva o comportamento atual; integração externa ainda sem
+ *   parceria/credencial nasce DESLIGADA e só liga por decisão da clínica;
  * - desligar uma flag é decisão de gestão da clínica (`organization.manage`)
  *   e fica na trilha de auditoria do tenant.
  */
@@ -23,7 +23,7 @@ export interface ClinicFeatureDefinition {
   defaultEnabled: boolean;
 }
 
-export const clinicFeatureKeys = ["remote_intake", "remote_scales"] as const;
+export const clinicFeatureKeys = ["remote_intake", "remote_scales", "mevo_prescription"] as const;
 
 export type ClinicFeatureKey = (typeof clinicFeatureKeys)[number];
 
@@ -34,6 +34,13 @@ export const clinicFeatureCatalog: ReadonlyArray<ClinicFeatureDefinition> = Obje
     description:
       "Permite gerar links para a família responder a pré-consulta em casa. Desligado, nenhum link novo é emitido e os já enviados param de aceitar respostas.",
     defaultEnabled: true,
+  }),
+  Object.freeze({
+    key: "mevo_prescription",
+    label: "Receita eletrônica integrada (Mevo)",
+    description:
+      "Emissão de receita eletrônica a partir do prontuário via integração Mevo. Desligado por padrão: só ligar após parceria/credencial e homologação; sem isso, nenhuma receita é emitida pelo NeuroPed.",
+    defaultEnabled: false,
   }),
   Object.freeze({
     key: "remote_scales",

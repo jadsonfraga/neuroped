@@ -193,6 +193,7 @@ function auditActionLabel(value: string): string {
     appointment_payment: "financeiro atualizado",
     financial_report_export: "relatório financeiro exportado (CSV)",
     waitlist_status: "lista de espera alterada",
+    waitlist_book: "encaixe agendado a partir da lista de espera",
     notification_status: "comunicação atualizada",
     notification_retry_email: "reenvio de e-mail solicitado",
     create_service: "serviço criado",
@@ -299,6 +300,7 @@ export default function AgendaPage() {
   const [block, setBlock] = useState({ start: "", end: "", reason: "" });
   const [dayBlock, setDayBlock] = useState({ date: "", reason: "Feriado" });
   const [rescheduling, setRescheduling] = useState<{ id: string; startsAtLocal: string } | null>(null);
+  const [waitlistBooking, setWaitlistBooking] = useState<{ id: string; startsAtLocal: string } | null>(null);
   const [manual, setManual] = useState(() => makeManualDraft());
   const [manualErrors, setManualErrors] = useState<ManualErrors>({});
   useEffect(() => {
@@ -311,6 +313,7 @@ export default function AgendaPage() {
     // aplicados à agenda errada).
     setManual({ serviceId: "", startsAtLocal: "", patientId: "", guardianName: "", patientName: "", phone: "", email: "" });
     setRescheduling(null);
+    setWaitlistBooking(null);
     setPatientSearch("");
   }, [activeProviderId]);
 
@@ -523,7 +526,7 @@ export default function AgendaPage() {
             </div>
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Agenda & Gestão</h1>
             <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-              Agenda cloud, autoagendamento, check-in, lista de espera e comunicação em uma única fonte. Configurações, reputação e financeiro permanecem restritos ao profissional responsável.
+              Agenda cloud, pedidos de marcação pela recepção, check-in, lista de espera e comunicação em uma única fonte. Configurações, reputação e financeiro permanecem restritos ao profissional responsável.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -807,7 +810,50 @@ export default function AgendaPage() {
         </TabsContent>
         <TabsContent value="espera">
           <AgendaDashboardTab label="a lista de espera" sections={["waitlist"]} state={dashboardTab}>{() => (<>
-          <Card><CardHeader><CardTitle className="text-base">Lista de espera</CardTitle></CardHeader><CardContent className="space-y-2">{data.waitlist.length === 0 ? <Empty text="Ninguém na lista de espera." /> : data.waitlist.map((item) => <div key={item.id} className="flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><p className="font-semibold">{item.patientName || "Paciente"}</p><p className="text-xs text-muted-foreground">{item.serviceName} · {item.guardianName}{item.guardianPhone ? ` · ${item.guardianPhone}` : ""}</p></div><div className="flex gap-2"><Badge variant="outline">{waitlistStatusLabel[item.status] ?? item.status}</Badge>{item.status === "waiting" && <Button size="sm" onClick={() => mutate({ action: "waitlist_status", id: item.id, status: "offered" }, "Horário marcado como oferecido.")}>Oferecer</Button>}{item.status !== "closed" && <Button size="sm" variant="outline" onClick={() => mutate({ action: "waitlist_status", id: item.id, status: "closed" }, "Item encerrado.")}>Encerrar</Button>}</div></div>)}</CardContent></Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Lista de espera</CardTitle>
+              <p className="text-xs text-muted-foreground">Pedidos de contato aguardando a recepção. Agendar o encaixe cria a consulta e marca a entrada como agendada na mesma operação; se o horário estiver ocupado, nada é gravado e a entrada continua aqui.</p>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {data.waitlist.length === 0 ? <Empty text="Ninguém na lista de espera." /> : data.waitlist.map((item) => (
+                <div key={item.id} className="rounded-2xl border p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold">{item.patientName || "Paciente"}</p>
+                      <p className="text-xs text-muted-foreground">{item.serviceName} · {item.guardianName}{item.guardianPhone ? ` · ${item.guardianPhone}` : ""}{item.preferredDate ? ` · preferência: ${item.preferredDate}` : ""}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge variant="outline">{waitlistStatusLabel[item.status] ?? item.status}</Badge>
+                      {(item.status === "waiting" || item.status === "offered") && waitlistBooking?.id !== item.id && (
+                        <Button size="sm" disabled={busy} onClick={() => setWaitlistBooking({ id: item.id, startsAtLocal: item.preferredDate ? `${item.preferredDate}T09:00` : "" })}>Agendar encaixe</Button>
+                      )}
+                      {item.status === "waiting" && <Button size="sm" variant="outline" disabled={busy} onClick={() => mutate({ action: "waitlist_status", id: item.id, status: "offered" }, "Horário marcado como oferecido.")}>Oferecer</Button>}
+                      {(item.status === "waiting" || item.status === "offered") && <Button size="sm" variant="outline" disabled={busy} onClick={() => mutate({ action: "waitlist_status", id: item.id, status: "closed" }, "Item encerrado.")}>Encerrar</Button>}
+                    </div>
+                  </div>
+                  {waitlistBooking?.id === item.id && (
+                    <div className="mt-3 flex flex-col gap-2 rounded-xl border border-primary/20 bg-primary/[0.04] p-3 sm:flex-row sm:items-end" data-testid="waitlist-book-form">
+                      <div className="flex-1">
+                        <Field label="Data e horário do encaixe">
+                          <Input type="datetime-local" value={waitlistBooking.startsAtLocal} onChange={(e) => setWaitlistBooking({ id: item.id, startsAtLocal: e.target.value })} />
+                        </Field>
+                        {agendaOf && <p className="mt-1 text-[11px] font-semibold text-foreground">Agendando na agenda de {data.access.providerName}.</p>}
+                        <p className="mt-1 text-[11px] text-muted-foreground">A duração é a do serviço pedido. Conflito com consulta ou bloqueio recusa sem consumir a entrada.</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" disabled={busy || !waitlistBooking.startsAtLocal} onClick={async () => {
+                          const saved = await mutate({ action: "waitlist_book", id: item.id, startsAtLocal: waitlistBooking.startsAtLocal }, `Encaixe agendado${agendaOf}.`);
+                          if (saved) setWaitlistBooking(null);
+                        }}>Confirmar encaixe</Button>
+                        <Button size="sm" variant="ghost" disabled={busy} onClick={() => setWaitlistBooking(null)}>Cancelar</Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </CardContent>
+          </Card>
           </>)}</AgendaDashboardTab>
         </TabsContent>
 
@@ -835,7 +881,7 @@ export default function AgendaPage() {
               )}
               {data.notifications.length === 0 ? <Empty text="Nenhuma mensagem pendente." /> : data.notifications.map((item) => {
                 const attempts = item.attempts ?? 0;
-                const outcomeUnknown = item.lastError === "provider_outcome_unknown";
+                const outcomeUnknown = item.lastError === "provider_outcome_unknown" || item.lastError === "provider_error";
                 const canEmail = !outcomeUnknown && emailActive && item.status === "pending_provider" && item.emailEligible === true && attempts < maxEmailAttempts;
                 return (
                   <div key={item.id} data-testid="notification-item" className="rounded-2xl border p-4">
@@ -923,7 +969,7 @@ export default function AgendaPage() {
                 <div className="grid gap-3 rounded-2xl border border-dashed p-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="day-block-form">
                   <Field label="Dia inteiro"><Input type="date" value={dayBlock.date} onChange={(e) => setDayBlock((p) => ({ ...p, date: e.target.value }))} /></Field>
                   <Field label="Rótulo"><Input value={dayBlock.reason} maxLength={160} onChange={(e) => setDayBlock((p) => ({ ...p, reason: e.target.value }))} placeholder="Feriado, congresso…" /></Field>
-                  <p className="self-end text-[11px] leading-relaxed text-muted-foreground">Fecha o dia todo (00:00–24:00) para autoagendamento e novas marcações. Dias com consulta ativa são recusados: remarque ou cancele antes.</p>
+                  <p className="self-end text-[11px] leading-relaxed text-muted-foreground">Fecha o dia todo (00:00–24:00) para novas marcações. Dias com consulta ativa são recusados: remarque ou cancele antes.</p>
                   <div className="self-end"><Button className="w-full gap-2" variant="secondary" disabled={busy || !dayBlock.date || !dayBlock.reason.trim()} onClick={async () => {
                     const saved = await mutate({ action: "create_day_block", date: dayBlock.date, reason: dayBlock.reason.trim() }, "Dia inteiro bloqueado.");
                     if (saved) setDayBlock((p) => ({ ...p, date: "" }));
@@ -939,7 +985,7 @@ export default function AgendaPage() {
         {canConfigure && (
           <TabsContent value="publico">
             <AgendaDashboardTab label="a página pública" sections={["services", "rules"]} state={dashboardTab}>{() => (<>
-            <Card><CardContent className="space-y-5 p-5 sm:p-6"><div className="flex items-start gap-3"><ShieldCheck className="mt-1 h-5 w-5 text-primary" /><div><h2 className="font-bold">Perfil e autoagendamento</h2><p className="text-sm text-muted-foreground">O booking público só abre horários quando você o ativa. Contatos são cifrados antes de persistir; não há campo livre para hipótese diagnóstica.</p></div></div><div className="grid gap-3 md:grid-cols-2"><Field label="Nome público"><Input value={profile.displayName} onChange={(e) => setProfile((p) => ({ ...p, displayName: e.target.value }))} /></Field><Field label="Especialidade"><Input value={profile.specialty} onChange={(e) => setProfile((p) => ({ ...p, specialty: e.target.value }))} /></Field><Field label="Local"><Input value={profile.locationLabel} onChange={(e) => setProfile((p) => ({ ...p, locationLabel: e.target.value }))} /></Field><Field label="Endereço público"><Input value={profile.slug} onChange={(e) => setProfile((p) => ({ ...p, slug: e.target.value.toLowerCase() }))} /></Field></div><div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={() => mutate({ action: "upsert_profile", ...profile, bookingEnabled: data.profile.bookingEnabled }, "Perfil salvo.")}>Salvar perfil</Button><Button variant={data.profile.bookingEnabled ? "destructive" : "default"} disabled={busy} onClick={() => mutate({ action: "upsert_profile", ...profile, bookingEnabled: !data.profile.bookingEnabled }, data.profile.bookingEnabled ? "Agendamento público pausado." : "Agendamento público ativado.")}>{data.profile.bookingEnabled ? "Pausar agendamento" : "Ativar agendamento"}</Button><Button asChild variant="outline"><Link href={publicHref}>Abrir página pública</Link></Button></div>{!data.services.some((item) => item.active && item.publicVisible) || data.rules.length === 0 ? <p className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">Antes de ativar, cadastre pelo menos um serviço ativo e uma regra de disponibilidade.</p> : null}</CardContent></Card>
+            <Card><CardContent className="space-y-5 p-5 sm:p-6"><div className="flex items-start gap-3"><ShieldCheck className="mt-1 h-5 w-5 text-primary" /><div><h2 className="font-bold">Perfil e página pública de marcação</h2><p className="text-sm text-muted-foreground">A página pública só recebe pedidos de contato para a recepção quando você a ativa. Contatos são cifrados antes de persistir; não há campo livre para hipótese diagnóstica.</p></div></div><div className="grid gap-3 md:grid-cols-2"><Field label="Nome público"><Input value={profile.displayName} onChange={(e) => setProfile((p) => ({ ...p, displayName: e.target.value }))} /></Field><Field label="Especialidade"><Input value={profile.specialty} onChange={(e) => setProfile((p) => ({ ...p, specialty: e.target.value }))} /></Field><Field label="Local"><Input value={profile.locationLabel} onChange={(e) => setProfile((p) => ({ ...p, locationLabel: e.target.value }))} /></Field><Field label="Endereço público"><Input value={profile.slug} onChange={(e) => setProfile((p) => ({ ...p, slug: e.target.value.toLowerCase() }))} /></Field></div><div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={() => mutate({ action: "upsert_profile", ...profile, bookingEnabled: data.profile.bookingEnabled }, "Perfil salvo.")}>Salvar perfil</Button><Button variant={data.profile.bookingEnabled ? "destructive" : "default"} disabled={busy} onClick={() => mutate({ action: "upsert_profile", ...profile, bookingEnabled: !data.profile.bookingEnabled }, data.profile.bookingEnabled ? "Agendamento público pausado." : "Agendamento público ativado.")}>{data.profile.bookingEnabled ? "Pausar agendamento" : "Ativar agendamento"}</Button><Button asChild variant="outline"><Link href={publicHref}>Abrir página pública</Link></Button></div>{!data.services.some((item) => item.active && item.publicVisible) || data.rules.length === 0 ? <p className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">Antes de ativar, cadastre pelo menos um serviço ativo e uma regra de disponibilidade.</p> : null}</CardContent></Card>
             </>)}</AgendaDashboardTab>
           </TabsContent>
         )}

@@ -66,3 +66,17 @@ export function activeStorageMode(): AuthMode {
 export function activeStorageStatement(): StorageStatement {
   return storageStatementFor(activeStorageMode());
 }
+
+/** Texto de acordo com a capacidade de autenticação efetivamente observada. */
+export function storageStatementForAccessMode(mode: "checking" | "remote" | "local"): StorageStatement {
+  if (mode === "checking") {
+    return {
+      mode: "auto",
+      title: "Verificando armazenamento",
+      storage: "Aguarde a verificação do modo de acesso antes de registrar dados clínicos.",
+      access: "O modo de autenticação está sendo verificado.",
+      backup: "As orientações de exportação dependem do modo de acesso confirmado.",
+    };
+  }
+  return storageStatementFor(mode);
+}
