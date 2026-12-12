@@ -45,10 +45,11 @@ const socialMindSuite = process.argv[2] === "--social-mind";
 const idiomsSuite = process.argv[2] === "--expressoes-idiomaticas";
 const guidedActivitiesSuite = process.argv[2] === "--guided-activities";
 const direct5Suite = process.argv[2] === "--direct5";
+const toolProntuarioSuite = process.argv[2] === "--tool-prontuario";
 const prontuarioSuite = consultorioSuite || todayVisitSuite || process.argv[2] === "--prontuario" || doseSuite || childOpeningSuite;
-assert.ok(process.argv.length === 2 || (process.argv.length === 3 && (agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || scaleSafetySuite || scaleProvenanceSuite || socialMindSuite || direct5Suite || idiomsSuite || guidedActivitiesSuite)));
+assert.ok(process.argv.length === 2 || (process.argv.length === 3 && (agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || scaleSafetySuite || scaleProvenanceSuite || socialMindSuite || direct5Suite || toolProntuarioSuite || idiomsSuite || guidedActivitiesSuite)));
 const fault = process.env.SCALE_RETRY_FAULT;
-assert.ok(!(agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || scaleSafetySuite || scaleProvenanceSuite || socialMindSuite || direct5Suite || idiomsSuite || guidedActivitiesSuite) || !fault, "Não combine outros fluxos com falhas de escalas");
+assert.ok(!(agendaSuite || prontuarioSuite || examSuite || c1Suite || portalSuite || scaleSafetySuite || scaleProvenanceSuite || socialMindSuite || direct5Suite || toolProntuarioSuite || idiomsSuite || guidedActivitiesSuite) || !fault, "Não combine outros fluxos com falhas de escalas");
 let nextFault = fault;
 const prontuarioFault = process.env.PRONTUARIO_FAULT_LOST_RESPONSE;
 assert.ok([undefined, "create", "correct"].includes(prontuarioFault));
@@ -88,7 +89,7 @@ try {
     compatibilityDate: "2024-11-01",
     compatibilityFlags: ["nodejs_compat"],
     d1Databases: { DB: "scale-retry-synthetic" },
-    ...((prontuarioSuite || operatorSuite || loseAgendaResponse || portalSuite || archiveSuite || scaleSafetySuite || scaleProvenanceSuite || socialMindSuite || direct5Suite || idiomsSuite || guidedActivitiesSuite || fault === "assessment-response") ? { outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); } } : {}),
+    ...((prontuarioSuite || operatorSuite || loseAgendaResponse || portalSuite || archiveSuite || scaleSafetySuite || scaleProvenanceSuite || socialMindSuite || direct5Suite || toolProntuarioSuite || idiomsSuite || guidedActivitiesSuite || fault === "assessment-response") ? { outboundService: async () => { outboundAttempted = true; return new Response(null, { status: 418 }); } } : {}),
     bindings: {
       ENVIRONMENT: "production",
       CLINICAL_LIVE_ENABLED: "true",
@@ -270,7 +271,7 @@ try {
     res.end(Buffer.from(await response.arrayBuffer()));
     return true;
   }});
-  const test = idiomsSuite ? "tests/e2e/expressoes-idiomaticas.mjs" : guidedActivitiesSuite ? "tests/e2e/atividades-guiadas.mjs" : consultorioSuite ? "tests/e2e/live-consultorio.mjs" : direct5Suite ? "tests/e2e/live-direct5.mjs" : socialMindSuite ? "tests/e2e/live-social-mind.mjs" : todayVisitSuite ? "tests/e2e/live-consulta-hoje.mjs" : childOpeningSuite ? "tests/e2e/live-child-encounter-opening.mjs" : scaleProvenanceSuite ? "tests/e2e/live-scale-provenance.mjs" : scaleSafetySuite ? "tests/e2e/live-scale-safety-partial.mjs" : archiveSuite ? "tests/e2e/audit-archive-pdf.mjs" : portalOpeningSuite ? "tests/e2e/live-portal-opening.mjs" : portalSuite ? "tests/e2e/live-portal-picker.mjs" : c1Suite ? "tests/e2e/live-c1-unverified-block.mjs" : examSuite ? "tests/e2e/exame-via-assistente.mjs" : operatorSuite ? "tests/e2e/live-agenda-operator-draft.mjs" : agendaSuite ? "tests/e2e/live-agenda.mjs" : doseSuite ? "tests/e2e/live-prontuario-dose-unit.mjs" : prontuarioSuite ? "tests/e2e/live-prontuario-save.mjs" : "tests/e2e/live-scale-save-retry.mjs";
+  const test = idiomsSuite ? "tests/e2e/expressoes-idiomaticas.mjs" : guidedActivitiesSuite ? "tests/e2e/atividades-guiadas.mjs" : consultorioSuite ? "tests/e2e/live-consultorio.mjs" : direct5Suite ? "tests/e2e/live-direct5.mjs" : toolProntuarioSuite ? "tests/e2e/live-tool-prontuario.mjs" : socialMindSuite ? "tests/e2e/live-social-mind.mjs" : todayVisitSuite ? "tests/e2e/live-consulta-hoje.mjs" : childOpeningSuite ? "tests/e2e/live-child-encounter-opening.mjs" : scaleProvenanceSuite ? "tests/e2e/live-scale-provenance.mjs" : scaleSafetySuite ? "tests/e2e/live-scale-safety-partial.mjs" : archiveSuite ? "tests/e2e/audit-archive-pdf.mjs" : portalOpeningSuite ? "tests/e2e/live-portal-opening.mjs" : portalSuite ? "tests/e2e/live-portal-picker.mjs" : c1Suite ? "tests/e2e/live-c1-unverified-block.mjs" : examSuite ? "tests/e2e/exame-via-assistente.mjs" : operatorSuite ? "tests/e2e/live-agenda-operator-draft.mjs" : agendaSuite ? "tests/e2e/live-agenda.mjs" : doseSuite ? "tests/e2e/live-prontuario-dose-unit.mjs" : prontuarioSuite ? "tests/e2e/live-prontuario-save.mjs" : "tests/e2e/live-scale-save-retry.mjs";
   process.exitCode = await run([test], {
     ...env,
     LIVE_DISCOVERY_URL: server.origin,
@@ -303,6 +304,13 @@ try {
   if (socialMindSuite) assert.equal(outboundAttempted, false, "o Worker não pode tentar tráfego externo no ensaio Social Mind");
   if (idiomsSuite) assert.equal(outboundAttempted, false, "expressões idiomáticas não devem acessar serviços externos");
   if (direct5Suite) assert.equal(outboundAttempted, false, "o Worker não pode tentar tráfego externo no ensaio DIRECT-5");
+  if (toolProntuarioSuite) {
+    assert.equal(outboundAttempted, false, "o Worker não pode tentar tráfego externo no ensaio das ferramentas");
+    if (process.exitCode === 0) {
+      assert.equal(await d1.prepare("SELECT COUNT(*) AS n FROM live_assessments WHERE instrument_id=? AND patient_id=?").bind("exame-por-idade", "audit-patient-155").first("n"), 1);
+      console.log("D1: uma avaliação do exame por idade no paciente fictício, sem tráfego externo.");
+    }
+  }
   if (process.exitCode === 0) {
     assert.equal(loseChildOpeningResponse, false, "a falha local da abertura deve ser exercitada");
     assert.equal(nextFault, undefined, "a falha solicitada não foi exercitada");
