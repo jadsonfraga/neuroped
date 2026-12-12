@@ -7,7 +7,8 @@ import { onRequestGet as publicGet, onRequestPost as publicPost } from "../../fu
 export async function assertPublicBookingClinicIsolation(raw: DatabaseSync, db: D1Database, key: string) {
   const userId = "s13-regression-professional";
   const now = new Date().toISOString();
-  const env = { DB: db, OPERATIONAL_DATA_KEY: key };
+  // Caminho online (PUBLIC_SELF_BOOKING="on"); o padrão só-recepção está em public-booking-reception-only.test.ts.
+  const env = { DB: db, OPERATIONAL_DATA_KEY: key, PUBLIC_SELF_BOOKING: "on" };
   raw.prepare(`INSERT INTO users (id, name, email, role, is_active, created_at, updated_at)
     VALUES (?, 'S13 Synthetic Professional', 's13-professional@example.test', 'professional', 1, ?, ?)`)
     .run(userId, now, now);

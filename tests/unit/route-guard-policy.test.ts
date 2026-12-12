@@ -206,6 +206,8 @@ const operatorClinicalRoutes = new Set([
   "/super-neuropad-nao-verbal", "/neuropad-arena", "/testes-diretos",
   "/testes-reconhecimento", "/testes-cognitivos", "/direct5", "/por-faixa-etaria",
   "/avaliacao-pre-consulta-faixa-etaria",
+  // Versão para os pais da Sonda 10/OBS-10: mesmo acesso das versões da equipe.
+  "/jogos-familia",
   "/superpowers",
   "/superpowers-trilha-6-12-ed1", "/superpowers-trilha-6-12-ed2", "/superpowers-trilha-6-12-ed3",
   "/superpowers-trilha-6-12-ed4", "/superpowers-trilha-6-12-ed5",

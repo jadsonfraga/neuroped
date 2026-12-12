@@ -48,6 +48,12 @@ export interface NavItem {
   tone?: NavTone;
   description?: string;
   /**
+   * Fora do menu lateral e dos destaques, mas a rota continua abrindo por link
+   * direto e sendo reconhecida (cabeçalho, seção, busca de rota). Usado para
+   * edições repetidas que não precisam ocupar o menu.
+   */
+  menuHidden?: boolean;
+  /**
    * Destaque vermelho de atalho clínico: no bloco "Atalhos clínicos" o item
    * vira cartão-herói (np-side-hero), o mesmo tratamento do Super NeuroPad
    * Game. O primeiro atalho clínico é sempre herói; esta flag soma outros.
@@ -139,10 +145,10 @@ const observaTeaNavigation: NavItem = {
  */
 const superpowersToolNavigation: NavItem[] = [
   { href: "/superpowers-trilha-6-12-ed1", label: "Trilha 6–12 · Edição 1 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore" },
-  { href: "/superpowers-trilha-6-12-ed2", label: "Trilha 6–12 · Edição 2 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore" },
-  { href: "/superpowers-trilha-6-12-ed3", label: "Trilha 6–12 · Edição 3 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore" },
-  { href: "/superpowers-trilha-6-12-ed4", label: "Trilha 6–12 · Edição 4 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore" },
-  { href: "/superpowers-trilha-6-12-ed5", label: "Trilha 6–12 · Edição 5 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore" },
+  { href: "/superpowers-trilha-6-12-ed2", label: "Trilha 6–12 · Edição 2 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore", menuHidden: true },
+  { href: "/superpowers-trilha-6-12-ed3", label: "Trilha 6–12 · Edição 3 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore", menuHidden: true },
+  { href: "/superpowers-trilha-6-12-ed4", label: "Trilha 6–12 · Edição 4 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore", menuHidden: true },
+  { href: "/superpowers-trilha-6-12-ed5", label: "Trilha 6–12 · Edição 5 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore", menuHidden: true },
   { href: "/superpowers-circuito-visual-2-6", label: "Circuito Visual 2–6 · Superpowers", icon: Sparkles, tone: "priority", description: "Circuito visual · 2 a 6 anos · sem escore" },
   { href: "/superpowers-circuito-habilidades-2-6", label: "Circuito de Habilidades 2–6 · Superpowers", icon: Sparkles, tone: "priority", description: "Circuito de habilidades · 2 a 6 anos · sem escore" },
   { href: "/superpowers-circuito-habilidades-6-13", label: "Circuito de Habilidades 6–13 · Superpowers", icon: Sparkles, tone: "priority", description: "Circuito de habilidades · 6 a 13 anos · sem escore" },
@@ -296,6 +302,7 @@ export const navSections: NavSection[] = [
       { href: "/social-mind", label: "Social Mind", icon: Brain, tone: "priority", description: "Cognição social e comunicação" },
       { href: "/habilidades-sociais", label: "Habilidades Sociais", icon: Users, tone: "priority", description: "Roteiro de interação · 17 faixas etárias" },
       { href: "/pragmatica", label: "Pragmática", icon: MessageCircle, tone: "priority", description: "Uso da comunicação no contexto" },
+      { href: "/expressoes-idiomaticas", label: "Expressões idiomáticas", icon: MessageCircle, tone: "priority", description: "Linguagem figurada por faixa etária" },
     ],
   },
   {
@@ -430,6 +437,11 @@ export const navSections: NavSection[] = [
 
 const featuredSection: NavSection = { title: "DESTAQUES", items: featuredNavigation };
 const allNavigationSections = [featuredSection, ...navSections];
+
+/** Itens que o menu desenha; os marcados com menuHidden só abrem por link direto. */
+export function isMenuVisible(item: NavItem): boolean {
+  return !item.menuHidden;
+}
 
 export const navigablePages = Array.from(
   new Map(

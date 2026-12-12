@@ -8,7 +8,7 @@
  */
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, Download, Receipt, RotateCcw, WalletCards } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, Receipt, RefreshCw, RotateCcw, WalletCards } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { AgendaReadError, agendaFailureReason, checkFinancialReport, readAgendaJson } from "@/lib/agendaResponses";
 import {
   FINANCIAL_PRESET_LABELS,
   financialReportUrl,
@@ -69,8 +70,16 @@ export function AgendaFinancialReport({ today, busy, mutate }: AgendaFinancialRe
   const [downloading, setDownloading] = useState(false);
   const invalid = periodError(period);
   const reportKey = financialReportUrl(period);
-  const report = useQuery<FinancialReport>({ queryKey: [reportKey], enabled: !invalid, staleTime: 0 });
-  const data = report.data;
+  const report = useQuery<FinancialReport>({
+    queryKey: [reportKey],
+    // Formato conferido e com prazo; sem rede, avisa em vez de pausar.
+    queryFn: ({ signal }) => readAgendaJson(reportKey, checkFinancialReport, signal),
+    networkMode: "always",
+    enabled: !invalid,
+    staleTime: 0,
+  });
+  // Resposta de formato inesperado não vira totais a partir de dado que não fecha.
+  const data = report.error instanceof AgendaReadError && report.error.kind === "format" ? undefined : report.data;
 
   function choosePreset(next: FinancialPreset) {
     setPreset(next);
@@ -106,7 +115,13 @@ export function AgendaFinancialReport({ today, busy, mutate }: AgendaFinancialRe
     <div className="space-y-4" data-testid="financial-report">
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Relatório financeiro por período</CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="text-base">Relatório financeiro por período</CardTitle>
+            <Button type="button" size="sm" variant="ghost" className="gap-1.5" disabled={Boolean(invalid) || report.isFetching} onClick={() => report.refetch()}>
+              <RefreshCw className={`h-3.5 w-3.5 ${report.isFetching ? "animate-spin" : ""}`} aria-hidden="true" />
+              Atualizar
+            </Button>
+          </div>
           <p className="text-xs leading-relaxed text-muted-foreground">
             Considera a <strong className="text-foreground">data da consulta</strong>. “Recebido” soma as consultas do período marcadas como pagas; a data do recebimento não é registrada, então isto não é um extrato de caixa.
           </p>
@@ -163,7 +178,7 @@ export function AgendaFinancialReport({ today, busy, mutate }: AgendaFinancialRe
       {!invalid && report.isLoading && <p className="text-sm text-muted-foreground" role="status">Calculando o período…</p>}
       {!invalid && report.isError && (
         <div className="flex flex-col gap-2 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm sm:flex-row sm:items-center sm:justify-between" role="alert">
-          <p>Não foi possível carregar o relatório deste período.</p>
+          <p>Não foi possível carregar o relatório deste período. <span className="text-xs text-muted-foreground">Motivo: {agendaFailureReason(report.error)}.{data ? " Abaixo, a última leitura bem-sucedida." : ""}</span></p>
           <Button type="button" size="sm" variant="outline" onClick={() => report.refetch()}>Tentar novamente</Button>
         </div>
       )}

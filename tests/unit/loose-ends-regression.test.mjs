@@ -223,13 +223,18 @@ assert.match(pageMascotDecor, /path\.startsWith\("\/generic-scale\/"\)/);
 assert.doesNotMatch(pageMascotDecor, /onClick=/);
 for (const fileName of [
   "dr-jadson-logo-super.jpeg",
-  "dr-jadson-consultorio-superman.jpeg",
   "dr-jadson-arte.jpeg",
   "dr-jadson-selfie.jpeg",
+]) {
+  assert.match(pageMascotDecor, new RegExp(fileName.replaceAll(".", "\\.")));
+}
+// Dossiê 11/12/2026, P0 item 3: personagens de terceiros fora de produção.
+for (const fileName of [
+  "dr-jadson-consultorio-superman.jpeg",
   "dr-jadson-consultorio-batman.jpeg",
   "dr-jadson-consultorio-full.jpeg",
 ]) {
-  assert.match(pageMascotDecor, new RegExp(fileName.replaceAll(".", "\\.")));
+  assert.doesNotMatch(pageMascotDecor, new RegExp(fileName.replaceAll(".", "\\.")), `${fileName} não pode voltar ao acervo em cameo`);
 }
 assert.equal(
   existsSync(resolve(root, "client/public/neuroped-mascot-premium.webp")),

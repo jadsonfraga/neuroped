@@ -416,6 +416,8 @@ function rankSafely(
   return { matches, searchUnmatched, searchKnown, searchHits };
 }
 
+const CATALOG_PREVIEW_BATCH = 24;
+
 type SortMode = "relevancia" | "favoritos" | "rapidas" | "nome" | "idade";
 const SORT_LABEL: Record<SortMode, string> = {
   relevancia: "Relevância clínica",
@@ -1642,6 +1644,26 @@ export default function FiltroPage() {
     // "idade": faixa mais justa = menor amplitude entre as que cobrem a idade.
     return pool.sort((a, b) => a.ageMax - a.ageMin - (b.ageMax - b.ageMin) || a.name.localeCompare(b.name, "pt-BR"));
   }, [rankedPool, sortMode, favoriteSet]);
+  // Expansion belongs only to this filtered result set, not future searches.
+  const [catalogPreview, setCatalogPreview] = useState<{ pool: typeof rankedPool; limit: number } | null>(null);
+  const previewGrid = useRef<HTMLDivElement>(null);
+  const firstNewPreviewIndex = useRef<number | null>(null);
+  const previewVisibleCount = Math.min(sortedPool.length, catalogPreview?.pool === rankedPool
+    ? catalogPreview.limit : CATALOG_PREVIEW_BATCH);
+  const previewRemaining = sortedPool.length - previewVisibleCount;
+  useEffect(() => {
+    const index = firstNewPreviewIndex.current;
+    firstNewPreviewIndex.current = null;
+    if (index !== null) {
+      previewGrid.current?.querySelectorAll<HTMLAnchorElement>("[data-preview-scale-id]")[index]?.focus();
+    }
+  }, [previewVisibleCount]);
+
+  function expandCatalogPreview() {
+    firstNewPreviewIndex.current = previewVisibleCount;
+    setCatalogPreview({ pool: rankedPool, limit: previewVisibleCount + CATALOG_PREVIEW_BATCH });
+  }
+
   const hasSafeResults = refinedMatches.length > 0;
   const acuteRiskContext = isAcuteRiskContext(filterContext);
   const socialMindDiscovery = matchSocialMindDiscovery({ ...filterContext, acuteRisk: acuteRiskContext, timeBudget }, search);
@@ -3764,9 +3786,9 @@ export default function FiltroPage() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
               prévia do catálogo filtrado
             </p>
-            <h2 className="text-sm font-black text-foreground">
-              {sortedPool.slice(0, 24).length} principais resultados
-              {rankedPool.length > 24 ? ` de ${rankedPool.length}` : ""}
+            <h2 className="text-sm font-black text-foreground" aria-live="polite">
+              {sortedPool.length === 0 ? "Nenhum resultado neste recorte" :
+                `${previewVisibleCount} de ${sortedPool.length} ${sortedPool.length === 1 ? "resultado" : "resultados"} neste recorte`}
             </h2>
           </div>
           <div className="flex items-center gap-2">
@@ -3774,7 +3796,10 @@ export default function FiltroPage() {
               <span className="hidden sm:inline">Ordenar</span>
               <select
                 value={sortMode}
-                onChange={(event) => setSortMode(event.target.value as SortMode)}
+                onChange={(event) => {
+                  setSortMode(event.target.value as SortMode);
+                  setCatalogPreview(null);
+                }}
                 aria-label="Ordenar resultados"
                 data-testid="filter-sort-mode"
                 className="h-8 rounded-xl border border-border bg-background px-2 text-xs font-bold text-foreground"
@@ -3794,8 +3819,8 @@ export default function FiltroPage() {
             </Link>
           </div>
         </div>
-        <div className="filter-260-grid compact">
-          {sortedPool.slice(0, 24).map((s) => {
+        <div id="filter-catalog-preview-grid" ref={previewGrid} className="filter-260-grid compact">
+          {sortedPool.slice(0, previewVisibleCount).map((s) => {
             const visual = getScaleVisual(s);
             const Icon = visual.Icon;
             const hit = searchHits.get(s.id);
@@ -3820,6 +3845,7 @@ export default function FiltroPage() {
               <Link
                 href={resolveAppRoute(s) ?? `/generic-scale/${s.id}`}
                 onClick={() => rememberOpened(s, resolveAppRoute(s) ?? `/generic-scale/${s.id}`)}
+                data-preview-scale-id={s.id}
                 className="filter-260-card compact block rounded-2xl border border-border/70 bg-background/70 transition-all duration-200 cursor-pointer hover:border-primary/30 hover:bg-background hover:shadow-md hover:-translate-y-0.5 active:translate-y-0"
               >
                 <div className="filter-260-card-content compact">
@@ -3896,6 +3922,13 @@ export default function FiltroPage() {
             );
           })}
         </div>
+        {previewRemaining > 0 && (
+          <div className="mt-4 flex justify-center">
+            <Button type="button" variant="outline" aria-controls="filter-catalog-preview-grid" onClick={expandCatalogPreview}>
+              Mostrar mais {Math.min(previewRemaining, CATALOG_PREVIEW_BATCH)}
+            </Button>
+          </div>
+        )}
       </section>
     </div>
   );

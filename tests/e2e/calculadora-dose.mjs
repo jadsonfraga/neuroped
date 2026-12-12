@@ -33,6 +33,29 @@ try {
   const listbox = page.getByRole("listbox", { name: "Medicamentos" });
   await weight.waitFor({ timeout: 20000 });
 
+  // Idade obrigatória (dossiê 11/12/2026, P0 item 4): sem idade, nenhuma dose.
+  const age = page.getByTestId("input-age");
+  await weight.fill("20");
+  await search.fill("valpro");
+  await page.getByTestId("option-med-Valproato de Sódio").click();
+  assert.equal(await page.getByTestId("dose-daily").count(), 0, "sem idade não há resultado");
+  assert.match(await page.getByTestId("med-review-flags").innerText(), /contradizem/);
+  // Idade abaixo da restrição que a própria base declara: bloqueia, com liberação explícita.
+  await age.fill("1");
+  await page.getByTestId("dose-age-lock").waitFor();
+  assert.equal(await page.getByTestId("dose-daily").count(), 0, "bloqueado pela idade");
+  await page.getByTestId("dose-age-lock-override").click();
+  await page.getByTestId("dose-age-override-notice").waitFor();
+  // Idade liberada: valproato 20 kg → 400 mg/dia; 12/12h → 3,5 mL (exato 3,47).
+  await age.fill("8");
+  assert.equal(await page.getByTestId("dose-age-lock").count(), 0);
+  assert.equal(await page.getByTestId("dose-daily").innerText(), "400");
+  const valproato = await page.getByTestId("dose-intakes").innerText();
+  assert.match(valproato, /3,5\s*mL/);
+  assert.match(valproato, /exato: 3,47 mL/);
+  assert.match(await page.getByTestId("dose-calculation-summary").innerText(), /equivalem a 150 mg\/kg\/dia/);
+  assert.match(await page.getByTestId("dose-base-meta").innerText(), /versão 2026-12-12\.1/);
+
   // Clonazepam em gotas: 20 kg → 1 mg/dia; 8/8h → 0,33 mg = 3,33 gotas (antes "3.3 mL").
   await weight.fill("20");
   await search.fill("clonaz");

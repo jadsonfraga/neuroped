@@ -11,7 +11,8 @@ const period = readFileSync("client/src/lib/financialPeriod.ts", "utf8");
 
 // A aba continua restrita a quem configura e passa a usar o relatório.
 assert.match(agenda, /\{canConfigure && <TabsTrigger value="financeiro">Financeiro<\/TabsTrigger>\}/);
-assert.match(agenda, /<TabsContent value="financeiro">\s*<AgendaFinancialReport /);
+// O relatório fica dentro do limite de erro da própria aba (lote 2 da auditoria de 10/12).
+assert.match(agenda, /<TabsContent value="financeiro">\s*<AgendaTabBoundary label="o relatório financeiro" onRetry=\{refreshOperations\}>\s*<AgendaFinancialReport /);
 assert.ok(!agenda.includes('paymentMethod: "manual"'), "a tela não grava mais a forma fixa 'manual'");
 assert.ok(!/function PaymentRow/.test(agenda), "registro de pagamento vive no painel do relatório");
 assert.match(agenda, /financial_report_export: "relatório financeiro exportado \(CSV\)"/, "exportação rotulada na Atividade");

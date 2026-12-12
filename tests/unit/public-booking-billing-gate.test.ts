@@ -51,7 +51,8 @@ const db = {
   },
 } as unknown as D1Database;
 
-const env = () => ({ DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY });
+// Caminho online (PUBLIC_SELF_BOOKING="on"); o padrão só-recepção está em public-booking-reception-only.test.ts.
+const env = () => ({ DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" });
 
 const now = () => new Date().toISOString();
 raw.prepare(`INSERT INTO users (id,name,email,role,is_active,created_at,updated_at) VALUES ('prof-a','Profissional Alfa','prof-a@example.test','professional',1,?,?)`).run(now(), now());

@@ -31,6 +31,7 @@ import { SkipNav } from "@/components/SkipNav";
 import { OfflineBanner } from "@/components/ui/VisualStates";
 import {
   featuredNavigation,
+  isMenuVisible,
   navSections,
   SOCIAL_NAV_SECTION_TITLE,
   getNavigationMatch,
@@ -72,7 +73,7 @@ function FeaturedShortcuts({
   if (IS_PUBLIC_ZONE) return null;
 
   const visibleFeaturedNavigation = featuredNavigation.filter((item) =>
-    canRenderNavItem(item.href),
+    isMenuVisible(item) && canRenderNavItem(item.href),
   );
   if (visibleFeaturedNavigation.length === 0) return null;
 
@@ -83,8 +84,14 @@ function FeaturedShortcuts({
   const withLink = (
     item: (typeof featuredNavigation)[number],
     node: React.ReactNode,
+    iconOnly = false,
   ) => (
-    <Link key={item.href} href={item.href}>
+    <Link
+      key={item.href}
+      href={item.href}
+      aria-current={activeHref === item.href ? "page" : undefined}
+      aria-label={iconOnly ? item.label : undefined}
+    >
       {node}
     </Link>
   );
@@ -108,6 +115,8 @@ function FeaturedShortcuts({
         onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
+        aria-current={active ? "page" : undefined}
+        title={item.description ? `${item.label} — ${item.description}` : item.label}
         className="np-side-hero group"
         data-tone="clinical"
       >
@@ -135,6 +144,7 @@ function FeaturedShortcuts({
         onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
+        aria-current={active ? "page" : undefined}
         title={item.description}
         className="np-side-tile group"
       >
@@ -154,13 +164,13 @@ function FeaturedShortcuts({
       item,
       <div
         title={`${item.label}${item.description ? ` — ${item.description}` : ""}`}
-        aria-label={item.label}
         onClick={onPick}
         data-active={active || undefined}
         className={`np-side-rail-icon ${golden ? "np-side-rail-icon--golden" : ""}`}
       >
         <Icon className="h-4 w-4" aria-hidden="true" />
       </div>,
+      true,
     );
   });
 
@@ -173,6 +183,7 @@ function FeaturedShortcuts({
         onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
+        aria-current={active ? "page" : undefined}
         title={item.description}
         className="np-side-connection group"
       >
@@ -212,7 +223,7 @@ function FeaturedShortcuts({
   );
 
   return (
-    <div className="px-2 pt-3">
+    <nav className="px-2 pt-3" aria-label="Atalhos do menu lateral">
       {!collapsed ? (
         expanded
       ) : (
@@ -223,7 +234,7 @@ function FeaturedShortcuts({
           </div>
         </>
       )}
-    </div>
+    </nav>
   );
 }
 
@@ -522,13 +533,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
     ? navSections
         .map((s) => ({
           ...s,
-          items: s.items.filter((i) => isPublicRoute(i.href)),
+          items: s.items.filter((i) => isMenuVisible(i) && isPublicRoute(i.href)),
         }))
         .filter((s) => s.items.length > 0)
     : navSections
         .map((s) => ({
           ...s,
-          items: s.items.filter((i) => canRenderNavItem(i.href)),
+          items: s.items.filter((i) => isMenuVisible(i) && canRenderNavItem(i.href)),
         }))
         .filter((s) => s.items.length > 0);
   const flowSteps = [
@@ -776,12 +787,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
           {!collapsed && (
             <div className="overflow-hidden flex-1">
-              <h1
+              {/* Marca da barra lateral não é o título da página: cada página já
+                  tem o próprio h1 (dossiê 11/12/2026, P1 — dois H1 na home). */}
+              <p
                 className="text-base tracking-tight text-sidebar-foreground leading-tight"
                 style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
+                data-testid="sidebar-brand-name"
               >
                 NeuroPed
-              </h1>
+              </p>
               <p className="text-[10px] font-semibold uppercase tracking-widest text-primary leading-tight mt-0.5">
                 Neuropediatria
               </p>
@@ -828,8 +842,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Search className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
             {!collapsed && (
               <>
-                <span className="text-xs">Buscar escala, teste ou módulo</span>
-                <kbd className="ml-auto hidden text-[10px] font-mono px-1.5 py-0.5 rounded border border-sidebar-border bg-background/50 lg:inline-flex">
+                <span className="min-w-0 truncate whitespace-nowrap text-xs">Buscar escala, teste ou módulo</span>
+                <kbd className="ml-auto hidden shrink-0 whitespace-nowrap text-[10px] font-mono px-1.5 py-0.5 rounded border border-sidebar-border bg-background/50 lg:inline-flex">
                   Ctrl K
                 </kbd>
               </>
@@ -889,7 +903,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                         [sectionKey]: !(prev[sectionKey] ?? false),
                       }))
                     }
-                    className="flex w-full items-center gap-2 rounded-lg px-3 pt-3 pb-1 text-left text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex w-full items-center gap-2 rounded-lg px-3 pt-3 pb-1 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     aria-expanded={sectionOpen}
                     aria-controls={`nav-section-${si}`}
                   >
@@ -940,13 +954,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
                           <Link
                             key={`${sectionKey}-${item.href}-${item.label}`}
                             href={item.href}
+                            aria-current={active ? "page" : undefined}
+                            aria-label={collapsed ? item.label : undefined}
                           >
                             <div
-                              title={priority ? `${item.label} — acesso prioritário` : undefined}
+                              title={priority ? `${item.label} — acesso prioritário` : item.label}
                               data-testid={`nav-${item.label}`}
                               data-nav-href={item.href}
                               data-tone={tone}
                               data-active={active || undefined}
+                              aria-current={active ? "page" : undefined}
                               onClick={() => {
                                 softTap();
                                 haptic.select();
@@ -959,12 +976,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
                                 aria-hidden="true"
                               />
                               {!collapsed && (
-                                <span className="np-nav-item__label text-xs truncate">
+                                <span className="np-nav-item__label text-xs leading-tight line-clamp-2 break-words">
                                   {item.label}
                                 </span>
                               )}
                               {collapsed && (
-                                <span className="np-nav-item__label text-xs truncate lg:hidden">
+                                <span className="np-nav-item__label text-xs leading-tight line-clamp-2 break-words lg:hidden">
                                   {item.label}
                                 </span>
                               )}

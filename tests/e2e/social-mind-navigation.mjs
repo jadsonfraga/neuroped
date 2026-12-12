@@ -74,7 +74,8 @@ try {
   assert.equal(await age.inputValue(), "96");
   const url = new URL(page.url());
   const query = new URLSearchParams(url.hash.includes("?") ? url.hash.split("?")[1] : url.search);
-  assert.equal(query.get("patientId"), patientId, "Cogteste preserva o contexto do prontuário sintético");
+  assert.equal(query.get("patientId"), null, "o identificador do paciente não fica na URL");
+  assert.equal(await page.evaluate(() => history.state?.npRouteParams?.patientId), patientId, "Cogteste preserva o contexto do prontuário sintético");
 
   assert.deepEqual(pageErrors, []);
   console.log("[social-mind] acesso testado por faixa etária, catálogo direto, TEA, filtro e Cogteste.");

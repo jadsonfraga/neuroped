@@ -22,7 +22,8 @@ export function LiveLegacyBlockedNotice({ moduleName, alternative }: { moduleNam
       <CardContent className="flex items-start gap-3 p-5 text-sm leading-6 text-amber-950 dark:text-amber-100">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
         <div>
-          <p className="font-semibold">{moduleName} indisponível no modo clínico LIVE.</p>
+          {/* A tela bloqueada substitui a página inteira: o aviso é o título dela. */}
+          <h1 className="font-semibold">{moduleName} indisponível no modo clínico LIVE.</h1>
           <p className="mt-1">
             Este módulo ainda não tem armazenamento vinculado à clínica e ao paciente. Para não gravar dados clínicos fora
             da clínica, ele não lê nem grava nada nesta sessão. Registros anteriores não foram apagados nem enviados.
