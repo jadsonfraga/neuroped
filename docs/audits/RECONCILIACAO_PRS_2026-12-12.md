@@ -405,6 +405,54 @@ Listas REST de `pulls/{n}/files`, incluindo docs e package. A matriz posterior e
 - `tests/unit/cliente-zero-published-smoke.test.ts`
 - `tests/unit/patient-duplicate-identity.test.ts`
 
+## Provas de sobreposição (20:45 UTC)
+
+### #1677 → #1704: ancestralidade, sem perda de autoria
+
+- Heads examinados: #1677 `a07e2a8a3b`, #1704 `4a8ffdb697`.
+- `git merge-base --is-ancestor a07e2a8a3b 4a8ffdb697` → exit 0. Os commits originais da #1677 estão no histórico da #1704, com autores preservados.
+- #1704 continua draft e seus checks falharam no snapshot. Destino **B condicionado** ao merge da #1704; #1677 permanece aberta e a branch intacta.
+
+### #1672 × #1769: efeito equivalente, fechamento só após merge
+
+- REST `pulls/1672/files` e `pulls/1769/files`: mesmos seis caminhos.
+- Comparação das linhas `+/-` de cada patch: idênticas em `document.d.mts`, `document.mjs`, `renderizador.tsx`, `virada-boaconsulta-neuroped.md` e `renderizador-reimpressao.test.mjs` (9, 58, 2, 178 e 192 linhas, respectivamente).
+- Em `package.json`, a #1769 preserva a linha `test:hardening-regressions` mais nova da `main` e acrescenta `renderizador-reimpressao.test.mjs`; a #1672 partia de linha anterior, sem o teste `navegacao-refino-abas-static.test.mjs`. Nenhum teste do lado novo é removido.
+- A #1769 é squash sobre `2fd9dbab`, sem ancestralidade da #1672. Classificação segura da #1672: **C somente após a #1769 integrar a main** e o teste de hash passar. Não declarar incorporação por cherry-pick que não ocorreu.
+- #1778 já foi fechada por outro ator com comentário de diff idêntico à #1769 e branch preservada; não reabrir.
+
+### #1762 × #1764: sobreposição sem equivalência
+
+- Arquivos comuns: `PageHero.tsx`, `agendar.tsx`, `sobre.tsx`; as linhas `+/-` diferem nos três.
+- #1762 traz `fotos-profissionais-aditivo.test.mjs`; #1764 traz outros ativos SVG, `BrandAssets.tsx`, `Layout.tsx`, home, Amanda, SocialMind, auditoria de design e outro teste. Nenhuma é superada pela outra só com a prova atual. Destino **pendente de incorporação testada**, sem fechamento.
+
+## Fila obsoleta e publicação (20:44 UTC)
+
+- `main`: `c3108515802b095e5a361adad9b6691a42a4a071` (#1751). CI push `49023978198` `queued`; deploy Cloudflare `49023978203` `pending`. `/deploy-check.json` ainda servia `0d4530806d0f9cacd25d6fd57553ccce3d3edce4`.
+- REST: 341 runs `queued` encontradas nas páginas 1–4 consultadas. Comparação com todos os heads de PRs abertas e a `main` do mesmo snapshot: 12 runs `pull_request` obsoletas, todas de teste/verify. Nenhuma é deploy da `main` ou migração. **Zero cancelada**, pois a operação REST autenticada não está disponível no conector e `gh api` não tem credencial válida.
+
+| run ID | workflow | SHA obsoleto |
+|---:|---|---|
+| 49021414696 | Test, Lint & Build | `3261eba9e5196436906abb3dcbff6246a61b847d` |
+| 49021088761 | Test, Lint & Build | `d4e70192484f20a9edc3ce359e99a2f2ba69b832` |
+| 49021018066 | Test, Lint & Build | `7e5f6bfd9158f100f2b05d9106561c0bbf95ade8` |
+| 49015566592 | Test, Lint & Build | `5b7d5a63d0c12e8cee239d3f7d72890777230639` |
+| 49007882077 | Test, Lint & Build | `a1a7fec2e44237aa25d8fbcee27df20fa330763f` |
+| 49006894149 | Verify NeuroPed | `a05a2432f127db84a25cdf2dcfe66d7b3384ef65` |
+| 49006891340 | Test, Lint & Build | `84ead9fa7187e95a9198337d79e6411ccd03b816` |
+| 49006153532 | Test, Lint & Build | `989fae5fea2485a21a663e7831399b61a52bd1e3` |
+| 49004558697 | Test, Lint & Build | `e3ac1af5d9f02341301d9e74823339f43bce86a4` |
+| 49002194202 | Test, Lint & Build | `86e6df0633d3bed81a008190acf54d1eeb109a93` |
+| 49002070621 | Test, Lint & Build | `8b67d32cec3e426a9c1bf644c8ea9a61c92e568e` |
+| 49002057647 | Test, Lint & Build | `775ef4d160247d8322bf41c761ddd3a79175fc45` |
+
+Antes de qualquer cancelamento futuro, reconferir estado `queued`, head de todas as PRs abertas e SHA da `main`; IDs deste snapshot não são autorização automática após mudança de estado.
+
+## Sucessoras recentes — comparação de patch (20:46 UTC)
+
+- #1615 × #1785: mesmos quatro arquivos. A linha do workflow é idêntica; `package.json` conserva os gates novos da `main` e acrescenta `test:e2e:scale-remote`. O E2E mantém o modo remoto, adaptando a lista de modos a novos modos da `main`. O teste unitário passou de busca textual no gate para conferir a jornada familiar e a propagação do ID por escala. **Ainda não é equivalência byte a byte**; não fechar #1615 até teste e merge da sucessora.
+- #1673 × #1786: mesmos sete arquivos; a regra em `functions/api/operations/index.ts`, o gate de equipe e o teste principal de dia clínico têm linhas de patch idênticas. `package.json` preserva os scripts adicionais da `main`. Dois testes da sucessora foram reescritos para o dia da consulta e não repetem byte a byte o ensaio antigo de falta após a data. Verificar explicitamente esse contrato antes de classificar #1673 como superada. Nenhuma PR fechada aqui.
+
 ### #1751 — Etapa G: avisar na folha quando a leitura da recepção não foi atualizada
 
 - `client/src/components/AgendaReceptionDay.tsx`
