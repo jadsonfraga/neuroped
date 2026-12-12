@@ -28,8 +28,26 @@ try {
   await context.addInitScript((storage) => {
     for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
   }, ACCEPTED_FIRST_VISIT_STORAGE);
+  // Diagnóstico: registra cada fetch do app e como ele terminou (só URLs fictícias).
+  await context.addInitScript(() => {
+    const log = [];
+    Object.defineProperty(window, "__npFetchLog", { value: log });
+    const original = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input?.url ?? String(input);
+      try {
+        const response = await original(input, init);
+        log.push(`${url} -> ${response.status}`);
+        return response;
+      } catch (error) {
+        log.push(`${url} -> erro ${String(error)}`);
+        throw error;
+      }
+    };
+  });
   const page = await context.newPage();
   page.on("pageerror", (error) => pageErrors.push(String(error)));
+  page.on("requestfailed", (request) => pageErrors.push(`falhou ${request.url()} ${request.failure()?.errorText ?? ""}`));
 
   const created = [];
   const resultPosts = [];
@@ -79,6 +97,7 @@ try {
     // Diagnóstico: o que a tela mostrou em vez da lista (só dados fictícios).
     const seen = await page.evaluate(() => ({
       href: location.href,
+      fetches: window.__npFetchLog ?? null,
       text: document.body.innerText.slice(0, 2000),
     }));
     console.error("[backup-cifrado] lista não apareceu:", JSON.stringify(seen, null, 2));
