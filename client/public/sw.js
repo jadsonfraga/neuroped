@@ -59,7 +59,9 @@ self.addEventListener("install", (event) => {
       ),
     ),
   );
-  self.skipWaiting();
+  // Sem skipWaiting incondicional: o worker novo aguarda em "waiting" e só
+  // assume quando a pessoa confirma no banner (mensagem SKIP_WAITING).
+  // Na primeira instalação não há controller, então ativa naturalmente.
 });
 
 // ---------- Activate ----------
