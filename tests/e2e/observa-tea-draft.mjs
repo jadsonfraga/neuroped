@@ -25,6 +25,12 @@ try {
   await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
   await page.getByTestId("login-form").locator('button[type="submit"]').click();
   const age = page.getByRole("textbox", { name: "Idade em meses" });
+  // Faixa da trilha 24–83 meses: fora dela aparece o alerta já na casa Preparar.
+  await page.getByTestId("trilha-idade").fill("10");
+  await page.getByTestId("trilha-idade-fora").waitFor();
+  assert.equal(await page.getByTestId("trilha-idade").getAttribute("aria-invalid"), "true");
+  await page.getByTestId("trilha-idade").fill("");
+  await page.getByTestId("trilha-idade-fora").waitFor({ state: "detached" });
   await age.fill("42");
   const leave = accept => Promise.all([
     page.waitForEvent("dialog", { timeout: 5000 }).then(async dialog => {
