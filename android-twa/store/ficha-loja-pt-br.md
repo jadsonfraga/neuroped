@@ -70,6 +70,8 @@ conteúdo e dados exibidos.
 - Ícone da loja: 512×512 PNG — existe em
   `store-assets/icons-android/icon-playstore-512x512.png` (conferir se é a
   identidade atual antes de enviar).
-- Gráfico de destaque: 1024×500 PNG/JPG. O existente
-  (`store-assets/feature-graphic.png`, 1536×1024) está fora do tamanho e
-  precisa ser refeito a partir da identidade atual, sem marca nova inventada.
+- Gráfico de destaque: 1024×500 PNG. Proposta pronta em
+  `android-twa/store/grafico-destaque-1024x500.png`, feita com o escudo e as
+  cores atuais, sem promessa e sem foto de paciente; aprovação é do Dr.
+  Jadson. O antigo (`store-assets/feature-graphic.png`, 1536×1024) está fora
+  do tamanho e não deve ser enviado.

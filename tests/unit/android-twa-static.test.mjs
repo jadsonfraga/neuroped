@@ -72,4 +72,22 @@ assert.match(listing, /lista de espera/i);
 assert.match(listing, /recep[çc][ãa]o/i);
 assert.match(listing, /CRM-PE 25227/);
 
+// Gráfico de destaque: PNG real 1024x500 (exigência do Play).
+const graphic = readFileSync(join(root, "android-twa/store/grafico-destaque-1024x500.png"));
+assert.equal(graphic.subarray(1, 4).toString("ascii"), "PNG");
+assert.equal(graphic.readUInt32BE(16), 1024);
+assert.equal(graphic.readUInt32BE(20), 500);
+
+// Documentos de envio: sem serviço abandonado, rascunho declarado, atos do
+// Dr. Jadson nunca descritos como feitos.
+for (const doc of ["seguranca-dados-play.md", "lancamento-e-assinatura.md", "atos-do-dr-jadson.md"]) {
+  const text = read(`android-twa/store/${doc}`);
+  for (const banned of [/nesplora/i, /\beeg\b/i, /eletroencefalograma/i]) {
+    assert.ok(!banned.test(text), `${doc} contem termo proibido: ${banned}`);
+  }
+}
+assert.match(read("android-twa/store/seguranca-dados-play.md"), /rascunho/i);
+assert.match(read("android-twa/store/atos-do-dr-jadson.md"), /Nada aqui foi feito por agente/);
+assert.match(read("android-twa/store/atos-do-dr-jadson.md"), /US\$ 25/);
+
 console.log("android-twa-static: OK");
