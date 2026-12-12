@@ -2,11 +2,8 @@ import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLocation } from "wouter";
 import drSuperMascot from "@assets/images/dr-jadson-logo-super.jpeg";
-import drConsultorioHero from "@assets/images/dr-jadson-consultorio-superman.jpeg";
 import drArteMascot from "@assets/images/dr-jadson-arte.jpeg";
 import drSelfieMascot from "@assets/images/dr-jadson-selfie.jpeg";
-import drBatmanMascot from "@assets/images/dr-jadson-consultorio-batman.jpeg";
-import drConsultorioFull from "@assets/images/dr-jadson-consultorio-full.jpeg";
 
 type LegacyMascot = {
   id: string;
@@ -24,23 +21,8 @@ const NINO_PREMIUM_SRC = "/neuroped-mascot-premium.webp";
 
 const legacyMascots = {
   superDoctor: { id: "super-doctor", src: drSuperMascot, objectPosition: "object-top" },
-  consultorioSuperman: {
-    id: "consultorio-superman",
-    src: drConsultorioHero,
-    objectPosition: "object-top",
-  },
   celebrationArt: { id: "celebration-art", src: drArteMascot, objectPosition: "object-center" },
   doctorSelfie: { id: "doctor-selfie", src: drSelfieMascot, objectPosition: "object-top" },
-  consultorioBatman: {
-    id: "consultorio-batman",
-    src: drBatmanMascot,
-    objectPosition: "object-top",
-  },
-  consultorioFull: {
-    id: "consultorio-full",
-    src: drConsultorioFull,
-    objectPosition: "object-center",
-  },
   ninoRetired: { id: "nino-legado", src: NINO_PREMIUM_SRC, objectPosition: "object-center" },
 } satisfies Record<string, LegacyMascot>;
 
@@ -49,23 +31,23 @@ const defaultLegacyPool = Object.values(legacyMascots);
 const routePools: Array<{ test: RegExp; mascots: LegacyMascot[] }> = [
   {
     test: /^\/(familia|portal-familia|orientacao-parental|diario-sono|diario-alimentar|marcos-desenvolvimento)/,
-    mascots: [legacyMascots.doctorSelfie, legacyMascots.celebrationArt, legacyMascots.consultorioFull, legacyMascots.ninoRetired],
+    mascots: [legacyMascots.doctorSelfie, legacyMascots.celebrationArt, legacyMascots.ninoRetired],
   },
   {
     test: /^\/(documentos|laudo-neuroped|laudo-super|laudo-um-clique|receita-c1|receita-c1-express|assinatura-digital|pant|verificar)/,
-    mascots: [legacyMascots.celebrationArt, legacyMascots.consultorioSuperman, legacyMascots.consultorioFull, legacyMascots.ninoRetired],
+    mascots: [legacyMascots.celebrationArt, legacyMascots.superDoctor, legacyMascots.ninoRetired],
   },
   {
     test: /^\/(medicamentos|farmacologia|calculadora-dose|psiquiatria|mchat|pre-consulta|pre-retorno|prontuario|agenda|recepcao)/,
-    mascots: [legacyMascots.consultorioSuperman, legacyMascots.superDoctor, legacyMascots.consultorioBatman, legacyMascots.ninoRetired],
+    mascots: [legacyMascots.superDoctor, legacyMascots.doctorSelfie, legacyMascots.ninoRetired],
   },
   {
     test: /^\/(login|sessao-expirada|consentimento-lgpd|ajuda|sobre|sobre-neuroped|termos|qualidade|acessibilidade)/,
-    mascots: [legacyMascots.superDoctor, legacyMascots.doctorSelfie, legacyMascots.consultorioFull, legacyMascots.ninoRetired],
+    mascots: [legacyMascots.superDoctor, legacyMascots.doctorSelfie, legacyMascots.ninoRetired],
   },
   {
     test: /^\/(tea|tea-comportamentos|snap|denver|sdq|scared|conners|vineland|cbcl|vanderbilt|brief2|abc|asq3|cdi2|phqa|cssrs|crafft|rcads|masc2)/,
-    mascots: [legacyMascots.superDoctor, legacyMascots.consultorioBatman, legacyMascots.consultorioSuperman, legacyMascots.ninoRetired],
+    mascots: [legacyMascots.superDoctor, legacyMascots.celebrationArt, legacyMascots.ninoRetired],
   },
 ];
 

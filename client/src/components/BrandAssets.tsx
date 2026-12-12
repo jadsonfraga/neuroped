@@ -4,11 +4,8 @@ import { drJadsonMasterShieldLogo } from "@/assets/drJadsonMasterShieldLogo";
 import drJadsonLogoFile from "@assets/dr-jadson-logo.jpeg";
 import neuroPedLegacyLogo from "@assets/neuroped-logo.webp";
 import drSuperMascot from "@assets/images/dr-jadson-logo-super.jpeg";
-import drConsultorioHero from "@assets/images/dr-jadson-consultorio-superman.jpeg";
 import drArteMascot from "@assets/images/dr-jadson-arte.jpeg";
 import drSelfieMascot from "@assets/images/dr-jadson-selfie.jpeg";
-import drBatmanMascot from "@assets/images/dr-jadson-consultorio-batman.jpeg";
-import drConsultorioFull from "@assets/images/dr-jadson-consultorio-full.jpeg";
 // Fotografia institucional 2026: material profissional que substitui as fotos
 // de costume nas superfícies de marca. Mascotes e fantasias seguem existindo,
 // mas em uso pediátrico pontual — não como retrato do serviço.
@@ -26,13 +23,13 @@ export const brandAssets = {
   masterShield: drJadsonMasterShieldLogo,
   masterShieldFile: drJadsonLogoFile,
   legacyNeuroPedSymbol: neuroPedLegacyLogo,
+  // Fotos com personagens de terceiros (Superman, Batman, figuras Marvel) saíram
+  // de produção em 12/12/2026 (dossiê P0 item 3); originais arquivados em
+  // attached_assets/arquivo/personagens-terceiros-2026-12-12/.
   mascots: {
     superDoctor: drSuperMascot,
-    consultorioSuperman: drConsultorioHero,
     celebrationArt: drArteMascot,
     doctorSelfie: drSelfieMascot,
-    consultorioBatman: drBatmanMascot,
-    consultorioFull: drConsultorioFull,
   },
   /** Fotografia real do serviço: o que aparece nas superfícies institucionais. */
   photography: {
@@ -95,16 +92,6 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     auditRoute: "/qualidade",
   },
   {
-    id: "dr-consultorio-superman",
-    group: "Mascote",
-    name: "Dr. Jadson no consultório Superman",
-    path: "attached_assets/images/dr-jadson-consultorio-superman.jpeg",
-    src: brandAssets.mascots.consultorioSuperman,
-    status: "ativo",
-    usage: "resultados, recomendações clínicas e painel de qualidade",
-    auditRoute: "/qualidade",
-  },
-  {
     id: "dr-arte",
     group: "Mascote",
     name: "Arte Dr. Jadson",
@@ -122,26 +109,6 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     src: brandAssets.mascots.doctorSelfie,
     status: "apoio",
     usage: "apoio humano, estados neutros e painel de qualidade",
-    auditRoute: "/qualidade",
-  },
-  {
-    id: "dr-batman",
-    group: "Mascote",
-    name: "Consultório Batman",
-    path: "attached_assets/images/dr-jadson-consultorio-batman.jpeg",
-    src: brandAssets.mascots.consultorioBatman,
-    status: "apoio",
-    usage: "uso pediátrico pontual, superpoder infantil controlado e painel de qualidade",
-    auditRoute: "/qualidade",
-  },
-  {
-    id: "dr-consultorio-full",
-    group: "Mascote",
-    name: "Consultório completo Dr. Jadson",
-    path: "attached_assets/images/dr-jadson-consultorio-full.jpeg",
-    src: brandAssets.mascots.consultorioFull,
-    status: "apoio",
-    usage: "conteúdo institucional, sobre a clínica e painel de qualidade",
     auditRoute: "/qualidade",
   },
   {
@@ -383,9 +350,9 @@ export function ClinicalBrandIcon({ className = "" }: { className?: string }) {
 type AssetShowcaseVariant = "clinical" | "family" | "mascots" | "all";
 
 const showcaseIds: Record<AssetShowcaseVariant, string[]> = {
-  clinical: ["child-assessment", "team-multiprofessional", "mental-health-child", "hero-brain", "dr-consultorio-superman", "neural-abstract"],
+  clinical: ["child-assessment", "team-multiprofessional", "mental-health-child", "hero-brain", "dr-atendimento-crianca", "neural-abstract"],
   family: ["child-development", "team-multiprofessional", "dr-selfie", "mental-health-child", "child-assessment", "dr-arte"],
-  mascots: ["dr-superdoctor", "dr-consultorio-superman", "dr-arte", "dr-selfie", "dr-batman", "dr-consultorio-full"],
+  mascots: ["dr-superdoctor", "dr-arte", "dr-selfie"],
   all: visualAssetRegistry.map((asset) => asset.id),
 };
 

@@ -6,17 +6,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { drJadsonMasterShieldLogo } from "@/assets/drJadsonMasterShieldLogo";
 import neuralAbstractImg from "@assets/images/neural-abstract.webp";
 import drSelfie from "@assets/images/dr-jadson-selfie.jpeg";
-import drBatman from "@assets/images/dr-jadson-consultorio-batman.jpeg";
-import drSuperman from "@assets/images/dr-jadson-consultorio-superman.jpeg";
-import drFull from "@assets/images/dr-jadson-consultorio-full.jpeg";
 import drArte from "@assets/images/dr-jadson-arte.jpeg";
 import drLogoSuper from "@assets/images/dr-jadson-logo-super.jpeg";
 
 const photos = [
-  { src: drSuperman, alt: "Dr. Jadson — SuperNeuroPed", caption: "O SuperNeuroPed no consultório" },
   { src: drLogoSuper, alt: "Mascote SuperNeuroPed — arte original", caption: "SuperNeuroPed — o mascote original do app" },
-  { src: drBatman, alt: "Dr. Jadson — Consultório", caption: "Avaliação lúdica com brinquedos terapêuticos" },
-  { src: drFull, alt: "Dr. Jadson — Sala de Avaliação", caption: "Sala de avaliação neuropediátrica completa" },
   { src: drSelfie, alt: "Dr. Jadson Fraga", caption: "Dr. Jadson Fraga Araújo Júnior" },
   { src: drArte, alt: "Dr. Jadson — Arte", caption: "Além da medicina — arte e criatividade" },
 ];
