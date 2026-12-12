@@ -246,6 +246,18 @@ export function cleanOptionalText(value: unknown, max: number): string | null {
   return text || null;
 }
 
+/** Formato de e-mail de contato (vazio é válido: obrigatoriedade é do chamador). */
+export function contactEmailValid(value: string): boolean {
+  return !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+/** Telefone de contato discável: 10–13 dígitos (DDD + número, com ou sem 55). */
+export function contactPhoneValid(value: string): boolean {
+  if (!value) return false;
+  const digits = value.replace(/\D/g, "");
+  return digits.length >= 10 && digits.length <= 13;
+}
+
 export function slugify(value: string): string {
   return value
     .normalize("NFD")

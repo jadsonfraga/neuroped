@@ -220,7 +220,7 @@ let firstId = "";
 
 // ── 3. Conflitos: outra consulta ou bloqueio recusam sem efeito colateral ──
 {
-  const second = await prof({ action: "create_appointment", serviceId, startsAtLocal: `${D1}T16:00`, patientName: "Outra" });
+  const second = await prof({ action: "create_appointment", serviceId, startsAtLocal: `${D1}T16:00`, patientName: "Outra", guardianName: "Responsável Sintético", guardianPhone: "+5587999990001" });
   assert.equal(second.status, 200);
   const block = await prof({ action: "create_block", startsAtLocal: `${D1}T18:00`, endsAtLocal: `${D1}T19:00`, reason: "Reunião" });
   assert.equal(block.status, 200);
@@ -252,6 +252,34 @@ let firstId = "";
   const crossClinic = await profB({ action: "appointment_reschedule", id: firstId, startsAtLocal: `${D1}T11:00` });
   assert.equal(crossClinic.status, 404, "outra clínica não alcança a consulta");
   assert.equal(appointment(firstId).starts_at_local, `${D1}T14:00`);
+
+  // Criação manual inválida (testes fictícios de 2026-12-11): passado,
+  // contato vazio, telefone "abc" e e-mail inválido são recusados sem
+  // gravar consulta nem notificação.
+  const appointmentsBefore = (raw.prepare(`SELECT COUNT(*) AS total FROM appointments`).get() as Row).total;
+  const outboxBeforeInvalid = outbox().length;
+  const validContact = {
+    guardianName: "Responsável Sintético",
+    guardianPhone: "+5587999990000",
+    patientName: "Criança Sintética",
+  };
+  for (const [label, payload] of [
+    ["passado", { startsAtLocal: "2020-01-01T10:00", ...validContact }],
+    ["sem contato", { startsAtLocal: `${D3}T10:00`, patientName: "Criança Sintética" }],
+    ["telefone inválido", { startsAtLocal: `${D3}T10:00`, ...validContact, guardianPhone: "abc" }],
+    ["e-mail inválido", { startsAtLocal: `${D3}T10:00`, ...validContact, guardianPhone: "", guardianEmail: "nao-e-email" }],
+    ["campos vazios", { startsAtLocal: `${D3}T10:00` }],
+  ] as const) {
+    const rejected = await sec({ action: "create_appointment", serviceId, ...payload });
+    assert.equal(rejected.status, 400, `criação com ${label} deve ser 400: ${JSON.stringify(rejected.body)}`);
+    assert.equal(rejected.body.code, "VALIDATION_ERROR");
+  }
+  assert.equal(
+    (raw.prepare(`SELECT COUNT(*) AS total FROM appointments`).get() as Row).total,
+    appointmentsBefore,
+    "criação inválida não grava consulta",
+  );
+  assert.equal(outbox().length, outboxBeforeInvalid, "criação inválida não enfileira notificação");
 }
 
 // ── 5. Corrida: estado muda entre a leitura e o batch → 409 sem efeito ─────
@@ -345,7 +373,7 @@ let firstId = "";
   assert.deepEqual(await slots(D2), [], "dia bloqueado sem vagas públicas");
   assert.equal((await slots(D3)).length, 4, "dia seguinte intacto");
 
-  const onBlockedDay = await sec({ action: "create_appointment", serviceId, startsAtLocal: `${D2}T15:00`, patientName: "X" });
+  const onBlockedDay = await sec({ action: "create_appointment", serviceId, startsAtLocal: `${D2}T15:00`, patientName: "X", guardianName: "Responsável Sintético", guardianPhone: "+5587999990002" });
   assert.equal(onBlockedDay.status, 409, "nenhuma consulta nova no dia bloqueado");
   const second = raw.prepare(`SELECT id FROM appointments WHERE starts_at_local = ?`).get(`${D1}T16:00`) as Row;
   const moveInto = await sec({ action: "appointment_reschedule", id: second.id, startsAtLocal: `${D2}T23:00` });
