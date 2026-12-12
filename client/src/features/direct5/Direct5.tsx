@@ -103,6 +103,8 @@ function Direct5Session() {
   const [drafts, setDrafts] = useState<Record<string, Observation>>({});
   const [records, setRecords] = useState<Record<string, Observation>>({});
   const [date, setDate] = useState<Date>(() => new Date());
+  const [startedAt, setStartedAt] = useState<Date | null>(null);
+  const [conductedBy, setConductedBy] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const lastRecorded = useRef<string | null>(null);
@@ -129,6 +131,7 @@ function Direct5Session() {
     setQueue(next);
     setIndex(0);
     setFull(domain === undefined);
+    setStartedAt(previous => previous ?? new Date());
     setPhase("apply");
   }
   function finish() {
@@ -163,6 +166,7 @@ function Direct5Session() {
     setRecords({});
     setSaved(false);
     setSaving(false);
+    setStartedAt(null);
     lastRecorded.current = null;
     setPhase("setup");
   }
@@ -170,7 +174,7 @@ function Direct5Session() {
 
   if (phase === "child" && task) return <Direct5ChildView key={task.id} task={task} taps={draft.taps}
     onTap={value => editDraft(previous => ({ ...previous, taps: previous.taps.length < 24 ? [...previous.taps, value] : previous.taps }))}
-    onBack={() => setPhase("apply")} />;
+    onBack={() => setPhase("apply")} adultHold />;
 
   return <section data-testid="direct5-workspace" className="mx-auto max-w-5xl space-y-4 pb-12">
     <header className="space-y-3 rounded-3xl border bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-7">
@@ -185,6 +189,7 @@ function Direct5Session() {
       {phase === "setup" && <Card><CardContent className="space-y-4 p-5">
         <h2 className="text-xl font-semibold">Preparar a aplicação</h2>
         <label className="block text-sm font-semibold">Idade cronológica (meses completos)<input type="number" inputMode="numeric" min={24} max={71} step={1} value={age} onChange={event => setAge(event.currentTarget.value)} className="mt-2 block min-h-12 w-full rounded-xl border bg-background p-3" /></label>
+        <label className="block text-sm font-semibold">Quem conduz (opcional)<input type="text" maxLength={80} autoComplete="off" value={conductedBy} onChange={event => setConductedBy(event.currentTarget.value)} className="mt-2 block min-h-12 w-full rounded-xl border bg-background p-3" data-testid="direct5-conducted-by" /></label>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Atalhos de idade">
           {[24,36,48,60].map(value => <Button key={value} type="button" variant="outline" onClick={() => setAge(String(value))}>{value / 12} anos exatos</Button>)}
         </div>
@@ -248,7 +253,7 @@ function Direct5Session() {
       <Card data-testid="direct5-review"><CardContent className="space-y-4 p-5"><h2 className="text-xl font-semibold">Revisão clínica · {count}/{tasks.length} oportunidades registradas</h2><p className="text-sm text-muted-foreground">Confira respostas, interferentes e oportunidades não aplicadas. Não há classificação normativa nem inferência automática. O médico integra os achados à história, exame e demais avaliações.</p>
         {items.map((item, i) => <div key={item.id} data-testid={i > 0 ? "direct5-report-item" : undefined} className="border-t pt-3"><p className="font-semibold">{item.question}</p><p className="whitespace-pre-wrap break-words text-sm">{item.answer}</p></div>)}
       </CardContent></Card>
-      <ClinicalReport scaleName={TITLE} scaleFullName={DIRECT5_VERSION + " · Registro observacional autoral"} patientAge={months + " meses completos"} applicationDate={date} items={items} localExportOnly />
+      <ClinicalReport scaleName={TITLE} scaleFullName={DIRECT5_VERSION + " · Registro observacional autoral"} patientAge={months + " meses completos"} applicationDate={date} items={items} localExportOnly session={{ startedAt: startedAt ?? undefined, conductedBy, completed: count, planned: tasks.length }} />
       {canSave && !saved && <SaveToPatient scaleName={TITLE} instrumentVersion={DIRECT5_VERSION} patientAge={months + " meses completos"} applicationDate={date} responses={items} responseItemIds={items.map(item => item.id)} existingPatientsOnly observational onSavePending={setSaving} onSaved={() => { setSaved(true); setSaving(false); }} />}
       {!canSave && <p className="text-sm text-muted-foreground">Salvamento disponível apenas em clínica autenticada com permissão de escrita.</p>}
       {saved && <p role="status" className="font-semibold">Registro salvo no prontuário.</p>}
