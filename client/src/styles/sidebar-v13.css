@@ -238,10 +238,14 @@
 .np-side-hero__label {
   position: relative;
   z-index: 1;
-  display: block;
+  /* Duas linhas em vez de reticências: "Super NeuroPad Game" e "Dyslexia
+     Risk · Jogo 5–18" eram cortados no menu de 256 px do desktop. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-size: 12px;
   font-weight: 800;
   line-height: 1.25;
