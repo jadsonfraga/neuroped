@@ -932,3 +932,49 @@ Pares com interseção de arquivos alterados, excluindo `docs/` e qualquer `pack
 - Fechamento por incorporação/superação: requer branch preservada, prova por diff/teste, comentário REST na PR e atualização deste registro. Nenhum fechamento foi executado.
 
 Rollback do inventário: reverter apenas este documento; não há alteração de runtime.
+
+## Delta observado após o snapshot (20:40 UTC)
+
+- `main` avançou para `72f4800bf2c8386e27ea9ed2866f96761e2e393c` (#1758); Cloudflare ainda servia `0d453080`. Deploy da nova `main`: run `49023567758` `pending`.
+- #1748 mergeada em `0c625e51b839d0c90154d0f03372f636e3b20dbc`; #1749 em `6c4f7b122ab075fddaaaabe81919bbfb5ba7680c`; #1758 em `72f4800bf2c8386e27ea9ed2866f96761e2e393c`. Foram merges concorrentes externos a este worktree; os registros do snapshot acima permanecem históricos.
+- #1778 foi fechada sem merge às 20:37 por `jadsonfraga`, com comentário de prova: diff de linhas +/- idêntico ao da #1769 (`fcb36708ba`), mesma resolução de `package.json`; branch `claude/reimpressao-hash-sucessora` preservada. **Destino correto da #1672 passa a ser #1769**, sujeito ao merge desta. A #1769 permanece aberta.
+- #1752 moveu head de `a05a2432` para `9cee5c33`, ficou `dirty` com a `main` e ainda não tinha check-runs no novo head. Não usar o CI antigo.
+- #1784–#1786 abriram depois do snapshot. Metadados REST abaixo; nenhuma delas foi mergeada nesta reconciliação.
+
+| PR | branch / SHA | draft / base | mergeable / state | checks S/F/P/K (total) | domínio | última atividade UTC | destino de trabalho |
+|---|---|---|---|---|---|---|---|
+| #1784 feat(pwa): instalacao guiada iOS Android desktop | `feat/pwa-instalacao-guiada` / `3ac4c23ae371` | não / `feat/pwa-offline-honesto` | true / unstable | 0/0/9/0 (9) | Android/PWA | 2026-12-12T20:36:29Z | A? merge após prova |
+| #1785 test: gate E2E completo dos questionários remotos (sucessora da #1615) | `fix/falhas-1615-sucessora` / `799def1f6c38` | não / `main` | ? / unknown | 0/0/21/0 (21) | CI/escalas | 2026-12-12T20:36:33Z | A? sucessora da #1615; provar incorporação antes de fechar #1615 |
+| #1786 fix(agenda): check-in/falta só no dia da consulta (sucessora da #1673) | `fix/falhas-1673-sucessora` / `73d45ef93a5f` | não / `main` | ? / unknown | 0/0/23/0 (23) | agenda | 2026-12-12T20:38:31Z | A? merge após prova |
+
+### Arquivos #1784
+
+- `client/src/components/InstallPrompt.tsx`
+- `package.json`
+- `tests/unit/pwa-install-static.test.mjs`
+
+### Arquivos #1785
+
+- `.github/workflows/verify.yml`
+- `package.json`
+- `tests/e2e/prontuario-release-gate.mjs`
+- `tests/unit/remote-scale-release-gate.test.mjs`
+
+### Arquivos #1786
+
+- `functions/api/operations/index.ts`
+- `package.json`
+- `tests/unit/operations-delegated-staff-gate.test.ts`
+- `tests/unit/operations-dia-clinica.test.ts`
+- `tests/unit/operations-financial-report.test.ts`
+- `tests/unit/operations-jornada-recepcao.test.ts`
+- `tests/unit/operations-notification-email.test.ts`
+
+A alteração do head #1752 inclui:
+
+- `functions/api/live/patients/index.ts`
+- `package.json`
+- `scripts/ops/cliente-zero-published-smoke.ts`
+- `tests/e2e/live-consultorio.mjs`
+- `tests/unit/cliente-zero-published-smoke.test.ts`
+- `tests/unit/patient-duplicate-identity.test.ts`
