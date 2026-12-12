@@ -120,6 +120,19 @@ try {
   }
   assert.deepEqual([...tabIds].sort(), expectedIds, "abas correspondem aos arquivos-fonte");
 
+  // 1b) Menu enxuto: só a Edição 1 da Trilha 6–12 aparece no menu lateral;
+  // as Edições 2 a 5 saem do menu e continuam abrindo por link direto.
+  const sidebar = page.locator(".np-app-sidebar");
+  assert.ok(await sidebar.locator('a[href="/superpowers-trilha-6-12-ed1"]').count() >= 1, "Edição 1 segue no menu");
+  for (const edition of [2, 3, 4, 5]) {
+    assert.equal(await sidebar.locator(`a[href="/superpowers-trilha-6-12-ed${edition}"]`).count(), 0, `Edição ${edition} fora do menu`);
+  }
+  await page.evaluate(() => { window.location.hash = "/superpowers-trilha-6-12-ed3"; });
+  await page.getByRole("heading", { name: "Trilha 6–12 · Edição 3 · Superpowers", level: 1, exact: true }).waitFor({ timeout: 15000 });
+  assert.equal(await sidebar.locator('a[href="/superpowers-trilha-6-12-ed3"]').count(), 0, "abrir por link não recoloca a edição no menu");
+  await page.evaluate(() => { window.location.hash = "/superpowers"; });
+  await page.getByRole("heading", { name: "Superpowers", level: 1 }).waitFor();
+
   // 2) Rascunho sobrevive à troca de aba (a moldura permanece montada). O passo 1 deixou a última
   // aba ativa; a Edição 1 precisa ser selecionada antes de preencher, senão o campo está oculto.
   const trilhaId = FIRST_TAB_ID;
