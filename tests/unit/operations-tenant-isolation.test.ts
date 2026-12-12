@@ -126,7 +126,7 @@ function contextFor(clinicId: string, userId = "prof-p", role = "professional", 
       },
       body: body ? JSON.stringify(body) : undefined,
     }),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
+    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" }, // caminho online; padrão só-recepção em public-booking-reception-only.test.ts
     data: { authUser: authUser(userId, role, name) },
   });
 }
@@ -226,7 +226,7 @@ const asB = contextFor("clinic-b");
 
   const publicProfileResponse = await publicGet({
     request: new Request(`https://neuroped.test/api/public-booking?provider=${profileRow.slug}`),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
+    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" },
   } as never);
   const publicProfileBody = await publicProfileResponse.json();
   assert.equal(
@@ -237,14 +237,14 @@ const asB = contextFor("clinic-b");
 
   const slotsResponse = await publicGet({
     request: new Request(`https://neuroped.test/api/public-booking?action=slots&provider=${profileRow.slug}&date=2026-10-06`),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
+    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" },
   } as never);
   const slotsBody = await slotsResponse.json() as any;
   assert.equal(slotsBody.bookingEnabled, false, "OPS-02: horários públicos indisponíveis para clínica ambígua");
 
   const providersResponse = await publicGet({
     request: new Request("https://neuroped.test/api/public-booking?action=providers"),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
+    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" },
   } as never);
   const providersBody = await providersResponse.json() as any;
   assert.deepEqual(
@@ -268,7 +268,7 @@ const asB = contextFor("clinic-b");
         privacyAccepted: true,
       }),
     }),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
+    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" },
   } as never);
   assert.equal(bookAttempt.status, 409, "OPS-02: agendamento público recusado sem clínica única resolvida");
 }
@@ -287,7 +287,7 @@ const asB = contextFor("clinic-b");
 
   const profileA = await (await publicGet({
     request: new Request(`https://neuroped.test/api/public-booking?provider=${profileRow.slug}&clinic=clinica-a`),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
+    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" },
   } as never)).json() as any;
   assert.deepEqual(
     profileA.services.map((s: any) => s.name),
@@ -297,7 +297,7 @@ const asB = contextFor("clinic-b");
 
   const profileB = await (await publicGet({
     request: new Request(`https://neuroped.test/api/public-booking?provider=${profileRow.slug}&clinic=clinica-b`),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
+    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" },
   } as never)).json() as any;
   assert.deepEqual(
     profileB.services.map((s: any) => s.name),
@@ -309,13 +309,13 @@ const asB = contextFor("clinic-b");
     request: new Request(
       `https://neuroped.test/api/public-booking?action=slots&provider=${profileRow.slug}&clinic=clinica-b&service=${(raw.prepare(`SELECT id FROM booking_services WHERE clinic_id = 'clinic-b' LIMIT 1`).get() as { id: string }).id}&date=2026-10-07`,
     ),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
+    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" },
   } as never)).json() as any;
   assert.equal(slotsB.bookingEnabled, true, "S13: clínica confirmada por slug deve habilitar horários públicos");
 
   const directoryA = await (await publicGet({
     request: new Request("https://neuroped.test/api/public-booking?action=providers&clinic=clinica-a"),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
+    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" },
   } as never)).json() as any;
   assert.deepEqual(
     directoryA.providers.map((p: any) => p.slug),
@@ -329,7 +329,7 @@ const asB = contextFor("clinic-b");
   insertClinic("clinic-c", "clinica-c", "prof-p");
   const profileForeignClinic = await publicGet({
     request: new Request(`https://neuroped.test/api/public-booking?provider=${profileRow.slug}&clinic=clinica-c`),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
+    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" },
   } as never);
   assert.equal(
     await profileForeignClinic.json(),
@@ -340,7 +340,7 @@ const asB = contextFor("clinic-b");
   // Slug de clínica inexistente: mesma recusa.
   const profileGhostClinic = await publicGet({
     request: new Request(`https://neuroped.test/api/public-booking?provider=${profileRow.slug}&clinic=nao-existe`),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
+    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" },
   } as never);
   assert.equal(await profileGhostClinic.json(), null, "S13: slug de clínica inexistente deve recusar");
 
@@ -351,7 +351,7 @@ const asB = contextFor("clinic-b");
   insertMembership("clinic-d", "prof-p", "professional");
   const profileSuspendedClinic = await publicGet({
     request: new Request(`https://neuroped.test/api/public-booking?provider=${profileRow.slug}&clinic=clinica-d`),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
+    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" },
   } as never);
   assert.equal(
     await profileSuspendedClinic.json(),
@@ -363,7 +363,7 @@ const asB = contextFor("clinic-b");
   // total ainda falha fechado, mesmo agora com 4 memberships ativas.
   const profileNoClinicParam = await publicGet({
     request: new Request(`https://neuroped.test/api/public-booking?provider=${profileRow.slug}`),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY },
+    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" },
   } as never);
   assert.equal(
     await profileNoClinicParam.json(),
