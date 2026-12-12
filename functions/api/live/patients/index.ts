@@ -12,6 +12,7 @@ import {
 } from "../../tenant/_core";
 import {
   clinicalBlindIndex,
+  patientIdentityValue,
   clinicalCryptoReady,
   currentClinicalEncryptionVersion,
   decryptClinicalJson,
@@ -218,6 +219,18 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
         context.env,
         clinicId,
         "patient-identity",
+        patientIdentityValue(profile.name, profile.birthDate),
+      )
+    : null;
+  // Hash legado (nome com acento, gravado antes da forma canônica): a
+  // checagem de duplicidade consulta os dois para não liberar duplicado
+  // contra cadastro antigo acentuado. Cadastro antigo acentuado contra
+  // nome novo sem acento só fecha com recálculo dos hashes gravados.
+  const legacyIdentityHash = profile.birthDate
+    ? await clinicalBlindIndex(
+        context.env,
+        clinicId,
+        "patient-identity",
         `${profile.name}|${profile.birthDate}`,
       )
     : null;
@@ -225,6 +238,33 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     ? await clinicalBlindIndex(context.env, clinicId, "external-reference", externalReference)
     : null;
   const now = new Date().toISOString();
+
+  // Duplicidade silenciosa: o blind index já normaliza caixa e espaços, mas
+  // o índice de identidade não é único. Sem esta checagem, o mesmo nome +
+  // nascimento entrava duas vezes na mesma clínica e partia o prontuário.
+  // Só cadastro ativo bloqueia (arquivado/mesclado não aparece na busca e
+  // bloquear seria um beco sem saída); homônimo legítimo exige confirmação
+  // explícita `confirmDuplicate: true`. Sem índice único, criações
+  // simultâneas ainda podem passar as duas — limite conhecido, sem
+  // migração nem deduplicação neste escopo.
+  const confirmDuplicate = body.confirmDuplicate === true;
+  if (patientIdentityHash && !confirmDuplicate) {
+    const existing = await db
+      .prepare(
+        `SELECT id FROM live_patients
+          WHERE clinic_id = ? AND patient_identity_hash IN (?, ?) AND status = 'active'
+          LIMIT 1`,
+      )
+      .bind(clinicId, patientIdentityHash, legacyIdentityHash)
+      .first<{ id: string }>();
+    if (existing) {
+      return tenantError(
+        "Já existe um cadastro ativo com o mesmo nome e data de nascimento nesta clínica. Confira a busca de pacientes antes de criar outro cadastro; se for um homônimo, confirme a criação mesmo assim.",
+        "PATIENT_IDENTITY_CONFLICT",
+        409,
+      );
+    }
+  }
 
   try {
     const results = await db.batch([
@@ -256,7 +296,9 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
           action: "live_patient_create",
           targetType: "patient",
           targetId: patientId,
-          metadata: { encryptionVersion },
+          metadata: confirmDuplicate
+            ? { encryptionVersion, duplicateIdentityConfirmed: true }
+            : { encryptionVersion },
         },
         true,
       ),

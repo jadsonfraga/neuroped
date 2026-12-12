@@ -12,6 +12,7 @@ import {
 } from "../../tenant/_core";
 import {
   clinicalBlindIndex,
+  patientIdentityValue,
   clinicalCryptoReady,
   currentClinicalEncryptionVersion,
   decryptClinicalJson,
@@ -123,7 +124,7 @@ export const onRequestPatch: PagesFunction<TenantEnv> = async (context) => {
 
   const encrypted = await encryptClinicalJson(context.env, clinicId, `patient-profile:${patientId}`, profile);
   const identityHash = profile.birthDate
-    ? await clinicalBlindIndex(context.env, clinicId, "patient-identity", `${profile.name}|${profile.birthDate}`)
+    ? await clinicalBlindIndex(context.env, clinicId, "patient-identity", patientIdentityValue(profile.name, profile.birthDate))
     : null;
   const now = new Date().toISOString();
   try {
