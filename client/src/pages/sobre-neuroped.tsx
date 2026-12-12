@@ -1,5 +1,8 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Sparkles, CheckCircle2, XCircle, BookMarked, ShieldCheck } from "lucide-react";
+import { activeStorageStatement } from "@/lib/storageModeStatement";
+
+const STORAGE = activeStorageStatement();
 
 /**
  * Natureza da ferramenta — portado de sobre-natureza.html (app legado).
@@ -78,9 +81,7 @@ export default function SobreNeuropedPage() {
             <ShieldCheck className="w-4 h-4 text-primary" /> Privacidade dos dados
           </h2>
           <p className="text-sm text-muted-foreground">
-            Os dados que você registra ficam <strong>apenas neste aparelho</strong> (armazenamento
-            local do navegador). Nada é enviado a servidores e não há rastreamento. Você pode
-            exportar um backup ou apagar tudo quando quiser.
+            {STORAGE.storage} {STORAGE.backup}
           </p>
         </CardContent>
       </Card>
