@@ -92,3 +92,15 @@ export const ARENA_PRONTUARIO: ToolProntuarioConfig = {
   instrumentId: "neuropad-arena",
   instrumentVersion: "neuropad-arena-leitura",
 };
+
+export const OBS10_PRONTUARIO: ToolProntuarioConfig = {
+  toolName: "OBS-10 — pré-consulta observacional",
+  instrumentId: "obs10-pre-consulta",
+  instrumentVersion: "obs10-registro",
+};
+
+export const AMANDA_PRONTUARIO: ToolProntuarioConfig = {
+  toolName: "Observação direta — Amanda",
+  instrumentId: "amanda-observacao-direta",
+  instrumentVersion: "amanda-previa-achados",
+};
