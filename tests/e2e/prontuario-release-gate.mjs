@@ -63,6 +63,7 @@ try {
   const cases = onlyConsultorio || onlyTodayVisit || onlySocialMind || onlyIdioms || onlyScaleSafety || onlyScaleProvenance || onlyRemoteConfirmation ? [] : [
     { title: "Prontuário LIVE · criação gravada antes de perder a resposta", suite: "--prontuario", fault: { PRONTUARIO_FAULT_LOST_RESPONSE: "create" } },
     { title: "Prontuário LIVE · correção gravada antes de perder a resposta", suite: "--prontuario", fault: { PRONTUARIO_FAULT_LOST_RESPONSE: "correct" } },
+    { title: "Ferramentas · exame por idade gravado e relido no paciente fictício", suite: "--tool-prontuario", fault: {} },
   ];
   if (onlyConsultorio || withArchive) cases.push({ title: "Consultório · da Agenda ao PDF privado do atendimento", suite: "--consultorio", fault: {}, timeout: 180_000 });
   if (onlyTodayVisit) cases.push({ title: "Consulta de hoje · observações chegam ao prontuário correto para revisão", suite: "--consulta-hoje", fault: {} });

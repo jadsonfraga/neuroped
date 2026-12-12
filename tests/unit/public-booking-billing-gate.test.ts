@@ -115,10 +115,10 @@ const book = (hour: string) => pub({
   guardianName: "Resp Sintético", guardianEmail: "resp@example.test", guardianPhone: "11999998888",
   patientName: "Criança Sintética", privacyAccepted: true,
 });
-const waitlist = () => pub({
+const waitlist = (patientName = "Criança Sintética") => pub({
   action: "waitlist", provider: "dra-alfa", clinic: "clinica-alfa", serviceId, preferredDate: D,
   guardianName: "Resp Sintético", guardianEmail: "resp@example.test", guardianPhone: "11999998888",
-  patientName: "Criança Sintética", privacyAccepted: true,
+  patientName, privacyAccepted: true,
 });
 let bookingToken = "";
 const reschedule = (hour: string) => pub({ action: "reschedule", token: bookingToken, startsAtLocal: `${D}T${hour}` });
@@ -159,11 +159,18 @@ async function assertWaitlistBlockedByBilling(label: string) {
 
 async function assertWaitlistOpen(label: string) {
   const before = { waitlist: count("waitlist_entries"), appointments: count("appointments") };
-  const queued = await waitlist();
+  // Cada estado de cobrança usa um pedido novo. O contrato de reenvio da
+  // lista de espera devolve 200 para o mesmo pedido ainda aberto.
+  const patientName = `Criança Sintética ${label}`;
+  const queued = await waitlist(patientName);
   assert.equal(queued.status, 201, `${label} (espera): ${JSON.stringify(queued.body)}`);
   assert.equal(queued.body.status, "waiting");
   assert.equal(count("waitlist_entries"), before.waitlist + 1, `${label}: pedido registrado`);
   assert.equal(count("appointments"), before.appointments, `${label}: lista de espera não cria consulta`);
+  const repeated = await waitlist(patientName);
+  assert.equal(repeated.status, 200, `${label}: reenvio idempotente`);
+  assert.equal(repeated.body.duplicate, true);
+  assert.equal(count("waitlist_entries"), before.waitlist + 1, `${label}: reenvio sem segunda linha`);
 }
 
 // Reserva histórica (já existia antes do fechamento), com código da família.

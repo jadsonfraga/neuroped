@@ -142,12 +142,15 @@ for (const [label, env] of [["sem flag", receptionEnv()], ["flag=on", onlineEnv(
   assert.equal(count("appointments"), before, `${label}: nenhuma consulta criada pelo público`);
 
   // Pedir contato da recepção continua (não reserva horário), com consentimento.
+  // A flag antiga deve ser observada com outro pedido sintético: reenviar o
+  // mesmo pedido aberto agora é idempotente e não cria uma segunda linha.
+  const scenarioContact = { ...contact, patientName: `${contact.patientName} ${label}` };
   const waitBefore = count("waitlist_entries");
-  const noConsent = await pub(env, { action: "waitlist", provider: "dra-alfa", clinic: "clinica-alfa", serviceId, preferredDate: D, ...contact, privacyAccepted: false });
+  const noConsent = await pub(env, { action: "waitlist", provider: "dra-alfa", clinic: "clinica-alfa", serviceId, preferredDate: D, ...scenarioContact, privacyAccepted: false });
   assert.equal(noConsent.status, 400, `${label}: sem consentimento não entra`);
   assert.equal(noConsent.body.code, "CONSENT_REQUIRED");
   assert.equal(count("waitlist_entries"), waitBefore, `${label}: sem consentimento nada grava`);
-  const waited = await pub(env, { action: "waitlist", provider: "dra-alfa", clinic: "clinica-alfa", serviceId, preferredDate: D, ...contact });
+  const waited = await pub(env, { action: "waitlist", provider: "dra-alfa", clinic: "clinica-alfa", serviceId, preferredDate: D, ...scenarioContact });
   assert.equal(waited.status, 201, `${label}: ${JSON.stringify(waited.body)}`);
   assert.equal(waited.body.status, "waiting");
   assert.equal(count("waitlist_entries"), waitBefore + 1);
