@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { SafeAssetImage, visualAssetRegistry } from "@/components/BrandAssets";
@@ -25,9 +26,6 @@ import {
  */
 
 const PRINCIPIOS = [
-  { icon: Lock, titulo: "Dados sensíveis protegidos", texto: "Prontuário, documentos e dados identificáveis nunca são expostos publicamente. O acesso ao app é controlado pelo PIN master." },
-  { icon: Database, titulo: "Armazenamento local por padrão", texto: "Diários, CAA e registros ficam apenas no dispositivo (localStorage). Nada é enviado a servidores sem ação explícita do profissional." },
-  { icon: KeyRound, titulo: "Acesso por PIN master", texto: "Todo o conteúdo é protegido pelo PIN master (PrivateGate). Nenhuma tela exige email, CPF ou senha adicional." },
   { icon: Smartphone, titulo: "PWA e responsividade", texto: "Funciona offline para conteúdos locais, instala como app e adapta-se a celular, tablet e desktop, com áreas de toque ampliadas." },
   { icon: Eye, titulo: "Acessibilidade", texto: "Compromisso WCAG 2.2 AA: contraste, foco visível, navegação por teclado e semântica HTML5. Ver a Declaração de Acessibilidade." },
   { icon: Server, titulo: "Transparência clínica", texto: "Instrumentos de terceiros remetem à fonte oficial e não reproduzem itens protegidos. Triagens autorais são identificadas como não normatizadas." },
@@ -35,6 +33,20 @@ const PRINCIPIOS = [
 ];
 
 export default function QualidadePage() {
+  const { accessMode } = useAuth();
+  const dataPrinciples = accessMode === "remote"
+    ? [
+        { icon: Lock, titulo: "Acesso clínico", texto: "No modo conectado, o prontuário requer autenticação e vínculo ativo com a clínica." },
+        { icon: Database, titulo: "Dados clínicos", texto: "No modo conectado, registros clínicos são persistidos no backend da clínica. Dados transitórios podem existir no navegador durante a sessão." },
+      ]
+    : accessMode === "local"
+      ? [
+          { icon: Lock, titulo: "Modo local", texto: "Esta demonstração usa recursos locais do navegador. Não insira dados reais de pacientes neste modo." },
+          { icon: Database, titulo: "Dados locais", texto: "Conteúdos locais podem permanecer neste dispositivo até serem apagados. Eles não constituem um prontuário clínico no backend." },
+        ]
+      : [
+          { icon: KeyRound, titulo: "Verificando acesso", texto: "O modo de acesso e armazenamento será informado após a verificação da capacidade de autenticação." },
+        ];
   const [assetStatus, setAssetStatus] = useState<Record<string, boolean>>({});
   const loadedCount = useMemo(
     () => visualAssetRegistry.filter((asset) => assetStatus[asset.id] === true).length,
@@ -63,7 +75,7 @@ export default function QualidadePage() {
       </div>
 
       <div className="grid sm:grid-cols-2 gap-3">
-        {PRINCIPIOS.map((p) => {
+        {[...dataPrinciples, ...PRINCIPIOS].map((p) => {
           const Icon = p.icon;
           return (
             <Card key={p.titulo}>
