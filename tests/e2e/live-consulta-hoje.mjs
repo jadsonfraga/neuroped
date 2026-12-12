@@ -124,7 +124,9 @@ try {
   assert.equal(await reread.getByTestId("consulta-hoje-revisao").count(),0);
   await reread.goto(new URL("/#/paciente/" + patient, base).href);
   await reread.getByTestId("button-open-prontuario").click();
-  await reread.waitForURL(url => url.href.includes("/prontuario") && url.href.includes("patientId=" + patient) && !url.href.includes("appointmentId="));
+  // O identificador do paciente sai da URL e fica no estado do histórico (sensitiveRouteParams).
+  await reread.waitForURL(url => url.href.includes("/prontuario") && !url.href.includes("patientId=") && !url.href.includes("appointmentId="));
+  assert.equal(await reread.evaluate(() => history.state?.npRouteParams?.patientId ?? null), patient);
   const history = reread.getByTestId("consulta-hoje-historico");
   await history.waitFor({timeout:6000});
   const entry = history.locator("details").first();
