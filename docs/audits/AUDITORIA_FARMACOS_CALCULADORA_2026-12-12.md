@@ -69,6 +69,10 @@ Colunas calculadas (não são dados novos):
 
 Registre aqui a referência usada para cada linha (bula, diretriz, livro-texto, com edição e ano).
 
+## Registro de revisão
+
+- 12/12/2026, 08h29 (horário de Recife): Dr. Jadson Fraga respondeu por mensagem no app, sobre esta auditoria: "Revisado. Ppde assinar". A situação da base continua **em revisão** porque os pontos abertos 1 a 4 acima ainda pedem decisão dele, e nenhum valor foi alterado. A assinatura abaixo é dele e segue em branco para ele preencher.
+
 ## Assinatura
 
 Revisado por: ______________________ (Dr. Jadson Fraga, CRM-PE 25227, RQE 17756)
