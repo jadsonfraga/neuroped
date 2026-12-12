@@ -238,10 +238,14 @@
 .np-side-hero__label {
   position: relative;
   z-index: 1;
-  display: block;
+  /* Duas linhas em vez de reticências: "Super NeuroPad Game" e "Dyslexia
+     Risk · Jogo 5–18" eram cortados no menu de 256 px do desktop. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-size: 12px;
   font-weight: 800;
   line-height: 1.25;
@@ -470,18 +474,6 @@
 }
 
 /* ─────────────────────────── Navegação ─────────────────────────── */
-
-/* Foco por teclado: o <a> do Link é inline e envolve o cartão do item; o anel
-   genérico desenhado no <a> não acompanha a caixa do item. O anel vai para o
-   próprio item (mesmo token --ring da busca), sem mudar cor nem layout. */
-.np-app-sidebar a:focus-visible:has(> :is(.np-nav-item, .np-side-hero, .np-side-tile, .np-side-connection, .np-side-rail-icon)) {
-  outline: none;
-}
-
-.np-app-sidebar a:focus-visible > :is(.np-nav-item, .np-side-hero, .np-side-tile, .np-side-connection, .np-side-rail-icon) {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 2px;
-}
 
 #sidebar-nav > div > button {
   min-height: 2rem;

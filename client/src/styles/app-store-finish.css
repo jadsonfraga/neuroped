@@ -335,7 +335,9 @@
     min-height: 3.45rem !important;
     border-radius: .8rem !important;
     color: hsl(var(--muted-foreground));
-    font-size: .57rem !important;
+    /* 9 px ficava abaixo do mínimo legível no celular; 10,5 px ainda cabe
+       "Prontuário" numa coluna de 320 px. */
+    font-size: .66rem !important;
     letter-spacing: -.01em;
   }
   [data-testid='mobile-primary-dock'] button[aria-current='page'] {
