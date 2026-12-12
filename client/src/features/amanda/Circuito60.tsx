@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
+import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 import type { NeonatalBand } from "./plan";
 import {
   CIRCUITO_CONTEXT_OPTIONS, CIRCUITO_DOMAINS, CIRCUITO_OUTCOMES, CIRCUITO_VERSION,
@@ -12,6 +14,11 @@ import {
 } from "./circuito60";
 
 const field = "mt-1 block min-h-11 w-full rounded-lg border bg-background px-3 py-2 text-foreground";
+const leavesAmanda = (href: string, active: string, invalid = false) => {
+  if (invalid) return false;
+  const target = new URL(href, active);
+  return target.origin !== new URL(active).origin || (target.hash.startsWith("#/") ? target.hash.slice(1) : target.pathname).split("?")[0] !== "/amanda";
+};
 const resourceLabels: { key: keyof CircuitoResources; label: string }[] = [
   { key: "tablet", label: "Tablet disponível" },
   { key: "materialBox", label: "Caixa de material da faixa" },
@@ -38,6 +45,8 @@ export default function Circuito60() {
   const [note, setNote] = useState("");
   const [review, setReview] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const [childOpen, setChildOpen] = useState(false);
+  const [confirmingChildClose, setConfirmingChildClose] = useState(false);
   const [now, setNow] = useState(Date.now);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -52,6 +61,22 @@ export default function Circuito60() {
   const station = ordered[index];
   const paused = Boolean(session && session.runningSince === null && !review);
   const elapsed = session ? elapsedMs(session, now) : 0;
+
+  useSondaExitGuard(Boolean(session), "Sair descarta os registros temporários do Circuito Amanda. Deseja continuar?", leavesAmanda);
+  useLayoutEffect(() => {
+    if (!session) return;
+    return guardWorkspaceTransition(kind => window.confirm(
+      `${kind === "clinic" ? "Trocar de clínica" : "Encerrar a sessão"} descarta o circuito temporário. Deseja continuar?`,
+    ));
+  }, [session]);
+  useEffect(() => {
+    if (!childOpen) return;
+    const hold = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); }
+    };
+    window.addEventListener("keydown", hold, true);
+    return () => window.removeEventListener("keydown", hold, true);
+  }, [childOpen]);
 
   useEffect(() => {
     if (!session || session.runningSince === null || review) return;
@@ -76,6 +101,7 @@ export default function Circuito60() {
     setReview(false);
     setIndex(0);
     setNote("");
+    setChildOpen(false);
   }
 
   function choose(outcome: CircuitoOutcome) {
@@ -86,6 +112,17 @@ export default function Circuito60() {
 
   const toggle = (list: string[], value: string, set: (next: string[]) => void) =>
     set(list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
+
+  // Renderização separada: durante a tela infantil, nenhum painel, roteiro,
+  // domínio ou registro clínico é montado no DOM.
+  if (childOpen && session) return <main className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 overflow-auto bg-background p-4" data-testid="circuito60-child-only">
+    <ChildJourney route={session.route} index={index} />
+    <Button variant="outline" className="min-h-12" onClick={() => setConfirmingChildClose(true)}>Chamar a assistente</Button>
+    <ConfirmDialog open={confirmingChildClose} onClose={() => setConfirmingChildClose(false)}
+      onConfirm={() => { setConfirmingChildClose(false); setChildOpen(false); }}
+      title="Voltar ao painel da assistente?" description="Confirme antes de mostrar o roteiro da equipe."
+      confirmLabel="Voltar ao painel" cancelLabel="Continuar no mapa" />
+  </main>;
 
   return (
     <section data-testid="circuito60" className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
@@ -228,7 +265,7 @@ export default function Circuito60() {
           </div>
           {paused && <p role="status">Sessão em pausa — o relógio está congelado. Retome do mesmo ponto quando houver clima.</p>}
 
-          <ChildJourney route={session.route} index={index} />
+          <Button variant="outline" className="min-h-11" onClick={() => setChildOpen(true)}>Mostrar mapa à criança</Button>
 
           <article aria-label="Painel da assistente" className="space-y-3 rounded-2xl border p-4">
             <p className="text-sm text-muted-foreground">
@@ -292,7 +329,6 @@ export default function Circuito60() {
             Revisão reversível: corrigir um desfecho não apaga toques nem notas. Mapa descritivo,
             sem escore e sem conclusão automática.
           </p>
-          <ChildJourney route={session.route} index={ordered.length} finished />
           <ul className="space-y-3">
             {session.route.stations.map((item) => (
               <li key={item.id} className="rounded-lg border p-3">

@@ -121,15 +121,20 @@ export type CircuitoRouteInput = {
 
 /** Domínio do circuito derivado do domínio da atividade de origem na Amanda. */
 function circuitoDomainOf(step: AmandaStep): CircuitoDomain | null {
+  if (step.source === "Observação Motora") return "motor-grosso";
+  // Estes três cartões de origem descrevem explicitamente traço/marca. O campo
+  // `draw` de outros cartões indica apenas uma via de resposta, não um domínio.
+  if (step.source === "Só tablet" && step.card?.draw &&
+    ["Minha marca no tablet", "Um risco de referência", "Reto ou ondulado"].includes(step.title)) return "motor-fino";
   switch (step.domain) {
     case "interacao": return "social";
     case "linguagem": return "linguagem";
     case "visual":
     case "aprendizagem":
     case "raciocinio": return "cognicao";
-    // Cartão de desenho/marca no tablet observa manipulação fina; observação de
-    // movimento no apoio habitual (mediada) é motricidade grossa.
-    case "motor": return step.mode === "tablet" ? "motor-fino" : "motor-grosso";
+    // `motor` agrega tarefas diferentes na Amanda legada. Sem origem explícita,
+    // o circuito declara lacuna até a curadoria médica do cartão.
+    case "motor": return null;
     default: return null;
   }
 }

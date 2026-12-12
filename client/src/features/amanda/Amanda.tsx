@@ -45,21 +45,12 @@ export default function Amanda() {
   const { user, accessMode, isAuthenticated } = useAuth();
   const { activeClinicId, isLoading: clinicLoading } = useClinic();
   const scope = JSON.stringify([user?.id, user?.role, accessMode, isAuthenticated, activeClinicId, getAuthSessionEpoch()]);
-  const [circuito60, setCircuito60] = useState(false);
   if (!circuito60Enabled(import.meta.env?.VITE_CIRCUITO_AMANDA_60)) {
     return <AmandaSession key={scope} clinicLoading={clinicLoading} />;
   }
-  return <div key={scope}>
-    <div className="mx-auto flex max-w-4xl flex-wrap gap-2 px-4 pt-4 sm:px-6" role="group" aria-label="Escolher roteiro">
-      <Button variant={circuito60 ? "outline" : "default"} className="min-h-11" aria-pressed={!circuito60}
-        onClick={() => setCircuito60(false)}>Amanda atual</Button>
-      <Button variant={circuito60 ? "default" : "outline"} className="min-h-11" aria-pressed={circuito60}
-        onClick={() => setCircuito60(true)}>Circuito Amanda 60 (experimental)</Button>
-    </div>
-    {circuito60
-      ? <Suspense fallback={<p role="status" className="px-4 py-6">Carregando o circuito…</p>}><Circuito60 /></Suspense>
-      : <AmandaSession clinicLoading={clinicLoading} />}
-  </div>;
+  return <Suspense fallback={<p role="status" className="px-4 py-6">Carregando Amanda…</p>}>
+    <Circuito60 key={scope} />
+  </Suspense>;
 }
 
 
