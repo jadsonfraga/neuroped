@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -59,6 +60,28 @@ const TONE: Record<string, string> = {
 };
 
 export default function PortalAcessoPage() {
+  const { accessMode } = useAuth();
+  const sections = SECOES.map((section) => {
+    if (section.n === "2") return {
+      ...section,
+      titulo: accessMode === "remote" ? "Armazenamento clínico" : accessMode === "checking" ? "Verificando armazenamento" : section.titulo,
+      texto: accessMode === "remote"
+        ? "No modo conectado, registros clínicos são persistidos no backend da clínica; dados transitórios podem existir no navegador durante a sessão."
+        : accessMode === "checking"
+          ? "O modo de armazenamento será informado após a verificação da capacidade de autenticação."
+          : section.texto,
+    };
+    if (section.n === "3") return {
+      ...section,
+      titulo: accessMode === "remote" ? "Exportação de dados" : accessMode === "checking" ? "Verificando acesso" : section.titulo,
+      texto: accessMode === "remote"
+        ? "A exportação de dados clínicos deve seguir os controles e autorizações da clínica. Um backup local do navegador não substitui o prontuário no backend."
+        : accessMode === "checking"
+          ? "As orientações de exportação dependem do modo de acesso confirmado."
+          : section.texto,
+    };
+    return section;
+  });
   return (
     <div className="space-y-6 pb-12">
       <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-primary/15 via-chart-2/10 to-transparent p-6">
@@ -70,8 +93,7 @@ export default function PortalAcessoPage() {
         </div>
         <h1 className="text-2xl font-bold">Política de Acesso</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Conteúdo educativo público e dados clínicos protegidos por autenticação
-          remota ou PIN local previamente provisionado.
+          Conteúdo educativo público. O acesso clínico depende do modo ativo informado abaixo.
         </p>
         <Link href="/portal-familia">
           <Button variant="outline" size="sm" className="mt-3 gap-1">
@@ -81,7 +103,7 @@ export default function PortalAcessoPage() {
       </div>
 
       <div className="space-y-3">
-        {SECOES.map((secao) => {
+        {sections.map((secao) => {
           const Icon = secao.icon;
           return (
             <Card key={secao.n} className={`border-l-4 ${TONE[secao.tone]}`}>
@@ -102,7 +124,7 @@ export default function PortalAcessoPage() {
             <ShieldCheck className="h-4 w-4" /> Regras de uso
           </h2>
           <ul className="space-y-1.5">
-            {REGRAS.map((regra) => (
+            {REGRAS.filter((regra) => accessMode !== "remote" || !regra.includes("backup")).map((regra) => (
               <li key={regra} className="flex items-start gap-2 text-sm text-muted-foreground">
                 <span className="mt-0.5 text-primary">•</span> {regra}
               </li>
