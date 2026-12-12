@@ -241,6 +241,8 @@ async function runRound(env, band, run) {
   assert.ok(dialogs.includes("beforeunload"), "recarregar com sessão ativa pede confirmação (beforeunload)");
   await summary.waitFor();
   await btn("Descartar e iniciar outro roteiro").click();
+  // Descarte pede confirmação na página (dossiê item 11), sem window.confirm.
+  await btn("Descartar e iniciar outro", page).click();
   await age.waitFor();
   assert.equal(await current.count(), 0, "descarte encerra a etapa");
   assert.equal((await storageText(page)).includes(SENTINEL), false, "descarte não deixa anotação no armazenamento");
