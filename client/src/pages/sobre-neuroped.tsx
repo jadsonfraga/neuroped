@@ -1,8 +1,8 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Sparkles, CheckCircle2, XCircle, BookMarked, ShieldCheck } from "lucide-react";
-import { activeStorageStatement } from "@/lib/storageModeStatement";
+import { storageStatementForAccessMode } from "@/lib/storageModeStatement";
+import { useAuth } from "@/contexts/AuthContext";
 
-const STORAGE = activeStorageStatement();
 
 /**
  * Natureza da ferramenta — portado de sobre-natureza.html (app legado).
@@ -10,6 +10,8 @@ const STORAGE = activeStorageStatement();
  */
 
 export default function SobreNeuropedPage() {
+  const { accessMode } = useAuth();
+  const STORAGE = storageStatementForAccessMode(accessMode);
   return (
     <div className="space-y-6 pb-12">
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-chart-2/10 to-transparent border border-border p-6">
