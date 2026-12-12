@@ -401,7 +401,7 @@ export default function AgendarPage() {
         <Card><CardContent className="p-6"><h2 className="font-bold">Agendamento online ainda não está ativo</h2><p className="mt-2 text-sm text-muted-foreground">O perfil pode ser consultado, mas nenhum horário é oferecido enquanto a clínica não habilitar a agenda.</p><PublicBookingFallback /></CardContent></Card>
       ) : profile.receptionOnly ? (
         <Card data-testid="public-reception-only"><CardContent className="space-y-5 p-5 sm:p-6">
-          <div><h2 className="font-bold">Marcação somente pela recepção</h2><p className="mt-2 text-sm text-muted-foreground">A consulta é marcada pela recepção da clínica. Deixe seu contato e a recepção retorna para combinar o horário. Este pedido não reserva horário.</p></div>
+          <div><h2 className="font-bold">Marcação somente pela recepção</h2><p className="mt-2 text-sm text-muted-foreground">A consulta é marcada pela recepção da clínica. Deixe seu contato e a recepção retorna para combinar o horário. Este pedido não reserva horário.</p><PublicBookingFallback /></div>
           <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor="public-service">Serviço</Label><select id="public-service" value={serviceId} onChange={(e) => setServiceId(e.target.value)} className="min-h-11 w-full rounded-xl border bg-background px-3 text-sm">{profile.services.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div><div className="space-y-1.5"><Label htmlFor="public-date">Data de preferência</Label><Input id="public-date" type="date" min={providerToday} value={date} onChange={(e) => setDate(e.target.value)} /></div></div>
           {contactFields}
           {privacyNotice}

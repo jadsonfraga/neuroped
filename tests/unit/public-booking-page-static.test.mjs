@@ -68,7 +68,7 @@ assert.doesNotMatch(unifiedDay, /const statusLabel: Record</, "sem cópia local 
 // telefone/WhatsApp da recepção, sem depender da API.
 const fallback = read("client/src/components/PublicBookingFallback.tsx");
 assert.match(booking, /import \{ PublicBookingFallback \} from "@\/components\/PublicBookingFallback"/);
-assert.ok((booking.match(/<PublicBookingFallback \/>/g) ?? []).length >= 2, "plano B na tela de erro e na agenda não ativa");
+assert.ok((booking.match(/<PublicBookingFallback \/>/g) ?? []).length >= 3, "plano B na tela de erro, na agenda não ativa e na marcação só pela recepção");
 assert.match(booking, /Tentar novamente<\/Button><PublicBookingFallback \/>/, "plano B junto do Tentar novamente");
 assert.match(fallback, /https:\/\/wa\.me\/5587991097371/);
 assert.match(fallback, /tel:\+5587991097371/);

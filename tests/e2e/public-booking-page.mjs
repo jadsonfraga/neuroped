@@ -260,6 +260,7 @@ try {
     const { context, page, errors } = await open("reception");
     const card = page.getByTestId("public-reception-only");
     await card.getByRole("heading", { name: "Marcação somente pela recepção" }).waitFor();
+    await card.getByTestId("public-booking-fallback-whatsapp").waitFor();
     assert.equal(await page.getByRole("button", { name: "Consultar horários" }).count(), 0, "nenhuma consulta de horários ao público");
     assert.equal(await page.getByRole("button", { name: "Solicitar este horário" }).count(), 0, "o público não reserva horário");
     const ask = card.getByRole("button", { name: "Pedir contato da recepção" });
