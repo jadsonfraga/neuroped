@@ -19,7 +19,32 @@ export interface MedDose {
   form: string;
   notes: string;
   fixedDose?: string; // medicamentos de dose fixa
+  /**
+   * Se o mg/kg/dia é dose inicial, de manutenção ou de titulação. Nenhum
+   * fármaco tem isto preenchido ainda: fica "não especificado" até a revisão
+   * médica (dossiê 11/12/2026, P0 item 4b).
+   */
+  doseKind?: DoseKind;
+  /** Pontos marcados para revisão médica. Nenhum valor foi alterado por eles. */
+  reviewFlags?: string[];
 }
+
+export type DoseKind = "inicial" | "manutencao" | "titulacao";
+
+/**
+ * Versão da base de doses (dossiê 11/12/2026, P0 item 4). Os valores são os
+ * que a calculadora já usava; o que muda é que a base passa a declarar versão,
+ * fonte e revisão. Fonte e revisor ficam como "pendente" até a auditoria
+ * assinada pelo Dr. Jadson (docs/audits/AUDITORIA_FARMACOS_CALCULADORA_2026-12-12.md).
+ */
+export const DOSE_BASE_META = {
+  version: "2026-12-12.1",
+  updatedAt: "2026-12-12",
+  source: "Base interna NeuroPed; fonte bibliográfica por fármaco ainda não registrada",
+  reviewer: "Dr. Jadson Fraga (revisão pendente)",
+  reviewedAt: null as string | null,
+  status: "em-revisao" as "em-revisao" | "revisada",
+} as const;
 
 export const WEIGHT_MAX_KG = 150;
 
@@ -35,7 +60,7 @@ export const medications: MedDose[] = [
   { name: "Sertralina", indication: "Ansiedade, TOC, depressão", dosePerKg: 1, maxDose: 200, frequency: "1x/dia", form: "comprimido", notes: "Iniciar com metade da dose. Aumentar gradualmente. Efeito em 4-6 semanas." },
   { name: "Fluoxetina", indication: "Depressão, TOC, ansiedade", dosePerKg: 0.5, maxDose: 60, frequency: "1x/dia", liquid: { mgPer: 4, unit: "mL" }, form: "cápsula / solução oral (20mg/5mL)", notes: "Meia-vida longa — menos risco com esquecimento de dose. Cuidado com ativação." },
   { name: "Carbamazepina", indication: "Epilepsia, transtorno de humor", dosePerKg: 15, maxDose: 1200, frequency: "12/12h ou 8/8h", liquid: { mgPer: 20, unit: "mL" }, form: "comprimido / xarope (20mg/mL)", notes: "Monitorar nível sérico (4-12mcg/mL). Induz enzimas hepáticas." },
-  { name: "Valproato de Sódio", indication: "Epilepsia, transtorno bipolar", dosePerKg: 20, maxDose: 3000, frequency: "12/12h ou 8/8h", liquid: { mgPer: 57.6, unit: "mL" }, form: "comprimido / xarope (57,6mg/mL)", notes: "Monitorar nível sérico (50-100mcg/mL). Hepatotoxicidade. Contraindicado em < 2 anos (uso criterioso)." },
+  { name: "Valproato de Sódio", indication: "Epilepsia, transtorno bipolar", dosePerKg: 20, maxDose: 3000, frequency: "12/12h ou 8/8h", liquid: { mgPer: 57.6, unit: "mL" }, form: "comprimido / xarope (57,6mg/mL)", notes: "Monitorar nível sérico (50-100mcg/mL). Hepatotoxicidade. Contraindicado em < 2 anos (uso criterioso).", reviewFlags: ["Observação diz “Contraindicado em < 2 anos (uso criterioso)”: as duas partes se contradizem. Aguarda revisão médica.", "Concentração do líquido (57,6 mg/mL): confirmar se está expressa em valproato de sódio ou em ácido valproico.", "Sem alerta de teratogenicidade nem de interações na base. Aguarda revisão médica."] },
   { name: "Lamotrigina", indication: "Epilepsia, transtorno bipolar", dosePerKg: 5, maxDose: 400, frequency: "12/12h", form: "comprimido", notes: "Titulação lenta obrigatória para evitar Stevens-Johnson. Dose varia muito com outros anticonvulsivantes." },
   { name: "Levetiracetam", indication: "Epilepsia", dosePerKg: 30, maxDose: 3000, frequency: "12/12h", liquid: { mgPer: 100, unit: "mL" }, form: "comprimido / solução oral (100mg/mL)", notes: "Monitorar comportamento (irritabilidade). Boa tolerabilidade geral." },
   { name: "Topiramato", indication: "Epilepsia, migrânea profilática", dosePerKg: 3, maxDose: 400, frequency: "12/12h", form: "comprimido / cápsula sprinkle", notes: "Titulação lenta. Risco de nefrolitíase, hiposuor, perda ponderal." },
@@ -46,9 +71,9 @@ export const medications: MedDose[] = [
   // A apresentação em gotas tem 2,5 mg/mL e 0,1 mg por gota (nota abaixo): o
   // volume sai em gotas. Calculado como mL, saía 25 vezes maior.
   { name: "Clonazepam", indication: "Epilepsia, ansiedade, sínd. de Lennox-Gastaut", dosePerKg: 0.05, maxDose: 6, frequency: "8/8h ou 12/12h", liquid: { mgPer: 0.1, unit: "gota" }, form: "comprimido / gotas (2,5mg/mL → diluir)", notes: "Cada gota ≈ 0,1mg. Tolerância pode se desenvolver. Retirada gradual." },
-  { name: "Imipramina", indication: "Enurese, depressão, TDAH", dosePerKg: 1, maxDose: 200, frequency: "1x/dia (noite) ou 12/12h", form: "comprimido", notes: "Dose máxima 5mg/kg/dia (curto prazo). ECG antes de iniciar. Cuidado em cardiopatas." },
+  { name: "Imipramina", indication: "Enurese, depressão, TDAH", dosePerKg: 1, maxDose: 200, frequency: "1x/dia (noite) ou 12/12h", form: "comprimido", notes: "Dose máxima 5mg/kg/dia (curto prazo). ECG antes de iniciar. Cuidado em cardiopatas.", reviewFlags: ["Observação cita máximo de 5 mg/kg/dia e o teto da base é 200 mg/dia: confirmar qual limite vale."] },
   // Teto definido pelo Dr. Jadson em 22/10/2026 (antes 150 mg; a Farmacologia já usava 50 mg na enxaqueca).
-  { name: "Amitriptilina", indication: "Dor neuropática, migrânea, depressão", dosePerKg: 0.5, maxDose: 50, frequency: "1x/dia (noite)", form: "comprimido", notes: "Dose máxima 3mg/kg/dia. Efeitos anticolinérgicos. ECG antes de iniciar." },
+  { name: "Amitriptilina", indication: "Dor neuropática, migrânea, depressão", dosePerKg: 0.5, maxDose: 50, frequency: "1x/dia (noite)", form: "comprimido", notes: "Dose máxima 3mg/kg/dia. Efeitos anticolinérgicos. ECG antes de iniciar.", reviewFlags: ["Observação cita máximo de 3 mg/kg/dia e o teto da base é 50 mg/dia: confirmar qual limite vale."] },
   { name: "Olanzapina", indication: "Psicose, mania, TEA (grave)", dosePerKg: 0.1, maxDose: 20, frequency: "1x/dia", form: "comprimido", notes: "Alto risco de ganho de peso e síndrome metabólica. Monitorar glicemia e lipídios." },
   { name: "Quetiapina", indication: "Psicose, mania, insônia (baixa dose)", dosePerKg: 2, maxDose: 800, frequency: "12/12h ou 8/8h", form: "comprimido", notes: "Dose baixa (25-50mg) para sono. Dose alta para psicose. Sedação importante." },
   { name: "Haloperidol", indication: "Psicose, tiques, agitação", dosePerKg: 0.02, maxDose: 6, frequency: "12/12h", form: "comprimido", notes: "Risco de distonia aguda e efeitos extrapiramidais. Usar com cautela em crianças." },
@@ -215,8 +240,85 @@ export function doseCalculationSummary(
       `Teto de ${formatDose(med.maxDose)} mg/dia não atingido — a dose a usar é a dose calculada.`,
     );
   }
+  if (Number.isFinite(weightKg) && weightKg > 0) {
+    lines.push(
+      `Teto em mg/kg: ${formatDose(med.maxDose)} mg/dia equivalem a ${formatDose(maxDosePerKg(med, weightKg))} mg/kg/dia neste peso.`,
+    );
+  }
   lines.push(
-    "Arredondamento: os valores exibidos são arredondados só para leitura (até 1 casa decimal a partir de 10 mg; mais casas em doses pequenas). O cálculo e a divisão por tomada usam o valor exato, sem arredondar antes.",
+    "Arredondamento: os valores exibidos são arredondados só para leitura (até 1 casa decimal a partir de 10 mg; mais casas em doses pequenas); o volume em mL aparece arredondado a 0,1 mL. O cálculo e a divisão por tomada usam o valor exato, sem arredondar antes.",
   );
   return lines;
+}
+
+// ── Travas estruturais (dossiê 11/12/2026, P0 item 4) ─────────────────────
+// Nada aqui muda dose, faixa ou teto. São travas de uso: idade obrigatória,
+// restrição de idade que a própria base já declara, volume legível e teto
+// expresso também em mg/kg/dia.
+
+export type AgeUnit = "anos" | "meses";
+export const AGE_MAX_YEARS = 25;
+
+export type AgeInput =
+  | { ok: true; years: number }
+  | { ok: false; reason: "vazio" | "invalido" | "fora_da_faixa" };
+
+/** Idade obrigatória para calcular. Aceita vírgula; meses viram anos. */
+export function parseAge(raw: string, unit: AgeUnit): AgeInput {
+  const text = raw.trim().replace(",", ".");
+  if (!text) return { ok: false, reason: "vazio" };
+  if (!/^\d+(\.\d+)?$/.test(text)) return { ok: false, reason: "invalido" };
+  const value = Number(text);
+  if (!Number.isFinite(value) || value < 0) return { ok: false, reason: "invalido" };
+  const years = unit === "meses" ? value / 12 : value;
+  if (years > AGE_MAX_YEARS) return { ok: false, reason: "fora_da_faixa" };
+  return { ok: true, years };
+}
+
+/**
+ * Idade mínima que a observação do fármaco já declara ("< 2 anos",
+ * "<6 anos", "menores de 2 anos"). Lê a base; não cria regra nova.
+ */
+export function ageRestrictionYears(med: MedDose): number | null {
+  const match = med.notes.match(/(?:<\s*|menores de\s+)(\d+(?:[.,]\d+)?)\s*anos/i);
+  return match ? Number(match[1].replace(",", ".")) : null;
+}
+
+export interface AgeLock {
+  blocked: boolean;
+  minYears: number | null;
+}
+
+/** Bloqueia o resultado quando a idade é menor que a restrição da própria base. */
+export function ageLock(med: MedDose, ageYears: number): AgeLock {
+  const minYears = ageRestrictionYears(med);
+  return { blocked: minYears !== null && ageYears < minYears, minYears };
+}
+
+/** Volume em mL arredondado a 0,1 mL para leitura; gotas ficam como estão. */
+export function roundVolumeForDisplay(volume: number, unit: LiquidUnit): number {
+  if (unit !== "mL" || !Number.isFinite(volume)) return volume;
+  return Math.round(volume * 10) / 10;
+}
+
+/** O teto da base (mg/dia) expresso em mg/kg/dia para o peso informado. */
+export function maxDosePerKg(med: MedDose, weightKg: number): number {
+  return weightKg > 0 ? med.maxDose / weightKg : Number.NaN;
+}
+
+const DOSE_KIND_LABEL: Record<DoseKind, string> = {
+  inicial: "dose inicial",
+  manutencao: "dose de manutenção",
+  titulacao: "dose de titulação",
+};
+
+export function doseKindLabel(med: MedDose): string {
+  return med.doseKind
+    ? DOSE_KIND_LABEL[med.doseKind]
+    : "não especificado na base (inicial, manutenção ou titulação), em revisão";
+}
+
+export function formatAgeYears(years: number): string {
+  if (years < 1) return `${formatDose(Math.round(years * 12 * 10) / 10)} meses`;
+  return `${formatDose(Math.round(years * 10) / 10)} anos`;
 }
