@@ -1034,3 +1034,12 @@ A alteração do head #1752 inclui:
 - Diferença contra `main`: cinco arquivos no escopo (endpoint e índice de pacientes LIVE, teste de regressão, script em `package.json`, auditoria). `git diff --check` passou; sem alteração de migração, permissão ou flag MEVO.
 - Testes locais no head enviado: `npm ci --no-audit --no-fund` exit 0 (~11,9 s); `npm run check` exit 0 (~29,3 s); `npm run lint` exit 0 (~20,3 s); `npm run test:patient-safety` exit 0 (~3,9 s); `npm run test:quick-wins` exit 0 (~58 s) com execução fora do sandbox restrito. Na execução restrita, `catalog-validation-census.test.mjs` recebeu saída vazia de processo filho; executado isoladamente fora dessa restrição passou 4/4, sem mudar teste, timeout ou asserção.
 - Às 20:50 UTC, 22 workflows no head `b8cb2f52` estavam `queued`, inclusive `Test, Lint & Build` (`49024542503`) e `Verify NeuroPed` (`49024542542`). **Destino pendente de CI integralmente verde no head final. Nenhum merge desta PR foi feito.**
+
+## PR independente #1777 — gate local, aguardando CI
+
+- Prioridade CI. #1750 continua bloqueada por fila externa documentada em `BLOCKED_EXTERNAL_CI_QUEUE_2026-12-12.md`; nenhuma PR foi mergeada fora de ordem.
+- Branch original preservada: `test/etapa-a-superficie-publica-api`. Head anterior `b1ae6ae225a3cec3b5fba44b27116ce8843b1795`; atualização por merge de `main` `c3108515802b095e5a361adad9b6691a42a4a071`, sem rebase/force-push. Head enviado por fast-forward: `b35293994b4ab8217636a3257d9e9e07bdf2e2db`.
+- Teste de domínio antes da atualização: exit 0, 87 rotas, 17 públicas, 345 combinações rota × método anônimas negadas, 8 sósias negadas. Após atualização: mesmo resultado, exit 0 (~0,2 s).
+- Gates no head enviado: `npm ci --no-audit --no-fund` exit 0 (~9 s, fora da restrição de escrita do cache nativo); `npm run check` exit 0 (~27,7 s); `npm run lint` exit 0 (~18,6 s); `npm run test:quick-wins` exit 0 (~58 s). Primeira tentativa de `npm ci` no sandbox restrito falhou na escrita de log/cache de `better-sqlite3`; não houve alteração no pacote ou teste para contornar.
+- Diff contra `main`: só `tests/unit/api-public-surface-contract.test.ts` (195 linhas novas) e `package.json` (um comando de teste). Comparação estruturada dos scripts: 95 comandos da `main` preservados, um acrescentado, nenhum removido. `git diff --check` exit 0.
+- **Destino A pendente:** só mergear depois do CI integralmente verde no head `b3529399` e nova conferência de base/head. Nenhum merge ou fechamento realizado.
