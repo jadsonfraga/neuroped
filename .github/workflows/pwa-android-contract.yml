@@ -1,0 +1,55 @@
+name: PWA e pacote Android
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "client/public/manifest.json"
+      - "client/public/icon-*.png"
+      - "client/public/sw.js"
+      - "client/public/_headers"
+      - "client/public/.well-known/**"
+      - "android-twa/**"
+      - "tests/unit/android-twa-static.test.mjs"
+      - "tests/unit/pwa-manifest-static.test.mjs"
+      - ".github/workflows/pwa-android-contract.yml"
+  push:
+    branches: [main]
+    paths:
+      - "client/public/manifest.json"
+      - "client/public/icon-*.png"
+      - "client/public/sw.js"
+      - "client/public/_headers"
+      - "client/public/.well-known/**"
+      - "android-twa/**"
+      - "tests/unit/android-twa-static.test.mjs"
+      - "tests/unit/pwa-manifest-static.test.mjs"
+      - ".github/workflows/pwa-android-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pwa-android-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contrato:
+    name: Manifesto, ícones e pacote TWA
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Contratos estáticos (sem dependências)
+        run: |
+          set -euo pipefail
+          node tests/unit/pwa-manifest-static.test.mjs
+          node tests/unit/android-twa-static.test.mjs
