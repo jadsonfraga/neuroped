@@ -383,7 +383,7 @@ export function materialBox(route: CircuitoRoute): CircuitoMaterialBox {
 
 // ---------------------------------------------------------------- sessão
 
-export type CircuitoRecord = { outcome: CircuitoOutcome; note: string; touches: number; revisions: number };
+export type CircuitoRecord = { outcome: CircuitoOutcome; note: string; touches: number; revisions: number; withdrawn?: boolean };
 export type CircuitoAdaptation = {
   rule: "aprofundar" | "apoio-uma-vez" | "trocar-dominio-na-recusa" | "declarar-sem-oportunidade";
   stationId: string;
@@ -515,7 +515,7 @@ export function recordOutcome(
   const station = stationById(session.route, stationId);
   if (!station || station.status === "aguardando-decisao") return session;
   const previous = session.records[stationId];
-  const records = {
+  const records: CircuitoSession["records"] = {
     ...session.records,
     [stationId]: { outcome, note: note === undefined ? previous?.note ?? "" : note, touches: (previous?.touches ?? 0) + 1, revisions: previous?.revisions ?? 0 },
   };
@@ -547,7 +547,7 @@ export function recordOutcome(
     });
     const remaining = order.slice(order.indexOf(stationId) + 1).filter((id) => {
       const s = stationById(session.route, id);
-      return s?.status === "ativa" && !records[id];
+      return s?.status === "ativa" && (!records[id] || records[id].withdrawn);
     });
     const first = remaining[0] ? stationById(session.route, remaining[0]) : undefined;
     if (first && first.domain === station.domain) {
@@ -569,9 +569,16 @@ export function recordOutcome(
 
 /** Revisão reversível: corrige o desfecho sem perder toques nem nota. */
 export function reviseOutcome(
-  session: CircuitoSession, stationId: string, outcome: CircuitoOutcome, note?: string,
+  session: CircuitoSession, stationId: string, outcome: CircuitoOutcome | null, note?: string,
 ): CircuitoSession {
   const previous = session.records[stationId];
+  if (outcome === null) {
+    if (!previous || previous.withdrawn) return session;
+    return { ...session, records: {
+      ...session.records,
+      [stationId]: { ...previous, withdrawn: true, revisions: previous.revisions + 1 },
+    } };
+  }
   if (!previous) {
     const station = stationById(session.route, stationId);
     if (!station || station.status === "aguardando-decisao") return session;
@@ -584,7 +591,7 @@ export function reviseOutcome(
     ...session,
     records: {
       ...session.records,
-      [stationId]: { ...previous, outcome, note: note ?? previous.note, revisions: previous.revisions + 1 },
+      [stationId]: { ...previous, outcome, note: note ?? previous.note, withdrawn: false, revisions: previous.revisions + 1 },
     },
   };
 }
@@ -645,7 +652,7 @@ export function buildDomainMap(session: CircuitoSession): CircuitoDomainMapEntry
       domain, label: circuitoDomainLabels[domain], demonstrated: [], notDemonstrated: [],
       refused: [], noOpportunity: [], presentedNoRecord: [], visitedNoRecord: [], notVisited: [],
       awaitingDecision: [], plannedMinutes: 0,
-      adaptations: session.adaptations.filter((a) => stationById(session.route, a.stationId)?.domain === domain),
+      adaptations: session.adaptations.filter((a) => !session.records[a.stationId]?.withdrawn && stationById(session.route, a.stationId)?.domain === domain),
     };
     for (const station of stations) {
       if (station.status === "aguardando-decisao") {
@@ -656,7 +663,7 @@ export function buildDomainMap(session: CircuitoSession): CircuitoDomainMapEntry
       const record = session.records[station.id];
       if (station.status === "sem-oportunidade") {
         entry.noOpportunity.push({ title: station.title, reason: station.statusReason ?? "Sem oportunidade hoje." });
-      } else if (!record) {
+      } else if (!record || record.withdrawn) {
         // Sem desfecho: o estado da estação decide — nunca vira recusa,
         // falha ou falta de habilidade.
         if (session.presented.includes(station.id)) entry.presentedNoRecord.push(station.title);

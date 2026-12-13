@@ -519,8 +519,8 @@ export default function Circuito60() {
                 <div role="group" aria-label="Registrar desfecho" className="flex flex-wrap gap-2">
                   {CIRCUITO_OUTCOMES.map((outcome) => (
                     <Button key={outcome} className="min-h-11" disabled={paused}
-                      variant={session.records[station.id]?.outcome === outcome ? "default" : "outline"}
-                      aria-pressed={session.records[station.id]?.outcome === outcome}
+                      variant={!session.records[station.id]?.withdrawn && session.records[station.id]?.outcome === outcome ? "default" : "outline"}
+                      aria-pressed={!session.records[station.id]?.withdrawn && session.records[station.id]?.outcome === outcome}
                       onClick={() => choose(outcome)}>
                       {circuitoOutcomeLabels[outcome]}
                     </Button>
@@ -533,7 +533,7 @@ export default function Circuito60() {
                     onChange={(event) => setNotes(previous => ({ ...previous, [station.id]: event.target.value }))}
                     placeholder="Descreva o que ocorreu, sem nomes." />
                 </label>
-                {session.adaptations.filter((a) => a.stationId === station.id).map((adaptation) => (
+                {session.adaptations.filter((a) => a.stationId === station.id && !session.records[a.stationId]?.withdrawn).map((adaptation) => (
                   <p key={adaptation.rule} role="status" className="rounded-lg border border-dashed p-2 text-sm">
                     Adaptação registrada ({adaptation.rule}): {adaptation.reason} {adaptation.suggestion}
                   </p>
@@ -586,19 +586,27 @@ export default function Circuito60() {
                   <div className="space-y-2">
                     <label className="block max-w-md text-sm font-medium">
                       Desfecho
-                      <select className={field} value={session.records[item.id]?.outcome ?? ""}
+                      <select className={field} value={session.records[item.id]?.withdrawn ? "" : session.records[item.id]?.outcome ?? ""}
                         onChange={(event) => {
-                          if (event.target.value) {
-                            setSession(reviseOutcome(session, item.id, event.target.value as CircuitoOutcome));
-                          }
+                          const outcome = (event.target.value || null) as CircuitoOutcome | null;
+                          setSession(current => current ? reviseOutcome(current, item.id, outcome) : current);
                         }}>
-                        <option value="">Não registrado (não alcançado)</option>
+                        <option value="">Sem desfecho registrado</option>
                         {CIRCUITO_OUTCOMES.map((outcome) => (
                           <option key={outcome} value={outcome}>{circuitoOutcomeLabels[outcome]}</option>
                         ))}
                       </select>
                     </label>
-                    {session.records[item.id] && <label className="block text-sm font-medium">Nota da estação (sem identificador)
+                    {session.records[item.id]?.withdrawn && <div className="space-y-2">
+                      <p role="status" className="text-sm">Marcação retirada do mapa. Nota e toques mantidos nesta sessão.</p>
+                      <Button type="button" variant="outline" onClick={() => {
+                        setSession(current => {
+                          const previous = current?.records[item.id];
+                          return current && previous?.withdrawn ? reviseOutcome(current, item.id, previous.outcome) : current;
+                        });
+                      }}>Restaurar marcação retirada</Button>
+                    </div>}
+                    {session.records[item.id] && !session.records[item.id].withdrawn && <label className="block text-sm font-medium">Nota da estação (sem identificador)
                       <textarea className={field} rows={2} maxLength={400} value={session.records[item.id].note}
                         onChange={event => setSession(reviseOutcome(session, item.id, session.records[item.id].outcome, event.target.value))} />
                     </label>}
@@ -618,7 +626,7 @@ export default function Circuito60() {
               <ul className="list-disc pl-5 text-sm">
                 {session.adaptations.map((adaptation, i) => (
                   <li key={`${adaptation.stationId}-${adaptation.rule}-${i}`}>
-                    {adaptation.rule}: {adaptation.reason} {adaptation.suggestion}
+                    {session.records[adaptation.stationId]?.withdrawn ? "Histórico de marcação retirada: " : ""}{adaptation.rule}: {adaptation.reason} {adaptation.suggestion}
                   </li>
                 ))}
               </ul>

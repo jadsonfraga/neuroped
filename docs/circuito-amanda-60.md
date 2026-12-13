@@ -119,3 +119,10 @@ estruturada assertiva para a decisão do Dr. Jadson. Normatização/validação 
 etapa futura de estudo próprio (amostra, ética e análise próprias), registrada
 como futura, nunca como fato. Testes:
 `tests/unit/circuito-amanda-60-rigor.test.ts`.
+
+### Corrigir uma marcação na revisão
+Escolher **Sem desfecho registrado** retira o achado do mapa sem apagar a
+apresentação, os toques ou a nota temporária. Use **Restaurar marcação retirada**
+para desfazer. A estação volta a aparecer no mapa pelo estado real de visita
+ou apresentação. Adaptações de uma marcação retirada ficam identificadas
+somente no histórico temporário, fora do mapa. Isso não grava nada no prontuário.

@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildDomainMap, buildRoute, createSession, markStationOpened, markStationPresented,
-  recordOutcome, renderDomainMapText,
+  recordOutcome, renderDomainMapText, reviseOutcome,
 } from "../../client/src/features/amanda/circuito60";
 
 function route48() {
@@ -110,4 +110,24 @@ test("marcar abertura é idempotente e não cria registro nem adaptação", () =
   // Lacuna aguardando decisão não ganha estado de visita.
   const lacuna = markStationOpened(session, "lacuna-social");
   assert.equal(lacuna, session);
+});
+
+test("retirar e restaurar o desfecho preserva nota, toques e apresentação", () => {
+  let session = markStationPresented(createSession(route48(), 0), "eon");
+  session = recordOutcome(session, "eon", "demonstrou-espontaneamente", 1, "nota sintética");
+  const retired = reviseOutcome(session, "eon", null);
+  assert.equal(retired.records.eon.withdrawn, true, "registro deve sair do mapa sem perder a marcação anterior");
+  assert.equal(retired.records.eon.note, "nota sintética");
+  assert.equal(retired.records.eon.touches, 1);
+  assert.equal(retired.adaptations.length, 1, "histórico temporário permanece");
+  const map = renderDomainMapText(retired);
+  assert.match(map, /Apresentada sem registro:\n- História em três cenas/);
+  assert.doesNotMatch(map, /Demonstrou espontaneamente nesta estação/);
+  assert.equal(reviseOutcome(retired, "eon", null), retired);
+  assert.equal(reviseOutcome(retired, "inexistente", null), retired);
+  const restored = reviseOutcome(retired, "eon", retired.records.eon.outcome);
+  assert.equal(restored.records.eon.withdrawn, false);
+  assert.equal(restored.records.eon.touches, 1);
+  assert.equal(restored.records.eon.revisions, 2);
+  assert.match(renderDomainMapText(restored), /História em três cenas: demonstrou espontaneamente — nota: nota sintética/);
 });

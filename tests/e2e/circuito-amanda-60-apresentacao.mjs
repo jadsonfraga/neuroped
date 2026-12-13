@@ -117,6 +117,18 @@ try {
     assert.match(reviewText, /Não visitada\/não alcançada:\s*\n?\s*- Mude a regra/,
       "estação nunca aberta deve ser 'Não visitada/não alcançada'");
 
+    const review = page.getByTestId("circuito60-review");
+    const historyCard = review.locator("li").filter({ has: page.getByText("História em três cenas", { exact: true }) }).first();
+    await historyCard.getByLabel("Nota da estação (sem identificador)").fill("Nota sintética preservada.");
+    await historyCard.getByLabel("Desfecho").selectOption("");
+    assert.equal(await historyCard.getByLabel("Desfecho").inputValue(), "", "a revisão deve permitir retirar a marcação");
+    assert.match(await review.innerText(), /Apresentada sem registro:\s*\n?\s*- História em três cenas/);
+    assert.doesNotMatch(await review.innerText(), /História em três cenas: demonstrou com modelo ou gesto/);
+    await historyCard.getByRole("button", { name: "Restaurar marcação retirada" }).click();
+    assert.equal(await historyCard.getByLabel("Desfecho").inputValue(), "demonstrou-com-modelo-ou-gesto");
+    assert.equal(await historyCard.getByLabel("Nota da estação (sem identificador)").inputValue(), "Nota sintética preservada.");
+    assert.match(await historyCard.innerText(), /toques registrados: 1/);
+
     const overflowing = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     assert.equal(overflowing, false, `${width}px com rolagem horizontal`);
     await context.close();
