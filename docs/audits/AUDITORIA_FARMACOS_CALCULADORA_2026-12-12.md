@@ -69,6 +69,8 @@ Colunas calculadas (não são dados novos):
 
 Registre aqui a referência usada para cada linha (bula, diretriz, livro-texto, com edição e ano).
 
+Proposta de fontes para sua aprovação: [FONTES_FARMACOS_PROPOSTA_2026-12-12.md](./FONTES_FARMACOS_PROPOSTA_2026-12-12.md). Nenhuma fonte desta proposta foi registrada como aprovada.
+
 ## Registro de revisão
 
 - 12/12/2026, 08h29 (horário de Recife): Dr. Jadson Fraga respondeu por mensagem no app, sobre esta auditoria: "Revisado. Ppde assinar". A situação da base continua **em revisão** porque os pontos abertos 1 a 4 acima ainda pedem decisão dele, e nenhum valor foi alterado. A assinatura abaixo é dele e segue em branco para ele preencher.

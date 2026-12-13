@@ -16,9 +16,12 @@
  *                   Fila FIFO entre migrações; nunca espera deploy, então não
  *                   há ciclo de espera (deadlock). Prazo padrão 45 min (18
  *                   migrações serializadas levaram ~15 min em 29/09).
- *   MODE=deploy     espera TODA migração D1 em andamento/enfileirada terminar
- *                   antes das escritas D1 e da publicação do deploy — o deploy
- *                   roda depois das migrações do mesmo push. Também espera as
+ *   MODE=deploy     espera as migrações D1 MAIS ANTIGAS e as do MESMO commit
+ *                   (GITHUB_SHA) terminarem antes das escritas D1 e da
+ *                   publicação — o deploy roda depois das migrações do mesmo
+ *                   push. Migração de commit posterior não o bloqueia: com
+ *                   merges contínuos, esperar "toda migração" adiava o deploy
+ *                   sem fim (12/12/2026). Sem SHA válido, espera todas. Também espera as
  *                   publicações do Pages MAIS ANTIGAS (PAGES_PUBLISHER_WORKFLOWS):
  *                   deploy canônico, BoaConsulta e provisionamento têm grupos de
  *                   concorrência distintos, então a exclusão mútua da publicação
@@ -74,8 +77,12 @@ export const PAGES_PUBLISHER_WORKFLOWS = Object.freeze([
 const ACTIVE_STATUSES = ["queued", "in_progress", "waiting", "requested", "pending"];
 
 /** Execuções que bloqueiam a execução atual. Função pura (testada). */
-export function blockingRuns(runs, { mode, ownRunId }) {
+export function blockingRuns(runs, { mode, ownRunId, ownHeadSha = "" }) {
   const own = Number(ownRunId);
+  // Deploy espera migração mais antiga ou do MESMO commit; a de commit
+  // posterior não o bloqueia (evita inanição com merges contínuos). Sem SHA
+  // válido, falha fechado: espera todas, como antes.
+  const ownSha = /^[0-9a-f]{40}$/.test(String(ownHeadSha)) ? String(ownHeadSha) : "";
   const seen = new Set();
   return runs.filter((run) => {
     if (!run || seen.has(run.id)) return false;
@@ -89,7 +96,10 @@ export function blockingRuns(runs, { mode, ownRunId }) {
     if (run.head_branch !== "main") return false;
     if (!ACTIVE_STATUSES.includes(run.status)) return false;
     const older = Number(run.id) < own;
-    if (mode === "deploy") return migration || (publisher && older);
+    if (mode === "deploy") {
+      if (publisher) return older;
+      return !ownSha || older || run.head_sha === ownSha;
+    }
     return migration && older;
   });
 }
@@ -119,7 +129,11 @@ async function main() {
 
   const deadline = Date.now() + timeoutMinutes * 60_000;
   for (;;) {
-    const blockers = blockingRuns(await listActiveRuns({ repository, token, apiUrl }), { mode, ownRunId });
+    const blockers = blockingRuns(await listActiveRuns({ repository, token, apiUrl }), {
+      mode,
+      ownRunId,
+      ownHeadSha: process.env.GITHUB_SHA,
+    });
     if (blockers.length === 0) {
       console.log(`Fila D1 livre (modo ${mode}); seguindo.`);
       return;
