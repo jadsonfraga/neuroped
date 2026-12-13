@@ -822,3 +822,33 @@
   --cogteste-card-icon-sky: #e0edf6;
   --cogteste-card-icon-rose: #f6e3e8;
 }
+
+/* ====================================================
+   CENAS PRAGMÁTICAS — paleta da ilustração animada
+   Fundo claro fixo nos dois temas (a criança vê a mesma
+   cena no claro e no escuro), como --nv-* acima.
+   ==================================================== */
+:root {
+  --pc-sky: #dff2ff;
+  --pc-floor: #bfe3c0;
+  --pc-sun: #ffd95e;
+  --pc-paper: #ffffff;
+  --pc-rain: #5b8fd6;
+  --pc-skin: #ffd9b3;
+  --pc-ink: #263238;
+  --pc-outline: #8a5a33;
+  --pc-actor-left: #7c6bd9;
+  --pc-actor-right: #ef8354;
+  --pc-bubble-rim: #b9c6d3;
+  --pc-progress-off: #cfd8e3;
+  /* Kawaii até 59 meses */
+  --pc-kawaii-sky: #ffeef7;
+  --pc-kawaii-floor: #d8f3dc;
+  --pc-kawaii-left: #f4a7c3;
+  --pc-kawaii-right: #8ecae6;
+  /* Sóbrio de 60 meses em diante */
+  --pc-sober-sky: #e8edf3;
+  --pc-sober-floor: #c9d4c5;
+  --pc-sober-left: #4a5a7a;
+  --pc-sober-right: #7a5a4a;
+}
