@@ -13,6 +13,9 @@ import {
   type CircuitoSession,
 } from "./circuito60";
 import {
+  ASSISTANT_TRAINING, PARTIAL_CRITERIA, PROTOCOL, auditTrail, calibrationFor, qualityControl,
+} from "./circuito60Rigor";
+import {
   EPISODE_INTENSITIES, EPISODE_RECOVERIES, EPISODE_TRIGGERS, completeEpisode,
   episodeComplete, episodeIntensityLabels, episodeRecoveryLabels, episodeTriggerLabels,
   readContextPairs, renderIdeiasText, stampEpisode, suggestParentQuestions,
@@ -183,6 +186,18 @@ export default function Circuito60() {
         </p>
       </header>
 
+      <details className="rounded-2xl border p-4">
+        <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+          Treinamento rápido da assistente (2 minutos) · {PROTOCOL.version}
+        </summary>
+        <p className="mt-2 text-sm">{PROTOCOL.status} {PROTOCOL.futureValidation}</p>
+        <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm">
+          {ASSISTANT_TRAINING.map((step) => (
+            <li key={step.title}><strong>{step.title}.</strong> {step.body}</li>
+          ))}
+        </ol>
+      </details>
+
       {!session && (
         <div className="space-y-4 rounded-2xl border p-4">
           <label className="block max-w-xs font-medium">
@@ -247,6 +262,13 @@ export default function Circuito60() {
               {preview.mediatedOnly && (
                 <p className="text-sm">Abaixo de 24 meses: somente observação mediada com o cuidador, sem estímulo digital ao bebê.</p>
               )}
+              <p className="text-sm">
+                Calibração da faixa: {calibrationFor(route ?? preview).mode}{" "}
+                Essenciais primeiro (cobertura mínima), aprofundamento depois.{" "}
+                {calibrationFor(route ?? preview).note}
+                {calibrationFor(route ?? preview).gaps.length > 0 &&
+                  ` Lacunas declaradas: ${calibrationFor(route ?? preview).gaps.join(", ")}.`}
+              </p>
               <ol aria-label="Rota do dia" className="list-decimal space-y-1 pl-5 text-sm">
                 {(route ?? preview).stations.map((item) => (
                   <li key={item.id}>
@@ -440,6 +462,25 @@ export default function Circuito60() {
               </ul>
             </div>
           )}
+          <h3 className="font-semibold">Qualidade da aplicação</h3>
+          <ul className="space-y-1 text-sm">
+            {qualityControl(session).checks.map((check) => (
+              <li key={check.id}>
+                {check.state === "ok" ? "✓" : "⚠"} <strong>{check.label}:</strong> {check.detail}
+              </li>
+            ))}
+          </ul>
+          <details className="rounded-xl border p-3">
+            <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+              Sequência temporária de eventos da sessão
+            </summary>
+            <p className="mt-2 text-sm">Sem identificação da aplicadora nem horário por toque; a auditoria clínica definitiva depende do destino aprovado para o registro.</p>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
+              {auditTrail(session).map((event, i) => (
+                <li key={i}>[{event.kind}] {event.detail}</li>
+              ))}
+            </ol>
+          </details>
           {episodes.length > 0 && (
             <div className="space-y-3">
               <h3 className="font-semibold">Episódios registrados — completar depois</h3>
@@ -587,6 +628,16 @@ function StationCardView({ stationId, route }: { stationId: string; route: Circu
       <div><dt className="font-semibold">Tentativas</dt><dd>Até {card.attempts} convites; depois, próxima estação.</dd></div>
       <div><dt className="font-semibold">Sinais para parar</dt><dd>{card.stopSignals}</dd></div>
       <div><dt className="font-semibold">Preparo</dt><dd>{card.setup}</dd></div>
+      <div>
+        <dt className="font-semibold">Demonstração parcial — o que observar</dt>
+        <dd>
+          <ul className="list-disc pl-5">
+            {PARTIAL_CRITERIA.map((criterion) => (
+              <li key={criterion.id}><strong>{criterion.label}:</strong> {criterion.observe}</li>
+            ))}
+          </ul>
+        </dd>
+      </div>
     </dl>
   );
 }
