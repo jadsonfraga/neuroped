@@ -10,6 +10,7 @@ const eventPayloadText = process.env.GITHUB_EVENT_PATH
   : null;
 const expectedCommit = resolveExpectedCommit(process.env, eventPayloadText);
 const report = { startedAt: new Date().toISOString(), expectedCommit: expectedCommit || null, checks: [] };
+let bookingProviderSlug = "";
 
 for (const check of PUBLISHED_HEALTH_CHECKS) {
   const started = Date.now();
@@ -17,9 +18,15 @@ for (const check of PUBLISHED_HEALTH_CHECKS) {
   try {
     // Cache-buster na sentinela/health: provar o SHA implantado com resposta
     // de cache provaria o deploy anterior, não este.
+    if (check.kind === "booking-profile" && !bookingProviderSlug) {
+      throw new Error("diretório não forneceu profissional para verificar o perfil");
+    }
     const url = check.kind === "deploy-sentinel" || check.kind === "api-health"
       ? `${check.url}?smoke=${Date.now()}`
-      : check.url;
+      : check.kind === "booking-profile"
+        ? `${check.url}&provider=${encodeURIComponent(bookingProviderSlug)}`
+        : check.url;
+    item.url = url;
     const response = await fetch(url, { redirect: "follow", headers: { Accept: "application/json,text/html" } });
     const body = await response.text();
     item.status = response.status;
@@ -27,6 +34,7 @@ for (const check of PUBLISHED_HEALTH_CHECKS) {
     item.body = body.replace(/\s+/g, " ").slice(0, 600);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     item.ok = evaluatePublishedHealthCheck(check, body, expectedCommit);
+    if (item.ok && check.kind === "booking-directory") bookingProviderSlug = JSON.parse(body).providers[0].slug;
   } catch (error) {
     item.error = String(error?.message ?? error);
   }

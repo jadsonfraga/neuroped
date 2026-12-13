@@ -23,7 +23,7 @@ test("todas as cenas têm nexo completo com faixa, alvo, domínio e estação", 
     assert.equal(nexus.crossDomain, "social");
     assert.match(nexus.circuitoStation, /Circuito Amanda 60/);
     assert.equal(nexus.mediated, scene.minMonths < 24, scene.id);
-    assert.equal(nexus.approval, "proposta-aguardando-aprovacao-clinica");
+    assert.equal(nexus.approval, "aprovada-piloto-2026-12-13");
     assert.match(nexus.readingWhenUnderstood, /pragmática minimamente preservada/);
     assert.match(nexus.readingWhenUnderstood, /não conclui déficit/);
     assert.ok(nexus.recordFields.length >= 8);
@@ -64,7 +64,7 @@ test("registro salvável carrega o nexo: faixa, alvo, compreensão e leitura", (
   assert.match(text, /Entendeu/);
   assert.match(text, /Resposta sintética de teste/);
   assert.match(text, /pragmática minimamente preservada/);
-  assert.match(text, /aguardando aprovação/);
+  assert.match(text, /aprovado para piloto pelo Dr\. Jadson em 13\/12\/2026/);
   assert.doesNotMatch(text, /escore de|percentil|diagnóstico de/i);
   assert.throws(() => buildPragmaticSceneRows(24, [{
     sceneId: scene.id, comprehension: "partial", literalResponse: "",

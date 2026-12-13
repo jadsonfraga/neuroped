@@ -171,7 +171,7 @@ export function PragmaticScenes({ months, patientId }: { months: number; patient
           Desenhos animados curtos com enredo para a faixa de {scene.minMonths}–{scene.maxMonths} meses.
           Ao fim, pergunte se a criança entendeu e registre. Compreender a cena é indício de pragmática
           minimamente preservada para a faixa; não entender nesta oportunidade não conclui déficit sozinho.
-          Conteúdo em proposta, aguardando aprovação clínica do Dr. Jadson — sem escore nem diagnóstico.
+          Conteúdo aprovado para piloto pelo Dr. Jadson — sem escore nem diagnóstico.
         </p>
         <div className="pc-scene-list" role="group" aria-label="Cenas da faixa">
           {scenes.map((candidate) => (

@@ -1,7 +1,9 @@
 import { ScrollText } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
+import { useAuth } from "@/contexts/AuthContext";
+import { storageStatementForAccessMode } from "@/lib/storageModeStatement";
 
-const UPDATED = "julho de 2026";
+const UPDATED = "dezembro de 2026";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -13,6 +15,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export default function TermosPage() {
+  const { accessMode } = useAuth();
+  const storage = storageStatementForAccessMode(accessMode);
   return (
     <div className="space-y-5 pb-10">
       <PageHero
@@ -58,11 +62,10 @@ export default function TermosPage() {
           uso da ferramenta.
         </Section>
         <Section title="6. Privacidade (LGPD)">
-          Alguns fluxos públicos podem manter <strong className="font-semibold text-foreground">preferências e
-          rascunhos locais no navegador</strong>, inclusive informações identificáveis que o usuário decidir inserir
-          nos formulários. Use apenas um dispositivo confiável e com base/autorização adequadas. Em dispositivo
-          compartilhado, não salve dados identificáveis ou use a opção de apagar os dados locais ao concluir. Esse
-          armazenamento local não equivale ao envio para um prontuário clínico.
+          <strong className="font-semibold text-foreground">{storage.title}.</strong>{" "}
+          {storage.storage} {storage.access} {storage.backup} Alguns fluxos públicos podem
+          manter preferências e rascunhos locais neste navegador. Em dispositivo compartilhado,
+          evite inserir dados identificáveis e apague os dados locais ao concluir.
         </Section>
         <Section title="7. Propriedade intelectual">
           Marcas, escalas e materiais de terceiros pertencem aos respectivos titulares e são citados de forma

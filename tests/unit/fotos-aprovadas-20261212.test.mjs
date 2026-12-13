@@ -58,6 +58,14 @@ assert.ok(social.includes("brandAssets.photography.selfieBrinquedos"));
 assert.ok(sobre.includes("brandAssets.photography.consultorioExecutivo"));
 assert.ok(sobre.includes("brandAssets.photography.recepcaoLogo"));
 
+// Foto acrescentada em 13/12/2026 (mais realista): registrada, leve e no sobre.
+assert.ok(brand.includes("consultorioRealista:"));
+assert.ok(sobre.includes("brandAssets.photography.consultorioRealista"));
+{
+  const { size } = statSync("attached_assets/images/dr-jadson-consultorio-realista.svg");
+  assert.ok(size > 5_000 && size < 100_000, `foto realista fora do peso web: ${size}`);
+}
+
 // Acervo anterior preservado no sobre.
 for (const kept of ["drLogoSuper", "drSelfie", "drArte"]) {
   assert.ok(sobre.includes(kept), `acervo removido de sobre: ${kept}`);
