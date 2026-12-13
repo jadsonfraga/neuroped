@@ -18,10 +18,44 @@ const run = (id, path, extra = {}) => ({ id, path, event: "push", head_branch: "
   assert.deepEqual(blockingRuns(runs, { mode: "migration", ownRunId: 25 }).map((r) => r.id), [10]);
   assert.deepEqual(blockingRuns(runs, { mode: "migration", ownRunId: 5 }), [], "migração nunca espera a mais nova nem o deploy");
 }
-// 2) Deploy espera toda migração ativa, mais nova ou mais antiga.
+// 2) Sem o SHA do próprio deploy (falha fechado): espera toda migração ativa,
+//    mais nova ou mais antiga — comportamento histórico preservado.
 {
   const runs = [run(10, conecta), run(30, billing, { status: "queued" }), run(40, billing, { status: "completed" })];
   assert.deepEqual(blockingRuns(runs, { mode: "deploy", ownRunId: 20 }).map((r) => r.id), [10, 30]);
+}
+// 2b) Com o SHA: espera as migrações mais antigas e as do MESMO commit (que
+//     podem ter id maior que o do deploy), mas não as de commits posteriores.
+//     Regressão de 12/12/2026: o deploy de 755993c (run 48997793383) esperou
+//     90 min por "Operational Suite D1 migration" #49014816271, criada 3 h
+//     depois para a3a2037, e falhou; com merges contínuos e runners saturados,
+//     cada migração nova adiava o deploy e a produção ficou parada em 0d45308.
+//     Não cria corrida nova: migração mais nova já não espera deploy (modo
+//     migration), então essa sobreposição existia antes por esse lado.
+{
+  const own = "a".repeat(40);
+  const later = "b".repeat(40);
+  const runs = [
+    run(10, conecta, { head_sha: later }),
+    run(30, billing, { status: "queued", head_sha: own }),
+    run(35, conecta, { status: "queued", head_sha: later }),
+    run(36, conecta, { status: "in_progress", head_sha: later }),
+  ];
+  assert.deepEqual(
+    blockingRuns(runs, { mode: "deploy", ownRunId: 20, ownHeadSha: own }).map((r) => r.id),
+    [10, 30],
+    "deploy espera a mais antiga e a do mesmo commit, nunca a de commit posterior",
+  );
+  assert.deepEqual(
+    blockingRuns(runs, { mode: "deploy", ownRunId: 20, ownHeadSha: "" }).map((r) => r.id),
+    [10, 30, 35, 36],
+    "SHA vazio falha fechado: volta a esperar todas",
+  );
+  assert.deepEqual(
+    blockingRuns(runs, { mode: "migration", ownRunId: 33, ownHeadSha: own }).map((r) => r.id),
+    [10, 30],
+    "modo migration inalterado (FIFO por id)",
+  );
 }
 // 3) Execuções de PR, de outra branch, a própria execução e duplicatas não contam.
 {

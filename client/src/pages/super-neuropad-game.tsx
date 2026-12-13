@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { ArrowRight, Ban, Check, ClipboardList, Copy, Delete, Download, Eraser, Eye, Flag, Hand, Music, Music2, Pause, Play, Repeat, RotateCcw, ShieldCheck, SkipForward, Smartphone, Sparkles, Undo2, Volume2, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
+import { adultHoldHint, useAdultHold } from "@/hooks/useAdultHold";
 import { acceptManualTap } from "@/components/jogo-facil/easyReport";
 import { celebrate } from "@/lib/confetti";
 import { formatClinicalDateTime, localIsoDate } from "@/lib/clinicalDate";
@@ -152,6 +153,30 @@ function ArcadeButton({ tone = "sun", className = "", children, ...rest }: React
   );
 }
 
+/**
+ * Botão de comando da aplicadora (pausar, desfazer, encerrar, reiniciar): usa o mesmo gesto das
+ * demais telas (`useAdultHold`). O ponteiro precisa segurar o botão; teclado e leitor de tela
+ * ativam direto. Um toque rápido de criança só mostra a instrução e não age.
+ */
+function AdultHoldButton({ onHold, tone, className = "", children, disabled, title, ...rest }: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> & { tone?: Tone; onHold: () => void }) {
+  const hold = useAdultHold(onHold, true);
+  return (
+    <ArcadeButton
+      {...rest}
+      {...hold.props}
+      tone={tone}
+      disabled={disabled}
+      className={`${className} ${hold.state === "holding" ? "ring-2 ring-offset-1" : ""}`}
+      title={title ? `${title} · ${adultHoldHint(hold.state)}` : adultHoldHint(hold.state)}
+      data-adult-hold="true"
+      style={{ touchAction: "none", userSelect: "none" }}
+    >
+      {children}
+      {hold.state === "tapped" && <span role="status" className="text-[10px] font-black">Segure 1 s</span>}
+    </ArcadeButton>
+  );
+}
+
 function ShapeArt({ shape }: { shape: ShapeId }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 6, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
   return (
@@ -261,20 +286,26 @@ function Hud({ years, character, answered, total, phaseIndex, done, musicOn, pau
           <ArcadeButton tone={musicOn ? "sky" : "paper"} className="px-3 py-1.5 text-xs" aria-pressed={musicOn} onClick={onToggleMusic} aria-label={musicOn ? "Música ligada" : "Música desligada"}>
             {musicOn ? <Music2 className="h-4 w-4" /> : <Music className="h-4 w-4" />} Música
           </ArcadeButton>
-          <ArcadeButton tone="paper" className="px-3 py-1.5 text-xs" onClick={onPause} aria-pressed={paused} disabled={!canPause} aria-keyshortcuts="P" title="Pausa o desafio e o cronômetro (tecla P)">
-            {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />} {paused ? "Continuar" : "Pausa"}
-          </ArcadeButton>
-          <ArcadeButton tone="slate" className="px-3 py-1.5 text-xs" onClick={onUndo} disabled={!canUndo} title="Volta um desafio e apaga o último registro">
-            <Undo2 className="h-4 w-4" /> Desfazer último
-          </ArcadeButton>
-          {canFinish && (
-            <ArcadeButton tone="slate" className="px-3 py-1.5 text-xs" onClick={onFinish} title="Encerra agora e mostra o resultado parcial">
-              <Flag className="h-4 w-4" /> Encerrar
+          {paused ? (
+            <ArcadeButton tone="paper" className="px-3 py-1.5 text-xs" onClick={onPause} aria-pressed={paused} disabled={!canPause} aria-keyshortcuts="P" title="Retoma o desafio e o cronômetro (tecla P)">
+              <Play className="h-4 w-4" /> Continuar
             </ArcadeButton>
+          ) : (
+            <AdultHoldButton tone="paper" className="px-3 py-1.5 text-xs" onHold={onPause} aria-pressed={paused} disabled={!canPause} aria-keyshortcuts="P" title="Pausa o desafio e o cronômetro (tecla P)">
+              <Pause className="h-4 w-4" /> Pausa
+            </AdultHoldButton>
           )}
-          <ArcadeButton tone="paper" className="px-3 py-1.5 text-xs" onClick={onRestart} title="Recomeça do mundo 1 com a mesma idade e o mesmo herói">
+          <AdultHoldButton tone="slate" className="px-3 py-1.5 text-xs" onHold={onUndo} disabled={!canUndo} title="Volta um desafio e apaga o último registro">
+            <Undo2 className="h-4 w-4" /> Desfazer último
+          </AdultHoldButton>
+          {canFinish && (
+            <AdultHoldButton tone="slate" className="px-3 py-1.5 text-xs" onHold={onFinish} title="Encerra agora e mostra o resultado parcial">
+              <Flag className="h-4 w-4" /> Encerrar
+            </AdultHoldButton>
+          )}
+          <AdultHoldButton tone="paper" className="px-3 py-1.5 text-xs" onHold={onRestart} title="Recomeça do mundo 1 com a mesma idade e o mesmo herói">
             <RotateCcw className="h-4 w-4" /> Reiniciar
-          </ArcadeButton>
+          </AdultHoldButton>
         </div>
       </div>
       <XpBar answered={answered} total={total} />
@@ -641,9 +672,15 @@ function OpcionaisPanel({ years, registros, copiados, seed, onRegistrar, onCopia
             {mostrarVariacoes ? "✓ Todas as variações (inclui conceitos repetidos)" : `🧩 Sem repetição · ${quantidadeSemRepetir} tarefas`}
           </button>
           {aberto && (
-            <ArcadeButton tone="paper" aria-pressed={pausado} onClick={() => { softTap(); setPausado((current) => !current); }}>
-              {pausado ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />} {pausado ? "Retomar opcionais" : "Pausar opcionais"}
-            </ArcadeButton>
+            pausado ? (
+              <ArcadeButton tone="paper" aria-pressed={pausado} onClick={() => { softTap(); setPausado(false); }}>
+                <Play className="h-4 w-4" /> Retomar opcionais
+              </ArcadeButton>
+            ) : (
+              <AdultHoldButton tone="paper" aria-pressed={pausado} onHold={() => { softTap(); setPausado(true); }}>
+                <Pause className="h-4 w-4" /> Pausar opcionais
+              </AdultHoldButton>
+            )
           )}
           <ArcadeButton tone={aberto ? "slate" : "sky"} aria-expanded={aberto} onClick={() => { softTap(); setAberto((current) => !current); setPausado(false); }}>
             {aberto ? "Recolher opcionais" : "Abrir opcionais"}

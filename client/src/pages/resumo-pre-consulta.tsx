@@ -14,6 +14,8 @@ import { formatIsoDateBr } from "@/lib/clinicalDate";
 import { Button } from "@/components/ui/button";
 import { PageHero } from "@/components/PageHero";
 import { PrevisitDiscoverPanel } from "@/components/clinical/PrevisitDiscoverPanel";
+import { ConsultaProsaPanel } from "@/components/clinical/ConsultaProsaPanel";
+import { gerarPreConsultaProsa, hashTexto } from "@/lib/consultaProsa";
 import { EvolucaoEscalasPanel } from "@/components/EvolucaoEscalasPanel";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
@@ -75,10 +77,12 @@ export default function ResumoPreConsultaPage() {
     ? { userId: user.id, epoch: sessionEpoch, clinicId: activeClinicId, patientId }
     : null;
   return <ResumoPreConsultaWorkspace key={chave} appointment={visit} canReview={Boolean(podePreparar)}
+    quem={user?.name?.trim() || "equipe"}
     {...{ patientId, remoto, activeClinicId, prontoParaLer, abrirCombinado, sourcesScope }} />;
 }
 
-function ResumoPreConsultaWorkspace({ appointment, canReview, patientId, remoto, activeClinicId, prontoParaLer, abrirCombinado, sourcesScope }: {
+function ResumoPreConsultaWorkspace({ appointment, canReview, quem, patientId, remoto, activeClinicId, prontoParaLer, abrirCombinado, sourcesScope }: {
+  quem: string;
   appointment: Appointment | null;
   sourcesScope: Parameters<typeof PrevisitLiveSources>[0] | null;
   canReview: boolean;
@@ -204,6 +208,38 @@ function ResumoPreConsultaWorkspace({ appointment, canReview, patientId, remoto,
             <p className="text-xs font-semibold text-amber-800 dark:text-amber-200" data-testid="resumo-rotulo-sugestao">{ROTULO_SUGESTAO}</p>
             <ul className="list-disc pl-5 text-sm">{resumo.perguntas.map((q) => <li key={q}>{q}</li>)}</ul>
           </section>
+
+          {(() => {
+            const textoPre = gerarPreConsultaProsa({
+              pacienteNome: resumo.paciente.nome,
+              idade: resumo.paciente.idade,
+              campos: [
+                { rotulo: "Queixa principal", valor: resumo.historico.queixa },
+                ...resumo.historico.anamnese.filter((a) => a.rotulo !== "Queixa principal").map((a) => ({ rotulo: a.rotulo, valor: a.texto })),
+                { rotulo: "Medicações registradas", valor: resumo.historico.medicacoes.join("; ") },
+                { rotulo: "Terapias registradas", valor: resumo.historico.terapias.join("; ") },
+                { rotulo: "Exames registrados", valor: resumo.historico.exames.join("; ") },
+                { rotulo: "Mudanças desde a última visita", valor: resumo.mudancas.map((m) => m.texto).join(" ") },
+              ],
+              contradicoes: resumo.descoberta.ancoras.length === 2 ? [{
+                rotulo: "relatos da família e da escola",
+                valores: resumo.descoberta.ancoras.map((a) => ({ fonte: a.fonte === "family" ? "Família" : "Escola", valor: a.texto })),
+              }] : [],
+              pendencias: resumo.pendencias.map((p) => p.texto),
+              perguntas: resumo.perguntas,
+            });
+            return (
+              <ConsultaProsaPanel
+                key={hashTexto(textoPre)}
+                tipo="pre"
+                titulo="PRÉ em prosa clínica (rascunho para revisão)"
+                descricao="Prosa formal em primeira pessoa montada só com campos já registrados; faltante marcado e relatos lado a lado, sem concluir divergência. Revise, aprove e só então copie. Nenhum PDF é gerado automaticamente."
+                textoInicial={textoPre}
+                quem={quem}
+                testId="resumo-pre-prosa"
+              />
+            );
+          })()}
 
           <Button variant="outline" className="gap-2" onClick={copiar} data-testid="resumo-copiar"><ClipboardCopy className="h-4 w-4" />{copiado ? "Copiado" : "Copiar resumo"}</Button>
         </>
