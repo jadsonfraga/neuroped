@@ -1,6 +1,6 @@
 # Cenas animadas de pragmática — nexo com a avaliação por faixa etária
 
-Ordem do Dr. Jadson (12/12/2026). Versão do banco: pragmatica-cenas-1.1-proposta-48. Conteúdo em **proposta aguardando aprovação clínica**; instrumento observacional autoral, sem validação psicométrica, sem escore, norma, corte ou diagnóstico automático.
+Ordem do Dr. Jadson (12/12/2026). Versão do banco: pragmatica-cenas-1.1-proposta-48. Conteúdo **aprovado para piloto pelo Dr. Jadson em 13/12/2026** (aprovação clínica, não validação psicométrica); instrumento observacional autoral, sem validação psicométrica, sem escore, norma, corte ou diagnóstico automático.
 
 ## Como o nexo funciona
 

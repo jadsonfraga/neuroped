@@ -6,11 +6,13 @@ import {
   Download,
   HardDrive,
   LockKeyhole,
+  MessageCircle,
   ShieldCheck,
   Users,
 } from "lucide-react";
 import { storageStatementForAccessMode } from "@/lib/storageModeStatement";
 import { useAuth } from "@/contexts/AuthContext";
+import { PUBLIC_IDENTITY } from "@shared/public-identity";
 
 function sectionsFor(storage: ReturnType<typeof storageStatementForAccessMode>) {
   return [
@@ -79,11 +81,22 @@ export default function PortalAcessoPage() {
           Conteúdo educativo público e dados clínicos protegidos por autenticação
           remota ou PIN local previamente provisionado.
         </p>
-        <Link href="/portal-familia">
-          <Button variant="outline" size="sm" className="mt-3 gap-1">
-            <Users className="h-4 w-4" /> Voltar ao Portal da Família
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button asChild size="sm" className="gap-1">
+            <a
+              href={`${PUBLIC_IDENTITY.whatsappHref}?text=Ol%C3%A1%2C%20preciso%20de%20um%20novo%20link%20do%20Portal%20da%20Fam%C3%ADlia.`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle className="h-4 w-4" /> Pedir link de acesso à recepção
+            </a>
           </Button>
-        </Link>
+          <Link href="/portal-familia">
+            <Button variant="outline" size="sm" className="gap-1">
+              <Users className="h-4 w-4" /> Voltar ao Portal da Família
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="space-y-3">

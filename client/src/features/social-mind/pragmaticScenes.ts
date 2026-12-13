@@ -1,23 +1,26 @@
 // Cenas animadas de pragmática por faixa etária (ordem do Dr. Jadson, 12/12/2026).
 //
-// PROPOSTA CLÍNICA AGUARDANDO APROVAÇÃO: o conteúdo das cenas (enredos, alvos
-// pragmáticos por idade e perguntas) é proposta estruturada para o Dr. Jadson
-// aprovar, corrigir ou rejeitar. Não é norma validada, não gera escore e não
+// CONTEÚDO APROVADO PARA PILOTO pelo Dr. Jadson em 13/12/2026 (enredos, alvos
+// pragmáticos por idade e perguntas). Aprovação clínica não é validação
+// psicométrica: não é norma validada, não gera escore e não
 // diagnostica. Compreender a cena é registrado como indício de pragmática
 // minimamente preservada para a faixa — observação estruturada para o médico.
 // Não compreender nesta oportunidade não conclui déficit isoladamente.
 import { socialMindAgeBands } from "@shared/social-mind-contract";
 
 export const PRAGMATIC_SCENES_VERSION = "pragmatica-cenas-1.1-proposta-48";
-export const PRAGMATIC_SCENES_APPROVAL = "proposta-aguardando-aprovacao-clinica" as const;
+export const PRAGMATIC_SCENES_APPROVAL = "aprovada-piloto-2026-12-13" as const;
 
 /**
- * Flag desligada por padrão; só "1"/"true" (VITE_PRAGMATICA_CENAS) ligam.
- * Piloto não ativado: mesmo após merge, as cenas não aparecem sem ativação
- * expressa — conteúdo clínico segue aguardando aprovação do Dr. Jadson.
+ * Piloto ligado por padrão no build de produção (ordem do Dr. Jadson,
+ * 13/12/2026). Reversível sem novo código: VITE_PRAGMATICA_CENAS="0" (ou
+ * "false") no build desliga; "1"/"true" ligam em qualquer ambiente. Fora de
+ * produção e sem flag explícita, permanece desligado.
  */
-export function pragmaticScenesEnabled(value: unknown): boolean {
-  return value === "1" || value === "true";
+export function pragmaticScenesEnabled(value: unknown, production = false): boolean {
+  if (value === "0" || value === "false") return false;
+  if (value === "1" || value === "true") return true;
+  return production === true;
 }
 
 /**
@@ -404,7 +407,7 @@ const seeds: Record<number, readonly [SceneSeed, SceneSeed]> = {
 
 // Ampliação autorizada pelo Dr. Jadson em 12/12/2026 ("várias animações em
 // português, curtas, por faixa etária"): +2 cenas por faixa, 48 no total.
-// Mesmo estatuto: proposta clínica aguardando aprovação, sem norma/escore.
+// Mesmo estatuto: conteúdo aprovado para piloto, sem norma/escore.
 const extraSeeds: Record<number, readonly [SceneSeed, SceneSeed]> = {
   12: [
     {
@@ -828,7 +831,7 @@ export function buildPragmaticSceneRows(
         `Observação: ${record.observation.trim() || "Não registrada"}`,
         `Leitura: ${comprehensionReading(scene, record.comprehension)}`,
         `Registrado em: ${record.recordedAt}${record.recordedBy ? ` · por ${record.recordedBy}` : ""}.`,
-        "Conteúdo da cena: proposta clínica aguardando aprovação do Dr. Jadson. Sem escore, norma ou diagnóstico automático.",
+        "Conteúdo da cena aprovado para piloto pelo Dr. Jadson em 13/12/2026. Sem escore, norma ou diagnóstico automático.",
       ].join("\n"),
     };
   });
@@ -840,7 +843,7 @@ export function buildPragmaticSceneRows(
         "Cenas animadas de pragmática por faixa etária (aba Pragmática).",
         `Versão: ${PRAGMATIC_SCENES_VERSION}. Idade cronológica: ${months} meses completos.`,
         "Compreender a cena é indício de pragmática minimamente preservada para a faixa; não compreender nesta oportunidade não conclui déficit isoladamente.",
-        "Instrumento autoral, observacional, em desenvolvimento e sem validação psicométrica. Conteúdo aguardando aprovação clínica.",
+        "Instrumento autoral, observacional, em desenvolvimento e sem validação psicométrica. Conteúdo aprovado para piloto pelo Dr. Jadson em 13/12/2026.",
       ].join("\n"),
     },
     ...rows,

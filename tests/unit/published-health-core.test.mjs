@@ -71,6 +71,27 @@ assert.ok(PUBLISHED_HEALTH_CHECKS.some(
   (check) => check.platform === "cloudflare" && check.kind === "api-health",
 ));
 
+// A rota pública depende do diretório para abrir o formulário sem sessão.
+assert.ok(PUBLISHED_HEALTH_CHECKS.some(
+  (check) => check.platform === "cloudflare" && check.kind === "booking-directory",
+));
+assert.equal(
+  evaluatePublishedHealthCheck(
+    { platform: "cloudflare", kind: "booking-directory" },
+    JSON.stringify({ providers: [{ slug: "neuroped", displayName: "Profissional" }] }),
+    "",
+  ),
+  true,
+);
+assert.throws(
+  () => evaluatePublishedHealthCheck(
+    { platform: "cloudflare", kind: "booking-directory" },
+    JSON.stringify({ providers: [] }),
+    "",
+  ),
+  /diretório público sem profissional/,
+);
+
 // Origem do SHA esperado: EXPECTED_COMMIT explícito vence; no pós-deploy
 // (workflow_run) o payload do evento já traz o head_sha do deploy, sem
 // precisar editar o workflow. Fora disso, vazio = só saúde, sem prova de SHA.

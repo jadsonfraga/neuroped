@@ -402,7 +402,7 @@ function SocialMindSession({ initialAge, pragmaticsOnly, patientId, invalidPatie
       )}
 
       {screen === "setup" && pragmaticsOnly && months !== null && band &&
-        pragmaticScenesEnabled(import.meta.env?.VITE_PRAGMATICA_CENAS) && (
+        pragmaticScenesEnabled(import.meta.env?.VITE_PRAGMATICA_CENAS, import.meta.env?.PROD) && (
         <PragmaticScenes months={months} patientId={patientId} />
       )}
 

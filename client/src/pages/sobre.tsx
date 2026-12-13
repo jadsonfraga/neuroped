@@ -20,6 +20,7 @@ const photos = [
   { src: brandAssets.photography.selfieBrinquedos, alt: "Dr. Jadson Fraga sorrindo junto à mesa com brinquedos", caption: "Atendimento lúdico, perto da criança" },
   { src: brandAssets.photography.consultorioExecutivo, alt: "Dr. Jadson Fraga de blazer sentado à mesa do consultório", caption: "No consultório — escuta e ciência" },
   { src: brandAssets.photography.recepcaoLogo, alt: "Dr. Jadson Fraga na recepção da clínica, com o logo ao fundo", caption: "NeuroPed SDG — recepção" },
+  { src: brandAssets.photography.consultorioRealista, alt: "Dr. Jadson Fraga de blazer azul-marinho sentado à mesa do consultório, sorrindo", caption: "Dr. Jadson Fraga — no consultório" },
   { src: drLogoSuper, alt: "Mascote SuperNeuroPed — arte original", caption: "SuperNeuroPed — o mascote original do app" },
   { src: drSelfie, alt: "Dr. Jadson Fraga", caption: "Dr. Jadson Fraga Araújo Júnior" },
   { src: drArte, alt: "Dr. Jadson — Arte", caption: "Além da medicina — arte e criatividade" },
