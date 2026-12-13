@@ -51,17 +51,17 @@ const SAAS_TERMS: LegalDocument = {
   key: "saas_terms",
   title: "Termos de Uso do NeuroPed (assinatura para clínicas)",
   path: "/termos-de-uso",
-  version: "2026-10-06-rascunho-1",
-  publishedAt: "2026-10-06",
+  version: "2026-12-12-rascunho-2",
+  publishedAt: "2026-12-12",
   status: "draft_pending_legal_review",
-  contentSha256: "sha256:d577ca408263e6aef154ffdb2c9715c5c45cc5ac7d90cd9bb02418da7332cf0b",
+  contentSha256: "sha256:67841c61d04a63e0b1719ec9883ebfe351a5ae0c2c10d405cc8eebb6bc66506c",
   summary:
     "Regras de uso do NeuroPed como serviço por assinatura para clínicas e profissionais. Texto provisório: descreve o funcionamento atual e marca o que ainda depende da revisão jurídica.",
   sections: [
     {
       title: "1. O que é o NeuroPed",
       paragraphs: [
-        "O NeuroPed é um software oferecido pela internet, por assinatura, para clínicas e profissionais que atendem crianças e adolescentes em neurodesenvolvimento. Reúne agenda, pedido de horário pela família, escalas, prontuário, documentos clínicos e gestão da equipe com papéis.",
+        "O NeuroPed é um software oferecido pela internet, por assinatura, para clínicas e profissionais que atendem crianças e adolescentes em neurodesenvolvimento. Reúne agenda operada pela recepção da clínica, pedido de contato e lista de espera para famílias (sem reserva de horário: quem agenda é a recepção), escalas, prontuário, documentos clínicos e gestão da equipe com papéis. O acesso pode ser pelo navegador ou pelo aplicativo Android, com os mesmos dados e a mesma conta.",
         "O NeuroPed não emite diagnóstico nem substitui o julgamento do profissional. Toda decisão clínica é do profissional habilitado que atende o paciente.",
       ],
     },
@@ -70,6 +70,7 @@ const SAAS_TERMS: LegalDocument = {
       paragraphs: [
         "A conta é pessoal e exige e-mail confirmado. Quem cria a conta pode criar uma clínica e convidar membros com papéis (titular, administrador, profissional, assistente e financeiro). Cada papel acessa apenas o que lhe cabe.",
         "Você é responsável por guardar sua senha e por avisar a clínica ou o suporte se suspeitar de uso indevido da sua conta.",
+        "Você pode solicitar a exclusão da sua conta e do seu acesso na página /exclusao-de-conta, com confirmação da sua identidade. A solicitação é respondida em até 15 dias; o prontuário e os documentos clínicos seguem a guarda legal mínima de 20 anos do último registro (Lei 13.787/2018, art. 6º) e não são apagados pela exclusão da conta dentro desse prazo.",
       ],
     },
     {
@@ -113,10 +114,10 @@ const PRIVACY_POLICY: LegalDocument = {
   key: "privacy_policy",
   title: "Política de Privacidade do NeuroPed",
   path: "/privacidade",
-  version: "2026-10-06-rascunho-1",
-  publishedAt: "2026-10-06",
+  version: "2026-12-12-rascunho-2",
+  publishedAt: "2026-12-12",
   status: "draft_pending_legal_review",
-  contentSha256: "sha256:d068dd304536e522c917707c892355d18b49b1bca74f9af87254068a207fba9c",
+  contentSha256: "sha256:11ae591e2a1c73c203cf185a92af2bc023d919b4158583fa21059266d0a6cd2b",
   summary:
     "Como o NeuroPed trata dados pessoais de profissionais, clínicas, responsáveis e pacientes. Texto provisório: descreve o funcionamento atual e marca o que ainda depende da revisão jurídica.",
   sections: [
@@ -130,15 +131,16 @@ const PRIVACY_POLICY: LegalDocument = {
       title: "2. Quais dados são tratados",
       paragraphs: [
         "Conta: nome, e-mail e senha (guardada apenas como hash). Clínica e equipe: nome da clínica, membros e papéis.",
-        "Agenda: nome da criança e do responsável, telefone e e-mail informados no agendamento, cifrados antes de serem gravados. O formulário público não pede diagnóstico nem informação clínica.",
+        "Pedido de contato e lista de espera: nome da criança e do responsável, telefone e e-mail informados no formulário público, cifrados antes de serem gravados. Esse pedido não reserva horário nem é agendamento: quem agenda é a recepção da clínica, que entra em contato com a família. O formulário público não pede diagnóstico nem informação clínica.",
         "Dados clínicos registrados pela clínica (prontuário, escalas e documentos): cifrados no servidor e isolados por clínica.",
         "Cobrança da assinatura: dados do contratante tratados pelo provedor de pagamento. Registros técnicos e de auditoria: quem fez qual ação e quando, sem copiar conteúdo clínico.",
+        "Aplicativo Android: o app é uma janela para o mesmo NeuroPed da web (mesma conta e mesmos dados, sem coleta nova pelo aplicativo). Permissões novas do aparelho, se um dia forem pedidas, serão declaradas antes do uso.",
       ],
     },
     {
       title: "3. Para que os dados são usados",
       paragraphs: [
-        "Para prestar o serviço contratado: autenticação, agenda, comunicação operacional com as famílias, registro clínico pela clínica, cobrança da assinatura, segurança e auditoria.",
+        "Para prestar o serviço contratado: autenticação, agenda operada pela recepção, pedido de contato e lista de espera, comunicação operacional com as famílias, registro clínico pela clínica, cobrança da assinatura, segurança e auditoria.",
         `Bases legais de cada tratamento (LGPD, arts. 7º e 11): ${LEGAL_PENDING}.`,
       ],
     },
@@ -152,7 +154,7 @@ const PRIVACY_POLICY: LegalDocument = {
     {
       title: "5. Segurança",
       paragraphs: [
-        "Contatos da agenda e dados clínicos são cifrados em repouso; cada clínica só acessa os próprios dados; ações sensíveis ficam em trilhas de auditoria; senhas são guardadas apenas como hash.",
+        "Contatos do pedido de contato/lista de espera e dados clínicos são cifrados em repouso; cada clínica só acessa os próprios dados; ações sensíveis ficam em trilhas de auditoria; senhas são guardadas apenas como hash.",
         `Procedimento e prazos de comunicação de incidentes: ${LEGAL_PENDING}.`,
       ],
     },
@@ -160,14 +162,16 @@ const PRIVACY_POLICY: LegalDocument = {
       title: "6. Por quanto tempo",
       paragraphs: [
         `Após o cancelamento da assinatura, os dados da clínica ficam disponíveis para exportação por ${POST_CANCEL_RETENTION_DAYS} dias.`,
-        `Prazo legal de guarda do prontuário e exceções à eliminação: ${LEGAL_PENDING}.`,
+        "O prontuário e os documentos clínicos têm guarda legal mínima de 20 anos do último registro (Lei 13.787/2018, art. 6º); dentro desse prazo, a exclusão da conta não apaga o prontuário.",
+        `Exceções à eliminação, prazos dos demais dados e eliminação definitiva após a guarda: ${LEGAL_PENDING}.`,
       ],
     },
     {
       title: "7. Direitos do titular",
       paragraphs: [
         "O sistema permite à clínica atender pedidos de acesso, correção, exportação e eliminação de dados. Pedidos sobre dados de pacientes devem ser feitos à clínica que realiza o atendimento.",
-        `Canal direto com o NeuroPed e prazos de resposta: ${LEGAL_PENDING}.`,
+        "A exclusão da conta e do acesso pode ser solicitada dentro do aplicativo e pela página pública /exclusao-de-conta, com confirmação de identidade; a solicitação é respondida em até 15 dias. Dados com guarda legal, como o prontuário (20 anos do último registro), são retidos pelo prazo da lei e isso é informado na resposta.",
+        `Canal direto com o NeuroPed para os demais direitos e prazos além do acima: ${LEGAL_PENDING}.`,
       ],
     },
     {

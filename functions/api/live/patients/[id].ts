@@ -104,8 +104,8 @@ export const onRequestPatch: PagesFunction<TenantEnv> = async (context) => {
     const loaded = await loadPatient(db, context.env, clinicId, patientId);
     if (!loaded) return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
     current = loaded;
-  } catch (error) {
-    console.error("[live.patients.PATCH] decrypt failure", error);
+  } catch {
+    console.error("[live.patients.PATCH] decrypt failure");
     return tenantError("Dados clínicos indisponíveis.", "CLINICAL_DECRYPT_FAILED", 500);
   }
   if (current.row.status === "merged") return tenantError("Paciente merged não pode ser editado.", "PATIENT_MERGED", 409);
@@ -151,8 +151,8 @@ export const onRequestPatch: PagesFunction<TenantEnv> = async (context) => {
       ),
     ]);
     if (Number(results[0]?.meta?.changes ?? 0) !== 1 || Number(results[1]?.meta?.changes ?? 0) !== 1) return tenantError("Paciente mudou durante a edição.", "PATIENT_STALE", 409);
-  } catch (error) {
-    console.error("[live.patients.PATCH] DB error", error);
+  } catch {
+    console.error("[live.patients.PATCH] DB error");
     return tenantError("Não foi possível atualizar o paciente LIVE.", "DB_ERROR", 500);
   }
   return tenantJson({
@@ -225,8 +225,8 @@ export const onRequestDelete: PagesFunction<TenantEnv> = async (context) => {
       }
       return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
     }
-  } catch (error) {
-    console.error("[live.patients.DELETE] DB error", error);
+  } catch {
+    console.error("[live.patients.DELETE] DB error");
     return tenantError("Não foi possível arquivar o paciente LIVE.", "DB_ERROR", 500);
   }
   return tenantJson({ id: patientId, clinicId, status: "archived", deleted: false, archivedAt: now });
@@ -266,8 +266,8 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
       createdAt: patient.row.created_at,
       updatedAt: patient.row.updated_at,
     });
-  } catch (error) {
-    console.error("[live.patients.GET] decrypt failure", error);
+  } catch {
+    console.error("[live.patients.GET] decrypt failure");
     return tenantError("Dados clínicos indisponíveis.", "CLINICAL_DECRYPT_FAILED", 500);
   }
 };

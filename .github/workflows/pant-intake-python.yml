@@ -11,6 +11,10 @@ on:
       - '.github/workflows/pant-intake-python.yml'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   intake:
     name: PANT Python Intake

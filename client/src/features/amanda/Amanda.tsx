@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TabletExamActivity } from "@/components/TabletExamCard";
 import { AssistantAccess, ParticipantPace } from "@/components/AssistantAccess";
@@ -18,10 +18,16 @@ import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visua
 import { amandaAttemptGaps, amandaFindings, amandaHabitualModes, amandaInitialIssues, amandaPreparationText, amandaResources, amandaRecordIssues, amandaRetryIssues, amandaReviewFacts, amandaRetryOutcomes, blankAmandaRetry, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation, type AmandaRetry } from "./observation";
 import { AmandaFindingsPreview, emptyAmandaPreviewDraft } from "./FindingsPreview";
 import { ChildFrame, JourneyBar, OutcomeChips, StepBrief, StopIcon, type StopState } from "./AmandaUi";
+import { brandAssets } from "@/components/BrandAssets";
 import { ChoiceCards } from "./ChoiceCards";
 import { amendInteraction, hasScreenResponse, sequenceDisplayOrder, type InteractionEvent, type StepInteraction } from "./interaction";
 import { InteractionReview } from "./InteractionReview";
+import { circuito60Enabled } from "./circuito60";
 import "./amanda.css";
+
+// Circuito Amanda 60: flag desligada por padrão (VITE_CIRCUITO_AMANDA_60=1 liga).
+// Com a flag desligada, a Amanda atual é renderizada sem nenhuma mudança.
+const Circuito60 = lazy(() => import("./Circuito60"));
 
 const formats = ["Toque da criança", "Escolha da criança registrada pela aplicadora", "Fala", "Gesto ou olhar", "CAA habitual", "Escrita", "Ação corporal", "Combinação de formas", "Sem resposta"] as const;
 const understanding = [amandaUnderstandingConfirmed, "Precisou de demonstração ou reformulação", "Compreensão não confirmada", "Não foi possível verificar"] as const;
@@ -40,7 +46,12 @@ export default function Amanda() {
   const { user, accessMode, isAuthenticated } = useAuth();
   const { activeClinicId, isLoading: clinicLoading } = useClinic();
   const scope = JSON.stringify([user?.id, user?.role, accessMode, isAuthenticated, activeClinicId, getAuthSessionEpoch()]);
-  return <AmandaSession key={scope} clinicLoading={clinicLoading} />;
+  if (!circuito60Enabled(import.meta.env?.VITE_CIRCUITO_AMANDA_60)) {
+    return <AmandaSession key={scope} clinicLoading={clinicLoading} />;
+  }
+  return <Suspense fallback={<p role="status" className="px-4 py-6">Carregando Amanda…</p>}>
+    <Circuito60 key={scope} />
+  </Suspense>;
 }
 
 
@@ -405,7 +416,10 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         <p className="flex items-center gap-2 text-sm font-semibold"><Compass aria-hidden="true" size={19} /> Avaliação direta · roteiro da equipe</p>
         <Button variant="outline" className="min-h-11" aria-pressed={calm} onClick={() => setCalm(!calm)}>Visual tranquilo</Button>
       </div>
-      <h1 className={plan ? "text-2xl font-bold" : "text-3xl font-bold"}>Amanda</h1>
+      <div className="flex items-center gap-4">
+        <h1 className={plan ? "text-2xl font-bold" : "text-3xl font-bold"}>Amanda</h1>
+        {!plan && <img src={brandAssets.photography.selfieBrinquedos} alt="Dr. Jadson Fraga sorrindo junto à mesa com brinquedos" loading="lazy" decoding="async" className="h-20 w-16 shrink-0 rounded-2xl object-cover object-top shadow-sm sm:h-24 sm:w-20" />}
+      </div>
       {!plan && <p>Uma seleção de atividades por idade, sem repetir baterias. Até 45 minutos, com pausa e encerramento antecipado. Apresente o convite, espere e só então ofereça apoio. Respeite a recusa.</p>}
       <div className="flex flex-wrap gap-2 text-xs font-semibold" role="group" aria-label="Como aplicar">
         {phases.map(({ label, Icon }, i) => <span key={label} className="amanda-tag" aria-current={i === phase ? "step" : undefined} data-done={i < phase ? "true" : undefined}>

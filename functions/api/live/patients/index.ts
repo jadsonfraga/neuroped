@@ -153,8 +153,8 @@ export async function listLivePatients(
       ? encodeURIComponent(JSON.stringify([last.created_at, last.id]))
       : null;
     return tenantJson({ data, total: data.length, filtered: Boolean(searchQuery), nextCursor });
-  } catch (error) {
-    console.error("[live.patients.GET] decrypt failure", error);
+  } catch {
+    console.error("[live.patients.GET] decrypt failure");
     return tenantError("Dados clínicos indisponíveis.", "CLINICAL_DECRYPT_FAILED", 500);
   }
 }
@@ -227,6 +227,33 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     : null;
   const now = new Date().toISOString();
 
+  // Duplicidade silenciosa: o blind index já normaliza caixa e espaços, mas
+  // o índice de identidade não é único. Sem esta checagem, o mesmo nome +
+  // nascimento entrava duas vezes na mesma clínica e partia o prontuário.
+  // Só cadastro ativo bloqueia (arquivado/mesclado não aparece na busca e
+  // bloquear seria um beco sem saída); homônimo legítimo exige confirmação
+  // explícita `confirmDuplicate: true`. Sem índice único, criações
+  // simultâneas ainda podem passar as duas — limite conhecido, sem
+  // migração nem deduplicação neste escopo.
+  const confirmDuplicate = body.confirmDuplicate === true;
+  if (patientIdentityHash && !confirmDuplicate) {
+    const existing = await db
+      .prepare(
+        `SELECT id FROM live_patients
+          WHERE clinic_id = ? AND patient_identity_hash = ? AND status = 'active'
+          LIMIT 1`,
+      )
+      .bind(clinicId, patientIdentityHash)
+      .first<{ id: string }>();
+    if (existing) {
+      return tenantError(
+        "Já existe um cadastro ativo com o mesmo nome e data de nascimento nesta clínica. Confira a busca de pacientes antes de criar outro cadastro; se for um homônimo, confirme a criação mesmo assim.",
+        "PATIENT_IDENTITY_CONFLICT",
+        409,
+      );
+    }
+  }
+
   try {
     const results = await db.batch([
       db
@@ -257,7 +284,9 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
           action: "live_patient_create",
           targetType: "patient",
           targetId: patientId,
-          metadata: { encryptionVersion },
+          metadata: confirmDuplicate
+            ? { encryptionVersion, duplicateIdentityConfirmed: true }
+            : { encryptionVersion },
         },
         true,
       ),
@@ -265,7 +294,7 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     if ((results[0]?.meta?.changes ?? 0) !== 1 || (results[1]?.meta?.changes ?? 0) !== 1) {
       return tenantError("Não foi possível criar o paciente LIVE.", "DB_ERROR", 500);
     }
-  } catch (error) {
+  } catch {
     if (externalReferenceHash) {
       const existing = await db
         .prepare(
@@ -278,7 +307,7 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
         return tenantError("A referência externa já está vinculada a outro paciente.", "EXTERNAL_REFERENCE_CONFLICT", 409);
       }
     }
-    console.error("[live.patients.POST] DB error", error);
+    console.error("[live.patients.POST] DB error");
     return tenantError("Não foi possível criar o paciente LIVE.", "DB_ERROR", 500);
   }
 
