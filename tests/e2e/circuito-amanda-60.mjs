@@ -28,7 +28,13 @@ try {
     await page.getByRole("heading", { name: "Circuito Amanda 60" }).waitFor();
     await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
     await page.getByLabel("Idade em meses completos").fill("48");
+    await page.getByText(/Domínios com estações hoje:/).waitFor();
     await page.getByRole("button", { name: "Iniciar circuito" }).click();
+    // Pausa explícita: com a sessão pausada, nenhum desfecho é aceito.
+    await page.getByRole("button", { name: "Pausar" }).click();
+    assert.equal(await page.getByRole("button", { name: "Demonstrou espontaneamente" }).isDisabled(), true,
+      "em pausa, o registro de desfecho precisa estar bloqueado");
+    await page.getByRole("button", { name: "Retomar" }).click();
     await page.getByRole("button", { name: "Mostrar mapa à criança" }).click();
     await page.getByTestId("circuito60-child-only").waitFor();
     const childAxe = await new AxeBuilder({ page }).include('[data-testid="circuito60-child-only"]').analyze();
@@ -63,6 +69,13 @@ try {
     } else {
       await page.getByRole("button", { name: "Encerrar e revisar" }).click();
     }
+    // Limpar desfecho é ação explícita: some o desfecho, sem apagar a estação.
+    const recordedCard = page.getByTestId("circuito60-review").locator("li",
+      { hasText: "Combinar como responder" }).filter({ has: page.locator("select") }).first();
+    assert.match(await recordedCard.innerText(), /toques registrados/, "a estação precisa ter registro antes de limpar");
+    await recordedCard.getByRole("button", { name: /Limpar desfecho/ }).click();
+    assert.equal(await recordedCard.locator("select").inputValue(), "",
+      "após limpar, o desfecho some da revisão (nota/toques/visita preservados no motor)");
     const protocol = page.getByTestId("circuito60-protocol-version");
     await protocol.locator("summary").click();
     assert.match(await protocol.locator("code").innerText(), /^[a-f0-9]{64}$/);
