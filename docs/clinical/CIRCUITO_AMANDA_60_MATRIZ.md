@@ -8,7 +8,7 @@ A flag `VITE_CIRCUITO_AMANDA_60` está desligada por padrão. Ativar apenas apó
 Amanda v1.8 já oferece 17 faixas, preparação, EON, DIRECT-5, Reconhecimento Visual, Só tablet, TabletExamCard, pausa, revisão e prévia temporária. A rota `/amanda` e seus contratos de navegação permanecem. Escalas, prontuário, agenda, documentos/PDF, perfis e permissões não são modificados por este incremento. Não foram adicionados API, schema ou IDs persistidos.
 A classificação abaixo é apenas leitura da atividade de origem existente. Uma via de resposta por desenho não comprova, por si, observação de motricidade fina. Onde há ambiguidade, o domínio fica pendente.
 
-| Faixa | Minutos ativos atuais | Linguagem | Interação social | Cognição/conhecimento | Motricidade grossa | Motricidade fina |
+| Faixa | Minutos ativos | Linguagem | Interação social | Cognição/conhecimento | Motricidade grossa | Motricidade fina |
 |---|---:|---|---|---|---|---|
 | Nascimento a 27 dias | 14 | Aguardando decisão clínica | Uma voz familiar (Só tablet) | Aguardando decisão clínica | Movimento no apoio habitual (Observação Motora) | Aguardando decisão clínica |
 | 28 dias a 2 meses | 14 | Aguardando decisão clínica | Olá e um silêncio (Só tablet) | Aguardando decisão clínica | Movimento no apoio habitual (Observação Motora) | Aguardando decisão clínica |

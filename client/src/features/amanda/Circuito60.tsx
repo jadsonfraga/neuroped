@@ -8,7 +8,7 @@ import { snapshotCircuitoProtocol, type CircuitoProtocolSnapshot } from "./proto
 import {
   CIRCUITO_CONTEXT_OPTIONS, CIRCUITO_DOMAINS, CIRCUITO_LIMIT_MINUTES, CIRCUITO_OUTCOMES, CIRCUITO_VERSION,
   applySubstitution, buildRoute, childJourney, circuitoDomainLabels, circuitoOutcomeLabels,
-  createSession, elapsedMs, materialBox, pauseSession, recordOutcome, renderDomainMapText,
+  createSession, elapsedMs, materialBox, pauseSession, recordOutcome, renderDomainMapText, renderSessionSummaryText,
   resumeSession, reviseOutcome, stationCard,
   type CircuitoDomain, type CircuitoOutcome, type CircuitoResources, type CircuitoRoute,
   type CircuitoSession,
@@ -596,6 +596,10 @@ export default function Circuito60() {
               <p className="text-sm">Nenhuma sugestão ativa: sem registro que a sustente, ou todas ignoradas.</p>
             )}
           </div>
+          <h3 className="font-semibold">Resumo legível da sessão</h3>
+          <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border p-3 text-sm">
+            {renderSessionSummaryText(session)}
+          </pre>
           <h3 className="font-semibold">Mapa descritivo por domínio</h3>
           <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border p-3 text-sm">
             {renderDomainMapText(session)}

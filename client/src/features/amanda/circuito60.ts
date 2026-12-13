@@ -618,3 +618,101 @@ export function renderDomainMapText(session: CircuitoSession): string {
   }
   return lines.join("\n");
 }
+
+// ------------------------------------------------------- resumo e matriz
+
+/**
+ * Resumo legível da sessão: uma linha por domínio, em linguagem direta,
+ * para leitura rápida do médico antes do mapa completo. Sem escore,
+ * sem classificação e sem conclusão automática.
+ */
+export function renderSessionSummaryText(session: CircuitoSession): string {
+  const { route } = session;
+  const coverage = routeCoverage(route);
+  const lines: string[] = [
+    `Resumo da sessão — ${route.band} (${route.months} meses) · ${route.plannedMinutes} min planejados · cobertura: ${coverage.active.length} de 5 domínios com estação ativa`,
+  ];
+  for (const entry of buildDomainMap(session)) {
+    if (entry.awaitingDecision.length && !entry.demonstrated.length && !entry.notDemonstrated.length && !entry.noOpportunity.length) {
+      lines.push(`${entry.label}: não avaliado nesta sessão (aguardando decisão clínica)`);
+      continue;
+    }
+    const parts: string[] = [];
+    if (entry.demonstrated.length) {
+      parts.push(`demonstrou ${entry.demonstrated.map((d) => `${d.title} (${d.outcome.replace(/^Demonstrou /, "").toLowerCase()})`).join("; ")}`);
+    }
+    if (entry.notDemonstrated.length) {
+      parts.push(`não demonstrou nesta oportunidade ${entry.notDemonstrated.map((d) => d.title).join("; ")}`);
+    }
+    if (entry.refused.length) parts.push(`recusou (respeitado): ${entry.refused.join("; ")}`);
+    if (entry.noOpportunity.length) {
+      parts.push(`sem oportunidade: ${entry.noOpportunity.map((d) => d.title).join("; ")}`);
+    }
+    lines.push(`${entry.label}: ${parts.length ? parts.join(" · ") : "sem registro nesta sessão"}`);
+  }
+  return lines.join("\n");
+}
+
+export type CircuitoMatrixCell = { status: CircuitoStationStatus; titles: string[] };
+export type CircuitoMatrixRow = {
+  band: string;
+  representativeMonths: number;
+  plannedMinutes: number;
+  cells: Record<CircuitoDomain, CircuitoMatrixCell>;
+};
+
+/** Idade representativa (primeiro mês) de cada uma das 17 faixas da Amanda. */
+const CIRCUITO_BAND_SAMPLES: readonly { band: string; months: number; neonatal?: NeonatalBand }[] = [
+  { band: "Nascimento a 27 dias", months: 0, neonatal: "early" },
+  { band: "28 dias a 2 meses", months: 1 },
+  { band: "3 a 5 meses", months: 3 },
+  { band: "6 a 8 meses", months: 6 },
+  { band: "9 a 11 meses", months: 9 },
+  { band: "12 a 14 meses", months: 12 },
+  { band: "15 a 17 meses", months: 15 },
+  { band: "18 a 23 meses", months: 18 },
+  { band: "2 anos", months: 24 },
+  { band: "3 anos", months: 36 },
+  { band: "4 anos", months: 48 },
+  { band: "5 anos", months: 60 },
+  { band: "6 a 8 anos", months: 72 },
+  { band: "9 a 11 anos", months: 108 },
+  { band: "12 a 14 anos", months: 144 },
+  { band: "15 a 17 anos", months: 180 },
+  { band: "18 a 19 anos", months: 216 },
+];
+
+/**
+ * Matriz 17 faixas × 5 domínios gerada do motor de rota (buildRoute) —
+ * a função que a documentação do circuito cita como fonte da matriz.
+ * Célula ativa lista título e origem das estações; lacuna não inventa título.
+ */
+export function circuitMatrix(): CircuitoMatrixRow[] {
+  return CIRCUITO_BAND_SAMPLES.map(({ band, months, neonatal }) => {
+    const route = buildRoute({ months, neonatal: neonatal ?? "" });
+    const cells = {} as Record<CircuitoDomain, CircuitoMatrixCell>;
+    for (const domain of CIRCUITO_DOMAINS) {
+      const stations = route?.stations.filter((s) => s.domain === domain) ?? [];
+      const active = stations.filter((s) => s.status === "ativa");
+      if (active.length) {
+        cells[domain] = { status: "ativa", titles: active.map((s) => `${s.title} (${s.source})`) };
+      } else if (stations.some((s) => s.status === "sem-oportunidade")) {
+        cells[domain] = { status: "sem-oportunidade", titles: stations.filter((s) => s.status === "sem-oportunidade").map((s) => `${s.title} (${s.source})`) };
+      } else {
+        cells[domain] = { status: "aguardando-decisao", titles: [] };
+      }
+    }
+    return { band, representativeMonths: months, plannedMinutes: route?.plannedMinutes ?? 0, cells };
+  });
+}
+
+/** Tabela markdown da matriz, no mesmo formato de docs/clinical/CIRCUITO_AMANDA_60_MATRIZ.md. */
+export function renderMatrixText(): string {
+  const header = "| Faixa | Minutos ativos | Linguagem | Interação social | Cognição/conhecimento | Motricidade grossa | Motricidade fina |";
+  const separator = "|---|---:|---|---|---|---|---|";
+  const cellText = (cell: CircuitoMatrixCell) =>
+    cell.status === "aguardando-decisao" ? "Aguardando decisão clínica" : cell.titles.join("; ");
+  const rows = circuitMatrix().map((row) =>
+    `| ${row.band} | ${row.plannedMinutes} | ${CIRCUITO_DOMAINS.map((d) => cellText(row.cells[d])).join(" | ")} |`);
+  return [header, separator, ...rows].join("\n");
+}
