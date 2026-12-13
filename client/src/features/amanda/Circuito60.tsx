@@ -4,6 +4,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 import type { NeonatalBand } from "./plan";
+import { snapshotCircuitoProtocol, type CircuitoProtocolSnapshot } from "./protocolSnapshot";
 import {
   CIRCUITO_CONTEXT_OPTIONS, CIRCUITO_DOMAINS, CIRCUITO_LIMIT_MINUTES, CIRCUITO_OUTCOMES, CIRCUITO_VERSION,
   applySubstitution, buildRoute, childJourney, circuitoDomainLabels, circuitoOutcomeLabels,
@@ -50,6 +51,9 @@ export default function Circuito60() {
   const [focus, setFocus] = useState<CircuitoDomain[]>([]);
   const [route, setRoute] = useState<CircuitoRoute | null>(null);
   const [session, setSession] = useState<CircuitoSession | null>(null);
+  const [protocol, setProtocol] = useState<CircuitoProtocolSnapshot | null>(null);
+  const [protocolPending, setProtocolPending] = useState(false);
+  const [protocolIssue, setProtocolIssue] = useState(false);
   const [index, setIndex] = useState(0);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [episodes, setEpisodes] = useState<CircuitoEpisode[]>([]);
@@ -120,19 +124,32 @@ export default function Circuito60() {
     setReview(true);
   }, [session, review, elapsed, now]);
 
-  function begin() {
-    if (!preview) return;
-    const started = createSession(route ?? preview, Date.now());
-    setSession(started);
-    setIndex(0);
-    setReview(false);
-    setNow(Date.now());
-    requestAnimationFrame(() => heading.current?.focus());
+  async function begin() {
+    if (!preview || protocolPending) return;
+    setProtocolPending(true);
+    setProtocolIssue(false);
+    try {
+      const selected = route ?? preview;
+      const snapshot = await snapshotCircuitoProtocol(selected);
+      const started = createSession(selected, Date.now());
+      setProtocol(snapshot);
+      setSession(started);
+      setIndex(0);
+      setReview(false);
+      setNow(Date.now());
+      requestAnimationFrame(() => heading.current?.focus());
+    } catch {
+      setProtocolIssue(true);
+    } finally {
+      setProtocolPending(false);
+    }
   }
 
   function discard() {
     setConfirmingDiscard(false);
     setSession(null);
+    setProtocol(null);
+    setProtocolIssue(false);
     setRoute(null);
     setReview(false);
     setIndex(0);
@@ -304,7 +321,10 @@ export default function Circuito60() {
               </details>
             </div>
           )}
-          <Button className="min-h-11" disabled={!preview} onClick={begin}>Iniciar circuito</Button>
+          {protocolIssue && <p role="alert">Não foi possível identificar a versão das estações. Tente iniciar novamente; nenhum registro foi criado.</p>}
+          <Button className="min-h-11" disabled={!preview || protocolPending} onClick={() => void begin()}>
+            {protocolPending ? "Preparando versão…" : "Iniciar circuito"}
+          </Button>
         </div>
       )}
 
@@ -412,6 +432,13 @@ export default function Circuito60() {
             Revisão reversível: corrigir um desfecho não apaga toques nem notas. Mapa descritivo,
             sem escore e sem conclusão automática.
           </p>
+          {protocol && <details className="rounded-xl border p-3 text-sm" data-testid="circuito60-protocol-version">
+            <summary className="cursor-pointer font-semibold">Versão exata das estações aplicadas</summary>
+            <p>{protocol.version} · SHA-256: <code className="break-all">{protocol.sha256}</code></p>
+            <ol className="list-decimal pl-5">{protocol.stations.map(item =>
+              <li key={item.id}>{item.id} · {item.title} · {item.source} · {item.status} · {item.minutes} min</li>)}</ol>
+            <p>Identificador temporário desta rota; sem paciente, observações ou interpretação.</p>
+          </details>}
           <ul className="space-y-3">
             {session.route.stations.map((item) => (
               <li key={item.id} className="rounded-lg border p-3">

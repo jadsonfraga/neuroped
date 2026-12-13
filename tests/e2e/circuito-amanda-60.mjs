@@ -37,6 +37,7 @@ try {
     assert.equal(await page.getByRole("article", { name: "Painel da assistente" }).count(), 0);
     assert.equal(await page.getByText("Registrar desfecho").count(), 0);
     assert.equal(await page.getByText("Cognição e conhecimento").count(), 0);
+    assert.equal(await page.getByTestId("circuito60-protocol-version").count(), 0);
     await page.keyboard.press("Escape");
     assert.equal(await page.getByTestId("circuito60-child-only").count(), 1);
     for (let i = 0; i < 8; i++) {
@@ -59,7 +60,13 @@ try {
       await page.getByTestId("circuito60-review").waitFor();
       assert.equal(await page.getByRole("button", { name: "Voltar ao circuito sem perder registros" }).isDisabled(), true,
         "aplicação voltou a rodar após 60 min");
+    } else {
+      await page.getByRole("button", { name: "Encerrar e revisar" }).click();
     }
+    const protocol = page.getByTestId("circuito60-protocol-version");
+    await protocol.locator("summary").click();
+    assert.match(await protocol.locator("code").innerText(), /^[a-f0-9]{64}$/);
+    assert.ok(await protocol.locator("li").count() >= 5, "identifica todas as estações e lacunas da rota escolhida");
     await page.reload();
     await page.getByRole("heading", { name: "Circuito Amanda 60" }).waitFor();
     assert.equal(await page.getByRole("article", { name: "Painel da assistente" }).count(), 0,
