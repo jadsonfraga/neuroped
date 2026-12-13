@@ -74,8 +74,6 @@ for (const file of [
 ]) {
   const { size } = statSync(`attached_assets/images/${file}`);
   assert.ok(size > 5_000 && size < 100_000, `${file} fora do peso web: ${size}`);
-}
-
 // Foto acrescentada em 13/12/2026 (mais realista): registrada, leve e no sobre.
 assert.ok(brand.includes("consultorioRealista:"));
 assert.ok(sobre.includes("brandAssets.photography.consultorioRealista"));

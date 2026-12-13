@@ -279,11 +279,6 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     name: "Ultrarrealista — recepção com tablet",
     path: "attached_assets/images/dr-jadson-ultra-recepcao.svg",
     src: brandAssets.photography.ultraRecepcao,
-    status: "ativo",
-    usage: "carrossel sobre o médico, acrescentada aditivamente sem remover o acervo",
-    auditRoute: "/qualidade",
-  },
-  {
     id: "dr-consultorio-realista",
     group: "Fotografia aprovada 2026-12-13",
     name: "Consultório — blazer azul-marinho (mais realista)",
