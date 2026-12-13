@@ -34,7 +34,7 @@ export function AmandaFindingsPreview({ findings, gaps, draft, setDraft }: Props
 
   return <section className="space-y-3 rounded-xl border p-3" aria-labelledby="amanda-findings-title" data-testid="amanda-findings" data-preview-state={view.status}>
     <h3 id="amanda-findings-title" className="text-lg font-semibold">Observação direta — Amanda · prévia para revisão médica</h3>
-    <p className="text-sm">Temporária até você salvar no prontuário do paciente, sem cópia ou envio automático. Só entram achados com fato descrito; a decisão sobre o laudo é do médico.</p>
+    <p className="text-sm">Prévia temporária, sem gravação no prontuário, cópia ou envio automático. Só entram achados com fato descrito; a decisão sobre o laudo é do médico.</p>
     {findings.length === 0
       ? <p className="text-sm">Nenhum registro elegível ainda. Veja as lacunas abaixo.</p>
       : <fieldset className="space-y-1">
