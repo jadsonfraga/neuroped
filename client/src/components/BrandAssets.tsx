@@ -29,6 +29,9 @@ import drUltraConsultorio from "@assets/images/dr-jadson-ultra-consultorio.svg";
 import drUltraCorredor from "@assets/images/dr-jadson-ultra-corredor.svg";
 import drUltraAvaliacao from "@assets/images/dr-jadson-ultra-avaliacao.svg";
 import drUltraRecepcao from "@assets/images/dr-jadson-ultra-recepcao.svg";
+// Foto acrescentada em 13/12/2026: a mais realista segundo a esposa do
+// Dr. Jadson (blazer azul-marinho à mesa do consultório). Mesmo envelope SVG.
+import drConsultorioRealista from "@assets/images/dr-jadson-consultorio-realista.svg";
 import heroBrain from "@assets/images/hero-brain.webp";
 import childAssessment from "@assets/images/child-assessment.webp";
 import childDevelopment from "@assets/images/child-development.webp";
@@ -75,6 +78,8 @@ export const brandAssets = {
     ultraAvaliacao: drUltraAvaliacao,
     /** ultra aprovada 13/12/2026: recepção com tablet. */
     ultraRecepcao: drUltraRecepcao,
+    /** foto acrescentada 13/12/2026: blazer azul-marinho à mesa, a mais realista. */
+    consultorioRealista: drConsultorioRealista,
   },
   illustrations: {
     heroBrain,
@@ -286,6 +291,11 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     name: "Ultrarrealista — recepção com tablet",
     path: "attached_assets/images/dr-jadson-ultra-recepcao.svg",
     src: brandAssets.photography.ultraRecepcao,
+    id: "dr-consultorio-realista",
+    group: "Fotografia aprovada 2026-12-13",
+    name: "Consultório — blazer azul-marinho (mais realista)",
+    path: "attached_assets/images/dr-jadson-consultorio-realista.svg",
+    src: brandAssets.photography.consultorioRealista,
     status: "ativo",
     usage: "carrossel sobre o médico, acrescentada aditivamente sem remover o acervo",
     auditRoute: "/qualidade",

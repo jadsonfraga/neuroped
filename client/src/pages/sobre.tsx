@@ -24,6 +24,7 @@ const photos = [
   { src: brandAssets.photography.ultraCorredor, alt: "Dr. Jadson Fraga de jaleco, corpo inteiro, no corredor da clínica", caption: "Na clínica — de jaleco" },
   { src: brandAssets.photography.ultraAvaliacao, alt: "Dr. Jadson Fraga na sala de avaliação infantil", caption: "Sala de avaliação infantil" },
   { src: brandAssets.photography.ultraRecepcao, alt: "Dr. Jadson Fraga com tablet na recepção da clínica", caption: "Recepção — tecnologia a serviço da família" },
+  { src: brandAssets.photography.consultorioRealista, alt: "Dr. Jadson Fraga de blazer azul-marinho sentado à mesa do consultório, sorrindo", caption: "Dr. Jadson Fraga — no consultório" },
   { src: drLogoSuper, alt: "Mascote SuperNeuroPed — arte original", caption: "SuperNeuroPed — o mascote original do app" },
   { src: drSelfie, alt: "Dr. Jadson Fraga", caption: "Dr. Jadson Fraga Araújo Júnior" },
   { src: drArte, alt: "Dr. Jadson — Arte", caption: "Além da medicina — arte e criatividade" },
