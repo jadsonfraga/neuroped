@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Award, Calendar, ChevronLeft, ChevronRight, Clock, Mail, MapPin, Phone, Shield, Sparkles, Star } from "lucide-react";
+import { Award, Calendar, ChevronLeft, ChevronRight, Mail, MapPin, Phone, Shield, Sparkles, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { PUBLIC_IDENTITY } from "@shared/public-identity";
 import { drJadsonMasterShieldLogo } from "@/assets/drJadsonMasterShieldLogo";
+import { drJadsonSignatureDecorative } from "@/assets/drJadsonSignatureDecorative";
 import neuralAbstractImg from "@assets/images/neural-abstract.webp";
 import drSelfie from "@assets/images/dr-jadson-selfie.jpeg";
 import drArte from "@assets/images/dr-jadson-arte.jpeg";
@@ -16,6 +18,8 @@ const photos = [
   { src: brandAssets.photography.corredorCapa, alt: "Dr. Jadson Fraga de jaleco vermelho com capa no corredor da clínica", caption: "NeuroPed SDG — apresentação" },
   { src: brandAssets.photography.consultorioCapa, alt: "Dr. Jadson Fraga de jaleco vermelho com capa no consultório", caption: "No consultório" },
   { src: brandAssets.photography.selfieBrinquedos, alt: "Dr. Jadson Fraga sorrindo junto à mesa com brinquedos", caption: "Atendimento lúdico, perto da criança" },
+  { src: brandAssets.photography.consultorioExecutivo, alt: "Dr. Jadson Fraga de blazer sentado à mesa do consultório", caption: "No consultório — escuta e ciência" },
+  { src: brandAssets.photography.recepcaoLogo, alt: "Dr. Jadson Fraga na recepção da clínica, com o logo ao fundo", caption: "NeuroPed SDG — recepção" },
   { src: drLogoSuper, alt: "Mascote SuperNeuroPed — arte original", caption: "SuperNeuroPed — o mascote original do app" },
   { src: drSelfie, alt: "Dr. Jadson Fraga", caption: "Dr. Jadson Fraga Araújo Júnior" },
   { src: drArte, alt: "Dr. Jadson — Arte", caption: "Além da medicina — arte e criatividade" },
@@ -82,7 +86,7 @@ export default function SobrePage() {
             <Badge className="mb-1 border-amber-500/30 bg-amber-500/20 text-amber-600 dark:text-amber-400">
               <Star className="mr-1 h-3 w-3" /> Neuropediatria infantil em Petrolina
             </Badge>
-            <h1 className="text-xl font-bold text-foreground">Dr. Jadson Fraga Araújo Júnior</h1>
+            <h1 className="text-xl font-bold text-foreground">{PUBLIC_IDENTITY.doctorName}</h1>
           </div>
         </div>
       </div>
@@ -95,25 +99,43 @@ export default function SobrePage() {
               <img src={drSelfie} alt="Dr. Jadson Fraga" className="no-zoom-media h-full w-full object-contain" />
             </div>
             <div className="space-y-1.5 text-center sm:text-left">
-              <h2 className="text-lg font-bold text-foreground">Neurologista Infantil / Neuropediatra</h2>
+              <h2 className="text-lg font-bold text-foreground">{PUBLIC_IDENTITY.specialty}</h2>
+              <p className="text-xs font-semibold text-muted-foreground">{PUBLIC_IDENTITY.clinicName} · {PUBLIC_IDENTITY.credentials}</p>
               <p className="text-sm font-semibold text-primary">O SuperNeuroPed</p>
               <p className="text-xs italic text-muted-foreground">“Cada criança é um universo. Meu papel é decifrar esse universo com ciência, empatia e respeito.”</p>
             </div>
           </div>
+
+          {/* Assinatura apenas decorativa, em baixa resolução: identidade
+              visual da página, nunca assinatura de documento. */}
+          <figure className="m-0 space-y-1 text-center sm:text-left">
+            <img
+              src={drJadsonSignatureDecorative}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              loading="lazy"
+              decoding="async"
+              className="no-zoom-media pointer-events-none mx-auto w-full max-w-[320px] select-none rounded-lg sm:mx-0"
+            />
+            <figcaption className="text-[10px] text-muted-foreground">
+              Assinatura decorativa, sem validade para documentos.
+            </figcaption>
+          </figure>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex items-center gap-2 rounded-xl border border-primary/10 bg-primary/5 p-3">
               <Shield className="h-4 w-4 text-primary" />
               <div>
                 <p className="text-[10px] uppercase tracking-wider text-muted-foreground">CRM-PE</p>
-                <p className="text-sm font-bold text-foreground">25227</p>
+                <p className="text-sm font-bold text-foreground">{PUBLIC_IDENTITY.crm.replace("CRM-PE ", "")}</p>
               </div>
             </div>
             <div className="flex items-center gap-2 rounded-xl border border-amber-500/10 bg-amber-500/5 p-3">
               <Award className="h-4 w-4 text-amber-600 dark:text-amber-400" />
               <div>
                 <p className="text-[10px] uppercase tracking-wider text-muted-foreground">RQE</p>
-                <p className="text-sm font-bold text-foreground">17756</p>
+                <p className="text-sm font-bold text-foreground">{PUBLIC_IDENTITY.rqe.replace("RQE ", "")}</p>
               </div>
             </div>
           </div>
@@ -220,34 +242,33 @@ export default function SobrePage() {
             <div className="space-y-2 rounded-xl border bg-muted/50 p-4">
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-primary" />
-                <span className="text-sm font-bold text-foreground">Petrolina — PE</span>
+                <span className="text-sm font-bold text-foreground">{PUBLIC_IDENTITY.clinicName} · {PUBLIC_IDENTITY.cityLine}</span>
                 <Badge variant="outline" className="text-[10px]">Principal</Badge>
               </div>
-              <p className="pl-6 text-xs text-muted-foreground">Rua Raimundo Lacerda, nº 001 — Bairro São José — CEP 56302-470</p>
-              <p className="flex items-center gap-1.5 pl-6 text-xs text-muted-foreground">
-                <Clock className="h-3 w-3" /> Segunda a sexta, 8h às 16h
-              </p>
+              <p className="pl-6 text-xs text-muted-foreground">{PUBLIC_IDENTITY.addressLine}</p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <a href="tel:+5587991097371">
+            <a href={PUBLIC_IDENTITY.phoneHref}>
               <Button variant="outline" className="w-full gap-2">
                 <Phone className="h-4 w-4" /> Ligar
               </Button>
             </a>
-            <a href="mailto:drjadsonfraga@proton.me">
+            <a href={PUBLIC_IDENTITY.emailHref}>
               <Button variant="outline" className="w-full gap-2">
                 <Mail className="h-4 w-4" /> E-mail
               </Button>
             </a>
           </div>
           <address className="not-italic rounded-xl border border-border/70 bg-muted/30 p-4 text-xs leading-relaxed text-muted-foreground">
-            <p className="font-semibold text-foreground">Fraga Serviços Médicos Ltda. · CNPJ 33.158.207/0001-48</p>
-            <p>Telefone: <a className="underline underline-offset-2" href="tel:+5587991097371">(87) 9 9109-7371</a></p>
-            <p>WhatsApp: <a className="underline underline-offset-2" href="https://wa.me/5587991097371" target="_blank" rel="noopener noreferrer">(87) 9 9109-7371</a></p>
-            <p>E-mail: <a className="underline underline-offset-2" href="mailto:drjadsonfraga@proton.me">drjadsonfraga@proton.me</a></p>
-            <p>Instagram: <a className="underline underline-offset-2" href="https://www.instagram.com/drjadsonfraganeuroped/" target="_blank" rel="noopener noreferrer">@drjadsonfraganeuroped</a></p>
+            <p className="font-semibold text-foreground">{PUBLIC_IDENTITY.clinicName} · {PUBLIC_IDENTITY.doctorName} · {PUBLIC_IDENTITY.credentials}</p>
+            <p>{PUBLIC_IDENTITY.addressLine}</p>
+            <p>Telefone: <a className="underline underline-offset-2" href={PUBLIC_IDENTITY.phoneHref}>{PUBLIC_IDENTITY.phoneDisplay}</a></p>
+            <p>WhatsApp da recepção: <a className="underline underline-offset-2" href={PUBLIC_IDENTITY.whatsappHref} target="_blank" rel="noopener noreferrer">{PUBLIC_IDENTITY.whatsappDisplay}</a></p>
+            <p>E-mail: <a className="underline underline-offset-2" href={PUBLIC_IDENTITY.emailHref}>{PUBLIC_IDENTITY.email}</a></p>
+            <p>Instagram: <a className="underline underline-offset-2" href={PUBLIC_IDENTITY.instagramHref} target="_blank" rel="noopener noreferrer">{PUBLIC_IDENTITY.instagramHandle}</a></p>
+            <p className="mt-2">Agendamento exclusivamente pela recepção, pelo WhatsApp da clínica.</p>
           </address>
 
           <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">

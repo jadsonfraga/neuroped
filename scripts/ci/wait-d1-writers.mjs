@@ -76,32 +76,109 @@ export const PAGES_PUBLISHER_WORKFLOWS = Object.freeze([
 
 const ACTIVE_STATUSES = ["queued", "in_progress", "waiting", "requested", "pending"];
 
-/** Execuções que bloqueiam a execução atual. Função pura (testada). */
-export function blockingRuns(runs, { mode, ownRunId, ownHeadSha = "" }) {
-  const own = Number(ownRunId);
-  // Deploy espera migração mais antiga ou do MESMO commit; a de commit
-  // posterior não o bloqueia (evita inanição com merges contínuos). Sem SHA
-  // válido, falha fechado: espera todas, como antes.
-  const ownSha = /^[0-9a-f]{40}$/.test(String(ownHeadSha)) ? String(ownHeadSha) : "";
-  const seen = new Set();
-  return runs.filter((run) => {
-    if (!run || seen.has(run.id)) return false;
-    seen.add(run.id);
-    if (Number(run.id) === own) return false;
-    const path = String(run.path ?? "").split("@")[0];
-    const migration = D1_MIGRATION_WORKFLOWS.includes(path);
-    const publisher = PAGES_PUBLISHER_WORKFLOWS.includes(path);
-    if (!migration && !publisher) return false;
-    if (!["push", "workflow_dispatch"].includes(run.event)) return false;
-    if (run.head_branch !== "main") return false;
-    if (!ACTIVE_STATUSES.includes(run.status)) return false;
-    const older = Number(run.id) < own;
-    if (mode === "deploy") {
-      if (publisher) return older;
-      return !ownSha || older || run.head_sha === ownSha;
+/** Nome canônico do passo de fila: todo escritor que o completou está escrevendo no D1. */
+export const WAIT_STEP_PREFIX = "Aguardar fila de escritas D1";
+
+/** Publicadores que não chamam a fila (só observados): nunca esperam ninguém. */
+const OBSERVED_ONLY = new Set([
+  ".github/workflows/daily-authorial-static-sync.yml",
+  ".github/workflows/deploy-cloudflare-recovery.yml",
+]);
+
+const workflowPath = (run) => String(run?.path ?? "").split("@")[0];
+const isSha = (value) => /^[0-9a-f]{40}$/.test(String(value ?? ""));
+
+/** Escritor D1/Pages de produção ativo (push/dispatch em main). */
+function isActiveWriter(run) {
+  const path = workflowPath(run);
+  if (!D1_MIGRATION_WORKFLOWS.includes(path) && !PAGES_PUBLISHER_WORKFLOWS.includes(path)) return false;
+  if (!["push", "workflow_dispatch"].includes(run.event)) return false;
+  if (run.head_branch !== "main") return false;
+  return ACTIVE_STATUSES.includes(run.status);
+}
+
+/**
+ * Chave de ordem total entre escritores (menor escreve primeiro):
+ *  - migração: o id da execução (FIFO por criação);
+ *  - publicador: depois de toda migração ativa do MESMO commit (que pode ter id
+ *    maior, criada no mesmo push), mas antes das de commits posteriores;
+ *  - reexecução (run_attempt > 1) ou publicador sem SHA válido vai para o fim
+ *    da fila: quem chega tarde nunca fura quem já esperava.
+ */
+export function writerKey(run, activeRuns) {
+  const id = Number(run.id);
+  const late = Number(run.run_attempt ?? 1) > 1;
+  if (late) return Number.MAX_SAFE_INTEGER / 2 + Date.parse(run.run_started_at ?? 0) / 1000;
+  if (D1_MIGRATION_WORKFLOWS.includes(workflowPath(run))) return id;
+  if (!isSha(run.head_sha)) return Number.MAX_SAFE_INTEGER / 4 + id;
+  let key = id;
+  for (const other of activeRuns) {
+    if (other.head_sha === run.head_sha && D1_MIGRATION_WORKFLOWS.includes(workflowPath(other))) {
+      key = Math.max(key, Number(other.id));
     }
-    return migration && older;
+  }
+  return key + 0.5;
+}
+
+/**
+ * Execuções que bloqueiam a execução atual. Função pura (testada).
+ *
+ * Exclusão mútua entre TODOS os escritores do D1 de produção, migração ou
+ * publicação. A execução atual espera quem:
+ *  (a) já passou do próprio passo de fila e ainda está ativo (está escrevendo),
+ *      qualquer que seja a chave — cobre a migração que começou antes do deploy
+ *      chegar e a reexecução tardia;
+ *  (b) é publicador só observado (não entra na fila) e está ativo e em curso
+ *      ou é mais antigo;
+ *  (c) tem chave menor (writerKey): ordem total, então não há ciclo de espera.
+ * O deploy não espera migração de commit posterior que ainda não escreveu (sem
+ * inanição); essa migração é que espera o deploy terminar.
+ */
+export function blockingRuns(runs, { mode, ownRunId, ownHeadSha = "", ownAttempt = 1, ownStartedAt = "", ownPath = "" }) {
+  const own = Number(ownRunId);
+  const seen = new Set();
+  const active = [];
+  for (const run of runs) {
+    if (!run || seen.has(run.id)) continue;
+    seen.add(run.id);
+    if (isActiveWriter(run)) active.push(run);
+  }
+  const selfPath = ownPath || (mode === "migration" ? D1_MIGRATION_WORKFLOWS[0] : PAGES_PUBLISHER_WORKFLOWS[0]);
+  // A própria execução, como a API a vê, define a chave: todos os escritores
+  // calculam a mesma ordem (sem isso, duas reexecuções podiam esperar uma à outra).
+  const listedSelf = runs.find((run) => run && Number(run.id) === own) ?? {};
+  const self = {
+    id: own,
+    path: workflowPath(listedSelf) || selfPath,
+    head_sha: isSha(listedSelf.head_sha) ? listedSelf.head_sha : (isSha(ownHeadSha) ? ownHeadSha : ""),
+    run_attempt: listedSelf.run_attempt ?? ownAttempt,
+    run_started_at: listedSelf.run_started_at ?? ownStartedAt,
+  };
+  const ownKey = writerKey(self, active);
+  return active.filter((run) => {
+    if (Number(run.id) === own) return false;
+    if (run.in_write === true) return true;
+    if (OBSERVED_ONLY.has(workflowPath(run))) return run.status === "in_progress" || Number(run.id) < own;
+    return writerKey(run, active) < ownKey;
   });
+}
+
+/** Marca in_write nas execuções ativas que já completaram o passo de fila. */
+async function markWriters(runs, { repository, token, apiUrl, ownRunId }) {
+  for (const run of runs) {
+    if (Number(run.id) === Number(ownRunId) || run.status !== "in_progress" || !isActiveWriter(run)) continue;
+    if (OBSERVED_ONLY.has(workflowPath(run))) continue;
+    const response = await fetch(
+      `${apiUrl}/repos/${repository}/actions/runs/${run.id}/attempts/${run.run_attempt ?? 1}/jobs?per_page=100`,
+      { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } },
+    );
+    if (!response.ok) throw new Error(`GitHub API ${response.status} ao ler os passos da execução ${run.id}.`);
+    const { jobs = [] } = await response.json();
+    run.in_write = jobs.some((job) => job.status !== "completed" && (job.steps ?? []).some(
+      (step) => String(step.name ?? "").startsWith(WAIT_STEP_PREFIX) && step.status === "completed" && step.conclusion === "success",
+    ));
+  }
+  return runs;
 }
 
 async function listActiveRuns({ repository, token, apiUrl }) {
@@ -129,10 +206,14 @@ async function main() {
 
   const deadline = Date.now() + timeoutMinutes * 60_000;
   for (;;) {
-    const blockers = blockingRuns(await listActiveRuns({ repository, token, apiUrl }), {
+    const listed = await listActiveRuns({ repository, token, apiUrl });
+    const blockers = blockingRuns(await markWriters(listed, { repository, token, apiUrl, ownRunId }), {
       mode,
       ownRunId,
       ownHeadSha: process.env.GITHUB_SHA,
+      ownAttempt: Number(process.env.GITHUB_RUN_ATTEMPT || 1),
+      ownStartedAt: process.env.NP_RUN_STARTED_AT || new Date().toISOString(),
+      ownPath: process.env.GITHUB_WORKFLOW_REF ? `.github/workflows/${String(process.env.GITHUB_WORKFLOW_REF).split("/.github/workflows/")[1]?.split("@")[0] ?? ""}` : "",
     });
     if (blockers.length === 0) {
       console.log(`Fila D1 livre (modo ${mode}); seguindo.`);

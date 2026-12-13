@@ -320,13 +320,12 @@ assert.doesNotMatch(loginPage, /FIXED_EMAIL|FIXED_PASSWORD|ADMIN_INITIAL_PASSWOR
 const servicesPage = read("client/src/pages/servicos-clinica.tsx");
 assert.match(app, /<Route\s+path="\/servicos-clinica"\s+component=\{ServicosClinicaPage\}\s+\/>/);
 assert.match(publicRoutesSource, /"\/servicos-clinica"/);
-assert.match(servicesPage, /Nesplora/);
-assert.match(servicesPage, /vídeo-EEG domiciliar noturno prolongado/i);
-assert.match(servicesPage, /EEG prolongado particular em domicílio/i);
-assert.match(servicesPage, /não confirma nem exclui TDAH sozinho/i);
-assert.match(servicesPage, /Cobertura, credenciamento, autorização/);
-assert.match(servicesPage, /Vantagens potenciais/);
-assert.match(servicesPage, /Limitações e cuidados/);
+// Serviços abandonados fora da vitrine pública (decisão 2026-12-11);
+// a página apresenta áreas de atuação e agendamento só pela recepção.
+assert.doesNotMatch(servicesPage, /Nesplora|\bEEG\b|Clínica Jadson Fraga/);
+assert.match(servicesPage, /Áreas de atuação/);
+assert.match(servicesPage, /exclusivamente pela recepção/);
+assert.match(servicesPage, /from "@shared\/public-identity"/);
 
 const viteServer = read("server/vite.ts");
 assert.match(viteServer, /typeof viteConfig === "function"/);
