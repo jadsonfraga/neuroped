@@ -67,6 +67,7 @@ export function LegalDocumentPage({ documentKey }: { documentKey: LegalDocumentK
 
       <footer className="flex flex-wrap gap-x-4 gap-y-2 border-t pt-4 text-sm">
         <Link href={other.path} className="font-semibold text-primary underline-offset-2 hover:underline">{other.title}</Link>
+        <Link href="/exclusao-de-conta" className="font-semibold text-primary underline-offset-2 hover:underline">Excluir minha conta</Link>
         <Link href="/planos" className="font-semibold text-primary underline-offset-2 hover:underline">Planos</Link>
         <Link href="/termos" className="text-muted-foreground underline-offset-2 hover:underline">Aviso de uso educativo do conteúdo</Link>
       </footer>
