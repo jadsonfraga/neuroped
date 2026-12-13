@@ -23,7 +23,7 @@ test("quatro cenas por faixa etária existente, ids únicos e enredo completo", 
       assert.ok(scene.target.trim().length > 0, scene.id);
       assert.match(scene.question, /entendeu|Pergunte ao cuidador/i, scene.id);
       assert.ok(scene.expectedUnderstanding.trim().length > 0, scene.id);
-      assert.equal(scene.approval, "proposta-aguardando-aprovacao-clinica", scene.id);
+      assert.equal(scene.approval, "aprovado-clinicamente-piloto-2026-12-12", scene.id);
       assert.equal(scene.mediated, band.minMonths < 24, scene.id);
     }
   }
@@ -64,7 +64,9 @@ test("registro salvável traz cena, faixa, alvo, pergunta, literal, classificaç
   assert.match(text, /Ela escondeu para fazer surpresa/);
   assert.match(text, /minimamente preservada para a faixa/);
   assert.match(text, /2026-12-12T17:00:00\.000Z · por Assistente Fictícia/);
-  assert.match(text, /aguardando aprovação/);
+  assert.match(text, /aprovado clinicamente pelo Dr\. Jadson em 12\/12\/2026 para uso piloto/);
+  assert.match(text, /sem validação psicométrica/i);
+  assert.doesNotMatch(text, /aguardando aprovação|validad[oa] psicometricamente|instrumento validado/i);
   assert.throws(() => buildPragmaticSceneRows(50, [
     { sceneId: scene.id, comprehension: "understood", literalResponse: "", observation: "", recordedAt: "x" },
     { sceneId: scene.id, comprehension: "partial", literalResponse: "", observation: "", recordedAt: "x" },
@@ -120,4 +122,16 @@ test("saída da tela da criança só por gesto de adulto (pressionar e segurar)"
   assert.match(scenes, /onEscapeKeyDown=\{\(event\) => event\.preventDefault\(\)\}/);
   assert.match(scenes, /onInteractOutside=\{\(event\) => event\.preventDefault\(\)\}/);
   assert.doesNotMatch(scenes, /Voltar ao painel da assistente\s*<\/Button>/);
+});
+
+test("piloto: build de produção liga as duas flags aprovadas e a tela diz aprovação sem validação", () => {
+  const workflow = readFileSync(new URL("../../.github/workflows/deploy-cloudflare.yml", import.meta.url), "utf8");
+  const buildStep = workflow.slice(workflow.indexOf("- name: Compilar frontend para Cloudflare Pages"));
+  const env = buildStep.slice(0, buildStep.indexOf("run:"));
+  assert.match(env, /VITE_PRAGMATICA_CENAS: "1"/);
+  assert.match(env, /VITE_CIRCUITO_AMANDA_60: "1"/);
+  const ui = readFileSync(new URL("../../client/src/features/social-mind/PragmaticScenes.tsx", import.meta.url), "utf8");
+  assert.match(ui, /aprovado clinicamente pelo Dr\. Jadson em 12\/12\/2026 para uso piloto/);
+  assert.match(ui, /sem validação psicométrica/);
+  assert.doesNotMatch(ui, /aguardando aprovação clínica/);
 });
