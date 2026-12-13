@@ -187,7 +187,11 @@ test("tela da criança: só jornada, sem domínio, registro ou resultado", () =>
   for (const forbidden of ["linguagem", "social", "cogni", "motor", "desfecho", "registro", "acerto", "erro", "ponto", "escore"]) {
     assert.ok(!text.includes(forbidden), `jornada da criança contém "${forbidden}"`);
   }
-  assert.equal(journey.stops.length, route.stations.filter((s) => s.status !== "aguardando-decisao").length);
+  assert.equal(journey.stops.length, route.stations.filter((s) => s.status === "ativa").length);
+  const noTablet = routeFor(42, { resources: { tablet: false } });
+  assert.equal(childJourney(noTablet, 0).stops.length,
+    noTablet.stations.filter((s) => s.status === "ativa").length,
+  "falta de recurso não vira parada fictícia no mapa infantil");
 });
 
 test("8 desfechos distinguindo apoio; registro em 1 toque por estação", () => {
