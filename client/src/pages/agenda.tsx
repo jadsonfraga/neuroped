@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
+  Bell,
   CalendarClock,
   CalendarOff,
   CalendarRange,
@@ -196,6 +197,7 @@ function auditActionLabel(value: string): string {
     waitlist_book: "encaixe agendado a partir da lista de espera",
     notification_status: "comunicação atualizada",
     notification_retry_email: "reenvio de e-mail solicitado",
+    appointment_reminder: "lembrete de consulta gerado",
     create_service: "serviço criado",
     update_service: "serviço alterado",
     create_rule: "disponibilidade criada",
@@ -739,6 +741,11 @@ export default function AgendaPage() {
                       {(apt.status === "requested" || apt.status === "confirmed") && rescheduling?.id !== apt.id && (
                         <Button size="sm" variant="outline" disabled={busy} className="gap-1.5" title={agendaOf ? `Remarcar${agendaOf}` : undefined} onClick={() => setRescheduling({ id: apt.id, startsAtLocal: apt.startsAtLocal })}>
                           <CalendarRange className="h-3.5 w-3.5" />Remarcar
+                        </Button>
+                      )}
+                      {(apt.status === "requested" || apt.status === "confirmed") && (
+                        <Button size="sm" variant="outline" disabled={busy} className="gap-1.5" data-testid="appointment-reminder" title="Gera o lembrete na caixa de saída para a recepção enviar e marcar como enviado" onClick={() => mutate({ action: "appointment_reminder", id: apt.id }, "Lembrete gerado na caixa de saída. Envie e marque como enviado.")}>
+                          <Bell className="h-3.5 w-3.5" />Lembrete
                         </Button>
                       )}
                       {(nextStatuses[apt.status] ?? []).map((status) => <Button key={status} size="sm" variant={status === "cancelled" || status === "no_show" ? "outline" : "default"} disabled={busy} title={agendaOf ? `${statusLabel[status]}${agendaOf}` : undefined} onClick={() => mutate({ action: "appointment_status", id: apt.id, status }, `Consulta: ${statusLabel[status]}${agendaOf}.`)}>{statusLabel[status]}</Button>)}

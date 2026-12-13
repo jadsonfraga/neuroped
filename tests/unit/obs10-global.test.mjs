@@ -53,7 +53,7 @@ for(const p of ['/obs10-global','/obs10-global/','/obs10-global/en/','/obs10-glo
 for(const p of ['/','/other','/obs10-global-fake','/something/obs10-global/'])check(regexp.test(p),'only exact namespace excluded');
 // Real service-worker fetch handler is exercised, not a copy of its condition.
 const handlers={};
-const ctx={URL,console,importScripts(){},self:{addEventListener:(k,fn)=>handlers[k]=fn},caches:{open:async()=>({match:async()=>undefined,put:async()=>{}})},fetch:async()=>({ok:true,clone(){return this;}}),Response};
+const ctx={URL,console,importScripts(){},self:{addEventListener:(k,fn)=>handlers[k]=fn,location:{origin:'https://test.invalid'}},caches:{open:async()=>({match:async()=>undefined,put:async()=>{}})},fetch:async()=>({ok:true,clone(){return this;}}),Response};
 vm.runInNewContext(source('client/public/sw.js'),ctx);
 for(const p of ['/obs10-global','/obs10-global/en/','/obs10-global/site.js','/api/health']){let intercepted=false;handlers.fetch({request:{url:'https://test.invalid'+p,method:'GET'},respondWith(){intercepted=true;}});check(!intercepted,'SW passes independent site and clinical API to network');}
 let rootIntercepted=false;handlers.fetch({request:{url:'https://test.invalid/',method:'GET'},respondWith(){rootIntercepted=true;}});check(rootIntercepted,'existing app strategy retained');

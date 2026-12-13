@@ -19,7 +19,6 @@ import {
   releaseSlotLocksAfterSuccessfulMutationStatement,
   resolveProviderClinicBySlug,
   resolveProviderSoleClinicId,
-  serviceToApi,
   sha256,
   slotLockStatements,
   slotLockStatementsForAppointmentState,
@@ -33,8 +32,41 @@ import { insertGuardedWaitlistEntry, waitlistGuardKeys } from "./_publicWaitlist
 import { enforcePublicAttemptLimit } from "./auth/_rateLimit";
 import { requireBillingEntitlement } from "./billing/_guard";
 import { buildPatientMessage, loadNotificationContext, publicManageUrl } from "./operations/_notificationDelivery";
-import { isValidLocalDate, selectFutureSlots } from "../../shared/operations";
+import { isValidLocalDate } from "../../shared/operations";
 import { readJsonBody as readBody, nowInProviderTimezone as nowInTimezone } from "./operations/_core";
+
+/**
+ * Autoagendamento público IMPOSSÍVEL (decisões do Dr. Jadson, 2026-12-11
+ * e 2026-12-12): paciente não se autoagenda — só a recepção autenticada
+ * converte pedido em consulta, pela agenda interna. NENHUMA flag de
+ * ambiente reabre as actions abaixo: elas respondem 403 antes de qualquer
+ * leitura ou escrita, mesmo com PUBLIC_SELF_BOOKING="on" no ambiente.
+ *
+ * Permanecem públicos, por decisão expressa: ver profissionais/perfil
+ * (`providers`/`profile`, só para pedir contato), pedir contato da
+ * recepção / entrar na lista de espera (`waitlist`, com consentimento —
+ * nunca é reserva nem promessa de horário) e consultar/cancelar reserva
+ * já existente (`manage`/`cancel`). Nenhum dado é apagado e o honorário
+ * interno não muda; remarcação é com a recepção. O código histórico das
+ * actions fechadas fica preservado abaixo do gate, sem caminho público
+ * até ele.
+ */
+export const CLOSED_PUBLIC_BOOKING_ACTIONS: ReadonlySet<string> = new Set([
+  "slots",
+  "book",
+  "prepare_booking",
+  "recover_booking",
+  "reschedule",
+  "review",
+]);
+
+function selfBookingClosed(): Response {
+  return errorResponse(
+    "O agendamento é feito exclusivamente pela recepção. Deixe seu contato na lista de espera ou fale com a recepção da clínica pelo WhatsApp para marcar ou remarcar sua consulta.",
+    "PUBLIC_SELF_BOOKING_DISABLED",
+    403,
+  );
+}
 
 /**
  * Mesma decisão de acesso da agenda interna (`requireBillingEntitlement`,
@@ -43,30 +75,12 @@ import { readJsonBody as readBody, nowInProviderTimezone as nowInTimezone } from
  * Avaliação e assinatura ativa (inclusive em atraso ainda não suspenso)
  * seguem iguais.
  *
- * Vale para quem PEDE horário na clínica: marcar (`book`), entrar na lista de
- * espera (`waitlist`) e remarcar (`reschedule`, que ocupa um horário novo e
- * reabre a consulta como solicitada). Consultar (`manage`) e cancelar
- * (`cancel`) ficam liberados: a família nunca perde o direito de desfazer a
- * própria reserva por a clínica estar sem assinatura.
+ * Vale para o pedido público vigente: entrar na lista de espera
+ * (`waitlist`). Marcar/remarcar pelo público já estão fechados acima para
+ * qualquer clínica. Consultar (`manage`) e cancelar (`cancel`) ficam
+ * liberados: a família nunca perde o direito de desfazer a própria
+ * reserva por a clínica estar sem assinatura.
  */
-/**
- * Regra inegociável do Dr. Jadson: o paciente não se autoagenda; só a recepção
- * marca. Marcar e remarcar pelo link público ficam fechados no servidor, mesmo
- * com o perfil `booking_enabled`, e só reabrem com PUBLIC_SELF_BOOKING="on".
- * Ver o perfil, pedir contato da recepção (lista de espera, que não reserva
- * horário), consultar e cancelar a própria reserva continuam disponíveis.
- */
-export function publicSelfBookingAllowed(env: Pick<OperationsEnv, "PUBLIC_SELF_BOOKING">): boolean {
-  return env.PUBLIC_SELF_BOOKING === "on";
-}
-
-function receptionOnlyResponse(): Response {
-  return errorResponse(
-    "A marcação de consultas é feita somente pela recepção da clínica. Deixe seu contato para a recepção retornar.",
-    "RECEPTION_ONLY",
-    409,
-  );
-}
 
 async function clinicBookingUnavailable(
   db: D1Database,
@@ -161,10 +175,18 @@ async function publicProfile(db: D1Database, env: OperationsEnv, slug: string, c
     )
     .bind(provider.user_id, clinicId)
     .all<any>();
+  const { userId: _providerUserId, ...publicProfileFields } = profileToApi(provider);
   return {
-    ...profileToApi(provider),
-    receptionOnly: !publicSelfBookingAllowed(env),
-    services: (services.results ?? []).map(serviceToApi),
+    ...publicProfileFields,
+    // Sempre só-recepção: nenhuma flag transforma o perfil em autoagendamento.
+    receptionOnly: true,
+    // Vitrine mínima para o pedido de contato: sem preço nem ids internos.
+    services: (services.results ?? []).map((service) => ({
+      id: service.id,
+      name: service.name,
+      durationMinutes: service.duration_minutes,
+      modality: service.modality,
+    })),
     reviews: await Promise.all(
       (reviews.results ?? []).map(async (row) => ({
         rating: row.rating,
@@ -227,6 +249,12 @@ export const onRequestGet: PagesFunction<OperationsEnv> = async ({ env, request 
   const action = cleanText(url.searchParams.get("action"), 30) || "profile";
   const slug = cleanText(url.searchParams.get("provider"), 60);
   const clinicSlug = cleanOptionalText(url.searchParams.get("clinic"), 80);
+  // Horários nunca são oferecidos ao público; action desconhecida não
+  // cai no perfil por padrão.
+  if (CLOSED_PUBLIC_BOOKING_ACTIONS.has(action)) return selfBookingClosed();
+  if (action !== "providers" && action !== "profile") {
+    return errorResponse("Ação desconhecida.", "UNKNOWN_ACTION", 400);
+  }
 
   try {
     await ensureOperationsSchema(env.DB);
@@ -240,30 +268,6 @@ export const onRequestGet: PagesFunction<OperationsEnv> = async ({ env, request 
     const provider = await getProviderBySlug(env.DB, slug);
     if (!provider) return errorResponse("Perfil não encontrado.", "NOT_FOUND", 404);
 
-    if (action === "slots") {
-      if (!publicSelfBookingAllowed(env)) {
-        return jsonResponse({ slots: [], bookingEnabled: false, receptionOnly: true });
-      }
-      if (!provider.booking_enabled) {
-        return jsonResponse({ slots: [], bookingEnabled: false });
-      }
-      const clinicId = await resolveClinicId(env.DB, provider.user_id, clinicSlug);
-      if (!clinicId) return jsonResponse({ slots: [], bookingEnabled: false });
-      const serviceId = cleanText(url.searchParams.get("service"), 80);
-      const date = cleanText(url.searchParams.get("date"), 10);
-      const service = await getService(env.DB, provider.user_id, serviceId, true, clinicId);
-      if (!service || !isValidLocalDate(date)) {
-        return errorResponse("Serviço ou data inválidos.", "VALIDATION_ERROR", 400);
-      }
-      const currentLocal = nowInTimezone(provider.timezone);
-      const slots = selectFutureSlots(
-        await listAvailableSlots(env.DB, provider.user_id, service, date, clinicId),
-        currentLocal,
-        96,
-      );
-      return jsonResponse({ slots, bookingEnabled: true, timezone: provider.timezone });
-    }
-
     return jsonResponse(await publicProfile(env.DB, env, slug, clinicSlug));
   } catch (error) {
     console.error("[public-booking.GET]", error);
@@ -276,6 +280,7 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
   const body = await readBody(request);
   if (!body) return errorResponse("JSON inválido.", "INVALID_JSON", 400);
   const action = cleanText(body.action, 30);
+  if (CLOSED_PUBLIC_BOOKING_ACTIONS.has(action)) return selfBookingClosed();
 
   try {
     await ensureOperationsSchema(env.DB);
@@ -319,8 +324,6 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
         },
       });
     }
-
-    if (action === "prepare_booking" && !publicSelfBookingAllowed(env)) return receptionOnlyResponse();
 
     if (action === "prepare_booking" || action === "recover_booking") {
       const provider = await getProviderBySlug(env.DB, cleanText(body.provider, 60));
@@ -375,7 +378,6 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
     }
 
     if (action === "book") {
-      if (!publicSelfBookingAllowed(env)) return receptionOnlyResponse();
       if (body.privacyAccepted !== true) {
         return errorResponse("É necessário aceitar o aviso de privacidade do agendamento.", "CONSENT_REQUIRED", 400);
       }
@@ -542,7 +544,6 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
     }
 
     if (action === "reschedule") {
-      if (!publicSelfBookingAllowed(env)) return receptionOnlyResponse();
       const token = cleanText(body.token, 200);
       const appointment = await findAppointmentByToken(env.DB, token);
       if (!appointment) return errorResponse("Reserva não encontrada.", "NOT_FOUND", 404);
