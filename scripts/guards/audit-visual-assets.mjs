@@ -101,7 +101,7 @@ function sourceFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return sourceFiles(path);
-    return /\\.[jt]sx?$/.test(entry.name) ? [path] : [];
+    return /\.[jt]sx?$/.test(entry.name) ? [path] : [];
   });
 }
 for (const path of sourceFiles(join(root, "client/src"))) {
