@@ -58,6 +58,24 @@ assert.ok(social.includes("brandAssets.photography.selfieBrinquedos"));
 assert.ok(sobre.includes("brandAssets.photography.consultorioExecutivo"));
 assert.ok(sobre.includes("brandAssets.photography.recepcaoLogo"));
 
+// Fotos ultrarrealistas aprovadas em 13/12/2026: registradas, leves e só no
+// carrossel sobre (aditivas, fora de telas de tarefa da criança).
+for (const key of ["ultraConsultorio", "ultraMesa", "ultraEmPe", "ultraRetrato"]) {
+  assert.ok(brand.includes(`${key}:`), `brandAssets sem ${key}`);
+  assert.ok(sobre.includes(`brandAssets.photography.${key}`), `sobre sem ${key}`);
+  assert.ok(!amanda.includes(key), `foto ultra vazou para Amanda: ${key}`);
+  assert.ok(!social.includes(key), `foto ultra vazou para pragmática: ${key}`);
+}
+for (const file of [
+  "dr-jadson-ultra-consultorio.svg",
+  "dr-jadson-ultra-mesa.svg",
+  "dr-jadson-ultra-em-pe.svg",
+  "dr-jadson-ultra-retrato.svg",
+]) {
+  const { size } = statSync(`attached_assets/images/${file}`);
+  assert.ok(size > 5_000 && size < 100_000, `${file} fora do peso web: ${size}`);
+}
+
 // Foto acrescentada em 13/12/2026 (mais realista): registrada, leve e no sobre.
 assert.ok(brand.includes("consultorioRealista:"));
 assert.ok(sobre.includes("brandAssets.photography.consultorioRealista"));
