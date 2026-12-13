@@ -23,6 +23,12 @@ import drRetratoEditorial from "@assets/images/dr-jadson-retrato-editorial.svg";
 import drAvatarEditorial from "@assets/images/dr-jadson-avatar-editorial.svg";
 import drConsultorioExecutivo from "@assets/images/dr-jadson-consultorio-executivo.svg";
 import drRecepcaoLogo from "@assets/images/dr-jadson-recepcao-logo.svg";
+// Fotos ultrarrealistas aprovadas em 13/12/2026 pelo Dr. Jadson (geradas a
+// partir da foto apontada como a mais realista). Mesmo envelope SVG leve.
+import drUltraConsultorio from "@assets/images/dr-jadson-ultra-consultorio.svg";
+import drUltraCorredor from "@assets/images/dr-jadson-ultra-corredor.svg";
+import drUltraAvaliacao from "@assets/images/dr-jadson-ultra-avaliacao.svg";
+import drUltraRecepcao from "@assets/images/dr-jadson-ultra-recepcao.svg";
 import heroBrain from "@assets/images/hero-brain.webp";
 import childAssessment from "@assets/images/child-assessment.webp";
 import childDevelopment from "@assets/images/child-development.webp";
@@ -61,6 +67,14 @@ export const brandAssets = {
     consultorioExecutivo: drConsultorioExecutivo,
     /** foto-6 aprovada: recepção com logo Dr. Jadson Fraga. */
     recepcaoLogo: drRecepcaoLogo,
+    /** ultra aprovada 13/12/2026: escuta à mesa do consultório. */
+    ultraConsultorio: drUltraConsultorio,
+    /** ultra aprovada 13/12/2026: corpo inteiro de jaleco no corredor. */
+    ultraCorredor: drUltraCorredor,
+    /** ultra aprovada 13/12/2026: sala de avaliação infantil. */
+    ultraAvaliacao: drUltraAvaliacao,
+    /** ultra aprovada 13/12/2026: recepção com tablet. */
+    ultraRecepcao: drUltraRecepcao,
   },
   illustrations: {
     heroBrain,
@@ -234,6 +248,46 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     src: brandAssets.photography.recepcaoLogo,
     status: "ativo",
     usage: "carrossel sobre o médico/apresentação da clínica",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-ultra-consultorio",
+    group: "Fotografia aprovada 2026-12-13",
+    name: "Ultrarrealista — consultório, escuta à mesa",
+    path: "attached_assets/images/dr-jadson-ultra-consultorio.svg",
+    src: brandAssets.photography.ultraConsultorio,
+    status: "ativo",
+    usage: "carrossel sobre o médico, acrescentada aditivamente sem remover o acervo",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-ultra-corredor",
+    group: "Fotografia aprovada 2026-12-13",
+    name: "Ultrarrealista — corredor, jaleco corpo inteiro",
+    path: "attached_assets/images/dr-jadson-ultra-corredor.svg",
+    src: brandAssets.photography.ultraCorredor,
+    status: "ativo",
+    usage: "carrossel sobre o médico, acrescentada aditivamente sem remover o acervo",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-ultra-avaliacao",
+    group: "Fotografia aprovada 2026-12-13",
+    name: "Ultrarrealista — sala de avaliação infantil",
+    path: "attached_assets/images/dr-jadson-ultra-avaliacao.svg",
+    src: brandAssets.photography.ultraAvaliacao,
+    status: "ativo",
+    usage: "carrossel sobre o médico, acrescentada aditivamente sem remover o acervo",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-ultra-recepcao",
+    group: "Fotografia aprovada 2026-12-13",
+    name: "Ultrarrealista — recepção com tablet",
+    path: "attached_assets/images/dr-jadson-ultra-recepcao.svg",
+    src: brandAssets.photography.ultraRecepcao,
+    status: "ativo",
+    usage: "carrossel sobre o médico, acrescentada aditivamente sem remover o acervo",
     auditRoute: "/qualidade",
   },
   {
