@@ -111,10 +111,20 @@ const AFTER = shiftLocalDate(TODAY, 2);
 assert.equal((await prof({ action: "create_service", name: "Consulta", durationMinutes: 30, priceCents: 50000 })).status, 200);
 const svc = (raw.prepare(`SELECT id FROM booking_services WHERE provider_user_id = 'prof-a'`).get() as Row).id as string;
 
+// Agendamento só no futuro: consulta "de hoje" nasce daqui a 30 dias no mesmo
+// horário e é trazida para hoje no banco sintético, com a trava do horário.
+const FAR = shiftLocalDate(TODAY, 30);
 async function book(startsAtLocal: string, patientName: string) {
-  const created = await sec({ action: "create_appointment", serviceId: svc, startsAtLocal, patientName, guardianName: `Resp. ${patientName}`, guardianPhone: "+55 (81) 99000-0001" });
-  assert.equal(created.status, 200, `${startsAtLocal}: ${JSON.stringify(created.body)}`);
-  return (raw.prepare(`SELECT id FROM appointments WHERE starts_at_local = ?`).get(startsAtLocal) as Row).id as string;
+  const today = startsAtLocal.startsWith(TODAY);
+  const requested = today ? startsAtLocal.replace(TODAY, FAR) : startsAtLocal;
+  const created = await sec({ action: "create_appointment", serviceId: svc, startsAtLocal: requested, patientName, guardianName: `Resp. ${patientName}`, guardianPhone: "+55 (81) 99000-0001" });
+  assert.equal(created.status, 200, `${requested}: ${JSON.stringify(created.body)}`);
+  const id = (raw.prepare(`SELECT id FROM appointments WHERE starts_at_local = ?`).get(requested) as Row).id as string;
+  if (today) {
+    raw.prepare(`UPDATE appointments SET starts_at_local = replace(starts_at_local, ?, ?), ends_at_local = replace(ends_at_local, ?, ?) WHERE id = ?`).run(FAR, TODAY, FAR, TODAY, id);
+    raw.prepare(`UPDATE appointment_slot_locks SET slot_key = replace(slot_key, ?, ?) WHERE appointment_id = ?`).run(FAR, TODAY, id);
+  }
+  return id;
 }
 const statusOf = (id: string) => (raw.prepare(`SELECT status, patient_id FROM appointments WHERE id = ?`).get(id) as Row);
 const auditsOf = (id: string) =>
@@ -130,8 +140,10 @@ const remarcada = await book(`${TOMORROW}T10:00`, "Fábio Sintético");
 // Solicitação legada aguardando confirmação da recepção.
 raw.prepare(`UPDATE appointments SET status = 'requested' WHERE id = ?`).run(solicitada);
 
-const clash = await sec({ action: "create_appointment", serviceId: svc, startsAtLocal: `${TODAY}T08:15`, patientName: "Conflito Sintético" });
+const clash = await sec({ action: "create_appointment", serviceId: svc, startsAtLocal: `${TOMORROW}T08:15`, patientName: "Conflito Sintético", guardianName: "Resp. Conflito", guardianPhone: "+55 (81) 99000-0001" });
 assert.equal(clash.status, 409, `sobreposição precisa ser recusada: ${JSON.stringify(clash.body)}`);
+const past = await sec({ action: "create_appointment", serviceId: svc, startsAtLocal: `${TODAY}T00:00`, patientName: "Passado Sintético", guardianName: "Resp. Passado", guardianPhone: "+55 (81) 99000-0001" });
+assert.equal(past.status, 400, `horário que já passou hoje é recusado: ${JSON.stringify(past.body)}`);
 assert.equal((raw.prepare(`SELECT COUNT(*) AS n FROM appointments`).get() as Row).n, 6, "conflito não cria consulta");
 
 // ── Confirmar (futuro pode) + remarcar + cancelar ───────────────────────────
@@ -154,7 +166,7 @@ for (const status of ["checked_in", "no_show"]) {
 }
 assert.equal(statusOf(amanha).status, "confirmed", "consulta de amanhã intacta");
 assert.equal(auditsOf(amanha).filter((a) => a.action === "appointment_status").length, 0, "recusa não gera auditoria de sucesso");
-const stillBusy = await sec({ action: "create_appointment", serviceId: svc, startsAtLocal: `${TOMORROW}T08:15`, patientName: "Outro Sintético" });
+const stillBusy = await sec({ action: "create_appointment", serviceId: svc, startsAtLocal: `${TOMORROW}T08:15`, patientName: "Outro Sintético", guardianName: "Resp. Outro", guardianPhone: "+55 (81) 99000-0001" });
 assert.equal(stillBusy.status, 409, "horário de amanhã continua ocupado");
 
 // ── DEFEITO 2: vínculo com prontuário não é sobrescrito em silêncio ─────────
