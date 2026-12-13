@@ -15,6 +15,8 @@ import {
   ORIENTATION_TEMPLATES,
   REMINDER_KINDS,
   buildFamilyMessageDraft,
+  findForbiddenInterpretation,
+  findForbiddenPromiseOrDose,
   type OwnTestId,
   type PortalOwnTest,
   type PortalQuestionnaire,
@@ -124,6 +126,13 @@ function ScopedPortal({ scope, activeClinicId, clinicName, patientId }: { scope:
     () => Array.from(new Map((docsQuery.data?.pages.flatMap((page) => page.data) ?? []).map(doc => [doc.id, doc])).values()),
     [docsQuery.data],
   );
+  const customViolation = customText.trim()
+    ? (findForbiddenInterpretation(`${customTitle} ${customText}`)
+      ? "diagnóstico, nível ou classificação"
+      : findForbiddenPromiseOrDose(`${customTitle} ${customText}`)
+        ? "promessa de cura/resultado ou dose"
+        : null)
+    : null;
   const selectionStale = selectedDocs.some(selected => !releasedDocs.some(doc => doc.id === selected.id && doc.versionId === selected.versionId));
   const changeDocument = (document: DocItem) => {
     setSelectedDocs(current => current.some(doc => doc.id === document.id) ? current.filter(doc => doc.id !== document.id) : [...current, document]);
@@ -211,9 +220,14 @@ function ScopedPortal({ scope, activeClinicId, clinicName, patientId }: { scope:
             </label>
           ))}
           <div className="grid gap-2 md:grid-cols-[1fr_2fr]">
-            <input className={input} placeholder="Título (opcional)" value={customTitle} onChange={(e) => setCustomTitle(e.target.value)} data-testid="portal-orient-titulo" />
-            <input className={input} placeholder="Orientação própria, em linguagem simples" value={customText} onChange={(e) => setCustomText(e.target.value)} data-testid="portal-orient-texto" />
+            <input className={input} placeholder="Título (opcional)" value={customTitle} onChange={(e) => { setCustomTitle(e.target.value); setReviewed(false); }} data-testid="portal-orient-titulo" />
+            <input className={input} placeholder="Orientação própria, em linguagem simples" value={customText} onChange={(e) => { setCustomText(e.target.value); setReviewed(false); }} data-testid="portal-orient-texto" />
           </div>
+          {customViolation && (
+            <p role="alert" className="text-xs text-red-700" data-testid="portal-orient-violacao">
+              Orientação livre barrada pelo validador: contém {customViolation}. Corrija antes de gerar o link; isso fica para a consulta.
+            </p>
+          )}
         </fieldset>
 
         <fieldset className="space-y-2" data-testid="portal-lembretes">
@@ -292,7 +306,7 @@ function ScopedPortal({ scope, activeClinicId, clinicName, patientId }: { scope:
           <span>Revisei todo o conteúdo acima. Confirmo que não há diagnóstico, nível ou classificação de testes próprios do NeuroPad e que a família receberá apenas o que está listado.</span>
         </label>
         {formError && <p role="alert" className="text-xs text-red-700" data-testid="portal-erro">{formError}</p>}
-        <Button type="button" className="gap-2" disabled={createMutation.isPending || !reviewed || selectionStale || (selectedDocs.length > 0 && docsQuery.isError)} onClick={() => createMutation.mutate()} data-testid="portal-gerar">
+        <Button type="button" className="gap-2" disabled={createMutation.isPending || !reviewed || Boolean(customViolation) || selectionStale || (selectedDocs.length > 0 && docsQuery.isError)} onClick={() => createMutation.mutate()} data-testid="portal-gerar">
           <ShieldCheck className="h-4 w-4" />{createMutation.isPending ? "Gerando…" : "Gerar link e mensagem (rascunho)"}
         </Button>
 

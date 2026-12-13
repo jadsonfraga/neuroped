@@ -13,6 +13,12 @@ import {
   type CircuitoDomain, type CircuitoOutcome, type CircuitoResources, type CircuitoRoute,
   type CircuitoSession,
 } from "./circuito60";
+import {
+  EPISODE_INTENSITIES, EPISODE_RECOVERIES, EPISODE_TRIGGERS, completeEpisode,
+  episodeComplete, episodeIntensityLabels, episodeRecoveryLabels, episodeTriggerLabels,
+  readContextPairs, renderIdeiasText, stampEpisode, suggestParentQuestions,
+  type CircuitoEpisode, type EpisodeIntensity, type EpisodeRecovery, type EpisodeTrigger,
+} from "./circuito60Ideias";
 
 const field = "mt-1 block min-h-11 w-full rounded-lg border bg-background px-3 py-2 text-foreground";
 const leavesAmanda = (href: string, active: string, invalid = false) => {
@@ -47,6 +53,9 @@ export default function Circuito60() {
   const [protocolIssue, setProtocolIssue] = useState(false);
   const [index, setIndex] = useState(0);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [episodes, setEpisodes] = useState<CircuitoEpisode[]>([]);
+  const [dismissedQuestions, setDismissedQuestions] = useState<string[]>([]);
+  const [editedQuestions, setEditedQuestions] = useState<Record<string, string>>({});
   const [review, setReview] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [childOpen, setChildOpen] = useState(false);
@@ -136,6 +145,9 @@ export default function Circuito60() {
     setReview(false);
     setIndex(0);
     setNotes({});
+    setEpisodes([]);
+    setDismissedQuestions([]);
+    setEditedQuestions({});
     setChildOpen(false);
   }
 
@@ -305,8 +317,22 @@ export default function Circuito60() {
               <Button variant="outline" className="min-h-11" onClick={() => setConfirmingDiscard(true)}>
                 Sair e descartar
               </Button>
+              <Button variant="outline" className="min-h-11" disabled={!station || station.status === "aguardando-decisao"}
+                onClick={() => {
+                  if (!station) return;
+                  const stamped = stampEpisode(session, station.id, Date.now(), episodes.length + 1);
+                  if (stamped) setEpisodes(previous => [...previous, stamped]);
+                }}>
+                Registrar episódio agora
+              </Button>
             </div>
           </div>
+          {episodes.length > 0 && <p role="status" className="text-sm">
+            Episódios carimbados nesta sessão: {episodes.length}
+            {episodes.some(episode => !episodeComplete(episode))
+              ? " — completar gatilho, intensidade e recuperação na revisão."
+              : " — todos completos."}
+          </p>}
           {paused && <p role="status">Sessão em pausa — o relógio está congelado. Retome do mesmo ponto quando houver clima.</p>}
 
           {!session.route.mediatedOnly && <Button variant="outline" className="min-h-11" onClick={() => setChildOpen(true)}>Mostrar mapa à criança</Button>}
@@ -431,9 +457,101 @@ export default function Circuito60() {
               </ul>
             </div>
           )}
+          {episodes.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="font-semibold">Episódios registrados — completar depois</h3>
+              <p className="text-sm">Registro descritivo do episódio concreto, sem rótulo. Gatilho, duração, intensidade observável e recuperação.</p>
+              <ul className="space-y-3">
+                {episodes.map(episode => (
+                  <li key={episode.id} className="space-y-2 rounded-lg border p-3">
+                    <p className="font-semibold">
+                      {Math.floor(episode.activeMs / 60_000)}:{String(Math.floor((episode.activeMs % 60_000) / 1000)).padStart(2, "0")} de tempo ativo · {episode.stationTitle}
+                      {episodeComplete(episode) ? " · completo" : " · a completar"}
+                    </p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <label className="block text-sm font-medium">Gatilho observado
+                        <select className={field} value={episode.trigger ?? ""}
+                          onChange={event => setEpisodes(completeEpisode(episodes, episode.id, { trigger: event.target.value as EpisodeTrigger }))}>
+                          <option value="">Selecionar</option>
+                          {EPISODE_TRIGGERS.map(trigger => <option key={trigger} value={trigger}>{episodeTriggerLabels[trigger]}</option>)}
+                        </select>
+                      </label>
+                      <label className="block text-sm font-medium">Intensidade observável
+                        <select className={field} value={episode.intensity ?? ""}
+                          onChange={event => setEpisodes(completeEpisode(episodes, episode.id, { intensity: event.target.value as EpisodeIntensity }))}>
+                          <option value="">Selecionar</option>
+                          {EPISODE_INTENSITIES.map(intensity => <option key={intensity} value={intensity}>{episodeIntensityLabels[intensity]}</option>)}
+                        </select>
+                      </label>
+                      <label className="block text-sm font-medium">Recuperação
+                        <select className={field} value={episode.recovery ?? ""}
+                          onChange={event => setEpisodes(completeEpisode(episodes, episode.id, { recovery: event.target.value as EpisodeRecovery }))}>
+                          <option value="">Selecionar</option>
+                          {EPISODE_RECOVERIES.map(recovery => <option key={recovery} value={recovery}>{episodeRecoveryLabels[recovery]}</option>)}
+                        </select>
+                      </label>
+                      <label className="block text-sm font-medium">Duração aproximada (segundos)
+                        <input className={field} type="number" min={0} inputMode="numeric"
+                          value={episode.durationSeconds ?? ""}
+                          onChange={event => setEpisodes(completeEpisode(episodes, episode.id, {
+                            durationSeconds: event.target.value === "" ? undefined : Number(event.target.value),
+                          }))} />
+                      </label>
+                    </div>
+                    <label className="block text-sm font-medium">Nota do episódio (sem identificador)
+                      <textarea className={field} rows={2} maxLength={400} value={episode.note}
+                        onChange={event => setEpisodes(completeEpisode(episodes, episode.id, { note: event.target.value }))} />
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="space-y-2">
+            <h3 className="font-semibold">Dois contextos, mesmo domínio</h3>
+            {readContextPairs(session).length ? (
+              <ul className="list-disc space-y-1 pl-5 text-sm">
+                {readContextPairs(session).map(pair => (
+                  <li key={pair.domain}>{pair.reading} {pair.equivalence}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm">Nenhum domínio com estação ativa no tablet e mediada/mista nesta rota; nenhum par foi inventado.</p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <h3 className="font-semibold">Perguntas sugeridas para os pais</h3>
+            <p className="text-sm">Sugestão nascida só de registro real desta sessão. O médico edita, ignora ou usa; nada é enviado.</p>
+            {suggestParentQuestions(session, episodes).filter(q => !dismissedQuestions.includes(q.id)).length ? (
+              <ul className="space-y-3">
+                {suggestParentQuestions(session, episodes)
+                  .filter(q => !dismissedQuestions.includes(q.id))
+                  .map(q => (
+                    <li key={q.id} className="space-y-2 rounded-lg border border-dashed p-3">
+                      <p className="text-sm text-muted-foreground">Base: {q.basedOn}</p>
+                      <label className="block text-sm font-medium">Pergunta sugerida (editável)
+                        <textarea className={field} rows={3} maxLength={600}
+                          value={editedQuestions[q.id] ?? q.question}
+                          onChange={event => setEditedQuestions(previous => ({ ...previous, [q.id]: event.target.value }))} />
+                      </label>
+                      <Button variant="outline" className="min-h-11"
+                        onClick={() => setDismissedQuestions(previous => [...previous, q.id])}>
+                        Ignorar esta sugestão
+                      </Button>
+                    </li>
+                  ))}
+              </ul>
+            ) : (
+              <p className="text-sm">Nenhuma sugestão ativa: sem registro que a sustente, ou todas ignoradas.</p>
+            )}
+          </div>
           <h3 className="font-semibold">Mapa descritivo por domínio</h3>
           <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border p-3 text-sm">
             {renderDomainMapText(session)}
+            {renderIdeiasText(session, episodes,
+              suggestParentQuestions(session, episodes)
+                .filter(q => !dismissedQuestions.includes(q.id))
+                .map(q => ({ ...q, question: editedQuestions[q.id] ?? q.question })))}
           </pre>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" className="min-h-11" onClick={() => setReview(false)}>

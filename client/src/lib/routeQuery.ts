@@ -9,6 +9,8 @@
  * branco, sem erro, e a pessoa preenche uma ficha que nunca será vinculada ao
  * paciente.
  */
+import { readStateRouteParam } from "@/lib/sensitiveRouteParams";
+
 export function readRouteParam(name: string): string {
   if (typeof window === "undefined") return "";
 
@@ -19,5 +21,10 @@ export function readRouteParam(name: string): string {
   const fromHash = new URLSearchParams(hashQuery).get(name)?.trim() ?? "";
   if (fromHash) return fromHash;
 
-  return new URLSearchParams(window.location.search).get(name)?.trim() ?? "";
+  const fromSearch = new URLSearchParams(window.location.search).get(name)?.trim() ?? "";
+  if (fromSearch) return fromSearch;
+
+  // Identificador do paciente tirado da URL e guardado no estado do histórico
+  // (client/src/lib/sensitiveRouteParams.ts).
+  return readStateRouteParam(name);
 }

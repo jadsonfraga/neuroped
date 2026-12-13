@@ -35,6 +35,11 @@ const { Miniflare, convertV4MiniflareOptions } = await import(pathToFileURL(proc
 const password = randomBytes(24).toString("base64url");
 const clinicalDataKey = randomBytes(48).toString("base64url");
 const env = { ...process.env, LIVE_DISCOVERY_EMAIL: "owner-a@example.test", LIVE_DISCOVERY_PASSWORD: password };
+// Matriz familiar: cada escala roda em banco sintético próprio; só valores conhecidos passam.
+if (process.env.NP_REMOTE_FAMILY_SCALE !== undefined) {
+  assert.ok(["q-chat-10", "psc17", "ari"].includes(process.env.NP_REMOTE_FAMILY_SCALE), "NP_REMOTE_FAMILY_SCALE inválido");
+  env.NP_REMOTE_FAMILY_SCALE = process.env.NP_REMOTE_FAMILY_SCALE;
+}
 
 function run(args, childEnv) {
   return new Promise((resolve, reject) => {
