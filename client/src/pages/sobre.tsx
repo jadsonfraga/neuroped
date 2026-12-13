@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { drJadsonMasterShieldLogo } from "@/assets/drJadsonMasterShieldLogo";
+import { drJadsonSignatureDecorative } from "@/assets/drJadsonSignatureDecorative";
 import neuralAbstractImg from "@assets/images/neural-abstract.webp";
 import drSelfie from "@assets/images/dr-jadson-selfie.jpeg";
 import drArte from "@assets/images/dr-jadson-arte.jpeg";
@@ -100,6 +101,23 @@ export default function SobrePage() {
               <p className="text-xs italic text-muted-foreground">“Cada criança é um universo. Meu papel é decifrar esse universo com ciência, empatia e respeito.”</p>
             </div>
           </div>
+
+          {/* Assinatura apenas decorativa, em baixa resolução: identidade
+              visual da página, nunca assinatura de documento. */}
+          <figure className="m-0 space-y-1 text-center sm:text-left">
+            <img
+              src={drJadsonSignatureDecorative}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              loading="lazy"
+              decoding="async"
+              className="no-zoom-media pointer-events-none mx-auto w-full max-w-[320px] select-none rounded-lg sm:mx-0"
+            />
+            <figcaption className="text-[10px] text-muted-foreground">
+              Assinatura decorativa, sem validade para documentos.
+            </figcaption>
+          </figure>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex items-center gap-2 rounded-xl border border-primary/10 bg-primary/5 p-3">
