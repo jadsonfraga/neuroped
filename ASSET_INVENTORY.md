@@ -51,7 +51,7 @@ PNG de ~3 MB, que não vão para o repositório.
 
 | Asset | Classificação | Reaproveitamento |
 | --- | --- | --- |
-| `attached_assets/images/dr-jadson-atendimento-crianca.webp` | A — premium e reutilizável | Fotografia principal do hero da home: atendimento real, com a criança e o escudo em quadro; renderizada em `/qualidade`. |
+| `attached_assets/images/dr-jadson-atendimento-crianca.webp` | Arquivo retido, fora do app | Não importar nem publicar até arquivar autorização de imagem do responsável e concluir revisão ética. |
 | `attached_assets/images/dr-jadson-retrato-institucional.webp` | A — premium e reutilizável | Retrato das superfícies profissionais; o navy e o ouro do uniforme repetem o chrome do app. Renderizado em `/qualidade`. |
 | `attached_assets/images/dr-jadson-retrato-jaleco.webp` | A — premium e reutilizável | Retrato das superfícies dirigidas à família, onde a leitura pedida é aproximação; renderizado em `/qualidade`. |
 

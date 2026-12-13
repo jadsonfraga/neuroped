@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
@@ -9,7 +9,6 @@ const expectedAssets = [
   "attached_assets/images/dr-jadson-logo-super.jpeg",
   "attached_assets/images/dr-jadson-arte.jpeg",
   "attached_assets/images/dr-jadson-selfie.jpeg",
-  "attached_assets/images/dr-jadson-atendimento-crianca.webp",
   "attached_assets/images/dr-jadson-retrato-jaleco.webp",
   "attached_assets/images/dr-jadson-retrato-institucional.webp",
   "attached_assets/images/hero-brain.webp",
@@ -93,6 +92,22 @@ for (const clientFile of [brandAssetsPath, join(root, "client/src/components/Pag
   const source = readText(clientFile);
   for (const fileName of retiredThirdPartyAssets) {
     if (source.includes(fileName)) fail(`${clientFile} ainda importa ${fileName}`);
+  }
+}
+
+// Sem autorização documentada, a foto com criança não entra em nenhum bundle
+// do cliente, mesmo por uma importação direta fora de BrandAssets.
+function sourceFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return sourceFiles(path);
+    return /\.[jt]sx?$/.test(entry.name) ? [path] : [];
+  });
+}
+for (const path of sourceFiles(join(root, "client/src"))) {
+  const source = readText(path);
+  if (source.includes("dr-jadson-atendimento-crianca.webp") || source.includes("photography.atendimentoCrianca")) {
+    fail(`Foto com criança ainda usada no cliente: ${path}`);
   }
 }
 
