@@ -3,9 +3,8 @@
  *
  * Objetivo: observação estruturada tão assertiva quanto o método permite —
  * protocolo versionado, calibração descritiva por faixa, critérios observáveis
- * de demonstração parcial, trilha de auditoria, controle de qualidade da
- * aplicação, treinamento da assistente embutido, reprodutibilidade entre
- * aplicadores e exportação anonimizada para pesquisa.
+ * de demonstração parcial, sequência temporária de eventos, controle de
+ * qualidade da aplicação e treinamento da assistente embutido.
  *
  * Limites inegociáveis: roteiro autoral NÃO validado. Nenhum algoritmo
  * classifica a criança, estima idade de desenvolvimento ou diagnostica; sem
@@ -73,7 +72,7 @@ export function calibrationFor(route: CircuitoRoute): Calibration {
 
 export type AuditEvent = { kind: "rota" | "registro" | "adaptacao" | "revisao" | "lacuna"; detail: string };
 
-/** Trilha de auditoria completa da sessão temporária (sem identificador). */
+/** Resumo temporário dos eventos; sem ator e horário por toque, não é auditoria clínica definitiva. */
 export function auditTrail(session: CircuitoSession): AuditEvent[] {
   const { route } = session;
   const events: AuditEvent[] = [{
@@ -125,8 +124,8 @@ export function qualityControl(session: CircuitoSession): { checks: QualityCheck
         route.context.length ? route.context.join("; ") : "Contexto não informado; anotar sono, fome, doença, medicação e humor."),
       check("adaptacoes", "Adaptações com motivo", session.adaptations.every((a) => a.reason.length > 0),
         `${session.adaptations.length} adaptação(ões), todas com regra e motivo registrados.`),
-      check("tempo", "Tempo dentro do teto", route.totalWithTransitions <= 60,
-        `${route.totalWithTransitions} min planejados com transições (teto de 60).`),
+      check("tempo", "Planejamento dentro do teto", route.totalWithTransitions <= 60,
+        `${route.totalWithTransitions} min planejados com transições (teto de 60); este item não verifica a duração real.`),
       check("mediacao", "Abaixo de 24 meses só mediado", !route.mediatedOnly || route.stations.every((s) => !s.childScreen),
         route.mediatedOnly ? "Nenhuma estação apresenta estímulo digital ao bebê." : "Faixa com tela da criança permitida pela rota."),
     ],
@@ -161,24 +160,12 @@ export function interRaterAgreement(
   };
 }
 
-/**
- * Exportação para pesquisa: somente linhas anonimizadas (faixa, domínio,
- * estação, desfecho, apoio). Nota livre e qualquer identificador ficam fora.
- * Uso real exige base legal, consentimento e aprovação próprias (LGPD).
- */
-export function researchExport(session: CircuitoSession) {
-  const rows = session.route.stations
-    .filter((s) => s.status === "ativa" && session.records[s.id])
-    .map((station) => ({
-      band: session.route.band,
-      domain: station.domain,
-      station: station.id,
-      outcome: session.records[station.id].outcome,
-      adaptations: session.adaptations.filter((a) => a.stationId === station.id).map((a) => a.rule),
-    }));
+/** Sem base legal e revisão de anonimização, nenhuma linha pode sair da sessão. */
+export function researchExport(_session: CircuitoSession) {
   return {
     protocol: PROTOCOL.version,
-    lgpd: "Exportação anonimizada para pesquisa; em teste, somente dados sintéticos. Uso real exige base legal e consentimento próprios.",
-    rows,
+    status: "bloqueada" as const,
+    lgpd: "Exportação indisponível: requer base legal, definição de finalidade e revisão da anonimização antes de qualquer uso real.",
+    rows: [] as const,
   };
 }
