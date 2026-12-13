@@ -26,8 +26,10 @@ Tudo que está marcado `[PENDENTE DE REVISÃO JURÍDICA]` em `shared/legal.ts`:
 
 Lacunas de produto que a política final precisa refletir com verdade:
 
-8. **Exclusão de conta**: não há caminho provado no app nem link web de
-   pedido de exclusão. O Play exige os dois quando há criação de conta.
+8. **Exclusão de conta**: caminho no app + link web implementados no PR
+   #1744 (aberto, não mergeado em 2026-12-12; guarda do prontuário de 20
+   anos declarada). A política final deve descrever esse caminho como ele
+   ficar após merge + deploy provados — não antes.
 9. **App Android**: a política precisa cobrir o acesso pelo app (mesmos dados
    do web, sem coleta nova pelo TWA) e declarar permissões — o TWA não pede
    permissão sensível nova; se um dia pedir (câmera, microfone, notificações),
@@ -73,3 +75,9 @@ Lacunas de produto que a política final precisa refletir com verdade:
 9. **Alterações.** Cada versão tem identificação e data; versão nova exige
    novo aceite, com registro da versão, da data e da impressão digital do
    texto aceito.
+
+## Referências cruzadas
+
+- Segurança de dados item a item: `seguranca-de-dados.md` (a política final
+  precisa ser coerente com ele, inclusive vídeo com IA e escuta por áudio).
+- Ficha/classificação/público: `ficha-loja-pt-br.md`.
