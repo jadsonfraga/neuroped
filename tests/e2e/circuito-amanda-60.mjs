@@ -46,7 +46,7 @@ try {
       assert.equal(focus.inside, true, `foco escapou do mapa infantil: ${focus.tag}`);
     }
     await page.getByRole("button", { name: "Chamar a assistente" }).click();
-    await page.getByRole("button", { name: "Voltar ao painel" }).click();
+    await page.getByRole("button", { name: "Voltar ao painel" }).press("Enter");
     await page.getByRole("article", { name: "Painel da assistente" }).waitFor();
     await page.getByRole("button", { name: "Demonstrou espontaneamente" }).click();
     if (width === 1024) {
@@ -56,7 +56,7 @@ try {
       assert.equal(await page.getByRole("article", { name: "Painel da assistente" }).count(), 0,
         "ao atingir 60 min a tela infantil revelou o painel");
       await page.getByRole("button", { name: "Chamar a assistente" }).click();
-      await page.getByRole("button", { name: "Voltar ao painel" }).click();
+      await page.getByRole("button", { name: "Voltar ao painel" }).press("Enter");
       await page.getByTestId("circuito60-review").waitFor();
       assert.equal(await page.getByRole("button", { name: "Voltar ao circuito sem perder registros" }).isDisabled(), true,
         "aplicação voltou a rodar após 60 min");

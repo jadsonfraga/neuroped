@@ -58,6 +58,12 @@ try {
     assert.deepEqual(axe.violations.filter(v => ["critical", "serious"].includes(v.impact)), [],
       "apresentação contém violação grave de acessibilidade");
 
+    // Confirma os três estímulos da fonte, não apenas os dois usados no teste.
+    for (const name of ["Semente brotando", "Regar a planta", "Planta crescida"]) {
+      const tile = presentation.getByRole("button", { name, exact: true });
+      assert.equal(await tile.isVisible(), true);
+      assert.ok((await tile.locator('[aria-hidden="true"]').innerText()).trim(), "figura sem conteúdo visual");
+    }
     // Interage com a sequência: duas cenas, na ordem tocada.
     await presentation.getByRole("button", { name: "Semente brotando" }).click();
     await presentation.getByRole("button", { name: "Regar a planta" }).click();
@@ -69,7 +75,10 @@ try {
     await page.keyboard.press("Escape");
     assert.equal(await page.getByTestId("circuito60-presentation").count(), 1, "Escape fechou a apresentação");
     await presentation.getByRole("button", { name: "Chamar a assistente" }).click();
-    await presentation.getByRole("button", { name: "Voltar ao painel" }).click();
+    const returnButtonFirst = presentation.getByRole("button", { name: /^Voltar ao painel/ });
+    await returnButtonFirst.click();
+    assert.equal(await presentation.isVisible(), true, "dois toques comuns não devem revelar o painel");
+    await returnButtonFirst.press("Enter");
     await page.getByRole("heading", { name: "História em três cenas" }).waitFor();
 
     // Reabrir preserva ordem e toques — sem reiniciar a estação.
@@ -79,7 +88,10 @@ try {
       .evaluateAll(nodes => nodes.map(n => n.getAttribute("aria-label")));
     assert.deepEqual(assembled2, assembled1, "reabrir a apresentação reiniciou a sequência");
     await presentation.getByRole("button", { name: "Chamar a assistente" }).click();
-    await presentation.getByRole("button", { name: "Voltar ao painel" }).click();
+    const returnButtonSecond = presentation.getByRole("button", { name: /^Voltar ao painel/ });
+    await returnButtonSecond.click();
+    assert.equal(await presentation.isVisible(), true, "dois toques comuns não devem revelar o painel");
+    await returnButtonSecond.press("Enter");
     await page.getByRole("heading", { name: "História em três cenas" }).waitFor();
 
     // Registra o desfecho no mesmo ponto do painel e visita a estação seguinte

@@ -1,3 +1,4 @@
+import { AdultHoldButton } from "@/components/AdultHoldButton";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -10,7 +11,7 @@ import { snapshotCircuitoProtocol, type CircuitoProtocolSnapshot } from "./proto
 import {
   CIRCUITO_CONTEXT_OPTIONS, CIRCUITO_DOMAINS, CIRCUITO_LIMIT_MINUTES, CIRCUITO_OUTCOMES, CIRCUITO_VERSION,
   applySubstitution, buildRoute, childJourney, circuitoDomainLabels, circuitoOutcomeLabels,
-  applyPresentationEvent, createSession, elapsedMs, markStationOpened, materialBox, pauseSession,
+  applyPresentationEvent, createSession, elapsedMs, markStationOpened, markStationPresented, materialBox, pauseSession,
   presentStation, presentationBlockReason, recordOutcome, renderDomainMapText, renderSessionSummaryText,
   resumeSession, reviseOutcome, stationCard,
   type CircuitoDomain, type CircuitoOutcome, type CircuitoResources, type CircuitoRoute,
@@ -152,6 +153,36 @@ export default function Circuito60() {
     return () => { if (dialog?.open) dialog.close(); };
   }, [presentingStationId]);
 
+  const presentationMission = presentingStationId ? session?.route.stations.find(s => s.id === presentingStationId)?.mission : undefined;
+  useEffect(() => {
+    if (!presentingStationId || !presentationMission) return;
+    let checkFrame = 0;
+    const paintFrame = requestAnimationFrame(() => {
+      checkFrame = requestAnimationFrame(() => {
+        const dialog = presentDialog.current;
+        const stage = dialog?.querySelector('[data-testid="eon-child-stage"]');
+        if (!dialog?.open || !stage) return;
+        const shown = (node: Element) => {
+          const rect = node.getBoundingClientRect();
+          const style = window.getComputedStyle(node);
+          return rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.bottom > 0
+            && rect.left < window.innerWidth && rect.top < window.innerHeight
+            && style.visibility === "visible" && style.opacity !== "0";
+        };
+        if (!shown(stage)) return;
+        const tiles = Array.from(stage.querySelectorAll(".eon-tile"));
+        const isSequence = presentationMission.kind === "sequence";
+        const ready = isSequence
+          ? presentationMission.options.every(option => tiles.some(tile =>
+            tile.getAttribute("aria-label") === option.label
+            && Boolean(tile.querySelector('[aria-hidden="true"]')?.textContent?.trim()) && shown(tile)))
+          : Array.from(stage.querySelectorAll(".eon-tile, .eon-cover, .eon-trace")).some(shown);
+        if (ready) setSession(previous => previous ? markStationPresented(previous, presentingStationId) : previous);
+      });
+    });
+    return () => { cancelAnimationFrame(paintFrame); cancelAnimationFrame(checkFrame); };
+  }, [presentingStationId, presentationMission]);
+
   useEffect(() => {
     if (!session || session.runningSince === null || review) return;
     const id = window.setInterval(() => setNow(Date.now()), 1000);
@@ -203,7 +234,7 @@ export default function Circuito60() {
   }
 
   function openPresentation() {
-    if (!session || !station) return;
+    if (!session || !station || paused) return;
     const seeded = presentStation(session, station.id, Math.floor(Math.random() * 2 ** 32));
     if (seeded === session) return;
     setSession(seeded);
@@ -216,7 +247,7 @@ export default function Circuito60() {
   }
 
   function choose(outcome: CircuitoOutcome) {
-    if (!session || !station) return;
+    if (!session || !station || paused) return;
     const currentTime = Date.now();
     if (elapsedMs(session, currentTime) >= CIRCUITO_LIMIT_MINUTES * 60_000) return;
     setSession(recordOutcome(session, station.id, outcome, currentTime, notes[station.id]?.trim()));
@@ -234,10 +265,10 @@ export default function Circuito60() {
     <div className="flex min-h-full flex-col items-center justify-center gap-6">
       <ChildJourney route={session.route} index={index} />
       {confirmingChildClose ? <div className="space-y-3 rounded-xl border p-4 text-center" role="group" aria-label="Confirmar retorno à assistente">
-        <p>Voltar ao painel da assistente?</p>
+        <p id="circuito-return-guide">Para voltar ao painel da assistente, segure o botão por um segundo. Pelo teclado, use Enter.</p>
         <div className="flex flex-wrap justify-center gap-2">
           <Button variant="outline" className="min-h-12" onClick={() => setConfirmingChildClose(false)}>Continuar no mapa</Button>
-          <Button className="min-h-12" onClick={() => { setConfirmingChildClose(false); setChildOpen(false); }}>Voltar ao painel</Button>
+          <AdultHoldButton className="min-h-12 rounded-md bg-primary px-4 text-primary-foreground" aria-label="Voltar ao painel" aria-describedby="circuito-return-guide" onHold={() => { setConfirmingChildClose(false); setChildOpen(false); }}>Voltar ao painel</AdultHoldButton>
         </div>
       </div> : <Button variant="outline" className="min-h-12" onClick={() => setConfirmingChildClose(true)}>Chamar a assistente</Button>}
     </div>
@@ -270,10 +301,10 @@ export default function Circuito60() {
             onReveal: () => dispatchPresentation({ type: "reveal-challenge" }),
           }} />
         {confirmingPresentClose ? <div className="space-y-3 rounded-xl border p-4 text-center" role="group" aria-label="Confirmar retorno à assistente">
-          <p>Voltar ao painel da assistente?</p>
+          <p id="circuito-return-guide">Para voltar ao painel da assistente, segure o botão por um segundo. Pelo teclado, use Enter.</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button variant="outline" className="min-h-12" onClick={() => setConfirmingPresentClose(false)}>Continuar na atividade</Button>
-            <Button className="min-h-12" onClick={() => { setConfirmingPresentClose(false); setPresentingStationId(null); }}>Voltar ao painel</Button>
+            <AdultHoldButton className="min-h-12 rounded-md bg-primary px-4 text-primary-foreground" aria-label="Voltar ao painel" aria-describedby="circuito-return-guide" onHold={() => { setConfirmingPresentClose(false); setPresentingStationId(null); }}>Voltar ao painel</AdultHoldButton>
           </div>
         </div> : <Button variant="outline" className="min-h-12" onClick={() => setConfirmingPresentClose(true)}>Chamar a assistente</Button>}
       </div>
@@ -439,7 +470,7 @@ export default function Circuito60() {
               <Button variant="outline" className="min-h-11" onClick={() => setConfirmingDiscard(true)}>
                 Sair e descartar
               </Button>
-              <Button variant="outline" className="min-h-11" disabled={!station || station.status === "aguardando-decisao"}
+              <Button variant="outline" className="min-h-11" disabled={paused || !station || station.status === "aguardando-decisao"}
                 onClick={() => {
                   if (!station) return;
                   const stamped = stampEpisode(session, station.id, Date.now(), episodes.length + 1);
@@ -457,7 +488,7 @@ export default function Circuito60() {
           </p>}
           {paused && <p role="status">Sessão em pausa — o relógio está congelado. Retome do mesmo ponto quando houver clima.</p>}
 
-          {!session.route.mediatedOnly && <Button variant="outline" className="min-h-11" onClick={() => setChildOpen(true)}>Mostrar mapa à criança</Button>}
+          {!session.route.mediatedOnly && <Button variant="outline" className="min-h-11" disabled={paused} onClick={() => setChildOpen(true)}>Mostrar mapa à criança</Button>}
 
           <article aria-label="Painel da assistente" className="space-y-3 rounded-2xl border p-4">
             <p className="text-sm text-muted-foreground">
@@ -477,7 +508,7 @@ export default function Circuito60() {
                     {presentationBlockReason(station, session.route)}
                   </p>
                 : <div className="space-y-1">
-                    <Button className="min-h-11" onClick={openPresentation}>Apresentar esta atividade</Button>
+                    <Button className="min-h-11" disabled={paused} onClick={openPresentation}>Apresentar esta atividade</Button>
                     <p className="text-sm text-muted-foreground">
                       Abre só esta atividade, na tela da criança, e volta ao mesmo ponto do painel.
                     </p>
@@ -487,7 +518,7 @@ export default function Circuito60() {
               <>
                 <div role="group" aria-label="Registrar desfecho" className="flex flex-wrap gap-2">
                   {CIRCUITO_OUTCOMES.map((outcome) => (
-                    <Button key={outcome} className="min-h-11"
+                    <Button key={outcome} className="min-h-11" disabled={paused}
                       variant={session.records[station.id]?.outcome === outcome ? "default" : "outline"}
                       aria-pressed={session.records[station.id]?.outcome === outcome}
                       onClick={() => choose(outcome)}>
@@ -497,7 +528,7 @@ export default function Circuito60() {
                 </div>
                 <label className="block text-sm font-medium">
                   Nota curta opcional (sem identificador)
-                  <textarea className={field} rows={2} maxLength={400}
+                  <textarea className={field} rows={2} maxLength={400} disabled={paused}
                     value={notes[station.id] ?? session.records[station.id]?.note ?? ""}
                     onChange={(event) => setNotes(previous => ({ ...previous, [station.id]: event.target.value }))}
                     placeholder="Descreva o que ocorreu, sem nomes." />
@@ -510,10 +541,10 @@ export default function Circuito60() {
               </>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" className="min-h-11" disabled={index === 0}
+              <Button variant="outline" className="min-h-11" disabled={paused || index === 0}
                 onClick={() => setIndex(index - 1)}>Anterior</Button>
               {index < ordered.length - 1 ? (
-                <Button className="min-h-11" onClick={() => setIndex(index + 1)}>
+                <Button className="min-h-11" disabled={paused} onClick={() => setIndex(index + 1)}>
                   {station.status === "ativa" ? "Próxima estação" : "Pular estação"}
                 </Button>
               ) : (

@@ -468,8 +468,8 @@ export function applyPresentationEvent(
 }
 
 /**
- * Abre a apresentação da missão de origem na própria rota: marca a estação
- * como apresentada e abre a interação (sequência embaralha uma única vez;
+ * Prepara a interação da missão na própria rota, sem contar apresentação.
+ * A UI a confirma quando o estímulo está visível (sequência embaralha uma única vez;
  * reabrir preserva ordem, toques e montagem — sem segunda bateria).
  */
 export function presentStation(session: CircuitoSession, stationId: string, seed: number): CircuitoSession {
@@ -477,7 +477,7 @@ export function presentStation(session: CircuitoSession, stationId: string, seed
   if (!station || presentationBlockReason(station, session.route)) return session;
   const mission = station.mission;
   if (!mission) return session;
-  let next = markStationPresented(session, stationId);
+  let next = markStationOpened(session, stationId);
   if (mission.kind === "sequence") {
     const order = next.interactions[stationId]?.sequence?.order
       ?? sequenceDisplayOrder(mission.options.map((option) => option.label), seed);
@@ -511,7 +511,7 @@ const stationById = (route: CircuitoRoute, id: string) => route.stations.find((s
 export function recordOutcome(
   session: CircuitoSession, stationId: string, outcome: CircuitoOutcome, now: number, note?: string,
 ): CircuitoSession {
-  if (elapsedMs(session, now) >= CIRCUITO_LIMIT_MINUTES * 60_000) return session;
+  if (session.runningSince === null || elapsedMs(session, now) >= CIRCUITO_LIMIT_MINUTES * 60_000) return session;
   const station = stationById(session.route, stationId);
   if (!station || station.status === "aguardando-decisao") return session;
   const previous = session.records[stationId];
@@ -545,7 +545,7 @@ export function recordOutcome(
       reason: "Recusa registrada; recusa é estado próprio, nunca falha.",
       suggestion: "Trocar para estação de outro domínio e voltar depois, se houver clima.",
     });
-    const remaining = order.filter((id) => {
+    const remaining = order.slice(order.indexOf(stationId) + 1).filter((id) => {
       const s = stationById(session.route, id);
       return s?.status === "ativa" && !records[id];
     });

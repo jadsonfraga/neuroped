@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   applyPresentationEvent, buildDomainMap, buildRoute, createSession, presentStation,
-  presentationBlockReason,
+  presentationBlockReason, markStationPresented, pauseSession, recordOutcome,
 } from "../../client/src/features/amanda/circuito60";
 
 function route48() {
@@ -30,11 +30,12 @@ test("estação EON de 48 meses carrega a missão de origem apresentável", () =
   assert.equal(presentationBlockReason(eon, route), null);
 });
 
-test("apresentar marca a estação, embaralha uma vez e preserva toques ao reabrir", () => {
+test("preparar a apresentação não marca a estação, e preserva ordem e toques", () => {
   const route = route48();
   let session = createSession(route, 0);
   session = presentStation(session, "eon", 42);
-  assert.ok(session.presented.includes("eon"), "apresentar deve marcar a estação como apresentada");
+  assert.ok(!session.presented.includes("eon"), "pedir abertura não comprova que o estímulo apareceu");
+  assert.ok(session.opened.includes("eon"));
   const seq = session.interactions.eon?.sequence;
   assert.ok(seq, "abrir a apresentação deve abrir a sequência da missão");
   assert.deepEqual([...seq.order].sort(), ["Planta crescida", "Regar a planta", "Semente brotando"]);
@@ -58,6 +59,8 @@ test("apresentada sem registro cai em 'Apresentada sem registro' no mapa", () =>
   const route = route48();
   let session = createSession(route, 0);
   session = presentStation(session, "eon", 7);
+  assert.ok(buildDomainMap(session).find(e => e.domain === "linguagem")?.visitedNoRecord.includes("História em três cenas"));
+  session = markStationPresented(session, "eon");
   const linguagem = buildDomainMap(session).find((e) => e.domain === "linguagem");
   assert.ok(linguagem);
   assert.ok(linguagem.presentedNoRecord.includes("História em três cenas"));
@@ -103,4 +106,21 @@ test("interação da apresentação não vaza entre sessões", () => {
   const fresh = createSession(route, 0);
   assert.deepEqual(fresh.interactions, {});
   assert.deepEqual(fresh.presented, []);
+});
+
+test("recusa não desloca o cartão atual nem reordena cartões anteriores sem registro", () => {
+  const route = buildRoute({ months: 24 });
+  assert.ok(route);
+  const session = createSession(route, 0);
+  const visual = route.stations.find(s => s.title === "Ache a figura igual");
+  assert.ok(visual);
+  const index = session.order.indexOf(visual.id);
+  const result = recordOutcome(session, visual.id, "recusou", 10);
+  assert.deepEqual(result.order.slice(0,index+1),session.order.slice(0,index+1));
+  assert.equal(result.records[visual.id]?.outcome,"recusou");
+});
+
+test("pausa não aceita novos desfechos de aplicação", () => {
+  const session = pauseSession(createSession(route48(), 0), 10);
+  assert.equal(recordOutcome(session,"eon","demonstrou-espontaneamente",20),session);
 });
