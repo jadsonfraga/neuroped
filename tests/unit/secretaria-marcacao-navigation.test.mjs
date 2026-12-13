@@ -18,8 +18,9 @@ test("Secretaria pública: contato/lista de espera, agendamento só pela recepç
 
   assert.match(app, /import\("@\/pages\/marcacao"\)/);
   assert.match(app, /path="\/marcacao" component=\{MarcacaoPage\}/);
-  assert.match(navigation, /href: "\/marcacao",[\s\S]{0,200}label: "Secretaria IA"/);
-  assert.match(navigation, /Agendamento exclusivamente pela recepção · 1 hora por paciente/);
+  assert.match(navigation, /href: "\/marcacao",[\s\S]{0,200}label: "Contato e lista de espera"/);
+  assert.match(navigation, /Contato com a recepção · lista de espera · sem reserva de horário/);
+  assert.match(navigation, /aliases: \["Secretaria IA"/);
 
   assert.match(page, /import AgendarPage from "@\/pages\/agendar"/);
   assert.match(page, /<main id="conteudo"[^>]*>\s*<AgendarPage \/>\s*<\/main>/, "rota montada fora do Layout traz o próprio landmark <main>");
