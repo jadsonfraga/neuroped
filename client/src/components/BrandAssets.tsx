@@ -22,6 +22,13 @@ import drRetratoEditorial from "@assets/images/dr-jadson-retrato-editorial.svg";
 import drAvatarEditorial from "@assets/images/dr-jadson-avatar-editorial.svg";
 import drConsultorioExecutivo from "@assets/images/dr-jadson-consultorio-executivo.svg";
 import drRecepcaoLogo from "@assets/images/dr-jadson-recepcao-logo.svg";
+// Fotos exatas enviadas e aprovadas pelo Dr. Jadson em 13/12/2026 (a do
+// retrato sentado foi a apontada pela esposa como a mais realista). Têm
+// prioridade sobre qualquer foto gerada: são os arquivos dele, sem retoque.
+import drExataRetrato from "@assets/images/dr-jadson-exata-retrato.svg";
+import drExataEscrevendo from "@assets/images/dr-jadson-exata-escrevendo.svg";
+import drExataEmPe from "@assets/images/dr-jadson-exata-em-pe.svg";
+import drExataBracosCruzados from "@assets/images/dr-jadson-exata-bracos-cruzados.svg";
 // Foto acrescentada em 13/12/2026: a mais realista segundo a esposa do
 // Dr. Jadson (blazer azul-marinho à mesa do consultório). Mesmo envelope SVG.
 import drConsultorioRealista from "@assets/images/dr-jadson-consultorio-realista.svg";
@@ -62,6 +69,14 @@ export const brandAssets = {
     consultorioExecutivo: drConsultorioExecutivo,
     /** foto-6 aprovada: recepção com logo Dr. Jadson Fraga. */
     recepcaoLogo: drRecepcaoLogo,
+    /** Foto exata 13/12/2026: retrato sentado — a mais realista (esposa). */
+    exataRetrato: drExataRetrato,
+    /** Foto exata 13/12/2026: escrevendo no caderno, à mesa do consultório. */
+    exataEscrevendo: drExataEscrevendo,
+    /** Foto exata 13/12/2026: em pé no consultório, retrato vertical. */
+    exataEmPe: drExataEmPe,
+    /** Foto exata 13/12/2026: braços cruzados à mesa do consultório. */
+    exataBracosCruzados: drExataBracosCruzados,
     /** foto acrescentada 13/12/2026: blazer azul-marinho à mesa, a mais realista. */
     consultorioRealista: drConsultorioRealista,
   },
@@ -230,12 +245,48 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     auditRoute: "/qualidade",
   },
   {
+    id: "dr-exata-retrato",
+    group: "Fotografia exata aprovada 2026-12-13",
+    name: "Retrato sentado — foto exata (a mais realista)",
+    path: "attached_assets/images/dr-jadson-exata-retrato.svg",
+    src: brandAssets.photography.exataRetrato,
+    status: "ativo",
+    usage: "carrossel sobre o médico, primeira posição; arquivo exato enviado pelo Dr. Jadson, prioritário sobre fotos geradas",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-exata-escrevendo",
+    group: "Fotografia exata aprovada 2026-12-13",
+    name: "Escrevendo no consultório — foto exata",
+    path: "attached_assets/images/dr-jadson-exata-escrevendo.svg",
+    src: brandAssets.photography.exataEscrevendo,
+    status: "ativo",
+    usage: "carrossel sobre o médico; arquivo exato enviado pelo Dr. Jadson",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-exata-em-pe",
+    group: "Fotografia exata aprovada 2026-12-13",
+    name: "Em pé no consultório — foto exata",
+    path: "attached_assets/images/dr-jadson-exata-em-pe.svg",
+    src: brandAssets.photography.exataEmPe,
+    status: "ativo",
+    usage: "carrossel sobre o médico; arquivo exato enviado pelo Dr. Jadson",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-exata-bracos-cruzados",
+    group: "Fotografia exata aprovada 2026-12-13",
+    name: "Braços cruzados no consultório — foto exata",
+    path: "attached_assets/images/dr-jadson-exata-bracos-cruzados.svg",
+    src: brandAssets.photography.exataBracosCruzados,
+    status: "ativo",
+    usage: "carrossel sobre o médico; arquivo exato enviado pelo Dr. Jadson",
     id: "dr-consultorio-realista",
     group: "Fotografia aprovada 2026-12-13",
     name: "Consultório — blazer azul-marinho (mais realista)",
     path: "attached_assets/images/dr-jadson-consultorio-realista.svg",
     src: brandAssets.photography.consultorioRealista,
-    status: "ativo",
     usage: "carrossel sobre o médico, acrescentada aditivamente sem remover o acervo",
     auditRoute: "/qualidade",
   },
