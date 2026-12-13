@@ -29,6 +29,7 @@ import {
   type ServiceRow,
 } from "./operations/_core";
 import { ensureOperationsHardeningSchema } from "./operations/_access";
+import { insertGuardedWaitlistEntry, waitlistGuardKeys } from "./_publicWaitlistGuard";
 import { enforcePublicAttemptLimit } from "./auth/_rateLimit";
 import { requireBillingEntitlement } from "./billing/_guard";
 import { buildPatientMessage, loadNotificationContext, publicManageUrl } from "./operations/_notificationDelivery";
@@ -653,25 +654,53 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
       }
       const token = randomAccessToken();
       const id = `wait-${crypto.randomUUID()}`;
-      await env.DB.prepare(
-        `INSERT INTO waitlist_entries
-          (id, provider_user_id, clinic_id, service_id, preferred_date, status, access_token_hash,
-           guardian_name_encrypted, guardian_email_encrypted, guardian_phone_encrypted, patient_name_encrypted, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 'waiting', ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(
-        id,
-        provider.user_id,
+      // Clique duplo/reenvio do mesmo pedido não grava segunda linha e a origem
+      // tem teto por hora (functions/api/_publicWaitlistGuard.ts).
+      const guardKeys = await waitlistGuardKeys(env, request, {
         clinicId,
-        service.id,
-        preferredDate,
-        await sha256(token),
-        await encryptText(env, guardianName, "guardian_name"),
-        await encryptText(env, guardianEmail || null, "guardian_email"),
-        await encryptText(env, guardianPhone || null, "guardian_phone"),
-        await encryptText(env, patientName, "patient_name"),
-        now,
-        now,
-      ).run();
+        providerUserId: provider.user_id,
+        serviceId: service.id,
+        patientName,
+        guardianPhone,
+        guardianEmail,
+      });
+      const outcome = await insertGuardedWaitlistEntry(
+        env.DB,
+        guardKeys,
+        id,
+        [
+          "id", "provider_user_id", "clinic_id", "service_id", "preferred_date", "status", "access_token_hash",
+          "guardian_name_encrypted", "guardian_email_encrypted", "guardian_phone_encrypted", "patient_name_encrypted",
+          "created_at", "updated_at",
+        ],
+        [
+          id,
+          provider.user_id,
+          clinicId,
+          service.id,
+          preferredDate,
+          "waiting",
+          await sha256(token),
+          await encryptText(env, guardianName, "guardian_name"),
+          await encryptText(env, guardianEmail || null, "guardian_email"),
+          await encryptText(env, guardianPhone || null, "guardian_phone"),
+          await encryptText(env, patientName, "patient_name"),
+          now,
+          now,
+        ],
+        new Date(now),
+      );
+      if (outcome === "duplicate") {
+        // O pedido anterior continua em aberto com a recepção; nenhum código novo.
+        return jsonResponse({ ok: true, status: "waiting", duplicate: true }, 200);
+      }
+      if (outcome === "limited") {
+        return errorResponse(
+          "Muitos pedidos enviados deste aparelho na última hora. Tente mais tarde ou fale com a recepção da clínica.",
+          "WAITLIST_RATE_LIMITED",
+          429,
+        );
+      }
       return jsonResponse({ ok: true, waitlistId: id, accessToken: token, status: "waiting" }, 201);
     }
 

@@ -177,6 +177,11 @@ const asB = contextFor("clinic-b");
 
   const dashboardAAfter = await (await opsGet(asA() as never)).json() as any;
   const appointmentIdA = dashboardAAfter.appointments[0].id;
+  // Check-in só existe no dia da consulta (FUTURE_APPOINTMENT): criada no futuro,
+  // a consulta é trazida para hoje antes das transições de status abaixo.
+  const todayLocal = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Recife" }).format(new Date());
+  raw.prepare(`UPDATE appointments SET starts_at_local = ?, ends_at_local = ? WHERE id = ?`)
+    .run(`${todayLocal}T10:00`, `${todayLocal}T11:00`, appointmentIdA);
   assert.equal(dashboardAAfter.appointments[0].guardianName, "Responsável A");
 
   const dashboardB = await (await opsGet(asB() as never)).json() as any;

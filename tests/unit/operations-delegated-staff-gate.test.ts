@@ -173,8 +173,10 @@ assert.equal(dashboardProf.status, 200, "controle: profissional passa pelo gate"
 const serviceId = dashboardProf.body.services[0].id as string;
 
 {
-  // Hoje no fuso da clínica: o passo 2 faz check-in, que só existe no dia.
-  const tomorrow = nowInProviderTimezone("America/Recife").slice(0, 10);
+  // Agendamento só no futuro; o passo 2 faz check-in, que só existe no dia: a
+  // consulta nasce amanhã e é trazida para hoje (fuso da clínica) logo abaixo.
+  const today = nowInProviderTimezone("America/Recife").slice(0, 10);
+  const tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
   const created = await call("prof-a", "professional", {
     body: {
       action: "create_appointment",
@@ -186,6 +188,8 @@ const serviceId = dashboardProf.body.services[0].id as string;
     },
   });
   assert.equal(created.status, 200, `profissional agenda consulta: ${JSON.stringify(created.body)}`);
+  raw.prepare(`UPDATE appointments SET starts_at_local = replace(starts_at_local, ?, ?), ends_at_local = replace(ends_at_local, ?, ?)`)
+    .run(tomorrow, today, tomorrow, today);
 }
 
 // 1. Secretária vinculada lê a agenda do profissional (antes: 409).
