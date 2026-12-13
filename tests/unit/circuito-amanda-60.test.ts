@@ -83,12 +83,53 @@ test("24–71m: substituição troca exatamente uma etapa, sem mudar o tempo", (
     assert.ok(route.substitutions.length >= 1, `${months}m sem substituição ofertada`);
     for (const sub of route.substitutions) {
       const swapped = applySubstitution(route, sub.slot);
-      const changed = swapped.stations.filter((s, i) => s.title !== route.stations[i]?.title || s.id !== route.stations[i]?.id);
-      assert.equal(changed.length, 1, `${months}m ${sub.slot} trocou ${changed.length} etapas`);
-      assert.equal(swapped.stations.length, route.stations.length);
+      const executable = (value: CircuitoRoute) => value.stations.filter((s) =>
+        s.status !== "aguardando-decisao" && !s.id.startsWith("sem-oportunidade-substituicao-"));
+      const before = executable(route);
+      const after = executable(swapped);
+      const removed = before.filter((s) => !after.some((item) => item.id === s.id && item.title === s.title));
+      const added = after.filter((s) => !before.some((item) => item.id === s.id && item.title === s.title));
+      assert.equal(before.length, after.length, `${months}m ${sub.slot} mudou a quantidade de etapas executáveis`);
+      assert.equal(removed.length, 1, `${months}m ${sub.slot} removeu ${removed.length} etapas`);
+      assert.equal(added.length, 1, `${months}m ${sub.slot} acrescentou ${added.length} etapas`);
       assert.equal(swapped.plannedMinutes, route.plannedMinutes);
+      assert.equal(applySubstitution(swapped, sub.slot), swapped, "repetir o mesmo swap não duplica a rota");
     }
   }
+  const changedDomain = applySubstitution(routeFor(24), "direct");
+  const cognition = buildDomainMap(createSession(changedDomain, 0)).find((entry) => entry.domain === "cognicao");
+  assert.ok(cognition?.noOpportunity.some((item) => /trocada/i.test(item.reason)));
+  assert.deepEqual(cognition?.awaitingDecision, [], "etapa aprovada trocada não vira pendência clínica");
+  assert.equal(childJourney(changedDomain, 0).stops.length,
+    changedDomain.stations.filter((station) => station.status === "ativa").length,
+  "mapa da criança não cria parada para etapa sem oportunidade");
+});
+
+test("substituição reconcilia lacunas e âncoras com o domínio real da atividade", () => {
+  for (const months of [24, 36, 48, 60]) {
+    const route = routeFor(months);
+    for (const sub of route.substitutions) {
+      const swapped = applySubstitution(route, sub.slot);
+      assert.ok(swapped.totalWithTransitions <= 60, `${months}m ${sub.title} excedeu 60 min`);
+      for (const domain of CIRCUITO_DOMAINS) {
+        const stations = swapped.stations.filter((s) => s.domain === domain);
+        const observable = stations.filter((s) => s.status !== "aguardando-decisao");
+        const gaps = stations.filter((s) => s.status === "aguardando-decisao");
+        assert.equal(gaps.length, observable.length ? 0 : 1,
+          `${months}m ${sub.title}: lacuna incoerente em ${domain}`);
+        const active = observable.filter((s) => s.status === "ativa");
+        assert.equal(active.filter((s) => s.essential).length, active.length ? 1 : 0,
+          `${months}m ${sub.title}: âncora incoerente em ${domain}`);
+      }
+    }
+  }
+  const fourYears = routeFor(48);
+  const approvedSocialOption = fourYears.substitutions.find((sub) => sub.domain === "social");
+  assert.ok(approvedSocialOption);
+  const socialRoute = applySubstitution(fourYears, approvedSocialOption.slot);
+  assert.ok(CIRCUITO_DOMAINS.every((domain) =>
+    socialRoute.stations.some((station) => station.domain === domain && station.status === "ativa")),
+  "opção EON existente cobre os cinco domínios aos 4 anos sem acrescentar bateria");
 });
 
 test("prancha visual respeita AMANDA_PICTURE_SWAP_MAX_MONTHS; acima do limite não é ofertada", () => {

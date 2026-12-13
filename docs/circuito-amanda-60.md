@@ -33,6 +33,11 @@ da Amanda (interação, visual, linguagem, aprendizagem, raciocínio, motor) sã
 mapeados aos 5 domínios do circuito pela origem: interação→social;
 linguagem→linguagem; aprendizagem/raciocínio→cognição; cartões de marca ou traço explicitamente observáveis→motor fino; movimento no apoio habitual→motor grosso. Reconhecimento visual e outras atividades com resposta por desenho não recebem um desses domínios automaticamente.
 
+Ao trocar uma etapa já existente, a rota recalcula as âncoras pelo domínio da
+atividade que entrou. A lacuna anterior desaparece se o domínio ganhou uma
+estação; se a troca tirou a única oportunidade de outro domínio, o mapa declara
+“sem oportunidade por substituição”, sem chamá-la de pendência clínica.
+
 ## Matriz faixa × domínio
 
 A matriz canônica está em [`docs/clinical/CIRCUITO_AMANDA_60_MATRIZ.md`](clinical/CIRCUITO_AMANDA_60_MATRIZ.md), gerada de `prepareAmandaPlan` e `circuitMatrix`. Ela lista as 17 faixas, os cartões de origem e as lacunas. A atribuição de motricidade fina só cobre cartões cujo texto de origem descreve marca ou traço; a opção de desenhar uma resposta não equivale a uma estação motora fina. Uma lacuna clínica é pulável e nunca oferece roteiro inventado à criança.
