@@ -13,6 +13,12 @@ import {
   AMANDA_PICTURE_SWAP_MAX_MONTHS, amandaSwaps, prepareAmandaPlan,
   type AmandaStep, type NeonatalBand,
 } from "./plan";
+import { supportsEmbeddedEon } from "./eonEmbedding";
+import {
+  amendInteraction, sequenceDisplayOrder,
+  type InteractionEvent, type StepInteraction,
+} from "./interaction";
+import type { EonMission } from "../eon-digital/protocol";
 
 export const CIRCUITO_VERSION = "Circuito Amanda 60 · roteiro observacional autoral não validado";
 export const CIRCUITO_LIMIT_MINUTES = 60;
@@ -88,6 +94,8 @@ export type CircuitoStation = {
   skippable: boolean;
   status: CircuitoStationStatus;
   statusReason?: string;
+  /** Missão de origem apresentável nesta rota (EON Digital), quando houver. */
+  mission?: EonMission;
 };
 
 export type CircuitoSubstitution = { slot: string; title: string; source: string; domain: CircuitoDomain | null; pictureBoard: boolean };
@@ -167,6 +175,7 @@ function stationFromStep(step: AmandaStep, months: number, resources: CircuitoRe
     childScreen: months >= 24 && step.mode === "tablet",
     prompt: step.prompt, observe: step.observe, limit: step.limit, setup: step.setup,
     material, needsMaterialBox, essential: false, skippable: true, status, statusReason,
+    ...(step.mission ? { mission: step.mission } : {}),
   };
 }
 
@@ -388,13 +397,95 @@ export type CircuitoSession = {
   adaptations: CircuitoAdaptation[];
   accumulatedMs: number;
   runningSince: number | null;
+  /** Estações cujo cartão foi aberto no painel adulto nesta sessão. */
+  opened: string[];
+  /** Estações cujo estímulo foi de fato apresentado à criança nesta sessão. */
+  presented: string[];
+  /** Estado de interação das apresentações (mesmo contrato da Amanda clássica). */
+  interactions: Record<string, StepInteraction>;
 };
 
 export function createSession(route: CircuitoRoute, now: number): CircuitoSession {
   return {
     route, order: route.stations.map((s) => s.id), records: {}, adaptations: [],
-    accumulatedMs: 0, runningSince: now,
+    accumulatedMs: 0, runningSince: now, opened: [], presented: [], interactions: {},
   };
+}
+
+/**
+ * Abrir o cartão da estação no painel adulto NÃO é apresentar a tarefa:
+ * registra só a visita, sem criar registro, desfecho ou adaptação.
+ * Estado temporário da sessão; nada persiste fora dela.
+ */
+export function markStationOpened(session: CircuitoSession, stationId: string): CircuitoSession {
+  const station = session.route.stations.find((s) => s.id === stationId);
+  if (!station || station.status === "aguardando-decisao") return session;
+  if (session.opened.includes(stationId)) return session;
+  return { ...session, opened: [...session.opened, stationId] };
+}
+
+/**
+ * Apresentar o estímulo à criança é um fato distinto de abrir o cartão:
+ * implica a abertura e fica registrado à parte, para o mapa distinguir
+ * "apresentada sem registro" de "visitada sem registro".
+ */
+export function markStationPresented(session: CircuitoSession, stationId: string): CircuitoSession {
+  const station = session.route.stations.find((s) => s.id === stationId);
+  if (!station || station.status === "aguardando-decisao") return session;
+  if (session.presented.includes(stationId)) return session;
+  return {
+    ...session,
+    opened: session.opened.includes(stationId) ? session.opened : [...session.opened, stationId],
+    presented: [...session.presented, stationId],
+  };
+}
+
+/**
+ * Motivo pelo qual a estação NÃO pode ser apresentada à criança nesta rota,
+ * ou null quando pode. Bloqueio é seguro e explícito: estímulo ausente ou
+ * íntegro não confirmado nunca força resultado — a assistente segue a rota
+ * e registra o desfecho (inclusive "sem oportunidade") no painel adulto.
+ */
+export function presentationBlockReason(station: CircuitoStation, route: CircuitoRoute): string | null {
+  if (station.status !== "ativa") return station.statusReason ?? "Estação não está ativa nesta rota.";
+  if (route.mediatedOnly || !station.childScreen) {
+    return "Nesta faixa a observação é mediada pelo cuidador, sem estímulo digital para a criança.";
+  }
+  if (!station.mission) {
+    return "Esta estação não tem atividade apresentável incorporada nesta rota; observe pela interação habitual e registre o desfecho.";
+  }
+  if (!supportsEmbeddedEon(station.mission)) {
+    return "Estímulo da missão indisponível ou íntegro não confirmado: siga sem forçar resultado e registre sem oportunidade, se for o caso.";
+  }
+  return null;
+}
+
+/** Aplica um evento de interação da apresentação (contrato da Amanda clássica). */
+export function applyPresentationEvent(
+  session: CircuitoSession, stationId: string, event: InteractionEvent,
+): CircuitoSession {
+  return { ...session, interactions: amendInteraction(session.interactions, stationId, event) };
+}
+
+/**
+ * Abre a apresentação da missão de origem na própria rota: marca a estação
+ * como apresentada e abre a interação (sequência embaralha uma única vez;
+ * reabrir preserva ordem, toques e montagem — sem segunda bateria).
+ */
+export function presentStation(session: CircuitoSession, stationId: string, seed: number): CircuitoSession {
+  const station = session.route.stations.find((s) => s.id === stationId);
+  if (!station || presentationBlockReason(station, session.route)) return session;
+  const mission = station.mission;
+  if (!mission) return session;
+  let next = markStationPresented(session, stationId);
+  if (mission.kind === "sequence") {
+    const order = next.interactions[stationId]?.sequence?.order
+      ?? sequenceDisplayOrder(mission.options.map((option) => option.label), seed);
+    next = applyPresentationEvent(next, stationId, { type: "open-sequence", order });
+  } else if (mission.kind === "wrong" || mission.kind === "switch") {
+    next = applyPresentationEvent(next, stationId, { type: "open-challenge", kind: mission.kind });
+  }
+  return next;
 }
 
 export function elapsedMs(session: CircuitoSession, now: number): number {
@@ -536,6 +627,12 @@ export type CircuitoDomainMapEntry = {
   notDemonstrated: { title: string; note: string }[];
   refused: string[];
   noOpportunity: { title: string; reason: string }[];
+  /** Estímulo apresentado à criança, mas nenhum desfecho registrado. */
+  presentedNoRecord: string[];
+  /** Cartão aberto no painel adulto, sem apresentação e sem registro. */
+  visitedNoRecord: string[];
+  /** Nunca aberta nesta sessão (ou desfecho explícito "não alcançado"). */
+  notVisited: string[];
   awaitingDecision: string[];
   plannedMinutes: number;
   adaptations: CircuitoAdaptation[];
@@ -546,7 +643,8 @@ export function buildDomainMap(session: CircuitoSession): CircuitoDomainMapEntry
     const stations = session.route.stations.filter((s) => s.domain === domain);
     const entry: CircuitoDomainMapEntry = {
       domain, label: circuitoDomainLabels[domain], demonstrated: [], notDemonstrated: [],
-      refused: [], noOpportunity: [], awaitingDecision: [], plannedMinutes: 0,
+      refused: [], noOpportunity: [], presentedNoRecord: [], visitedNoRecord: [], notVisited: [],
+      awaitingDecision: [], plannedMinutes: 0,
       adaptations: session.adaptations.filter((a) => stationById(session.route, a.stationId)?.domain === domain),
     };
     for (const station of stations) {
@@ -558,8 +656,14 @@ export function buildDomainMap(session: CircuitoSession): CircuitoDomainMapEntry
       const record = session.records[station.id];
       if (station.status === "sem-oportunidade") {
         entry.noOpportunity.push({ title: station.title, reason: station.statusReason ?? "Sem oportunidade hoje." });
-      } else if (!record || record.outcome === "nao-alcancado") {
-        entry.noOpportunity.push({ title: station.title, reason: "Não alcançado nesta sessão." });
+      } else if (!record) {
+        // Sem desfecho: o estado da estação decide — nunca vira recusa,
+        // falha ou falta de habilidade.
+        if (session.presented.includes(station.id)) entry.presentedNoRecord.push(station.title);
+        else if (session.opened.includes(station.id)) entry.visitedNoRecord.push(station.title);
+        else entry.notVisited.push(station.title);
+      } else if (record.outcome === "nao-alcancado") {
+        entry.notVisited.push(station.title);
       } else if (record.outcome.startsWith("demonstrou")) {
         entry.demonstrated.push({ title: station.title, outcome: circuitoOutcomeLabels[record.outcome], note: record.note });
       } else if (record.outcome === "nao-demonstrou-nesta-oportunidade") {
@@ -603,6 +707,18 @@ export function renderDomainMapText(session: CircuitoSession): string {
       ? entry.notDemonstrated.map((d) => `- ${d.title}${d.note ? ` — nota: ${d.note}` : ""}`)
       : ["- Nenhum registro nesta categoria."]));
     if (entry.refused.length) lines.push(`Recusou (respeitado): ${entry.refused.join("; ")}.`);
+    if (entry.presentedNoRecord.length) {
+      lines.push("Apresentada sem registro:");
+      lines.push(...entry.presentedNoRecord.map((title) => `- ${title}`));
+    }
+    if (entry.visitedNoRecord.length) {
+      lines.push("Visitada sem registro:");
+      lines.push(...entry.visitedNoRecord.map((title) => `- ${title}`));
+    }
+    if (entry.notVisited.length) {
+      lines.push("Não visitada/não alcançada:");
+      lines.push(...entry.notVisited.map((title) => `- ${title}`));
+    }
     lines.push("Sem oportunidade:");
     lines.push(...(entry.noOpportunity.length
       ? entry.noOpportunity.map((d) => `- ${d.title}: ${d.reason}`)
@@ -632,6 +748,20 @@ export function renderSessionSummaryText(session: CircuitoSession): string {
   const lines: string[] = [
     `Resumo da sessão — ${route.band} (${route.months} meses) · ${route.plannedMinutes} min planejados · cobertura: ${coverage.active.length} de 5 domínios com estação ativa`,
   ];
+  // Estados de visita (PR1): o resumo não pode contradizer o mapa — estação
+  // sem desfecho é contada pelo estado real (apresentada/visitada/não
+  // visitada), nunca como ausência de habilidade. Detalhes no mapa abaixo.
+  const visitCounts = { presented: 0, visited: 0, notVisited: 0 };
+  for (const entry of buildDomainMap(session)) {
+    visitCounts.presented += entry.presentedNoRecord.length;
+    visitCounts.visited += entry.visitedNoRecord.length;
+    visitCounts.notVisited += entry.notVisited.length;
+  }
+  if (visitCounts.presented + visitCounts.visited + visitCounts.notVisited > 0) {
+    lines.push(
+      `Sem desfecho registrado: ${visitCounts.presented} apresentada(s), ${visitCounts.visited} visitada(s) e ${visitCounts.notVisited} não visitada(s) — detalhes no mapa.`,
+    );
+  }
   for (const entry of buildDomainMap(session)) {
     if (entry.awaitingDecision.length && !entry.demonstrated.length && !entry.notDemonstrated.length && !entry.noOpportunity.length) {
       lines.push(`${entry.label}: não avaliado nesta sessão (aguardando decisão clínica)`);
