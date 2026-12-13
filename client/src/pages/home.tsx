@@ -408,8 +408,8 @@ export default function HomePage() {
           <div className="space-y-3.5">
             <figure className="np-hero-photo">
               <SafeAssetImage
-                src={brandAssets.photography.atendimentoCrianca}
-                alt="Dr. Jadson Fraga em atendimento, montando uma torre de blocos com uma criança"
+                src={brandAssets.photography.consultorioCapa}
+                alt="Dr. Jadson Fraga de jaleco vermelho com capa, sorrindo no consultório"
                 className="np-hero-photo__img"
                 priority
               />

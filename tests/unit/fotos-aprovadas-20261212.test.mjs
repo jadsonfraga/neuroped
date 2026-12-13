@@ -1,0 +1,65 @@
+// Fotos profissionais aprovadas em 12/12/2026: melhoria aditiva, sem
+// desconfigurar o que foi criado. Posições combinadas com o Dr. Jadson:
+// foto-1 boas-vindas + agenda/contato; foto-4 sobre + documentos + avatar;
+// foto-2 Amanda/pragmática (preparação, fora da tela da criança);
+// foto-3 só apresentação/divulgação.
+import { readFileSync, statSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const read = (p) => readFileSync(p, "utf8");
+const brand = read("client/src/components/BrandAssets.tsx");
+const home = read("client/src/pages/home.tsx");
+const agendar = read("client/src/pages/agendar.tsx");
+const sobre = read("client/src/pages/sobre.tsx");
+const pageHero = read("client/src/components/PageHero.tsx");
+const amanda = read("client/src/features/amanda/Amanda.tsx");
+const social = read("client/src/features/social-mind/SocialMind.tsx");
+const layout = read("client/src/components/Layout.tsx");
+
+// Assets aprovados registrados e leves para web.
+for (const key of ["consultorioCapa", "selfieBrinquedos", "corredorCapa", "retratoEditorial", "avatarEditorial"]) {
+  assert.ok(brand.includes(`${key}:`), `brandAssets sem ${key}`);
+}
+for (const file of [
+  "dr-jadson-consultorio-capa.svg",
+  "dr-jadson-selfie-brinquedos.svg",
+  "dr-jadson-corredor-capa.svg",
+  "dr-jadson-retrato-editorial.svg",
+  "dr-jadson-avatar-editorial.svg",
+]) {
+  const { size } = statSync(`attached_assets/images/${file}`);
+  assert.ok(size > 5_000 && size < 100_000, `${file} fora do peso web: ${size}`);
+}
+
+// foto-1: boas-vindas e agenda/contato (só no perfil do Dr. Jadson).
+assert.ok(home.includes("brandAssets.photography.consultorioCapa"));
+assert.ok(agendar.includes("brandAssets.photography.consultorioCapa"));
+assert.ok(agendar.includes("/jadson fraga/i.test(profile.displayName)"));
+assert.ok(agendar.includes("<UserRound"), "ícone genérico removido da agenda");
+
+// foto-4: sobre o médico e documentos, escudo preservado.
+assert.ok(sobre.includes("brandAssets.photography.retratoEditorial"));
+assert.ok(pageHero.includes("brandAssets.photography.avatarEditorial"));
+assert.ok(pageHero.includes("brandAssets.masterShield"), "escudo removido do PageHero");
+
+// foto-3: só apresentação (sobre), fora de telas de tarefa.
+assert.ok(sobre.includes("brandAssets.photography.corredorCapa"));
+for (const [name, src] of [["amanda", amanda], ["social", social], ["agendar", agendar]]) {
+  assert.ok(!src.includes("corredorCapa"), `foto-3 vazou para tela de tarefa: ${name}`);
+}
+
+// foto-2: Amanda e pragmática, só na preparação/setup.
+assert.ok(amanda.includes("!plan && <img src={brandAssets.photography.selfieBrinquedos}"));
+assert.ok(social.includes("brandAssets.photography.selfieBrinquedos"));
+
+// Acervo anterior preservado no sobre.
+for (const kept of ["drLogoSuper", "drSelfie", "drArte"]) {
+  assert.ok(sobre.includes(kept), `acervo removido de sobre: ${kept}`);
+}
+
+// Avatar: foto só para o Dr. Jadson; sessão dos demais mantém iniciais.
+assert.ok(layout.includes("/jadson fraga/i.test(user.name)"));
+assert.ok(layout.includes("brandAssets.photography.avatarEditorial"));
+assert.ok(layout.includes("sessionInitials(user.name)"), "avatar de sessão desconfigurado");
+
+console.log("fotos-aprovadas-20261212 ok");
