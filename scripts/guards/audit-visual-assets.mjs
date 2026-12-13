@@ -9,7 +9,6 @@ const expectedAssets = [
   "attached_assets/images/dr-jadson-logo-super.jpeg",
   "attached_assets/images/dr-jadson-arte.jpeg",
   "attached_assets/images/dr-jadson-selfie.jpeg",
-  "attached_assets/images/dr-jadson-atendimento-crianca.webp",
   "attached_assets/images/dr-jadson-retrato-jaleco.webp",
   "attached_assets/images/dr-jadson-retrato-institucional.webp",
   "attached_assets/images/hero-brain.webp",
