@@ -72,4 +72,65 @@ assert.match(listing, /lista de espera/i);
 assert.match(listing, /recep[çc][ãa]o/i);
 assert.match(listing, /CRM-PE 25227/);
 
+
+// Icones dedicados: maskable com respiro e monocromatico existem, sao PNG
+// 512x512 e diferem do icone comum (full-bleed seria cortado pela mascara).
+import { readFileSync as readBin } from "node:fs";
+const pngSize = (p) => {
+  const b = readBin(join(root, p));
+  assert.equal(b.toString("ascii", 1, 4), "PNG", `${p} nao e PNG`);
+  return [b.readUInt32BE(16), b.readUInt32BE(20)];
+};
+// Os PNGs gerados aguardam commit binario (push deste ambiente e UTF-8):
+// o script reprodutivel e obrigatorio; se os PNGs existirem, tamanho e
+// diferenca para o full-bleed sao conferidos, e manifest/TWA devem apontar
+// para eles.
+const genScript = read("android-twa/scripts/generate-store-assets.py");
+for (const out of ["icon-maskable-512.png", "icon-monochrome-512.png", "feature-graphic-1024x500.png"]) {
+  assert.ok(genScript.includes(out), `script de ativos sem saida ${out}`);
+}
+if (existsSync(join(root, "client/public/icon-maskable-512.png"))) {
+  for (const [p, size] of [
+    ["client/public/icon-maskable-512.png", 512],
+    ["client/public/icon-maskable-192.png", 192],
+    ["client/public/icon-monochrome-512.png", 512],
+  ]) assert.deepEqual(pngSize(p), [size, size], `${p} fora do tamanho`);
+  assert.deepEqual(
+    pngSize("android-twa/store/assets/feature-graphic-1024x500.png"),
+    [1024, 500],
+    "feature graphic fora de 1024x500",
+  );
+  assert.notEqual(
+    read("client/public/icon-maskable-512.png"),
+    read("client/public/icon-512.png"),
+    "maskable nao pode ser copia do icone full-bleed",
+  );
+  assert.ok(manifest.icons.some((i) => i.purpose === "maskable" && i.src.includes("maskable")));
+  assert.ok(manifest.icons.some((i) => i.purpose === "monochrome"));
+  assert.match(twa.maskableIconUrl, /icon-maskable-512\.png$/);
+  assert.match(twa.monochromeIconUrl, /icon-monochrome-512\.png$/);
+}
+
+// Ficha completa e honesta: classificacao, publico 18+ sem mirar crianca,
+// saude, exclusao descrita sem declarar o que ainda nao esta no ar.
+for (const needle of [/[Cc]lassifica/, /18\+/, /não é dirigido a crianças/, /declaração de apps de saúde/i, /exclusao-de-conta/, /não mergeado/, /[Aa]núncios: \*\*nenhum\*\*/]) {
+  assert.match(listing, needle, `ficha sem: ${needle}`);
+}
+
+// Seguranca de dados item a item e lancamento repetivel, sem termo proibido
+// e sem declarar conformidade.
+const dataSafety = read("android-twa/store/seguranca-de-dados.md");
+for (const needle of [/Informações de saúde/, /Asaas/, /Resend/, /Cloudflare/, /cifrados em trânsito/, /não é declaração de/, /\[confirmar\]/]) {
+  assert.match(dataSafety, needle, `seguranca de dados sem: ${needle}`);
+}
+const release = read("android-twa/store/lancamento-e-assinatura.md");
+for (const needle of [/US\$ 25/, /keytool/, /Play App Signing/, /API 36/, /versionCode/, /D-U-N-S/]) {
+  assert.match(release, needle, `lancamento sem: ${needle}`);
+}
+for (const doc of [dataSafety, release]) {
+  for (const banned of [/nesplora/i, /\beeg\b/i, /garant\w+ resultado/i]) {
+    assert.ok(!banned.test(doc), `documento da loja com termo proibido: ${banned}`);
+  }
+}
+
 console.log("android-twa-static: OK");

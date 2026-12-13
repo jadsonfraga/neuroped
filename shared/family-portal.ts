@@ -143,6 +143,30 @@ export function findForbiddenInterpretation(text: string): string | null {
   return null;
 }
 
+/**
+ * Promessa de cura/resultado e dose em texto livre para a família.
+ * Orientação livre nunca prescreve: dose, posologia e promessa de
+ * resultado ficam para a consulta e para o documento médico próprio.
+ * "Não altere a dose combinada" (sem número) continua permitido.
+ */
+const FORBIDDEN_PROMISE_OR_DOSE = [
+  /\bcura(r|do|da|ra)?\b/, /\bgarant\w*/, /\bpromet\w*/, /\bpromessa\b/,
+  /\bresultado (garantido|certo|assegurado)\b/,
+  /\b(vai|ira|deve) (melhorar|ficar bem|se recuperar)\b/,
+  /\b\d+([.,]\d+)?\s*(mg|ml|mcg|ug|gotas?|comprimidos?|capsulas?|colheres?)\b/,
+  /\b\d+\s*(x|vezes)\s*(ao|por)\s*dia\b/,
+  /\b(aumente|diminua|reduza|suspenda|interrompa|dobre)\b[^.]{0,40}\b(medicamento|remedio|dose)\b/,
+];
+
+export function findForbiddenPromiseOrDose(text: string): string | null {
+  const folded = fold(text);
+  for (const pattern of FORBIDDEN_PROMISE_OR_DOSE) {
+    const match = folded.match(pattern);
+    if (match) return match[0];
+  }
+  return null;
+}
+
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; message: string };
 
 function str(value: unknown, max: number): string {
@@ -162,7 +186,9 @@ function validDay(value: string): boolean {
 
 function checkFree(label: string, text: string): string | null {
   const hit = findForbiddenInterpretation(text);
-  return hit ? `${label}: o texto contém "${hit}", que sugere diagnóstico, nível ou classificação. Esses conteúdos ficam para a consulta.` : null;
+  if (hit) return `${label}: o texto contém "${hit}", que sugere diagnóstico, nível ou classificação. Esses conteúdos ficam para a consulta.`;
+  const promiseOrDose = findForbiddenPromiseOrDose(text);
+  return promiseOrDose ? `${label}: o texto contém "${promiseOrDose}", que sugere promessa de cura/resultado ou dose. Orientação livre não prescreve nem promete resultado; isso fica para a consulta.` : null;
 }
 
 /** Valida o que o médico montou (sem documentos: esses são resolvidos no servidor a partir do prontuário). */
