@@ -4,11 +4,14 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 import type { NeonatalBand } from "./plan";
+import { EonSingleMission } from "@/features/eon-digital/EonDigital";
+import type { InteractionEvent } from "./interaction";
 import { snapshotCircuitoProtocol, type CircuitoProtocolSnapshot } from "./protocolSnapshot";
 import {
   CIRCUITO_CONTEXT_OPTIONS, CIRCUITO_DOMAINS, CIRCUITO_LIMIT_MINUTES, CIRCUITO_OUTCOMES, CIRCUITO_VERSION,
   applySubstitution, buildRoute, childJourney, circuitoDomainLabels, circuitoOutcomeLabels,
-  createSession, elapsedMs, materialBox, pauseSession, recordOutcome, renderDomainMapText,
+  applyPresentationEvent, createSession, elapsedMs, markStationOpened, materialBox, pauseSession,
+  presentStation, presentationBlockReason, recordOutcome, renderDomainMapText,
   resumeSession, reviseOutcome, stationCard,
   type CircuitoDomain, type CircuitoOutcome, type CircuitoResources, type CircuitoRoute,
   type CircuitoSession,
@@ -63,9 +66,12 @@ export default function Circuito60() {
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [childOpen, setChildOpen] = useState(false);
   const [confirmingChildClose, setConfirmingChildClose] = useState(false);
+  const [presentingStationId, setPresentingStationId] = useState<string | null>(null);
+  const [confirmingPresentClose, setConfirmingPresentClose] = useState(false);
   const [now, setNow] = useState(Date.now);
   const heading = useRef<HTMLHeadingElement>(null);
   const childDialog = useRef<HTMLDialogElement>(null);
+  const presentDialog = useRef<HTMLDialogElement>(null);
 
   const months = /^\d{1,3}$/.test(age) ? Number(age) : null;
   const preview = useMemo(
@@ -76,6 +82,15 @@ export default function Circuito60() {
     ? session.order.map((id) => session.route.stations.find((s) => s.id === id)).filter(Boolean)
     : [];
   const station = ordered[index];
+  // Exibir o cartão da estação no painel adulto marca a visita (nunca a
+  // apresentação): o mapa distingue "visitada sem registro" de "não visitada".
+  const stationId = station?.id;
+  const stationActive = station?.status === "ativa";
+  useEffect(() => {
+    if (!session || review || !stationId || !stationActive) return;
+    setSession(previous => (previous ? markStationOpened(previous, stationId) : previous));
+  }, [session, review, stationId, stationActive]);
+
   const paused = Boolean(session && session.runningSince === null && !review);
   const elapsed = session ? elapsedMs(session, now) : 0;
 
@@ -111,6 +126,31 @@ export default function Circuito60() {
     }
     return () => { if (dialog?.open) dialog.close(); };
   }, [childOpen]);
+  useEffect(() => {
+    if (!presentingStationId) return;
+    const hold = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); }
+      if (event.key === "Tab") {
+        const controls = Array.from(presentDialog.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []);
+        if (!controls.length) return;
+        event.preventDefault();
+        const current = controls.indexOf(document.activeElement as HTMLButtonElement);
+        const next = event.shiftKey ? (current <= 0 ? controls.length - 1 : current - 1) : (current + 1) % controls.length;
+        controls[next].focus();
+      }
+    };
+    window.addEventListener("keydown", hold, true);
+    return () => window.removeEventListener("keydown", hold, true);
+  }, [presentingStationId]);
+  useEffect(() => {
+    if (!presentingStationId) return;
+    const dialog = presentDialog.current;
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector("button")?.focus();
+    }
+    return () => { if (dialog?.open) dialog.close(); };
+  }, [presentingStationId]);
 
   useEffect(() => {
     if (!session || session.runningSince === null || review) return;
@@ -158,6 +198,21 @@ export default function Circuito60() {
     setDismissedQuestions([]);
     setEditedQuestions({});
     setChildOpen(false);
+    setPresentingStationId(null);
+    setConfirmingPresentClose(false);
+  }
+
+  function openPresentation() {
+    if (!session || !station) return;
+    const seeded = presentStation(session, station.id, Math.floor(Math.random() * 2 ** 32));
+    if (seeded === session) return;
+    setSession(seeded);
+    setPresentingStationId(station.id);
+  }
+
+  function dispatchPresentation(event: InteractionEvent) {
+    if (!presentingStationId) return;
+    setSession(previous => (previous ? applyPresentationEvent(previous, presentingStationId, event) : previous));
   }
 
   function choose(outcome: CircuitoOutcome) {
@@ -187,6 +242,43 @@ export default function Circuito60() {
       </div> : <Button variant="outline" className="min-h-12" onClick={() => setConfirmingChildClose(true)}>Chamar a assistente</Button>}
     </div>
   </dialog>;
+
+  // Apresentação da atividade de origem: durante a apresentação, só o
+  // estímulo da missão é montado — nenhum painel, domínio ou registro.
+  const presentingStation = presentingStationId && session
+    ? session.route.stations.find((s) => s.id === presentingStationId) : undefined;
+  if (presentingStationId && session && presentingStation?.mission) {
+    const interaction = session.interactions[presentingStationId];
+    const challenge = interaction?.challenge;
+    return <dialog ref={presentDialog} onCancel={event => event.preventDefault()}
+      className="fixed inset-0 m-0 h-screen max-h-none w-screen max-w-none overflow-auto bg-background p-4 text-foreground"
+      aria-label="Atividade para a criança" data-testid="circuito60-presentation">
+      <div className="flex min-h-full flex-col items-center justify-center gap-6">
+        <EonSingleMission mission={presentingStation.mission}
+          sequence={interaction?.sequence && {
+            order: interaction.sequence.order,
+            values: interaction.sequence.final,
+            onAdd: value => dispatchPresentation({ type: "add", value }),
+            onRemove: () => dispatchPresentation({ type: "remove" }),
+          }}
+          challenge={challenge && {
+            round: challenge.round,
+            selected: challenge.choices.findLast(choice => choice.round === challenge.round)?.value,
+            revealed: challenge.revealed,
+            onChoose: value => dispatchPresentation({ type: "choose-challenge", value }),
+            onAdvance: () => dispatchPresentation({ type: "next-challenge" }),
+            onReveal: () => dispatchPresentation({ type: "reveal-challenge" }),
+          }} />
+        {confirmingPresentClose ? <div className="space-y-3 rounded-xl border p-4 text-center" role="group" aria-label="Confirmar retorno à assistente">
+          <p>Voltar ao painel da assistente?</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button variant="outline" className="min-h-12" onClick={() => setConfirmingPresentClose(false)}>Continuar na atividade</Button>
+            <Button className="min-h-12" onClick={() => { setConfirmingPresentClose(false); setPresentingStationId(null); }}>Voltar ao painel</Button>
+          </div>
+        </div> : <Button variant="outline" className="min-h-12" onClick={() => setConfirmingPresentClose(true)}>Chamar a assistente</Button>}
+      </div>
+    </dialog>;
+  }
 
   return (
     <section data-testid="circuito60" className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
@@ -378,6 +470,18 @@ export default function Circuito60() {
               <p role="status">{station.statusReason} Pule sem travar a rota.</p>
             ) : (
               <StationCardView stationId={station.id} route={session.route} />
+            )}
+            {station.status === "ativa" && station.mission && (
+              presentationBlockReason(station, session.route)
+                ? <p role="alert" className="rounded-lg border border-dashed p-2 text-sm">
+                    {presentationBlockReason(station, session.route)}
+                  </p>
+                : <div className="space-y-1">
+                    <Button className="min-h-11" onClick={openPresentation}>Apresentar esta atividade</Button>
+                    <p className="text-sm text-muted-foreground">
+                      Abre só esta atividade, na tela da criança, e volta ao mesmo ponto do painel.
+                    </p>
+                  </div>
             )}
             {station.status === "ativa" && (
               <>
