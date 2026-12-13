@@ -153,8 +153,8 @@ export async function listLivePatients(
       ? encodeURIComponent(JSON.stringify([last.created_at, last.id]))
       : null;
     return tenantJson({ data, total: data.length, filtered: Boolean(searchQuery), nextCursor });
-  } catch (error) {
-    console.error("[live.patients.GET] decrypt failure", error);
+  } catch {
+    console.error("[live.patients.GET] decrypt failure");
     return tenantError("Dados clínicos indisponíveis.", "CLINICAL_DECRYPT_FAILED", 500);
   }
 }
@@ -294,7 +294,7 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     if ((results[0]?.meta?.changes ?? 0) !== 1 || (results[1]?.meta?.changes ?? 0) !== 1) {
       return tenantError("Não foi possível criar o paciente LIVE.", "DB_ERROR", 500);
     }
-  } catch (error) {
+  } catch {
     if (externalReferenceHash) {
       const existing = await db
         .prepare(
@@ -307,7 +307,7 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
         return tenantError("A referência externa já está vinculada a outro paciente.", "EXTERNAL_REFERENCE_CONFLICT", 409);
       }
     }
-    console.error("[live.patients.POST] DB error", error);
+    console.error("[live.patients.POST] DB error");
     return tenantError("Não foi possível criar o paciente LIVE.", "DB_ERROR", 500);
   }
 
