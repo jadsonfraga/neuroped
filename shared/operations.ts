@@ -156,6 +156,7 @@ const NOTIFICATION_TEMPLATE_LABELS: Record<string, string> = {
   booking_cancelled: "Reserva cancelada pela família",
   booking_rescheduled: "Remarcação pedida pela família",
   appointment_created: "Consulta agendada pela clínica",
+  appointment_reminder: "Lembrete de consulta",
   appointment_rescheduled: "Consulta remarcada pela clínica",
 };
 
