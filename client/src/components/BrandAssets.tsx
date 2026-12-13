@@ -23,6 +23,9 @@ import drRetratoEditorial from "@assets/images/dr-jadson-retrato-editorial.svg";
 import drAvatarEditorial from "@assets/images/dr-jadson-avatar-editorial.svg";
 import drConsultorioExecutivo from "@assets/images/dr-jadson-consultorio-executivo.svg";
 import drRecepcaoLogo from "@assets/images/dr-jadson-recepcao-logo.svg";
+// Foto acrescentada em 13/12/2026: a mais realista segundo a esposa do
+// Dr. Jadson (blazer azul-marinho à mesa do consultório). Mesmo envelope SVG.
+import drConsultorioRealista from "@assets/images/dr-jadson-consultorio-realista.svg";
 import heroBrain from "@assets/images/hero-brain.webp";
 import childAssessment from "@assets/images/child-assessment.webp";
 import childDevelopment from "@assets/images/child-development.webp";
@@ -61,6 +64,8 @@ export const brandAssets = {
     consultorioExecutivo: drConsultorioExecutivo,
     /** foto-6 aprovada: recepção com logo Dr. Jadson Fraga. */
     recepcaoLogo: drRecepcaoLogo,
+    /** foto acrescentada 13/12/2026: blazer azul-marinho à mesa, a mais realista. */
+    consultorioRealista: drConsultorioRealista,
   },
   illustrations: {
     heroBrain,
@@ -234,6 +239,16 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     src: brandAssets.photography.recepcaoLogo,
     status: "ativo",
     usage: "carrossel sobre o médico/apresentação da clínica",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-consultorio-realista",
+    group: "Fotografia aprovada 2026-12-13",
+    name: "Consultório — blazer azul-marinho (mais realista)",
+    path: "attached_assets/images/dr-jadson-consultorio-realista.svg",
+    src: brandAssets.photography.consultorioRealista,
+    status: "ativo",
+    usage: "carrossel sobre o médico, acrescentada aditivamente sem remover o acervo",
     auditRoute: "/qualidade",
   },
   {

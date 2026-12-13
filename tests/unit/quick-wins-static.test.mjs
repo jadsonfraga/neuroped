@@ -499,7 +499,8 @@ assert.match(
 );
 
 const terms = read("client/src/pages/termos.tsx");
-assert.match(terms, /rascunhos locais no navegador/);
+assert.match(terms, /storageStatementForAccessMode\(accessMode\)/);
+assert.match(terms, /rascunhos locais neste navegador/);
 assert.doesNotMatch(
   terms,
   /não coleta nem armazena dados\s+identificáveis de pacientes/,

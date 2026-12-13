@@ -323,12 +323,14 @@ test("matriz das 17 faixas é gerável e determinística", async () => {
   assert.equal(readFileSync(path, "utf8"), before);
 });
 
-test("build de produção: Amanda 60 ligado (aprovação clínica 12/12/2026); cenas pragmáticas seguem desligadas", () => {
+test("build de produção: Amanda 60 ligado (12/12/2026); cenas pragmáticas ligadas por padrão em produção (13/12/2026)", () => {
   const workflow = readFileSync(new URL("../../.github/workflows/deploy-cloudflare.yml", import.meta.url), "utf8");
   const start = workflow.indexOf("- name: Compilar frontend para Cloudflare Pages");
   assert.ok(start >= 0, "passo de build do Cloudflare Pages não encontrado");
   const buildStep = workflow.slice(start, workflow.indexOf("run:", start));
   assert.match(buildStep, /VITE_CIRCUITO_AMANDA_60:\s*"1"/);
-  // Auditoria clínica do Dr. Jadson (13/12/2026): liberação das cenas pragmáticas não recomendada ainda.
-  assert.doesNotMatch(buildStep, /VITE_PRAGMATICA_CENAS:\s*"?(1|true)"?/i);
+  // Ordem do Dr. Jadson (13/12/2026): piloto das cenas pragmáticas ligado por
+  // padrão no build de produção, reversível com VITE_PRAGMATICA_CENAS="0".
+  // O workflow não pode desligar o piloto silenciosamente.
+  assert.doesNotMatch(buildStep, /VITE_PRAGMATICA_CENAS:\s*"?(0|false)"?/i);
 });
