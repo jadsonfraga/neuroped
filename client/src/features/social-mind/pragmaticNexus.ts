@@ -2,7 +2,7 @@
 // (ordem do Dr. Jadson, 12/12/2026): cada cena ligada à faixa, ao alvo
 // pragmático, ao domínio/estação correspondente no Circuito Amanda 60 e ao
 // registro de avaliação. Melhoria aditiva: não altera cenas, rotas, abas,
-// permissões nem flags. Conteúdo segue proposta aguardando aprovação clínica;
+// permissões nem flags. Conteúdo aprovado clinicamente para uso piloto (12/12/2026), sem validação psicométrica;
 // sem escore, norma, corte ou diagnóstico automático.
 import { socialMindAgeBands } from "@shared/social-mind-contract";
 import {
