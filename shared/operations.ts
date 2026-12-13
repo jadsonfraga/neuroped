@@ -395,9 +395,10 @@ export interface PublicProviderProfile {
   locationLabel: string | null;
   timezone: string;
   bookingEnabled: boolean;
-  /** Só a recepção marca: o público vê o perfil e pede contato, sem horários. */
-  receptionOnly?: boolean;
-  services: BookingService[];
+  /** Sempre verdadeiro: só a recepção marca; o público pede contato, sem horários. */
+  receptionOnly: true;
+  /** Vitrine mínima do pedido de contato: sem preço nem ids internos. */
+  services: Array<Pick<BookingService, "id" | "name" | "durationMinutes" | "modality">>;
   reviews: Array<Pick<AppointmentReview, "rating" | "comment" | "createdAt">>;
 }
 

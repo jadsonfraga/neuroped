@@ -1,4 +1,9 @@
-/** S13 follow-up to #1008: reuse the real SQLite/D1 harness, never mock SQL. */
+/**
+ * S13 follow-up to #1008 + decisão 2026-12-12: diretório/perfil/lista de
+ * espera públicos isolados por clínica; autoagendamento impossível mesmo
+ * com PUBLIC_SELF_BOOKING="on" (slots/book 403, nenhuma consulta criada).
+ * Real SQLite/D1 harness, never mock SQL.
+ */
 import assert from "node:assert/strict";
 import type { DatabaseSync } from "node:sqlite";
 import { onRequestGet as opsGet, onRequestPost as opsPost } from "../../functions/api/operations/index";
@@ -7,7 +12,7 @@ import { onRequestGet as publicGet, onRequestPost as publicPost } from "../../fu
 export async function assertPublicBookingClinicIsolation(raw: DatabaseSync, db: D1Database, key: string) {
   const userId = "s13-regression-professional";
   const now = new Date().toISOString();
-  // Caminho online (PUBLIC_SELF_BOOKING="on"); o padrão só-recepção está em public-booking-reception-only.test.ts.
+  // Ambiente hostil: a flag antiga ligada não reabre autoagendamento.
   const env = { DB: db, OPERATIONAL_DATA_KEY: key, PUBLIC_SELF_BOOKING: "on" };
   raw.prepare(`INSERT INTO users (id, name, email, role, is_active, created_at, updated_at)
     VALUES (?, 'S13 Synthetic Professional', 's13-professional@example.test', 'professional', 1, ?, ?)`)
@@ -49,6 +54,13 @@ export async function assertPublicBookingClinicIsolation(raw: DatabaseSync, db: 
     const body = await get({ action: "providers", ...(clinic ? { clinic } : {}) });
     return body.providers.map((provider: { slug: string }) => provider.slug) as string[];
   }
+  async function closedSlots(query: Record<string, string>) {
+    const response = await publicGet({ request: new Request(`https://neuroped.test/api/public-booking?${new URLSearchParams(query)}`), env } as never);
+    assert.equal(response.status, 403, `S13 slots fechados ${JSON.stringify(query)}`);
+    const body = await response.json() as any;
+    assert.equal(body.code, "PUBLIC_SELF_BOOKING_DISABLED");
+    assert.equal(body.slots, undefined, "nenhum horário público, em nenhuma clínica");
+  }
   async function createService(clinic: string) {
     await configure(clinic, { action: "create_service", name: `Consulta ${clinic}`, durationMinutes: 60 });
     return (raw.prepare("SELECT id FROM booking_services WHERE provider_user_id = ? AND clinic_id = ?").get(userId, clinic) as { id: string }).id;
@@ -78,11 +90,15 @@ export async function assertPublicBookingClinicIsolation(raw: DatabaseSync, db: 
   ];
   for (const item of cases) {
     await configure(item.clinic, { action: "create_rule", weekday: future.getUTCDay(), startMinute: item.minute, endMinute: item.minute + 60, slotMinutes: 60 });
-    const slots = await get({ action: "slots", provider: profile.slug, clinic: item.clinic, service: item.service, date });
-    assert.equal(slots.bookingEnabled, true);
-    assert.ok(slots.slots.some((slot: { startsAtLocal: string }) => slot.startsAtLocal === `${date}T${item.hour}:00`), `S13: ${item.clinic} must expose a genuinely bookable slot`);
+    // Regra interna existe, mas horário público nunca é oferecido.
+    await closedSlots({ action: "slots", provider: profile.slug, clinic: item.clinic, service: item.service, date });
     const publicProfile = await get({ provider: profile.slug, clinic: item.clinic });
+    assert.equal(publicProfile.receptionOnly, true, `S13: ${item.clinic} perfil sempre só-recepção`);
     assert.deepEqual(publicProfile.services.map((service: { id: string }) => service.id), [item.service]);
+    for (const service of publicProfile.services) {
+      assert.equal(service.priceCents, undefined, "vitrine pública sem preço");
+      assert.equal(service.providerUserId, undefined, "vitrine pública sem id interno");
+    }
   }
   const payload = (item: typeof cases[number], action: "book" | "waitlist") => ({
     action, provider: profile.slug, clinic: item.clinic, serviceId: item.service,
@@ -109,39 +125,38 @@ export async function assertPublicBookingClinicIsolation(raw: DatabaseSync, db: 
   const beforeSwaps = snapshot();
   for (const [index, item] of cases.entries()) {
     const other = cases[1 - index];
-    await post({ ...payload(item, "book"), serviceId: other.service }, 409);
+    const swappedBook = await post({ ...payload(item, "book"), serviceId: other.service }, 403);
+    assert.equal(swappedBook.code, "PUBLIC_SELF_BOOKING_DISABLED");
     await post({ ...payload(item, "waitlist"), serviceId: other.service }, 400);
   }
   assert.deepEqual(snapshot(), beforeSwaps, "S13: cross-clinic service IDs must not persist any appointment or waitlist entry");
 
-  const saved: Array<{ clinic: string; service: string; appointmentId: string; waitlistId: string }> = [];
+  const saved: Array<{ clinic: string; service: string; waitlistId: string }> = [];
   for (const item of cases) {
-    const booking = await post(payload(item, "book"), 201);
+    const booking = await post(payload(item, "book"), 403);
+    assert.equal(booking.code, "PUBLIC_SELF_BOOKING_DISABLED", "book público fechado mesmo com serviço/clínica válidos");
     const waitlist = await post(payload(item, "waitlist"), 201);
-    assert.equal(booking.status, "requested");
     assert.equal(waitlist.status, "waiting");
-    assert.equal(typeof booking.bookingToken, "string");
     assert.equal(typeof waitlist.accessToken, "string");
-    assert.ok(booking.bookingToken.length > 20);
     assert.ok(waitlist.accessToken.length > 20);
-    assert.equal(booking.startsAtLocal, `${date}T${item.hour}:00`);
-    const appointment = raw.prepare("SELECT provider_user_id, clinic_id, service_id, source, status FROM appointments WHERE id = ?").get(booking.appointmentId);
     const entry = raw.prepare("SELECT provider_user_id, clinic_id, service_id, status FROM waitlist_entries WHERE id = ?").get(waitlist.waitlistId);
-    assert.deepEqual({ ...appointment }, { provider_user_id: userId, clinic_id: item.clinic, service_id: item.service, source: "public", status: "requested" });
     assert.deepEqual({ ...entry }, { provider_user_id: userId, clinic_id: item.clinic, service_id: item.service, status: "waiting" });
-    saved.push({ clinic: item.clinic, service: item.service, appointmentId: booking.appointmentId, waitlistId: waitlist.waitlistId });
-    const slots = await get({ action: "slots", provider: profile.slug, clinic: item.clinic, service: item.service, date });
-    assert.ok(!slots.slots.some((slot: { startsAtLocal: string }) => slot.startsAtLocal === booking.startsAtLocal), "S13: successful booking must really occupy the slot");
+    assert.equal(
+      (raw.prepare("SELECT COUNT(*) AS n FROM appointments WHERE provider_user_id = ?").get(userId) as { n: number }).n,
+      0,
+      "lista de espera não cria consulta nem reserva horário",
+    );
+    saved.push({ clinic: item.clinic, service: item.service, waitlistId: waitlist.waitlistId });
+    await closedSlots({ action: "slots", provider: profile.slug, clinic: item.clinic, service: item.service, date });
   }
   async function assertDashboardsIsolated() {
     for (const item of saved) {
       const response = await opsGet(opsContext(item.clinic) as never);
       assert.equal(response.status, 200);
       const body = await response.json() as any;
-      assert.deepEqual(body.appointments.map((appointment: { id: string }) => appointment.id), [item.appointmentId], `S13: appointments visible only in ${item.clinic}`);
+      assert.deepEqual(body.appointments, [], `S13: nenhuma consulta pública em ${item.clinic}`);
       assert.deepEqual(body.waitlist.map((entry: { id: string }) => entry.id), [item.waitlistId], `S13: waitlist visible only in ${item.clinic}`);
       assert.deepEqual(body.services.map((service: { id: string }) => service.id), [item.service]);
-      assert.equal(body.appointments[0].patientName, `Paciente sintético ${item.clinic}`);
       assert.equal(body.waitlist[0].patientName, `Paciente sintético ${item.clinic}`);
     }
   }
@@ -150,16 +165,16 @@ export async function assertPublicBookingClinicIsolation(raw: DatabaseSync, db: 
   async function assertUnavailable(item: typeof cases[number], clinic: string | null = item.clinic) {
     const query = { provider: profile.slug, ...(clinic ? { clinic } : {}) };
     assert.equal(await get(query), null, "S13: unresolved/revoked/suspended public profile fails closed");
-    const slots = await get({ ...query, action: "slots", service: item.service, date });
-    assert.equal(slots.bookingEnabled, false);
-    assert.deepEqual(slots.slots, []);
+    await closedSlots({ ...query, action: "slots", service: item.service, date });
     if (clinic) assert.deepEqual(await directory(clinic), []);
-    for (const action of ["book", "waitlist"] as const) {
-      const body: Record<string, unknown> = { ...payload(item, action) };
-      if (clinic) body.clinic = clinic;
-      else delete body.clinic;
-      await post(body, 409);
-    }
+    const bookBody: Record<string, unknown> = { ...payload(item, "book") };
+    if (clinic) bookBody.clinic = clinic;
+    else delete bookBody.clinic;
+    assert.equal((await post(bookBody, 403)).code, "PUBLIC_SELF_BOOKING_DISABLED");
+    const waitlistBody: Record<string, unknown> = { ...payload(item, "waitlist") };
+    if (clinic) waitlistBody.clinic = clinic;
+    else delete waitlistBody.clinic;
+    await post(waitlistBody, 409);
     assert.deepEqual(snapshot(), persisted, "S13: rejected access must not alter already persisted A/B records");
   }
 
@@ -182,5 +197,5 @@ export async function assertPublicBookingClinicIsolation(raw: DatabaseSync, db: 
   raw.prepare("UPDATE clinics SET status = 'active' WHERE id = 's13-a'").run();
   await assertDashboardsIsolated();
   assert.deepEqual(snapshot(), persisted);
-  console.log("✓ S13: negative directory A/B; 201 bookings and waitlists in both clinics; persisted tenant/service isolation; swapped services, revoked membership, suspended/missing/foreign clinics and legacy fail-closed");
+  console.log("✓ S13: negative directory A/B; slots/book 403 mesmo com flag, waitlists 201 isoladas nas duas clínicas sem criar consulta; swapped services, revoked membership, suspended/missing/foreign clinics and legacy fail-closed");
 }
