@@ -234,7 +234,7 @@ export default function HomePage() {
   const searchResults = useMemo(() => {
     if (q.length < 2) return [];
     const pages = navigablePages
-      .filter((page) => normalize(`${page.label} ${page.href}`).includes(q))
+      .filter((page) => normalize(`${page.label} ${page.href} ${(page.aliases ?? []).join(" ")}`).includes(q))
       .map((page) => ({
         href: page.href,
         title: page.label,
