@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions, startStaticServer } from "../../scripts/lib/browser-audit-runtime.mjs";
+import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions, ensureClientBuild, startStaticServer } from "../../scripts/lib/browser-audit-runtime.mjs";
 import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts/lib/synthetic-clinical-api.mjs";
 
-const api = await startStaticServer("dist/public",{port:0,apiHandler:createSyntheticClinicalApi({patients:"empty",userRole:"admin",multiTenant:true})});
+const api = await startStaticServer(ensureClientBuild(process.cwd(), "authenticated"),{port:0,apiHandler:createSyntheticClinicalApi({patients:"empty",userRole:"admin",multiTenant:true})});
 const browser = await chromium.launch(auditBrowserLaunchOptions());
 try{
   for(const width of [1440,974,320]){
