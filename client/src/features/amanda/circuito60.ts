@@ -500,6 +500,35 @@ export function reviseOutcome(
 
 // ---------------------------------------------------------------- mapa
 
+export type CircuitoCoverage = {
+  /** Domínios com ao menos uma estação ativa nesta rota. */
+  active: CircuitoDomain[];
+  /** Domínios cuja única estação ficou sem oportunidade (recurso/contexto). */
+  noOpportunity: CircuitoDomain[];
+  /** Domínios sem atividade aprovada na faixa — lacuna declarada. */
+  awaitingDecision: CircuitoDomain[];
+  /** União de sem-oportunidade e aguardando-decisão: NÃO avaliados nesta sessão. */
+  notEvaluated: CircuitoDomain[];
+};
+
+/**
+ * Cobertura honesta da rota: cada um dos 5 domínios cai em exatamente uma
+ * categoria. Domínio sem estação ativa não foi avaliado nesta sessão — o mapa
+ * nunca transforma lacuna ou falta de oportunidade em avaliação.
+ */
+export function routeCoverage(route: CircuitoRoute): CircuitoCoverage {
+  const active: CircuitoDomain[] = [];
+  const noOpportunity: CircuitoDomain[] = [];
+  const awaitingDecision: CircuitoDomain[] = [];
+  for (const domain of CIRCUITO_DOMAINS) {
+    const stations = route.stations.filter((s) => s.domain === domain);
+    if (stations.some((s) => s.status === "ativa")) active.push(domain);
+    else if (stations.some((s) => s.status === "sem-oportunidade")) noOpportunity.push(domain);
+    else awaitingDecision.push(domain);
+  }
+  return { active, noOpportunity, awaitingDecision, notEvaluated: [...noOpportunity, ...awaitingDecision] };
+}
+
 export type CircuitoDomainMapEntry = {
   domain: CircuitoDomain;
   label: string;
@@ -554,6 +583,15 @@ export function renderDomainMapText(session: CircuitoSession): string {
     route.context.length ? `Contexto de hoje: ${route.context.join("; ")}.` : "Contexto de hoje: não informado.",
     "Mapa descritivo do que foi observado, com o apoio usado. Sem escore, sem classificação e sem conclusão automática; não é diagnóstico. Quem interpreta é o médico.",
   ];
+  const coverage = routeCoverage(route);
+  const coverageLine = [
+    `Cobertura honesta desta rota: ${coverage.active.length} de 5 domínios com estação ativa`,
+    coverage.noOpportunity.length ? `sem oportunidade: ${coverage.noOpportunity.map((d) => circuitoDomainLabels[d]).join(", ")}` : "",
+    coverage.awaitingDecision.length ? `aguardando decisão clínica: ${coverage.awaitingDecision.map((d) => circuitoDomainLabels[d]).join(", ")}` : "",
+  ].filter(Boolean).join(" · ");
+  lines.push(coverage.notEvaluated.length
+    ? `${coverageLine}. Domínio sem estação ativa não foi avaliado nesta sessão.`
+    : `${coverageLine}.`);
   for (const entry of buildDomainMap(session)) {
     lines.push("", `## ${entry.label} (tempo planejado: ${entry.plannedMinutes} min)`);
     lines.push("Demonstrado:");
