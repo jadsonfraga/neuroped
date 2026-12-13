@@ -1,0 +1,30 @@
+# Cenas animadas de pragmática — nexo com a avaliação por faixa etária
+
+Ordem do Dr. Jadson (12/12/2026). Versão do banco: pragmatica-cenas-1.1-proposta-48. Conteúdo em **proposta aguardando aprovação clínica**; instrumento observacional autoral, sem validação psicométrica, sem escore, norma, corte ou diagnóstico automático.
+
+## Como o nexo funciona
+
+- Cada cena pertence a uma faixa etária existente (12–215 meses, 4 cenas por faixa, 48 no total) e a um alvo pragmático da faixa.
+- Domínio primário **linguagem** (pragmática é linguagem em uso social), leitura transversal **social**; estação correspondente no Circuito Amanda 60 (flag desligada, piloto não ativado).
+- Superfície atual sem desconfigurar: aba Pragmática (/pragmatica) e Mente Social (/social-mind). Abaixo de 24 meses, observação mediada pelo cuidador, sem estímulo direto ao bebê.
+- Ao fim da cena a assistente pergunta se a criança entendeu e registra entendeu / parcialmente / não entendeu / não respondeu, resposta literal e observação; salvar grava no prontuário pelo mecanismo observacional existente (cena, enredo, faixa, alvo, pergunta, compreensão, literal, observação, leitura, quem/quando).
+- Leitura registrada: compreender indica pragmática minimamente preservada para a faixa neste alvo; não compreender nesta oportunidade não conclui déficit isoladamente.
+
+## Matriz por faixa
+
+| Faixa | Cenas | Alvos pragmáticos |
+|---|---|---|
+| 12–23 meses (Observação precoce) · mediada | Olha o avião!; A bolha longe; Cadê? Achou!; Tchau, tchau! | Atenção compartilhada: seguir e compartilhar o olhar para o mesmo foco. Intenção comunicativa: pedir com gesto, olhar ou vocalização dirigida ao adulto. Atenção compartilhada e antecipação social na brincadeira de esconder o rosto. Gesto social convencional: imitar e usar o aceno para se despedir. |
+| 24–35 meses (2 anos) | A caixa que não abre; Não quero o chapéu!; Ai, meu joelho!; É meu! | Pedir ajuda: reconhecer que não consegue sozinho e chamar o outro. Recusa e brincadeira: dizer não e perceber a brincadeira do outro. Buscar conforto: mostrar onde dói e procurar o adulto. Posse e protesto: defender o próprio brinquedo com palavras e gesto. |
+| 36–47 meses (3 anos) | Minha vez, sua vez; Troca comigo?; Espera um pouquinho; Não chora, amigo | Turnos de conversa e de brincadeira: esperar e passar a vez. Negociar e pedir: propor troca em vez de tomar. Esperar a vez de falar: perceber que o adulto está ocupado e aguardar sinal. Empatia inicial: perceber a tristeza do outro e oferecer conforto. |
+| 48–59 meses (4 anos) | O presente escondido; Alô, banana!; Um segredo bom; Fingindo dormir | Inferência de intenção: perceber que o outro quer fazer surpresa. Faz de conta e humor: entender a brincadeira simbólica. Segredo e confiança: guardar uma informação para fazer surpresa. Fingimento e leitura do outro: perceber que o outro está fingindo. |
+| 60–71 meses (5 anos) | Cabeça nas nuvens; Fala baixinho; Furar a fila?; Desculpa de verdade | Linguagem figurada simples: sentido não literal de uma expressão. Adequação ao contexto: ajustar volume e jeito de falar ao lugar. Regra social e perspectiva do outro: entender por que a fila existe. Pedido de desculpas: reconhecer o erro e reparar, não só dizer a palavra. |
+| 72–83 meses (6 anos) | Que legal, chuva!; Está frio aqui…; O sussurro na sala; A piada que machuca | Ironia simples: dizer o contrário do que se sente, com pista do contexto. Pedido indireto: entender o que o outro quer sem pedir diretamente. Inclusão e exclusão: perceber o efeito de segredar na frente de quem ficou de fora. Humor e limite: diferenciar piada compartilhada de zombaria. |
+| 84–95 meses (7 anos) | Que desenho… diferente; O recado pela metade; Ouvi dizer que…; Não posso, mas queria | Elogio duvidoso e sarcasmo leve: ler tom e expressão além das palavras. Inferência por contexto: completar informação que falta na conversa. Boato e verificação: não repassar o que não se sabe se é verdade. Recusa educada: dizer não sem magoar e oferecer alternativa. |
+| 96–119 meses (8–9 anos) | Dois jeitos de pedir; Depois da tempestade; O trabalho em grupo; Crítica que ajuda | Adequação ao interlocutor: mudar o registro conforme com quem se fala. Linguagem figurada: provérbio simples aplicado a uma situação. Colaboração e crédito: reconhecer a contribuição de cada um. Feedback construtivo: separar crítica ao trabalho de ataque à pessoa. |
+| 120–143 meses (10–11 anos) | Só que não, né; Não foi isso que eu quis dizer; O print da conversa; O silêncio no grupo | Ironia em conversa escrita: ler intenção sem tom de voz. Reparo comunicativo: perceber o mal-entendido e corrigir a própria fala. Privacidade digital: não compartilhar conversa privada sem permissão. Leitura de sinais sociais: interpretar silêncio e mudar de abordagem. |
+| 144–167 meses (12–13 anos) | Na entrevista e no grupo; O convite que não veio; Preciso de um tempo; Do outro lado | Registro formal e informal: adequação fina ao papel social. Inferência social sutil: perceber exclusão e intenções não ditas. Limite pessoal: comunicar necessidade sem romper a relação. Perspectiva e mediação: ouvir os dois lados antes de julgar. |
+| 168–191 meses (14–15 anos) | Humor com plateia; Negociar o prazo; A foto fora de contexto; Discordar sem romper | Ironia e humor fino: perceber quando a piada funciona — e para quem. Persuasão e negociação: argumentar considerando o ponto de vista do outro. Contexto e reputação: como recortes mudam o sentido do que se compartilha. Discordância respeitosa: defender ideia sem atacar a pessoa. |
+| 192–215 meses (16–17 anos) | O que não foi dito; Mensagem para cada um; O atalho no trabalho; Escutar até o fim | Subtexto: ler intenções implícitas em conversa adulta. Adequação profissional e digital: tom, canal e destinatário. Ética e comunicação: recusar pedido inadequado mantendo profissionalismo. Escuta ativa: confirmar compreensão antes de responder ou julgar. |
+
+Reversão: revert do merge; sem migração, sem dado apagado, flags como estão.
