@@ -227,6 +227,25 @@ test("revisão reversível sem perder toques; mapa descritivo sem escore nem cor
   assert.match(text, /sem oportunidade/i, "falta de tablet aparece no mapa");
 });
 
+test("60 minutos encerram aplicação ativa sem bloquear correções na revisão", () => {
+  const route = routeFor(42);
+  const active = route.stations.filter((station) => station.status === "ativa");
+  let session = createSession(route, 0);
+  session = recordOutcome(session, active[0].id, "demonstrou-espontaneamente", 59 * 60_000);
+  assert.equal(session.records[active[0].id].touches, 1);
+
+  session = pauseSession(session, 60 * 60_000);
+  assert.equal(elapsedMs(session, 90 * 60_000), 60 * 60_000);
+  assert.equal(resumeSession(session, 90 * 60_000).runningSince, null, "não pode retomar depois do teto");
+  assert.equal(recordOutcome(session, active[1].id, "recusou", 90 * 60_000), session,
+    "não pode acrescentar observação como aplicação ativa depois do teto");
+
+  session = reviseOutcome(session, active[0].id, "demonstrou-com-apoio-verbal");
+  assert.equal(session.records[active[0].id].touches, 1, "revisão preserva toques anteriores");
+  session = reviseOutcome(session, active[1].id, "nao-alcancado");
+  assert.equal(session.records[active[1].id].outcome, "nao-alcancado");
+});
+
 test("caixa de material imprimível por faixa e modo sem material declarando lacunas", () => {
   const box = materialBox(routeFor(42));
   assert.ok(box.items.length > 0);

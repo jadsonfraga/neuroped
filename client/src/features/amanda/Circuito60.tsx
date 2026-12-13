@@ -5,7 +5,7 @@ import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 import type { NeonatalBand } from "./plan";
 import {
-  CIRCUITO_CONTEXT_OPTIONS, CIRCUITO_DOMAINS, CIRCUITO_OUTCOMES, CIRCUITO_VERSION,
+  CIRCUITO_CONTEXT_OPTIONS, CIRCUITO_DOMAINS, CIRCUITO_LIMIT_MINUTES, CIRCUITO_OUTCOMES, CIRCUITO_VERSION,
   applySubstitution, buildRoute, childJourney, circuitoDomainLabels, circuitoOutcomeLabels,
   createSession, elapsedMs, materialBox, pauseSession, recordOutcome, renderDomainMapText,
   resumeSession, reviseOutcome, stationCard,
@@ -111,6 +111,12 @@ export default function Circuito60() {
     return () => window.clearInterval(id);
   }, [session, review]);
 
+  useEffect(() => {
+    if (!session || review || session.runningSince === null || elapsed < CIRCUITO_LIMIT_MINUTES * 60_000) return;
+    setSession(pauseSession(session, now));
+    setReview(true);
+  }, [session, review, elapsed, now]);
+
   function begin() {
     if (!preview) return;
     const started = createSession(route ?? preview, Date.now());
@@ -136,7 +142,9 @@ export default function Circuito60() {
 
   function choose(outcome: CircuitoOutcome) {
     if (!session || !station) return;
-    setSession(recordOutcome(session, station.id, outcome, Date.now(), notes[station.id]?.trim()));
+    const currentTime = Date.now();
+    if (elapsedMs(session, currentTime) >= CIRCUITO_LIMIT_MINUTES * 60_000) return;
+    setSession(recordOutcome(session, station.id, outcome, currentTime, notes[station.id]?.trim()));
     setNotes(previous => { const next = { ...previous }; delete next[station.id]; return next; });
   }
 
@@ -376,6 +384,8 @@ export default function Circuito60() {
       {session && review && (
         <div className="space-y-4 rounded-2xl border p-4" data-testid="circuito60-review">
           <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">Revisão e mapa para o médico</h2>
+          {elapsed >= CIRCUITO_LIMIT_MINUTES * 60_000 &&
+            <p role="status">O tempo ativo de 60 minutos foi atingido. As estações restantes ficam como não alcançadas; revise o mapa sem retomar a aplicação.</p>}
           <p className="text-sm">
             Revisão reversível: corrigir um desfecho não apaga toques nem notas. Mapa descritivo,
             sem escore e sem conclusão automática.
@@ -527,7 +537,7 @@ export default function Circuito60() {
                 .map(q => ({ ...q, question: editedQuestions[q.id] ?? q.question })))}
           </pre>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" className="min-h-11" onClick={() => setReview(false)}>
+            <Button variant="outline" className="min-h-11" disabled={elapsed >= CIRCUITO_LIMIT_MINUTES * 60_000} onClick={() => setReview(false)}>
               Voltar ao circuito sem perder registros
             </Button>
             <Button variant="outline" className="min-h-11" onClick={() => setConfirmingDiscard(true)}>
