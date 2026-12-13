@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { storageStatementForAccessMode } from "@/lib/storageModeStatement";
 import { useAuth } from "@/contexts/AuthContext";
+import { PUBLIC_IDENTITY } from "@shared/public-identity";
 
 function sectionsFor(storage: ReturnType<typeof storageStatementForAccessMode>) {
   return [
@@ -83,7 +84,7 @@ export default function PortalAcessoPage() {
         <div className="mt-3 flex flex-wrap gap-2">
           <Button asChild size="sm" className="gap-1">
             <a
-              href="https://wa.me/5587991097371?text=Ol%C3%A1%2C%20preciso%20de%20um%20novo%20link%20do%20Portal%20da%20Fam%C3%ADlia."
+              href={`${PUBLIC_IDENTITY.whatsappHref}?text=Ol%C3%A1%2C%20preciso%20de%20um%20novo%20link%20do%20Portal%20da%20Fam%C3%ADlia.`}
               target="_blank"
               rel="noopener noreferrer"
             >
