@@ -9,7 +9,6 @@ import drSelfieMascot from "@assets/images/dr-jadson-selfie.jpeg";
 // Fotografia institucional 2026: material profissional que substitui as fotos
 // de costume nas superfícies de marca. Mascotes e fantasias seguem existindo,
 // mas em uso pediátrico pontual — não como retrato do serviço.
-import drAtendimentoCrianca from "@assets/images/dr-jadson-atendimento-crianca.webp";
 import drRetratoJaleco from "@assets/images/dr-jadson-retrato-jaleco.webp";
 import drRetratoInstitucional from "@assets/images/dr-jadson-retrato-institucional.webp";
 // Fotos profissionais aprovadas pelo Dr. Jadson em 12/12/2026 (foto-1 a foto-6),
@@ -53,7 +52,6 @@ export const brandAssets = {
   },
   /** Fotografia real do serviço: o que aparece nas superfícies institucionais. */
   photography: {
-    atendimentoCrianca: drAtendimentoCrianca,
     retratoJaleco: drRetratoJaleco,
     retratoInstitucional: drRetratoInstitucional,
     /** foto-1 aprovada: consultório, jaleco vermelho com capa. */
@@ -153,16 +151,6 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     src: brandAssets.mascots.doctorSelfie,
     status: "apoio",
     usage: "apoio humano, estados neutros e painel de qualidade",
-    auditRoute: "/qualidade",
-  },
-  {
-    id: "dr-atendimento-crianca",
-    group: "Fotografia institucional",
-    name: "Atendimento com a criança",
-    path: "attached_assets/images/dr-jadson-atendimento-crianca.webp",
-    src: brandAssets.photography.atendimentoCrianca,
-    status: "ativo",
-    usage: "fotografia principal do hero da home: mostra o atendimento real, não uma encenação de personagem",
     auditRoute: "/qualidade",
   },
   {
@@ -291,6 +279,11 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     name: "Ultrarrealista — recepção com tablet",
     path: "attached_assets/images/dr-jadson-ultra-recepcao.svg",
     src: brandAssets.photography.ultraRecepcao,
+    status: "ativo",
+    usage: "carrossel sobre o médico, acrescentada aditivamente sem remover o acervo",
+    auditRoute: "/qualidade",
+  },
+  {
     id: "dr-consultorio-realista",
     group: "Fotografia aprovada 2026-12-13",
     name: "Consultório — blazer azul-marinho (mais realista)",

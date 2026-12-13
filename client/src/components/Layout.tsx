@@ -270,6 +270,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { accessMode, isAuthenticated, isLoading, logout, user } = useAuth();
   // Login de visitante: só escalas. Sem clínica, sem páginas institucionais.
   const isVisitor = user?.role === "visitor";
+  const isClinicalNotice = !isPublicRoute(location) && !isVisitor &&
+    (isAuthenticated || (accessMode === "local" && isMasterPinUnlocked()));
   const { soundOn, toggleSound } = useUiPreferences();
   const [dark, setDark] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -1236,10 +1238,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         )}
         <div className="np-app-content p-3 md:p-5 max-w-[1600px] mx-auto">
           <div ref={routeContentRef} className="min-h-[calc(100vh-4rem)]">{children}</div>
-          {/* Aviso educativo: síntese sempre visível; fundamentação completa sob demanda. */}
+          {/* O aviso segue a área aberta ou profissional, sem chamar prontuário de uso educativo. */}
           <aside
             role="note"
-            aria-label="Aviso de finalidade educativa"
+            aria-label={isClinicalNotice ? "Aviso de apoio à prática clínica" : "Aviso de finalidade educativa"}
             className="np-legal-disclosure mt-8 rounded-2xl border border-amber-300/55 bg-amber-50/75 px-3.5 py-3 text-amber-950 shadow-sm dark:border-amber-800/45 dark:bg-amber-950/25 dark:text-amber-100"
           >
             <details className="group">
@@ -1248,8 +1250,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   ⚕️
                 </span>
                 <span className="flex-1">
-                  Uso educativo — não substitui avaliação, diagnóstico ou
-                  conduta profissional.
+                  {isClinicalNotice
+                    ? "Apoio à prática clínica — revise resultados e condutas antes de registrar."
+                    : "Uso educativo — não substitui avaliação, diagnóstico ou conduta profissional."}
                 </span>
                 <span className="rounded-full border border-amber-400/45 bg-white/55 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.08em] text-amber-900 transition group-open:hidden dark:bg-white/5 dark:text-amber-100">
                   Detalhes
@@ -1259,13 +1262,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </span>
               </summary>
               <div className="mt-3 border-t border-amber-300/45 pt-3 text-[12px] leading-relaxed text-amber-900 dark:border-amber-800/45 dark:text-amber-100">
-                O NeuroPed é uma ferramenta de{" "}
-                <strong className="font-semibold">informação e educação</strong>
-                . Não é dispositivo médico e não realiza diagnóstico, prescrição
-                ou tratamento. O conteúdo não estabelece relação médico-paciente
-                e não substitui consulta, avaliação ou conduta de profissional
-                habilitado. Em caso de dúvida, sintoma ou urgência, procure um
-                médico ou serviço de saúde.{" "}
+                {isClinicalNotice ? (
+                  <>
+                    Os recursos desta área apoiam o trabalho do profissional.
+                    Confira dados, fontes e parâmetros no contexto do paciente
+                    antes de registrar ou assinar uma conduta. A decisão clínica
+                    permanece com o profissional responsável.{" "}
+                  </>
+                ) : (
+                  <>
+                    O NeuroPed é uma ferramenta de{" "}
+                    <strong className="font-semibold">informação e educação</strong>.
+                    Não é dispositivo médico e não realiza diagnóstico, prescrição
+                    ou tratamento. O conteúdo não estabelece relação médico-paciente
+                    e não substitui consulta, avaliação ou conduta de profissional
+                    habilitado. Em caso de dúvida, sintoma ou urgência, procure um
+                    médico ou serviço de saúde.{" "}
+                  </>
+                )}
                 {isVisitor ? null : (
                   <>
                     <Link

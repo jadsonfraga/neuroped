@@ -1,5 +1,5 @@
 // Cenas animadas de pragmática (ordem do Dr. Jadson, 12/12/2026): cobertura por
-// faixa, proposta aguardando aprovação, leitura de compreensão sem diagnóstico
+// faixa, conteúdo aprovado para piloto, leitura de compreensão sem diagnóstico
 // automático e registro salvável no prontuário. Dados 100% sintéticos.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -23,7 +23,7 @@ test("quatro cenas por faixa etária existente, ids únicos e enredo completo", 
       assert.ok(scene.target.trim().length > 0, scene.id);
       assert.match(scene.question, /entendeu|Pergunte ao cuidador/i, scene.id);
       assert.ok(scene.expectedUnderstanding.trim().length > 0, scene.id);
-      assert.equal(scene.approval, "proposta-aguardando-aprovacao-clinica", scene.id);
+      assert.equal(scene.approval, "aprovada-piloto-2026-12-13", scene.id);
       assert.equal(scene.mediated, band.minMonths < 24, scene.id);
     }
   }
@@ -64,7 +64,7 @@ test("registro salvável traz cena, faixa, alvo, pergunta, literal, classificaç
   assert.match(text, /Ela escondeu para fazer surpresa/);
   assert.match(text, /minimamente preservada para a faixa/);
   assert.match(text, /2026-12-12T17:00:00\.000Z · por Assistente Fictícia/);
-  assert.match(text, /aguardando aprovação/);
+  assert.match(text, /aprovado para piloto pelo Dr\. Jadson em 13\/12\/2026/);
   assert.throws(() => buildPragmaticSceneRows(50, [
     { sceneId: scene.id, comprehension: "understood", literalResponse: "", observation: "", recordedAt: "x" },
     { sceneId: scene.id, comprehension: "partial", literalResponse: "", observation: "", recordedAt: "x" },
@@ -77,7 +77,7 @@ test("registro salvável traz cena, faixa, alvo, pergunta, literal, classificaç
 test("aba Pragmática integra as cenas e a tela da criança não mostra registro clínico", () => {
   const socialMind = readFileSync("client/src/features/social-mind/SocialMind.tsx", "utf8");
   assert.match(socialMind, /pragmaticsOnly && months !== null && band/);
-  assert.match(socialMind, /pragmaticScenesEnabled\(import\.meta\.env\?\.VITE_PRAGMATICA_CENAS\)/);
+  assert.match(socialMind, /pragmaticScenesEnabled\(import\.meta\.env\?\.VITE_PRAGMATICA_CENAS, import\.meta\.env\?\.PROD\)/);
   assert.match(socialMind, /<PragmaticScenes months=\{months\} patientId=\{patientId\} \/>/);
   const scenes = readFileSync("client/src/features/social-mind/PragmaticScenes.tsx", "utf8");
   assert.match(scenes, /SaveToPatient/);
@@ -88,10 +88,15 @@ test("aba Pragmática integra as cenas e a tela da criança não mostra registro
   assert.doesNotMatch(scenes, /localStorage|sessionStorage/);
 });
 
-test("flag desligada por padrão: merge sem aprovação não expõe as cenas", () => {
-  for (const value of [undefined, null, "", "0", "false", "sim", 1, true]) {
+test("piloto ligado por padrão em produção (13/12/2026), reversível com flag 0", () => {
+  for (const value of [undefined, null, "", "sim", 1, true]) {
     assert.equal(pragmaticScenesEnabled(value), false, String(value));
+    assert.equal(pragmaticScenesEnabled(value, false), false, String(value));
   }
+  assert.equal(pragmaticScenesEnabled(undefined, true), true);
+  assert.equal(pragmaticScenesEnabled("", true), true);
+  assert.equal(pragmaticScenesEnabled("0", true), false);
+  assert.equal(pragmaticScenesEnabled("false", true), false);
   assert.equal(pragmaticScenesEnabled("1"), true);
   assert.equal(pragmaticScenesEnabled("true"), true);
   assert.match(readFileSync(".env.example", "utf8"), /^VITE_PRAGMATICA_CENAS=$/m);
