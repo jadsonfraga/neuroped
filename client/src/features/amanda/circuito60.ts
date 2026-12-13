@@ -183,6 +183,19 @@ function gapStation(domain: CircuitoDomain, band: string): CircuitoStation {
   };
 }
 
+function substitutedOpportunity(domain: CircuitoDomain): CircuitoStation {
+  return {
+    id: `sem-oportunidade-substituicao-${domain}`, domain,
+    title: `${circuitoDomainLabels[domain]} — sem oportunidade nesta rota`,
+    source: "Circuito Amanda 60 · substituição de uma etapa",
+    minutes: 0, maxMinutes: 0, mode: "mediated", childScreen: false,
+    prompt: "", observe: "", limit: "", setup: "", material: "",
+    needsMaterialBox: false, essential: false, skippable: true,
+    status: "sem-oportunidade",
+    statusReason: "A etapa deste domínio foi trocada por uma atividade de outro domínio; nenhuma observação deste domínio foi feita nessa etapa.",
+  };
+}
+
 export function buildRoute(input: CircuitoRouteInput): CircuitoRoute | null {
   const { months } = input;
   if (!Number.isInteger(months) || months < 0 || months > 239) return null;
@@ -250,15 +263,36 @@ export function buildRoute(input: CircuitoRouteInput): CircuitoRoute | null {
 export function applySubstitution(route: CircuitoRoute, slot: string): CircuitoRoute {
   const sub = route.substitutions.find((s) => s.slot === slot);
   if (!sub || route.months < 24) return route;
+  if (route.appliedSubstitutions.includes(slot)) return route;
   if (sub.pictureBoard && route.months > AMANDA_PICTURE_SWAP_MAX_MONTHS) return route;
   const { plan } = prepareAmandaPlan(String(route.months), route.neonatal);
   const alternative = plan ? amandaSwaps(plan).find((s) => s.slot === slot)?.alternative : undefined;
   if (!alternative) return route;
+  if (!route.stations.some((station) => station.id === slot && station.status !== "aguardando-decisao")) return route;
   const replacement = stationFromStep(alternative, route.months, route.resources);
-  const stations = route.stations.map((station) =>
-    station.id === slot && station.status !== "aguardando-decisao"
-      ? { ...replacement, essential: station.essential }
-      : station);
+  const current = route.stations
+    .filter((station) => station.status !== "aguardando-decisao" && !station.id.startsWith("sem-oportunidade-substituicao-"));
+  let stations = current.map((station) => station.id === slot ? replacement : station);
+  for (const domain of CIRCUITO_DOMAINS) {
+    if (stations.some((station) => station.domain === domain)) continue;
+    const existedBefore = route.stations.some((station) => station.domain === domain && station.status !== "aguardando-decisao");
+    stations.push(existedBefore ? substitutedOpportunity(domain) : gapStation(domain, route.band));
+  }
+  const seen = new Set<CircuitoDomain>();
+  stations = stations.map((station) => {
+    if (station.domain && station.status === "ativa" && !seen.has(station.domain)) {
+      seen.add(station.domain);
+      return { ...station, essential: true };
+    }
+    return { ...station, essential: false };
+  });
+  const rank = (station: CircuitoStation) =>
+    station.domain === null ? 0 : station.status === "aguardando-decisao" ? 3 : station.status === "sem-oportunidade" ? 2 : 1;
+  stations = stations.map((station, index) => ({ station, index }))
+    .sort((a, b) => rank(a.station) - rank(b.station) ||
+      Number(route.focus.includes(b.station.domain as CircuitoDomain)) - Number(route.focus.includes(a.station.domain as CircuitoDomain)) ||
+      a.index - b.index)
+    .map(({ station }) => station);
   const active = stations.filter((s) => s.status === "ativa");
   const plannedMinutes = active.reduce((total, s) => total + s.minutes, 0);
   return {
@@ -298,7 +332,7 @@ export function stationCard(station: CircuitoStation): CircuitoStationCard {
 
 /** Visão da criança: só jornada (mapa/personagem/celebração de participação). */
 export function childJourney(route: CircuitoRoute, currentIndex: number) {
-  const visible = route.stations.filter((s) => s.status !== "aguardando-decisao");
+  const visible = route.stations.filter((s) => s.status === "ativa");
   return {
     theme: route.visualStyle === "kawaii" ? "Trilha das descobertas" : "Percurso da sessão",
     guidePhrase: route.visualStyle === "kawaii" ? "Vamos olhar juntos?" : "Vamos seguir o percurso.",
@@ -373,6 +407,7 @@ export function pauseSession(session: CircuitoSession, now: number): CircuitoSes
 }
 
 export function resumeSession(session: CircuitoSession, now: number): CircuitoSession {
+  if (elapsedMs(session, now) >= CIRCUITO_LIMIT_MINUTES * 60_000) return session;
   return session.runningSince === null ? { ...session, runningSince: now } : session;
 }
 
@@ -383,8 +418,9 @@ const stationById = (route: CircuitoRoute, id: string) => route.stations.find((s
  * transparente, sempre registrada com o motivo. Nenhuma regra classifica a criança.
  */
 export function recordOutcome(
-  session: CircuitoSession, stationId: string, outcome: CircuitoOutcome, _now: number, note?: string,
+  session: CircuitoSession, stationId: string, outcome: CircuitoOutcome, now: number, note?: string,
 ): CircuitoSession {
+  if (elapsedMs(session, now) >= CIRCUITO_LIMIT_MINUTES * 60_000) return session;
   const station = stationById(session.route, stationId);
   if (!station || station.status === "aguardando-decisao") return session;
   const previous = session.records[stationId];
@@ -445,7 +481,14 @@ export function reviseOutcome(
   session: CircuitoSession, stationId: string, outcome: CircuitoOutcome, note?: string,
 ): CircuitoSession {
   const previous = session.records[stationId];
-  if (!previous) return recordOutcome(session, stationId, outcome, 0, note ?? "");
+  if (!previous) {
+    const station = stationById(session.route, stationId);
+    if (!station || station.status === "aguardando-decisao") return session;
+    return { ...session, records: {
+      ...session.records,
+      [stationId]: { outcome, note: note ?? "", touches: 1, revisions: 1 },
+    } };
+  }
   return {
     ...session,
     records: {

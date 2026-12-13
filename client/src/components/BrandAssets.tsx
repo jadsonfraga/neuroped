@@ -12,7 +12,7 @@ import drSelfieMascot from "@assets/images/dr-jadson-selfie.jpeg";
 import drAtendimentoCrianca from "@assets/images/dr-jadson-atendimento-crianca.webp";
 import drRetratoJaleco from "@assets/images/dr-jadson-retrato-jaleco.webp";
 import drRetratoInstitucional from "@assets/images/dr-jadson-retrato-institucional.webp";
-// Fotos profissionais aprovadas pelo Dr. Jadson em 12/12/2026 (foto-1 a foto-4),
+// Fotos profissionais aprovadas pelo Dr. Jadson em 12/12/2026 (foto-1 a foto-6),
 // otimizadas em WebP com recorte que tira texto defeituoso/truncado do quadro.
 // Envelope SVG de texto porque a via de publicação disponível não transporta
 // binário; dentro vai o WebP idêntico, servido como asset separado e lazy.
@@ -21,6 +21,8 @@ import drSelfieBrinquedos from "@assets/images/dr-jadson-selfie-brinquedos.svg";
 import drCorredorCapa from "@assets/images/dr-jadson-corredor-capa.svg";
 import drRetratoEditorial from "@assets/images/dr-jadson-retrato-editorial.svg";
 import drAvatarEditorial from "@assets/images/dr-jadson-avatar-editorial.svg";
+import drConsultorioExecutivo from "@assets/images/dr-jadson-consultorio-executivo.svg";
+import drRecepcaoLogo from "@assets/images/dr-jadson-recepcao-logo.svg";
 import heroBrain from "@assets/images/hero-brain.webp";
 import childAssessment from "@assets/images/child-assessment.webp";
 import childDevelopment from "@assets/images/child-development.webp";
@@ -55,6 +57,10 @@ export const brandAssets = {
     retratoEditorial: drRetratoEditorial,
     /** Recorte rosto/ombros da foto-4 para avatar. */
     avatarEditorial: drAvatarEditorial,
+    /** foto-5 aprovada: consultório executivo; placa com texto errado desfocada. */
+    consultorioExecutivo: drConsultorioExecutivo,
+    /** foto-6 aprovada: recepção com logo Dr. Jadson Fraga. */
+    recepcaoLogo: drRecepcaoLogo,
   },
   illustrations: {
     heroBrain,
@@ -208,6 +214,26 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     src: brandAssets.photography.avatarEditorial,
     status: "ativo",
     usage: "avatar da sessão quando quem está logado é o Dr. Jadson; demais usuários mantêm as iniciais",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-consultorio-executivo",
+    group: "Fotografia aprovada 2026-12-12",
+    name: "Consultório executivo (foto-5)",
+    path: "attached_assets/images/dr-jadson-consultorio-executivo.svg",
+    src: brandAssets.photography.consultorioExecutivo,
+    status: "ativo",
+    usage: "carrossel sobre o médico; placa da prateleira com texto errado desfocada antes da publicação",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-recepcao-logo",
+    group: "Fotografia aprovada 2026-12-12",
+    name: "Recepção com logo (foto-6)",
+    path: "attached_assets/images/dr-jadson-recepcao-logo.svg",
+    src: brandAssets.photography.recepcaoLogo,
+    status: "ativo",
+    usage: "carrossel sobre o médico/apresentação da clínica",
     auditRoute: "/qualidade",
   },
   {
