@@ -53,6 +53,9 @@ const MUST_BE_PUBLIC = [
   // Termos de Uso da assinatura e Política de Privacidade: quem vai se cadastrar
   // precisa lê-los antes de existir uma conta. Texto institucional, sem dado clínico.
   "/termos-de-uso", "/privacidade",
+  // Exclusão de conta: link web público exigido pelo Play; a página só
+  // explica o caminho e a solicitação exige conta autenticada + senha atual.
+  "/exclusao-de-conta",
   // Filtro Clínico de Escalas: recomenda escalas por queixa/idade, sem exibir
   // nem armazenar dado de paciente — aberto por decisão do autor.
   "/filtro", "/filtro-escalas",
