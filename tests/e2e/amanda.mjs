@@ -320,6 +320,7 @@ try {
   // Prévia "Observação direta — Amanda": as tentativas com fato descrito são selecionadas separadamente; o texto preserva apoio,
   // compreensão, autoria e limite; "Preferiu parar" e etapas sem registro aparecem como lacunas.
   const findings = summary.getByTestId("amanda-findings");
+  assert.match(await findings.innerText(), /prévia temporária, sem gravação no prontuário/i);
   const findingText = findings.getByTestId("amanda-findings-text");
   assert.equal(await findingText.inputValue(), "", "nada selecionado por padrão");
   assert.equal(await findings.getByRole("checkbox").count(), 2);
@@ -695,6 +696,7 @@ try {
   await reset();
   await age.fill("12");
   const preview12 = panel.getByRole("list", { name: "Sequência do roteiro" });
+  await preview12.getByRole("listitem").first().waitFor();
   assert.equal(await preview12.getByRole("listitem").count(), 4, "12 meses tem 4 etapas mediadas, 22 minutos");
   await button("Iniciar roteiro").tap();
   await current.getByRole("heading", { name: "A mão que se abre" }).waitFor();
