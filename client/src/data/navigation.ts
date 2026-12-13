@@ -107,9 +107,9 @@ const dyslexiaRiskNavigation: NavItem = {
 };
 
 const amandaNavigation: NavItem = {
-  href: "/amanda", label: "Amanda 60 · Circuito de observação", icon: ClipboardList, tone: "priority",
-  description: "Circuito de observação guiado por idade · roteiro da assistente · sem escore",
-  aliases: ["Amanda"],
+  href: "/amanda", label: "Amanda · Observação por idade", icon: ClipboardList, tone: "priority",
+  description: "Roteiro de observação por faixa etária · aplicação com assistente · sem escore",
+  aliases: ["Amanda", "Amanda 60", "Circuito Amanda 60"],
 };
 
 const superpowersNavigation: NavItem = {
@@ -357,7 +357,7 @@ export const navSections: NavSection[] = [
     title: "TRIAGEM E FERRAMENTAS",
     items: [
       direct5Navigation,
-      { href: "/filtro-escalas", label: "Triar sem cadastrar", icon: Filter, tone: "priority", menuHidden: true, description: "Mesma ferramenta do Filtro de Escalas, em modo efêmero sem cadastro", aliases: ["Filtro de Escalas"] },
+      { href: "/filtro-escalas", label: "Triar sem cadastrar", icon: Filter, tone: "priority", description: "Escolher instrumentos sem gravar cadastro ou vincular paciente" },
       {
         href: "/testes-reconhecimento",
         label: "Teste de Reconhecimento Visual",

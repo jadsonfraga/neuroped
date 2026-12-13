@@ -13,7 +13,7 @@ const home = fs.readFileSync("client/src/pages/home.tsx", "utf8");
 const expected = [
   ["/agenda", "Agenda da clínica"],
   ["/pacientes", "Prontuários"],
-  ["/amanda", "Amanda 60 · Circuito de observação"],
+  ["/amanda", "Amanda · Observação por idade"],
   ["/avaliar-direto", "Escolher atividade por idade"],
   ["/por-faixa-etaria", "Leitura e ditado"],
   ["/marcacao", "Contato e lista de espera"],
@@ -41,10 +41,9 @@ for (const alias of ["Secretaria IA", "Por faixa etária", "Avaliar direto", "Ag
 assert.match(palette, /page\.aliases/, "CommandPalette inclui aliases no texto de busca");
 assert.match(home, /page\.aliases/, "busca da Home inclui aliases");
 
-// --- Mesma ferramenta, um ponto principal no menu ---
-// /filtro-escalas abre a mesma FiltroPage (modo efêmero): some do menu,
-// mas a rota e o item de busca continuam existindo.
-assert.match(nav, /href: "\/filtro-escalas"[^}]*menuHidden: true|menuHidden: true[^}]*href: "\/filtro-escalas"/, "/filtro-escalas fora do menu, rota preservada");
+// Caminhos da rotina e da triagem transitória permanecem no menu.
+assert.match(nav, /href: "\/filtro-escalas"[^}]*label: "Triar sem cadastrar"/);
+assert.doesNotMatch(nav, /href: "\/filtro-escalas"[^}]*menuHidden: true/);
 assert.match(nav, /href: "\/filtro",\s*\n?\s*label: "Filtro de Escalas"/, "/filtro segue como ponto principal");
 
 // --- Diferenciação por finalidade (descrições) ---
