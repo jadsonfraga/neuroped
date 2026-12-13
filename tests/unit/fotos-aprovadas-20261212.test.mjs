@@ -1,5 +1,3 @@
-// Fotos exatas de 13/12/2026 (secao ao final): arquivos enviados pelo Dr.
-// Jadson, prioridade sobre qualquer foto gerada.
 // Fotos profissionais aprovadas em 12/12/2026: melhoria aditiva, sem
 // desconfigurar o que foi criado. Posições combinadas com o Dr. Jadson:
 // foto-1 boas-vindas + agenda/contato; foto-4 sobre + documentos + avatar;
