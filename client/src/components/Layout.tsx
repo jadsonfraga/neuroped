@@ -28,6 +28,7 @@ import { softTap } from "@/lib/softSounds";
 import { haptic } from "@/lib/haptic";
 import { easing, duration, fadeIn } from "@/lib/motion";
 import { SkipNav } from "@/components/SkipNav";
+import { brandAssets } from "@/components/BrandAssets";
 import { OfflineBanner } from "@/components/ui/VisualStates";
 import {
   featuredNavigation,
@@ -1034,12 +1035,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <div
               className={`np-side-session ${collapsed ? "np-side-session--rail" : ""}`}
             >
-              <span
-                aria-hidden="true"
-                className={`np-side-session__avatar ${collapsed ? "lg:hidden" : ""}`}
-              >
-                {sessionInitials(user.name)}
-              </span>
+              {/jadson fraga/i.test(user.name) ? (
+                <img
+                  src={brandAssets.photography.avatarEditorial}
+                  alt=""
+                  aria-hidden="true"
+                  loading="lazy"
+                  decoding="async"
+                  className={`np-side-session__avatar object-cover ${collapsed ? "lg:hidden" : ""}`}
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className={`np-side-session__avatar ${collapsed ? "lg:hidden" : ""}`}
+                >
+                  {sessionInitials(user.name)}
+                </span>
+              )}
               <span
                 className={`np-side-session__id ${collapsed ? "lg:hidden" : ""}`}
               >
