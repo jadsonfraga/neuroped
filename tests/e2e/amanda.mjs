@@ -324,6 +324,8 @@ try {
   assert.equal(await findingText.inputValue(), "", "nada selecionado por padrão");
   assert.equal(await findings.getByRole("checkbox").count(), 2);
   await findings.getByRole("checkbox", { name: "Combinar como responder", exact: true }).check();
+  assert.ok((await findingText.inputValue()).trim());
+  assert.equal(await findings.getByTestId("salvar-prontuario-amanda-observacao-direta").count(), 0, "a prévia fresca é temporária mesmo para quem pode gravar no prontuário");
   const draft = await findingText.inputValue();
   for (const piece of ["Combinar como responder (Roteiro Amanda): observado com apoio.", "Anotação livre da aplicadora: MARCADOR_SINTETICO_AMANDA: apontou depois da demonstração.",
     "Apoio: demonstração.", "Compreensão da instrução: compreensão não confirmada.", "Observação da equipe neste encontro; a frequência em outros contextos permanece indeterminada."]) {
@@ -747,8 +749,10 @@ try {
   await timedFinding.check();
   const timedEdited = (await findingText.inputValue()) + " MARCADOR_SINTETICO_LIMITE_EDITADO.";
   await findingText.fill(timedEdited);
+  assert.equal(await findings.getByTestId("salvar-prontuario-amanda-observacao-direta").count(), 0, "editar não libera gravação");
   await timed.getByLabel("Resposta observada e apoio").fill("MARCADOR_SINTETICO_LIMITE: fez a escolha após demonstração e parou.");
   await findings.getByText("Prévia desatualizada", { exact: false }).waitFor();
+  assert.equal(await findings.getByTestId("salvar-prontuario-amanda-observacao-direta").count(), 0, "prévia desatualizada permanece temporária");
   assert.equal(await findingText.evaluate(node => node.readOnly), true);
   assert.match(await findingText.inputValue(), /e parou\./);
   assert.doesNotMatch(await findingText.inputValue(), /MARCADOR_SINTETICO_LIMITE_EDITADO/);
