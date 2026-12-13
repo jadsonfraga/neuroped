@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" role="img" aria-label="NeuroPed — imagem ilustrativa sintética">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7A1F2B"/>
+      <stop offset="100%" stop-color="#4A0E18"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1920" fill="url(#bg)"/>
+  <path d="M540 420 L800 514 V764 C800 938 686 1046 540 1104 C394 1046 280 938 280 764 V514 Z"
+        fill="none" stroke="#C9A227" stroke-width="30" stroke-linejoin="round"/>
+  <text x="540" y="742" font-family="Georgia, 'Times New Roman', serif" font-size="264"
+        font-weight="bold" fill="#FFFFFF" text-anchor="middle" dominant-baseline="central">NP</text>
+  <text x="540" y="1300" font-family="Georgia, 'Times New Roman', serif" font-size="128"
+        font-weight="bold" fill="#FFFFFF" text-anchor="middle">NeuroPed</text>
+  <text x="540" y="1420" font-family="system-ui, sans-serif" font-size="52"
+        fill="#E8D9B0" text-anchor="middle">Neuropediatria · Dr. Jadson Fraga</text>
+  <text x="540" y="1780" font-family="system-ui, sans-serif" font-size="40"
+        fill="#FFFFFF" opacity="0.75" text-anchor="middle">Imagem ilustrativa sintética — sem dados de pacientes</text>
+</svg>
