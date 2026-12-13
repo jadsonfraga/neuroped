@@ -17,6 +17,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { mock } from "node:test";
 
 import { onRequest as opsMiddleware } from "../../functions/api/operations/_middleware";
 import { onRequestGet as opsGet, onRequestPost as opsPost } from "../../functions/api/operations/index";
@@ -24,6 +25,10 @@ import { nowInProviderTimezone } from "../../functions/api/operations/_core";
 import { shiftLocalDate } from "../../client/src/lib/agendaReception";
 
 const OPERATIONAL_KEY = "chave-operacional-de-teste-com-32-caracteres!!";
+// Mantém o cenário no início do dia local corrente, independentemente da hora
+// em que o CI roda. 10:00 UTC = 07:00 em America/Recife; 08:00 ainda é futuro.
+const testLocalDay = nowInProviderTimezone("America/Recife").slice(0, 10);
+mock.timers.enable({ apis: ["Date"], now: new Date(`${testLocalDay}T10:00:00.000Z`) });
 
 const raw = new DatabaseSync(":memory:");
 raw.exec("PRAGMA foreign_keys = OFF;");
@@ -130,7 +135,7 @@ const remarcada = await book(`${TOMORROW}T10:00`, "Fábio Sintético");
 // Solicitação legada aguardando confirmação da recepção.
 raw.prepare(`UPDATE appointments SET status = 'requested' WHERE id = ?`).run(solicitada);
 
-const clash = await sec({ action: "create_appointment", serviceId: svc, startsAtLocal: `${TODAY}T08:15`, patientName: "Conflito Sintético" });
+const clash = await sec({ action: "create_appointment", serviceId: svc, startsAtLocal: `${TODAY}T08:15`, patientName: "Conflito Sintético", guardianName: "Responsável Sintético", guardianPhone: "+55 (81) 99000-0001" });
 assert.equal(clash.status, 409, `sobreposição precisa ser recusada: ${JSON.stringify(clash.body)}`);
 assert.equal((raw.prepare(`SELECT COUNT(*) AS n FROM appointments`).get() as Row).n, 6, "conflito não cria consulta");
 
@@ -154,7 +159,7 @@ for (const status of ["checked_in", "no_show"]) {
 }
 assert.equal(statusOf(amanha).status, "confirmed", "consulta de amanhã intacta");
 assert.equal(auditsOf(amanha).filter((a) => a.action === "appointment_status").length, 0, "recusa não gera auditoria de sucesso");
-const stillBusy = await sec({ action: "create_appointment", serviceId: svc, startsAtLocal: `${TOMORROW}T08:15`, patientName: "Outro Sintético" });
+const stillBusy = await sec({ action: "create_appointment", serviceId: svc, startsAtLocal: `${TOMORROW}T08:15`, patientName: "Outro Sintético", guardianName: "Responsável Sintético", guardianPhone: "+55 (81) 99000-0001" });
 assert.equal(stillBusy.status, 409, "horário de amanhã continua ocupado");
 
 // ── DEFEITO 2: vínculo com prontuário não é sobrescrito em silêncio ─────────
@@ -214,4 +219,5 @@ assert.deepEqual(
 );
 
 raw.close();
+mock.timers.reset();
 console.log("✓ dia de clínica: recepção marca/confirma/remarca/atende/falta/cancela, conflito recusado, futuro protegido de check-in/falta, vínculo de prontuário sem sobrescrita, recarga no fuso America/Recife e auditoria quem/quando");
