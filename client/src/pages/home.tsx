@@ -25,6 +25,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { SafeAssetImage, brandAssets } from "@/components/BrandAssets";
 import { FavoritesRecents } from "@/components/FavoritesRecents";
+import { MeuDiaPanel } from "@/components/clinical/MeuDiaPanel";
 import { ClinicalCockpit } from "@/components/clinical/ClinicalCockpit";
 import { OnboardingProgressCard } from "@/components/OnboardingProgressCard";
 import { useAuth } from "@/contexts/AuthContext";
@@ -297,6 +298,7 @@ export default function HomePage() {
         </div>
       </div>
       <OnboardingProgressCard />
+      <MeuDiaPanel />
       <ClinicalCockpit />
     </motion.section>
   );
