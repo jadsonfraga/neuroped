@@ -270,7 +270,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { accessMode, isAuthenticated, isLoading, logout, user } = useAuth();
   // Login de visitante: só escalas. Sem clínica, sem páginas institucionais.
   const isVisitor = user?.role === "visitor";
-  const isClinicalNotice = isAuthenticated && !isPublicRoute(location) && !isVisitor;
+  const isClinicalNotice = !isPublicRoute(location) && !isVisitor &&
+    (isAuthenticated || (accessMode === "local" && isMasterPinUnlocked()));
   const { soundOn, toggleSound } = useUiPreferences();
   const [dark, setDark] = useState(() => {
     if (typeof window === "undefined") return false;
