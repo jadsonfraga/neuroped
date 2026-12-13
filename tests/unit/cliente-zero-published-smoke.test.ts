@@ -32,7 +32,7 @@ import { onRequestGet as onboardingGet } from "../../functions/api/tenants/[id]/
 import { onRequestGet as auditGet } from "../../functions/api/tenants/[id]/audit";
 import { onRequestGet as exportGet } from "../../functions/api/tenants/[id]/export";
 import { onRequestPost as lifecyclePost } from "../../functions/api/tenants/[id]/lifecycle";
-import { onRequestPost as patientsPost } from "../../functions/api/live/patients/index";
+import { onRequestGet as patientsGet, onRequestPost as patientsPost } from "../../functions/api/live/patients/index";
 import { onRequestPost as eventsPost } from "../../functions/api/live/events/index";
 import { onRequestPost as documentsPost } from "../../functions/api/live/documents/index";
 import { currentLegalVersions } from "../../shared/legal";
@@ -160,6 +160,7 @@ const ROUTES: Route[] = [
   { method: "GET", pattern: /^\/api\/tenants\/([^/]+)\/audit$/, handler: auditGet as Handler, scope: "tenant" },
   { method: "GET", pattern: /^\/api\/tenants\/([^/]+)\/export$/, handler: exportGet as Handler, scope: "tenant" },
   { method: "POST", pattern: /^\/api\/tenants\/([^/]+)\/lifecycle$/, handler: lifecyclePost as Handler, scope: "tenant" },
+  { method: "GET", pattern: /^\/api\/live\/patients$/, handler: patientsGet as Handler, scope: "live" },
   { method: "POST", pattern: /^\/api\/live\/patients$/, handler: patientsPost as Handler, scope: "live" },
   { method: "POST", pattern: /^\/api\/live\/events$/, handler: eventsPost as Handler, scope: "live" },
   { method: "POST", pattern: /^\/api\/live\/documents$/, handler: documentsPost as Handler, scope: "live" },

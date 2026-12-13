@@ -2,12 +2,12 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
-import { startStaticServer, auditBrowserLaunchOptions, ACCEPTED_FIRST_VISIT_STORAGE } from "../../scripts/lib/browser-audit-runtime.mjs";
+import { startStaticServer, auditBrowserLaunchOptions, ACCEPTED_FIRST_VISIT_STORAGE, ensureClientBuild } from "../../scripts/lib/browser-audit-runtime.mjs";
 import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts/lib/synthetic-clinical-api.mjs";
 
 const dir = process.env.DOSE_ARTIFACT_DIR || "/tmp/checagem-dose";
 await mkdir(dir, { recursive: true });
-const server = await startStaticServer("dist/public", { port: 0, apiHandler: createSyntheticClinicalApi({ patients: "populated" }) });
+const server = await startStaticServer(ensureClientBuild(process.cwd(), "authenticated"), { port: 0, apiHandler: createSyntheticClinicalApi({ patients: "populated" }) });
 const browser = await chromium.launch(auditBrowserLaunchOptions());
 const context = await browser.newContext({ viewport: { width: 1280, height: 1000 }, reducedMotion: "reduce" });
 await context.addInitScript((st) => { for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v); }, ACCEPTED_FIRST_VISIT_STORAGE);
@@ -70,6 +70,17 @@ try {
   // Entrada inválida
   await preencher("levetiracetam", "0", "2", "20", "5");
   await page.getByTestId("dose-invalida").waitFor();
+
+  // Idade em anos + meses: meses fora de 0 a 11 é recusado com motivo claro.
+  await preencher("levetiracetam", "300", "2", "20", "5", "12");
+  assert.match(await page.getByTestId("dose-invalida").innerText(), /Meses adicionais: use um número inteiro de 0 a 11/);
+  assert.equal(await page.getByTestId("dose-resultado").count(), 0);
+  // Anos com fração também é recusado (anos completos).
+  await preencher("levetiracetam", "300", "2", "20", "5.5");
+  assert.match(await page.getByTestId("dose-invalida").innerText(), /anos completos/);
+  // Bebê de 6 meses (0 anos + 6 meses) é aceito como idade válida.
+  await preencher("levetiracetam", "50", "2", "7", "0", "6");
+  await page.getByTestId("dose-invalida").waitFor({ state: "detached" });
 
   assert.equal(outbound.length, 0, `requisições externas: ${outbound.join(", ")}`);
   assert.deepEqual(errors, []);
