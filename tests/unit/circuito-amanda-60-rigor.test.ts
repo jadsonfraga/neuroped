@@ -77,14 +77,15 @@ test("reprodutibilidade entre aplicadores é contagem de concordância, não esc
   assert.match(agreement.note, /não é escore/i);
 });
 
-test("exportação de pesquisa: só anonimizada, sem nota livre nem identificador", () => {
+test("pesquisa fica bloqueada até existir base legal e anonimização revisada", () => {
   const route = routeFor(42);
   let session = createSession(route, 0);
   const active = route.stations.filter((s) => s.status === "ativa");
   session = recordOutcome(session, active[0].id, "demonstrou-com-modelo-ou-gesto", 1000, "nome qualquer");
   const exported = researchExport(session);
   assert.equal(exported.protocol, PROTOCOL.version);
-  assert.ok(exported.rows.length >= 1);
+  assert.equal(exported.status, "bloqueada");
+  assert.deepEqual(exported.rows, []);
   assert.doesNotMatch(JSON.stringify(exported), /nome qualquer/);
-  assert.match(exported.lgpd, /anonimiz|sintétic/i);
+  assert.match(exported.lgpd, /base legal|anonimiza/i);
 });

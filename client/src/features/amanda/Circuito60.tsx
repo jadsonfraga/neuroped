@@ -462,8 +462,9 @@ export default function Circuito60() {
           </ul>
           <details className="rounded-xl border p-3">
             <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
-              Trilha de auditoria da sessão
+              Sequência temporária de eventos da sessão
             </summary>
+            <p className="mt-2 text-sm">Sem identificação da aplicadora nem horário por toque; a auditoria clínica definitiva depende do destino aprovado para o registro.</p>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
               {auditTrail(session).map((event, i) => (
                 <li key={i}>[{event.kind}] {event.detail}</li>

@@ -75,13 +75,13 @@ protocolo versionado com status de não validação explícito; calibração
 descritiva por faixa (essenciais = cobertura mínima dos cinco domínios antes
 de aprofundar, lacuna declarada); critérios observáveis de demonstração
 parcial no cartão da assistente; treinamento embutido de 2 minutos para
-assistente leiga (dizer/mostrar/observar/registrar em até 3 toques); trilha de
-auditoria completa da sessão; controle de qualidade da aplicação (cobertura,
+assistente leiga (dizer/mostrar/observar/registrar em até 3 toques); sequência
+temporária de eventos, ainda sem ator e horário por toque; controle de qualidade da aplicação (cobertura,
 registros, contexto, adaptações com motivo, teto de tempo, mediação <24m);
 reprodutibilidade entre aplicadores como contagem de concordância para treino
-da equipe; exportação de pesquisa somente anonimizada (sem nota livre nem
-identificador; em teste, só sintético; uso real exige base legal e
-consentimento próprios — LGPD).
+da equipe. Exportação de pesquisa bloqueada: não há saída de linhas até
+definir base legal, finalidade e revisar a anonimização. O registro clínico
+definitivo e sua trilha de auditoria seguem pendentes de decisão.
 
 Limites: nenhum algoritmo classifica, estima idade de desenvolvimento ou
 diagnostica; sem escore, norma, percentil ou corte. O resultado é observação
