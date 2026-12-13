@@ -276,7 +276,9 @@ try {
   await fresh.page.getByTestId("select-active-clinic").selectOption(otherClinic);
   await clinicReload;
   await fresh.page.waitForFunction(id => sessionStorage.getItem("neuroped:active-clinic-id") === id, otherClinic);
-  await fresh.page.getByRole("alert").getByText(/não foi possível confirmar o vínculo do laudo/i).waitFor();
+  // /api/auth/me pode receber 429 após uma jornada longa: aguarda o Retry-After
+  // (até 60 s) e exige que a sessão validada mostre o bloqueio entre clínicas.
+  await fresh.page.getByRole("alert").getByText(/não foi possível confirmar o vínculo do laudo/i).waitFor({ timeout: 75_000 });
   assert.equal(await fresh.page.getByTestId("input-paciente").count(), 0);
   const mismatched = await afterRateLimit(() => fresh.ctx.request.post(new URL("/api/live/documents", base).href, {
     headers: { ...fresh.headers, "X-Tenant-Id": otherClinic },
