@@ -12,11 +12,30 @@ const conecta = ".github/workflows/conecta-d1-migration.yml";
 const billing = ".github/workflows/saas-billing-d1-migration.yml";
 const run = (id, path, extra = {}) => ({ id, path, event: "push", head_branch: "main", status: "in_progress", ...extra });
 
-// 1) Migração espera só migrações MAIS ANTIGAS (FIFO, sem ciclo).
+// 1) Migração espera os escritores MAIS ANTIGOS — migrações e, agora, o deploy de
+//    commit anterior (exclusão mútua total, 12/12/2026) — e nunca o mais novo.
 {
-  const runs = [run(10, conecta), run(30, billing), run(20, ".github/workflows/deploy-cloudflare.yml")];
-  assert.deepEqual(blockingRuns(runs, { mode: "migration", ownRunId: 25 }).map((r) => r.id), [10]);
-  assert.deepEqual(blockingRuns(runs, { mode: "migration", ownRunId: 5 }), [], "migração nunca espera a mais nova nem o deploy");
+  const s1 = "1".repeat(40);
+  const s2 = "2".repeat(40);
+  const runs = [run(10, conecta, { head_sha: s1 }), run(30, billing, { head_sha: s2 }), run(20, ".github/workflows/deploy-cloudflare.yml", { head_sha: s1 })];
+  assert.deepEqual(blockingRuns(runs, { mode: "migration", ownRunId: 25, ownHeadSha: s2 }).map((r) => r.id), [10, 20], "migração de commit posterior espera o deploy anterior");
+  assert.deepEqual(blockingRuns(runs, { mode: "migration", ownRunId: 5, ownHeadSha: s1 }), [], "migração nunca espera escritor mais novo que ainda não escreve");
+}
+// 1b) Quem já passou do passo de fila está escrevendo: bloqueia qualquer chave.
+{
+  const s1 = "1".repeat(40);
+  const s9 = "9".repeat(40);
+  const writing = run(50, conecta, { head_sha: s9, in_write: true });
+  assert.deepEqual(blockingRuns([writing], { mode: "deploy", ownRunId: 20, ownHeadSha: s1 }).map((r) => r.id), [50], "deploy espera migração posterior que já está escrevendo");
+  assert.deepEqual(blockingRuns([run(20, ".github/workflows/deploy-cloudflare.yml", { head_sha: s1, in_write: true })], { mode: "migration", ownRunId: 50, ownHeadSha: s9 }).map((r) => r.id), [20], "migração espera deploy que está escrevendo");
+}
+// 1c) Reexecução tardia (run_attempt > 1) vai para o fim da fila, mesmo com id antigo.
+{
+  const s1 = "1".repeat(40);
+  const rerun = run(5, conecta, { head_sha: s1, run_attempt: 2, run_started_at: "2026-12-12T23:00:00Z" });
+  const deploy = run(20, ".github/workflows/deploy-cloudflare.yml", { head_sha: s1 });
+  assert.deepEqual(blockingRuns([rerun, deploy], { mode: "deploy", ownRunId: 20, ownHeadSha: s1 }), [], "deploy não espera reexecução que chegou depois");
+  assert.deepEqual(blockingRuns([rerun, deploy], { mode: "migration", ownRunId: 5, ownHeadSha: s1, ownAttempt: 2 }).map((r) => r.id), [20], "reexecução espera quem já estava na fila");
 }
 // 2) Sem o SHA do próprio deploy (falha fechado): espera toda migração ativa,
 //    mais nova ou mais antiga — comportamento histórico preservado.
@@ -78,7 +97,7 @@ const run = (id, path, extra = {}) => ({ id, path, event: "push", head_branch: "
   assert.deepEqual(blockingRuns(runs, { mode: "deploy", ownRunId: 25 }).map((r) => r.id), [10, 20].filter((id) => id !== 25));
   assert.deepEqual(blockingRuns(runs, { mode: "deploy", ownRunId: 20 }).map((r) => r.id), [10], "publicador espera só publicadores mais antigos");
   assert.deepEqual(blockingRuns(runs, { mode: "deploy", ownRunId: 5 }), [], "publicador mais antigo não espera o mais novo (sem deadlock)");
-  assert.deepEqual(blockingRuns(runs, { mode: "migration", ownRunId: 99 }), [], "migração nunca espera publicação do Pages");
+  assert.deepEqual(blockingRuns(runs, { mode: "migration", ownRunId: 99 }), [], "publicador sem SHA válido vai para o fim da fila (falha fechado para ele)");
   assert.deepEqual(blockingRuns([run(10, boa, { head_branch: "feature" }), run(11, deploy, { event: "pull_request" })], { mode: "deploy", ownRunId: 50 }), []);
   for (const path of PAGES_PUBLISHER_WORKFLOWS) assert.ok(!D1_MIGRATION_WORKFLOWS.includes(path));
 }

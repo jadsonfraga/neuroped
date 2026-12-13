@@ -17,7 +17,7 @@ const social = read("client/src/features/social-mind/SocialMind.tsx");
 const layout = read("client/src/components/Layout.tsx");
 
 // Assets aprovados registrados e leves para web.
-for (const key of ["consultorioCapa", "selfieBrinquedos", "corredorCapa", "retratoEditorial", "avatarEditorial"]) {
+for (const key of ["consultorioCapa", "selfieBrinquedos", "corredorCapa", "retratoEditorial", "avatarEditorial", "consultorioExecutivo", "recepcaoLogo"]) {
   assert.ok(brand.includes(`${key}:`), `brandAssets sem ${key}`);
 }
 for (const file of [
@@ -26,6 +26,8 @@ for (const file of [
   "dr-jadson-corredor-capa.svg",
   "dr-jadson-retrato-editorial.svg",
   "dr-jadson-avatar-editorial.svg",
+  "dr-jadson-consultorio-executivo.svg",
+  "dr-jadson-recepcao-logo.svg",
 ]) {
   const { size } = statSync(`attached_assets/images/${file}`);
   assert.ok(size > 5_000 && size < 100_000, `${file} fora do peso web: ${size}`);
@@ -51,6 +53,10 @@ for (const [name, src] of [["amanda", amanda], ["social", social], ["agendar", a
 // foto-2: Amanda e pragmática, só na preparação/setup.
 assert.ok(amanda.includes("!plan && <img src={brandAssets.photography.selfieBrinquedos}"));
 assert.ok(social.includes("brandAssets.photography.selfieBrinquedos"));
+
+// foto-5 e foto-6: carrossel sobre, aditivo.
+assert.ok(sobre.includes("brandAssets.photography.consultorioExecutivo"));
+assert.ok(sobre.includes("brandAssets.photography.recepcaoLogo"));
 
 // Acervo anterior preservado no sobre.
 for (const kept of ["drLogoSuper", "drSelfie", "drArte"]) {
