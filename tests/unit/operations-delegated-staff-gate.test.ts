@@ -25,12 +25,17 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { mock } from "node:test";
 
 import { onRequest as opsMiddleware } from "../../functions/api/operations/_middleware";
 import { onRequestGet as opsGet, onRequestPost as opsPost } from "../../functions/api/operations/index";
 import { nowInProviderTimezone } from "../../functions/api/operations/_core";
 
 const OPERATIONAL_KEY = "chave-operacional-de-teste-com-32-caracteres!!";
+// O mesmo dia clínico deve ser válido em qualquer horário do runner: 10h UTC
+// são 7h em Recife, antes da consulta sintética das 10h locais.
+const testLocalDay = nowInProviderTimezone("America/Recife").slice(0, 10);
+mock.timers.enable({ apis: ["Date"], now: new Date(`${testLocalDay}T10:00:00.000Z`) });
 
 const raw = new DatabaseSync(":memory:");
 raw.exec("PRAGMA foreign_keys = OFF;");
@@ -273,4 +278,5 @@ for (const appointment of dashboardSec.body.appointments) {
   assert.equal(revoked.handlerRan, false);
 }
 
+mock.timers.reset();
 console.log("operations-delegated-staff-gate: ok");
