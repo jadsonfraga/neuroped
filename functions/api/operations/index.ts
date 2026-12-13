@@ -1279,6 +1279,67 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       auditTargetType = "notification";
       auditTargetId = id;
       auditMetadata = { status };
+    } else if (action === "appointment_reminder") {
+      // Lembrete da consulta próxima, gerado pela recepção autenticada (ou
+      // pelo profissional). Nasce pendente/manual na caixa de saída: o
+      // sistema NÃO envia (template fora do e-mail automático); a recepção
+      // envia pelo canal dela e marca `manual_sent`/`failed` — estado honesto,
+      // nunca "entregue" sem confirmação. Um lembrete ativo por consulta,
+      // dia (fuso da clínica) e horário: repetir no mesmo dia conflita sem
+      // duplicar; falha marcada ou remarcação liberam gerar de novo.
+      const id = cleanText(body.id, 80);
+      if (!id) return errorResponse("Lembrete inválido: informe a consulta.", "VALIDATION_ERROR", 400);
+      const current = await env.DB.prepare(
+        `SELECT status, starts_at_local, timezone, updated_at,
+                guardian_phone_encrypted, guardian_email_encrypted
+           FROM appointments
+          WHERE id = ? AND provider_user_id = ? AND clinic_id = ? LIMIT 1`,
+      ).bind(id, user.id, clinicId).first<{
+        status: string; starts_at_local: string; timezone: string; updated_at: string;
+        guardian_phone_encrypted: string | null; guardian_email_encrypted: string | null;
+      }>();
+      if (!current) return errorResponse("Consulta não encontrada.", "NOT_FOUND", 404);
+      if (!["requested", "confirmed"].includes(current.status)) {
+        return errorResponse("Só consulta solicitada ou confirmada recebe lembrete.", "INVALID_TRANSITION", 409);
+      }
+      const nowLocal = localNow(profile.timezone);
+      if (current.starts_at_local <= nowLocal) {
+        return errorResponse("Consulta já realizada ou em andamento não recebe lembrete.", "INVALID_TRANSITION", 409);
+      }
+      const reminderContext = await loadNotificationContext(env.DB, user.id, clinicId);
+      const reminder = await prepareNotification(env.DB, env, {
+        appointmentId: id,
+        providerUserId: user.id,
+        clinicId,
+        template: "appointment_reminder",
+        recipient: await decryptText(env, current.guardian_phone_encrypted, "guardian_phone")
+          || await decryptText(env, current.guardian_email_encrypted, "guardian_email"),
+        // Sem `email`: lembrete é manual por decisão; nenhum envio automático.
+        context: reminderContext,
+        message: buildPatientMessage("appointment_reminder", {
+          startsAtLocal: current.starts_at_local,
+          timezone: current.timezone,
+          status: current.status,
+          context: reminderContext,
+        }),
+        guard: { status: current.status, startsAtLocal: current.starts_at_local, updatedAt: current.updated_at },
+        dedupeKey: `reminder:${id}:${nowLocal.slice(0, 10)}:${current.starts_at_local}`,
+      });
+      const inserted = await reminder.statement.run();
+      if ((inserted.meta?.changes ?? 0) !== 1) {
+        return errorResponse(
+          "Já existe lembrete ativo desta consulta para hoje (ou a consulta mudou). Confira a caixa de saída.",
+          "REMINDER_ALREADY_ACTIVE",
+          409,
+        );
+      }
+      auditTargetType = "appointment";
+      auditTargetId = id;
+      auditMetadata = {
+        template: "appointment_reminder",
+        source: principal.delegated ? "operator" : "professional",
+        startsAtLocal: current.starts_at_local,
+      };
     } else {
       return errorResponse("Ação operacional desconhecida.", "UNKNOWN_ACTION", 400);
     }
