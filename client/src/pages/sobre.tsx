@@ -13,13 +13,23 @@ import drLogoSuper from "@assets/images/dr-jadson-logo-super.jpeg";
 import { brandAssets } from "@/components/BrandAssets";
 
 const photos = [
-  // Fotos profissionais aprovadas em 12/12/2026 primeiro; acervo existente integral depois.
+  // Fotos exatas enviadas e aprovadas pelo Dr. Jadson em 13/12/2026 primeiro
+  // (a do retrato sentado foi apontada como a mais realista); depois as fotos
+  // profissionais aprovadas em 12/12/2026; acervo existente integral depois.
+  { src: brandAssets.photography.exataRetrato, alt: "Dr. Jadson Fraga sentado à mesa do consultório, sorrindo", caption: "Dr. Jadson Fraga — neuropediatra" },
+  { src: brandAssets.photography.exataEscrevendo, alt: "Dr. Jadson Fraga escrevendo no caderno à mesa do consultório", caption: "No consultório — registro e escuta" },
+  { src: brandAssets.photography.exataEmPe, alt: "Dr. Jadson Fraga em pé no consultório, de blazer", caption: "NeuroPed SDG — apresentação" },
+  { src: brandAssets.photography.exataBracosCruzados, alt: "Dr. Jadson Fraga de braços cruzados à mesa do consultório", caption: "No consultório" },
   { src: brandAssets.photography.retratoEditorial, alt: "Dr. Jadson Fraga de jaleco branco em retrato editorial", caption: "Dr. Jadson Fraga — neuropediatra" },
   { src: brandAssets.photography.corredorCapa, alt: "Dr. Jadson Fraga de jaleco vermelho com capa no corredor da clínica", caption: "NeuroPed SDG — apresentação" },
   { src: brandAssets.photography.consultorioCapa, alt: "Dr. Jadson Fraga de jaleco vermelho com capa no consultório", caption: "No consultório" },
   { src: brandAssets.photography.selfieBrinquedos, alt: "Dr. Jadson Fraga sorrindo junto à mesa com brinquedos", caption: "Atendimento lúdico, perto da criança" },
   { src: brandAssets.photography.consultorioExecutivo, alt: "Dr. Jadson Fraga de blazer sentado à mesa do consultório", caption: "No consultório — escuta e ciência" },
   { src: brandAssets.photography.recepcaoLogo, alt: "Dr. Jadson Fraga na recepção da clínica, com o logo ao fundo", caption: "NeuroPed SDG — recepção" },
+  { src: brandAssets.photography.ultraConsultorio, alt: "Dr. Jadson Fraga escrevendo no caderno à mesa do consultório", caption: "Registro e escuta — consultório" },
+  { src: brandAssets.photography.ultraMesa, alt: "Dr. Jadson Fraga sentado à mesa do consultório, braços cruzados sobre a mesa", caption: "À mesa — consultório" },
+  { src: brandAssets.photography.ultraEmPe, alt: "Dr. Jadson Fraga de pé junto à mesa do consultório", caption: "No consultório — de pé" },
+  { src: brandAssets.photography.ultraRetrato, alt: "Dr. Jadson Fraga sentado à mesa do consultório, mãos entrelaçadas", caption: "Dr. Jadson Fraga — retrato no consultório" },
   { src: brandAssets.photography.consultorioRealista, alt: "Dr. Jadson Fraga de blazer azul-marinho sentado à mesa do consultório, sorrindo", caption: "Dr. Jadson Fraga — no consultório" },
   { src: drLogoSuper, alt: "Mascote SuperNeuroPed — arte original", caption: "SuperNeuroPed — o mascote original do app" },
   { src: drSelfie, alt: "Dr. Jadson Fraga", caption: "Dr. Jadson Fraga Araújo Júnior" },

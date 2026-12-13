@@ -92,6 +92,26 @@ assert.throws(
   /diretório público sem profissional/,
 );
 
+assert.ok(PUBLISHED_HEALTH_CHECKS.some(
+  (check) => check.platform === "cloudflare" && check.kind === "booking-profile",
+));
+assert.equal(
+  evaluatePublishedHealthCheck(
+    { platform: "cloudflare", kind: "booking-profile" },
+    JSON.stringify({ bookingEnabled: true, services: [{ id: "consulta" }], reviews: [] }),
+    "",
+  ),
+  true,
+);
+assert.throws(
+  () => evaluatePublishedHealthCheck(
+    { platform: "cloudflare", kind: "booking-profile" },
+    JSON.stringify({ bookingEnabled: true, services: [], reviews: [] }),
+    "",
+  ),
+  /perfil público sem formulário de contato ativo/,
+);
+
 // Origem do SHA esperado: EXPECTED_COMMIT explícito vence; no pós-deploy
 // (workflow_run) o payload do evento já traz o head_sha do deploy, sem
 // precisar editar o workflow. Fora disso, vazio = só saúde, sem prova de SHA.
