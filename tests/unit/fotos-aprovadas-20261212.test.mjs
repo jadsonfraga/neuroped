@@ -68,4 +68,30 @@ assert.ok(layout.includes("/jadson fraga/i.test(user.name)"));
 assert.ok(layout.includes("brandAssets.photography.avatarEditorial"));
 assert.ok(layout.includes("sessionInitials(user.name)"), "avatar de sessão desconfigurado");
 
+
+// Fotos exatas de 13/12/2026: arquivos enviados pelo Dr. Jadson, prioridade
+// sobre fotos geradas; carrossel do sobre apenas, fora de telas de tarefa.
+for (const key of ["exataRetrato", "exataEscrevendo", "exataEmPe", "exataBracosCruzados"]) {
+  assert.ok(brand.includes(`${key}:`), `brandAssets sem ${key}`);
+  assert.ok(sobre.includes(`brandAssets.photography.${key}`), `sobre sem ${key}`);
+}
+for (const file of [
+  "dr-jadson-exata-retrato.svg",
+  "dr-jadson-exata-escrevendo.svg",
+  "dr-jadson-exata-em-pe.svg",
+  "dr-jadson-exata-bracos-cruzados.svg",
+]) {
+  const { size } = statSync(`attached_assets/images/${file}`);
+  assert.ok(size > 5_000 && size < 100_000, `${file} fora do peso web: ${size}`);
+}
+// Prioridade: a foto exata do retrato abre o carrossel, antes das de 12/12.
+assert.ok(
+  sobre.indexOf("brandAssets.photography.exataRetrato") <
+    sobre.indexOf("brandAssets.photography.retratoEditorial"),
+  "foto exata não está prioritária no carrossel",
+);
+for (const [name, src] of [["amanda", amanda], ["social", social]]) {
+  assert.ok(!src.includes("photography.exata"), `foto exata vazou para tela de tarefa: ${name}`);
+}
+
 console.log("fotos-aprovadas-20261212 ok");
