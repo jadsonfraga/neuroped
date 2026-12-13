@@ -9,7 +9,6 @@ import drSelfieMascot from "@assets/images/dr-jadson-selfie.jpeg";
 // Fotografia institucional 2026: material profissional que substitui as fotos
 // de costume nas superfícies de marca. Mascotes e fantasias seguem existindo,
 // mas em uso pediátrico pontual — não como retrato do serviço.
-import drAtendimentoCrianca from "@assets/images/dr-jadson-atendimento-crianca.webp";
 import drRetratoJaleco from "@assets/images/dr-jadson-retrato-jaleco.webp";
 import drRetratoInstitucional from "@assets/images/dr-jadson-retrato-institucional.webp";
 // Fotos profissionais aprovadas pelo Dr. Jadson em 12/12/2026 (foto-1 a foto-6),
@@ -30,6 +29,9 @@ import drExataRetrato from "@assets/images/dr-jadson-exata-retrato.svg";
 import drExataEscrevendo from "@assets/images/dr-jadson-exata-escrevendo.svg";
 import drExataEmPe from "@assets/images/dr-jadson-exata-em-pe.svg";
 import drExataBracosCruzados from "@assets/images/dr-jadson-exata-bracos-cruzados.svg";
+// Foto acrescentada em 13/12/2026: a mais realista segundo a esposa do
+// Dr. Jadson (blazer azul-marinho à mesa do consultório). Mesmo envelope SVG.
+import drConsultorioRealista from "@assets/images/dr-jadson-consultorio-realista.svg";
 import heroBrain from "@assets/images/hero-brain.webp";
 import childAssessment from "@assets/images/child-assessment.webp";
 import childDevelopment from "@assets/images/child-development.webp";
@@ -51,7 +53,6 @@ export const brandAssets = {
   },
   /** Fotografia real do serviço: o que aparece nas superfícies institucionais. */
   photography: {
-    atendimentoCrianca: drAtendimentoCrianca,
     retratoJaleco: drRetratoJaleco,
     retratoInstitucional: drRetratoInstitucional,
     /** foto-1 aprovada: consultório, jaleco vermelho com capa. */
@@ -76,6 +77,8 @@ export const brandAssets = {
     exataEmPe: drExataEmPe,
     /** Foto exata 13/12/2026: braços cruzados à mesa do consultório. */
     exataBracosCruzados: drExataBracosCruzados,
+    /** foto acrescentada 13/12/2026: blazer azul-marinho à mesa, a mais realista. */
+    consultorioRealista: drConsultorioRealista,
   },
   illustrations: {
     heroBrain,
@@ -149,16 +152,6 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     src: brandAssets.mascots.doctorSelfie,
     status: "apoio",
     usage: "apoio humano, estados neutros e painel de qualidade",
-    auditRoute: "/qualidade",
-  },
-  {
-    id: "dr-atendimento-crianca",
-    group: "Fotografia institucional",
-    name: "Atendimento com a criança",
-    path: "attached_assets/images/dr-jadson-atendimento-crianca.webp",
-    src: brandAssets.photography.atendimentoCrianca,
-    status: "ativo",
-    usage: "fotografia principal do hero da home: mostra o atendimento real, não uma encenação de personagem",
     auditRoute: "/qualidade",
   },
   {
@@ -289,6 +282,12 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     src: brandAssets.photography.exataBracosCruzados,
     status: "ativo",
     usage: "carrossel sobre o médico; arquivo exato enviado pelo Dr. Jadson",
+    id: "dr-consultorio-realista",
+    group: "Fotografia aprovada 2026-12-13",
+    name: "Consultório — blazer azul-marinho (mais realista)",
+    path: "attached_assets/images/dr-jadson-consultorio-realista.svg",
+    src: brandAssets.photography.consultorioRealista,
+    usage: "carrossel sobre o médico, acrescentada aditivamente sem remover o acervo",
     auditRoute: "/qualidade",
   },
   {
