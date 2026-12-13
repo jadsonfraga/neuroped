@@ -388,12 +388,44 @@ export type CircuitoSession = {
   adaptations: CircuitoAdaptation[];
   accumulatedMs: number;
   runningSince: number | null;
+  /** Estações cujo cartão foi aberto no painel adulto nesta sessão. */
+  opened: string[];
+  /** Estações cujo estímulo foi de fato apresentado à criança nesta sessão. */
+  presented: string[];
 };
 
 export function createSession(route: CircuitoRoute, now: number): CircuitoSession {
   return {
     route, order: route.stations.map((s) => s.id), records: {}, adaptations: [],
-    accumulatedMs: 0, runningSince: now,
+    accumulatedMs: 0, runningSince: now, opened: [], presented: [],
+  };
+}
+
+/**
+ * Abrir o cartão da estação no painel adulto NÃO é apresentar a tarefa:
+ * registra só a visita, sem criar registro, desfecho ou adaptação.
+ * Estado temporário da sessão; nada persiste fora dela.
+ */
+export function markStationOpened(session: CircuitoSession, stationId: string): CircuitoSession {
+  const station = session.route.stations.find((s) => s.id === stationId);
+  if (!station || station.status === "aguardando-decisao") return session;
+  if (session.opened.includes(stationId)) return session;
+  return { ...session, opened: [...session.opened, stationId] };
+}
+
+/**
+ * Apresentar o estímulo à criança é um fato distinto de abrir o cartão:
+ * implica a abertura e fica registrado à parte, para o mapa distinguir
+ * "apresentada sem registro" de "visitada sem registro".
+ */
+export function markStationPresented(session: CircuitoSession, stationId: string): CircuitoSession {
+  const station = session.route.stations.find((s) => s.id === stationId);
+  if (!station || station.status === "aguardando-decisao") return session;
+  if (session.presented.includes(stationId)) return session;
+  return {
+    ...session,
+    opened: session.opened.includes(stationId) ? session.opened : [...session.opened, stationId],
+    presented: [...session.presented, stationId],
   };
 }
 
@@ -536,6 +568,12 @@ export type CircuitoDomainMapEntry = {
   notDemonstrated: { title: string; note: string }[];
   refused: string[];
   noOpportunity: { title: string; reason: string }[];
+  /** Estímulo apresentado à criança, mas nenhum desfecho registrado. */
+  presentedNoRecord: string[];
+  /** Cartão aberto no painel adulto, sem apresentação e sem registro. */
+  visitedNoRecord: string[];
+  /** Nunca aberta nesta sessão (ou desfecho explícito "não alcançado"). */
+  notVisited: string[];
   awaitingDecision: string[];
   plannedMinutes: number;
   adaptations: CircuitoAdaptation[];
@@ -546,7 +584,8 @@ export function buildDomainMap(session: CircuitoSession): CircuitoDomainMapEntry
     const stations = session.route.stations.filter((s) => s.domain === domain);
     const entry: CircuitoDomainMapEntry = {
       domain, label: circuitoDomainLabels[domain], demonstrated: [], notDemonstrated: [],
-      refused: [], noOpportunity: [], awaitingDecision: [], plannedMinutes: 0,
+      refused: [], noOpportunity: [], presentedNoRecord: [], visitedNoRecord: [], notVisited: [],
+      awaitingDecision: [], plannedMinutes: 0,
       adaptations: session.adaptations.filter((a) => stationById(session.route, a.stationId)?.domain === domain),
     };
     for (const station of stations) {
@@ -558,8 +597,14 @@ export function buildDomainMap(session: CircuitoSession): CircuitoDomainMapEntry
       const record = session.records[station.id];
       if (station.status === "sem-oportunidade") {
         entry.noOpportunity.push({ title: station.title, reason: station.statusReason ?? "Sem oportunidade hoje." });
-      } else if (!record || record.outcome === "nao-alcancado") {
-        entry.noOpportunity.push({ title: station.title, reason: "Não alcançado nesta sessão." });
+      } else if (!record) {
+        // Sem desfecho: o estado da estação decide — nunca vira recusa,
+        // falha ou falta de habilidade.
+        if (session.presented.includes(station.id)) entry.presentedNoRecord.push(station.title);
+        else if (session.opened.includes(station.id)) entry.visitedNoRecord.push(station.title);
+        else entry.notVisited.push(station.title);
+      } else if (record.outcome === "nao-alcancado") {
+        entry.notVisited.push(station.title);
       } else if (record.outcome.startsWith("demonstrou")) {
         entry.demonstrated.push({ title: station.title, outcome: circuitoOutcomeLabels[record.outcome], note: record.note });
       } else if (record.outcome === "nao-demonstrou-nesta-oportunidade") {
@@ -603,6 +648,18 @@ export function renderDomainMapText(session: CircuitoSession): string {
       ? entry.notDemonstrated.map((d) => `- ${d.title}${d.note ? ` — nota: ${d.note}` : ""}`)
       : ["- Nenhum registro nesta categoria."]));
     if (entry.refused.length) lines.push(`Recusou (respeitado): ${entry.refused.join("; ")}.`);
+    if (entry.presentedNoRecord.length) {
+      lines.push("Apresentada sem registro:");
+      lines.push(...entry.presentedNoRecord.map((title) => `- ${title}`));
+    }
+    if (entry.visitedNoRecord.length) {
+      lines.push("Visitada sem registro:");
+      lines.push(...entry.visitedNoRecord.map((title) => `- ${title}`));
+    }
+    if (entry.notVisited.length) {
+      lines.push("Não visitada/não alcançada:");
+      lines.push(...entry.notVisited.map((title) => `- ${title}`));
+    }
     lines.push("Sem oportunidade:");
     lines.push(...(entry.noOpportunity.length
       ? entry.noOpportunity.map((d) => `- ${d.title}: ${d.reason}`)
