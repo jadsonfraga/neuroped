@@ -12,11 +12,11 @@ const conecta = ".github/workflows/conecta-d1-migration.yml";
 const billing = ".github/workflows/saas-billing-d1-migration.yml";
 const run = (id, path, extra = {}) => ({ id, path, event: "push", head_branch: "main", status: "in_progress", ...extra });
 
-// 1) Migração espera só migrações MAIS ANTIGAS (FIFO, sem ciclo).
+// 1) Migração espera migração e deploy de outro SHA mais antigos.
 {
   const runs = [run(10, conecta), run(30, billing), run(20, ".github/workflows/deploy-cloudflare.yml")];
-  assert.deepEqual(blockingRuns(runs, { mode: "migration", ownRunId: 25 }).map((r) => r.id), [10]);
-  assert.deepEqual(blockingRuns(runs, { mode: "migration", ownRunId: 5 }), [], "migração nunca espera a mais nova nem o deploy");
+  assert.deepEqual(blockingRuns(runs, { mode: "migration", ownRunId: 25 }).map((r) => r.id), [10, 20]);
+  assert.deepEqual(blockingRuns(runs, { mode: "migration", ownRunId: 5 }), [], "migração nunca espera run mais nova");
 }
 // 2) Sem o SHA do próprio deploy (falha fechado): espera toda migração ativa,
 //    mais nova ou mais antiga — comportamento histórico preservado.
@@ -43,8 +43,8 @@ const run = (id, path, extra = {}) => ({ id, path, event: "push", head_branch: "
   ];
   assert.deepEqual(
     blockingRuns(runs, { mode: "deploy", ownRunId: 20, ownHeadSha: own }).map((r) => r.id),
-    [10, 30],
-    "deploy espera a mais antiga e a do mesmo commit, nunca a de commit posterior",
+    [10, 30, 36],
+    "migração posterior já em execução não pode escrever durante o deploy",
   );
   assert.deepEqual(
     blockingRuns(runs, { mode: "deploy", ownRunId: 20, ownHeadSha: "" }).map((r) => r.id),
@@ -55,6 +55,18 @@ const run = (id, path, extra = {}) => ({ id, path, event: "push", head_branch: "
     blockingRuns(runs, { mode: "migration", ownRunId: 33, ownHeadSha: own }).map((r) => r.id),
     [10, 30],
     "modo migration inalterado (FIFO por id)",
+  );
+}
+// 2c) Migração posterior não pode iniciar escrita enquanto deploy anterior escreve.
+{
+  const own = "a".repeat(40);
+  const later = "b".repeat(40);
+  const deploy = ".github/workflows/deploy-cloudflare.yml";
+  const runs = [run(20, deploy, { head_sha: own }), run(30, billing, { head_sha: later })];
+  assert.deepEqual(
+    blockingRuns(runs, { mode: "migration", ownRunId: 30, ownHeadSha: later }).map((r) => r.id),
+    [20],
+    "migração de outro SHA espera deploy anterior ativo",
   );
 }
 // 3) Execuções de PR, de outra branch, a própria execução e duplicatas não contam.
@@ -69,7 +81,7 @@ const run = (id, path, extra = {}) => ({ id, path, event: "push", head_branch: "
   assert.deepEqual(blockingRuns(runs, { mode: "deploy", ownRunId: 12 }), []);
   assert.equal(blockingRuns([run(9, conecta, { event: "workflow_dispatch" })], { mode: "migration", ownRunId: 12 }).length, 1);
 }
-// 3b) Publicações do Pages: FIFO entre publicadores, migração nunca espera publicador.
+// 3b) Publicações do Pages: FIFO entre publicadores; migração de outro SHA espera publicador anterior.
 {
   const deploy = ".github/workflows/deploy-cloudflare.yml";
   const boa = ".github/workflows/boaconsulta-import-release.yml";
@@ -78,7 +90,7 @@ const run = (id, path, extra = {}) => ({ id, path, event: "push", head_branch: "
   assert.deepEqual(blockingRuns(runs, { mode: "deploy", ownRunId: 25 }).map((r) => r.id), [10, 20].filter((id) => id !== 25));
   assert.deepEqual(blockingRuns(runs, { mode: "deploy", ownRunId: 20 }).map((r) => r.id), [10], "publicador espera só publicadores mais antigos");
   assert.deepEqual(blockingRuns(runs, { mode: "deploy", ownRunId: 5 }), [], "publicador mais antigo não espera o mais novo (sem deadlock)");
-  assert.deepEqual(blockingRuns(runs, { mode: "migration", ownRunId: 99 }), [], "migração nunca espera publicação do Pages");
+  assert.deepEqual(blockingRuns(runs, { mode: "migration", ownRunId: 99 }).map((r) => r.id), [10, 20, 30, 40], "migração de outro SHA espera publicadores anteriores");
   assert.deepEqual(blockingRuns([run(10, boa, { head_branch: "feature" }), run(11, deploy, { event: "pull_request" })], { mode: "deploy", ownRunId: 50 }), []);
   for (const path of PAGES_PUBLISHER_WORKFLOWS) assert.ok(!D1_MIGRATION_WORKFLOWS.includes(path));
 }

@@ -98,9 +98,14 @@ export function blockingRuns(runs, { mode, ownRunId, ownHeadSha = "" }) {
     const older = Number(run.id) < own;
     if (mode === "deploy") {
       if (publisher) return older;
-      return !ownSha || older || run.head_sha === ownSha;
+      // Uma migração posterior que já escreve ainda pode concorrer com o
+      // deploy. As posteriores apenas enfileiradas não o adiam.
+      return !ownSha || older || run.head_sha === ownSha || run.status === "in_progress";
     }
-    return migration && older;
+    if (migration) return older;
+    // Migrações do mesmo SHA são pré-requisito do deploy e não podem esperar
+    // por ele. As demais aguardam o publicador anterior antes de escrever.
+    return publisher && older && (!ownSha || run.head_sha !== ownSha);
   });
 }
 
