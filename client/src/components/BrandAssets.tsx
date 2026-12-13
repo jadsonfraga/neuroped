@@ -12,6 +12,15 @@ import drSelfieMascot from "@assets/images/dr-jadson-selfie.jpeg";
 import drAtendimentoCrianca from "@assets/images/dr-jadson-atendimento-crianca.webp";
 import drRetratoJaleco from "@assets/images/dr-jadson-retrato-jaleco.webp";
 import drRetratoInstitucional from "@assets/images/dr-jadson-retrato-institucional.webp";
+// Fotos profissionais aprovadas pelo Dr. Jadson em 12/12/2026 (foto-1 a foto-4),
+// otimizadas em WebP com recorte que tira texto defeituoso/truncado do quadro.
+// Envelope SVG de texto porque a via de publicação disponível não transporta
+// binário; dentro vai o WebP idêntico, servido como asset separado e lazy.
+import drConsultorioCapa from "@assets/images/dr-jadson-consultorio-capa.svg";
+import drSelfieBrinquedos from "@assets/images/dr-jadson-selfie-brinquedos.svg";
+import drCorredorCapa from "@assets/images/dr-jadson-corredor-capa.svg";
+import drRetratoEditorial from "@assets/images/dr-jadson-retrato-editorial.svg";
+import drAvatarEditorial from "@assets/images/dr-jadson-avatar-editorial.svg";
 import heroBrain from "@assets/images/hero-brain.webp";
 import childAssessment from "@assets/images/child-assessment.webp";
 import childDevelopment from "@assets/images/child-development.webp";
@@ -36,6 +45,16 @@ export const brandAssets = {
     atendimentoCrianca: drAtendimentoCrianca,
     retratoJaleco: drRetratoJaleco,
     retratoInstitucional: drRetratoInstitucional,
+    /** foto-1 aprovada: consultório, jaleco vermelho com capa. */
+    consultorioCapa: drConsultorioCapa,
+    /** foto-2 aprovada: selfie humana, mesa com brinquedos. */
+    selfieBrinquedos: drSelfieBrinquedos,
+    /** foto-3 aprovada: corredor, capa fluindo — só apresentação/divulgação. */
+    corredorCapa: drCorredorCapa,
+    /** foto-4 aprovada: jaleco branco, fundo escuro editorial. */
+    retratoEditorial: drRetratoEditorial,
+    /** Recorte rosto/ombros da foto-4 para avatar. */
+    avatarEditorial: drAvatarEditorial,
   },
   illustrations: {
     heroBrain,
@@ -139,6 +158,56 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     src: brandAssets.photography.retratoJaleco,
     status: "ativo",
     usage: "retrato das superfícies voltadas à família, onde a leitura pedida é aproximação e não protocolo",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-consultorio-capa",
+    group: "Fotografia aprovada 2026-12-12",
+    name: "Consultório — jaleco vermelho com capa (foto-1)",
+    path: "attached_assets/images/dr-jadson-consultorio-capa.svg",
+    src: brandAssets.photography.consultorioCapa,
+    status: "ativo",
+    usage: "boas-vindas da tela inicial da família e agenda/contato",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-selfie-brinquedos",
+    group: "Fotografia aprovada 2026-12-12",
+    name: "Selfie na mesa com brinquedos (foto-2)",
+    path: "attached_assets/images/dr-jadson-selfie-brinquedos.svg",
+    src: brandAssets.photography.selfieBrinquedos,
+    status: "ativo",
+    usage: "preparação da Amanda e da aba pragmática, fora da tela de tarefa da criança",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-corredor-capa",
+    group: "Fotografia aprovada 2026-12-12",
+    name: "Corredor — capa fluindo (foto-3)",
+    path: "attached_assets/images/dr-jadson-corredor-capa.svg",
+    src: brandAssets.photography.corredorCapa,
+    status: "ativo",
+    usage: "só apresentação/divulgação (sobre o médico), fora de telas de tarefa",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-retrato-editorial",
+    group: "Fotografia aprovada 2026-12-12",
+    name: "Retrato editorial — jaleco branco (foto-4)",
+    path: "attached_assets/images/dr-jadson-retrato-editorial.svg",
+    src: brandAssets.photography.retratoEditorial,
+    status: "ativo",
+    usage: "sobre o médico/perfil e assinatura visual dos documentos",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-avatar-editorial",
+    group: "Fotografia aprovada 2026-12-12",
+    name: "Avatar — recorte da foto-4",
+    path: "attached_assets/images/dr-jadson-avatar-editorial.svg",
+    src: brandAssets.photography.avatarEditorial,
+    status: "ativo",
+    usage: "avatar da sessão quando quem está logado é o Dr. Jadson; demais usuários mantêm as iniciais",
     auditRoute: "/qualidade",
   },
   {

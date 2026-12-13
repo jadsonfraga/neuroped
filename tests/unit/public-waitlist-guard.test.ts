@@ -170,10 +170,25 @@ const appointmentsBefore = count("appointments");
 {
   const rows = raw.prepare(`SELECT * FROM public_waitlist_guard`).all() as Record<string, unknown>[];
   assert.ok(rows.length > 0, "trava persistida");
-  const dump = JSON.stringify(rows);
+  // key_hash é HMAC-SHA-256 em hex e waitlist_id é `wait-<uuid>`: ambos podem
+  // conter "9000" por acaso (≈1 em 60 execuções reprovava sem vazamento algum).
+  // Prova estrutural nessas colunas; busca de texto em claro no restante.
+  for (const row of rows) {
+    assert.match(String(row.key_hash), /^[0-9a-f]{64}$/, "key_hash é só HMAC-SHA-256 em hex");
+    assert.ok(
+      row.waitlist_id === null || /^wait-[0-9a-f-]{36}$/.test(String(row.waitlist_id)),
+      `waitlist_id é só o identificador interno (${String(row.waitlist_id)})`,
+    );
+  }
+  const dump = JSON.stringify(rows.map(({ key_hash: _hash, waitlist_id: _id, ...rest }) => rest));
   for (const leaked of ["9000", "example.test", "Fictíci", "Responsável", "203.0.113.7", "198.51.100.9"]) {
     assert.ok(!dump.includes(leaked), `trava não guarda dado em claro (${leaked})`);
   }
+  assert.deepEqual(
+    Object.keys(rows[0]).sort(),
+    ["created_at", "key_hash", "kind", "waitlist_id"],
+    "nenhuma coluna nova pode carregar dado sem passar por esta checagem",
+  );
 }
 
 // 6. Lista de espera nunca reserva horário.
