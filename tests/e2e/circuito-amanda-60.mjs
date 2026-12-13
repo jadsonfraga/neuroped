@@ -26,6 +26,7 @@ try {
     await page.getByTestId("login-form").locator('button[type="submit"]').click();
     await page.waitForURL(url => url.hash === "#/amanda");
     await page.getByRole("heading", { name: "Circuito Amanda 60" }).waitFor();
+    await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
     await page.getByLabel("Idade em meses completos").fill("48");
     await page.getByRole("button", { name: "Iniciar circuito" }).click();
     await page.getByRole("button", { name: "Mostrar mapa à criança" }).click();
@@ -47,6 +48,18 @@ try {
     await page.getByRole("button", { name: "Voltar ao painel" }).click();
     await page.getByRole("article", { name: "Painel da assistente" }).waitFor();
     await page.getByRole("button", { name: "Demonstrou espontaneamente" }).click();
+    if (width === 1024) {
+      await page.getByRole("button", { name: "Mostrar mapa à criança" }).click();
+      await page.clock.fastForward(60 * 60 * 1000 + 1000);
+      await page.getByTestId("circuito60-child-only").waitFor();
+      assert.equal(await page.getByRole("article", { name: "Painel da assistente" }).count(), 0,
+        "ao atingir 60 min a tela infantil revelou o painel");
+      await page.getByRole("button", { name: "Chamar a assistente" }).click();
+      await page.getByRole("button", { name: "Voltar ao painel" }).click();
+      await page.getByTestId("circuito60-review").waitFor();
+      assert.equal(await page.getByRole("button", { name: "Voltar ao circuito sem perder registros" }).isDisabled(), true,
+        "aplicação voltou a rodar após 60 min");
+    }
     await page.reload();
     await page.getByRole("heading", { name: "Circuito Amanda 60" }).waitFor();
     assert.equal(await page.getByRole("article", { name: "Painel da assistente" }).count(), 0,

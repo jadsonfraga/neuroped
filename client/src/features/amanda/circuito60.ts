@@ -373,6 +373,7 @@ export function pauseSession(session: CircuitoSession, now: number): CircuitoSes
 }
 
 export function resumeSession(session: CircuitoSession, now: number): CircuitoSession {
+  if (elapsedMs(session, now) >= CIRCUITO_LIMIT_MINUTES * 60_000) return session;
   return session.runningSince === null ? { ...session, runningSince: now } : session;
 }
 
@@ -383,8 +384,9 @@ const stationById = (route: CircuitoRoute, id: string) => route.stations.find((s
  * transparente, sempre registrada com o motivo. Nenhuma regra classifica a criança.
  */
 export function recordOutcome(
-  session: CircuitoSession, stationId: string, outcome: CircuitoOutcome, _now: number, note?: string,
+  session: CircuitoSession, stationId: string, outcome: CircuitoOutcome, now: number, note?: string,
 ): CircuitoSession {
+  if (elapsedMs(session, now) >= CIRCUITO_LIMIT_MINUTES * 60_000) return session;
   const station = stationById(session.route, stationId);
   if (!station || station.status === "aguardando-decisao") return session;
   const previous = session.records[stationId];
@@ -445,7 +447,14 @@ export function reviseOutcome(
   session: CircuitoSession, stationId: string, outcome: CircuitoOutcome, note?: string,
 ): CircuitoSession {
   const previous = session.records[stationId];
-  if (!previous) return recordOutcome(session, stationId, outcome, 0, note ?? "");
+  if (!previous) {
+    const station = stationById(session.route, stationId);
+    if (!station || station.status === "aguardando-decisao") return session;
+    return { ...session, records: {
+      ...session.records,
+      [stationId]: { outcome, note: note ?? "", touches: 1, revisions: 1 },
+    } };
+  }
   return {
     ...session,
     records: {

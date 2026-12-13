@@ -22,6 +22,10 @@ localStorage/sessionStorage e sem mídia, até o Dr. Jadson decidir o destino.
   (`node --import tsx --test tests/unit/circuito-amanda-60.test.ts`) e
   `tests/e2e/circuito-amanda-60.mjs` (isolamento do mapa infantil, foco,
   Escape, recarga e 320 px; somente dados sintéticos).
+- **Teto ativo:** ao chegar a 60 minutos, a aplicação pausa e abre revisão;
+  estações restantes ficam não alcançadas. A revisão preserva toques e pode
+  corrigir registros, mas não retoma o relógio. Se o mapa infantil estiver
+  aberto, ele permanece isolado até a assistente confirmar o retorno.
 
 ## Inventário do que já existia (base 81e0ebdc)
 
