@@ -13,7 +13,13 @@ import drLogoSuper from "@assets/images/dr-jadson-logo-super.jpeg";
 import { brandAssets } from "@/components/BrandAssets";
 
 const photos = [
-  // Fotos profissionais aprovadas em 12/12/2026 primeiro; acervo existente integral depois.
+  // Fotos exatas enviadas e aprovadas pelo Dr. Jadson em 13/12/2026 primeiro
+  // (a do retrato sentado foi apontada como a mais realista); depois as fotos
+  // profissionais aprovadas em 12/12/2026; acervo existente integral depois.
+  { src: brandAssets.photography.exataRetrato, alt: "Dr. Jadson Fraga sentado à mesa do consultório, sorrindo", caption: "Dr. Jadson Fraga — neuropediatra" },
+  { src: brandAssets.photography.exataEscrevendo, alt: "Dr. Jadson Fraga escrevendo no caderno à mesa do consultório", caption: "No consultório — registro e escuta" },
+  { src: brandAssets.photography.exataEmPe, alt: "Dr. Jadson Fraga em pé no consultório, de blazer", caption: "NeuroPed SDG — apresentação" },
+  { src: brandAssets.photography.exataBracosCruzados, alt: "Dr. Jadson Fraga de braços cruzados à mesa do consultório", caption: "No consultório" },
   { src: brandAssets.photography.retratoEditorial, alt: "Dr. Jadson Fraga de jaleco branco em retrato editorial", caption: "Dr. Jadson Fraga — neuropediatra" },
   { src: brandAssets.photography.corredorCapa, alt: "Dr. Jadson Fraga de jaleco vermelho com capa no corredor da clínica", caption: "NeuroPed SDG — apresentação" },
   { src: brandAssets.photography.consultorioCapa, alt: "Dr. Jadson Fraga de jaleco vermelho com capa no consultório", caption: "No consultório" },
