@@ -25,6 +25,68 @@ CommandPalette e da busca da Home: “Secretaria IA”, “Por faixa etária”,
 “Avaliar direto”, “Agenda & Gestão”, “Laudos”, “Renderizador”,
 “Laudo em um clique”, “NeuroAcompanhamento”, “Pacientes / Prontuário”.
 
+## Matriz integral — 5 grupos (renomear / manter / confirmar)
+
+Destino confirmado = componente que a rota abre em `client/src/App.tsx`
+(conferido nesta revisão, não só o texto do rótulo).
+
+### 1. Rotina da clínica
+| Item | URL → destino confirmado | Decisão |
+|---|---|---|
+| Agenda & Gestão → **Agenda da clínica** | /agenda → AgendaPage | RENOMEAR (nesta PR) |
+| Pacientes / Prontuário → **Prontuários** | /pacientes → PacientesPage | RENOMEAR (nesta PR) |
+| NeuroAcompanhamento → **Acompanhamento** | /neuroacompanhamento → NeuropedAcompanhamentoPage | RENOMEAR (nesta PR) |
+| Laudos → **Editor de laudos** | /laudo-neuroped → editor de laudos | RENOMEAR (nesta PR) |
+| Laudo em um clique → **Montar rascunho de laudo** | /laudo-um-clique → rascunho p/ revisão | RENOMEAR (nesta PR) |
+| Renderizador → **PANT Studio · Gerar PDF** | /renderizador → RenderizadorPage | RENOMEAR (nesta PR) |
+| Laudos SuperNeuroPed | /laudo-super → LaudoSuperPage | **CONFIRMAR** — segunda superfície de laudo com nome parecido com o Editor de laudos; não renomeado sem decisão do médico sobre o papel dela (imprime por fluxo próprio) |
+| Receita C1/A1/B1, Checagem de dose (apoio) | rotas próprias de prescrição | MANTER — nomes regulamentares; “(apoio)” já separa a checagem do fluxo de prescrição |
+
+### 2. Avaliar
+| Item | URL → destino confirmado | Decisão |
+|---|---|---|
+| Amanda → **Amanda 60 · Circuito de observação** | /amanda → AmandaPage | RENOMEAR (nesta PR); clássica × Circuito seguem na mesma rota, sem fingir jornadas distintas |
+| Avaliar direto → **Escolher atividade por idade** | /avaliar-direto → AvaliarDireto | RENOMEAR (nesta PR) |
+| EON Digital · Tablet único; DIRECT-5 · Estações digitais; Só tablet; Observação Motora; Exame via assistente; Sonda Dez · Avaliação Direta | /eon-digital, /direct5, /so-tablet, /observacao-motora, /exame-via-assistente, /testes-diretos | MANTER — módulos avulsos distintos, cada um com descrição de quando usar; não viram “Amanda” |
+| Teste de Reconhecimento Visual; Testes cognitivos por faixa etária | /testes-reconhecimento, /testes-cognitivos | **CONFIRMAR** — a palavra “Teste” pode sugerir instrumento validado; descrições atuais falam em figuras/conceitos e domínios por faixa. Renomear exige decisão clínica, fora desta PR de rótulos |
+| Superpowers; OBSERVA-TEA-2A6; Bateria Jadson | rotas próprias | MANTER — marcas/roteiros próprios com descrição observacional “sem escore” |
+
+### 3. Comunicação e aprendizagem
+| Item | URL → destino confirmado | Decisão |
+|---|---|---|
+| Social Mind (+ “situações sociais”) | /social-mind → SocialMindPage | MANTER marca + finalidade na descrição (nesta PR) |
+| Habilidades Sociais (“roteiro de interação”); Pragmática (“uso da comunicação no contexto”); Expressões idiomáticas (“linguagem figurada”) | /habilidades-sociais, /pragmatica, /expressoes-idiomaticas | MANTER — finalidades distintas já nas descrições |
+| Por faixa etária → **Leitura e ditado** | /por-faixa-etaria → PorFaixaEtariaPage (cabeçalho da página: “ditado e leitura, 5 a 19 anos”) | RENOMEAR (nesta PR) — comportamento confirmado na página, não só no rótulo |
+| Arena · NeuroPad; Super NeuroPad Game; Dyslexia Risk · Jogo 5–18 | /neuropad-arena, /super-neuropad-game, /dyslexia-risk | MANTER marca + subtítulo do que se faz; nenhum diz “teste validado”, diagnóstico ou promessa |
+
+### 4. Pré-consulta e famílias
+| Item | URL → destino confirmado | Decisão |
+|---|---|---|
+| Secretaria IA → **Contato e lista de espera** | /marcacao → MarcacaoPage (contato/lista; servidor recusa autoagendamento) | RENOMEAR (nesta PR); “Secretaria IA” segue alias de busca e o link antigo abre a mesma rota |
+| Filtro de Escalas × Triar sem cadastrar | /filtro e /filtro-escalas → **a mesma FiltroPage** (confirmado no roteador) | UM PONTO PRINCIPAL: /filtro no menu; /filtro-escalas `menuHidden`, rota e busca preservadas |
+| OBS-10 · Pré-Consulta; questionários (inventários) | /avaliacao-pre-consulta-faixa-etaria, /inventarios-auto | MANTER — linguagem de ação já presente (“Observação guiada · guia da assistente”) |
+| CAA · Vou Falar (+ “recurso de comunicação, não é teste”) | /caa → CaaPage | MANTER + finalidade corrigida na descrição (nesta PR) |
+| Orientação parental; Marcos do desenvolvimento; Curvas de crescimento; Portal da Família/Conecta; Glossário/Biblioteca | /orientacao-parental, /marcos-desenvolvimento, /curvas-crescimento, /conecta | MANTER — nomes já dizem a tarefa da família |
+
+### 5. Referência clínica
+| Item | URL → destino confirmado | Decisão |
+|---|---|---|
+| Medicamentos | /medicamentos → MedicamentosPage | MANTER — consulta, fora do fluxo de prescrição (Receita C1/A1/B1) |
+| Calculadora de dose | /calculadora-dose → CalculadoraDosePage | MANTER — cálculo e regras intocados; separada da Checagem de dose (apoio) e das receitas |
+| Biblioteca Clínica, Instrumentos padronizados, Valores de referência, Farmacologia, Fluxogramas | seções REFERÊNCIA/ACOMPANHAMENTO | MANTER — consulta de referência, sem fluxo de emissão |
+
+## Provas de busca específicas (comportamentais, não só estáticas)
+
+Teste `tests/unit/navegacao-busca-comportamento.test.ts` roda a função real
+da paleta (`filterAndCap`) sobre o catálogo real deduplicado por href:
+- “secretaria ia” → **1 resultado**, /marcacao “Contato e lista de espera”;
+- “so tablet” (sem acento) → /so-tablet “Só tablet” **em primeiro**, sem duplicar;
+- “ditado” → /por-faixa-etaria “Leitura e ditado”;
+- “renderizador” → **1 resultado**, /renderizador “PANT Studio · Gerar PDF”;
+- buscas “laudo/agenda/amanda/filtro/tablet/receita” → nenhum href repetido;
+- “filtro de escalas” → ponto principal /filtro presente uma única vez.
+A busca da Home usa o mesmo princípio (normalize sem acento + label/href/aliases).
+
 ## Jornadas exercitadas (rota final conferida no catálogo; sem medir tempo)
 
 1. Recepção: menu/destaque “Agenda da clínica” → `/agenda` (1 toque).
