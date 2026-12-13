@@ -322,3 +322,13 @@ test("matriz das 17 faixas é gerável e determinística", async () => {
   await import("../../scripts/circuito-amanda-matrix.mts");
   assert.equal(readFileSync(path, "utf8"), before);
 });
+
+test("build de produção: Amanda 60 ligado (aprovação clínica 12/12/2026); cenas pragmáticas seguem desligadas", () => {
+  const workflow = readFileSync(new URL("../../.github/workflows/deploy-cloudflare.yml", import.meta.url), "utf8");
+  const start = workflow.indexOf("- name: Compilar frontend para Cloudflare Pages");
+  assert.ok(start >= 0, "passo de build do Cloudflare Pages não encontrado");
+  const buildStep = workflow.slice(start, workflow.indexOf("run:", start));
+  assert.match(buildStep, /VITE_CIRCUITO_AMANDA_60:\s*"1"/);
+  // Auditoria clínica do Dr. Jadson (13/12/2026): liberação das cenas pragmáticas não recomendada ainda.
+  assert.doesNotMatch(buildStep, /VITE_PRAGMATICA_CENAS:\s*"?(1|true)"?/i);
+});
