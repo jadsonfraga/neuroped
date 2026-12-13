@@ -22,6 +22,14 @@ localStorage/sessionStorage e sem mídia, até o Dr. Jadson decidir o destino.
   (`node --import tsx --test tests/unit/circuito-amanda-60.test.ts`) e
   `tests/e2e/circuito-amanda-60.mjs` (isolamento do mapa infantil, foco,
   Escape, recarga e 320 px; somente dados sintéticos).
+- **Versão do percurso:** antes de iniciar, um SHA-256 identifica o conteúdo
+  integral das estações escolhidas e das substituições. A revisão da assistente
+  mostra a versão e a lista de cartões; a tela infantil não mostra esses dados.
+  O identificador é temporário e não é salvo até decisão sobre o destino do registro.
+- **Teto ativo:** ao chegar a 60 minutos, a aplicação pausa e abre revisão;
+  estações restantes ficam não alcançadas. A revisão preserva toques e pode
+  corrigir registros, mas não retoma o relógio. Se o mapa infantil estiver
+  aberto, ele permanece isolado até a assistente confirmar o retorno.
 
 ## Inventário do que já existia (base 81e0ebdc)
 
@@ -32,6 +40,11 @@ substituições de uma etapa (24–71m, prancha até `AMANDA_PICTURE_SWAP_MAX_MO
 da Amanda (interação, visual, linguagem, aprendizagem, raciocínio, motor) são
 mapeados aos 5 domínios do circuito pela origem: interação→social;
 linguagem→linguagem; aprendizagem/raciocínio→cognição; cartões de marca ou traço explicitamente observáveis→motor fino; movimento no apoio habitual→motor grosso. Reconhecimento visual e outras atividades com resposta por desenho não recebem um desses domínios automaticamente.
+
+Ao trocar uma etapa já existente, a rota recalcula as âncoras pelo domínio da
+atividade que entrou. A lacuna anterior desaparece se o domínio ganhou uma
+estação; se a troca tirou a única oportunidade de outro domínio, o mapa declara
+“sem oportunidade por substituição”, sem chamá-la de pendência clínica.
 
 ## Matriz faixa × domínio
 
@@ -67,3 +80,25 @@ disso aparece para a criança nem entra na rota antes da aprovação.
 - Idade corrigida, `seededOrder`, TabletExamCard no registro central e EON
   trace/assembled seguem as decisões já registradas; nada foi alterado aqui.
 - Ligar a flag em produção após revisão da matriz.
+
+## Camada de rigor observacional (protocolo v1.1, aditiva)
+
+`client/src/features/amanda/circuito60Rigor.ts`, atrás da mesma flag desligada:
+protocolo versionado com status de não validação explícito; calibração
+descritiva por faixa (essenciais = cobertura mínima dos cinco domínios antes
+de aprofundar, lacuna declarada); critérios observáveis de demonstração
+parcial no cartão da assistente; treinamento embutido de 2 minutos para
+assistente leiga (dizer/mostrar/observar/registrar em até 3 toques); sequência
+temporária de eventos, ainda sem ator e horário por toque; controle de qualidade da aplicação (cobertura,
+registros, contexto, adaptações com motivo, teto de tempo, mediação <24m);
+reprodutibilidade entre aplicadores como contagem de concordância para treino
+da equipe. Exportação de pesquisa bloqueada: não há saída de linhas até
+definir base legal, finalidade e revisar a anonimização. O registro clínico
+definitivo e sua trilha de auditoria seguem pendentes de decisão.
+
+Limites: nenhum algoritmo classifica, estima idade de desenvolvimento ou
+diagnostica; sem escore, norma, percentil ou corte. O resultado é observação
+estruturada assertiva para a decisão do Dr. Jadson. Normatização/validação é
+etapa futura de estudo próprio (amostra, ética e análise próprias), registrada
+como futura, nunca como fato. Testes:
+`tests/unit/circuito-amanda-60-rigor.test.ts`.
