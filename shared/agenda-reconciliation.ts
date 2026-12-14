@@ -127,8 +127,9 @@ export function reconcileFutureAgenda(
     return false;
   });
 
+  // O corte recorta a lista, não elimina duplicatas da mesma identidade.
   const sourceKeyCounts = new Map<string, number>();
-  for (const s of futureSource) {
+  for (const s of source) {
     const k = keyOf(s.sourceSystem, s.sourceId);
     if (k) sourceKeyCounts.set(k, (sourceKeyCounts.get(k) ?? 0) + 1);
   }

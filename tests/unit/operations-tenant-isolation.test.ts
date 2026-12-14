@@ -126,7 +126,7 @@ function contextFor(clinicId: string, userId = "prof-p", role = "professional", 
       },
       body: body ? JSON.stringify(body) : undefined,
     }),
-    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" }, // caminho online; padrão só-recepção em public-booking-reception-only.test.ts
+    env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" }, // ambiente hostil: flag antiga não reabre autoagendamento
     data: { authUser: authUser(userId, role, name) },
   });
 }
@@ -164,10 +164,11 @@ const asB = contextFor("clinic-b");
 {
   const dashboardA = await (await opsGet(asA() as never)).json() as any;
   const serviceId = dashboardA.services[0].id;
+  const futureDate = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
   const createAppt = await opsPost(asA({
     action: "create_appointment",
     serviceId,
-    startsAtLocal: "2026-10-06T10:00",
+    startsAtLocal: `${futureDate}T10:00`,
     guardianName: "Responsável A",
     guardianPhone: "11988887777",
     patientName: "Paciente A",
@@ -187,13 +188,16 @@ const asB = contextFor("clinic-b");
 
   // Ação cross-tenant direta: tentar mudar o status da consulta de A a partir
   // do contexto B precisa falhar como se a consulta não existisse. A consulta
-  // já nasce 'confirmed' (create_appointment); 'checked_in' é uma transição
-  // válida a partir daí.
+  // já nasce 'confirmed' (create_appointment). Mesmo que check-in no futuro
+  // seja vedado, o outro tenant não pode descobrir a consulta: 404 antes de 409.
   const cross = await opsPost(asB({ action: "appointment_status", id: appointmentIdA, status: "checked_in" }) as never);
   assert.equal(cross.status, 404, "OPS-01: transição de status de consulta de outra clínica deve ser 404, não 200");
 
-  // A partir do contexto correto, a mesma ação funciona.
-  const correct = await opsPost(asA({ action: "appointment_status", id: appointmentIdA, status: "checked_in" }) as never);
+  // Na clínica correta, presença futura continua proibida; cancelar uma
+  // consulta futura confirmada é a transição válida para provar a escrita.
+  const earlyCheckIn = await opsPost(asA({ action: "appointment_status", id: appointmentIdA, status: "checked_in" }) as never);
+  assert.equal(earlyCheckIn.status, 409);
+  const correct = await opsPost(asA({ action: "appointment_status", id: appointmentIdA, status: "cancelled" }) as never);
   assert.equal(correct.status, 200);
 }
 
@@ -239,8 +243,10 @@ const asB = contextFor("clinic-b");
     request: new Request(`https://neuroped.test/api/public-booking?action=slots&provider=${profileRow.slug}&date=2026-10-06`),
     env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" },
   } as never);
+  assert.equal(slotsResponse.status, 403, "OPS-02: horários públicos fechados, mesmo com flag ligada");
   const slotsBody = await slotsResponse.json() as any;
-  assert.equal(slotsBody.bookingEnabled, false, "OPS-02: horários públicos indisponíveis para clínica ambígua");
+  assert.equal(slotsBody.code, "PUBLIC_SELF_BOOKING_DISABLED");
+  assert.equal(slotsBody.slots, undefined);
 
   const providersResponse = await publicGet({
     request: new Request("https://neuroped.test/api/public-booking?action=providers"),
@@ -270,7 +276,8 @@ const asB = contextFor("clinic-b");
     }),
     env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" },
   } as never);
-  assert.equal(bookAttempt.status, 409, "OPS-02: agendamento público recusado sem clínica única resolvida");
+  assert.equal(bookAttempt.status, 403, "OPS-02: autoagendamento público fechado para qualquer clínica, mesmo com flag ligada");
+  assert.equal(((await bookAttempt.json()) as any).code, "PUBLIC_SELF_BOOKING_DISABLED");
 }
 
 // ── 6. S13: `?clinic=<slug>` desambigua sem inferir clínica ─────────────────
@@ -304,14 +311,23 @@ const asB = contextFor("clinic-b");
     ["Consulta B"],
     "S13: ?clinic=clinica-b deve mostrar só os serviços de B — nunca misturar com A",
   );
+  for (const profile of [profileA, profileB]) {
+    assert.equal(profile.receptionOnly, true, "S13: perfil público sempre só-recepção");
+    assert.equal(profile.userId, undefined, "S13: perfil público sem id interno");
+    for (const service of profile.services) {
+      assert.equal(service.priceCents, undefined, "S13: vitrine pública sem preço");
+      assert.equal(service.providerUserId, undefined, "S13: vitrine pública sem id interno");
+    }
+  }
 
-  const slotsB = await (await publicGet({
+  const slotsBResponse = await publicGet({
     request: new Request(
       `https://neuroped.test/api/public-booking?action=slots&provider=${profileRow.slug}&clinic=clinica-b&service=${(raw.prepare(`SELECT id FROM booking_services WHERE clinic_id = 'clinic-b' LIMIT 1`).get() as { id: string }).id}&date=2026-10-07`,
     ),
     env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" },
-  } as never)).json() as any;
-  assert.equal(slotsB.bookingEnabled, true, "S13: clínica confirmada por slug deve habilitar horários públicos");
+  } as never);
+  assert.equal(slotsBResponse.status, 403, "S13: nem clínica confirmada por slug expõe horários públicos");
+  assert.equal(((await slotsBResponse.json()) as any).code, "PUBLIC_SELF_BOOKING_DISABLED");
 
   const directoryA = await (await publicGet({
     request: new Request("https://neuroped.test/api/public-booking?action=providers&clinic=clinica-a"),
@@ -370,6 +386,43 @@ const asB = contextFor("clinic-b");
     null,
     "S13: sem ?clinic=, ambiguidade total continua falhando fechado (compatibilidade com links antigos)",
   );
+
+  // Lista de espera aberta, isolada por clínica: serviço de outra clínica
+  // não entra, sem ?clinic= ambíguo não entra, e a entrada válida grava
+  // só na clínica pedida, sem criar consulta.
+  const serviceAId = (raw.prepare(`SELECT id FROM booking_services WHERE clinic_id = 'clinic-a' LIMIT 1`).get() as { id: string }).id;
+  const serviceBId = (raw.prepare(`SELECT id FROM booking_services WHERE clinic_id = 'clinic-b' LIMIT 1`).get() as { id: string }).id;
+  const waitlistPost = async (body: Record<string, unknown>) => {
+    const response = await publicPost({
+      request: new Request("https://neuroped.test/api/public-booking", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      }),
+      env: { DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on" },
+    } as never);
+    return { status: response.status, body: await response.json() as any };
+  };
+  const waitlistBody = {
+    action: "waitlist", provider: profileRow.slug,
+    guardianName: "Família Pública", guardianPhone: "11999998888",
+    patientName: "Criança", privacyAccepted: true,
+  };
+  const waitlistBefore = (raw.prepare(`SELECT COUNT(*) AS n FROM waitlist_entries`).get() as { n: number }).n;
+  const appointmentsBefore = (raw.prepare(`SELECT COUNT(*) AS n FROM appointments`).get() as { n: number }).n;
+  assert.equal((await waitlistPost({ ...waitlistBody, clinic: "clinica-a", serviceId: serviceBId })).status, 400,
+    "S13: serviço de B não entra na lista de espera de A");
+  assert.equal((await waitlistPost({ ...waitlistBody, serviceId: serviceAId })).status, 409,
+    "S13: sem ?clinic=, ambiguidade recusa a lista de espera");
+  assert.equal((await waitlistPost({ ...waitlistBody, clinic: "clinica-c", serviceId: serviceAId })).status, 409,
+    "S13: clínica sem membership recusa a lista de espera");
+  assert.equal((raw.prepare(`SELECT COUNT(*) AS n FROM waitlist_entries`).get() as { n: number }).n, waitlistBefore,
+    "S13: recusas da lista de espera não gravam nada");
+  const joined = await waitlistPost({ ...waitlistBody, clinic: "clinica-b", serviceId: serviceBId });
+  assert.equal(joined.status, 201, JSON.stringify(joined.body));
+  const entry = raw.prepare(`SELECT clinic_id, service_id, status FROM waitlist_entries WHERE id = ?`).get(joined.body.waitlistId) as any;
+  assert.deepEqual({ ...entry }, { clinic_id: "clinic-b", service_id: serviceBId, status: "waiting" },
+    "S13: entrada válida grava só na clínica pedida");
+  assert.equal((raw.prepare(`SELECT COUNT(*) AS n FROM appointments`).get() as { n: number }).n, appointmentsBefore,
+    "S13: lista de espera não cria consulta");
 }
 
 // O wrapper de batch não pode perder a atomicidade ao aceitar checkpoints da fixture.

@@ -1,17 +1,25 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { AdultHoldButton } from "@/components/AdultHoldButton";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 import type { NeonatalBand } from "./plan";
+import { EonSingleMission } from "@/features/eon-digital/EonDigital";
+import type { InteractionEvent } from "./interaction";
+import { snapshotCircuitoProtocol, type CircuitoProtocolSnapshot } from "./protocolSnapshot";
 import {
-  CIRCUITO_CONTEXT_OPTIONS, CIRCUITO_DOMAINS, CIRCUITO_OUTCOMES, CIRCUITO_VERSION,
+  CIRCUITO_CONTEXT_OPTIONS, CIRCUITO_DOMAINS, CIRCUITO_LIMIT_MINUTES, CIRCUITO_OUTCOMES, CIRCUITO_VERSION,
   applySubstitution, buildRoute, childJourney, circuitoDomainLabels, circuitoOutcomeLabels,
-  createSession, elapsedMs, materialBox, pauseSession, recordOutcome, renderDomainMapText,
-  resumeSession, reviseOutcome, stationCard,
+  applyPresentationEvent, clearOutcome, confirmOffScreenPresentation, createSession, elapsedMs, markStationOpened, materialBox, pauseSession,
+  presentStation, presentationBlockReason, recordOutcome, renderDomainMapText, renderSessionSummaryText,
+  resumeSession, reviseOutcome, routeCoverage, stationCard,
   type CircuitoDomain, type CircuitoOutcome, type CircuitoResources, type CircuitoRoute,
   type CircuitoSession,
 } from "./circuito60";
+import {
+  ASSISTANT_TRAINING, PARTIAL_CRITERIA, PROTOCOL, auditTrail, calibrationFor, qualityControl,
+} from "./circuito60Rigor";
 import {
   EPISODE_INTENSITIES, EPISODE_RECOVERIES, EPISODE_TRIGGERS, completeEpisode,
   episodeComplete, episodeIntensityLabels, episodeRecoveryLabels, episodeTriggerLabels,
@@ -47,6 +55,9 @@ export default function Circuito60() {
   const [focus, setFocus] = useState<CircuitoDomain[]>([]);
   const [route, setRoute] = useState<CircuitoRoute | null>(null);
   const [session, setSession] = useState<CircuitoSession | null>(null);
+  const [protocol, setProtocol] = useState<CircuitoProtocolSnapshot | null>(null);
+  const [protocolPending, setProtocolPending] = useState(false);
+  const [protocolIssue, setProtocolIssue] = useState(false);
   const [index, setIndex] = useState(0);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [episodes, setEpisodes] = useState<CircuitoEpisode[]>([]);
@@ -56,19 +67,35 @@ export default function Circuito60() {
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [childOpen, setChildOpen] = useState(false);
   const [confirmingChildClose, setConfirmingChildClose] = useState(false);
+  const [presentingStationId, setPresentingStationId] = useState<string | null>(null);
+  const [confirmingPresentClose, setConfirmingPresentClose] = useState(false);
+  const [assistantPresentationOpen, setAssistantPresentationOpen] = useState(false);
   const [now, setNow] = useState(Date.now);
   const heading = useRef<HTMLHeadingElement>(null);
   const childDialog = useRef<HTMLDialogElement>(null);
+  const presentDialog = useRef<HTMLDialogElement>(null);
 
   const months = /^\d{1,3}$/.test(age) ? Number(age) : null;
   const preview = useMemo(
     () => (months === null ? null : buildRoute({ months, neonatal, context, resources, focus })),
     [months, neonatal, context, resources, focus],
   );
+  // Fila de APLICAÇÃO: só estações ativas. Lacunas e indisponibilidades ficam
+  // na preparação e na revisão, com o motivo — nunca como cartão a aplicar.
   const ordered = session
-    ? session.order.map((id) => session.route.stations.find((s) => s.id === id)).filter(Boolean)
+    ? session.order.map((id) => session.route.stations.find((s) => s.id === id))
+      .filter((s) => s?.status === "ativa")
     : [];
   const station = ordered[index];
+  // Exibir o cartão da estação no painel adulto marca a visita (nunca a
+  // apresentação): o mapa distingue "visitada sem registro" de "não visitada".
+  const stationId = station?.id;
+  const stationActive = station?.status === "ativa";
+  useEffect(() => {
+    if (!session || review || !stationId || !stationActive) return;
+    setSession(previous => (previous ? markStationOpened(previous, stationId) : previous));
+  }, [session, review, stationId, stationActive]);
+
   const paused = Boolean(session && session.runningSince === null && !review);
   const elapsed = session ? elapsedMs(session, now) : 0;
 
@@ -104,6 +131,31 @@ export default function Circuito60() {
     }
     return () => { if (dialog?.open) dialog.close(); };
   }, [childOpen]);
+  useEffect(() => {
+    if (!presentingStationId) return;
+    const hold = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); }
+      if (event.key === "Tab") {
+        const controls = Array.from(presentDialog.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []);
+        if (!controls.length) return;
+        event.preventDefault();
+        const current = controls.indexOf(document.activeElement as HTMLButtonElement);
+        const next = event.shiftKey ? (current <= 0 ? controls.length - 1 : current - 1) : (current + 1) % controls.length;
+        controls[next].focus();
+      }
+    };
+    window.addEventListener("keydown", hold, true);
+    return () => window.removeEventListener("keydown", hold, true);
+  }, [presentingStationId]);
+  useEffect(() => {
+    if (!presentingStationId) return;
+    const dialog = presentDialog.current;
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector("button")?.focus();
+    }
+    return () => { if (dialog?.open) dialog.close(); };
+  }, [presentingStationId]);
 
   useEffect(() => {
     if (!session || session.runningSince === null || review) return;
@@ -111,19 +163,38 @@ export default function Circuito60() {
     return () => window.clearInterval(id);
   }, [session, review]);
 
-  function begin() {
-    if (!preview) return;
-    const started = createSession(route ?? preview, Date.now());
-    setSession(started);
-    setIndex(0);
-    setReview(false);
-    setNow(Date.now());
-    requestAnimationFrame(() => heading.current?.focus());
+  useEffect(() => {
+    if (!session || review || session.runningSince === null || elapsed < CIRCUITO_LIMIT_MINUTES * 60_000) return;
+    setSession(pauseSession(session, now));
+    setReview(true);
+  }, [session, review, elapsed, now]);
+
+  async function begin() {
+    if (!preview || protocolPending) return;
+    setProtocolPending(true);
+    setProtocolIssue(false);
+    try {
+      const selected = route ?? preview;
+      const snapshot = await snapshotCircuitoProtocol(selected);
+      const started = createSession(selected, Date.now());
+      setProtocol(snapshot);
+      setSession(started);
+      setIndex(0);
+      setReview(false);
+      setNow(Date.now());
+      requestAnimationFrame(() => heading.current?.focus());
+    } catch {
+      setProtocolIssue(true);
+    } finally {
+      setProtocolPending(false);
+    }
   }
 
   function discard() {
     setConfirmingDiscard(false);
     setSession(null);
+    setProtocol(null);
+    setProtocolIssue(false);
     setRoute(null);
     setReview(false);
     setIndex(0);
@@ -132,11 +203,38 @@ export default function Circuito60() {
     setDismissedQuestions([]);
     setEditedQuestions({});
     setChildOpen(false);
+    setPresentingStationId(null);
+    setConfirmingPresentClose(false);
+    setAssistantPresentationOpen(false);
+  }
+
+  const presentTrigger = useRef<HTMLButtonElement>(null);
+  function closePresentation() {
+    setConfirmingPresentClose(false);
+    setAssistantPresentationOpen(false);
+    setPresentingStationId(null);
+    window.setTimeout(() => presentTrigger.current?.focus(), 0);
+  }
+
+  function openPresentation() {
+    if (!session || !station || paused) return;
+    const seeded = presentStation(session, station.id, Math.floor(Math.random() * 2 ** 32));
+    if (seeded === session) return;
+    setSession(seeded);
+    setAssistantPresentationOpen(false);
+    setPresentingStationId(station.id);
+  }
+
+  function dispatchPresentation(event: InteractionEvent) {
+    if (!presentingStationId) return;
+    setSession(previous => (previous ? applyPresentationEvent(previous, presentingStationId, event) : previous));
   }
 
   function choose(outcome: CircuitoOutcome) {
     if (!session || !station) return;
-    setSession(recordOutcome(session, station.id, outcome, Date.now(), notes[station.id]?.trim()));
+    const currentTime = Date.now();
+    if (elapsedMs(session, currentTime) >= CIRCUITO_LIMIT_MINUTES * 60_000) return;
+    setSession(recordOutcome(session, station.id, outcome, currentTime, notes[station.id]?.trim()));
     setNotes(previous => { const next = { ...previous }; delete next[station.id]; return next; });
   }
 
@@ -154,11 +252,53 @@ export default function Circuito60() {
         <p>Voltar ao painel da assistente?</p>
         <div className="flex flex-wrap justify-center gap-2">
           <Button variant="outline" className="min-h-12" onClick={() => setConfirmingChildClose(false)}>Continuar no mapa</Button>
-          <Button className="min-h-12" onClick={() => { setConfirmingChildClose(false); setChildOpen(false); }}>Voltar ao painel</Button>
+          <AdultHoldButton className="min-h-12 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground" onHold={() => { setConfirmingChildClose(false); setChildOpen(false); }}>Voltar ao painel</AdultHoldButton>
         </div>
-      </div> : <Button variant="outline" className="min-h-12" onClick={() => setConfirmingChildClose(true)}>Chamar a assistente</Button>}
+      </div> : <AdultHoldButton className="min-h-12 rounded-lg border bg-background px-4 py-2 font-semibold text-foreground" onHold={() => setConfirmingChildClose(true)}>Chamar a assistente</AdultHoldButton>}
     </div>
   </dialog>;
+
+  // Apresentação da atividade de origem: durante a apresentação, só o
+  // estímulo da missão é montado — nenhum painel, domínio ou registro.
+  const presentingStation = presentingStationId && session
+    ? session.route.stations.find((s) => s.id === presentingStationId) : undefined;
+  if (presentingStationId && session && presentingStation?.mission) {
+    const interaction = session.interactions[presentingStationId];
+    const challenge = interaction?.challenge;
+    return <dialog ref={presentDialog} onCancel={event => event.preventDefault()}
+      className="fixed inset-0 m-0 h-screen max-h-none w-screen max-w-none overflow-auto bg-background p-4 text-foreground"
+      aria-label={assistantPresentationOpen ? "Controles da assistente" : "Atividade para a criança"} data-testid="circuito60-presentation">
+      <div className="flex min-h-full flex-col items-center justify-center gap-6">
+        <EonSingleMission mission={presentingStation.mission}
+          mode={assistantPresentationOpen ? "assistant" : "child"}
+          sequence={interaction?.sequence && {
+            order: interaction.sequence.order,
+            values: interaction.sequence.final,
+            onAdd: value => dispatchPresentation({ type: "add", value }),
+            onRemove: () => dispatchPresentation({ type: "remove" }),
+          }}
+          challenge={challenge && {
+            round: challenge.round,
+            selected: challenge.choices.findLast(choice => choice.round === challenge.round)?.value,
+            revealed: challenge.revealed,
+            onChoose: value => dispatchPresentation({ type: "choose-challenge", value }),
+            onAdvance: () => dispatchPresentation({ type: "next-challenge" }),
+            onReveal: () => dispatchPresentation({ type: "reveal-challenge" }),
+          }} />
+        {assistantPresentationOpen ? <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Navegação da assistente">
+          <Button variant="outline" className="min-h-12" onClick={() => setAssistantPresentationOpen(false)}>Voltar à atividade da criança</Button>
+          <AdultHoldButton className="min-h-12 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground" onHold={closePresentation}>Voltar ao painel</AdultHoldButton>
+        </div> : confirmingPresentClose ? <div className="space-y-3 rounded-xl border p-4 text-center" role="group" aria-label="Confirmar retorno à assistente">
+          <p>Voltar ao painel da assistente?</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button variant="outline" className="min-h-12" onClick={() => setConfirmingPresentClose(false)}>Continuar na atividade</Button>
+            <AdultHoldButton className="min-h-12 rounded-lg border bg-background px-4 py-2 font-semibold text-foreground" onHold={() => { setConfirmingPresentClose(false); setAssistantPresentationOpen(true); }}>Usar controles da assistente</AdultHoldButton>
+            <AdultHoldButton className="min-h-12 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground" onHold={closePresentation}>Voltar ao painel</AdultHoldButton>
+          </div>
+        </div> : <AdultHoldButton className="min-h-12 rounded-lg border bg-background px-4 py-2 font-semibold text-foreground" onHold={() => setConfirmingPresentClose(true)}>Chamar a assistente</AdultHoldButton>}
+      </div>
+    </dialog>;
+  }
 
   return (
     <section data-testid="circuito60" className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
@@ -175,8 +315,21 @@ export default function Circuito60() {
         </p>
       </header>
 
+      <details className="rounded-2xl border p-4">
+        <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+          Treinamento rápido da assistente (2 minutos) · {PROTOCOL.version}
+        </summary>
+        <p className="mt-2 text-sm">{PROTOCOL.status} {PROTOCOL.futureValidation}</p>
+        <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm">
+          {ASSISTANT_TRAINING.map((step) => (
+            <li key={step.title}><strong>{step.title}.</strong> {step.body}</li>
+          ))}
+        </ol>
+      </details>
+
       {!session && (
         <div className="space-y-4 rounded-2xl border p-4">
+          <h2 className="font-semibold">1 · Qual a faixa?</h2>
           <label className="block max-w-xs font-medium">
             Idade em meses completos
             <input className={field} value={age} inputMode="numeric" maxLength={3} autoComplete="off"
@@ -193,6 +346,7 @@ export default function Circuito60() {
               </select>
             </label>
           )}
+          <h2 className="font-semibold">2 · O que está disponível hoje?</h2>
           <fieldset className="space-y-1 rounded-xl border p-3">
             <legend className="px-1 text-sm font-semibold">Contexto de hoje (opcional)</legend>
             {CIRCUITO_CONTEXT_OPTIONS.map((option) => (
@@ -239,6 +393,25 @@ export default function Circuito60() {
               {preview.mediatedOnly && (
                 <p className="text-sm">Abaixo de 24 meses: somente observação mediada com o cuidador, sem estímulo digital ao bebê.</p>
               )}
+              <p className="text-sm" role="status">
+                Domínios com estações hoje: {routeCoverage(preview).active.length} de 5
+                {routeCoverage(preview).active.length > 0 &&
+                  ` — ${routeCoverage(preview).active.map((d) => circuitoDomainLabels[d]).join(", ")}`}.
+                É a cobertura da rota, não uma avaliação já realizada.
+              </p>
+              {preview.stations.every((s) => s.status !== "ativa") && (
+                <p role="alert" className="rounded-lg border border-dashed p-2 text-sm">
+                  Nenhuma estação aplicável com os recursos de hoje. Ajuste os recursos acima ou volte —
+                  a sessão não começa sem estação aplicável.
+                </p>
+              )}
+              <p className="text-sm">
+                Calibração da faixa: {calibrationFor(route ?? preview).mode}{" "}
+                Essenciais primeiro (cobertura mínima), aprofundamento depois.{" "}
+                {calibrationFor(route ?? preview).note}
+                {calibrationFor(route ?? preview).gaps.length > 0 &&
+                  ` Lacunas declaradas: ${calibrationFor(route ?? preview).gaps.join(", ")}.`}
+              </p>
               <ol aria-label="Rota do dia" className="list-decimal space-y-1 pl-5 text-sm">
                 {(route ?? preview).stations.map((item) => (
                   <li key={item.id}>
@@ -274,7 +447,10 @@ export default function Circuito60() {
               </details>
             </div>
           )}
-          <Button className="min-h-11" disabled={!preview} onClick={begin}>Iniciar circuito</Button>
+          {protocolIssue && <p role="alert">Não foi possível identificar a versão das estações. Tente iniciar novamente; nenhum registro foi criado.</p>}
+          <Button className="min-h-11" disabled={!preview || protocolPending || preview.stations.every((s) => s.status !== "ativa")} onClick={() => void begin()}>
+            {protocolPending ? "Preparando versão…" : "Iniciar circuito"}
+          </Button>
         </div>
       )}
 
@@ -329,11 +505,38 @@ export default function Circuito60() {
             ) : (
               <StationCardView stationId={station.id} route={session.route} />
             )}
+            {station.status === "ativa" && station.mission && (
+              presentationBlockReason(station, session.route)
+                ? <p role="alert" className="rounded-lg border border-dashed p-2 text-sm">
+                    {presentationBlockReason(station, session.route)}
+                  </p>
+                : <div className="space-y-1">
+                    <Button ref={presentTrigger} className="min-h-11" disabled={paused} onClick={openPresentation}>Apresentar esta atividade</Button>
+                    <p className="text-sm text-muted-foreground">
+                      Abre só esta atividade, na tela da criança, e volta ao mesmo ponto do painel.
+                    </p>
+                  </div>
+            )}
+            {station.status === "ativa" && !station.mission && (
+              <div className="space-y-1">
+                <p className="rounded-lg border border-dashed p-2 text-sm">
+                  {presentationBlockReason(station, session.route)}
+                </p>
+                {session.presented.includes(station.id)
+                  ? <p role="status" className="text-sm font-medium">Apresentação fora da tela confirmada nesta sessão.</p>
+                  : <Button variant="outline" className="min-h-11" disabled={paused}
+                      onClick={() => setSession(confirmOffScreenPresentation(session, station.id))}>
+                      {session.route.mediatedOnly
+                        ? "Confirmar observação mediada com o cuidador"
+                        : "Aplicar fora da tela — confirmar apresentação"}
+                    </Button>}
+              </div>
+            )}
             {station.status === "ativa" && (
               <>
                 <div role="group" aria-label="Registrar desfecho" className="flex flex-wrap gap-2">
                   {CIRCUITO_OUTCOMES.map((outcome) => (
-                    <Button key={outcome} className="min-h-11"
+                    <Button key={outcome} className="min-h-11" disabled={paused}
                       variant={session.records[station.id]?.outcome === outcome ? "default" : "outline"}
                       aria-pressed={session.records[station.id]?.outcome === outcome}
                       onClick={() => choose(outcome)}>
@@ -347,6 +550,9 @@ export default function Circuito60() {
                     value={notes[station.id] ?? session.records[station.id]?.note ?? ""}
                     onChange={(event) => setNotes(previous => ({ ...previous, [station.id]: event.target.value }))}
                     placeholder="Descreva o que ocorreu, sem nomes." />
+                  <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                    Estrutura sugerida: o que aconteceu antes → o que a criança fez → que apoio foi usado.
+                  </span>
                 </label>
                 {session.adaptations.filter((a) => a.stationId === station.id).map((adaptation) => (
                   <p key={adaptation.rule} role="status" className="rounded-lg border border-dashed p-2 text-sm">
@@ -359,8 +565,10 @@ export default function Circuito60() {
               <Button variant="outline" className="min-h-11" disabled={index === 0}
                 onClick={() => setIndex(index - 1)}>Anterior</Button>
               {index < ordered.length - 1 ? (
-                <Button className="min-h-11" onClick={() => setIndex(index + 1)}>
-                  {station.status === "ativa" ? "Próxima estação" : "Pular estação"}
+                <Button className="min-h-11" aria-label="Próxima estação" onClick={() => setIndex(index + 1)}>
+                  {session.records[station.id]
+                    ? `Seguir para ${ordered[index + 1]?.title ?? "a próxima estação"}`
+                    : "Próxima estação"}
                 </Button>
               ) : (
                 <Button className="min-h-11"
@@ -376,10 +584,32 @@ export default function Circuito60() {
       {session && review && (
         <div className="space-y-4 rounded-2xl border p-4" data-testid="circuito60-review">
           <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">Revisão e mapa para o médico</h2>
+          {elapsed >= CIRCUITO_LIMIT_MINUTES * 60_000 &&
+            <p role="status">O tempo ativo de 60 minutos foi atingido. As estações restantes ficam como não alcançadas; revise o mapa sem retomar a aplicação.</p>}
           <p className="text-sm">
             Revisão reversível: corrigir um desfecho não apaga toques nem notas. Mapa descritivo,
             sem escore e sem conclusão automática.
           </p>
+          {protocol && <details className="rounded-xl border p-3 text-sm" data-testid="circuito60-protocol-version">
+            <summary className="cursor-pointer font-semibold">Versão exata das estações aplicadas</summary>
+            <p>{protocol.version} · SHA-256: <code className="break-all">{protocol.sha256}</code></p>
+            <ol className="list-decimal pl-5">{protocol.stations.map(item =>
+              <li key={item.id}>{item.id} · {item.title} · {item.source} · {item.status} · {item.minutes} min</li>)}</ol>
+            <p>Identificador temporário desta rota; sem paciente, observações ou interpretação.</p>
+          </details>}
+          <h3 className="font-semibold">Resumo legível da sessão</h3>
+          <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border p-3 text-sm">
+            {renderSessionSummaryText(session)}
+          </pre>
+          <h3 className="font-semibold">Mapa descritivo por domínio</h3>
+          <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border p-3 text-sm">
+            {renderDomainMapText(session)}
+            {renderIdeiasText(session, episodes,
+              suggestParentQuestions(session, episodes)
+                .filter(q => !dismissedQuestions.includes(q.id))
+                .map(q => ({ ...q, question: editedQuestions[q.id] ?? q.question })))}
+          </pre>
+          <h3 className="font-semibold">Corrigir registros por estação</h3>
           <ul className="space-y-3">
             {session.route.stations.map((item) => (
               <li key={item.id} className="rounded-lg border p-3">
@@ -408,6 +638,12 @@ export default function Circuito60() {
                       <textarea className={field} rows={2} maxLength={400} value={session.records[item.id].note}
                         onChange={event => setSession(reviseOutcome(session, item.id, session.records[item.id].outcome, event.target.value))} />
                     </label>}
+                    {session.records[item.id] && (
+                      <Button variant="outline" className="min-h-11"
+                        onClick={() => setSession(clearOutcome(session, item.id))}>
+                        Limpar desfecho (mantém nota, toques e visita)
+                      </Button>
+                    )}
                   </div>
                 ) : (
                   <p className="text-sm">{item.statusReason}</p>
@@ -430,6 +666,25 @@ export default function Circuito60() {
               </ul>
             </div>
           )}
+          <h3 className="font-semibold">Qualidade da aplicação</h3>
+          <ul className="space-y-1 text-sm">
+            {qualityControl(session).checks.map((check) => (
+              <li key={check.id}>
+                {check.state === "ok" ? "✓" : "⚠"} <strong>{check.label}:</strong> {check.detail}
+              </li>
+            ))}
+          </ul>
+          <details className="rounded-xl border p-3">
+            <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+              Sequência temporária de eventos da sessão
+            </summary>
+            <p className="mt-2 text-sm">Sem identificação da aplicadora nem horário por toque; a auditoria clínica definitiva depende do destino aprovado para o registro.</p>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
+              {auditTrail(session).map((event, i) => (
+                <li key={i}>[{event.kind}] {event.detail}</li>
+              ))}
+            </ol>
+          </details>
           {episodes.length > 0 && (
             <div className="space-y-3">
               <h3 className="font-semibold">Episódios registrados — completar depois</h3>
@@ -518,16 +773,8 @@ export default function Circuito60() {
               <p className="text-sm">Nenhuma sugestão ativa: sem registro que a sustente, ou todas ignoradas.</p>
             )}
           </div>
-          <h3 className="font-semibold">Mapa descritivo por domínio</h3>
-          <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border p-3 text-sm">
-            {renderDomainMapText(session)}
-            {renderIdeiasText(session, episodes,
-              suggestParentQuestions(session, episodes)
-                .filter(q => !dismissedQuestions.includes(q.id))
-                .map(q => ({ ...q, question: editedQuestions[q.id] ?? q.question })))}
-          </pre>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" className="min-h-11" onClick={() => setReview(false)}>
+            <Button variant="outline" className="min-h-11" disabled={elapsed >= CIRCUITO_LIMIT_MINUTES * 60_000} onClick={() => setReview(false)}>
               Voltar ao circuito sem perder registros
             </Button>
             <Button variant="outline" className="min-h-11" onClick={() => setConfirmingDiscard(true)}>
@@ -569,15 +816,41 @@ function StationCardView({ stationId, route }: { stationId: string; route: Circu
   if (!station) return null;
   const card = stationCard(station);
   return (
-    <dl className="grid gap-2 text-sm">
-      <div><dt className="font-semibold">Objetivo</dt><dd>{card.objective}</dd></div>
-      <div><dt className="font-semibold">Material</dt><dd>{card.material}</dd></div>
-      <div><dt className="font-semibold">Roteiro — diga</dt><dd>“{card.script}”</dd></div>
-      <div><dt className="font-semibold">O que não dizer</dt><dd>{card.doNotSay}</dd></div>
-      <div><dt className="font-semibold">Tentativas</dt><dd>Até {card.attempts} convites; depois, próxima estação.</dd></div>
-      <div><dt className="font-semibold">Sinais para parar</dt><dd>{card.stopSignals}</dd></div>
-      <div><dt className="font-semibold">Preparo</dt><dd>{card.setup}</dd></div>
-    </dl>
+    <div className="grid gap-3 text-sm">
+      <section aria-label="Prepare">
+        <h3 className="font-semibold">Prepare</h3>
+        <dl className="grid gap-1">
+          <div><dt className="font-medium">Material</dt><dd>{card.material}</dd></div>
+          <div><dt className="font-medium">Preparo</dt><dd>{card.setup}</dd></div>
+        </dl>
+      </section>
+      <section aria-label="Diga">
+        <h3 className="font-semibold">Diga</h3>
+        <dl className="grid gap-1">
+          <div><dt className="font-medium">Roteiro — diga</dt><dd>“{card.script}”</dd></div>
+          <div><dt className="font-medium">O que não dizer</dt><dd>{card.doNotSay}</dd></div>
+        </dl>
+      </section>
+      <section aria-label="Observe">
+        <h3 className="font-semibold">Observe</h3>
+        <dl className="grid gap-1">
+          <div><dt className="font-medium">Objetivo</dt><dd>{card.objective}</dd></div>
+          <div>
+            <dt className="font-medium">Demonstração parcial — o que observar</dt>
+            <dd>
+              <ul className="list-disc pl-5">
+                {PARTIAL_CRITERIA.map((criterion) => (
+                  <li key={criterion.id}><strong>{criterion.label}:</strong> {criterion.observe}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+          <div><dt className="font-medium">Tentativas</dt><dd>Até {card.attempts} convites; depois, próxima estação.</dd></div>
+          <div><dt className="font-medium">Sinais para parar</dt><dd>{card.stopSignals}</dd></div>
+        </dl>
+      </section>
+      <p className="font-semibold">Registre — use os desfechos abaixo, em até 3 toques.</p>
+    </div>
   );
 }
 

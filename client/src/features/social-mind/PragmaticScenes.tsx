@@ -12,6 +12,7 @@ import {
   PRAGMATIC_SCENES_VERSION, pragmaticChildScreenAllowed, pragmaticScenesForAge, sceneStyleForAge,
   type Comprehension, type PragmaticScene, type PragmaticSceneRecord, type SceneAction,
 } from "./pragmaticScenes";
+import { pragmaticSceneNexus } from "./pragmaticNexus";
 import "./PragmaticScenes.css";
 
 const BEAT_MS = 3200;
@@ -170,7 +171,7 @@ export function PragmaticScenes({ months, patientId }: { months: number; patient
           Desenhos animados curtos com enredo para a faixa de {scene.minMonths}–{scene.maxMonths} meses.
           Ao fim, pergunte se a criança entendeu e registre. Compreender a cena é indício de pragmática
           minimamente preservada para a faixa; não entender nesta oportunidade não conclui déficit sozinho.
-          Conteúdo em proposta, aguardando aprovação clínica do Dr. Jadson — sem escore nem diagnóstico.
+          Conteúdo aprovado para piloto pelo Dr. Jadson — sem escore nem diagnóstico.
         </p>
         <div className="pc-scene-list" role="group" aria-label="Cenas da faixa">
           {scenes.map((candidate) => (
@@ -207,6 +208,9 @@ export function PragmaticScenes({ months, patientId }: { months: number; patient
           <p><strong>Pergunte:</strong> {scene.question}</p>
           <ul>{scene.followUps.map((followUp) => <li key={followUp}>{followUp}</li>)}</ul>
           <p className="sm-muted"><strong>Compreensão esperada:</strong> {scene.expectedUnderstanding}</p>
+          <p className="sm-muted"><strong>Nexo na avaliação:</strong> {pragmaticSceneNexus(scene).circuitoStation}
+            {" "}· faixa {scene.minMonths}–{scene.maxMonths} meses · registro com compreensão, resposta
+            literal e observação salvando no prontuário pelo mecanismo observacional existente.</p>
           <fieldset className="pc-comprehension">
             <legend>A criança entendeu a cena?</legend>
             {(Object.entries(comprehensionLabels) as [Comprehension, string][]).map(([value, label]) => (

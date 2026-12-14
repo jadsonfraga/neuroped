@@ -275,3 +275,13 @@ const targetOf = (s: SourceAppointment, over: Partial<TargetAppointment> = {}): 
   console.log("✓ original do Bridge é recuperável pelo dono, com origem visível; acesso indevido recusado");
 }
 console.log("conciliacao-virada: OK");
+
+// Uma cópia anterior ao corte não torna única uma identidade ainda futura.
+{
+  const before = { ...base, startsAtLocal: "2026-12-10T09:00" };
+  const rows = [before, base];
+  const report = reconcileFutureAgenda(rows, [], { cutoffLocal: CUTOFF });
+  assert.equal(report.items[0]?.classification, "duplicado");
+  assert.equal(report.writes, 0);
+  assert.deepEqual(planAgendaImport(rows, [], { cutoffLocal: CUTOFF, environment: "homologacao" }).creates, []);
+}

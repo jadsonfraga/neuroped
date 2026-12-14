@@ -83,12 +83,53 @@ test("24–71m: substituição troca exatamente uma etapa, sem mudar o tempo", (
     assert.ok(route.substitutions.length >= 1, `${months}m sem substituição ofertada`);
     for (const sub of route.substitutions) {
       const swapped = applySubstitution(route, sub.slot);
-      const changed = swapped.stations.filter((s, i) => s.title !== route.stations[i]?.title || s.id !== route.stations[i]?.id);
-      assert.equal(changed.length, 1, `${months}m ${sub.slot} trocou ${changed.length} etapas`);
-      assert.equal(swapped.stations.length, route.stations.length);
+      const executable = (value: CircuitoRoute) => value.stations.filter((s) =>
+        s.status !== "aguardando-decisao" && !s.id.startsWith("sem-oportunidade-substituicao-"));
+      const before = executable(route);
+      const after = executable(swapped);
+      const removed = before.filter((s) => !after.some((item) => item.id === s.id && item.title === s.title));
+      const added = after.filter((s) => !before.some((item) => item.id === s.id && item.title === s.title));
+      assert.equal(before.length, after.length, `${months}m ${sub.slot} mudou a quantidade de etapas executáveis`);
+      assert.equal(removed.length, 1, `${months}m ${sub.slot} removeu ${removed.length} etapas`);
+      assert.equal(added.length, 1, `${months}m ${sub.slot} acrescentou ${added.length} etapas`);
       assert.equal(swapped.plannedMinutes, route.plannedMinutes);
+      assert.equal(applySubstitution(swapped, sub.slot), swapped, "repetir o mesmo swap não duplica a rota");
     }
   }
+  const changedDomain = applySubstitution(routeFor(24), "direct");
+  const cognition = buildDomainMap(createSession(changedDomain, 0)).find((entry) => entry.domain === "cognicao");
+  assert.ok(cognition?.noOpportunity.some((item) => /trocada/i.test(item.reason)));
+  assert.deepEqual(cognition?.awaitingDecision, [], "etapa aprovada trocada não vira pendência clínica");
+  assert.equal(childJourney(changedDomain, 0).stops.length,
+    changedDomain.stations.filter((station) => station.status === "ativa").length,
+  "mapa da criança não cria parada para etapa sem oportunidade");
+});
+
+test("substituição reconcilia lacunas e âncoras com o domínio real da atividade", () => {
+  for (const months of [24, 36, 48, 60]) {
+    const route = routeFor(months);
+    for (const sub of route.substitutions) {
+      const swapped = applySubstitution(route, sub.slot);
+      assert.ok(swapped.totalWithTransitions <= 60, `${months}m ${sub.title} excedeu 60 min`);
+      for (const domain of CIRCUITO_DOMAINS) {
+        const stations = swapped.stations.filter((s) => s.domain === domain);
+        const observable = stations.filter((s) => s.status !== "aguardando-decisao");
+        const gaps = stations.filter((s) => s.status === "aguardando-decisao");
+        assert.equal(gaps.length, observable.length ? 0 : 1,
+          `${months}m ${sub.title}: lacuna incoerente em ${domain}`);
+        const active = observable.filter((s) => s.status === "ativa");
+        assert.equal(active.filter((s) => s.essential).length, active.length ? 1 : 0,
+          `${months}m ${sub.title}: âncora incoerente em ${domain}`);
+      }
+    }
+  }
+  const fourYears = routeFor(48);
+  const approvedSocialOption = fourYears.substitutions.find((sub) => sub.domain === "social");
+  assert.ok(approvedSocialOption);
+  const socialRoute = applySubstitution(fourYears, approvedSocialOption.slot);
+  assert.ok(CIRCUITO_DOMAINS.every((domain) =>
+    socialRoute.stations.some((station) => station.domain === domain && station.status === "ativa")),
+  "opção EON existente cobre os cinco domínios aos 4 anos sem acrescentar bateria");
 });
 
 test("prancha visual respeita AMANDA_PICTURE_SWAP_MAX_MONTHS; acima do limite não é ofertada", () => {
@@ -105,7 +146,13 @@ test("falta de recurso reorganiza e declara sem oportunidade, sem travar nem inv
   const semTablet = routeFor(42, { resources: { tablet: false } });
   const tabletStations = semTablet.stations.filter((s) => s.mode === "tablet" && s.status !== "aguardando-decisao");
   assert.ok(tabletStations.length > 0);
-  assert.ok(tabletStations.every((s) => s.status === "sem-oportunidade" && /tablet/i.test(s.statusReason ?? "")));
+  // Contrato 2026-12-13 (§4C): o desenho tem alternativa aprovada no cartão de
+  // origem (papel e lápis da caixa) e segue ativo fora da tela; as demais
+  // estações de tablet declaram sem oportunidade.
+  assert.ok(tabletStations.filter((s) => s.appliedMedium !== "papel e lápis")
+    .every((s) => s.status === "sem-oportunidade" && /tablet/i.test(s.statusReason ?? "")));
+  assert.ok(tabletStations.filter((s) => s.appliedMedium === "papel e lápis")
+    .every((s) => s.status === "ativa" && s.childScreen === false));
   assert.ok(semTablet.plannedMinutes < routeFor(42).plannedMinutes);
   assert.ok(semTablet.stations.some((s) => s.status === "ativa"), "sessão não pode travar");
 
@@ -146,7 +193,11 @@ test("tela da criança: só jornada, sem domínio, registro ou resultado", () =>
   for (const forbidden of ["linguagem", "social", "cogni", "motor", "desfecho", "registro", "acerto", "erro", "ponto", "escore"]) {
     assert.ok(!text.includes(forbidden), `jornada da criança contém "${forbidden}"`);
   }
-  assert.equal(journey.stops.length, route.stations.filter((s) => s.status !== "aguardando-decisao").length);
+  assert.equal(journey.stops.length, route.stations.filter((s) => s.status === "ativa").length);
+  const noTablet = routeFor(42, { resources: { tablet: false } });
+  assert.equal(childJourney(noTablet, 0).stops.length,
+    noTablet.stations.filter((s) => s.status === "ativa").length,
+  "falta de recurso não vira parada fictícia no mapa infantil");
 });
 
 test("8 desfechos distinguindo apoio; registro em 1 toque por estação", () => {
@@ -201,10 +252,9 @@ test("adaptação registrada com motivo: aprofundar, apoio uma vez, recusa troca
     route.stations.find((x) => x.id === id)?.status === "ativa" && !session.records[id]))!;
   session = recordOutcome(session, refused.id, "recusou", 4_000);
   assert.ok(session.adaptations.some((a) => a.rule === "trocar-dominio-na-recusa"));
-  const nextId = session.order.find((id) => !session.records[id] &&
-    route.stations.find((x) => x.id === id)?.status === "ativa");
-  assert.notEqual(route.stations.find((x) => x.id === nextId)?.domain, refused.domain);
-  assert.deepEqual([...session.order].sort(), [...before].sort(), "reordenar não perde estação");
+  // Contrato 2026-12-13: a recusa NÃO reordena a rota nem move a assistente;
+  // a sugestão de outro domínio é só texto registrado, seguido por ação visível.
+  assert.deepEqual(session.order, before, "recusa não reordena a rota");
 });
 
 test("revisão reversível sem perder toques; mapa descritivo sem escore nem cor normal/atrasado", () => {
@@ -227,20 +277,43 @@ test("revisão reversível sem perder toques; mapa descritivo sem escore nem cor
   assert.match(text, /sem oportunidade/i, "falta de tablet aparece no mapa");
 });
 
+test("60 minutos encerram aplicação ativa sem bloquear correções na revisão", () => {
+  const route = routeFor(42);
+  const active = route.stations.filter((station) => station.status === "ativa");
+  let session = createSession(route, 0);
+  session = recordOutcome(session, active[0].id, "demonstrou-espontaneamente", 59 * 60_000);
+  assert.equal(session.records[active[0].id].touches, 1);
+
+  session = pauseSession(session, 60 * 60_000);
+  assert.equal(elapsedMs(session, 90 * 60_000), 60 * 60_000);
+  assert.equal(resumeSession(session, 90 * 60_000).runningSince, null, "não pode retomar depois do teto");
+  assert.equal(recordOutcome(session, active[1].id, "recusou", 90 * 60_000), session,
+    "não pode acrescentar observação como aplicação ativa depois do teto");
+
+  session = reviseOutcome(session, active[0].id, "demonstrou-com-apoio-verbal");
+  assert.equal(session.records[active[0].id].touches, 1, "revisão preserva toques anteriores");
+  session = reviseOutcome(session, active[1].id, "nao-alcancado");
+  assert.equal(session.records[active[1].id].outcome, "nao-alcancado");
+});
+
 test("caixa de material imprimível por faixa e modo sem material declarando lacunas", () => {
   const box = materialBox(routeFor(42));
   assert.ok(box.items.length > 0);
   assert.ok(box.checklist.length >= 3);
-  const semMaterial = materialBox(routeFor(42, { resources: { materialBox: false } }));
+  const semMaterial = materialBox(routeFor(42, { resources: { materialBox: false, tablet: false } }));
   assert.equal(semMaterial.mode, "sem-material");
-  assert.ok(semMaterial.declaredGaps.length > 0);
+  assert.ok(semMaterial.declaredGaps.length > 0,
+    "sem caixa e sem tablet, as estações derrubadas pelo material são lacunas declaradas");
 });
 
 test("flag desligada por padrão", () => {
   assert.equal(circuito60Enabled(undefined), false);
   assert.equal(circuito60Enabled(""), false);
   assert.equal(circuito60Enabled("0"), false);
-  assert.equal(circuito60Enabled("1"), true);
+  // Desde 2026-12-14 o piloto está SUSPENSO por ordem do Dr. Jadson
+  // (isolamento da tela infantil): nem "1" liga enquanto durar a suspensão.
+  // Cobertura completa em circuito-amanda-60-isolamento-infantil.test.ts.
+  assert.equal(circuito60Enabled("1"), false);
 });
 
 test("nada persiste: motor e UI sem API, localStorage, sessionStorage ou mídia", () => {
@@ -257,4 +330,16 @@ test("matriz das 17 faixas é gerável e determinística", async () => {
   const before = readFileSync(path, "utf8");
   await import("../../scripts/circuito-amanda-matrix.mts");
   assert.equal(readFileSync(path, "utf8"), before);
+});
+
+test("build de produção: Amanda 60 ligado (12/12/2026); cenas pragmáticas ligadas por padrão em produção (13/12/2026)", () => {
+  const workflow = readFileSync(new URL("../../.github/workflows/deploy-cloudflare.yml", import.meta.url), "utf8");
+  const start = workflow.indexOf("- name: Compilar frontend para Cloudflare Pages");
+  assert.ok(start >= 0, "passo de build do Cloudflare Pages não encontrado");
+  const buildStep = workflow.slice(start, workflow.indexOf("run:", start));
+  assert.match(buildStep, /VITE_CIRCUITO_AMANDA_60:\s*"1"/);
+  // Ordem do Dr. Jadson (13/12/2026): piloto das cenas pragmáticas ligado por
+  // padrão no build de produção, reversível com VITE_PRAGMATICA_CENAS="0".
+  // O workflow não pode desligar o piloto silenciosamente.
+  assert.doesNotMatch(buildStep, /VITE_PRAGMATICA_CENAS:\s*"?(0|false)"?/i);
 });
