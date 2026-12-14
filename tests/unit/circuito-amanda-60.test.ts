@@ -146,7 +146,13 @@ test("falta de recurso reorganiza e declara sem oportunidade, sem travar nem inv
   const semTablet = routeFor(42, { resources: { tablet: false } });
   const tabletStations = semTablet.stations.filter((s) => s.mode === "tablet" && s.status !== "aguardando-decisao");
   assert.ok(tabletStations.length > 0);
-  assert.ok(tabletStations.every((s) => s.status === "sem-oportunidade" && /tablet/i.test(s.statusReason ?? "")));
+  // Contrato 2026-12-13 (§4C): o desenho tem alternativa aprovada no cartão de
+  // origem (papel e lápis da caixa) e segue ativo fora da tela; as demais
+  // estações de tablet declaram sem oportunidade.
+  assert.ok(tabletStations.filter((s) => s.appliedMedium !== "papel e lápis")
+    .every((s) => s.status === "sem-oportunidade" && /tablet/i.test(s.statusReason ?? "")));
+  assert.ok(tabletStations.filter((s) => s.appliedMedium === "papel e lápis")
+    .every((s) => s.status === "ativa" && s.childScreen === false));
   assert.ok(semTablet.plannedMinutes < routeFor(42).plannedMinutes);
   assert.ok(semTablet.stations.some((s) => s.status === "ativa"), "sessão não pode travar");
 
@@ -246,10 +252,9 @@ test("adaptação registrada com motivo: aprofundar, apoio uma vez, recusa troca
     route.stations.find((x) => x.id === id)?.status === "ativa" && !session.records[id]))!;
   session = recordOutcome(session, refused.id, "recusou", 4_000);
   assert.ok(session.adaptations.some((a) => a.rule === "trocar-dominio-na-recusa"));
-  const nextId = session.order.find((id) => !session.records[id] &&
-    route.stations.find((x) => x.id === id)?.status === "ativa");
-  assert.notEqual(route.stations.find((x) => x.id === nextId)?.domain, refused.domain);
-  assert.deepEqual([...session.order].sort(), [...before].sort(), "reordenar não perde estação");
+  // Contrato 2026-12-13: a recusa NÃO reordena a rota nem move a assistente;
+  // a sugestão de outro domínio é só texto registrado, seguido por ação visível.
+  assert.deepEqual(session.order, before, "recusa não reordena a rota");
 });
 
 test("revisão reversível sem perder toques; mapa descritivo sem escore nem cor normal/atrasado", () => {
@@ -295,9 +300,10 @@ test("caixa de material imprimível por faixa e modo sem material declarando lac
   const box = materialBox(routeFor(42));
   assert.ok(box.items.length > 0);
   assert.ok(box.checklist.length >= 3);
-  const semMaterial = materialBox(routeFor(42, { resources: { materialBox: false } }));
+  const semMaterial = materialBox(routeFor(42, { resources: { materialBox: false, tablet: false } }));
   assert.equal(semMaterial.mode, "sem-material");
-  assert.ok(semMaterial.declaredGaps.length > 0);
+  assert.ok(semMaterial.declaredGaps.length > 0,
+    "sem caixa e sem tablet, as estações derrubadas pelo material são lacunas declaradas");
 });
 
 test("flag desligada por padrão", () => {
