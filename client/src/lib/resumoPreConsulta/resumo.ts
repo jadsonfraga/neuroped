@@ -14,13 +14,15 @@ import { calcularEvolucao, type PendenteEvolucao, type SerieEvolucao } from "../
 import { decodificarProntuario, type Exame, type Medicacao, type ProntuarioDecodificado, type Terapia } from "./prontuario";
 
 export const ROTULO_SUGESTAO = "Sugestão — não é conduta; escolha o que fizer sentido para esta consulta.";
+export const AVISO_ESCALAS_INDISPONIVEIS = "Não foi possível consultar as escalas. A ausência de dados não foi confirmada.";
 export const AVISO_RESUMO = "Resumo montado apenas com dados já salvos no app. Não contém interpretação nem conduta. Confira com o prontuário antes de usar.";
 
 export interface EntradaResumo {
   paciente: { nome: string; dataNascimento?: string; cid?: string };
   eventos: unknown[];
   remoto?: boolean;
-  resultados: unknown[];
+  /** null representa falha de leitura, nunca um conjunto vazio confirmado. */
+  resultados: unknown[] | null;
   /** Data de referência (ISO). Injetada para teste; padrão = agora. */
   hoje?: string;
 }
@@ -42,7 +44,7 @@ export interface ResumoPreConsulta {
   };
   mudancas: ItemMudanca[];
   pendencias: ItemPendencia[];
-  evolucao: { series: SerieEvolucao[]; pendentes: PendenteEvolucao[] };
+  evolucao: { series: SerieEvolucao[]; pendentes: PendenteEvolucao[]; indisponivel: boolean };
   perguntas: string[];
   descoberta: DescobertaPreConsulta;
   texto: string;
@@ -121,7 +123,7 @@ export function montarResumo(e: EntradaResumo): ResumoPreConsulta {
   const ultima = p.encontros.length ? p.encontros[p.encontros.length - 1] : "";
   const dias = ultima ? Math.max(0, Math.floor((new Date(hoje).getTime() - new Date(ultima).getTime()) / DIA)) : null;
 
-  const evolucao = calcularEvolucao(e.resultados);
+  const evolucao = { ...calcularEvolucao(e.resultados ?? []), indisponivel: e.resultados === null };
 
   // ── histórico ──
   const anamnese = Object.entries(ROTULOS_ANAMNESE)
@@ -171,6 +173,7 @@ export function montarResumo(e: EntradaResumo): ResumoPreConsulta {
     if (!t(m.dose)) pendencias.push({ tipo: "medicacao", texto: `Medicação "${t(m.nome)}" sem dose registrada.` });
   }
   for (const x of p.terapias) if (!t(x.evolucao)) pendencias.push({ tipo: "terapia", texto: `Terapia "${t(x.tipo)}" sem evolução registrada.` });
+  if (evolucao.indisponivel) pendencias.push({ tipo: "escala", texto: AVISO_ESCALAS_INDISPONIVEIS });
   for (const pend of evolucao.pendentes) pendencias.push({ tipo: "escala", texto: `${pend.nome}: ${pend.motivo}` });
   for (const s of evolucao.series) for (const a of s.alertas) if (a.codigo === "escore-fora-do-intervalo") pendencias.push({ tipo: "escala", texto: a.mensagem });
 
@@ -236,7 +239,8 @@ export function resumoParaTexto(r: ResumoPreConsulta): string {
   L.push("", "PENDÊNCIAS");
   L.push(...(r.pendencias.length ? r.pendencias.map((m) => `- ${m.texto}`) : ["- Nenhuma pendência identificada nos dados salvos."]));
   L.push("", "EVOLUÇÃO DAS ESCALAS");
-  if (!r.evolucao.series.length) L.push("- Sem série de escores para exibir.");
+  if (r.evolucao.indisponivel) L.push(`- ${AVISO_ESCALAS_INDISPONIVEIS}`);
+  else if (!r.evolucao.series.length) L.push("- Sem série de escores para exibir.");
   for (const s of r.evolucao.series) {
     for (const p of s.pontos) {
       const versao = p.versaoConflitante ? "versões conflitantes" : p.versao ? `versão ${p.versao}` : "versão não registrada";
