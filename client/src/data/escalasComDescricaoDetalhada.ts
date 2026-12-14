@@ -8,7 +8,7 @@ export const descricaoComExemplos = {
   "snap-iv": {
     titulo: "SNAP-IV — Escala de Desatenção e Hiperatividade",
     descricaoDetalhada: `
-Avalia sintomas de desatenção e hiperatividade/impulsividade em crianças de 6-18 anos.
+Avalia sintomas de desatenção e hiperatividade/impulsividade em crianças de 6 a 17 anos.
 Respondente: Pais (casa) e Professor (escola). Cada item é respondido: 0=Nunca, 1=Às vezes, 2=Frequentemente, 3=Muito frequentemente.
 
 EXEMPLOS DE PERGUNTAS PARA PAIS MARCAR:
