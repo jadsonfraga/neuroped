@@ -66,10 +66,12 @@ function FeaturedShortcuts({
   collapsed,
   activeHref,
   canRenderNavItem,
+  onNavigate,
 }: {
   collapsed: boolean;
   activeHref?: string;
   canRenderNavItem: (path: string) => boolean;
+  onNavigate: () => void;
 }) {
   if (IS_PUBLIC_ZONE) return null;
 
@@ -81,6 +83,8 @@ function FeaturedShortcuts({
   const onPick = () => {
     softTap();
     haptic.select();
+    // Reescolher o destino atual não dispara o efeito de mudança de rota.
+    onNavigate();
   };
   const withLink = (
     item: (typeof featuredNavigation)[number],
@@ -90,6 +94,7 @@ function FeaturedShortcuts({
     <Link
       key={item.href}
       href={item.href}
+      onClick={onPick}
       aria-current={activeHref === item.href ? "page" : undefined}
       aria-label={iconOnly ? item.label : undefined}
     >
@@ -113,7 +118,6 @@ function FeaturedShortcuts({
     return withLink(
       item,
       <div
-        onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
         aria-current={active ? "page" : undefined}
@@ -142,7 +146,6 @@ function FeaturedShortcuts({
     return withLink(
       item,
       <div
-        onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
         aria-current={active ? "page" : undefined}
@@ -165,7 +168,6 @@ function FeaturedShortcuts({
       item,
       <div
         title={`${item.label}${item.description ? ` — ${item.description}` : ""}`}
-        onClick={onPick}
         data-active={active || undefined}
         className={`np-side-rail-icon ${golden ? "np-side-rail-icon--golden" : ""}`}
       >
@@ -181,7 +183,6 @@ function FeaturedShortcuts({
     return withLink(
       item,
       <div
-        onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
         aria-current={active ? "page" : undefined}
@@ -879,6 +880,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             collapsed={collapsed}
             activeHref={activeNavigation?.item.href}
             canRenderNavItem={canRenderNavItem}
+            onNavigate={() => setMobileOpen(false)}
           />
         )}
         <div className="np-side-divider mx-3 mt-3 border-t border-sidebar-border/60" />
