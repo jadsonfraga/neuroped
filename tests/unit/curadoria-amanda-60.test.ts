@@ -145,6 +145,90 @@ test("curadoria: desenho como via de resposta não vira área motora (domínio v
   assert.ok(linguagem.stations.some(s => s.title === "Ensinar um jogo a alguém novo"));
 });
 
+test("curadoria: 20 anos — sem rota (não 'não existe no app'): candidatas 20+ registradas, nunca cobertura", () => {
+  const c = buildCuradoria(240)!;
+  for (const a of c.areas) {
+    assert.equal(a.status, "lacuna", a.area);
+    assert.match(a.note ?? "", /sem rota aos 20/i, a.area);
+    assert.match(a.note ?? "", /candidat/i, a.area);
+    assert.doesNotMatch(a.note ?? "", /não tem rota nem banco/i, a.area);
+  }
+  const gerais = area(240, "habilidades-gerais");
+  assert.ok(gerais.stations.some(s => s.title === "Entre Contextos 20+" && s.candidate));
+  const conhecimentos = area(240, "conhecimentos-gerais");
+  assert.ok(conhecimentos.stations.some(s => s.title === "Foco em Ação 20+" && s.candidate));
+  // Candidata não vira cobertura em nenhuma faixa/área.
+  for (const band of ANNUAL_BANDS) {
+    const cc = buildCuradoria(band.minMonths)!;
+    for (const a of cc.areas) {
+      if (a.stations.some(s => s.candidate)) assert.equal(a.status, "lacuna", `${band.label}/${a.area}`);
+    }
+  }
+});
+
+test("curadoria: 4 anos — abertura é acolhimento, não fecha a lacuna social; História em três cenas é linguagem", () => {
+  const gerais = area(48, "habilidades-gerais");
+  const abertura = gerais.stations.find(s => s.title === "Combinar como responder");
+  assert.ok(abertura?.opening, "a estação de abertura deve vir marcada como abertura");
+  // Sem a abertura, a área social aos 4 anos só entra por substituição EON existente.
+  assert.equal(gerais.status, "via-substituicao");
+  assert.match(gerais.note ?? "", /abertura|acolhimento/i);
+  assert.match(gerais.note ?? "", /não fecha a lacuna social/i);
+  assert.ok(!gerais.stations.some(s => s.title === "História em três cenas"),
+    "História em três cenas não pode cobrir habilidades gerais/sociais");
+  const linguagem = area(48, "linguagem");
+  assert.ok(linguagem.stations.some(s => s.title === "História em três cenas" && s.inRoute));
+});
+
+test("curadoria: 5 anos — precursor fonológico e nomeação de letra não são leitura; cópia não é escrita autônoma", () => {
+  const leitura = area(60, "leitura");
+  assert.equal(leitura.status, "nao-se-aplica");
+  assert.match(leitura.note ?? "", /precursor fonológico/i);
+  assert.match(leitura.note ?? "", /decodificação/i);
+  // Os itens de rima/som inicial do banco contam como precursor em Linguagem.
+  const linguagem = area(60, "linguagem");
+  assert.ok(linguagem.stations.some(s => s.condensed && s.demand === "precursor-fonologico"));
+  // Nomeação de letra conta em Reconhecimento visual, não em Leitura.
+  const visual = area(60, "reconhecimento-visual");
+  assert.ok(visual.stations.some(s => s.condensed && s.demand === "nomeacao-letra"));
+  // Escrita aos 5: a única referência é cópia de palavra — declarada como cópia.
+  const escrita = area(60, "escrita");
+  assert.ok(escrita.stations.some(s => s.demand === "copia"));
+  assert.match(escrita.note ?? "", /cópia/i);
+  assert.match(escrita.note ?? "", /não é escrita autônoma/i);
+});
+
+test("curadoria: classificação por demanda — rima é precursor, nomear letra não é decodificar, ler texto é leitura", () => {
+  const rima5 = itemsFor(5, "leitura").find(i => /rima/i.test(i.prompt))!;
+  assert.equal(classifyCognitiveItem("leitura", rima5, 5), "linguagem");
+  const letra5 = itemsFor(5, "escrita").find(i => i.kind === "say")!;
+  assert.equal(classifyCognitiveItem("escrita", letra5, 5), "reconhecimento-visual");
+  const texto9 = itemsFor(9, "leitura").find(i => i.kind === "say")!;
+  assert.equal(classifyCognitiveItem("leitura", texto9, 9), "leitura");
+  const ditada7 = itemsFor(7, "escrita").find(i => i.kind === "build")!;
+  assert.equal(classifyCognitiveItem("escrita", ditada7, 7), "escrita");
+});
+
+test("curadoria: motora tem subcampos grossa/fina separados e não é exame médico", () => {
+  const m4 = area(48, "motora");
+  assert.equal(m4.subareas?.find(s => s.id === "grossa")?.status, "coberta");
+  assert.equal(m4.subareas?.find(s => s.id === "fina")?.status, "coberta");
+  const m7 = area(84, "motora");
+  assert.equal(m7.subareas?.find(s => s.id === "grossa")?.status, "coberta");
+  assert.equal(m7.subareas?.find(s => s.id === "fina")?.status, "lacuna");
+  assert.match(m7.note ?? "", /não é exame médico/i);
+  assert.match(renderCuradoriaText(84), /Motora fina:/);
+});
+
+test("curadoria: 'Mude a regra' registra demanda de flexibilidade — não é prova de conhecimentos gerais", () => {
+  const conhecimentos = area(48, "conhecimentos-gerais");
+  const mude = conhecimentos.stations.find(s => s.title === "Mude a regra");
+  assert.ok(mude?.inRoute);
+  assert.equal(mude?.demand, "flexibilidade");
+  assert.match(conhecimentos.note ?? "", /flexibilidade/i);
+  assert.match(conhecimentos.note ?? "", /decisão clínica/i);
+});
+
 test("curadoria: matriz completa renderiza as 19 faixas e declara lacunas sem prometer escore", () => {
   const matrix = curadoriaMatrix();
   assert.equal(matrix.length, 19);
