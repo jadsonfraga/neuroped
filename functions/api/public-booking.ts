@@ -2,6 +2,8 @@ import {
   appointmentToApi,
   cleanOptionalText,
   cleanText,
+  contactEmailValid,
+  contactPhoneValid,
   decryptText,
   encryptText,
   enqueueNotification,
@@ -26,6 +28,7 @@ import {
   type ServiceRow,
 } from "./operations/_core";
 import { ensureOperationsHardeningSchema } from "./operations/_access";
+import { enforcePublicAttemptLimit } from "./auth/_rateLimit";
 import { insertGuardedWaitlistEntry, waitlistGuardKeys } from "./_publicWaitlistGuard";
 import { requireBillingEntitlement } from "./billing/_guard";
 import { buildPatientMessage, loadNotificationContext, publicManageUrl } from "./operations/_notificationDelivery";
@@ -128,16 +131,6 @@ function attemptResponse(body: object, status = 200): Response {
   const response = jsonResponse(body, status);
   response.headers.set("Cache-Control", "no-store");
   return response;
-}
-
-function emailValid(value: string): boolean {
-  return !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-}
-
-function phoneValid(value: string): boolean {
-  if (!value) return false;
-  const digits = value.replace(/\D/g, "");
-  return digits.length >= 10 && digits.length <= 13;
 }
 
 // S13 (docs/saas/spiral/BACKLOG.md): o link público continua identificando o
@@ -371,6 +364,19 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
       return attemptResponse({ attemptProof: await encryptText(env, JSON.stringify(attempt), BOOKING_ATTEMPT_FIELD) });
     }
 
+    if (action === "book" || action === "waitlist") {
+      // Sem captcha: teto de tentativas por IP contra ocupação em massa de
+      // horários, flood da lista de espera e spam de notificação.
+      const attemptLimit = await enforcePublicAttemptLimit(
+        env,
+        request,
+        env.NEUROPED_JWT_SECRET,
+        "public-booking",
+        10,
+      ).catch(() => null);
+      if (attemptLimit) return attemptLimit;
+    }
+
     if (action === "book") {
       if (body.privacyAccepted !== true) {
         return errorResponse("É necessário aceitar o aviso de privacidade do agendamento.", "CONSENT_REQUIRED", 400);
@@ -402,10 +408,10 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
       if (guardianName.length < 2 || patientName.length < 1 || (!guardianPhone && !guardianEmail)) {
         return errorResponse("Dados de contato incompletos.", "VALIDATION_ERROR", 400);
       }
-      if (guardianPhone && !phoneValid(guardianPhone)) {
+      if (guardianPhone && !contactPhoneValid(guardianPhone)) {
         return errorResponse("Telefone inválido.", "VALIDATION_ERROR", 400);
       }
-      if (guardianEmail && !emailValid(guardianEmail)) {
+      if (guardianEmail && !contactEmailValid(guardianEmail)) {
         return errorResponse("E-mail inválido.", "VALIDATION_ERROR", 400);
       }
 
@@ -637,10 +643,10 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
       if (guardianName.length < 2 || patientName.length < 1 || (!guardianPhone && !guardianEmail)) {
         return errorResponse("Dados de contato incompletos.", "VALIDATION_ERROR", 400);
       }
-      if (guardianPhone && !phoneValid(guardianPhone)) {
+      if (guardianPhone && !contactPhoneValid(guardianPhone)) {
         return errorResponse("Telefone inválido.", "VALIDATION_ERROR", 400);
       }
-      if (guardianEmail && !emailValid(guardianEmail)) {
+      if (guardianEmail && !contactEmailValid(guardianEmail)) {
         return errorResponse("E-mail inválido.", "VALIDATION_ERROR", 400);
       }
       const preferredDate = cleanOptionalText(body.preferredDate, 10);
