@@ -12,6 +12,7 @@ import {
 } from "../../tenant/_core";
 import {
   clinicalBlindIndex,
+  patientIdentityValue,
   clinicalCryptoReady,
   currentClinicalEncryptionVersion,
   decryptClinicalJson,
@@ -219,6 +220,18 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
         context.env,
         clinicId,
         "patient-identity",
+        patientIdentityValue(profile.name, profile.birthDate),
+      )
+    : null;
+  // Hash legado (nome com acento, gravado antes da forma canônica): a
+  // checagem de duplicidade consulta os dois para não liberar duplicado
+  // contra cadastro antigo acentuado. Cadastro antigo acentuado contra
+  // nome novo sem acento só fecha com recálculo dos hashes gravados.
+  const legacyIdentityHash = profile.birthDate
+    ? await clinicalBlindIndex(
+        context.env,
+        clinicId,
+        "patient-identity",
         `${profile.name}|${profile.birthDate}`,
       )
     : null;
@@ -240,10 +253,10 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     const existing = await db
       .prepare(
         `SELECT id FROM live_patients
-          WHERE clinic_id = ? AND patient_identity_hash = ? AND status = 'active'
+          WHERE clinic_id = ? AND patient_identity_hash IN (?, ?) AND status = 'active'
           LIMIT 1`,
       )
-      .bind(clinicId, patientIdentityHash)
+      .bind(clinicId, patientIdentityHash, legacyIdentityHash)
       .first<{ id: string }>();
     if (existing) {
       return tenantError(
