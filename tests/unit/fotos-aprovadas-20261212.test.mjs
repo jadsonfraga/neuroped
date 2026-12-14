@@ -120,4 +120,44 @@ for (const [name, src] of [["amanda", amanda], ["social", social]]) {
   assert.ok(!src.includes("photography.exata"), `foto exata vazou para tela de tarefa: ${name}`);
 }
 
+
+// Fotos novas de 13/12/2026 (segunda leva enviada pelo Dr. Jadson): inserção
+// estratégica aditiva, acervo anterior e fotos exatas preservados.
+for (const key of ["retratoCinza", "escrevendoMarinho", "livroBege", "scrubMarinho"]) {
+  assert.ok(brand.includes(`${key}:`), `brandAssets sem ${key}`);
+}
+for (const file of [
+  "dr-jadson-retrato-cinza.svg",
+  "dr-jadson-escrevendo-marinho.svg",
+  "dr-jadson-livro-bege.svg",
+  "dr-jadson-scrub-marinho.svg",
+]) {
+  const { size } = statSync(`attached_assets/images/${file}`);
+  assert.ok(size > 5_000 && size < 100_000, `${file} fora do peso web: ${size}`);
+}
+// retrato cinza: principal no sobre (após as exatas) e no cabeçalho da agenda.
+assert.ok(sobre.includes("brandAssets.photography.retratoCinza"));
+assert.ok(
+  sobre.indexOf("brandAssets.photography.exataBracosCruzados") <
+    sobre.indexOf("brandAssets.photography.retratoCinza"),
+  "retrato cinza deve vir após o bloco das fotos exatas",
+);
+assert.ok(
+  sobre.indexOf("brandAssets.photography.retratoCinza") <
+    sobre.indexOf("brandAssets.photography.retratoEditorial"),
+  "retrato cinza deve abrir a segunda leva no carrossel",
+);
+const agendarSrc = read("client/src/pages/agendar.tsx");
+assert.ok(agendarSrc.includes("brandAssets.photography.retratoCinza"), "agenda sem retrato cinza");
+assert.ok(agendarSrc.includes("brandAssets.photography.consultorioCapa"), "foto-1 removida da agenda");
+// escrevendo marinho: documentos/laudos + sobre secundário.
+const laudoUmClique = read("client/src/pages/laudo-um-clique.tsx");
+assert.ok(laudoUmClique.includes("brandAssets.photography.escrevendoMarinho"), "laudo sem escrevendo marinho");
+assert.ok(sobre.includes("brandAssets.photography.escrevendoMarinho"));
+// livro bege: metodologia/conhecimento no sobre.
+assert.ok(sobre.includes("brandAssets.photography.livroBege"));
+// scrub marinho: só na preparação da Amanda (!plan), fora da tela da criança e da pragmática.
+assert.ok(amanda.includes("!plan && <img src={brandAssets.photography.scrubMarinho"), "scrub fora da preparação da Amanda");
+assert.ok(!social.includes("scrubMarinho"), "scrub vazou para pragmática");
+
 console.log("fotos-aprovadas-20261212 ok");
