@@ -291,6 +291,22 @@ export function gradeSound(picked: string, answer: string): boolean {
   return picked === answer;
 }
 
+/**
+ * Ordem dos botões de devolução no Baú da memória: embaralhada de forma determinística
+ * (mesma rodada → mesma ordem ao re-renderizar) e nunca igual à sequência mostrada,
+ * para a criança precisar lembrar e não só tocar da esquerda para a direita.
+ */
+export function memoryReturnOrder<T extends { id: string }>(sequence: readonly T[], seedText: string): T[] {
+  const out = [...sequence];
+  if (out.length < 2) return out;
+  let h = 2166136261;
+  for (const ch of seedText) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const next = () => { h = (Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9) >>> 0; return h / 4294967296; };
+  for (let i = out.length - 1; i > 0; i -= 1) { const j = Math.floor(next() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  if (out.every((piece, index) => piece.id === sequence[index].id)) out.push(out.shift() as T);
+  return out;
+}
+
 export function gradeMemory(target: readonly string[], given: readonly string[]): MemoryMark {
   if (target.length === given.length && target.every((id, index) => id === given[index])) return "acerto";
   const bag = (items: readonly string[]) => {

@@ -122,6 +122,11 @@ jobs:
           VITE_API_URL: ""
           VITE_ZONE: full
           VITE_ALLOWED_HOSTS: ""
+          # Piloto Circuito Amanda 60 aprovado clinicamente pelo Dr. Jadson em
+          # 2026-12-12 (aprovação clínica, não validação psicométrica). Reverter: "0".
+          # Cenas pragmáticas (VITE_PRAGMATICA_CENAS) seguem desligadas: auditoria
+          # clínica do Dr. Jadson de 13/12/2026 não recomenda liberação ainda.
+          VITE_CIRCUITO_AMANDA_60: "1"
         run: VITE_PIN_HASH= npm run build:client
 
       - name: Auditar carga inicial real do JavaScript

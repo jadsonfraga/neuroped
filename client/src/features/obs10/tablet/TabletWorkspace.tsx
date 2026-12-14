@@ -3,6 +3,7 @@ import { OUTCOMES, clock } from "../protocol";
 import { sessionElapsed } from "../safety";
 import { useExitGuard } from "../useExitGuard";
 import { useLocalRecorder } from "../useLocalRecorder";
+import { useScreenWakeLock, wakeLockNote } from "@/hooks/useScreenWakeLock";
 import { initialTabletState, isCollecting, tabletReducer, parseTabletRecord, tabletText, drawingStrokes, pendingDescriptions, type TabletAction, type TabletContext, type TabletOutcome } from "./engine";
 import { tabletPlan, plannedSeconds, TABLET_LIMITS, TABLET_VERSION } from "./protocol";
 import { HearTabletHelp, TabletStimulus } from "./Stimulus";
@@ -50,6 +51,7 @@ export default function TabletWorkspace({ onClose }: { onClose: () => void }) {
   const media = useLocalRecorder({ facingMode: "user" });
   const stopRecording = media.stop;
   const collect = isCollecting(state.phase);
+  const wake = useScreenWakeLock(collect);
   const ageValid = /^\d+$/.test(years) && /^\d+$/.test(months) && Number(years) <= 17 && Number(months) <= 11;
   const age = ageValid ? Number(years) * 12 + Number(months) : -1;
   const plan = tabletPlan(state.record?.context.months ?? age);
@@ -131,6 +133,7 @@ export default function TabletWorkspace({ onClose }: { onClose: () => void }) {
     <header className="ot-header"><div><p className="ot-eyebrow">NEUROPED · OBS-10 TABLET</p><h1 id="ot-title" ref={heading} tabIndex={-1}>{label}</h1></div>{state.phase !== "child" && <button type="button" aria-pressed={large} onClick={() => setLarge((v) => !v)}>Letras maiores</button>}</header>
     {state.phase !== "child" && <><p className="ot-mode">Modo sem kit físico · experimental · não equivalente ao presencial</p><nav aria-label="Etapas da aplicação" className="ot-progress">{["Preparar", "Aplicar", "Revisar", "Guardar"].map((title, i) => { const index = collect ? 1 : state.phase === "review" ? 2 : state.phase === "delivery" ? 3 : 0; return <span key={title} aria-current={i === index ? "step" : undefined}>{i + 1}. {title}</span>; })}</nav><StationJourney phase={state.phase} cursor={state.cursor} plan={plan} record={state.record} /></>}
     {collect && <div className="ot-live-bar"><span aria-label="Tempo da coleta">{clock(state.elapsed)} / 10:00</span><span>{state.phase === "transition" ? `Entre estações · próxima: ${nextTask?.title ?? "—"}` : `Estação ${state.cursor + 1} de ${plan?.tasks.length ?? 0}`}</span><span>{media.status === "recording" ? "Câmera gravando" : state.record?.camera === "external" ? "Filmagem externa declarada" : "Conferindo estado da gravação"}</span><button type="button" onClick={() => end("Aplicador encerrou antes do limite")}>Encerrar coleta</button><button type="button" className="ot-danger" onClick={() => { end("Interrupção por segurança"); setUrgent(true); }}>Chamar médico</button></div>}
+    {collect && wakeLockNote(wake) && <p className="obs10-wake-note" role="status" data-testid="obs10-wake-lock">{wakeLockNote(wake)}</p>}
     {state.phase === "setup" && <section className="ot-card">
       <p>Sem papel, lápis, impressora ou brinquedos. Usaremos interação, recursos locais e câmera. Objetos e habilidades físicas ausentes não serão simulados como equivalentes.</p><HearTabletHelp />
       <label>Código institucional, sem nome<input value={context.code} maxLength={32} placeholder="Ex.: OBS-001" onChange={(e) => setContext({ ...context, code: e.target.value })} /></label>

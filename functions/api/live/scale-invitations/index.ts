@@ -4,7 +4,9 @@ import {
   isRemoteScaleId,
   RETIRED_REMOTE_SCALES,
   isRemoteScaleRespondentKind,
+  remoteScaleMatchesRespondent,
   REMOTE_SCALE_SUMMARIES,
+  REMOTE_SCALE_INVITE_MAX_HOURS,
   type RemoteScaleId,
   type RemoteScaleRespondentKind,
 } from "../../../../shared/remoteScaleCatalog";
@@ -203,7 +205,7 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   const patientId = cleanScaleText(body.patientId, 120);
   const respondentKind = body.respondentKind;
   const scaleId = body.scaleId;
-  const requestedHours = Number(body.expiresInHours ?? 168);
+  const requestedHours = Number(body.expiresInHours ?? REMOTE_SCALE_INVITE_MAX_HOURS);
 
   if (
     !clinicId ||
@@ -212,6 +214,9 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     !isRemoteScaleId(scaleId)
   ) {
     return tenantError("Dados do convite são inválidos.", "VALIDATION_ERROR", 400);
+  }
+  if (!remoteScaleMatchesRespondent(scaleId, respondentKind)) {
+    return tenantError("O questionário não é compatível com o respondente escolhido.", "SCALE_RESPONDENT_MISMATCH", 400);
   }
   if (!Number.isInteger(requestedHours) || requestedHours < 1 || requestedHours > 720) {
     return tenantError("expiresInHours deve estar entre 1 e 720 horas.", "VALIDATION_ERROR", 400);
@@ -231,10 +236,13 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
   }
 
+  // Older clients may still request seven days. Never grant more than 48h;
+  // shorter durations and existing invitations retain their original contract.
+  const expiresInHours = Math.min(requestedHours, REMOTE_SCALE_INVITE_MAX_HOURS);
   const invitationId = crypto.randomUUID();
   const { token, tokenHash } = await createRemoteScaleToken(context.env, clinicId, invitationId);
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + requestedHours * 60 * 60 * 1000).toISOString();
+  const expiresAt = new Date(now.getTime() + expiresInHours * 60 * 60 * 1000).toISOString();
 
   try {
     await db.batch([
@@ -263,7 +271,7 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
         action: "remote_scale_invite_create",
         targetType: "remote_scale_invitation",
         targetId: invitationId,
-        metadata: { respondentKind, scaleId, expiresInHours: requestedHours },
+        metadata: { respondentKind, scaleId, expiresInHours },
       }),
     ]);
   } catch (error) {

@@ -25,6 +25,14 @@ import {
   type PreConsultaRecord,
   type PreConsultaRespondente,
 } from "@/lib/preConsultaCore";
+import {
+  buildPreConsultaProntuarioItems,
+  PRE_CONSULTA_PRONTUARIO_INSTRUMENT_ID,
+  PRE_CONSULTA_PRONTUARIO_INSTRUMENT_VERSION,
+  PRE_CONSULTA_PRONTUARIO_ITEM_IDS,
+  PRE_CONSULTA_PRONTUARIO_TITLE,
+} from "@/lib/preConsultaProntuario";
+import { SaveToPatient } from "@/components/SaveToPatient";
 
 const contextos: Array<{ id: PreConsultaContexto; label: string }> = [
   { id: "primeira-consulta", label: "Primeira consulta" },
@@ -72,6 +80,14 @@ export default function PreConsultaPage() {
       ? buildPreConsultaSummary(saved || draft, recommendations)
       : "Corrija a idade antes de gerar o resumo clínico.",
     [ageValidation.isValid, saved, draft, recommendations],
+  );
+
+  const prontuarioItems = useMemo(
+    () => buildPreConsultaProntuarioItems(draft, recommendations, {
+      respondente: respondentes.find((item) => item.id === respondente)?.label ?? respondente,
+      contexto: contextos.find((item) => item.id === contexto)?.label ?? contexto,
+    }),
+    [draft, recommendations, respondente, contexto],
   );
 
   async function salvar() {
@@ -253,6 +269,21 @@ export default function PreConsultaPage() {
                 {storageError}
               </p>
             )}
+            {ageValidation.isValid && (
+              <div className="space-y-2" data-testid="pre-consulta-salvar-prontuario">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Salvar no prontuário do paciente</p>
+                <SaveToPatient
+                  scaleName={PRE_CONSULTA_PRONTUARIO_TITLE}
+                  instrumentId={PRE_CONSULTA_PRONTUARIO_INSTRUMENT_ID}
+                  instrumentVersion={PRE_CONSULTA_PRONTUARIO_INSTRUMENT_VERSION}
+                  responseItemIds={PRE_CONSULTA_PRONTUARIO_ITEM_IDS}
+                  patientAge={ageValidation.label}
+                  responses={prontuarioItems}
+                  existingPatientsOnly
+                  observational
+                />
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -275,7 +306,7 @@ export default function PreConsultaPage() {
           <Card>
             <CardContent className="space-y-3 p-4">
               <p className="text-sm font-semibold text-foreground">Resumo para o médico</p>
-              <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap rounded-2xl bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">{summary}</pre>
+              <pre tabIndex={0} role="region" aria-label="Resumo para o médico" className="max-h-[420px] overflow-auto whitespace-pre-wrap rounded-2xl bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{summary}</pre>
             </CardContent>
           </Card>
         </div>

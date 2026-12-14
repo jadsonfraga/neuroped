@@ -1,5 +1,8 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Sparkles, CheckCircle2, XCircle, BookMarked, ShieldCheck } from "lucide-react";
+import { storageStatementForAccessMode } from "@/lib/storageModeStatement";
+import { useAuth } from "@/contexts/AuthContext";
+
 
 /**
  * Natureza da ferramenta — portado de sobre-natureza.html (app legado).
@@ -7,6 +10,8 @@ import { Sparkles, CheckCircle2, XCircle, BookMarked, ShieldCheck } from "lucide
  */
 
 export default function SobreNeuropedPage() {
+  const { accessMode } = useAuth();
+  const STORAGE = storageStatementForAccessMode(accessMode);
   return (
     <div className="space-y-6 pb-12">
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-chart-2/10 to-transparent border border-border p-6">
@@ -78,9 +83,7 @@ export default function SobreNeuropedPage() {
             <ShieldCheck className="w-4 h-4 text-primary" /> Privacidade dos dados
           </h2>
           <p className="text-sm text-muted-foreground">
-            Os dados que você registra ficam <strong>apenas neste aparelho</strong> (armazenamento
-            local do navegador). Nada é enviado a servidores e não há rastreamento. Você pode
-            exportar um backup ou apagar tudo quando quiser.
+            {STORAGE.storage} {STORAGE.backup}
           </p>
         </CardContent>
       </Card>

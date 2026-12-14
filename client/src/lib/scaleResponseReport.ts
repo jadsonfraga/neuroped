@@ -13,6 +13,51 @@ export interface ScaleResponseReport {
   /** Instante em que a aplicação foi concluída, não o instante da exportação. */
   applicationDate?: string | Date;
   items: ScaleResponseItem[];
+  /** Cabeçalho padrão de sessão (opcional): início, quem conduziu e onde parou. */
+  session?: ScaleSessionInfo;
+}
+
+export interface ScaleSessionInfo {
+  startedAt?: string | Date;
+  conductedBy?: string;
+  /** Oportunidades registradas e previstas; não é pontuação. */
+  completed?: number;
+  planned?: number;
+}
+
+function validDate(value: string | Date | undefined): Date | null {
+  if (!value) return null;
+  const date = typeof value === "string" ? new Date(value) : value;
+  return Number.isFinite(date.getTime()) ? date : null;
+}
+
+function hourMinute(date: Date): string {
+  return formatClinicalDateTime(date).match(/\d{2}:\d{2}/)?.[0] ?? "";
+}
+
+/** Linhas do cabeçalho de sessão, na ordem fixa; vazio quando a escala não informa sessão. */
+export function sessionHeaderLines(
+  session: ScaleSessionInfo | undefined,
+  applicationDate: string | Date,
+): string[] {
+  if (!session) return [];
+  const lines: string[] = [];
+  const start = validDate(session.startedAt);
+  const end = validDate(applicationDate);
+  if (start) lines.push(`Início: ${hourMinute(start)}`);
+  if (start && end && end.getTime() >= start.getTime()) {
+    const minutes = Math.round((end.getTime() - start.getTime()) / 60000);
+    lines.push(`Duração: ${minutes < 1 ? "menos de 1 minuto" : `${minutes} min`}`);
+  }
+  lines.push(`Conduzido por: ${clean(session.conductedBy, "Não informado")}`);
+  const planned = Number.isInteger(session.planned) && (session.planned as number) > 0 ? (session.planned as number) : null;
+  const completed = Number.isInteger(session.completed) && (session.completed as number) >= 0 ? (session.completed as number) : null;
+  if (planned !== null && completed !== null) {
+    lines.push(completed >= planned
+      ? `Situação: concluída (${planned} de ${planned})`
+      : `Situação: encerrada antes do fim, parou em ${completed} de ${planned}`);
+  }
+  return lines;
 }
 
 const ANALYSIS_SECTION =
@@ -78,6 +123,7 @@ export function buildScaleResponseText(
   text += `Escala: ${report.scaleName}${report.scaleFullName ? ` (${report.scaleFullName})` : ""}\n`;
   text += `Data da aplicação: ${formatScaleResponseDateTime(applicationDate)}\n`;
   if (report.patientAge) text += `Faixa etária: ${report.patientAge}\n`;
+  for (const line of sessionHeaderLines(report.session, applicationDate)) text += `${line}\n`;
   text += `Itens registrados: ${items.length}\n\n`;
   text += "PERGUNTAS E RESPOSTAS\n\n";
 
@@ -141,6 +187,7 @@ export function buildScaleResponsePrintHtml(
       ${escapeHtml(report.scaleName)}${report.scaleFullName ? `<div class="meta">${escapeHtml(report.scaleFullName)}</div>` : ""}
       <div class="meta">${dateLabel}</div>
       ${report.patientAge ? `<div class="meta">Faixa etária: ${escapeHtml(report.patientAge)}</div>` : ""}
+      ${sessionHeaderLines(report.session, applicationDate).map((line) => `<div class="meta">${escapeHtml(line)}</div>`).join("")}
     </div>
   </header>
 

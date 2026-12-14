@@ -87,7 +87,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       if (stored) setUser(stored);
       try {
-        const response = await authFetch("/api/auth/me");
+        let response = await authFetch("/api/auth/me");
+        if (response.status === 429) {
+          // O limite global pode atingir /me após uma jornada clínica longa.
+          // A sessão continua não validada até o prazo informado pelo servidor;
+          // um 429 transitório não é prova de logout ou expiração do token.
+          const retryAfter = response.headers.get("Retry-After");
+          const seconds = retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) : NaN;
+          if (Number.isInteger(seconds) && seconds >= 0 && seconds <= 60) {
+            await new Promise<void>((resolve) => window.setTimeout(resolve, (seconds + 1) * 1000));
+            if (cancelled) return;
+            response = await authFetch("/api/auth/me");
+          }
+        }
         if (response.ok) {
           const fresh = await response.json();
           if (!cancelled) setUser(fresh);
