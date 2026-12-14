@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { AdultHoldButton } from "@/components/AdultHoldButton";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
@@ -251,9 +252,9 @@ export default function Circuito60() {
         <p>Voltar ao painel da assistente?</p>
         <div className="flex flex-wrap justify-center gap-2">
           <Button variant="outline" className="min-h-12" onClick={() => setConfirmingChildClose(false)}>Continuar no mapa</Button>
-          <Button className="min-h-12" onClick={() => { setConfirmingChildClose(false); setChildOpen(false); }}>Voltar ao painel</Button>
+          <AdultHoldButton className="min-h-12 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground" onHold={() => { setConfirmingChildClose(false); setChildOpen(false); }}>Voltar ao painel</AdultHoldButton>
         </div>
-      </div> : <Button variant="outline" className="min-h-12" onClick={() => setConfirmingChildClose(true)}>Chamar a assistente</Button>}
+      </div> : <AdultHoldButton className="min-h-12 rounded-lg border bg-background px-4 py-2 font-semibold text-foreground" onHold={() => setConfirmingChildClose(true)}>Chamar a assistente</AdultHoldButton>}
     </div>
   </dialog>;
 
@@ -286,15 +287,15 @@ export default function Circuito60() {
           }} />
         {assistantPresentationOpen ? <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Navegação da assistente">
           <Button variant="outline" className="min-h-12" onClick={() => setAssistantPresentationOpen(false)}>Voltar à atividade da criança</Button>
-          <Button className="min-h-12" onClick={closePresentation}>Voltar ao painel</Button>
+          <AdultHoldButton className="min-h-12 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground" onHold={closePresentation}>Voltar ao painel</AdultHoldButton>
         </div> : confirmingPresentClose ? <div className="space-y-3 rounded-xl border p-4 text-center" role="group" aria-label="Confirmar retorno à assistente">
           <p>Voltar ao painel da assistente?</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button variant="outline" className="min-h-12" onClick={() => setConfirmingPresentClose(false)}>Continuar na atividade</Button>
-            <Button variant="outline" className="min-h-12" onClick={() => { setConfirmingPresentClose(false); setAssistantPresentationOpen(true); }}>Usar controles da assistente</Button>
-            <Button className="min-h-12" onClick={closePresentation}>Voltar ao painel</Button>
+            <AdultHoldButton className="min-h-12 rounded-lg border bg-background px-4 py-2 font-semibold text-foreground" onHold={() => { setConfirmingPresentClose(false); setAssistantPresentationOpen(true); }}>Usar controles da assistente</AdultHoldButton>
+            <AdultHoldButton className="min-h-12 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground" onHold={closePresentation}>Voltar ao painel</AdultHoldButton>
           </div>
-        </div> : <Button variant="outline" className="min-h-12" onClick={() => setConfirmingPresentClose(true)}>Chamar a assistente</Button>}
+        </div> : <AdultHoldButton className="min-h-12 rounded-lg border bg-background px-4 py-2 font-semibold text-foreground" onHold={() => setConfirmingPresentClose(true)}>Chamar a assistente</AdultHoldButton>}
       </div>
     </dialog>;
   }

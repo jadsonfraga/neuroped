@@ -5,6 +5,19 @@ import AxeBuilder from "@axe-core/playwright";
 import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions, startStaticServer } from "../../scripts/lib/browser-audit-runtime.mjs";
 import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts/lib/synthetic-clinical-api.mjs";
 
+// Saída da tela infantil é gesto deliberado do adulto: segurar o botão por
+// ~1s (AdultHoldButton/useAdultHold). Toque comum NÃO age — regressão do
+// alerta crítico de 2026-12-14 (dois toques comuns abriam o painel).
+async function holdAdultButton(page, locator) {
+  await locator.scrollIntoViewIfNeeded();
+  const box = await locator.boundingBox();
+  assert.ok(box, "botão de adulto sem caixa visível para segurar");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(1300);
+  await page.mouse.up();
+}
+
 execFileSync("npm", ["run", "build:client"], {
   cwd: process.cwd(), env: { ...process.env, VITE_CIRCUITO_AMANDA_60: "1" }, stdio: "ignore",
 });
@@ -25,7 +38,20 @@ try {
     await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
     await page.getByTestId("login-form").locator('button[type="submit"]').click();
     await page.waitForURL(url => url.hash === "#/amanda");
-    await page.getByRole("heading", { name: "Circuito Amanda 60" }).waitFor();
+    // Piloto suspenso desde 2026-12-14 (ordem do Dr. Jadson): mesmo com a
+    // flag do build ligada, quem abre é a Amanda clássica e o Circuito não
+    // monta. A jornada profunda abaixo volta a rodar quando a reativação
+    // for autorizada (CIRCUITO60_PILOT_SUSPENDED=false).
+    const pilotActive = await page.getByRole("heading", { name: "Circuito Amanda 60" })
+      .waitFor({ timeout: 8000 }).then(() => true, () => false);
+    if (!pilotActive) {
+      await page.getByRole("heading", { name: "Amanda", exact: true }).waitFor();
+      assert.equal(await page.getByTestId("circuito60").count(), 0,
+        "piloto suspenso: o Circuito não pode montar com a flag do build ligada");
+      console.log(`Circuito Amanda 60: piloto suspenso confirmado em ${width}px (Amanda clássica aberta)`);
+      await context.close();
+      continue;
+    }
     await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
     await page.getByLabel("Idade em meses completos").fill("48");
     await page.getByText(/Domínios com estações hoje:/).waitFor();
@@ -51,8 +77,19 @@ try {
       const focus = await page.evaluate(() => ({ inside: document.activeElement?.closest('[data-testid="circuito60-child-only"]') !== null, tag: document.activeElement?.outerHTML?.slice(0, 180) }));
       assert.equal(focus.inside, true, `foco escapou do mapa infantil: ${focus.tag}`);
     }
-    await page.getByRole("button", { name: "Chamar a assistente" }).click();
-    await page.getByRole("button", { name: "Voltar ao painel" }).click();
+    // Regressão 2026-12-14: dois toques comuns NÃO saem da tela infantil.
+    await page.getByRole("button", { name: /Chamar a assistente/ }).click();
+    await page.getByRole("button", { name: /Chamar a assistente/ }).click();
+    assert.equal(await page.getByRole("button", { name: /Voltar ao painel/ }).count(), 0,
+      "dois toques comuns abriram a saída do mapa infantil");
+    assert.equal(await page.getByTestId("circuito60-child-only").count(), 1,
+      "toque comum tirou a criança do mapa");
+    await holdAdultButton(page, page.getByRole("button", { name: /Chamar a assistente/ }));
+    // Nem na confirmação um toque comum sai: "Voltar ao painel" exige segurar.
+    await page.getByRole("button", { name: /Voltar ao painel/ }).click();
+    assert.equal(await page.getByTestId("circuito60-child-only").count(), 1,
+      "um toque comum em 'Voltar ao painel' saiu do mapa infantil");
+    await holdAdultButton(page, page.getByRole("button", { name: /Voltar ao painel/ }));
     await page.getByRole("article", { name: "Painel da assistente" }).waitFor();
     await page.getByRole("button", { name: "Demonstrou espontaneamente" }).click();
     if (width === 1024) {
@@ -61,8 +98,8 @@ try {
       await page.getByTestId("circuito60-child-only").waitFor();
       assert.equal(await page.getByRole("article", { name: "Painel da assistente" }).count(), 0,
         "ao atingir 60 min a tela infantil revelou o painel");
-      await page.getByRole("button", { name: "Chamar a assistente" }).click();
-      await page.getByRole("button", { name: "Voltar ao painel" }).click();
+      await holdAdultButton(page, page.getByRole("button", { name: /Chamar a assistente/ }));
+      await holdAdultButton(page, page.getByRole("button", { name: /Voltar ao painel/ }));
       await page.getByTestId("circuito60-review").waitFor();
       assert.equal(await page.getByRole("button", { name: "Voltar ao circuito sem perder registros" }).isDisabled(), true,
         "aplicação voltou a rodar após 60 min");
