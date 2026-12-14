@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TabletExamActivity } from "@/components/TabletExamCard";
 import { AssistantAccess, ParticipantPace } from "@/components/AssistantAccess";
@@ -26,7 +26,10 @@ import { circuito60Enabled } from "./circuito60";
 import "./amanda.css";
 
 // Circuito Amanda 60: flag desligada por padrão (VITE_CIRCUITO_AMANDA_60=1 liga).
-// Com a flag desligada, a Amanda atual é renderizada sem nenhuma mudança.
+// PILOTO SUSPENSO desde 2026-12-14 por ordem do Dr. Jadson (ver
+// CIRCUITO60_PILOT_SUSPENDED em circuito60.ts): desligado mesmo com a flag do
+// build ligada, até autorização expressa de reativação.
+// Com o circuito desligado, a Amanda atual é renderizada sem nenhuma mudança.
 const Circuito60 = lazy(() => import("./Circuito60"));
 
 const formats = ["Toque da criança", "Escolha da criança registrada pela aplicadora", "Fala", "Gesto ou olhar", "CAA habitual", "Escrita", "Ação corporal", "Combinação de formas", "Sem resposta"] as const;
@@ -278,6 +281,8 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   const [accumulated, setAccumulated] = useState(0);
   const [since, setSince] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now);
+  const [exitBlocked, setExitBlocked] = useState(false);
+  const showExitBlocked = useCallback(() => setExitBlocked(true), []);
   const heading = useRef<HTMLHeadingElement>(null);
   const reviewEditor = useRef<HTMLFieldSetElement>(null);
   const resumeButton = useRef<HTMLButtonElement>(null);
@@ -298,7 +303,12 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
   function dispatch(event: InteractionEvent) {
     if (step && withinTime()) setInteractions(previous => amendInteraction(previous, step.id, event));
   }
-  useSondaExitGuard(Boolean(plan), "Sair descarta o roteiro e suas anotações nesta aba. Deseja sair?", leaveAmanda);
+  useSondaExitGuard(
+    Boolean(plan),
+    "Sair descarta o roteiro e suas anotações nesta aba. Deseja sair?",
+    leaveAmanda,
+    showExitBlocked,
+  );
   useLayoutEffect(() => {
     if (!plan) return;
     return guardWorkspaceTransition(kind => window.confirm(
@@ -412,6 +422,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
       <div className="flex items-center gap-4">
         <h1 className={plan ? "text-2xl font-bold" : "text-3xl font-bold"}>Amanda</h1>
         {!plan && <img src={brandAssets.photography.selfieBrinquedos} alt="Dr. Jadson Fraga sorrindo junto à mesa com brinquedos" loading="lazy" decoding="async" className="h-20 w-16 shrink-0 rounded-2xl object-cover object-top shadow-sm sm:h-24 sm:w-20" />}
+        {!plan && <img src={brandAssets.photography.scrubMarinho} alt="Dr. Jadson Fraga de scrub marinho gesticulando no consultório" loading="lazy" decoding="async" className="h-20 w-16 shrink-0 rounded-2xl object-cover object-top shadow-sm sm:h-24 sm:w-20" />}
       </div>
       {!plan && <p>Uma seleção de atividades por idade, sem repetir baterias. Até 45 minutos, com pausa e encerramento antecipado. Apresente o convite, espere e só então ofereça apoio. Respeite a recusa.</p>}
       <div className="flex flex-wrap gap-2 text-xs font-semibold" role="group" aria-label="Como aplicar">
@@ -421,6 +432,18 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
       </div>
       <p className="text-sm text-muted-foreground">{AMANDA_VERSION}. Sem escore, diagnóstico ou substituição de exame presencial.</p>
     </header>
+    {exitBlocked && plan && (
+      <div role="alert" aria-live="polite" data-testid="amanda-exit-blocked" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+        <p className="min-w-0 flex-1">
+          Você continua no roteiro: sair agora descarta as anotações desta aba,
+          que não são salvas. Para sair, confirme na janela de aviso ao clicar
+          no destino; para manter o registro, termine e revise o roteiro antes.
+        </p>
+        <button type="button" className="min-h-11 shrink-0 rounded-lg border px-3 font-semibold" onClick={() => setExitBlocked(false)}>
+          Entendi, continuar
+        </button>
+      </div>
+    )}
     <p role="note" className="rounded-xl border p-3 text-sm">Registro temporário: fica apenas nesta aba. Não use identificadores; nada é enviado ou salvo no prontuário. Trocar conta, clínica ou sair apaga as anotações.</p>
     {!plan && <div className="space-y-4 rounded-2xl border p-4">
       <label className="block max-w-xs font-medium">Idade em meses completos

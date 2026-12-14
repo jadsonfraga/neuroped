@@ -1,9 +1,10 @@
 import { AlertTriangle } from "lucide-react";
 import { GenericScale } from "@/components/GenericScale";
 
-const config = {
+export const config = {
   title: "GAD-7 Pediátrico",
-  subtitle: "Generalized Anxiety Disorder — ≥12 anos, autorrelato, ~2 min",
+  subtitle: "Generalized Anxiety Disorder — 12 a 18 anos, autorrelato, ~3 min",
+  showScore: true,
   icon: AlertTriangle,
   gradient: "from-amber-500 to-yellow-600",
   instruction:

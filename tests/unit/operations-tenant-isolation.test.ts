@@ -164,10 +164,11 @@ const asB = contextFor("clinic-b");
 {
   const dashboardA = await (await opsGet(asA() as never)).json() as any;
   const serviceId = dashboardA.services[0].id;
+  const futureDate = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
   const createAppt = await opsPost(asA({
     action: "create_appointment",
     serviceId,
-    startsAtLocal: "2026-10-06T10:00",
+    startsAtLocal: `${futureDate}T10:00`,
     guardianName: "Responsável A",
     guardianPhone: "11988887777",
     patientName: "Paciente A",
@@ -187,13 +188,16 @@ const asB = contextFor("clinic-b");
 
   // Ação cross-tenant direta: tentar mudar o status da consulta de A a partir
   // do contexto B precisa falhar como se a consulta não existisse. A consulta
-  // já nasce 'confirmed' (create_appointment); 'checked_in' é uma transição
-  // válida a partir daí.
+  // já nasce 'confirmed' (create_appointment). Mesmo que check-in no futuro
+  // seja vedado, o outro tenant não pode descobrir a consulta: 404 antes de 409.
   const cross = await opsPost(asB({ action: "appointment_status", id: appointmentIdA, status: "checked_in" }) as never);
   assert.equal(cross.status, 404, "OPS-01: transição de status de consulta de outra clínica deve ser 404, não 200");
 
-  // A partir do contexto correto, a mesma ação funciona.
-  const correct = await opsPost(asA({ action: "appointment_status", id: appointmentIdA, status: "checked_in" }) as never);
+  // Na clínica correta, presença futura continua proibida; cancelar uma
+  // consulta futura confirmada é a transição válida para provar a escrita.
+  const earlyCheckIn = await opsPost(asA({ action: "appointment_status", id: appointmentIdA, status: "checked_in" }) as never);
+  assert.equal(earlyCheckIn.status, 409);
+  const correct = await opsPost(asA({ action: "appointment_status", id: appointmentIdA, status: "cancelled" }) as never);
   assert.equal(correct.status, 200);
 }
 

@@ -9,6 +9,7 @@ export function useSondaExitGuard(
   dirty: boolean,
   prompt: string = SONDA_EXIT_PROMPT,
   leavesSondaRoute = defaultLeavesSondaRoute,
+  onBlocked?: () => void,
 ) {
   const { accessMode, isAuthenticated } = useAuth();
   const sessionInvalid = accessMode === "remote" && !isAuthenticated;
@@ -31,12 +32,15 @@ export function useSondaExitGuard(
       if (!leavesSondaRoute(anchor.href, heldUrl, invalid)) return;
       if (window.confirm(prompt)) { leaving = true; return; }
       event.preventDefault(); event.stopPropagation();
+      // Sem isto a navegação "não faz nada" e nada explica o porquê.
+      onBlocked?.();
     };
     const change = (event: Event) => {
       if (leaving || !leavesSondaRoute(window.location.href, heldUrl, invalid)) return;
       if (window.confirm(prompt)) { leaving = true; return; }
       event.stopImmediatePropagation();
       window.history.replaceState(heldState, "", heldUrl);
+      onBlocked?.();
     };
     document.addEventListener("click", click, true);
     window.addEventListener("hashchange", change, true);
@@ -48,5 +52,5 @@ export function useSondaExitGuard(
       window.removeEventListener("popstate", change, true);
       window.removeEventListener("beforeunload", warn);
     };
-  }, [dirty, sessionInvalid, prompt, leavesSondaRoute]);
+  }, [dirty, sessionInvalid, prompt, leavesSondaRoute, onBlocked]);
 }

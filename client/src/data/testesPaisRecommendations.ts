@@ -44,9 +44,10 @@ export const testesPaisRecommendations: ParentTestRecommendation[] = [
     name: "SNAP-IV",
     route: "/snap",
     queixas: ["tdah", "comportamento", "aprendizagem"],
-    ageMin: 36,
-    ageMax: 168,
-    tempo: "5–8 min",
+    // Espelha o catálogo canônico (scaleFilter.ts, id "snap"): 6–17 anos.
+    ageMin: 72,
+    ageMax: 204,
+    tempo: "10 min",
     seal: "ouro",
     razao: "TDAH: Escala clássica de sintomas (desatenção/impulsividade/hiperatividade). Essencial para confirmação parental de TDAH. Complementa testes diretos de atenção.",
     icon: "Activity",

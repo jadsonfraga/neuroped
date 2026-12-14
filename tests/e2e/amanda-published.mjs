@@ -10,7 +10,8 @@ const expected = process.env.EXPECTED_COMMIT?.trim();
 assert.match(expected ?? "", /^[a-f0-9]{40}$/, "EXPECTED_COMMIT deve ser o SHA completo publicado");
 const canonical = "https://neuroped.pages.dev";
 const targets = [
-  { origin: canonical, mode: "circuito" },
+  // #1842 suspende o piloto em produção; nunca detectar a variante pelo DOM.
+  { origin: canonical, mode: "classico" },
   { origin: "https://superneuroped.vercel.app", mode: "classico" },
 ];
 
