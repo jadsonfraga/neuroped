@@ -5,6 +5,8 @@ import {
   assertLocalDateTime,
   cleanOptionalText,
   cleanText,
+  contactEmailValid,
+  contactPhoneValid,
   decryptText,
   encryptText,
   prepareNotification,
@@ -831,12 +833,33 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       const service = await getService(env.DB, user.id, serviceId, false, clinicId);
       const starts = assertLocalDateTime(body.startsAtLocal);
       if (!service || !starts) return errorResponse("Agendamento inválido.", "VALIDATION_ERROR", 400);
+      // Mesma disciplina do booking público e da remarcação: horário no
+      // futuro e contato válido. Sem paciente vinculado ao prontuário,
+      // criança, responsável e um canal de contato são obrigatórios; com
+      // vínculo, os campos são opcionais, mas o formato continua valendo.
+      if (starts <= localNow(profile.timezone)) {
+        return errorResponse("O horário do agendamento precisa estar no futuro.", "VALIDATION_ERROR", 400);
+      }
+      const guardianName = cleanText(body.guardianName, 120);
+      const guardianEmail = cleanText(body.guardianEmail, 180).toLocaleLowerCase("pt-BR");
+      const guardianPhone = cleanText(body.guardianPhone, 40);
+      const patientName = cleanText(body.patientName, 120);
+      const linkedPatientId = principal.delegated ? null : cleanOptionalText(body.patientId, 100);
+      if (!linkedPatientId && (guardianName.length < 2 || patientName.length < 1 || (!guardianPhone && !guardianEmail))) {
+        return errorResponse("Dados de contato incompletos: informe criança, responsável e telefone ou e-mail.", "VALIDATION_ERROR", 400);
+      }
+      if (guardianPhone && !contactPhoneValid(guardianPhone)) {
+        return errorResponse("Telefone inválido.", "VALIDATION_ERROR", 400);
+      }
+      if (guardianEmail && !contactEmailValid(guardianEmail)) {
+        return errorResponse("E-mail inválido.", "VALIDATION_ERROR", 400);
+      }
       const token = randomAccessToken();
       const ends = new Date(`${starts}:00Z`);
       ends.setUTCMinutes(ends.getUTCMinutes() + service.duration_minutes);
       const endsAtLocal = ends.toISOString().slice(0, 16);
       const appointmentId = `apt-${crypto.randomUUID()}`;
-      const patientId = principal.delegated ? null : cleanOptionalText(body.patientId, 100);
+      const patientId = linkedPatientId;
       if (patientId && !(await patientBelongsToClinic(env.DB, patientId, clinicId))) {
         return errorResponse("Paciente não encontrado ou sem vínculo com este profissional.", "PATIENT_NOT_FOUND", 404);
       }
@@ -848,9 +871,9 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'confirmed', 'professional', ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
       ).bind(
         appointmentId, user.id, clinicId, service.id, patientId, starts, endsAtLocal,
-        profile.timezone, await sha256(token), await encryptText(env, cleanOptionalText(body.guardianName, 120), "guardian_name"),
-        await encryptText(env, cleanOptionalText(body.guardianEmail, 180), "guardian_email"), await encryptText(env, cleanOptionalText(body.guardianPhone, 40), "guardian_phone"),
-        await encryptText(env, cleanOptionalText(body.patientName, 120), "patient_name"), service.price_cents, now, now,
+        profile.timezone, await sha256(token), await encryptText(env, guardianName || null, "guardian_name"),
+        await encryptText(env, guardianEmail || null, "guardian_email"), await encryptText(env, guardianPhone || null, "guardian_phone"),
+        await encryptText(env, patientName || null, "patient_name"), service.price_cents, now, now,
       );
       // Mesma fila dos fluxos públicos: sem provedor externo a mensagem fica
       // `pending_provider` na caixa de saída para envio manual. O aviso entra
@@ -861,8 +884,8 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
         providerUserId: user.id,
         clinicId,
         template: "appointment_created",
-        recipient: cleanOptionalText(body.guardianPhone, 40) || cleanOptionalText(body.guardianEmail, 180),
-        email: cleanOptionalText(body.guardianEmail, 180),
+        recipient: guardianPhone || guardianEmail || null,
+        email: guardianEmail || null,
         context: createdContext,
         message: buildPatientMessage("appointment_created", {
           startsAtLocal: starts,
@@ -958,12 +981,22 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       if (!(await patientBelongsToClinic(env.DB, patientId, clinicId))) {
         return errorResponse("Paciente LIVE não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
       }
+      // Vínculo é de mão única: sobrescrever o prontuário já vinculado
+      // trocaria o dono do atendimento sem registrar o anterior. Repetir o
+      // mesmo vínculo é idempotente; trocar exige decisão fora desta ação.
       const result = await env.DB.prepare(
         `UPDATE appointments
             SET patient_id = ?, updated_at = ?
-          WHERE id = ? AND provider_user_id = ? AND clinic_id = ?`,
-      ).bind(patientId, now, id, user.id, clinicId).run();
+          WHERE id = ? AND provider_user_id = ? AND clinic_id = ?
+            AND (patient_id IS NULL OR patient_id = ?)`,
+      ).bind(patientId, now, id, user.id, clinicId, patientId).run();
       if ((result.meta?.changes ?? 0) !== 1) {
+        const existing = await env.DB.prepare(
+          `SELECT patient_id FROM appointments WHERE id = ? AND provider_user_id = ? AND clinic_id = ? LIMIT 1`,
+        ).bind(id, user.id, clinicId).first<{ patient_id: string | null }>();
+        if (existing?.patient_id) {
+          return errorResponse("Esta consulta já está vinculada a outro prontuário.", "PATIENT_ALREADY_LINKED", 409);
+        }
         return errorResponse("Consulta não encontrada.", "NOT_FOUND", 404);
       }
       auditTargetType = "appointment";
@@ -983,6 +1016,16 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
         completed: [], cancelled: [], no_show: [],
       };
       if (!allowed[current.status].includes(status)) return errorResponse("Transição de status não permitida.", "INVALID_TRANSITION", 409);
+      // Presença/falta só existem no dia da consulta (fuso gravado nela):
+      // check-in ou falta em dia futuro encerraria a consulta e liberaria o
+      // horário antes de a família poder comparecer. Confirmar e cancelar
+      // seguem livres para o futuro; o passado não é tocado aqui.
+      if (
+        ["checked_in", "in_care", "completed", "no_show"].includes(status) &&
+        current.starts_at_local.slice(0, 10) > localNow(current.timezone || profile.timezone).slice(0, 10)
+      ) {
+        return errorResponse("Check-in, atendimento e falta só podem ser registrados no dia da consulta.", "FUTURE_APPOINTMENT", 409);
+      }
       const checkedInAt = status === "checked_in" ? now : current.checked_in_at;
       const completedAt = status === "completed" ? now : current.completed_at;
       const cancelledAt = status === "cancelled" ? now : current.cancelled_at;
@@ -1259,6 +1302,67 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       auditTargetType = "notification";
       auditTargetId = id;
       auditMetadata = { status };
+    } else if (action === "appointment_reminder") {
+      // Lembrete da consulta próxima, gerado pela recepção autenticada (ou
+      // pelo profissional). Nasce pendente/manual na caixa de saída: o
+      // sistema NÃO envia (template fora do e-mail automático); a recepção
+      // envia pelo canal dela e marca `manual_sent`/`failed` — estado honesto,
+      // nunca "entregue" sem confirmação. Um lembrete ativo por consulta,
+      // dia (fuso da clínica) e horário: repetir no mesmo dia conflita sem
+      // duplicar; falha marcada ou remarcação liberam gerar de novo.
+      const id = cleanText(body.id, 80);
+      if (!id) return errorResponse("Lembrete inválido: informe a consulta.", "VALIDATION_ERROR", 400);
+      const current = await env.DB.prepare(
+        `SELECT status, starts_at_local, timezone, updated_at,
+                guardian_phone_encrypted, guardian_email_encrypted
+           FROM appointments
+          WHERE id = ? AND provider_user_id = ? AND clinic_id = ? LIMIT 1`,
+      ).bind(id, user.id, clinicId).first<{
+        status: string; starts_at_local: string; timezone: string; updated_at: string;
+        guardian_phone_encrypted: string | null; guardian_email_encrypted: string | null;
+      }>();
+      if (!current) return errorResponse("Consulta não encontrada.", "NOT_FOUND", 404);
+      if (!["requested", "confirmed"].includes(current.status)) {
+        return errorResponse("Só consulta solicitada ou confirmada recebe lembrete.", "INVALID_TRANSITION", 409);
+      }
+      const nowLocal = localNow(profile.timezone);
+      if (current.starts_at_local <= nowLocal) {
+        return errorResponse("Consulta já realizada ou em andamento não recebe lembrete.", "INVALID_TRANSITION", 409);
+      }
+      const reminderContext = await loadNotificationContext(env.DB, user.id, clinicId);
+      const reminder = await prepareNotification(env.DB, env, {
+        appointmentId: id,
+        providerUserId: user.id,
+        clinicId,
+        template: "appointment_reminder",
+        recipient: await decryptText(env, current.guardian_phone_encrypted, "guardian_phone")
+          || await decryptText(env, current.guardian_email_encrypted, "guardian_email"),
+        // Sem `email`: lembrete é manual por decisão; nenhum envio automático.
+        context: reminderContext,
+        message: buildPatientMessage("appointment_reminder", {
+          startsAtLocal: current.starts_at_local,
+          timezone: current.timezone,
+          status: current.status,
+          context: reminderContext,
+        }),
+        guard: { status: current.status, startsAtLocal: current.starts_at_local, updatedAt: current.updated_at },
+        dedupeKey: `reminder:${id}:${nowLocal.slice(0, 10)}:${current.starts_at_local}`,
+      });
+      const inserted = await reminder.statement.run();
+      if ((inserted.meta?.changes ?? 0) !== 1) {
+        return errorResponse(
+          "Já existe lembrete ativo desta consulta para hoje (ou a consulta mudou). Confira a caixa de saída.",
+          "REMINDER_ALREADY_ACTIVE",
+          409,
+        );
+      }
+      auditTargetType = "appointment";
+      auditTargetId = id;
+      auditMetadata = {
+        template: "appointment_reminder",
+        source: principal.delegated ? "operator" : "professional",
+        startsAtLocal: current.starts_at_local,
+      };
     } else {
       return errorResponse("Ação operacional desconhecida.", "UNKNOWN_ACTION", 400);
     }

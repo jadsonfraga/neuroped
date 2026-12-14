@@ -199,7 +199,7 @@ export function CommandPalette() {
       filterAndCap(
         visiblePages,
         search,
-        (page) => `${page.label} ${page.description ?? ""}`,
+        (page) => `${page.label} ${page.description ?? ""} ${(page.aliases ?? []).join(" ")}`,
         COMMAND_PALETTE_CAPS.pages,
       ),
     [visiblePages, search],

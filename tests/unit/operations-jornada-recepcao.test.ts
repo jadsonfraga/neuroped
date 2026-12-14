@@ -264,8 +264,19 @@ let encaixeId: string;
 
 // ── 6. Falta e cancelamento liberam o horário para nova marcação ────────────
 {
+  // Falta só existe a partir do dia da consulta: registra-se depois da data (ontem) e a
+  // linha volta ao horário original, para provar que a falta solta o horário e a trava dele.
+  const futureFirst = await sec({ action: "appointment_status", id: firstId, status: "no_show" });
+  assert.equal(futureFirst.status, 409, "falta em consulta futura é recusada");
+  assert.equal((futureFirst.body as { code?: string }).code, "FUTURE_APPOINTMENT");
+  const original = raw.prepare(`SELECT starts_at_local, ends_at_local FROM appointments WHERE id = ?`).get(firstId) as Row;
+  const yesterdayRecife = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Recife" }).format(new Date(Date.now() - 24 * 3600 * 1000));
+  raw.prepare(`UPDATE appointments SET starts_at_local = ?, ends_at_local = ? WHERE id = ?`)
+    .run(`${yesterdayRecife}T10:00`, `${yesterdayRecife}T11:00`, firstId);
   const noShow = await sec({ action: "appointment_status", id: firstId, status: "no_show" });
   assert.equal(noShow.status, 200, JSON.stringify(noShow.body));
+  raw.prepare(`UPDATE appointments SET starts_at_local = ?, ends_at_local = ? WHERE id = ?`)
+    .run(original.starts_at_local, original.ends_at_local, firstId);
   const rebooked = await sec({
     action: "create_appointment", serviceId, startsAtLocal: `${D1}T10:00`,
     guardianName: "Outro Responsável", guardianPhone: "+5587999991111", patientName: "Outra Criança",

@@ -17,7 +17,7 @@ import {
   decryptClinicalJson,
   encryptClinicalJson,
 } from "../../tenant/_crypto";
-import { isAcceptableBirthDate, todayIsoUtc } from "../../../../shared/patientBirthDate";
+import { birthDateValidationError } from "./_validation";
 
 interface PatientProfile {
   name: string;
@@ -104,8 +104,8 @@ export const onRequestPatch: PagesFunction<TenantEnv> = async (context) => {
     const loaded = await loadPatient(db, context.env, clinicId, patientId);
     if (!loaded) return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
     current = loaded;
-  } catch (error) {
-    console.error("[live.patients.PATCH] decrypt failure", error);
+  } catch {
+    console.error("[live.patients.PATCH] decrypt failure");
     return tenantError("Dados clínicos indisponíveis.", "CLINICAL_DECRYPT_FAILED", 500);
   }
   if (current.row.status === "merged") return tenantError("Paciente merged não pode ser editado.", "PATIENT_MERGED", 409);
@@ -119,7 +119,8 @@ export const onRequestPatch: PagesFunction<TenantEnv> = async (context) => {
     notes: body.notes === null ? null : cleanOptional(body.notes ?? current.notes, 12_000),
   };
   if (profile.name.length < 2) return tenantError("Nome do paciente é obrigatório.", "VALIDATION_ERROR", 400);
-  if (!isAcceptableBirthDate(profile.birthDate, todayIsoUtc())) return tenantError("birthDate deve ser uma data real AAAA-MM-DD e não pode ser posterior a hoje.", "VALIDATION_ERROR", 400);
+  const birthDateError = birthDateValidationError(profile.birthDate);
+  if (birthDateError) return tenantError(birthDateError, "VALIDATION_ERROR", 400);
 
   const encrypted = await encryptClinicalJson(context.env, clinicId, `patient-profile:${patientId}`, profile);
   const identityHash = profile.birthDate
@@ -150,8 +151,8 @@ export const onRequestPatch: PagesFunction<TenantEnv> = async (context) => {
       ),
     ]);
     if (Number(results[0]?.meta?.changes ?? 0) !== 1 || Number(results[1]?.meta?.changes ?? 0) !== 1) return tenantError("Paciente mudou durante a edição.", "PATIENT_STALE", 409);
-  } catch (error) {
-    console.error("[live.patients.PATCH] DB error", error);
+  } catch {
+    console.error("[live.patients.PATCH] DB error");
     return tenantError("Não foi possível atualizar o paciente LIVE.", "DB_ERROR", 500);
   }
   return tenantJson({
@@ -180,6 +181,19 @@ export const onRequestDelete: PagesFunction<TenantEnv> = async (context) => {
   const billingWriteError = await requireBillingEntitlement(db, user.id, clinicId, "clinical");
   if (billingWriteError) return billingWriteError;
   const now = new Date().toISOString();
+  // Arquivar é idempotente: repetir a ação num paciente já arquivado é
+  // sucesso (sem nova auditoria), não um 404 silencioso na interface.
+  // Inexistente ou mesclado continua 404 (anti-enumeração entre clínicas).
+  const existing = await db
+    .prepare(`SELECT status FROM live_patients WHERE id = ? AND clinic_id = ? LIMIT 1`)
+    .bind(patientId, clinicId)
+    .first<{ status: string }>();
+  if (!existing || existing.status === "merged") {
+    return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
+  }
+  if (existing.status === "archived") {
+    return tenantJson({ id: patientId, clinicId, status: "archived", deleted: false, alreadyArchived: true });
+  }
   try {
     const results = await db.batch([
       db
@@ -200,9 +214,19 @@ export const onRequestDelete: PagesFunction<TenantEnv> = async (context) => {
         true,
       ),
     ]);
-    if (Number(results[0]?.meta?.changes ?? 0) !== 1 || Number(results[1]?.meta?.changes ?? 0) !== 1) return tenantError("Paciente não encontrado ou já arquivado.", "PATIENT_NOT_FOUND", 404);
-  } catch (error) {
-    console.error("[live.patients.DELETE] DB error", error);
+    if (Number(results[0]?.meta?.changes ?? 0) !== 1 || Number(results[1]?.meta?.changes ?? 0) !== 1) {
+      // Corrida: outra requisição arquivou entre o SELECT e o UPDATE.
+      const raced = await db
+        .prepare(`SELECT status FROM live_patients WHERE id = ? AND clinic_id = ? LIMIT 1`)
+        .bind(patientId, clinicId)
+        .first<{ status: string }>();
+      if (raced?.status === "archived") {
+        return tenantJson({ id: patientId, clinicId, status: "archived", deleted: false, alreadyArchived: true });
+      }
+      return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
+    }
+  } catch {
+    console.error("[live.patients.DELETE] DB error");
     return tenantError("Não foi possível arquivar o paciente LIVE.", "DB_ERROR", 500);
   }
   return tenantJson({ id: patientId, clinicId, status: "archived", deleted: false, archivedAt: now });
@@ -242,8 +266,8 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
       createdAt: patient.row.created_at,
       updatedAt: patient.row.updated_at,
     });
-  } catch (error) {
-    console.error("[live.patients.GET] decrypt failure", error);
+  } catch {
+    console.error("[live.patients.GET] decrypt failure");
     return tenantError("Dados clínicos indisponíveis.", "CLINICAL_DECRYPT_FAILED", 500);
   }
 };
