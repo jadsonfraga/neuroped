@@ -412,6 +412,7 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
       <div className="flex items-center gap-4">
         <h1 className={plan ? "text-2xl font-bold" : "text-3xl font-bold"}>Amanda</h1>
         {!plan && <img src={brandAssets.photography.selfieBrinquedos} alt="Dr. Jadson Fraga sorrindo junto à mesa com brinquedos" loading="lazy" decoding="async" className="h-20 w-16 shrink-0 rounded-2xl object-cover object-top shadow-sm sm:h-24 sm:w-20" />}
+        {!plan && <img src={brandAssets.photography.scrubMarinho} alt="Dr. Jadson Fraga de scrub marinho gesticulando no consultório" loading="lazy" decoding="async" className="h-20 w-16 shrink-0 rounded-2xl object-cover object-top shadow-sm sm:h-24 sm:w-20" />}
       </div>
       {!plan && <p>Uma seleção de atividades por idade, sem repetir baterias. Até 45 minutos, com pausa e encerramento antecipado. Apresente o convite, espere e só então ofereça apoio. Respeite a recusa.</p>}
       <div className="flex flex-wrap gap-2 text-xs font-semibold" role="group" aria-label="Como aplicar">
