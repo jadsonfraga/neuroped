@@ -37,7 +37,9 @@ import { differenceInYears, parseISO } from "date-fns";
 import { softTap, softTick, softSuccess, softError } from "@/lib/softSounds";
 import { haptic } from "@/lib/haptic";
 import { localIsoDate } from "@/lib/clinicalDate";
+import { userFacingErrorMessage } from "@/lib/apiErrorMessage";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { isAcceptableBirthDate } from "@shared/patientBirthDate";
 import {
   EmptyState,
   ErrorState,
@@ -204,6 +206,7 @@ export default function PacientesPage() {
   const [editId, setEditId] = useState<string | null>(null);
   const [formName, setFormName] = useState("");
   const [formBirth, setFormBirth] = useState("");
+  const maxBirthDate = localIsoDate();
   const [formNotes, setFormNotes] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState<{
     id: string;
@@ -295,10 +298,13 @@ export default function PacientesPage() {
       haptic.success();
       toast({ title: "Paciente criado!" });
     },
-    onError: () => {
+    onError: (error) => {
       softError();
       haptic.error();
-      toast({ title: "Erro ao criar paciente.", variant: "destructive" });
+      toast({
+        title: userFacingErrorMessage(error, "Erro ao criar paciente."),
+        variant: "destructive",
+      });
     },
   });
 
@@ -318,10 +324,13 @@ export default function PacientesPage() {
       haptic.success();
       toast({ title: "Paciente atualizado!" });
     },
-    onError: () => {
+    onError: (error) => {
       softError();
       haptic.error();
-      toast({ title: "Erro ao atualizar paciente.", variant: "destructive" });
+      toast({
+        title: userFacingErrorMessage(error, "Erro ao atualizar paciente."),
+        variant: "destructive",
+      });
     },
   });
 
@@ -340,10 +349,22 @@ export default function PacientesPage() {
       toast({ title: isRemoteClinical ? "Paciente arquivado." : "Paciente removido." });
       setConfirmingDelete(null);
     },
-    onError: () => {
+    onError: (error) => {
       softError();
       haptic.error();
-      toast({ title: "Erro ao remover paciente.", variant: "destructive" });
+      // Fecha o diálogo e atualiza a lista: o erro precisa ficar visível
+      // (antes o toast aparecia atrás do diálogo de confirmação).
+      setConfirmingDelete(null);
+      invalidateApiQueries(isRemoteClinical ? "/api/live/patients" : "/api/patients");
+      toast({
+        title: userFacingErrorMessage(
+          error,
+          isRemoteClinical
+            ? "Erro ao arquivar paciente."
+            : "Erro ao remover paciente.",
+        ),
+        variant: "destructive",
+      });
     },
   });
 
@@ -549,6 +570,12 @@ export default function PacientesPage() {
       toast({ title: "Selecione uma clínica ativa antes de salvar.", variant: "destructive" });
       return;
     }
+    if (!isAcceptableBirthDate(formBirth, maxBirthDate)) {
+      // Data real posterior a hoje tem mensagem própria; o resto é data inválida.
+      const future = isAcceptableBirthDate(formBirth, "9999-12-31");
+      toast({ title: future ? "Data de nascimento não pode estar no futuro." : "Data de nascimento inválida.", variant: "destructive" });
+      return;
+    }
     const data: any = { name: formName.trim() };
     if (formBirth) data.birthDate = formBirth;
     if (formNotes.trim()) data.notes = formNotes.trim();
@@ -643,6 +670,7 @@ export default function PacientesPage() {
                   id="patient-birth"
                   type="date"
                   value={formBirth}
+                  max={maxBirthDate}
                   onChange={(e) => setFormBirth(e.target.value)}
                   data-testid="input-patient-birth"
                 />
@@ -934,8 +962,8 @@ export default function PacientesPage() {
                             haptic.warning();
                             setConfirmingDelete({ id: p.id, name: p.name });
                           }}
-                          aria-label={`Excluir cadastro de ${p.name}`}
-                          title="Excluir cadastro"
+                          aria-label={isRemoteClinical ? `Arquivar cadastro de ${p.name}` : `Excluir cadastro de ${p.name}`}
+                          title={isRemoteClinical ? "Arquivar cadastro" : "Excluir cadastro"}
                           data-testid={`button-delete-${p.id}`}
                         >
                           <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -1019,10 +1047,14 @@ export default function PacientesPage() {
         onConfirm={() => {
           if (confirmingDelete) deleteMutation.mutate(confirmingDelete.id);
         }}
-        title={`Remover ${confirmingDelete?.name ?? "paciente"}?`}
-        description="Esta ação remove o paciente e todos os resultados associados. Não pode ser desfeita."
-        confirmLabel="Remover"
-        variant="destructive"
+        title={isRemoteClinical
+          ? `Arquivar ${confirmingDelete?.name ?? "paciente"}?`
+          : `Remover ${confirmingDelete?.name ?? "paciente"}?`}
+        description={isRemoteClinical
+          ? "Arquivar não é excluir definitivamente: o cadastro sai da lista e da busca. Nenhum dado é apagado. A exclusão definitiva é um processo separado e não está disponível nesta tela."
+          : "Esta ação remove o paciente e todos os resultados associados. Não pode ser desfeita."}
+        confirmLabel={isRemoteClinical ? "Arquivar" : "Remover"}
+        variant={isRemoteClinical ? "default" : "destructive"}
         loading={deleteMutation.isPending}
       />
     </div>

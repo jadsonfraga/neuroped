@@ -2,7 +2,7 @@
 // Valores de peso, idade e dose são fictícios.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { AVISO_APOIO_DOSE, BASE_REFERENCIAS, checarDose, encontrarMedicamento, medicamentosDaBase, validarBase, type BaseReferencias } from "../../client/src/lib/checagemDose";
+import { AVISO_APOIO_DOSE, BASE_REFERENCIAS, checarDose, encontrarMedicamento, idadeDigitadaEmMeses, medicamentosDaBase, validarBase, type BaseReferencias } from "../../client/src/lib/checagemDose";
 
 const anos = (a: number, m = 0) => a * 12 + m;
 const dose = (medicamento: string, doseMg: number, dosesPorDia: number, pesoKg: number, idadeMeses: number) => checarDose({ medicamento, doseMg, dosesPorDia, pesoKg, idadeMeses });
@@ -148,5 +148,20 @@ describe("checarDose", () => {
     assert.equal(encontrarMedicamento("  Ácido Valproico "), "valproato");
     assert.equal(encontrarMedicamento("DEPAKOTE"), "valproato");
     assert.equal(encontrarMedicamento("xyz"), null);
+  });
+});
+
+describe("idade digitada (anos + meses adicionais)", () => {
+  it("soma anos completos e meses de 0 a 11", () => {
+    assert.deepEqual(idadeDigitadaEmMeses("5", "0"), { ok: true, meses: 60 });
+    assert.deepEqual(idadeDigitadaEmMeses("0", "7"), { ok: true, meses: 7 });
+    assert.deepEqual(idadeDigitadaEmMeses(" 2 ", ""), { ok: true, meses: 24 });
+    assert.deepEqual(idadeDigitadaEmMeses("3", "11"), { ok: true, meses: 47 });
+  });
+  it("recusa meses fora de 0 a 11, negativos, fracionados ou texto, em vez de virar zero", () => {
+    for (const m of ["12", "15", "-3", "2,5", "abc"]) assert.equal(idadeDigitadaEmMeses("2", m).ok, false, m);
+  });
+  it("recusa anos fracionados ou negativos", () => {
+    for (const a of ["2,5", "2.5", "-1", "dois"]) assert.equal(idadeDigitadaEmMeses(a, "0").ok, false, a);
   });
 });

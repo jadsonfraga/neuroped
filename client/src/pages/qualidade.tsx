@@ -15,6 +15,8 @@ import {
   CheckCircle2,
   AlertTriangle,
 } from "lucide-react";
+import { storageStatementForAccessMode } from "@/lib/storageModeStatement";
+import { useAuth } from "@/contexts/AuthContext";
 
 /**
  * Qualidade NeuroPed — princípios de qualidade e segurança.
@@ -24,17 +26,25 @@ import {
  * e expor falhas de carregamento sem bloquear a navegação.
  */
 
-const PRINCIPIOS = [
-  { icon: Lock, titulo: "Dados sensíveis protegidos", texto: "Prontuário, documentos e dados identificáveis nunca são expostos publicamente. O acesso ao app é controlado pelo PIN master." },
-  { icon: Database, titulo: "Armazenamento local por padrão", texto: "Diários, CAA e registros ficam apenas no dispositivo (localStorage). Nada é enviado a servidores sem ação explícita do profissional." },
-  { icon: KeyRound, titulo: "Acesso por PIN master", texto: "Todo o conteúdo é protegido pelo PIN master (PrivateGate). Nenhuma tela exige email, CPF ou senha adicional." },
+function principlesFor(storage: ReturnType<typeof storageStatementForAccessMode>) {
+  return [
+  { icon: Lock, titulo: "Dados sensíveis protegidos", texto: "Prontuário, documentos e dados identificáveis nunca são expostos publicamente." },
+  { icon: Database, titulo: storage.title, texto: storage.storage },
+  { icon: KeyRound, titulo: "Acesso à área clínica", texto: storage.access },
   { icon: Smartphone, titulo: "PWA e responsividade", texto: "Funciona offline para conteúdos locais, instala como app e adapta-se a celular, tablet e desktop, com áreas de toque ampliadas." },
   { icon: Eye, titulo: "Acessibilidade", texto: "Compromisso WCAG 2.2 AA: contraste, foco visível, navegação por teclado e semântica HTML5. Ver a Declaração de Acessibilidade." },
   { icon: Server, titulo: "Transparência clínica", texto: "Instrumentos de terceiros remetem à fonte oficial e não reproduzem itens protegidos. Triagens autorais são identificadas como não normatizadas." },
   { icon: GitBranch, titulo: "Evolução versionada", texto: "Cada release significativa passa por revisão de qualidade e acessibilidade antes de ir ao ar." },
 ];
+}
 
 export default function QualidadePage() {
+  // Dossiê 11/12/2026 (P1): o painel de auditoria de assets é ferramenta
+  // interna de manutenção. Fica só para administrador (ou o modo local de
+  // desenvolvimento); profissionais e visitantes veem apenas os princípios.
+  const { user, accessMode } = useAuth();
+  const principles = principlesFor(storageStatementForAccessMode(accessMode));
+  const showAssetAudit = accessMode === "local" || user?.role === "admin";
   const [assetStatus, setAssetStatus] = useState<Record<string, boolean>>({});
   const loadedCount = useMemo(
     () => visualAssetRegistry.filter((asset) => assetStatus[asset.id] === true).length,
@@ -63,7 +73,7 @@ export default function QualidadePage() {
       </div>
 
       <div className="grid sm:grid-cols-2 gap-3">
-        {PRINCIPIOS.map((p) => {
+        {principles.map((p) => {
           const Icon = p.icon;
           return (
             <Card key={p.titulo}>
@@ -81,7 +91,8 @@ export default function QualidadePage() {
         })}
       </div>
 
-      <section className="space-y-3">
+      {showAssetAudit && (
+      <section className="space-y-3" data-testid="qualidade-auditoria-assets">
         <div className="flex flex-col gap-3 rounded-3xl border border-border bg-card/80 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -140,6 +151,7 @@ export default function QualidadePage() {
           })}
         </div>
       </section>
+      )}
 
       <p className="text-[11px] text-muted-foreground border-t border-border pt-3 text-center">
         Dr. Jadson Fraga Araújo Júnior · Neuropediatria · CRM-PE 25227 · RQE 17756

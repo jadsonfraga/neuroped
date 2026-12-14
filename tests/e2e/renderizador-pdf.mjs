@@ -1,7 +1,7 @@
 import { testCard } from "../fixtures/owner-pdf-test-card.mjs";
 /**
  * PANT renderer E2E: authenticates with a synthetic account, inserts an
- * explicit table, blocks unfinished cells, renders a draft, then releases a
+ * explicit table, checks unfinished cells at release, then releases a
  * definitive PDF after the in-product medical review confirmation.
  * Uses synthetic text only and performs no clinical writes.
  */
@@ -102,7 +102,6 @@ try {
   await page.locator('[data-testid="login-form"] button[type="submit"]').click();
   await page.getByRole("heading", { name: "Renderizador" }).waitFor({ timeout: 20000 });
   assert.ok(await page.locator('a[href$="/renderizador"]').count());
-  await page.getByRole("button", { name: "Colar ou editar texto" }).click();
   // O painel da assinatura aparece desde o início, avisando que não há assinatura neste navegador.
   await page.getByTestId("signature-panel").getByText("Sem assinatura manuscrita neste navegador").waitFor();
 
@@ -150,12 +149,13 @@ try {
   await editor.fill(markdown);
   await page.locator('input[placeholder="Nome completo"]').fill("Paciente Demonstrativo");
 
-  // Modelo de tabela com células de exemplo (digitado à mão) continua bloqueando a geração.
+  // O modelo pode ser revisado no rascunho. Campos de exemplo impedem apenas a liberação.
   await editor.fill(markdown + "\n\n" + structuredTableTemplate());
   await page.getByRole("button", { name: "Gerar prévia PDF" }).click();
-  await page.getByRole("alert").filter({ hasText: "Complete manualmente" }).waitFor();
-  assert.equal(await page.locator('iframe[title="Prévia integral do PDF"]').count(), 0,
-    "células de modelo não podem chegar ao PDF");
+  await page.locator('iframe[title="Prévia integral do PDF"]').waitFor({ timeout: 20000 });
+  await page.getByRole("checkbox", { name: /Autorizo esta versão/ }).click();
+  await page.getByRole("alert").filter({ hasText: "A prévia contém campos de exemplo" }).waitFor();
+  assert.equal(await page.getByText("Versão definitiva liberada").count(), 0);
   const completed = (await editor.inputValue())
     .replaceAll("Cabeçalho 1", "Intervenção")
     .replaceAll("Cabeçalho 2", "Frequência")

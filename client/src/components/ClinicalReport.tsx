@@ -23,7 +23,9 @@ import { softSuccess, softTap } from "@/lib/softSounds";
 import {
   buildScaleResponseText,
   normalizeScaleResponseItems,
+  sessionHeaderLines,
   type ScaleResponseItem,
+  type ScaleSessionInfo,
   type ScaleResponseReport,
 } from "@/lib/scaleResponseReport";
 import { formatClinicalDate, formatClinicalDateTime } from "@/lib/clinicalDate";
@@ -53,6 +55,7 @@ interface ClinicalReportProps {
   patientAge?: string;
   applicationDate?: string | Date;
   localExportOnly?: boolean;
+  session?: ScaleSessionInfo;
 }
 
 function resolveApplicationDate(
@@ -78,6 +81,7 @@ function normalizeReportProps(
     items,
     patientAge: p.patientAge,
     applicationDate,
+    session: p.session,
   };
 }
 
@@ -250,6 +254,7 @@ export function ClinicalReport(rawProps: ClinicalReportProps) {
               `Escala: ${props.scaleName}`,
               `Idade informada: ${props.patientAge || "Não informada"}`,
               `Data da aplicação: ${formatClinicalDateTime(applicationDate)}`,
+              ...sessionHeaderLines(props.session, applicationDate),
               `Itens registrados no relatório: ${props.items.length}`,
             ].join("\n"),
           },
@@ -393,6 +398,11 @@ export function ClinicalReport(rawProps: ClinicalReportProps) {
                       {props.scaleFullName}
                     </p>
                   )}
+                  <ul data-testid="clinical-session-header" className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                    <li>{formatClinicalDateTime(applicationDate)}</li>
+                    <li>Idade: {props.patientAge || "Não informada"}</li>
+                    {sessionHeaderLines(props.session, applicationDate).map((line) => <li key={line}>{line}</li>)}
+                  </ul>
                 </div>
                 <Badge variant="secondary" className="text-xs">
                   {props.items.length}{" "}

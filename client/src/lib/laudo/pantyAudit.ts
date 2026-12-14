@@ -70,9 +70,12 @@ export function auditarDossie(dossie: DossiePanty): ResultadoAuditoria {
   if (!dossie.narrativaRevisada) bloquear("NARRATIVA", "Redação clínica ainda não revisada.");
   if (!dossie.revisaoCidConfirmada) bloquear("CID", "Conferência CID-10/CID-11 pendente.");
   const fonteIds = new Set(dossie.fontes.map((fonte) => fonte.id));
+  if (fonteIds.size !== dossie.fontes.length || dossie.fontes.some(({ id }) => !id.trim() || id !== id.trim())) {
+    bloquear("FONTE_ID", "Identificadores de fontes devem ser distintos, preenchidos e sem espaços nas extremidades.");
+  }
   for (const divergencia of dossie.divergencias) {
-    if (divergencia.fonteIds.length < 2 || divergencia.fonteIds.some((id) => !fonteIds.has(id))) {
-      bloquear("DIVERGENCIA_FONTE", "Divergência sem rastreabilidade a pelo menos duas fontes.");
+    if (new Set(divergencia.fonteIds).size < 2 || divergencia.fonteIds.some((id) => !fonteIds.has(id))) {
+      bloquear("DIVERGENCIA_FONTE", "Divergência sem rastreabilidade a pelo menos duas fontes distintas.");
     }
     // Divergência não resolvida permanece registrada; não se força consenso.
   }

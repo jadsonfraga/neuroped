@@ -37,8 +37,10 @@ const APP_SHELL = [
   "./index.html",
   "./manifest.json",
   "./offline.html",
+  // Só o ícone leve entra no precache: o icon-512.png (380 KB) é buscado pelo
+  // navegador na instalação e não precisa competir com a rede fraca do shell.
   "./icon-192.png",
-  "./icon-512.png",
+  "./icon-maskable.svg",
   ...PRECACHE_ASSETS,
 ];
 
@@ -57,7 +59,9 @@ self.addEventListener("install", (event) => {
       ),
     ),
   );
-  self.skipWaiting();
+  // Sem skipWaiting incondicional: o worker novo aguarda em "waiting" e só
+  // assume quando a pessoa confirma no banner (mensagem SKIP_WAITING).
+  // Na primeira instalação não há controller, então ativa naturalmente.
 });
 
 // ---------- Activate ----------
@@ -90,6 +94,39 @@ self.addEventListener("activate", (event) => {
 });
 
 // ---------- Fetch ----------
+// Allowlist de cache: só entra o que está explicitamente listado abaixo.
+// Qualquer outra rota (clínica futura, tokenizada, microsite, cross-origin)
+// passa direto para a rede, sem interceptação e sem cache.
+const CACHEABLE_STATIC = new Set([
+  "/",
+  "/index.html",
+  "/manifest.json",
+  "/offline.html",
+  "/icon-192.png",
+  "/icon-maskable.svg",
+  "/apple-touch-icon.png",
+  "/favicon-32.png",
+  "/typography-refinement.css",
+  "/premium-motion-95.js",
+]);
+const CACHEABLE_PREFIXES = ["/assets/", "/brand/", "/screenshots/"];
+const CACHEABLE_EXT = /\.(?:js|css|png|jpg|jpeg|gif|svg|webp|ico|woff2?|ttf)$/;
+
+function isCacheable(url) {
+  if (url.origin !== self.location.origin) {
+    return (
+      url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com"
+    );
+  }
+  if (CACHEABLE_STATIC.has(url.pathname)) return true;
+  // Imagens/ícones estáticos da raiz (marca), sem subpasta clínica.
+  if (/^\/[^/]+\.(?:png|jpg|jpeg|svg|webp|ico)$/.test(url.pathname)) return true;
+  return (
+    CACHEABLE_PREFIXES.some((prefix) => url.pathname.startsWith(prefix)) &&
+    CACHEABLE_EXT.test(url.pathname)
+  );
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
@@ -98,7 +135,6 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   // ⚠️ APIs clínicas: NUNCA cachear — Network Only
-  // Inclui /api/, /functions/, e paths de dados clínicos
   if (
     url.pathname.startsWith("/api/") ||
     url.pathname.startsWith("/functions/") ||
@@ -106,51 +142,34 @@ self.addEventListener("fetch", (event) => {
     url.pathname.includes("/consultations") ||
     url.pathname.includes("/documents")
   ) {
-    // Network Only — passa direto sem interceptar
     return;
   }
 
-  // Convites clínicos independentes nunca devem cair no shell offline.
+  // Documentos independentes/microsites: nunca shell offline nem cache.
   if (url.pathname === "/combinado.html" || url.pathname === "/combinado.js") return;
-  // Ferramenta local de prontuário: nunca trocar seu documento pelo shell offline.
   if (/(?:^|\/)historico-boaconsulta(?:\/|$)/.test(url.pathname)) return;
-
-  // Apresentação pública independente: nunca substituir por shell clínico/offline.
+  if (url.pathname === "/superpowers/frame.html") return;
   if (url.pathname === "/obs10-global" || url.pathname.startsWith("/obs10-global/")) return;
+  if (url.pathname === "/nesplora" || url.pathname.startsWith("/nesplora/")) return;
+  // Páginas tokenizadas (intake/portal/escala): documento nunca em cache.
+  if (/\/(?:intake|portal|escala)\.html$/.test(url.pathname)) return;
 
-  // A Nesplora é um microsite estático autônomo, publicado dentro deste mesmo
-  // domínio. Ela não pode receber o shell offline, nem o cache de assets do
-  // NeuroPed: uma versão anterior do SW podia devolver o index.html do app para
-  // /nesplora/ enquanto o arquivo estático já existia na origem.
-  if (url.pathname === "/nesplora" || url.pathname.startsWith("/nesplora/")) {
+  // Navegação: network-first; offline serve o shell precacheado (a SPA
+  // instalada abre), e offline.html só quando não há shell em cache.
+  if (request.mode === "navigate") {
+    event.respondWith(networkFirst(request));
     return;
   }
 
-  // JS/CSS com hash (imutáveis) → Cache First
-  if (url.pathname.match(/\/assets\/.*\.(js|css)$/)) {
-    event.respondWith(cacheFirst(request));
+  // Fora da allowlist: rede direta, sem interceptar.
+  if (!isCacheable(url)) return;
+
+  // Assets estáticos permitidos → Cache First; HTML/manifest → Network First.
+  if (/\.(?:html|json)$/.test(url.pathname) || url.pathname === "/") {
+    event.respondWith(networkFirst(request));
     return;
   }
-
-  // Imagens e ícones → Cache First
-  if (url.pathname.match(/\.(png|jpg|jpeg|gif|svg|webp|ico)(\?.*)?$/)) {
-    event.respondWith(cacheFirst(request));
-    return;
-  }
-
-  // Fontes → Cache First
-  if (
-    url.pathname.match(/\.(woff2?|ttf|eot)$/) ||
-    url.hostname.includes("fonts.googleapis.com") ||
-    url.hostname.includes("fonts.gstatic.com")
-  ) {
-    event.respondWith(cacheFirst(request));
-    return;
-  }
-
-  // HTML / navegação / manifest e tudo mais → Network First.
-  // ONLINE, sempre entrega o build recém-publicado; offline cai no cache.
-  event.respondWith(networkFirst(request));
+  event.respondWith(cacheFirst(request));
 });
 
 // ---------- Mensagens do cliente ----------
@@ -206,7 +225,9 @@ async function networkFirst(request) {
 
   try {
     const response = await fetch(request);
-    if (response.ok) {
+    // Só grava no cache o que está na allowlist (shell/manifest). Navegação
+    // para rota profunda não vira entrada de cache própria.
+    if (response.ok && isCacheable(new URL(request.url))) {
       await cache.put(request, response.clone());
     } else if (request.mode === "navigate" && response.status >= 500) {
       // Uma falha transitória do host não deve inutilizar um shell já instalado.
@@ -222,9 +243,14 @@ async function networkFirst(request) {
     if (cached) return cached;
   }
 
-  // Fallback offline: serve index.html para navegação SPA
-  const offlinePage = await cache.match("./offline.html");
-  if (offlinePage && request.mode === "navigate") return offlinePage;
+  // Fallback offline de navegação: primeiro o shell precacheado (a SPA
+  // instalada abre offline); offline.html só quando não há shell em cache.
+  if (request.mode === "navigate") {
+    const appShell = await cache.match("./index.html");
+    if (appShell) return appShell;
+    const offlinePage = await cache.match("./offline.html");
+    if (offlinePage) return offlinePage;
+  }
 
   const fallback = await cache.match("./index.html");
   if (fallback) return fallback;

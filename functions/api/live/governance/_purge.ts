@@ -97,6 +97,59 @@ function retentionFloorTsColumn(table: string): string {
   return table === "live_patients" ? "id" : "patient_id";
 }
 
+export interface PatientRetentionRelease {
+  /** Registro mais recente do titular entre as tabelas do piso legal; null se nenhum. */
+  lastRecordAt: string | null;
+  /** Primeiro instante em que o piso legal deixa de bloquear; null se não há registro. */
+  releaseAt: string | null;
+  floorDays: number;
+}
+
+/**
+ * Leitura (sem efeito) do mesmo piso que o purge aplica, para a tela mostrar
+ * QUANDO a eliminação do titular fica liberada. Usa as mesmas tabelas e o mesmo
+ * prazo configurado; o purge continua reavaliando tudo com dado fresco.
+ */
+export async function readPatientRetentionRelease(
+  db: D1Database,
+  clinicId: string,
+  patientId: string,
+): Promise<PatientRetentionRelease> {
+  let floorDays = CLINICAL_RECORD_MIN_RETENTION_DAYS;
+  try {
+    const rule = await db
+      .prepare(`SELECT retention_days FROM clinic_retention_rules WHERE clinic_id = ? AND category = 'clinical_record' LIMIT 1`)
+      .bind(clinicId)
+      .first<{ retention_days: number }>();
+    if (rule && Number.isInteger(rule.retention_days)) floorDays = Math.max(floorDays, rule.retention_days);
+  } catch (error) {
+    if (!isMissingExportTable(error, "clinic_retention_rules")) throw error;
+  }
+  let lastMs: number | null = null;
+  for (const { table, ts } of RETENTION_FLOOR_TABLES) {
+    const column = retentionFloorTsColumn(table);
+    let row: { last: string | null } | null;
+    try {
+      row = await db
+        .prepare(`SELECT MAX(${ts}) AS last FROM ${table} WHERE clinic_id = ? AND ${column} = ?`)
+        .bind(clinicId, patientId)
+        .first<{ last: string | null }>();
+    } catch (error) {
+      if (isMissingExportTable(error, table)) continue;
+      throw error;
+    }
+    const ms = row?.last ? new Date(row.last).getTime() : NaN;
+    if (Number.isFinite(ms) && (lastMs === null || ms > lastMs)) lastMs = ms;
+  }
+  if (lastMs === null) return { lastRecordAt: null, releaseAt: null, floorDays };
+  return {
+    lastRecordAt: new Date(lastMs).toISOString(),
+    // O purge bloqueia registro com ts > (agora − floorDays); libera quando agora ≥ último + floorDays.
+    releaseAt: new Date(lastMs + floorDays * 86_400_000).toISOString(),
+    floorDays,
+  };
+}
+
 /** Tabelas deliberadamente preservadas (ver decisão 2 no topo do arquivo). */
 export const PURGE_PRESERVED_TABLES: ReadonlyArray<string> = [
   // Política de retenção é configuração da clínica (não tem sequer coluna

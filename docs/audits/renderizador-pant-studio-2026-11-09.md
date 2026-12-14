@@ -61,3 +61,12 @@ O renderizador gera o PDF no navegador e seus arquivos JavaScript e recursos vis
 Validação: `node --import tsx tests/unit/route-guard-policy.test.ts`, `node --import tsx --test tests/unit/renderizador-owner-access.test.ts`, `node tests/unit/renderizador-navigation-static.test.mjs` e `npm run check`. Após deploy, confirmar proprietário, outro admin e sessão local/PIN. Rollback: reverter este PR e redeployar; não há migração nem segredo novo.
 
 Na reconciliação sobre `0630a18f`, Chromium confirmou que um administrador sintético sem vínculo proprietário recebe bloqueio na rota direta e não vê o atalho. O fluxo autenticado da conta proprietária sintética manteve a geração de prévia, a revisão, o PDF e a conferência do manifesto, inclusive com imagem de teste. A regra de sessão remota do exame via assistente foi preservada.
+
+## Colagem direta e revisão de tabelas
+
+A tela abre no campo de colagem. Títulos, listas e tabelas são estruturados no
+navegador a partir do texto colado. Nas tabelas, células vazias mantêm sua
+posição e linhas com mais colunas do que o cabeçalho são preservadas. O PDF
+de prévia permite conferir também modelos ainda em preenchimento. Para
+liberar a versão definitiva, substitua ou remova os campos de exemplo e
+confirme a revisão no aplicativo.

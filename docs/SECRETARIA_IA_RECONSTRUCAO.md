@@ -14,7 +14,7 @@ Este documento substitui decisões anteriores conflitantes sobre Manus, preço, 
 | Valor da consulta particular | **R$ 800 — valor oficial da clínica** |
 | Caução | **R$ 150 — obrigatória e conferida pela secretaria** |
 | Confirmação final | secretaria, após conferência da caução |
-| Canal administrativo | WhatsApp Agendamento **(87) 99105-5790** |
+| Canal administrativo | WhatsApp da recepção **(87) 99109-7371** (confirmado pelo Dr. Jadson em 12/12/2026) |
 | Agenda SaaS/multi-tenant | `#/agendar` + `/api/public-booking`, produto separado |
 | Antigo site Secretaria IA no Manus | histórico, **não canônico e não usado pelo runtime** |
 
