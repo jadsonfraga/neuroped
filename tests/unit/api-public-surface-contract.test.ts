@@ -19,6 +19,7 @@
  * Fixtures 100% sintéticas; nenhum banco real, nenhum dado de paciente.
  */
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { onRequest } from "../../functions/api/_middleware";
@@ -84,9 +85,11 @@ function syntheticIp(): string {
   return `198.18.${Math.floor(ipCounter / 250) % 250}.${(ipCounter % 250) + 1}`;
 }
 
+const syntheticSigningMaterial = randomBytes(48).toString("base64url");
+
 const env = {
   ENVIRONMENT: "production",
-  NEUROPED_JWT_SECRET: "s".repeat(48),
+  NEUROPED_JWT_SECRET: syntheticSigningMaterial,
   DB: {
     prepare() {
       throw new Error("Requisição anônima não deveria consultar o banco antes de negar.");
