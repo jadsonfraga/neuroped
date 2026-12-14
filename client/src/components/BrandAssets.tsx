@@ -38,6 +38,13 @@ import drExataRetrato from "@assets/images/dr-jadson-exata-retrato.svg";
 import drExataEscrevendo from "@assets/images/dr-jadson-exata-escrevendo.svg";
 import drExataEmPe from "@assets/images/dr-jadson-exata-em-pe.svg";
 import drExataBracosCruzados from "@assets/images/dr-jadson-exata-bracos-cruzados.svg";
+// Fotos novas enviadas e aprovadas pelo Dr. Jadson em 13/12/2026 (segunda
+// leva): retrato de blazer cinza, escrevendo de blazer marinho, com livro de
+// blazer bege e de scrub marinho gesticulando — inserção estratégica aditiva.
+import drRetratoCinza from "@assets/images/dr-jadson-retrato-cinza.svg";
+import drEscrevendoMarinho from "@assets/images/dr-jadson-escrevendo-marinho.svg";
+import drLivroBege from "@assets/images/dr-jadson-livro-bege.svg";
+import drScrubMarinho from "@assets/images/dr-jadson-scrub-marinho.svg";
 import heroBrain from "@assets/images/hero-brain.webp";
 import childAssessment from "@assets/images/child-assessment.webp";
 import childDevelopment from "@assets/images/child-development.webp";
@@ -93,6 +100,14 @@ export const brandAssets = {
     exataEmPe: drExataEmPe,
     /** Foto exata 13/12/2026: braços cruzados à mesa do consultório. */
     exataBracosCruzados: drExataBracosCruzados,
+    /** Nova 13/12/2026: retrato principal — blazer cinza sentado à mesa. */
+    retratoCinza: drRetratoCinza,
+    /** Nova 13/12/2026: blazer marinho escrevendo no caderno — documentos/laudos. */
+    escrevendoMarinho: drEscrevendoMarinho,
+    /** Nova 13/12/2026: blazer bege com livro — metodologia e conhecimento. */
+    livroBege: drLivroBege,
+    /** Nova 13/12/2026: scrub marinho gesticulando — preparação humanizada (Amanda/pré-consulta), fora da tela da criança. */
+    scrubMarinho: drScrubMarinho,
   },
   illustrations: {
     heroBrain,
@@ -346,6 +361,46 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     src: brandAssets.photography.exataBracosCruzados,
     status: "ativo",
     usage: "carrossel sobre o médico; arquivo exato enviado pelo Dr. Jadson",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-retrato-cinza",
+    group: "Fotografia aprovada 2026-12-13 (segunda leva)",
+    name: "Retrato principal — blazer cinza sentado",
+    path: "attached_assets/images/dr-jadson-retrato-cinza.svg",
+    src: brandAssets.photography.retratoCinza,
+    status: "ativo",
+    usage: "retrato principal: carrossel sobre o médico (logo após as fotos exatas) e cabeçalho da agenda/contato; arquivo enviado pelo Dr. Jadson",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-escrevendo-marinho",
+    group: "Fotografia aprovada 2026-12-13 (segunda leva)",
+    name: "Escrevendo — blazer marinho no consultório",
+    path: "attached_assets/images/dr-jadson-escrevendo-marinho.svg",
+    src: brandAssets.photography.escrevendoMarinho,
+    status: "ativo",
+    usage: "documentos e laudos (Laudo em um clique) e carrossel sobre o médico em posição secundária; arquivo enviado pelo Dr. Jadson",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-livro-bege",
+    group: "Fotografia aprovada 2026-12-13 (segunda leva)",
+    name: "Com livro — blazer bege no consultório",
+    path: "attached_assets/images/dr-jadson-livro-bege.svg",
+    src: brandAssets.photography.livroBege,
+    status: "ativo",
+    usage: "metodologia e conhecimento: carrossel sobre o médico; arquivo enviado pelo Dr. Jadson",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-scrub-marinho",
+    group: "Fotografia aprovada 2026-12-13 (segunda leva)",
+    name: "Scrub marinho gesticulando — atendimento",
+    path: "attached_assets/images/dr-jadson-scrub-marinho.svg",
+    src: brandAssets.photography.scrubMarinho,
+    status: "ativo",
+    usage: "preparação humanizada da Amanda (painel da assistente antes do plano), fora da tela de tarefa da criança; arquivo enviado pelo Dr. Jadson",
     auditRoute: "/qualidade",
   },
   {
