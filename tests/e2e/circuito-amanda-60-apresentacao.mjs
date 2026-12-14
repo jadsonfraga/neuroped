@@ -61,9 +61,19 @@ try {
     // Interage com a sequência: duas cenas, na ordem tocada.
     await presentation.getByRole("button", { name: "Semente brotando" }).click();
     await presentation.getByRole("button", { name: "Regar a planta" }).click();
+    assert.equal(await presentation.getByRole("button", { name: /aplicadora|minha vez|revelar pista/i }).count(), 0,
+      "controles da aplicadora não podem ficar na tela infantil");
     const assembled1 = await presentation.locator(".eon-assembly span[aria-label]")
       .evaluateAll(nodes => nodes.map(n => n.getAttribute("aria-label")));
     assert.deepEqual(assembled1, ["Semente brotando", "Regar a planta"]);
+    await presentation.getByRole("button", { name: "Chamar a assistente" }).click();
+    await presentation.getByRole("button", { name: "Usar controles da assistente" }).click();
+    assert.equal(await presentation.locator(".eon-child-stage").count(), 0,
+      "o estímulo infantil não pode permanecer no painel de controles da assistente");
+    await presentation.getByRole("button", { name: "Retirar última peça (aplicadora)" }).waitFor();
+    await presentation.getByRole("button", { name: "Voltar à atividade da criança" }).click();
+    assert.equal(await presentation.getByRole("button", { name: /aplicadora|minha vez|revelar pista/i }).count(), 0,
+      "voltar à criança não pode reexpor controles adultos");
 
     // Escape não fecha; retorno é deliberado, pelo adulto.
     await page.keyboard.press("Escape");

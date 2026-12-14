@@ -68,6 +68,7 @@ export default function Circuito60() {
   const [confirmingChildClose, setConfirmingChildClose] = useState(false);
   const [presentingStationId, setPresentingStationId] = useState<string | null>(null);
   const [confirmingPresentClose, setConfirmingPresentClose] = useState(false);
+  const [assistantPresentationOpen, setAssistantPresentationOpen] = useState(false);
   const [now, setNow] = useState(Date.now);
   const heading = useRef<HTMLHeadingElement>(null);
   const childDialog = useRef<HTMLDialogElement>(null);
@@ -203,11 +204,13 @@ export default function Circuito60() {
     setChildOpen(false);
     setPresentingStationId(null);
     setConfirmingPresentClose(false);
+    setAssistantPresentationOpen(false);
   }
 
   const presentTrigger = useRef<HTMLButtonElement>(null);
   function closePresentation() {
     setConfirmingPresentClose(false);
+    setAssistantPresentationOpen(false);
     setPresentingStationId(null);
     window.setTimeout(() => presentTrigger.current?.focus(), 0);
   }
@@ -217,6 +220,7 @@ export default function Circuito60() {
     const seeded = presentStation(session, station.id, Math.floor(Math.random() * 2 ** 32));
     if (seeded === session) return;
     setSession(seeded);
+    setAssistantPresentationOpen(false);
     setPresentingStationId(station.id);
   }
 
@@ -262,9 +266,10 @@ export default function Circuito60() {
     const challenge = interaction?.challenge;
     return <dialog ref={presentDialog} onCancel={event => event.preventDefault()}
       className="fixed inset-0 m-0 h-screen max-h-none w-screen max-w-none overflow-auto bg-background p-4 text-foreground"
-      aria-label="Atividade para a criança" data-testid="circuito60-presentation">
+      aria-label={assistantPresentationOpen ? "Controles da assistente" : "Atividade para a criança"} data-testid="circuito60-presentation">
       <div className="flex min-h-full flex-col items-center justify-center gap-6">
         <EonSingleMission mission={presentingStation.mission}
+          mode={assistantPresentationOpen ? "assistant" : "child"}
           sequence={interaction?.sequence && {
             order: interaction.sequence.order,
             values: interaction.sequence.final,
@@ -279,10 +284,14 @@ export default function Circuito60() {
             onAdvance: () => dispatchPresentation({ type: "next-challenge" }),
             onReveal: () => dispatchPresentation({ type: "reveal-challenge" }),
           }} />
-        {confirmingPresentClose ? <div className="space-y-3 rounded-xl border p-4 text-center" role="group" aria-label="Confirmar retorno à assistente">
+        {assistantPresentationOpen ? <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Navegação da assistente">
+          <Button variant="outline" className="min-h-12" onClick={() => setAssistantPresentationOpen(false)}>Voltar à atividade da criança</Button>
+          <Button className="min-h-12" onClick={closePresentation}>Voltar ao painel</Button>
+        </div> : confirmingPresentClose ? <div className="space-y-3 rounded-xl border p-4 text-center" role="group" aria-label="Confirmar retorno à assistente">
           <p>Voltar ao painel da assistente?</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button variant="outline" className="min-h-12" onClick={() => setConfirmingPresentClose(false)}>Continuar na atividade</Button>
+            <Button variant="outline" className="min-h-12" onClick={() => { setConfirmingPresentClose(false); setAssistantPresentationOpen(true); }}>Usar controles da assistente</Button>
             <Button className="min-h-12" onClick={closePresentation}>Voltar ao painel</Button>
           </div>
         </div> : <Button variant="outline" className="min-h-12" onClick={() => setConfirmingPresentClose(true)}>Chamar a assistente</Button>}
