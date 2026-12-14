@@ -46,6 +46,14 @@ atividade que entrou. A lacuna anterior desaparece se o domínio ganhou uma
 estação; se a troca tirou a única oportunidade de outro domínio, o mapa declara
 “sem oportunidade por substituição”, sem chamá-la de pendência clínica.
 
+## Mapa honesto (cobertura declarada)
+
+`routeCoverage(route)` particiona os 5 domínios em exatamente uma categoria:
+com estação ativa, sem oportunidade (recurso/contexto) ou aguardando decisão
+clínica. O mapa de texto abre com a linha "Cobertura honesta desta rota",
+declarando quantos domínios têm estação ativa e quais não foram avaliados
+nesta sessão. Domínio sem estação ativa nunca aparece como avaliado.
+
 ## Matriz faixa × domínio
 
 A matriz canônica está em [`docs/clinical/CIRCUITO_AMANDA_60_MATRIZ.md`](clinical/CIRCUITO_AMANDA_60_MATRIZ.md), gerada de `prepareAmandaPlan` e `circuitMatrix`. Ela lista as 17 faixas, os cartões de origem e as lacunas. A atribuição de motricidade fina só cobre cartões cujo texto de origem descreve marca ou traço; a opção de desenhar uma resposta não equivale a uma estação motora fina. Uma lacuna clínica é pulável e nunca oferece roteiro inventado à criança.

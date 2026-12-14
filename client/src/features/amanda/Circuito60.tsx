@@ -8,7 +8,7 @@ import { snapshotCircuitoProtocol, type CircuitoProtocolSnapshot } from "./proto
 import {
   CIRCUITO_CONTEXT_OPTIONS, CIRCUITO_DOMAINS, CIRCUITO_LIMIT_MINUTES, CIRCUITO_OUTCOMES, CIRCUITO_VERSION,
   applySubstitution, buildRoute, childJourney, circuitoDomainLabels, circuitoOutcomeLabels,
-  createSession, elapsedMs, materialBox, pauseSession, recordOutcome, renderDomainMapText,
+  createSession, elapsedMs, markStationOpened, materialBox, pauseSession, recordOutcome, renderDomainMapText,
   resumeSession, reviseOutcome, stationCard,
   type CircuitoDomain, type CircuitoOutcome, type CircuitoResources, type CircuitoRoute,
   type CircuitoSession,
@@ -76,6 +76,15 @@ export default function Circuito60() {
     ? session.order.map((id) => session.route.stations.find((s) => s.id === id)).filter(Boolean)
     : [];
   const station = ordered[index];
+  // Exibir o cartão da estação no painel adulto marca a visita (nunca a
+  // apresentação): o mapa distingue "visitada sem registro" de "não visitada".
+  const stationId = station?.id;
+  const stationActive = station?.status === "ativa";
+  useEffect(() => {
+    if (!session || review || !stationId || !stationActive) return;
+    setSession(previous => (previous ? markStationOpened(previous, stationId) : previous));
+  }, [session, review, stationId, stationActive]);
+
   const paused = Boolean(session && session.runningSince === null && !review);
   const elapsed = session ? elapsedMs(session, now) : 0;
 
