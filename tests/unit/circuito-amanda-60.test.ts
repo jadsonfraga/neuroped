@@ -310,7 +310,10 @@ test("flag desligada por padrão", () => {
   assert.equal(circuito60Enabled(undefined), false);
   assert.equal(circuito60Enabled(""), false);
   assert.equal(circuito60Enabled("0"), false);
-  assert.equal(circuito60Enabled("1"), true);
+  // Desde 2026-12-14 o piloto está SUSPENSO por ordem do Dr. Jadson
+  // (isolamento da tela infantil): nem "1" liga enquanto durar a suspensão.
+  // Cobertura completa em circuito-amanda-60-isolamento-infantil.test.ts.
+  assert.equal(circuito60Enabled("1"), false);
 });
 
 test("nada persiste: motor e UI sem API, localStorage, sessionStorage ou mídia", () => {

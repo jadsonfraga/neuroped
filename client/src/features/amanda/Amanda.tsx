@@ -26,7 +26,10 @@ import { circuito60Enabled } from "./circuito60";
 import "./amanda.css";
 
 // Circuito Amanda 60: flag desligada por padrão (VITE_CIRCUITO_AMANDA_60=1 liga).
-// Com a flag desligada, a Amanda atual é renderizada sem nenhuma mudança.
+// PILOTO SUSPENSO desde 2026-12-14 por ordem do Dr. Jadson (ver
+// CIRCUITO60_PILOT_SUSPENDED em circuito60.ts): desligado mesmo com a flag do
+// build ligada, até autorização expressa de reativação.
+// Com o circuito desligado, a Amanda atual é renderizada sem nenhuma mudança.
 const Circuito60 = lazy(() => import("./Circuito60"));
 
 const formats = ["Toque da criança", "Escolha da criança registrada pela aplicadora", "Fala", "Gesto ou olhar", "CAA habitual", "Escrita", "Ação corporal", "Combinação de formas", "Sem resposta"] as const;

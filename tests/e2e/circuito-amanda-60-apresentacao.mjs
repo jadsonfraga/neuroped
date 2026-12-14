@@ -15,6 +15,19 @@ import AxeBuilder from "@axe-core/playwright";
 import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions, startStaticServer } from "../../scripts/lib/browser-audit-runtime.mjs";
 import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts/lib/synthetic-clinical-api.mjs";
 
+// Saída da tela infantil é gesto deliberado do adulto: segurar o botão por
+// ~1s (AdultHoldButton/useAdultHold). Toque comum NÃO age — regressão do
+// alerta crítico de 2026-12-14 (dois toques comuns abriam o painel).
+async function holdAdultButton(page, locator) {
+  await locator.scrollIntoViewIfNeeded();
+  const box = await locator.boundingBox();
+  assert.ok(box, "botão de adulto sem caixa visível para segurar");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(1300);
+  await page.mouse.up();
+}
+
 execFileSync("npm", ["run", "build:client"], {
   cwd: process.cwd(), env: { ...process.env, VITE_CIRCUITO_AMANDA_60: "1" }, stdio: "ignore",
 });
@@ -35,7 +48,20 @@ try {
     await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
     await page.getByTestId("login-form").locator('button[type="submit"]').click();
     await page.waitForURL(url => url.hash === "#/amanda");
-    await page.getByRole("heading", { name: "Circuito Amanda 60" }).waitFor();
+    // Piloto suspenso desde 2026-12-14 (ordem do Dr. Jadson): mesmo com a
+    // flag do build ligada, quem abre é a Amanda clássica e o Circuito não
+    // monta. A jornada abaixo volta a rodar quando a reativação for
+    // autorizada (CIRCUITO60_PILOT_SUSPENDED=false).
+    const pilotActive = await page.getByRole("heading", { name: "Circuito Amanda 60" })
+      .waitFor({ timeout: 8000 }).then(() => true, () => false);
+    if (!pilotActive) {
+      await page.getByRole("heading", { name: "Amanda", exact: true }).waitFor();
+      assert.equal(await page.getByTestId("circuito60").count(), 0,
+        "piloto suspenso: o Circuito não pode montar com a flag do build ligada");
+      console.log(`Apresentação Amanda 60: piloto suspenso confirmado em ${width}px (Amanda clássica aberta)`);
+      await context.close();
+      continue;
+    }
     await page.getByLabel("Idade em meses completos").fill("48");
     await page.getByRole("button", { name: "Iniciar circuito" }).click();
 
@@ -66,8 +92,15 @@ try {
     const assembled1 = await presentation.locator(".eon-assembly span[aria-label]")
       .evaluateAll(nodes => nodes.map(n => n.getAttribute("aria-label")));
     assert.deepEqual(assembled1, ["Semente brotando", "Regar a planta"]);
-    await presentation.getByRole("button", { name: "Chamar a assistente" }).click();
-    await presentation.getByRole("button", { name: "Usar controles da assistente" }).click();
+    // Regressão 2026-12-14: dois toques comuns NÃO saem da tela infantil.
+    await presentation.getByRole("button", { name: /Chamar a assistente/ }).click();
+    await presentation.getByRole("button", { name: /Chamar a assistente/ }).click();
+    assert.equal(await presentation.getByRole("button", { name: /Voltar ao painel/ }).count(), 0,
+      "dois toques comuns abriram a saída da apresentação infantil");
+    assert.equal(await page.getByTestId("circuito60-presentation").count(), 1,
+      "toque comum tirou a criança da apresentação");
+    await holdAdultButton(page, presentation.getByRole("button", { name: /Chamar a assistente/ }));
+    await holdAdultButton(page, presentation.getByRole("button", { name: /Usar controles da assistente/ }));
     assert.equal(await presentation.locator(".eon-child-stage").count(), 0,
       "o estímulo infantil não pode permanecer no painel de controles da assistente");
     await presentation.getByRole("button", { name: "Retirar última peça (aplicadora)" }).waitFor();
@@ -75,11 +108,15 @@ try {
     assert.equal(await presentation.getByRole("button", { name: /aplicadora|minha vez|revelar pista/i }).count(), 0,
       "voltar à criança não pode reexpor controles adultos");
 
-    // Escape não fecha; retorno é deliberado, pelo adulto.
+    // Escape não fecha; retorno é deliberado, pelo adulto (segurar).
     await page.keyboard.press("Escape");
     assert.equal(await page.getByTestId("circuito60-presentation").count(), 1, "Escape fechou a apresentação");
-    await presentation.getByRole("button", { name: "Chamar a assistente" }).click();
-    await presentation.getByRole("button", { name: "Voltar ao painel" }).click();
+    await holdAdultButton(page, presentation.getByRole("button", { name: /Chamar a assistente/ }));
+    // Um toque comum em "Voltar ao painel" também não sai.
+    await presentation.getByRole("button", { name: /Voltar ao painel/ }).click();
+    assert.equal(await page.getByTestId("circuito60-presentation").count(), 1,
+      "um toque comum em 'Voltar ao painel' saiu da apresentação infantil");
+    await holdAdultButton(page, presentation.getByRole("button", { name: /Voltar ao painel/ }));
     await page.getByRole("heading", { name: "História em três cenas" }).waitFor();
 
     // Reabrir preserva ordem e toques — sem reiniciar a estação.
@@ -88,8 +125,8 @@ try {
     const assembled2 = await presentation.locator(".eon-assembly span[aria-label]")
       .evaluateAll(nodes => nodes.map(n => n.getAttribute("aria-label")));
     assert.deepEqual(assembled2, assembled1, "reabrir a apresentação reiniciou a sequência");
-    await presentation.getByRole("button", { name: "Chamar a assistente" }).click();
-    await presentation.getByRole("button", { name: "Voltar ao painel" }).click();
+    await holdAdultButton(page, presentation.getByRole("button", { name: /Chamar a assistente/ }));
+    await holdAdultButton(page, presentation.getByRole("button", { name: /Voltar ao painel/ }));
     await page.getByRole("heading", { name: "História em três cenas" }).waitFor();
 
     // Registra o desfecho no mesmo ponto do painel e visita a estação seguinte

@@ -23,8 +23,19 @@ import type { EonMission } from "../eon-digital/protocol";
 export const CIRCUITO_VERSION = "Circuito Amanda 60 · roteiro observacional autoral não validado";
 export const CIRCUITO_LIMIT_MINUTES = 60;
 
-/** Flag desligada por padrão; só "1"/"true" (VITE_CIRCUITO_AMANDA_60) ligam. */
+/**
+ * SUSPENSÃO DO PILOTO (2026-12-14, ordem expressa do Dr. Jadson): defeito
+ * crítico de isolamento da tela infantil em be77009 — dois toques comuns
+ * saíam da apresentação e abriam o painel da assistente. Enquanto esta
+ * constante for `true`, o Circuito Amanda 60 fica DESLIGADO em qualquer
+ * ambiente, mesmo com VITE_CIRCUITO_AMANDA_60=1 no build. Reativar só com
+ * autorização expressa do Dr. Jadson, após a correção provada em produção.
+ */
+export const CIRCUITO60_PILOT_SUSPENDED = true;
+
+/** Flag desligada por padrão; só "1"/"true" (VITE_CIRCUITO_AMANDA_60) ligam — e nunca durante a suspensão do piloto. */
 export function circuito60Enabled(value: unknown): boolean {
+  if (CIRCUITO60_PILOT_SUSPENDED) return false;
   return value === "1" || value === "true";
 }
 
