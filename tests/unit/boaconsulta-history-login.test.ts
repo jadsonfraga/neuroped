@@ -76,6 +76,7 @@ assert.match(ok.headers.get("Cache-Control") ?? "", /no-store/);
 // O app pede o bilhete antes de abrir; o espelho Vercel manda para a origem com a tranca.
 const link = readFileSync("client/src/lib/boaconsultaHistoryLink.ts", "utf8");
 assert.match(link, /authFetch\(BOACONSULTA_HISTORY_TICKET_API/);
+assert.match(link, /rel = "noopener noreferrer"/, "a aba nova não recebe opener nem a página de origem");
 const vercel = JSON.parse(readFileSync("vercel.json", "utf8")) as { redirects?: Array<{ source: string; destination: string }> };
 assert.ok(vercel.redirects?.some((r) => r.source.startsWith("/historico-boaconsulta") && r.destination.startsWith("https://neuroped.pages.dev/historico-boaconsulta")),
   "o espelho não pode servir a ferramenta sem a tranca");
