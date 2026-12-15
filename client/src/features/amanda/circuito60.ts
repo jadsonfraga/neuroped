@@ -29,7 +29,7 @@ export const CIRCUITO_LIMIT_MINUTES = 60;
  * Histórico: o piloto foi suspenso por código em 2026-12-14 após o defeito
  * crítico de isolamento da tela infantil em be77009 — dois toques comuns
  * saíam da apresentação e abriam o painel da assistente. A correção desse
- * isolamento (#1842: saída só por gesto deliberado do adulto, segurando
+ * isolamento (PR 1842: saída só por gesto deliberado do adulto, segurando
  * ~1s) está provada em produção desde 798db457 e é a base de segurança
  * desta reativação. A ordem direta dispensou expressamente o novo teste
  * fictício prévio que havia sido combinado. Enquanto esta constante for
