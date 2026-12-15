@@ -32,8 +32,8 @@ import { brandAssets } from "@/components/BrandAssets";
 import { OfflineBanner } from "@/components/ui/VisualStates";
 import {
   featuredNavigation,
-  isMenuVisible,
-  navSections,
+  buildSidebarNavigation,
+  type NavItem,
   SOCIAL_NAV_SECTION_TITLE,
   getNavigationMatch,
 } from "@/data/navigation";
@@ -62,21 +62,13 @@ import { useUiPreferences } from "@/hooks/useUiPreferences";
 //     herói na cor primária do produto; os demais viram blocos neutros.
 //  2. "Conexões" — Secretaria IA e NeuroPed Conecta, em linhas compactas.
 // O visual vive em styles/sidebar-v13.css; aqui ficam estrutura e estado.
-function FeaturedShortcuts({
-  collapsed,
-  activeHref,
-  canRenderNavItem,
-}: {
+function FeaturedShortcuts({ collapsed, activeHref, items }: {
   collapsed: boolean;
   activeHref?: string;
-  canRenderNavItem: (path: string) => boolean;
+  items: NavItem[];
 }) {
-  if (IS_PUBLIC_ZONE) return null;
-
-  const visibleFeaturedNavigation = featuredNavigation.filter((item) =>
-    isMenuVisible(item) && canRenderNavItem(item.href),
-  );
-  if (visibleFeaturedNavigation.length === 0) return null;
+  if (items.length === 0) return null;
+  const visibleFeaturedNavigation = items;
 
   const onPick = () => {
     softTap();
@@ -90,6 +82,7 @@ function FeaturedShortcuts({
     <Link
       key={item.href}
       href={item.href}
+      data-nav-href={item.href}
       aria-current={activeHref === item.href ? "page" : undefined}
       aria-label={iconOnly ? item.label : undefined}
     >
@@ -116,7 +109,6 @@ function FeaturedShortcuts({
         onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
-        aria-current={active ? "page" : undefined}
         title={item.description ? `${item.label} — ${item.description}` : item.label}
         className="np-side-hero group"
         data-tone="clinical"
@@ -145,7 +137,6 @@ function FeaturedShortcuts({
         onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
-        aria-current={active ? "page" : undefined}
         title={item.description}
         className="np-side-tile group"
       >
@@ -184,7 +175,6 @@ function FeaturedShortcuts({
         onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
-        aria-current={active ? "page" : undefined}
         title={item.description}
         className="np-side-connection group"
       >
@@ -280,7 +270,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     if (saved === "light") return false;
     return window.matchMedia("(prefers-color-scheme: dark)").matches;
   });
-  const [collapsed, setCollapsed] = useState(() => {
+  const [desktopCollapsed, setCollapsed] = useState(() => {
     if (typeof window === "undefined") return false;
     return localStorage.getItem("neuroped:sidebar-collapsed") === "1";
   });
@@ -290,6 +280,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       typeof window !== "undefined" &&
       window.matchMedia("(min-width: 1024px)").matches,
   );
+  const collapsed = isDesktop && desktopCollapsed;
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const mobileCloseButtonRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -377,11 +368,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem("neuroped:sidebar-collapsed", collapsed ? "1" : "0");
+      localStorage.setItem("neuroped:sidebar-collapsed", desktopCollapsed ? "1" : "0");
     } catch {
       /* storage indisponível (modo privado/cota) — silencioso */
     }
-  }, [collapsed]);
+  }, [desktopCollapsed]);
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 1024px)");
@@ -495,26 +486,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
     });
   }, [accessMode, logout]);
 
-  // Auto-expande a seção que contém a rota atual e rola o item ativo para a vista
-  // — o usuário sempre vê onde está e os instrumentos vizinhos, sem abrir nada.
-  useEffect(() => {
-    if (isLoading || !navHydrated) return;
-    const match = getNavigationMatch(location);
-    const title = match?.section.title;
-    if (title)
-      setOpenSections((prev) =>
-        prev[title] ? prev : { ...prev, [title]: true },
-      );
-    const href = match?.item.href;
-    if (!href) return;
-    const t = setTimeout(() => {
-      sidebarRef.current
-        ?.querySelector(`[data-nav-href="${CSS.escape(href)}"]`)
-        ?.scrollIntoView({ block: "nearest" });
-    }, 80);
-    return () => clearTimeout(t);
-  }, [location, navHydrated, isLoading, isAuthenticated, user?.role]);
-
   const activeNavigation = getNavigationMatch(location);
   const showClinicalFlow =
     location !== "/" &&
@@ -532,19 +503,27 @@ export function Layout({ children }: { children: React.ReactNode }) {
       localPinConfigured: accessMode === "local" && hasConfiguredMasterPin(),
       localPinUnlocked: accessMode === "local" && isMasterPinUnlocked(),
     });
-  const visibleSections = IS_PUBLIC_ZONE
-    ? navSections
-        .map((s) => ({
-          ...s,
-          items: s.items.filter((i) => isMenuVisible(i) && isPublicRoute(i.href)),
-        }))
-        .filter((s) => s.items.length > 0)
-    : navSections
-        .map((s) => ({
-          ...s,
-          items: s.items.filter((i) => isMenuVisible(i) && canRenderNavItem(i.href)),
-        }))
-        .filter((s) => s.items.length > 0);
+  const { shortcuts: visibleShortcuts, sections: visibleSections } = buildSidebarNavigation(
+    IS_PUBLIC_ZONE ? isPublicRoute : canRenderNavItem,
+    IS_PUBLIC_ZONE,
+  );
+  const activeHref = activeNavigation?.item.href;
+  const activeSidebarTitle = visibleSections.find(section => section.items.some(item => item.href === activeHref))?.title;
+  // O grupo real da barra abre quando necessário; um cartão fixo não abre um
+  // segundo grupo para o mesmo destino. No celular fechado não mova a página.
+  useEffect(() => {
+    if (isLoading || !navHydrated || !activeHref) return;
+    if (activeSidebarTitle) {
+      setOpenSections(prev => prev[activeSidebarTitle] ? prev : {...prev, [activeSidebarTitle]:true});
+    }
+    if (!isDesktop && !mobileOpen) return;
+    const timer = window.setTimeout(() => {
+      const matches = sidebarRef.current?.querySelectorAll(`[data-nav-href="${CSS.escape(activeHref)}"]`);
+      Array.from(matches ?? []).find(element => element.getClientRects().length > 0)
+        ?.scrollIntoView({block:"nearest", inline:"nearest"});
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [activeHref, activeSidebarTitle, navHydrated, isLoading, isDesktop, mobileOpen]);
   const flowSteps = [
     "Paciente",
     "Queixa",
@@ -558,7 +537,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     ? visibleSections
     : visibleSections.filter(
         (section) =>
-          !section.title || section.title === activeNavigation?.section.title,
+          !section.title || section.title === activeSidebarTitle,
       );
 
   async function handleSessionAction() {
@@ -862,14 +841,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* Contexto SaaS: o servidor continua sendo a autoridade de autorização. */}
         {!isVisitor && <ClinicSwitcher collapsed={collapsed} />}
 
-        {/* Aplicativo externo: mesma política das conexões, sem dados na URL. */}
-        {!isLoading && !IS_PUBLIC_ZONE && canRenderNavItem("/conecta") && (
-          <DrJadsoneyeShortcut
-            collapsed={collapsed}
-            onNavigate={() => setMobileOpen(false)}
-          />
-        )}
-
         {/* Atalhos em destaque */}
         {/* A hierarquia depende da sessão resolvida. Mostrar só as conexões
             públicas durante o bootstrap e inserir os cartões clínicos depois
@@ -878,7 +849,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <FeaturedShortcuts
             collapsed={collapsed}
             activeHref={activeNavigation?.item.href}
-            canRenderNavItem={canRenderNavItem}
+            items={visibleShortcuts}
           />
         )}
         <div className="np-side-divider mx-3 mt-3 border-t border-sidebar-border/60" />
@@ -886,7 +857,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* Navigation */}
         <nav
           id="sidebar-nav"
-          className="py-2 px-2 space-y-1"
+          className="py-2 px-2 space-y-2"
           aria-label="Navegação principal em grupos recolhíveis"
         >
           {renderedSections.map((section, si) => {
@@ -906,11 +877,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
                         [sectionKey]: !(prev[sectionKey] ?? false),
                       }))
                     }
-                    className="flex w-full items-center gap-2 rounded-lg px-3 pt-3 pb-1 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex w-full items-center gap-2 min-h-11 rounded-lg px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     aria-expanded={sectionOpen}
                     aria-controls={`nav-section-${si}`}
                   >
-                    <span className="flex-1 truncate">{section.title}</span>
+                    <span className="flex-1 min-w-0 break-words">{section.title}</span>
                     <ChevronDown
                       className={`h-3.5 w-3.5 transition-transform ${sectionOpen ? "rotate-180" : ""}`}
                       style={{
@@ -966,7 +937,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
                               data-nav-href={item.href}
                               data-tone={tone}
                               data-active={active || undefined}
-                              aria-current={active ? "page" : undefined}
                               onClick={() => {
                                 softTap();
                                 haptic.select();
@@ -979,12 +949,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
                                 aria-hidden="true"
                               />
                               {!collapsed && (
-                                <span className="np-nav-item__label text-xs leading-tight line-clamp-2 break-words">
+                                <span className="np-nav-item__label text-xs min-w-0 leading-tight break-words">
                                   {item.label}
                                 </span>
                               )}
                               {collapsed && (
-                                <span className="np-nav-item__label text-xs leading-tight line-clamp-2 break-words lg:hidden">
+                                <span className="np-nav-item__label text-xs min-w-0 leading-tight break-words lg:hidden">
                                   {item.label}
                                 </span>
                               )}
@@ -1027,6 +997,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
+        {/* Acesso externo ao fim, sem dados na URL ou mudança de permissão. */}
+        {!isLoading && !IS_PUBLIC_ZONE && canRenderNavItem("/conecta") && (
+          <DrJadsoneyeShortcut
+            collapsed={collapsed}
+            onNavigate={() => setMobileOpen(false)}
+          />
+        )}
+
         </div>
 
         {/* Rodapé: identidade da sessão primeiro, utilitários depois. */}

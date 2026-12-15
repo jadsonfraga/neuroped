@@ -82,18 +82,19 @@ async function assertRetiredLinksNotInSidebar() {
 
 async function waitForObsAutoScroll() {
   await page.getByTestId("obs10-workspace").waitFor({ timeout: 20000 });
-  // Observe geometry without clicking/scrolling the target itself: only the
-  // application's route effect can make this item visible.
+  // O destino existe uma vez, no destaque, inclusive após recarga.
+  // A posição visível é consequência do efeito da rota, não do teste.
   await page.waitForFunction(() => {
-    const item = document.querySelector('#sidebar-nav [data-testid="nav-OBS-10 · Pré-Consulta"]');
+    const item = document.querySelector('aside .np-side-tile[data-testid="featured-OBS-10 · Pré-Consulta"]');
     const scroll = document.querySelector(".np-sidebar-scroll");
-    if (!item || !scroll || item.getAttribute("data-active") !== "true") return false;
+    if (!item || !scroll || item.closest("a")?.getAttribute("aria-current") !== "page") return false;
     const rect = item.getBoundingClientRect();
     const visible = scroll.getBoundingClientRect();
     return rect.height > 0 && rect.top >= visible.top - 1 && rect.bottom <= visible.bottom + 1;
   });
-  assert.equal(await preSection().getAttribute("aria-expanded"), "true");
-  assert.equal(await sidebar.locator('#sidebar-nav [data-testid="nav-OBS-10 · Pré-Consulta"]').count(), 1);
+  assert.equal(await sidebar.locator('a[href="/avaliacao-pre-consulta-faixa-etaria"]:visible').count(), 1);
+  assert.equal(await preSection().getAttribute("aria-expanded"), "false",
+    "o destaque ativo não reabre um grupo que não contém o destino");
 }
 
 try {
@@ -115,9 +116,7 @@ try {
   assert.equal(new URL(page.url()).hash, "#/avaliacao-pre-consulta-faixa-etaria");
   await screenshot("03-obs-secao-ativa");
 
-  // Persist a closed section through the UI, then load the OBS route directly.
-  // The auth/bootstrap path must reveal it after navigation hydration as well.
-  await preSection().click();
+  // A recarga volta ao destaque ativo sem reabrir o grupo recolhido.
   assert.equal(await preSection().getAttribute("aria-expanded"), "false");
   await page.reload();
   await waitForObsAutoScroll();
@@ -170,7 +169,7 @@ try {
   await screenshot("05-celular-clinico");
   await sidebar.locator(".np-side-connection:visible").last().scrollIntoViewIfNeeded();
   await screenshot("06-celular-conexoes");
-  // Close via the UI so the next featured click must auto-expand the section.
+  // O drawer mantém o destino canônico sem abrir o grupo após o clique.
   if (await preSection().getAttribute("aria-expanded") === "true") await preSection().click();
   assert.equal(await preSection().getAttribute("aria-expanded"), "false");
   await obs().click();

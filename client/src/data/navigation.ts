@@ -453,13 +453,93 @@ export function isMenuVisible(item: NavItem): boolean {
   return !item.menuHidden;
 }
 
-export const navigablePages = Array.from(
-  new Map(
-    allNavigationSections
-      .flatMap((section) => section.items)
-      .map((item) => [item.href, item]),
-  ).values(),
-);
+// Camada de apresentação: o catálogo, seus IDs/URLs e a regra de seleção
+// continuam sendo a fonte para busca, cabeçalhos e outras superfícies.
+const sidebarTaskLabels: Readonly<Record<string, string>> = {
+  "/escuta-clinica": "Estruturar anamnese por áudio",
+  "/inventarios-auto": "Responder autoavaliação",
+  "/medicamentos": "Acompanhar medicamentos",
+};
+
+const sidebarPinned = new Set([
+  "/super-neuropad-game", "/testes-diretos", "/avaliacao-pre-consulta-faixa-etaria",
+  "/dyslexia-risk", "/pacientes", "/agenda", "/marcacao", "/conecta",
+]);
+const sidebarDocuments = new Set([
+  "/laudo-neuroped", "/renderizador", "/laudo-um-clique",
+  "/receita-c1", "/receita-a1", "/receita-b1", "/laudo-super",
+]);
+
+export function buildSidebarNavigation(canShow: (href: string) => boolean, publicZone: boolean) {
+  const filter = (item: NavItem) => isMenuVisible(item) && canShow(item.href);
+  const display = (item: NavItem): NavItem => sidebarTaskLabels[item.href]
+    ? { ...item, label: sidebarTaskLabels[item.href] }
+    : item;
+
+  if (publicZone) {
+    return { shortcuts: [] as NavItem[], sections: navSections
+      .map(section => ({...section, items: section.items.filter(filter)}))
+      .filter(section => section.items.length > 0) };
+  }
+
+  const featured = featuredNavigation.filter(filter);
+  const shortcuts = featured.filter(item => sidebarPinned.has(item.href));
+  const seen = new Set(shortcuts.map(item => item.href));
+  const sections = navSections.map(section => ({
+    ...section,
+    items: section.items.filter(item => {
+      if (!filter(item) || seen.has(item.href)) return false;
+      seen.add(item.href);
+      return true;
+    }),
+  }));
+  const ungrouped = featured.filter(item => !seen.has(item.href));
+  const attendance = sections.find(section => section.title === "ATENDIMENTO");
+  const triage = sections.find(section => section.title === "TRIAGEM E FERRAMENTAS");
+  const clinical = sections.find(section => section.title === "ACOMPANHAMENTO CLÍNICO");
+  const docs = attendance?.items.filter(item => sidebarDocuments.has(item.href)) ?? [];
+  if (attendance) {
+    attendance.items = [
+      ...attendance.items.filter(item => !sidebarDocuments.has(item.href) && item.href !== "/checagem-dose"),
+      ...ungrouped.filter(item => item.href === "/escuta-clinica"),
+    ];
+  }
+  if (triage) triage.items = [...ungrouped.filter(item => item.href === "/filtro"), ...triage.items];
+  const doseSupport = navSections.find(section => section.title === "ATENDIMENTO")?.items
+    .find(item => item.href === "/checagem-dose" && filter(item));
+  if (clinical && doseSupport) {
+    const calculatorIndex = clinical.items.findIndex(item => item.href === "/calculadora-dose");
+    clinical.items = [...clinical.items.slice(0, calculatorIndex+1), doseSupport, ...clinical.items.slice(calculatorIndex+1)];
+  }
+  const ordered = [
+    sections.find(section => !section.title),
+    attendance,
+    sections.find(section => section.title === "PRÉ-CONSULTA GUIADA"),
+    {title:"DOCUMENTOS",items:docs},
+    triage,
+    sections.find(section => section.title === SOCIAL_NAV_SECTION_TITLE),
+    clinical,
+    ...sections.filter(section => !["", "ATENDIMENTO", "PRÉ-CONSULTA GUIADA", "TRIAGEM E FERRAMENTAS",
+      SOCIAL_NAV_SECTION_TITLE, "ACOMPANHAMENTO CLÍNICO"].includes(section.title)),
+    {title:"OUTRAS ATIVIDADES GUIADAS",items:ungrouped.filter(item => !["/filtro","/escuta-clinica"].includes(item.href))},
+  ].filter((section): section is NavSection => !!section && section.items.length > 0);
+  return { shortcuts: shortcuts.map(display), sections: ordered.map(section => ({
+    ...section, items:section.items.map(display),
+  })) };
+}
+
+const byHref = new Map<string, NavItem>();
+for (const item of allNavigationSections.flatMap(section => section.items)) {
+  const previous = byHref.get(item.href);
+  const aliases = [...new Set([
+    ...(previous?.aliases ?? []),
+    ...(item.aliases ?? []),
+    previous?.label,
+    sidebarTaskLabels[item.href],
+  ].filter((label): label is string => !!label && label !== item.label))];
+  byHref.set(item.href, aliases.length ? { ...item, aliases } : item);
+}
+export const navigablePages = Array.from(byHref.values());
 
 export function normalizeNavigationPath(pathname: string): string {
   const withoutHash = (pathname || "/").replace(/^#/, "");
