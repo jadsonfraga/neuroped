@@ -116,3 +116,17 @@ const clean = buildReceptionDaySheet(
   DATE, { agendaOf: "", generatedAtLocal: `${DATE}T07:45`, truncated: false },
 );
 assert.doesNotMatch(clean.text, /ATENÇÃO: esta folha pode estar incompleta/);
+
+// Uma leitura válida anterior pode ser usada em contingência, mas não como
+// confirmação de que o dia continua igual após uma atualização que falhou.
+const staleOptions = { agendaOf: "", generatedAtLocal: `${DATE}T07:45`, truncated: false, staleRead: true };
+const stale = buildReceptionDaySheet([appointments[0]], DATE, staleOptions);
+assert.match(stale.text, /última leitura disponível, sem confirmação de atualização/i);
+assert.match(stale.text, /07:45/);
+assert.match(stale.text, /Criança Fictícia Beta/);
+const staleEmpty = buildReceptionDaySheet([], DATE, staleOptions);
+assert.match(staleEmpty.text, /Nenhuma consulta constava na última leitura\./);
+assert.doesNotMatch(staleEmpty.text, /Nenhuma consulta marcada neste dia\./);
+assert.doesNotMatch(clean.text, /sem confirmação de atualização/i);
+assert.match(panel, /buildReceptionDaySheet\([^;]*staleRead: day\.isError/, "a impressão envia o estado de desatualização do painel");
+assert.match(procedure, /não presuma que a ação falhou ou foi gravada/i);

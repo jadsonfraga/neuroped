@@ -321,6 +321,13 @@ export function buildPatientMessage(
       return `${clinic} remarcou a consulta${input.context.professionalName ? ` com ${input.context.professionalName}` : ""} de ${previous ?? "horário anterior"} para ${when}.`;
     case "appointment_cancelled":
       return `${clinic} cancelou a consulta${input.context.professionalName ? ` com ${input.context.professionalName}` : ""} de ${when}.`;
+    case "appointment_reminder":
+      // Lembrete gerado pela recepção e enviado manualmente por ela (fora do
+      // e-mail automático). Solicitação ainda não confirmada não é anunciada
+      // como confirmada; remarcar/cancelar é sempre com a recepção.
+      return input.status === "requested"
+        ? `Lembrete: sua solicitação de consulta${whom} para ${when} ainda aguarda confirmação da clínica. Se precisar mudar, fale com a recepção.`
+        : `Lembrete: sua consulta${whom} é em ${when}. Se precisar remarcar ou cancelar, fale com a recepção.`;
     default:
       return `Atualização da consulta${whom} de ${when}: status ${input.status ?? template}.`;
   }

@@ -45,6 +45,9 @@ export default function QualidadePage() {
   const { user, accessMode } = useAuth();
   const principles = principlesFor(storageStatementForAccessMode(accessMode));
   const showAssetAudit = accessMode === "local" || user?.role === "admin";
+  // Fotos reais aprovadas (4 exatas + 4 da segunda leva): ganham moldura de
+  // retrato integral em destaque, em vez da miniatura 4/3 da grade de auditoria.
+  const featuredPhotos = visualAssetRegistry.filter((asset) => asset.portrait && asset.caption);
   const [assetStatus, setAssetStatus] = useState<Record<string, boolean>>({});
   const loadedCount = useMemo(
     () => visualAssetRegistry.filter((asset) => assetStatus[asset.id] === true).length,
@@ -115,16 +118,44 @@ export default function QualidadePage() {
           </div>
         </div>
 
+        <div className="space-y-3" data-testid="qualidade-fotos-destaque">
+          <div>
+            <h3 className="text-base font-bold text-foreground">Fotografia do médico — fotos aprovadas</h3>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              As oito fotos reais aprovadas pelo Dr. Jadson — quatro exatas e quatro da segunda leva — em moldura de retrato integral, sem corte de cabeça ou de corpo.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {featuredPhotos.map((asset) => (
+              <Card key={asset.id} className="overflow-hidden border-border/70 bg-card/90">
+                <div className="relative aspect-[4/5] bg-muted/40">
+                  <SafeAssetImage
+                    src={asset.src}
+                    alt={asset.name}
+                    className="h-full w-full object-cover object-[center_12%]"
+                    fallbackClassName="h-full"
+                    onLoadStateChange={(loaded) => setLoaded(asset.id, loaded)}
+                  />
+                </div>
+                <CardContent className="space-y-1.5 p-4">
+                  <p className="text-sm font-semibold text-foreground">{asset.name}</p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">{asset.caption}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {visualAssetRegistry.map((asset) => {
             const ok = assetStatus[asset.id];
             return (
               <Card key={asset.id} className="overflow-hidden border-border/70 bg-card/90">
-                <div className="relative flex aspect-[4/3] items-center justify-center bg-muted/40 p-3">
+                <div className={`relative flex items-center justify-center bg-muted/40 ${asset.portrait ? "aspect-[4/5]" : "aspect-[4/3] p-3"}`}>
                   <SafeAssetImage
                     src={asset.src}
                     alt={asset.name}
-                    className="h-full w-full rounded-2xl object-contain"
+                    className={asset.portrait ? "h-full w-full object-cover object-[center_12%]" : "h-full w-full rounded-2xl object-contain"}
                     fallbackClassName="h-full"
                     onLoadStateChange={(loaded) => setLoaded(asset.id, loaded)}
                   />
@@ -143,8 +174,7 @@ export default function QualidadePage() {
                     </div>
                     <Badge variant="outline" className="shrink-0 text-[10px]">{asset.status}</Badge>
                   </div>
-                  <p className="text-[11px] text-muted-foreground break-all">{asset.path}</p>
-                  <p className="text-xs leading-relaxed text-muted-foreground">{asset.usage}</p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">{asset.caption ?? asset.usage}</p>
                 </CardContent>
               </Card>
             );

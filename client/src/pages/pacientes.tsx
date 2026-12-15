@@ -38,6 +38,7 @@ import { differenceInYears, parseISO } from "date-fns";
 import { softTap, softTick, softSuccess, softError } from "@/lib/softSounds";
 import { haptic } from "@/lib/haptic";
 import { localIsoDate } from "@/lib/clinicalDate";
+import { userFacingErrorMessage } from "@/lib/apiErrorMessage";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { isAcceptableBirthDate } from "@shared/patientBirthDate";
 import {
@@ -317,10 +318,13 @@ export default function PacientesPage() {
       haptic.success();
       toast({ title: "Paciente criado!" });
     },
-    onError: () => {
+    onError: (error) => {
       softError();
       haptic.error();
-      toast({ title: "Erro ao criar paciente.", variant: "destructive" });
+      toast({
+        title: userFacingErrorMessage(error, "Erro ao criar paciente."),
+        variant: "destructive",
+      });
     },
   });
 
@@ -340,10 +344,13 @@ export default function PacientesPage() {
       haptic.success();
       toast({ title: "Paciente atualizado!" });
     },
-    onError: () => {
+    onError: (error) => {
       softError();
       haptic.error();
-      toast({ title: "Erro ao atualizar paciente.", variant: "destructive" });
+      toast({
+        title: userFacingErrorMessage(error, "Erro ao atualizar paciente."),
+        variant: "destructive",
+      });
     },
   });
 
@@ -362,10 +369,22 @@ export default function PacientesPage() {
       toast({ title: isRemoteClinical ? "Paciente arquivado." : "Paciente removido." });
       setConfirmingDelete(null);
     },
-    onError: () => {
+    onError: (error) => {
       softError();
       haptic.error();
-      toast({ title: isRemoteClinical ? "Erro ao arquivar paciente." : "Erro ao remover paciente.", variant: "destructive" });
+      // Fecha o diálogo e atualiza a lista: o erro precisa ficar visível
+      // (antes o toast aparecia atrás do diálogo de confirmação).
+      setConfirmingDelete(null);
+      invalidateApiQueries(isRemoteClinical ? "/api/live/patients" : "/api/patients");
+      toast({
+        title: userFacingErrorMessage(
+          error,
+          isRemoteClinical
+            ? "Erro ao arquivar paciente."
+            : "Erro ao remover paciente.",
+        ),
+        variant: "destructive",
+      });
     },
   });
 
@@ -646,7 +665,9 @@ export default function PacientesPage() {
       return;
     }
     if (!isAcceptableBirthDate(formBirth, maxBirthDate)) {
-      toast({ title: "Data de nascimento inválida ou no futuro.", variant: "destructive" });
+      // Data real posterior a hoje tem mensagem própria; o resto é data inválida.
+      const future = isAcceptableBirthDate(formBirth, "9999-12-31");
+      toast({ title: future ? "Data de nascimento não pode estar no futuro." : "Data de nascimento inválida.", variant: "destructive" });
       return;
     }
     const data: any = { name: formName.trim() };
@@ -1143,7 +1164,7 @@ export default function PacientesPage() {
           ? `Arquivar ${confirmingDelete?.name ?? "paciente"}?`
           : `Remover ${confirmingDelete?.name ?? "paciente"}?`}
         description={isRemoteClinical
-          ? "O cadastro sai da lista e da busca. Nenhum dado é apagado. A exclusão definitiva é um processo separado e não está disponível nesta tela."
+          ? "Arquivar não é excluir definitivamente: o cadastro sai da lista e da busca. Nenhum dado é apagado. A exclusão definitiva é um processo separado e não está disponível nesta tela."
           : "Esta ação remove o paciente e todos os resultados associados. Não pode ser desfeita."}
         confirmLabel={isRemoteClinical ? "Arquivar" : "Remover"}
         variant={isRemoteClinical ? "default" : "destructive"}

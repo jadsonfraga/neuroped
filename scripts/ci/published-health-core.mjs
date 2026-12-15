@@ -9,6 +9,8 @@ export const PUBLISHED_HEALTH_CHECKS = Object.freeze([
   { platform: "cloudflare", kind: "deploy-sentinel", url: "https://neuroped.pages.dev/deploy-check.json" },
   { platform: "cloudflare", kind: "api-health", url: "https://neuroped.pages.dev/api/health" },
   { platform: "cloudflare", kind: "public-shell", url: "https://neuroped.pages.dev/" },
+  { platform: "cloudflare", kind: "booking-directory", url: "https://neuroped.pages.dev/api/public-booking?action=providers" },
+  { platform: "cloudflare", kind: "booking-profile", url: "https://neuroped.pages.dev/api/public-booking?action=profile" },
   { platform: "vercel", kind: "deploy-sentinel", url: "https://superneuroped.vercel.app/deploy-check.json" },
   { platform: "vercel", kind: "public-shell", url: "https://superneuroped.vercel.app/" },
   { platform: "github-pages", kind: "canonical-redirector", url: "https://jadsonfraga.github.io/neuroped/" },
@@ -41,6 +43,20 @@ export function resolveExpectedCommit(env, eventPayloadText) {
  * @returns {true}
  */
 export function evaluatePublishedHealthCheck(check, body, expectedCommit) {
+  if (check.kind === "booking-profile") {
+    const json = JSON.parse(body);
+    if (json.bookingEnabled !== true || !Array.isArray(json.services) || json.services.length === 0 || !Array.isArray(json.reviews)) {
+      throw new Error("perfil público sem formulário de contato ativo");
+    }
+    return true;
+  }
+  if (check.kind === "booking-directory") {
+    const json = JSON.parse(body);
+    if (!Array.isArray(json.providers) || !json.providers.some((provider) => typeof provider?.slug === "string" && provider.slug.trim())) {
+      throw new Error("diretório público sem profissional para contato");
+    }
+    return true;
+  }
   if (check.kind === "api-health") {
     const json = JSON.parse(body);
     const ok = json.status === "ok"

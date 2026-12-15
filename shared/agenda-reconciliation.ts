@@ -56,6 +56,7 @@ export interface FieldDivergence {
 
 export interface ReconciliationItem {
   classification: ReconciliationClass;
+  sourceSystem?: string;
   sourceId: string;
   targetId?: string;
   startsAtLocal: string;
@@ -129,7 +130,9 @@ export function reconcileFutureAgenda(
     if (k) sourceKeyCounts.set(k, (sourceKeyCounts.get(k) ?? 0) + 1);
   }
   const targetByKey = new Map<string, TargetAppointment[]>();
-  for (const t of futureTarget) {
+  // O corte recorta a lista, não a identidade: um horário remarcado
+  // antes do corte ainda pode pertencer ao mesmo registro da origem.
+  for (const t of target) {
     const k = keyOf(t.sourceSystem, t.sourceId);
     if (k) targetByKey.set(k, [...(targetByKey.get(k) ?? []), t]);
   }
@@ -137,7 +140,7 @@ export function reconcileFutureAgenda(
 
   for (const s of futureSource) {
     const k = keyOf(s.sourceSystem, s.sourceId);
-    const baseItem = { sourceId: s.sourceId ?? "", startsAtLocal: s.startsAtLocal, divergences: [] as FieldDivergence[], reasons: [] as string[] };
+    const baseItem = { sourceSystem: s.sourceSystem, sourceId: s.sourceId ?? "", startsAtLocal: s.startsAtLocal, divergences: [] as FieldDivergence[], reasons: [] as string[] };
 
     if (!k || !s.provenPatientId) {
       push({
@@ -192,7 +195,7 @@ export function reconcileFutureAgenda(
     if (matchedTargetIds.has(t.id)) continue;
     if (!keyOf(t.sourceSystem, t.sourceId)) continue; // agendamento nativo do destino, fora da conciliação
     push({
-      classification: "ausente_na_origem", sourceId: t.sourceId ?? "", targetId: t.id,
+      classification: "ausente_na_origem", sourceSystem: t.sourceSystem, sourceId: t.sourceId ?? "", targetId: t.id,
       startsAtLocal: t.startsAtLocal, divergences: [],
       reasons: ["existe no destino com ID de origem, mas não veio na exportação"],
     }, "ausentesNaOrigem");
@@ -239,11 +242,12 @@ export function planAgendaImport(
       };
     }
   }
-  const absentIds = new Set(
-    report.items.filter((i) => i.classification === "ausente_no_destino").map((i) => i.sourceId),
+  const absentKeys = new Set(
+    report.items.filter((i) => i.classification === "ausente_no_destino")
+      .map((i) => keyOf(i.sourceSystem, i.sourceId)),
   );
   const creates = source
-    .filter((s) => absentIds.has(s.sourceId) && s.startsAtLocal >= options.cutoffLocal)
+    .filter((s) => absentKeys.has(keyOf(s.sourceSystem, s.sourceId)) && s.startsAtLocal >= options.cutoffLocal)
     .map((appointment) => ({
       idempotencyKey: `${appointment.sourceSystem}:${appointment.sourceId}`,
       appointment,

@@ -47,6 +47,8 @@ export interface NavItem {
   icon: LucideIcon;
   tone?: NavTone;
   description?: string;
+  /** Nomes antigos e sinônimos: não aparecem no menu, mas a busca (palette e Home) os encontra. */
+  aliases?: string[];
   /**
    * Fora do menu lateral e dos destaques, mas a rota continua abrindo por link
    * direto e sendo reconhecida (cabeçalho, seção, busca de rota). Usado para
@@ -105,8 +107,9 @@ const dyslexiaRiskNavigation: NavItem = {
 };
 
 const amandaNavigation: NavItem = {
-  href: "/amanda", label: "Amanda", icon: ClipboardList, tone: "priority",
-  description: "Avaliação direta guiada por idade · até 45 min",
+  href: "/amanda", label: "Amanda 60 · Circuito de observação", icon: ClipboardList, tone: "priority",
+  description: "Circuito de observação guiado por idade · roteiro da assistente · sem escore",
+  aliases: ["Amanda"],
 };
 
 const superpowersNavigation: NavItem = {
@@ -188,24 +191,27 @@ export const featuredNavigation: NavItem[] = [
   },
   {
     href: "/pacientes",
-    label: "Pacientes / Prontuário",
+    label: "Prontuários",
     icon: Users,
     tone: "priority",
     description: "Abrir prontuário longitudinal",
+    aliases: ["Pacientes", "Pacientes / Prontuário", "Prontuário"],
   },
   {
     href: "/agenda",
-    label: "Agenda & Gestão",
+    label: "Agenda da clínica",
     icon: Calendar,
     tone: "priority",
     description: "Consultas e organização do atendimento",
+    aliases: ["Agenda & Gestão", "Agenda"],
   },
   {
     href: "/laudo-neuroped",
-    label: "Laudos",
+    label: "Editor de laudos",
     icon: FileText,
     tone: "priority",
-    description: "Documentação clínica",
+    description: "Editar laudos · rascunho, revisão e emissão são passos distintos",
+    aliases: ["Laudos"],
   },
   {
     href: "/receita-c1",
@@ -224,22 +230,24 @@ export const featuredNavigation: NavItem[] = [
     href: "/receita-b1", label: "Receita B1", icon: Pill, tone: "priority",
     description: "Notificação física B · número fornecido pela VISA",
   },
-  { href: "/avaliar-direto", label: "Avaliar direto", icon: Target, tone: "priority", description: "Por idade, objetivo e forma de resposta" },
+  { href: "/avaliar-direto", label: "Escolher atividade por idade", icon: Target, tone: "priority", description: "Atividade avulsa por idade, objetivo e forma de resposta", aliases: ["Avaliar direto"] },
   { href: "/eon-digital", label: "EON Digital · Tablet único", icon: Gamepad2, tone: "priority", description: "32 missões mediadas · 2–5 anos · registro observacional" },
   {
     href: "/renderizador",
-    label: "Renderizador",
+    label: "PANT Studio · Gerar PDF",
     icon: FileText,
     tone: "priority",
-    description: "PANT Studio · Markdown para PDF",
+    description: "Markdown para PDF · revise o texto antes de gerar",
+    aliases: ["Renderizador", "PANT Studio"],
   },
   arenaNavigation,
   {
     href: "/por-faixa-etaria",
-    label: "Por faixa etária",
+    label: "Leitura e ditado",
     icon: PenLine,
     tone: "priority",
     description: "Ditado e leitura · 5–19 anos · acertos e erros em detalhe",
+    aliases: ["Por faixa etária"],
   },
   dyslexiaRiskNavigation,
   {
@@ -279,10 +287,11 @@ export const featuredNavigation: NavItem[] = [
   })),
   {
     href: "/marcacao",
-    label: "Secretaria IA",
+    label: "Contato e lista de espera",
     icon: Calendar,
     tone: "connection",
-    description: "Agendamento próprio NeuroPad · 1 hora por paciente",
+    description: "Contato com a recepção · lista de espera · sem reserva de horário",
+    aliases: ["Secretaria IA", "Marcação", "Lista de espera"],
   },
   // prettier-ignore — formato preservado pelo guard de integração do Conecta.
   { href: "/conecta", label: "NeuroPed Conecta", icon: Activity, tone: "connection", description: "Portais e conexões" },
@@ -299,7 +308,7 @@ export const navSections: NavSection[] = [
   {
     title: SOCIAL_NAV_SECTION_TITLE,
     items: [
-      { href: "/social-mind", label: "Social Mind", icon: Brain, tone: "priority", description: "Cognição social e comunicação" },
+      { href: "/social-mind", label: "Social Mind", icon: Brain, tone: "priority", description: "Situações sociais · cognição social e comunicação" },
       { href: "/habilidades-sociais", label: "Habilidades Sociais", icon: Users, tone: "priority", description: "Roteiro de interação · 17 faixas etárias" },
       { href: "/pragmatica", label: "Pragmática", icon: MessageCircle, tone: "priority", description: "Uso da comunicação no contexto" },
       { href: "/expressoes-idiomaticas", label: "Expressões idiomáticas", icon: MessageCircle, tone: "priority", description: "Linguagem figurada por faixa etária" },
@@ -313,18 +322,18 @@ export const navSections: NavSection[] = [
       superpowersNavigation,
       { href: "/exame-neurologico-mental", label: "Exame neurológico e mental", icon: Brain, description: "Roteiro de exame por faixa etária" },
       { href: "/exame-via-assistente", label: "Exame via assistente", icon: ClipboardCheck, description: "Guia observacional temporário" },
-      { href: "/avaliar-direto", label: "Avaliar direto", icon: Target, tone: "priority", description: "Por idade, objetivo e forma de resposta" },
+      { href: "/avaliar-direto", label: "Escolher atividade por idade", icon: Target, tone: "priority", description: "Atividade avulsa por idade, objetivo e forma de resposta", aliases: ["Avaliar direto"] },
       { href: "/eon-digital", label: "EON Digital · Tablet único", icon: Gamepad2, tone: "priority", description: "32 missões mediadas · 2–5 anos · registro observacional" },
       { href: "/so-tablet", label: "Só tablet", icon: Tablet, tone: "priority", description: "34 atividades virtuais · 17 faixas" },
       { href: "/observacao-motora", label: "Observação Motora", icon: Activity, tone: "priority", description: "O que observar no movimento espontâneo" },
       { href: "/guia-neurologico", label: "Guia Neurológico", icon: BrainCog, tone: "priority", description: "O que pode e o que não pode ser observado no tablet" },
       { href: "/alfabeto", label: "Alfabeto", icon: BookOpen, description: "Reconhecimento de letras bastão e cursivas" },
       { href: "/numeros", label: "Números", icon: Hash, description: "Reconhecimento de números fora de ordem" },
-      { href: "/pacientes", label: "Pacientes / Prontuário", icon: Users, tone: "priority" },
-      { href: "/agenda", label: "Agenda & Gestão", icon: Calendar, tone: "priority" },
-      { href: "/laudo-neuroped", label: "Laudos", icon: FileText, tone: "priority" },
-      { href: "/renderizador", label: "Renderizador", icon: FileText, tone: "priority", description: "PANT Studio · Markdown para PDF" },
-      { href: "/laudo-um-clique", label: "Laudo em um clique", icon: FileText },
+      { href: "/pacientes", label: "Prontuários", icon: Users, tone: "priority", aliases: ["Pacientes", "Pacientes / Prontuário", "Prontuário"] },
+      { href: "/agenda", label: "Agenda da clínica", icon: Calendar, tone: "priority", aliases: ["Agenda & Gestão", "Agenda"] },
+      { href: "/laudo-neuroped", label: "Editor de laudos", icon: FileText, tone: "priority", aliases: ["Laudos"] },
+      { href: "/renderizador", label: "PANT Studio · Gerar PDF", icon: FileText, tone: "priority", description: "Markdown para PDF · revise o texto antes de gerar", aliases: ["Renderizador", "PANT Studio"] },
+      { href: "/laudo-um-clique", label: "Montar rascunho de laudo", icon: FileText, description: "Rascunho para revisão do médico · não é o PDF final", aliases: ["Laudo em um clique"] },
       { href: "/checagem-dose", label: "Checagem de dose (apoio)", icon: ShieldCheck },
       { href: "/receita-c1", label: "Receita C1", icon: Pill, tone: "priority" },
       { href: "/receita-a1", label: "Receita A1", icon: Pill, tone: "priority", description: "Notificação física A · Lista A1" },
@@ -337,7 +346,7 @@ export const navSections: NavSection[] = [
     title: "CLÍNICA E ACOMPANHAMENTO",
     items: [
       { href: "/especialidades", label: "Especialidades", icon: Stethoscope, tone: "golden" },
-      { href: "/neuroacompanhamento", label: "NeuroAcompanhamento", icon: Baby },
+      { href: "/neuroacompanhamento", label: "Acompanhamento", icon: Baby, description: "NeuroAcompanhamento · evolução ao longo do tempo", aliases: ["NeuroAcompanhamento"] },
       { href: "/diario-escola", label: "Diário escolar", icon: ClipboardList },
       { href: "/avaliacao-multiprofissional", label: "Avaliação multiprofissional", icon: ClipboardCheck },
       { href: "/neuropsicologia", label: "Neuropsicologia", icon: BrainCog },
@@ -348,7 +357,7 @@ export const navSections: NavSection[] = [
     title: "TRIAGEM E FERRAMENTAS",
     items: [
       direct5Navigation,
-      { href: "/filtro-escalas", label: "Triar sem cadastrar", icon: Filter, tone: "priority" },
+      { href: "/filtro-escalas", label: "Triar sem cadastrar", icon: Filter, tone: "priority", menuHidden: true, description: "Mesma ferramenta do Filtro de Escalas, em modo efêmero sem cadastro", aliases: ["Filtro de Escalas"] },
       {
         href: "/testes-reconhecimento",
         label: "Teste de Reconhecimento Visual",
@@ -365,10 +374,11 @@ export const navSections: NavSection[] = [
       },
       {
         href: "/por-faixa-etaria",
-        label: "Por faixa etária",
+        label: "Leitura e ditado",
         icon: PenLine,
         tone: "priority",
         description: "Ditado e leitura por faixa etária · 5–19 anos · acertos e erros em detalhe",
+        aliases: ["Por faixa etária"],
       },
       dyslexiaRiskNavigation,
       {
@@ -386,7 +396,7 @@ export const navSections: NavSection[] = [
       { href: "/inventarios-auto", label: "Autoavaliação", icon: ClipboardList },
       { href: "/ahsd-tea", label: "AH/SD × TEA", icon: Sparkles },
       { href: "/psiquiatria", label: "Guia psiquiátrico", icon: BrainCog },
-      { href: "/caa", label: "CAA · Vou Falar", icon: MessageCircle },
+      { href: "/caa", label: "CAA · Vou Falar", icon: MessageCircle, description: "Comunicação alternativa · recurso de comunicação, não é teste" },
     ],
   },
   {
