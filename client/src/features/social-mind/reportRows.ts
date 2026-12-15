@@ -6,14 +6,36 @@ import {
 import type { AssessmentEntry, PatientProfile } from "./taskTypes";
 
 export const socialMindTitle = "NeuroPed Social Mind";
+/** Nome do registro quando a sessão foi feita em /pragmatica (recorte do Social Mind). */
+export const pragmaticaTitle = "NeuroPed Pragmática · recorte do Social Mind";
+
+export function socialMindRecordTitle(pragmaticsOnly = false): string {
+  return pragmaticsOnly ? pragmaticaTitle : socialMindTitle;
+}
+
+const CHILD_CHOICE_PREFIX = "Escolha na tela da criança: ";
+
+/**
+ * Junta a opção tocada pela criança ao que o profissional já digitou, sem apagar
+ * o texto dele. Sem texto digitado, a escolha entra como está (contrato antigo).
+ * Com texto, a escolha fica numa linha própria, marcada como da tela da criança;
+ * voltar à tela de novo troca só essa linha.
+ */
+export function mergeChildChoice(typed: string, choice: string | undefined): string {
+  if (!choice) return typed;
+  const kept = typed.split("\n").filter(line => !line.startsWith(CHILD_CHOICE_PREFIX)).join("\n").trim();
+  if (!kept) return choice;
+  return `${kept}\n${CHILD_CHOICE_PREFIX}${choice}`;
+}
 export const socialMindDescription = "Instrumento autoral, observacional, em desenvolvimento e sem validação psicométrica.";
 
 const controlResultLabels = { pass: "Confirmado", fail: "Falhou", "not-tested": "Não verificado" };
 const supportLabels = { "level-1": "TEA nível 1 informado", "level-2": "TEA nível 2 informado", unknown: "Nível de suporte não informado" };
 
-function reportMetadata(months: number, profile?: PatientProfile) {
+function reportMetadata(months: number, profile?: PatientProfile, pragmaticsOnly = false) {
   return [
     socialMindDescription,
+    pragmaticsOnly ? "Recorte desta sessão: Pragmática (compreensão e expressão). Tarefas de teoria da mente não fazem parte do recorte." : "",
     `Versão do instrumento: ${SOCIAL_MIND_VERSION}. Idade cronológica: ${months} meses completos.`,
     "Apresentação guiada · revisão de 4 de dezembro de 2026.",
     profile ? supportLabels[profile.support] : "",
@@ -26,9 +48,9 @@ function observedText(label: string, value: string): string {
   return `${label}: ${value.trim() || "Não registrado"}`;
 }
 
-export function buildSocialMindRows(months: number, entries: readonly AssessmentEntry[], profile?: PatientProfile) {
+export function buildSocialMindRows(months: number, entries: readonly AssessmentEntry[], profile?: PatientProfile, pragmaticsOnly = false) {
   if (!isSocialMindAge(months)) throw new Error("Idade do registro Social Mind fora do catálogo.");
-  const tasks = new Map(tasksForAge(months).map(task => [task.id, task]));
+  const tasks = new Map(tasksForAge(months).filter(task => !pragmaticsOnly || task.domain === "pragmatics").map(task => [task.id, task]));
   const seen = new Set<string>();
   const recorded = entries.map((entry, index) => {
     const task = tasks.get(entry.taskId);
@@ -65,5 +87,5 @@ export function buildSocialMindRows(months: number, entries: readonly Assessment
   const grouped = Object.keys(subdomainLabels).flatMap(subdomain =>
     details.filter(item => item.subdomain === subdomain).map(({ id, question, answer }) => ({ id, question, answer })),
   );
-  return [{ id: "social-mind-context", question: "Contexto do registro", answer: reportMetadata(months, profile) }, ...grouped];
+  return [{ id: "social-mind-context", question: "Contexto do registro", answer: reportMetadata(months, profile, pragmaticsOnly) }, ...grouped];
 }

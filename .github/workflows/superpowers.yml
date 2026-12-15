@@ -1,0 +1,42 @@
+name: Superpowers proof
+on:
+  pull_request:
+    paths:
+      - shared/superpowers/**
+      - functions/api/superpowers/**
+      - client/src/features/superpowers/**
+      - client/public/superpowers/**
+      - client/public/_headers
+      - client/public/sw.js
+      - client/src/App.tsx
+      - client/src/data/navigation.ts
+      - client/src/security/**
+      - scripts/superpowers/**
+      - scripts/lib/headers-file.mjs
+      - scripts/lib/browser-audit-runtime.mjs
+      - scripts/lib/synthetic-clinical-api.mjs
+      - tests/unit/superpowers-*.test.ts
+      - tests/e2e/superpowers.mjs
+      - .github/workflows/superpowers.yml
+permissions:
+  contents: read
+concurrency:
+  group: superpowers-proof-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  superpowers-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run superpowers:check
+      - run: npm run test:superpowers
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e:superpowers

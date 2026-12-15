@@ -6,6 +6,7 @@
 // app em 17/10/2026 com o instrumento licenciado. Sem escore → "sem-escore".
 // ============================================================================
 import type { EscalaPontuada } from "./tipos";
+import { metadadosDaAplicacao } from "../scaleResultProvenance";
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return Boolean(v) && typeof v === "object" && !Array.isArray(v);
@@ -50,6 +51,7 @@ export function escalasDeResultados(resultados: unknown[]): EscalaPontuada[] {
       escore,
       classificacao,
       origem,
+      ...metadadosDaAplicacao(r),
       leitura: "",
       incluir: escore !== null || classificacao !== "",
     };

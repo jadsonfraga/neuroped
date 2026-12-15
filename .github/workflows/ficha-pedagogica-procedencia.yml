@@ -1,0 +1,50 @@
+name: Ficha pedagógica — procedência e idade
+
+on:
+  pull_request:
+    paths:
+      - client/src/pages/tde2.tsx
+      - client/src/pages/paciente-detalhe.tsx
+      - client/src/lib/fichaPedagogicaAutoral.ts
+      - tests/unit/ficha-pedagogica-autoral.test.ts
+      - tests/unit/ficha-pedagogica-procedencia.test.ts
+      - tests/e2e/ficha-pedagogica-autoral.mjs
+      - tests/e2e/ficha-pedagogica-procedencia.mjs
+      - tests/e2e/ficha-pedagogica-origem-legada.mjs
+      - scripts/lib/synthetic-clinical-api.mjs
+      - .github/workflows/ficha-pedagogica-procedencia.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ficha-pedagogica-procedencia-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ficha-pedagogica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: "Prova unitária: idade, origem, contexto e registro antigo"
+        run: node --import tsx --test tests/unit/ficha-pedagogica-procedencia.test.ts tests/unit/ficha-pedagogica-autoral.test.ts
+      - name: TypeScript
+        run: npm run check
+      - name: Lint
+        run: npm run lint
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E — idade e faixa separadas, origem por item, nenhuma gravação sem clique
+        run: npm run test:e2e:ficha-pedagogica-procedencia
+      - name: E2E — ficha autoral existente com os campos obrigatórios
+        run: npm run test:e2e:ficha-pedagogica
+      - name: E2E — origem não registrada em registros antigos no prontuário
+        run: npm run test:e2e:ficha-origem-legada

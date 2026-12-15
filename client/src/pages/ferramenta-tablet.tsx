@@ -12,6 +12,7 @@ import { TabletMotorGuide } from "@/components/TabletMotorGuide";
 import { TabletNeuroBrief } from "@/components/TabletNeuroBrief";
 import { examExamples } from "@/data/clinicalAssistantGuide";
 import { AssistantExamSession } from "@/pages/exame-via-assistente";
+import { FamilyActivityBriefFor } from "@/components/family/FamilyActivityBrief";
 
 type ReferenceStep = "prepare" | "observe" | "review";
 type Tool = "tablet" | "motor" | "neuro";
@@ -33,8 +34,21 @@ function TabletReference({ tool }: { tool: "motor" | "neuro" }) {
     setStage(step);
     requestAnimationFrame(() => {
       const target = step === "prepare" ? ageSelect.current : stageTitle.current;
-      target?.focus({ preventScroll: true });
-      target?.scrollIntoView({ block: "center", behavior: "instant" });
+      if (!target) return;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "center", behavior: "instant" });
+      // Em zoom alto as barras fixas reduzem a área realmente visível.
+      const header = document.querySelector<HTMLElement>(".np-app-mobile-header");
+      const dock = document.querySelector<HTMLElement>('[data-testid="mobile-primary-dock"]');
+      const top = header?.getBoundingClientRect().bottom || 0;
+      const dockRect = dock?.getBoundingClientRect();
+      const bottom = dockRect?.height ? Math.min(window.innerHeight, dockRect.top) : window.innerHeight;
+      if (bottom <= top) return;
+      const rect = target.getBoundingClientRect();
+      const adjustment = rect.height > bottom - top || rect.top < top
+        ? rect.top - top
+        : Math.max(0, rect.bottom - bottom);
+      if (adjustment !== 0) window.scrollBy({ top: adjustment, behavior: "instant" });
     });
   }
   return (
@@ -81,6 +95,6 @@ function TabletReference({ tool }: { tool: "motor" | "neuro" }) {
 }
 
 export default function FerramentaTablet({ tool }: { tool: Tool }) {
-  if (tool === "tablet") return <AssistantExamSession standaloneTablet />;
+  if (tool === "tablet") return <><FamilyActivityBriefFor id="so-tablet" /><AssistantExamSession standaloneTablet /></>;
   return <TabletReference key={tool} tool={tool} />;
 }

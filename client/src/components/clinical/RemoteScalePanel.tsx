@@ -11,7 +11,9 @@ import { authFetch } from "@/lib/authClient";
 import { queryClient } from "@/lib/queryClient";
 import {
   REMOTE_SCALE_SUMMARIES,
+  REMOTE_SCALE_INVITE_MAX_HOURS,
   remoteScaleRespondentKinds,
+  remoteScaleMatchesRespondent,
   type RemoteScaleId,
   type RemoteScaleRespondentKind,
 } from "@shared/remoteScaleCatalog";
@@ -106,8 +108,11 @@ function RemoteScaleWorkspace({ userId, activeClinicId, patientId }: {
 }) {
   const { toast } = useToast();
   const [respondentKind, setRespondentKind] = useState<RemoteScaleRespondentKind>("family");
-  const [scaleId, setScaleId] = useState<RemoteScaleId>(REMOTE_SCALE_SUMMARIES[0].id);
-  const [shareLink, setShareLink] = useState("");
+  const [requestedScaleId, setScaleId] = useState<RemoteScaleId>(REMOTE_SCALE_SUMMARIES[0].id);
+  const eligibleScales = REMOTE_SCALE_SUMMARIES.filter(({ id }) => remoteScaleMatchesRespondent(id, respondentKind));
+  const scaleId = eligibleScales.find(({ id }) => id === requestedScaleId)?.id ?? eligibleScales[0]?.id;
+  const [share, setShare] = useState<{ link: string; expiresAt: string; invitationId: string } | null>(null);
+  const shareLink = share?.link ?? "";
 
   const queryKey = ["remote-scale-invitations", userId, activeClinicId, patientId] as const;
   const queryUrl = `/api/live/scale-invitations?clinicId=${encodeURIComponent(activeClinicId ?? "")}&patientId=${encodeURIComponent(patientId)}`;
@@ -134,17 +139,18 @@ function RemoteScaleWorkspace({ userId, activeClinicId, patientId }: {
   const items = useMemo(() => listQuery.data?.data ?? [], [listQuery.data]);
 
   const createMutation = useMutation({
+    onMutate: () => setShare(null),
     mutationFn: () =>
-      scaleRequest<{ token: string; scaleName: string }>("POST", "/api/live/scale-invitations", {
+      scaleRequest<{ id: string; token: string; expiresAt: string }>("POST", "/api/live/scale-invitations", {
         clinicId: activeClinicId,
         patientId,
         respondentKind,
         scaleId,
-        expiresInHours: 168,
+        expiresInHours: REMOTE_SCALE_INVITE_MAX_HOURS,
       }),
     onSuccess: (data) => {
       const link = `${publicScaleOrigin()}/escala.html#token=${encodeURIComponent(data.token)}`;
-      setShareLink(link);
+      setShare({ link, expiresAt: data.expiresAt, invitationId: data.id });
       toast({
         title: "Link seguro criado",
         description: "Copie e envie agora: o token não poderá ser recuperado depois.",
@@ -170,6 +176,9 @@ function RemoteScaleWorkspace({ userId, activeClinicId, patientId }: {
         ...input,
       }),
     onSuccess: (_data, variables) => {
+      if (variables.action === "revoke") {
+        setShare((current) => current?.invitationId === variables.invitationId ? null : current);
+      }
       const labels = { revoke: "Convite revogado", review: "Resposta marcada como revisada" } as const;
       toast({ title: labels[variables.action] });
     },
@@ -221,7 +230,7 @@ function RemoteScaleWorkspace({ userId, activeClinicId, patientId }: {
               <p className="text-sm font-bold">Escala para responder em casa</p>
             </div>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">
-              Link temporário, sem PIN nem login: a família abre em qualquer dispositivo e responde de casa. A pontuação/interpretação fica só com você, ao revisar aqui.
+              Gere um link de {REMOTE_SCALE_INVITE_MAX_HOURS} horas para um questionário disponível para uso em casa. A família responde sem login e você revisa as respostas aqui.
             </p>
           </div>
           <Badge variant="secondary">LIVE · revisão humana</Badge>
@@ -248,8 +257,8 @@ function RemoteScaleWorkspace({ userId, activeClinicId, patientId }: {
               onChange={(event) => setScaleId(event.target.value as RemoteScaleId)}
               className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground"
             >
-              {REMOTE_SCALE_SUMMARIES.map((summary) => (
-                <option key={summary.id} value={summary.id}>{summary.name} — {summary.fullName}</option>
+              {eligibleScales.map((summary) => (
+                <option key={summary.id} value={summary.id}>{summary.name} — {summary.fullName} · {summary.ageLabel}</option>
               ))}
             </select>
           </label>
@@ -257,15 +266,15 @@ function RemoteScaleWorkspace({ userId, activeClinicId, patientId }: {
           <Button
             type="button"
             onClick={() => createMutation.mutate()}
-            disabled={createMutation.isPending}
+            disabled={createMutation.isPending || !scaleId}
             className="gap-2"
           >
             <Send className="h-4 w-4" />
-            {createMutation.isPending ? "Criando…" : "Gerar link · 7 dias"}
+            {createMutation.isPending ? "Criando…" : `Gerar link · ${REMOTE_SCALE_INVITE_MAX_HOURS} horas`}
           </Button>
         </div>
 
-        {shareLink && (
+        {share && (
           <div className="rounded-xl border border-border bg-muted/35 p-3">
             <div className="flex items-center gap-2 text-xs font-bold">
               <Link2 className="h-4 w-4" /> Link exibido uma única vez
@@ -286,10 +295,10 @@ function RemoteScaleWorkspace({ userId, activeClinicId, patientId }: {
                   <Share2 className="h-4 w-4" aria-hidden="true" /> Compartilhar
                 </Button>
               )}
-              <Button type="button" variant="ghost" onClick={() => setShareLink("")}>Ocultar</Button>
+              <Button type="button" variant="ghost" onClick={() => setShare(null)}>Ocultar</Button>
             </div>
             <p className="mt-2 text-[11px] text-muted-foreground">
-              O segredo não é persistido em texto claro. Se o link for perdido, revogue o convite e gere outro.
+              Válido até {formatDateTime(share.expiresAt)} ou até o primeiro envio. Compartilhe apenas com o respondente autorizado: quem estiver com o link pode abrir o questionário. Se perder o link, revogue o convite e gere outro.
             </p>
           </div>
         )}

@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { useId, useRef, useState } from "react";
-import { adultHoldHint, useAdultHold } from "@/hooks/useAdultHold";
+import { useEffect, useId, useRef, useState } from "react";
+import { adultHoldHint, useAdultHold, useEscapeHold } from "@/hooks/useAdultHold";
 import { Link } from "wouter";
 import { Brain, Eye, Hand, MessageCircle, Users, CheckCircle2, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
 import { getAuthSessionEpoch } from "@/lib/authClient";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
+import { useSpeech } from "@/hooks/useSpeech";
 import { roleHasPermission } from "@shared/permissions";
 import { DIRECT5_VERSION, direct5Stations, tasksForDirect5Age, pendingDirect5Tasks, canRecord, direct5Rows, outcomes, accessOptions, modalities, type Direct5Domain, type Observation, type Task } from "./bank";
 
@@ -40,7 +41,16 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adu
   const back = useAdultHold(onBack, adultHold);
   const pause = useAdultHold(() => { setPaused(!paused); onPauseChange?.(!paused); }, adultHold);
   const advanceRule = useAdultHold(() => rule?.onNext(), adultHold);
+  // Escape com a mesma proteção do botão quando a Amanda abre (item 16):
+  // toque pausa e avisa; fechar exige segurar Escape por 1 segundo.
+  const escape = useEscapeHold(onBack, adultHold, () => { setPaused(true); onPauseChange?.(true); });
   const heading = useRef<HTMLHeadingElement>(null);
+  // Voz para a criança (1 a 6 anos): lê exatamente o enunciado exibido; nada é dito sobre acerto ou erro.
+  const { supported: voiceSupported, speaking, speak, cancel } = useSpeech();
+  const cueText = !hidden && task.preview ? "Veja em que lugar a figura apareceu. Espere a aplicadora esconder a figura." : task.childCue;
+  useEffect(() => cancel, [cancel, task.id]);
+  useEffect(() => { if (paused) cancel(); }, [paused, cancel]);
+  const lastTap = taps.length > 0 ? taps[taps.length - 1] : null;
   return <Dialog.Root open>
     <Dialog.Portal>
       <Dialog.Overlay className="fixed inset-0 z-[100] bg-background" />
@@ -49,26 +59,29 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adu
         onEscapeKeyDown={event => { event.preventDefault(); setPaused(true); onPauseChange?.(true); }}
         onOpenAutoFocus={event => { event.preventDefault(); heading.current?.focus(); }}
         onCloseAutoFocus={event => event.preventDefault()}>
-        <div className="flex flex-wrap justify-between gap-2 border-b pb-3">
+        <div className="sticky top-0 z-10 flex flex-wrap justify-between gap-2 border-b bg-background pb-3">
           <Button type="button" variant="outline" aria-describedby={adultHold ? hintId : undefined} {...back.props}>Voltar à aplicadora</Button>
           <Button type="button" variant="outline" aria-describedby={adultHold ? hintId : undefined} {...pause.props}>{paused ? "Retomar" : "Pausar"}</Button>
         </div>
-        {adultHold && <p id={hintId} aria-live="polite" className="pt-2 text-xs text-muted-foreground">{adultHoldHint(back.state !== "idle" ? back.state : pause.state !== "idle" ? pause.state : advanceRule.state)}</p>}
+        {adultHold && <p id={hintId} aria-live="polite" className="pt-2 text-xs text-muted-foreground">{escape.tapped
+          ? "Para voltar, segure Esc ou o botão “Voltar à aplicadora” por 1 segundo."
+          : adultHoldHint(back.state !== "idle" ? back.state : pause.state !== "idle" ? pause.state : advanceRule.state)}</p>}
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-5 py-5 text-center">
           <Dialog.Title ref={heading} tabIndex={-1} className="text-2xl font-semibold">{paused ? "Atividade em pausa" : "Sua vez"}</Dialog.Title>
           {!paused && <ActivityPath label="Passos da oportunidade" steps={["Ver ou ouvir", "Sua vez", "Devolver a tela"]} current={!hidden && task.preview ? 0 : 1} />}
           {!paused && rule && <p role="status" data-testid="direct5-rule" className="font-semibold">Regra {rule.current} · {rule.current === 1 ? "vermelho" : "azul"}</p>}
           {!paused && rule?.current === 1 && taps.length < 24 && <Button type="button" variant="outline" aria-describedby={adultHold ? hintId : undefined} {...advanceRule.props}>Iniciar segunda regra</Button>}
           {!paused && <p data-testid="direct5-child-cue" className="mx-auto max-w-lg rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 text-base font-semibold sm:text-xl">
-            {!hidden && task.preview ? "Veja em que lugar a figura apareceu. Espere a aplicadora esconder a figura." : task.childCue}
+            {cueText}
           </p>}
+          {!paused && voiceSupported && <Button type="button" variant="outline" size="lg" data-testid="direct5-ouvir" className="mx-auto min-h-12 rounded-full px-6 text-base" aria-label="Ouvir o enunciado" onClick={() => speak(cueText, 0.8)}>{speaking ? "🔊 Falando…" : "🔊 Ouvir"}</Button>}
           {!paused && (!hidden && task.preview ? <>
             <Visuals items={task.preview} fixedPositions />
             <Button type="button" variant="outline" onClick={() => setHidden(true)}>Ocultar estímulo (aplicadora)</Button>
           </> : <>
             {!task.preview && task.stimulus.length > 0 && <Visuals items={task.stimulus} />}
             {task.mode === "touch" && <div className={task.preview ? "grid grid-cols-2 gap-3" : "grid grid-cols-2 gap-3 sm:grid-cols-3"} role="group" aria-label="Alternativas">
-              {task.choices.map(choice => <button data-testid="direct5-choice" type="button" key={choice} aria-label={choice} disabled={taps.length >= 24} onClick={() => onTap(choice)} className="min-h-24 min-w-0 rounded-2xl border-2 border-border bg-card px-2 py-4 text-3xl font-semibold focus-visible:outline focus-visible:outline-2 active:bg-muted sm:text-5xl">{task.preview ? "⬜" : choice}</button>)}
+              {task.choices.map(choice => <button data-testid="direct5-choice" type="button" key={choice} aria-label={choice} disabled={taps.length >= 24} onClick={() => onTap(choice)} data-last-tap={lastTap === choice ? "true" : undefined} className={`min-h-24 min-w-0 rounded-2xl border-2 bg-card px-2 py-4 text-3xl font-semibold transition-transform focus-visible:outline focus-visible:outline-2 active:scale-95 active:bg-muted sm:text-5xl ${lastTap === choice ? "border-primary ring-2 ring-primary/40" : "border-border"}`}>{task.preview ? "⬜" : choice}</button>)}
             </div>}
             {task.mode === "touch" && taps.length > 0 && <p role="status" className="text-sm text-muted-foreground">{taps.length >= 24 ? "Limite de 24 seleções registrado; devolva o dispositivo à aplicadora." : "Toque registrado. Continue quando desejar."}</p>}
           </>)}
@@ -90,6 +103,8 @@ function Direct5Session() {
   const [drafts, setDrafts] = useState<Record<string, Observation>>({});
   const [records, setRecords] = useState<Record<string, Observation>>({});
   const [date, setDate] = useState<Date>(() => new Date());
+  const [startedAt, setStartedAt] = useState<Date | null>(null);
+  const [conductedBy, setConductedBy] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const lastRecorded = useRef<string | null>(null);
@@ -116,6 +131,7 @@ function Direct5Session() {
     setQueue(next);
     setIndex(0);
     setFull(domain === undefined);
+    setStartedAt(previous => previous ?? new Date());
     setPhase("apply");
   }
   function finish() {
@@ -150,6 +166,7 @@ function Direct5Session() {
     setRecords({});
     setSaved(false);
     setSaving(false);
+    setStartedAt(null);
     lastRecorded.current = null;
     setPhase("setup");
   }
@@ -157,7 +174,7 @@ function Direct5Session() {
 
   if (phase === "child" && task) return <Direct5ChildView key={task.id} task={task} taps={draft.taps}
     onTap={value => editDraft(previous => ({ ...previous, taps: previous.taps.length < 24 ? [...previous.taps, value] : previous.taps }))}
-    onBack={() => setPhase("apply")} />;
+    onBack={() => setPhase("apply")} adultHold />;
 
   return <section data-testid="direct5-workspace" className="mx-auto max-w-5xl space-y-4 pb-12">
     <header className="space-y-3 rounded-3xl border bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-7">
@@ -172,6 +189,7 @@ function Direct5Session() {
       {phase === "setup" && <Card><CardContent className="space-y-4 p-5">
         <h2 className="text-xl font-semibold">Preparar a aplicação</h2>
         <label className="block text-sm font-semibold">Idade cronológica (meses completos)<input type="number" inputMode="numeric" min={24} max={71} step={1} value={age} onChange={event => setAge(event.currentTarget.value)} className="mt-2 block min-h-12 w-full rounded-xl border bg-background p-3" /></label>
+        <label className="block text-sm font-semibold">Quem conduz (opcional)<input type="text" maxLength={80} autoComplete="off" value={conductedBy} onChange={event => setConductedBy(event.currentTarget.value)} className="mt-2 block min-h-12 w-full rounded-xl border bg-background p-3" data-testid="direct5-conducted-by" /></label>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Atalhos de idade">
           {[24,36,48,60].map(value => <Button key={value} type="button" variant="outline" onClick={() => setAge(String(value))}>{value / 12} anos exatos</Button>)}
         </div>
@@ -235,7 +253,7 @@ function Direct5Session() {
       <Card data-testid="direct5-review"><CardContent className="space-y-4 p-5"><h2 className="text-xl font-semibold">Revisão clínica · {count}/{tasks.length} oportunidades registradas</h2><p className="text-sm text-muted-foreground">Confira respostas, interferentes e oportunidades não aplicadas. Não há classificação normativa nem inferência automática. O médico integra os achados à história, exame e demais avaliações.</p>
         {items.map((item, i) => <div key={item.id} data-testid={i > 0 ? "direct5-report-item" : undefined} className="border-t pt-3"><p className="font-semibold">{item.question}</p><p className="whitespace-pre-wrap break-words text-sm">{item.answer}</p></div>)}
       </CardContent></Card>
-      <ClinicalReport scaleName={TITLE} scaleFullName={DIRECT5_VERSION + " · Registro observacional autoral"} patientAge={months + " meses completos"} applicationDate={date} items={items} localExportOnly />
+      <ClinicalReport scaleName={TITLE} scaleFullName={DIRECT5_VERSION + " · Registro observacional autoral"} patientAge={months + " meses completos"} applicationDate={date} items={items} localExportOnly session={{ startedAt: startedAt ?? undefined, conductedBy, completed: count, planned: tasks.length }} />
       {canSave && !saved && <SaveToPatient scaleName={TITLE} instrumentVersion={DIRECT5_VERSION} patientAge={months + " meses completos"} applicationDate={date} responses={items} responseItemIds={items.map(item => item.id)} existingPatientsOnly observational onSavePending={setSaving} onSaved={() => { setSaved(true); setSaving(false); }} />}
       {!canSave && <p className="text-sm text-muted-foreground">Salvamento disponível apenas em clínica autenticada com permissão de escrita.</p>}
       {saved && <p role="status" className="font-semibold">Registro salvo no prontuário.</p>}

@@ -45,7 +45,7 @@ function escapeCell(cell) {
 }
 
 function splitPipeRow(line) {
-  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((c) => c.trim());
+  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
 }
 
 function isPipeSeparator(line) {
@@ -53,13 +53,19 @@ function isPipeSeparator(line) {
 }
 
 function tableToMarkdown(rows) {
-  const cols = Math.max(...rows.map((r) => r.length));
+  const cols = rows.reduce((width, row) => Math.max(width, row.length), 0);
   const pad = (r) => [...r, ...Array(cols - r.length).fill("")];
   const line = (r) => "| " + pad(r).map((c) => escapeCell(c) || " ").join(" | ") + " |";
   return [line(rows[0]), "| " + Array(cols).fill("---").join(" | ") + " |", ...rows.slice(1).map(line)].join("\n");
 }
 
-const TAB_ROW = (l) => l.includes("\t") && l.split("\t").filter((c) => c.trim()).length >= 2;
+function tabCells(line, expectedWidth = 0) {
+  if (!line.includes("\t")) return null;
+  const cells = line.split("\t");
+  const filled = cells.filter((cell) => cell.trim()).length;
+  if (filled >= 2 || (filled === 1 && cells.length === expectedWidth)) return cells;
+  return null;
+}
 const FRAMED_ROW = (l) => /^\s*\|.*\|\s*$/.test(l);
 const PIPE_ROW = (l) => FRAMED_ROW(l) && splitPipeRow(l).length >= 2;
 const BARE_PIPE_ROW = (l) => /(?<!\\)\|/.test(l) && splitPipeRow(l).length >= 2;
@@ -71,11 +77,13 @@ const SPACE_ROW = (l) => !/[\t|]/.test(l) && l.trim().split(/\s{2,}/).length >= 
 // without the outer bars and columns separated by two or more spaces.
 function readDelimited(lines, start, loose) {
   const first = lines[start];
-  const pipeRow = loose ? BARE_PIPE_ROW : PIPE_ROW;
+  const hasMarkdownSeparator = isPipeSeparator(lines[start + 1] ?? "");
+  const pipeRow = loose || hasMarkdownSeparator ? BARE_PIPE_ROW : PIPE_ROW;
   // A one-column Markdown table (the framed title produced for free-text prescriptions) is a table
   // only when its separator row follows, so reapplying the structuring to its own output is stable.
-  const oneColumn = FRAMED_ROW(first) && isPipeSeparator(lines[start + 1] ?? "");
-  const kind = TAB_ROW(first) ? "tab" : pipeRow(first) || oneColumn ? "pipe" : loose && SPACE_ROW(first) ? "space" : null;
+  const oneColumn = FRAMED_ROW(first) && hasMarkdownSeparator;
+  const firstTabRow = tabCells(first);
+  const kind = firstTabRow ? "tab" : pipeRow(first) || oneColumn ? "pipe" : loose && SPACE_ROW(first) ? "space" : null;
   if (!kind) return null;
   const rows = [];
   let i = start;
@@ -87,8 +95,14 @@ function readDelimited(lines, start, loose) {
       hasSeparator = true;
       continue;
     }
-    if (kind === "tab" ? !TAB_ROW(l) : kind === "pipe" ? !(pipeRow(l) || (oneColumn && FRAMED_ROW(l))) : !SPACE_ROW(l)) break;
-    rows.push(kind === "tab" ? l.split("\t") : kind === "pipe" ? splitPipeRow(l) : l.trim().split(/\s{2,}/));
+    if (kind === "tab") {
+      const cells = tabCells(l, firstTabRow.length);
+      if (!cells) break;
+      rows.push(cells);
+      continue;
+    }
+    if (kind === "pipe" ? !(pipeRow(l) || (oneColumn && FRAMED_ROW(l))) : !SPACE_ROW(l)) break;
+    rows.push(kind === "pipe" ? splitPipeRow(l) : l.trim().split(/\s{2,}/));
   }
   return rows.length ? { kind, rows, end: i, hasSeparator } : null;
 }
@@ -96,8 +110,13 @@ function readDelimited(lines, start, loose) {
 function readTable(lines, start, loose = false) {
   const table = readDelimited(lines, start, loose);
   if (!table || table.rows.length < 2) return null;
-  const framed = lines.slice(start, table.end).every((l) => FRAMED_ROW(l) || isPipeSeparator(l));
-  if (table.kind === "pipe" && table.hasSeparator && framed) {
+  // Marked discards cells beyond the header width. Normalize irregular tables
+  // before lexing so every cell reaches the PDF.
+  const width = table.rows[0].length;
+  const rectangular = table.rows.every((row) => row.length === width);
+  const separatorWidth = table.hasSeparator ? splitPipeRow(lines[start + 1]).length : 0;
+  const framed = FRAMED_ROW(lines[start]);
+  if (table.kind === "pipe" && framed && rectangular && separatorWidth === width) {
     return { end: table.end, markdown: lines.slice(start, table.end).join("\n"), converted: false };
   }
   return { end: table.end, markdown: tableToMarkdown(table.rows), converted: true };
@@ -195,70 +214,78 @@ export function structurePastedText(input) {
   let lists = 0;
   let inFence = false;
 
-  const nextText = (from) => {
-    for (let j = from; j < lines.length; j++) if (lines[j].trim()) return lines[j].trim();
-    return "";
-  };
-  const previousText = (from) => {
-    for (let j = from - 1; j >= 0; j--) if (lines[j].trim()) return lines[j].trim();
-    return "";
-  };
+  const followingText = new Array(lines.length);
+  let nextNonblank = "";
+  for (let i = lines.length - 1; i >= 0; i--) {
+    followingText[i] = nextNonblank;
+    nextNonblank = lines[i].trim() || nextNonblank;
+  }
+  let previousNonblank = "";
+  let previousBlock;
+  let previousWasBlank = true;
   // Loose delimiters (pipes without outer bars, columns split by 2+ spaces) are read only
   // right after a clinical table title or on a row that starts with a column name.
-  const looseContext = (i) => {
-    if (isClinicalTitle(previousText(i))) return true;
-    const delimited = readDelimited(lines, i, true);
-    return Boolean(delimited && isHeaderRow(delimited.rows[0]));
+  const looseContext = (raw, preceding) => {
+    if (isClinicalTitle(preceding)) return true;
+    if (BARE_PIPE_ROW(raw)) return isHeaderRow(splitPipeRow(raw));
+    return SPACE_ROW(raw) && isHeaderRow(raw.trim().split(/\s{2,}/));
+  };
+  const append = (block) => {
+    blocks.push(block);
+    previousWasBlank = block.type === "blank";
+    if (!previousWasBlank) previousBlock = block;
   };
 
   for (let i = 0; i < lines.length; i++) {
     const raw = lines[i];
     const line = raw.trim();
+    const preceding = previousNonblank;
+    if (line) previousNonblank = line;
     if (/^```/.test(line)) inFence = !inFence;
     if (inFence || /^```/.test(line)) {
-      blocks.push({ type: "raw", text: raw });
+      append({ type: "raw", text: raw });
       continue;
     }
     if (!line) {
-      blocks.push({ type: "blank" });
+      append({ type: "blank" });
       continue;
     }
-    const table = readTable(lines, i, looseContext(i)) || readClinicalTable(lines, i);
+    const table = readTable(lines, i, looseContext(raw, preceding)) || readClinicalTable(lines, i);
     if (table) {
-      blocks.push({ type: "table", text: table.markdown });
+      append({ type: "table", text: table.markdown });
       if (table.converted) tables++;
       i = table.end - 1;
+      previousNonblank = lines[i].trim();
       continue;
     }
     if (mode === "markdown") {
-      blocks.push({ type: "raw", text: raw });
+      append({ type: "raw", text: raw });
       continue;
     }
     if (BULLET.test(line)) {
-      blocks.push({ type: "list", text: "- " + line.replace(BULLET, "") });
+      append({ type: "list", text: "- " + line.replace(BULLET, "") });
       lists++;
       continue;
     }
     if (LIST.test(line) && !isUpperTitle(line)) {
-      blocks.push({ type: "list", text: line });
+      append({ type: "list", text: line });
       continue;
     }
-    const prev = blocks.filter((b) => b.type !== "blank").at(-1);
-    const prevBlank = !blocks.length || blocks.at(-1).type === "blank";
-    const prevClosed = !prev || prevBlank || prev.type !== "para" || TERMINAL.test(prev.text);
-    const following = nextText(i + 1);
-    if ((isUpperTitle(line) || isClinicalTitle(line)) && following) {
-      blocks.push({ type: "heading", text: "## " + line });
+    const prevClosed = previousWasBlank || previousBlock?.type !== "para" || TERMINAL.test(previousBlock.text);
+    const following = followingText[i];
+    const hasDose = DRUG_UNIT.test(line);
+    if (((isUpperTitle(line) && !hasDose) || isClinicalTitle(line)) && following) {
+      append({ type: "heading", text: "## " + line });
       headings++;
       continue;
     }
-    if (isLabel(line) && following && !isLabel(following) && prevClosed) {
-      blocks.push({ type: "heading", text: "### " + line });
+    if (!hasDose && isLabel(line) && following && !isLabel(following) && prevClosed) {
+      append({ type: "heading", text: "### " + line });
       headings++;
       continue;
     }
-    if (isShortTitle(line) && prevClosed && following && isLongText(following) && !readTable(lines, i + 1, looseContext(i + 1)) && !readClinicalTable(lines, i + 1)) {
-      blocks.push({ type: "heading", text: "## " + line });
+    if (!hasDose && isShortTitle(line) && prevClosed && following && isLongText(following) && !readTable(lines, i + 1, looseContext(lines[i + 1], line)) && !readClinicalTable(lines, i + 1)) {
+      append({ type: "heading", text: "## " + line });
       headings++;
       continue;
     }
@@ -268,7 +295,7 @@ export function structurePastedText(input) {
       last.text += " " + line;
       continue;
     }
-    blocks.push({ type: "para", text: line });
+    append({ type: "para", text: line });
   }
 
   // A leading all-caps line above other sections is the document title (level 1).
@@ -284,12 +311,13 @@ export function structurePastedText(input) {
     markdown = blocks.map((b) => (b.type === "blank" ? "" : b.text)).join("\n");
   } else {
     const out = [];
-    blocks.forEach((b, idx) => {
-      if (b.type === "blank") return;
-      const prev = blocks.slice(0, idx).filter((p) => p.type !== "blank").at(-1);
-      const tight = prev && ((prev.type === "list" && b.type === "list") || (prev.type === "raw" && b.type === "raw"));
-      out.push((out.length && !tight ? "\n" : "") + b.text);
-    });
+    let previousType;
+    for (const block of blocks) {
+      if (block.type === "blank") continue;
+      const tight = previousType === block.type && (block.type === "list" || block.type === "raw");
+      out.push((out.length && !tight ? "\n" : "") + block.text);
+      previousType = block.type;
+    }
     markdown = out.join("\n");
   }
   markdown = markdown.replace(/\n{3,}/g, "\n\n").trim() + "\n";
@@ -297,7 +325,7 @@ export function structurePastedText(input) {
   const before = wordsOf(source);
   const after = wordsOf(markdown);
   if (before.length !== after.length || before.some((w, k) => w !== after[k])) {
-    throw Error("A estruturação automática alteraria o texto. Nenhum PDF foi gerado; marque os títulos manualmente com #.");
+    throw Error("A estruturação automática alteraria o texto. Confira o conteúdo colado e gere a prévia novamente.");
   }
   const titles = markdown.split("\n").filter((l) => /^#{1,6}\s+\S/.test(l)).map((l) => l.replace(/^#{1,6}\s+/, ""));
   return { markdown, mode, headings, tables, lists, titles, changed: markdown.trim() !== source.trim() };

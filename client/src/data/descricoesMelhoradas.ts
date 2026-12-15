@@ -7,7 +7,7 @@
 
 export const descricoesMelhoradas: Record<string, string> = {
   // ============ TDAH ============
-  "snap": `Avalia desatenção, hiperatividade e impulsividade em crianças 6-18 anos.
+  "snap": `Avalia desatenção, hiperatividade e impulsividade em crianças de 6 a 17 anos.
 Respondentes: Pais (casa) e Professor (escola).
 
 EXEMPLOS DE PERGUNTAS QUE VOCÊ MARCA:

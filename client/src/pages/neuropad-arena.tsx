@@ -1,3 +1,5 @@
+import { SaveToolToProntuario } from "@/components/SaveToolToProntuario";
+import { ARENA_PRONTUARIO, buildToolReportItems } from "@/lib/toolReportProntuario";
 import { useEffect, useState } from "react";
 import { DESCRIPTIVE_NOTICE } from "@/lib/descriptiveNotice";
 import { useSpeech } from "@/hooks/useSpeech";
@@ -10,6 +12,7 @@ import {
   BANDS,
   BOLT_WINDOW_MS,
   GAME_LABEL,
+  memoryReturnOrder,
   actBolt,
   advanceClock,
   beginRound,
@@ -324,6 +327,7 @@ function ArenaWorkspace({ persistLocally }: { persistLocally: boolean }) {
             <button type="button" className="arena-quiet" data-testid="leitura-json" onClick={downloadReading}>Baixar JSON</button>
             <button type="button" className="arena-danger" data-testid="leitura-apagar" onClick={erase}>{armedClear ? "Apagar agora" : "Apagar a ficha"}</button>
           </div>
+          <SaveToolToProntuario {...ARENA_PRONTUARIO} items={buildToolReportItems([{ label: "Leitura da rodada", text: readingDocument(ficha) }])} />
         </section>
       )}
     </div>
@@ -495,7 +499,7 @@ function PlayField(props: {
             <p>Devolva na mesma ordem.</p>
             <p data-testid="bau-devolvido">{play.given.join(" · ") || "·"}</p>
             <div className="arena-pieces">
-              {play.sequence.map((piece) => (
+              {memoryReturnOrder(play.sequence, `${props.ficha.startedAt}|${play.itemId}`).map((piece) => (
                 <button key={piece.id} type="button" className="arena-piece" disabled={disabled || play.given.includes(piece.id)} data-testid={`bau-${piece.id}`} onClick={() => props.onGive(piece.id)}>{piece.glyph}</button>
               ))}
             </div>

@@ -39,6 +39,16 @@ page.on("dialog", (dialog) => {
 });
 const root = page.getByTestId("super-neuropad-game");
 const button = (name) => page.getByRole("button", { name, exact: true });
+// Comandos da aplicadora (Pausa, Desfazer, Encerrar, Reiniciar) só agem segurando o botão.
+async function holdButton(name) {
+  const target = button(name);
+  await target.scrollIntoViewIfNeeded();
+  const box = await target.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(1100);
+  await page.mouse.up();
+}
 const challengeIndicator = (item, total) => page.locator('span.snp-pixel[aria-live="polite"]').filter({ hasText: `Desafio ${item} de ${total}` });
 async function screen(name) {
   const axe = await new AxeBuilder({ page }).include('[data-testid="super-neuropad-game"]').analyze();
@@ -135,7 +145,7 @@ try {
       await challengeIndicator(item, perWorld).waitFor();
       if (phase === 2 && item === 1 && !pausedOnce) {
         // Pausa congela o desafio: nenhuma opção fica disponível até continuar.
-        await button("Pausa").click();
+        await holdButton("Pausa");
         await page.getByText("O tempo do desafio parou", { exact: false }).waitFor();
         assert.equal(await page.getByRole("group", { name: "Opções" }).count(), 0, "opções escondidas na pausa");
         await screen("03b-pausa");
@@ -147,14 +157,14 @@ try {
         // O mesmo componente deve sobreviver à pausa: não reapresentar estímulo nem reiniciar contagem.
         const preview = root.locator('[aria-label^="Figuras mostradas:"]');
         const before = await page.getByRole("timer").textContent();
-        await button("Pausa").click();
+        await holdButton("Pausa");
         assert.equal(await preview.isVisible(), false);
         await page.waitForTimeout(1200); // ultrapassa um tick para provar que a pausa congela a exposição
         await page.getByRole("button", { name: "Continuar", exact: true }).first().click();
         assert.equal(await page.getByRole("timer").textContent(), before);
         await button("Já olhou · esconder").click();
         await page.getByRole("group", { name: "Opções" }).waitFor();
-        await button("Pausa").click();
+        await holdButton("Pausa");
         await page.getByRole("button", { name: "Continuar", exact: true }).first().click();
         assert.equal(await preview.count(), 0, "retomar não reapresenta figuras já ocultadas");
         await page.getByRole("group", { name: "Opções" }).waitFor();
@@ -217,7 +227,7 @@ try {
       if (phase === 1 && item === 3 && !undone) {
         // Toque errado da aplicadora: desfazer volta exatamente ao mesmo desafio e apaga o registro.
         await challengeIndicator(4, perWorld).waitFor();
-        await button("Desfazer último").click();
+        await holdButton("Desfazer último");
         await challengeIndicator(3, perWorld).waitFor();
         registered -= 1;
         undone = true;
@@ -362,7 +372,7 @@ try {
   await page.getByRole("button", { name: /Entrar na fase/ }).click();
   await skipCurrent();
   // Recomeço rápido com a mesma criança: confirma e volta direto ao mundo 1, sem passar pela preparação.
-  await button("Reiniciar").click();
+  await holdButton("Reiniciar");
   await waitScreen("intro");
   await page.getByText(`Mundo 1 de ${WORLDS}`).waitFor();
   assert.match(dialogs.at(-1), /Recomeçar do mundo 1/);
@@ -377,7 +387,7 @@ try {
   await page.getByText(`Mundo 2 de ${WORLDS}`).waitFor();
   await page.getByRole("button", { name: /Entrar na fase/ }).click();
   await skipCurrent();
-  await button("Encerrar").click();
+  await holdButton("Encerrar");
   await waitScreen("results");
   // Resultado ainda não guardado: "Nova partida" pede confirmação; recusar mantém o resultado.
   acceptDialogs = false;
@@ -413,7 +423,7 @@ try {
   await screen("09-tres-anos-relato-cuidador");
   await skipCurrent();
   await challengeIndicator(2, VILA_3_ANOS).waitFor();
-  await button("Encerrar").click();
+  await holdButton("Encerrar");
   await waitScreen("results");
   await page.getByTestId("super-neuropad-toddler-domains").waitFor();
   assert.equal(await page.getByTestId("super-neuropad-red-flags").count(), 0, "sem sinais de alerta");
@@ -434,7 +444,7 @@ try {
     await button("Começar a aventura").click();
     await page.getByRole("button", { name: /Entrar na fase/ }).click();
     await skipCurrent();
-    await button("Encerrar").click();
+    await holdButton("Encerrar");
     await waitScreen("results");
     const beforeForcedRedirect = dialogs.length;
     acceptDialogs = false; // uma guarda obsoleta restauraria a rota sem conteúdo

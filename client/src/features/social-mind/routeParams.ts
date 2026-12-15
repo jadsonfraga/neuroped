@@ -1,6 +1,7 @@
 import { SOCIAL_MIND_ROUTE, SOCIAL_MIND_ROUTE_SCOPE } from "@/data/socialMindDiscovery";
 import { isSocialMindAge, SOCIAL_MIND_DIRECT_MIN_MONTHS } from "@shared/social-mind-contract";
 import { leavesSondaRoute } from "@/lib/sondaDezQuality";
+import { currentRoutePath, readStateRouteParam } from "@/lib/sensitiveRouteParams";
 
 export function socialMindRouteParam(name: "months" | "patientId", hash: string, search: string): string {
   const [path, hashQuery] = hash.replace(/^#/, "").split("?");
@@ -17,7 +18,17 @@ export function socialMindRouteParam(name: "months" | "patientId", hash: string,
 }
 
 export function readSocialMindRouteParam(name: "months" | "patientId"): string {
-  return typeof window === "undefined" ? "" : socialMindRouteParam(name, window.location.hash, window.location.search);
+  if (typeof window === "undefined") return "";
+  const fromUrl = socialMindRouteParam(name, window.location.hash, window.location.search);
+  if (fromUrl || name !== "patientId") return fromUrl;
+  // Identificador do paciente tirado da URL e guardado no estado do histórico.
+  return currentRoutePath() === SOCIAL_MIND_ROUTE ? readStateRouteParam("patientId") : "";
+}
+
+function currentSocialMindParam(name: "months" | "patientId", hash: string, current: URL, currentHref: string): string {
+  const fromUrl = socialMindRouteParam(name, hash, current.search);
+  if (fromUrl || name !== "patientId" || typeof window === "undefined" || currentHref !== window.location.href) return fromUrl;
+  return hash.split("?")[0] === `#${SOCIAL_MIND_ROUTE}` ? readStateRouteParam("patientId") : "";
 }
 
 export function leavesSocialMindRoute(targetHref: string, currentHref: string, sessionInvalid = true): boolean {
@@ -28,7 +39,7 @@ export function leavesSocialMindRoute(targetHref: string, currentHref: string, s
     const route = (url: URL) => url.hash || `#${url.pathname}`;
     if (![`#${SOCIAL_MIND_ROUTE}`, "#/pragmatica"].includes(route(target).split("?")[0])) return false;
     return (["patientId", "months"] as const).some(name =>
-      socialMindRouteParam(name, route(target), target.search) !== socialMindRouteParam(name, route(current), current.search),
+      socialMindRouteParam(name, route(target), target.search) !== currentSocialMindParam(name, route(current), current, currentHref),
     );
   } catch { return false; }
 }

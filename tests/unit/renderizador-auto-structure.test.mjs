@@ -144,3 +144,38 @@ assert.equal(structurePastedText("Histórico\nMedicamento A 10 mg em uso").table
   assert.deepEqual(wordsOf(r.markdown), wordsOf(tail));
   console.log("Linha de registro CRM/RQE permanece texto, sem criar seção: OK");
 }
+
+{
+  const cellText = (cells) => cells.map((cell) => cell.map((run) => run.text).join(""));
+  const irregular = structurePastedText([
+    "| Medicamento | Concentração |",
+    "| --- | --- |",
+    "| Exemplo A | 2,5 mg/mL | 0,5 mL à noite |",
+    "| Exemplo B | 5 mg/mL |",
+  ].join("\n"));
+  const table = contentFromMarkdown(irregular.markdown).find((block) => block.type === "table");
+  assert.deepEqual(cellText(table.header), ["Medicamento", "Concentração", ""]);
+  assert.deepEqual(table.rows.map(cellText), [
+    ["Exemplo A", "2,5 mg/mL", "0,5 mL à noite"],
+    ["Exemplo B", "5 mg/mL", ""],
+  ], "o PDF não perde células além da largura original do cabeçalho");
+
+  const bareIrregular = structurePastedText("Item | Observação\n--- | ---\nExemplo | Campo 1 | Campo 2");
+  const bareTable = contentFromMarkdown(bareIrregular.markdown).find((block) => block.type === "table");
+  assert.deepEqual(bareTable.rows.map(cellText), [["Exemplo", "Campo 1", "Campo 2"]]);
+
+  const sparse = structurePastedText("Terapia\tFrequência\tObjetivo\n\t\tRetomar comunicação\nExemplo\t2 h/semana\tUso de sinais | gestos");
+  const pastedTable = contentFromMarkdown(sparse.markdown).find((block) => block.type === "table");
+  assert.deepEqual(pastedTable.rows.map(cellText), [
+    ["", "", "Retomar comunicação"],
+    ["Exemplo", "2 h/semana", "Uso de sinais | gestos"],
+  ], "células vazias preservam a posição das demais");
+
+  const pipeWithEscape = structurePastedText("| Terapia | Objetivo |\n| Exemplo | sinais \\| gestos |");
+  assert.deepEqual(contentFromMarkdown(pipeWithEscape.markdown).find((block) => block.type === "table").rows.map(cellText),
+    [["Exemplo", "sinais | gestos"]]);
+
+  const numericLine = "EXEMPLO A 2,5 MG/ML";
+  assert.equal(structurePastedText(numericLine + "\nEste é um texto descritivo longo que acompanha a linha de cima.").headings, 0);
+  console.log("Células excedentes, vazias e com barras e linha com dose preservadas: OK");
+}

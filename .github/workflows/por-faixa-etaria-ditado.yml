@@ -1,0 +1,44 @@
+name: Por Faixa Etária — ditado e leitura
+
+on:
+  pull_request:
+    paths:
+      - client/src/pages/por-faixa-etaria.tsx
+      - client/src/features/reading-dictation-age/**
+      - client/src/features/cognitive-age/**
+      - client/src/hooks/useSondaExitGuard.ts
+      - tests/unit/reading-dictation-session.test.ts
+      - tests/unit/reading-dictation-age-config.test.ts
+      - tests/e2e/por-faixa-etaria-ditado.mjs
+      - .github/workflows/por-faixa-etaria-ditado.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: por-faixa-etaria-ditado-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ditado-leitura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Prova unitária do retorno neutro e do progresso
+        run: node --import tsx --test tests/unit/reading-dictation-session.test.ts tests/unit/reading-dictation-age-config.test.ts
+      - name: TypeScript
+        run: npm run check
+      - name: Lint
+        run: npm run lint
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E com API simulada — LEI-01 e LEI-02
+        run: npm run test:e2e:por-faixa-etaria

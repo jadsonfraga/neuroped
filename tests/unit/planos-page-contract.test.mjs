@@ -83,7 +83,9 @@ assert.match(
 );
 
 // 4b) Agenda vendida é a agenda que existe: sem promessa de WhatsApp/SMS/lembrete.
-assert.match(page, /Agenda própria e agendamento online/, "a vitrine precisa listar a agenda que já existe");
+assert.match(page, /Agenda própria com marcação pela recepção/, "a vitrine precisa listar a agenda que já existe");
+// Regra do Dr. Jadson (12/12/2026): paciente nunca agenda sozinho; a vitrine não promete agendamento online.
+assert.doesNotMatch(page, /agendamento online|autoagendamento|agende online/i, "a vitrine não pode prometer que a família agenda sozinha");
 assert.match(page, /Não envia WhatsApp, SMS nem lembretes/, "a vitrine precisa negar WhatsApp, SMS e lembretes D-1");
 
 // 4c) O lançamento é Solo. A capacidade multiusuário continua no backend para
