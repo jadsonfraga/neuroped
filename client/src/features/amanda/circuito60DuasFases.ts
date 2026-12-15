@@ -7,6 +7,7 @@ import {
   type CircuitoSession, type CircuitoStation,
 } from "./circuito60";
 import type { InteractionEvent } from "./interaction";
+import { buildRoute20 } from "./circuito60Faixa20";
 
 const BLOCK_MS = 30 * 60_000;
 const ROOM_WRAP_MS = 25 * 60_000;
@@ -24,8 +25,22 @@ export type TwoPhasePlan = {
 export function planTwoPhases(input: CircuitoRouteInput): TwoPhasePlan | null {
   if (!Number.isInteger(input.months) || input.months < 24 || input.months >= 252) return null;
   const year = Math.floor(input.months / 12);
-  const source = buildRoute(input);
+  // 240–251 meses: a rota legada termina em 239; a faixa de 20 anos tem rota
+  // própria (lote AM20 aprovado). 240 nunca é arredondado para a faixa anterior.
+  const source = buildRoute(input) ?? buildRoute20(input);
   const active = source?.stations.filter(s => s.status === "ativa") ?? [];
+  const gaps = CIRCUITO_DOMAINS.filter(domain => !source?.stations.some(s => s.domain === domain && s.status !== "aguardando-decisao"));
+  // Pares com fase designada na ficha de origem (lote de 20 anos): a fase vem
+  // da ficha, não do otimizador de orçamento — Pré é cobertura e Sala é o
+  // segundo contexto da mesma área, nunca a mesma atividade reaplicada.
+  if (active.some(s => s.phase)) {
+    return {
+      year, source,
+      pre: active.filter(s => s.phase === "pre"),
+      room: active.filter(s => s.phase === "sala"),
+      gaps,
+    };
+  }
   // O orçamento por domínio é um guia, não autorização para encurtar uma
   // atividade aprovada. Escolhe a combinação que cobre mais domínios em 27 min.
   // Empate: não perder a estação física (que não pode migrar à sala); depois,
@@ -51,7 +66,6 @@ export function planTwoPhases(input: CircuitoRouteInput): TwoPhasePlan | null {
     choose(index + 1, selected, minutes, deviation);
   };
   choose(0, [], 0, 0);
-  const gaps = CIRCUITO_DOMAINS.filter(domain => !source?.stations.some(s => s.domain === domain && s.status !== "aguardando-decisao"));
   const remaining = active.filter(s => s.domain && s.domain !== "motor-grosso" && !pre.includes(s));
   const firstRoom: CircuitoStation[] = [];
   let available = 25;

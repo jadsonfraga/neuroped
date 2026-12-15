@@ -46,8 +46,10 @@ describe("Superpowers · acesso e rota", () => {
 });
 
 describe("Superpowers · moldura isolada e cabeçalhos", () => {
-  it("a moldura é enquadrável só pela própria origem e tem CSP restrita", () => {
-    const headers = headersForPath(rules, "/superpowers/frame.html");
+  // O Cloudflare Pages redireciona /superpowers/frame.html (308) para a URL limpa
+  // /superpowers/frame; o iframe só renderiza se o destino também puder ser enquadrado.
+  for (const framePath of ["/superpowers/frame.html", "/superpowers/frame"]) it(`a moldura (${framePath}) é enquadrável só pela própria origem e tem CSP restrita`, () => {
+    const headers = headersForPath(rules, framePath);
     assert.equal(headers.get("x-frame-options"), "SAMEORIGIN");
     const csp = String(headers.get("content-security-policy"));
     assert.match(csp, /frame-ancestors 'self'/);
@@ -75,6 +77,7 @@ describe("Superpowers · moldura isolada e cabeçalhos", () => {
 
   it("o service worker não intercepta nem guarda o shell", () => {
     assert.match(read("client/public/sw.js"), /url\.pathname === "\/superpowers\/frame\.html"\) return;/);
+    assert.match(read("client/public/sw.js"), /url\.pathname === "\/superpowers\/frame"\) return;/);
   });
 
   it("parser de _headers: caminhos e remoção com !", () => {
