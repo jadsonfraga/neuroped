@@ -6,11 +6,16 @@ import {
   Download,
   HardDrive,
   LockKeyhole,
+  MessageCircle,
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { storageStatementForAccessMode } from "@/lib/storageModeStatement";
+import { useAuth } from "@/contexts/AuthContext";
+import { PUBLIC_IDENTITY } from "@shared/public-identity";
 
-const SECOES = [
+function sectionsFor(storage: ReturnType<typeof storageStatementForAccessMode>) {
+  return [
   {
     n: "1",
     titulo: "Acesso protegido",
@@ -29,9 +34,9 @@ const SECOES = [
   },
   {
     n: "3",
-    titulo: "Backup sob responsabilidade do usuário",
+    titulo: "Backup e onde os dados ficam",
     texto:
-      "Como os dados são locais, use a função de exportação de backup antes de trocar de aparelho, limpar o navegador ou reinstalar o aplicativo.",
+      storage.backup,
     tone: "warn" as const,
     icon: Download,
   },
@@ -44,6 +49,7 @@ const SECOES = [
     icon: AlertTriangle,
   },
 ];
+}
 
 const REGRAS = [
   "Rotas clínicas falham fechadas: sem sessão ou PIN válido, o conteúdo não é exibido.",
@@ -59,6 +65,8 @@ const TONE: Record<string, string> = {
 };
 
 export default function PortalAcessoPage() {
+  const { accessMode } = useAuth();
+  const sections = sectionsFor(storageStatementForAccessMode(accessMode));
   return (
     <div className="space-y-6 pb-12">
       <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-primary/15 via-chart-2/10 to-transparent p-6">
@@ -73,15 +81,26 @@ export default function PortalAcessoPage() {
           Conteúdo educativo público e dados clínicos protegidos por autenticação
           remota ou PIN local previamente provisionado.
         </p>
-        <Link href="/portal-familia">
-          <Button variant="outline" size="sm" className="mt-3 gap-1">
-            <Users className="h-4 w-4" /> Voltar ao Portal da Família
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button asChild size="sm" className="gap-1">
+            <a
+              href={`${PUBLIC_IDENTITY.whatsappHref}?text=Ol%C3%A1%2C%20preciso%20de%20um%20novo%20link%20do%20Portal%20da%20Fam%C3%ADlia.`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle className="h-4 w-4" /> Pedir link de acesso à recepção
+            </a>
           </Button>
-        </Link>
+          <Link href="/portal-familia">
+            <Button variant="outline" size="sm" className="gap-1">
+              <Users className="h-4 w-4" /> Voltar ao Portal da Família
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="space-y-3">
-        {SECOES.map((secao) => {
+        {sections.map((secao) => {
           const Icon = secao.icon;
           return (
             <Card key={secao.n} className={`border-l-4 ${TONE[secao.tone]}`}>

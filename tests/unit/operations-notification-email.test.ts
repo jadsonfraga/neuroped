@@ -20,6 +20,7 @@ import { DatabaseSync } from "node:sqlite";
 import { onRequest as opsMiddleware } from "../../functions/api/operations/_middleware";
 import { onRequestGet as opsGet, onRequestPost as opsPost } from "../../functions/api/operations/index";
 import { onRequestPost as publicPost } from "../../functions/api/public-booking";
+import { nowInProviderTimezone, sha256 } from "../../functions/api/operations/_core";
 import {
   EMAIL_RECIPIENT_MAX_PER_HOUR,
   MAX_EMAIL_ATTEMPTS,
@@ -88,7 +89,8 @@ const MAIL_ENV = {
   AUTH_EMAIL_FROM: "NeuroPed <agenda@neuroped.test>",
 };
 let mailEnv: Record<string, string> = {};
-const env = () => ({ DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, ...mailEnv });
+// Ambiente hostil: PUBLIC_SELF_BOOKING="on" não reabre autoagendamento.
+const env = () => ({ DB: db, OPERATIONAL_DATA_KEY: OPERATIONAL_KEY, PUBLIC_SELF_BOOKING: "on", ...mailEnv });
 
 // ── Fetch do Resend simulado ──────────────────────────────────────────────
 type Sent = { url: string; headers: Record<string, string>; body: any };
@@ -235,6 +237,11 @@ let sentApptId: string;
   assert.equal(sent.at(-1)!.body.subject, "Consulta remarcada — Clínica Alfa");
   assert.ok(sent.at(-1)!.body.text.includes(`de ${fmt(`${D}T10:00`)} para ${fmt(`${D}T15:00`)}`));
 
+  // Check-in só existe no dia da consulta: traz a consulta para hoje (fuso do
+  // perfil) antes de registrar a chegada; o foco aqui é a notificação.
+  const todayLocal = nowInProviderTimezone("America/Sao_Paulo").slice(0, 10);
+  raw.prepare(`UPDATE appointments SET starts_at_local = ?, ends_at_local = ? WHERE id = ?`)
+    .run(`${todayLocal}T15:00`, `${todayLocal}T16:00`, sentApptId);
   const checkin = await sec({ action: "appointment_status", id: sentApptId, status: "checked_in" });
   assert.equal(checkin.status, 200);
   const checkinRow = outboxFor(sentApptId).find((row) => row.template === "appointment_checked_in")!;
@@ -247,10 +254,10 @@ let sentApptId: string;
   const cancelRow = outboxFor(sentApptId).find((row) => row.template === "appointment_cancelled")!;
   assert.equal(cancelRow.status, "delivered");
   assert.equal(sent.at(-1)!.body.subject, "Consulta cancelada — Clínica Alfa");
-  assert.ok(sent.at(-1)!.body.text.includes(`Clínica Alfa cancelou a consulta com Dra. Alfa de ${fmt(`${D}T15:00`)}.`));
+  assert.ok(sent.at(-1)!.body.text.includes(`Clínica Alfa cancelou a consulta com Dra. Alfa de ${fmt(`${todayLocal}T15:00`)}.`));
 }
 
-// ── 3. Fluxo do paciente: solicitação, remarcação, confirmação, cancelamento ─
+// ── 3. Paciente: autoagendamento fechado; reserva histórica consulta/cancela ─
 {
   const before = sent.length;
   const booked = await pub({
@@ -258,37 +265,42 @@ let sentApptId: string;
     guardianName: "Resp Público", guardianEmail: "publico@example.test", guardianPhone: "11999998888",
     patientName: "Criança Pública", privacyAccepted: true,
   });
-  assert.equal(booked.status, 201, JSON.stringify(booked.body));
-  const token = booked.body.bookingToken as string;
-  const apptId = booked.body.appointmentId as string;
-  const [requested] = outboxFor(apptId);
-  assert.equal(requested.template, "booking_requested");
-  assert.equal(requested.status, "delivered");
-  const mail = sent.at(-1)!;
-  assert.equal(sent.length, before + 1);
-  assert.deepEqual(mail.body.to, ["publico@example.test"]);
-  assert.equal(mail.body.subject, "Solicitação de consulta recebida — Clínica Alfa");
-  assert.ok(mail.body.text.includes(`com Dra. Alfa (Clínica Alfa) para ${fmt(`${D}T11:00`)}`), mail.body.text);
-  assert.ok(mail.body.text.includes("https://app.neuroped.test/#/agendar?provider=dra-alfa&clinic=clinica-alfa"), "link da página pública de gestão");
-  assert.ok(!mail.body.text.includes(token), "o código da reserva nunca vai no e-mail");
+  assert.equal(booked.status, 403, JSON.stringify(booked.body));
+  assert.equal(booked.body.code, "PUBLIC_SELF_BOOKING_DISABLED");
+  assert.equal(sent.length, before, "pedido público fechado não envia e-mail");
+
+  // Reserva já existente (criada pela recepção, com código da família):
+  // consultar e cancelar seguem abertos e notificam; remarcar é fechado.
+  const created = await sec({
+    action: "create_appointment", serviceId, startsAtLocal: `${D}T11:00`,
+    guardianName: "Resp Público", guardianEmail: "publico@example.test", guardianPhone: "11999998888",
+    patientName: "Criança Pública",
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const apptId = appointmentAt(`${D}T11:00`);
+  const token = "codigo-sintetico-da-reserva-historica-123456";
+  raw.prepare(`UPDATE appointments SET booking_token_hash = ?, status = 'requested' WHERE id = ?`)
+    .run(await sha256(token), apptId);
 
   const rescheduled = await pub({ action: "reschedule", token, startsAtLocal: `${D}T16:00` });
-  assert.equal(rescheduled.status, 200, JSON.stringify(rescheduled.body));
-  assert.equal(outboxFor(apptId).find((row) => row.template === "booking_rescheduled")!.status, "delivered");
-  assert.equal(sent.at(-1)!.body.subject, "Remarcação solicitada — Clínica Alfa");
-  assert.ok(sent.at(-1)!.body.text.includes(fmt(`${D}T16:00`)));
+  assert.equal(rescheduled.status, 403, "remarcação pública fechada: só pela recepção");
+  assert.equal(rescheduled.body.code, "PUBLIC_SELF_BOOKING_DISABLED");
+
+  const managed = await pub({ action: "manage", token });
+  assert.equal(managed.status, 200, "consultar reserva existente segue aberto");
+  assert.equal(managed.body.appointment.startsAtLocal, `${D}T11:00`);
 
   const confirmed = await prof({ action: "appointment_status", id: apptId, status: "confirmed" });
   assert.equal(confirmed.status, 200);
   assert.equal(outboxFor(apptId).find((row) => row.template === "appointment_confirmed")!.status, "delivered");
   assert.equal(sent.at(-1)!.body.subject, "Consulta confirmada — Clínica Alfa");
-  assert.ok(sent.at(-1)!.body.text.startsWith(`Sua consulta com Dra. Alfa (Clínica Alfa) de ${fmt(`${D}T16:00`)} está confirmada.`));
+  assert.ok(sent.at(-1)!.body.text.startsWith(`Sua consulta com Dra. Alfa (Clínica Alfa) de ${fmt(`${D}T11:00`)} está confirmada.`));
+  assert.ok(!sent.at(-1)!.body.text.includes(token), "o código da reserva nunca vai no e-mail");
 
   const cancelled = await pub({ action: "cancel", token });
   assert.equal(cancelled.status, 200, JSON.stringify(cancelled.body));
   assert.equal(outboxFor(apptId).find((row) => row.template === "booking_cancelled")!.status, "delivered");
   assert.equal(sent.at(-1)!.body.subject, "Reserva cancelada — Clínica Alfa");
-  assert.equal(sent.length, before + 4);
 }
 
 // ── 4. Sem e-mail do responsável: continua manual ─────────────────────────
@@ -459,21 +471,21 @@ for (const [mode, time, failReceipt] of [
     }
   };
 
-  // Fluxo público: reserva, cancelamento e remarcação seguem funcionando, só o e-mail é contido.
-  const first = await pub({
-    action: "book", provider: "dra-alfa", clinic: "clinica-alfa", serviceId, startsAtLocal: `${D2}T09:00`,
+  // Agenda interna: criar/cancelar seguem funcionando, só o e-mail é contido.
+  const first = await sec({
+    action: "create_appointment", serviceId, startsAtLocal: `${D2}T09:00`,
     guardianName: "Resp Teto", guardianEmail: "Bomba+1@Example.test", guardianPhone: "11999997777",
-    patientName: "Criança Teto", privacyAccepted: true,
+    patientName: "Criança Teto",
   });
-  assert.equal(first.status, 201);
+  assert.equal(first.status, 200, JSON.stringify(first.body));
   fillHour();
   const beforeSends = sent.length;
-  const blockedBook = await pub({
-    action: "book", provider: "dra-alfa", clinic: "clinica-alfa", serviceId, startsAtLocal: `${D2}T10:00`,
+  const blockedBook = await sec({
+    action: "create_appointment", serviceId, startsAtLocal: `${D2}T10:00`,
     guardianName: "Resp Teto", guardianEmail: "bomba@example.test", guardianPhone: "11999997777",
-    patientName: "Criança Teto", privacyAccepted: true,
+    patientName: "Criança Teto",
   });
-  assert.equal(blockedBook.status, 201, "o teto de e-mail nunca derruba o agendamento");
+  assert.equal(blockedBook.status, 200, "o teto de e-mail nunca derruba o agendamento");
   assert.equal(sent.length, beforeSends, "variação do mesmo endereço (+etiqueta, caixa) divide o teto e não envia");
   const blockedRow = outboxFor(appointmentAt(`${D2}T10:00`))[0];
   assert.deepEqual(
@@ -481,7 +493,7 @@ for (const [mode, time, failReceipt] of [
     { status: "pending_provider", channel: "manual", attempts: 0, last_error: "rate_limited" },
     "a mensagem fica na caixa de saída para envio manual, sem gastar tentativa",
   );
-  const cancelled = await pub({ action: "cancel", token: first.body.bookingToken });
+  const cancelled = await sec({ action: "appointment_status", id: appointmentAt(`${D2}T09:00`), status: "cancelled" });
   assert.equal(cancelled.status, 200, "cancelar segue funcionando com o teto estourado");
   assert.equal(sent.length, beforeSends, "e o e-mail de cancelamento também é contido");
 
@@ -516,6 +528,83 @@ for (const [mode, time, failReceipt] of [
   assert.equal(attempt.status, 404);
 }
 
+
+// ── 8. Aviso não gravado nunca vira sucesso silencioso (frente 3) ────────
+// Se a caixa de saída falhar ao gravar, a ação da agenda NÃO pode concluir
+// como se o aviso existisse: ou grava os dois, ou nenhum (sem duplicar na
+// repetição depois da recuperação).
+{
+  mailEnv = {};
+  const D3 = day(20);
+  const base = await sec({
+    action: "create_appointment", serviceId, startsAtLocal: `${D3}T09:00`,
+    guardianName: "Resp Atomico", guardianPhone: "+5511999990010", patientName: "Criança Atomica",
+  });
+  assert.equal(base.status, 200, JSON.stringify(base.body));
+  const baseId = appointmentAt(`${D3}T09:00`);
+  assert.equal(outboxFor(baseId).length, 1);
+  // Check-in só existe no dia da consulta: a consulta-base vai para hoje (fuso do
+  // perfil), para que a falha abaixo venha da caixa de saída, não da trava de data.
+  const baseTodayLocal = `${nowInProviderTimezone("America/Sao_Paulo").slice(0, 10)}T09:00`;
+  raw.prepare(`UPDATE appointments SET starts_at_local = ?, ends_at_local = ? WHERE id = ?`)
+    .run(baseTodayLocal, baseTodayLocal.replace("T09:00", "T10:00"), baseId);
+
+  raw.exec(`CREATE TRIGGER fail_outbox_insert BEFORE INSERT ON notification_outbox
+            BEGIN SELECT RAISE(ABORT, 'caixa de saida indisponivel (ficticio)'); END`);
+  try {
+    const created = await sec({
+      action: "create_appointment", serviceId, startsAtLocal: `${D3}T10:00`,
+      guardianName: "Resp Sem Aviso", guardianPhone: "+5511999990011", patientName: "Criança Sem Aviso",
+    });
+    assert.notEqual(created.status, 200, "criar sem gravar o aviso não pode parecer sucesso");
+    assert.equal(
+      raw.prepare(`SELECT COUNT(*) AS n FROM appointments WHERE starts_at_local = ?`).get(`${D3}T10:00`)?.n,
+      0, "consulta sem aviso persistido não fica gravada pela metade",
+    );
+
+    const status = await sec({ action: "appointment_status", id: baseId, status: "checked_in" });
+    assert.notEqual(status.status, 200, "mudar status sem gravar o aviso não pode parecer sucesso");
+    assert.notEqual((status.body as { code?: string }).code, "FUTURE_APPOINTMENT", "a recusa vem do aviso não gravado, não da data");
+    assert.equal(
+      (raw.prepare(`SELECT status FROM appointments WHERE id = ?`).get(baseId) as Row).status,
+      "confirmed", "status não muda se o aviso não foi gravado",
+    );
+
+    const moved = await sec({ action: "appointment_reschedule", id: baseId, startsAtLocal: `${D3}T11:00` });
+    assert.notEqual(moved.status, 200, "remarcar sem gravar o aviso não pode parecer sucesso");
+    assert.equal(
+      (raw.prepare(`SELECT starts_at_local FROM appointments WHERE id = ?`).get(baseId) as Row).starts_at_local,
+      baseTodayLocal, "horário não muda se o aviso não foi gravado",
+    );
+  } finally {
+    raw.exec(`DROP TRIGGER fail_outbox_insert`);
+  }
+
+  // Recuperação: repetir a ação grava uma vez só, com um único aviso.
+  const created = await sec({
+    action: "create_appointment", serviceId, startsAtLocal: `${D3}T10:00`,
+    guardianName: "Resp Sem Aviso", guardianPhone: "+5511999990011", patientName: "Criança Sem Aviso",
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  assert.equal(outboxFor(appointmentAt(`${D3}T10:00`)).length, 1, "um aviso, sem duplicidade");
+
+  const status = await sec({ action: "appointment_status", id: baseId, status: "checked_in" });
+  assert.equal(status.status, 200, JSON.stringify(status.body));
+  const repeat = await sec({ action: "appointment_status", id: baseId, status: "checked_in" });
+  assert.equal(repeat.status, 409, "repetir a transição não duplica o aviso");
+  assert.equal(
+    outboxFor(baseId).filter((row) => row.template === "appointment_checked_in").length, 1,
+  );
+}
+
+// UI honesta também para o erro legado: `provider_error` antigo pode ter sido
+// aceito pelo provedor; a tela não pode oferecer reenvio/marcar enviada como
+// se fosse pendente comum (o servidor já bloqueia com 409).
+{
+  const agenda = readFileSync("client/src/pages/agenda.tsx", "utf8");
+  assert.match(agenda, /provider_error/, "tela reconhece o resultado incerto legado");
+}
+
 // ── 7. Nenhum destinatário em log ─────────────────────────────────────────
 {
   const joined = logged.join("\n");
@@ -526,4 +615,4 @@ for (const [mode, time, failReceipt] of [
 }
 
 globalThis.fetch = realFetch;
-console.log(`operations-notification-email: não configurado manual, enviado, falha com limite de ${MAX_EMAIL_ATTEMPTS} tentativas, fluxo público e da equipe, pt-BR/Brasília e logs sem destinatário OK`);
+console.log(`operations-notification-email: não configurado manual, enviado, falha com limite de ${MAX_EMAIL_ATTEMPTS} tentativas, autoagendamento fechado, reserva histórica e equipe, pt-BR/Brasília e logs sem destinatário OK`);

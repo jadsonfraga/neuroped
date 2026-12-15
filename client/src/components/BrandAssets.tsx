@@ -4,17 +4,47 @@ import { drJadsonMasterShieldLogo } from "@/assets/drJadsonMasterShieldLogo";
 import drJadsonLogoFile from "@assets/dr-jadson-logo.jpeg";
 import neuroPedLegacyLogo from "@assets/neuroped-logo.webp";
 import drSuperMascot from "@assets/images/dr-jadson-logo-super.jpeg";
-import drConsultorioHero from "@assets/images/dr-jadson-consultorio-superman.jpeg";
 import drArteMascot from "@assets/images/dr-jadson-arte.jpeg";
 import drSelfieMascot from "@assets/images/dr-jadson-selfie.jpeg";
-import drBatmanMascot from "@assets/images/dr-jadson-consultorio-batman.jpeg";
-import drConsultorioFull from "@assets/images/dr-jadson-consultorio-full.jpeg";
 // Fotografia institucional 2026: material profissional que substitui as fotos
 // de costume nas superfícies de marca. Mascotes e fantasias seguem existindo,
 // mas em uso pediátrico pontual — não como retrato do serviço.
-import drAtendimentoCrianca from "@assets/images/dr-jadson-atendimento-crianca.webp";
 import drRetratoJaleco from "@assets/images/dr-jadson-retrato-jaleco.webp";
 import drRetratoInstitucional from "@assets/images/dr-jadson-retrato-institucional.webp";
+// Fotos profissionais aprovadas pelo Dr. Jadson em 12/12/2026 (foto-1 a foto-6),
+// otimizadas em WebP com recorte que tira texto defeituoso/truncado do quadro.
+// Envelope SVG de texto porque a via de publicação disponível não transporta
+// binário; dentro vai o WebP idêntico, servido como asset separado e lazy.
+import drConsultorioCapa from "@assets/images/dr-jadson-consultorio-capa.svg";
+import drSelfieBrinquedos from "@assets/images/dr-jadson-selfie-brinquedos.svg";
+import drCorredorCapa from "@assets/images/dr-jadson-corredor-capa.svg";
+import drRetratoEditorial from "@assets/images/dr-jadson-retrato-editorial.svg";
+import drAvatarEditorial from "@assets/images/dr-jadson-avatar-editorial.svg";
+import drConsultorioExecutivo from "@assets/images/dr-jadson-consultorio-executivo.svg";
+import drRecepcaoLogo from "@assets/images/dr-jadson-recepcao-logo.svg";
+// Fotos ultrarrealistas aprovadas em 13/12/2026 pelo Dr. Jadson (geradas a
+// partir da foto apontada como a mais realista). Mesmo envelope SVG leve.
+import drUltraConsultorio from "@assets/images/dr-jadson-ultra-consultorio.svg";
+import drUltraMesa from "@assets/images/dr-jadson-ultra-mesa.svg";
+import drUltraEmPe from "@assets/images/dr-jadson-ultra-em-pe.svg";
+import drUltraRetrato from "@assets/images/dr-jadson-ultra-retrato.svg";
+// Foto acrescentada em 13/12/2026: a mais realista segundo a esposa do
+// Dr. Jadson (blazer azul-marinho à mesa do consultório). Mesmo envelope SVG.
+import drConsultorioRealista from "@assets/images/dr-jadson-consultorio-realista.svg";
+// Fotos exatas enviadas e aprovadas pelo Dr. Jadson em 13/12/2026 (a do
+// retrato sentado foi a apontada pela esposa como a mais realista). Têm
+// prioridade sobre qualquer foto gerada: são os arquivos dele, sem retoque.
+import drExataRetrato from "@assets/images/dr-jadson-exata-retrato.svg";
+import drExataEscrevendo from "@assets/images/dr-jadson-exata-escrevendo.svg";
+import drExataEmPe from "@assets/images/dr-jadson-exata-em-pe.svg";
+import drExataBracosCruzados from "@assets/images/dr-jadson-exata-bracos-cruzados.svg";
+// Fotos novas enviadas e aprovadas pelo Dr. Jadson em 13/12/2026 (segunda
+// leva): retrato de blazer cinza, escrevendo de blazer marinho, com livro de
+// blazer bege e de scrub marinho gesticulando — inserção estratégica aditiva.
+import drRetratoCinza from "@assets/images/dr-jadson-retrato-cinza.svg";
+import drEscrevendoMarinho from "@assets/images/dr-jadson-escrevendo-marinho.svg";
+import drLivroBege from "@assets/images/dr-jadson-livro-bege.svg";
+import drScrubMarinho from "@assets/images/dr-jadson-scrub-marinho.svg";
 import heroBrain from "@assets/images/hero-brain.webp";
 import childAssessment from "@assets/images/child-assessment.webp";
 import childDevelopment from "@assets/images/child-development.webp";
@@ -26,19 +56,58 @@ export const brandAssets = {
   masterShield: drJadsonMasterShieldLogo,
   masterShieldFile: drJadsonLogoFile,
   legacyNeuroPedSymbol: neuroPedLegacyLogo,
+  // Fotos com personagens de terceiros (Superman, Batman, figuras Marvel) saíram
+  // de produção em 12/12/2026 (dossiê P0 item 3); originais arquivados em
+  // attached_assets/arquivo/personagens-terceiros-2026-12-12/.
   mascots: {
     superDoctor: drSuperMascot,
-    consultorioSuperman: drConsultorioHero,
     celebrationArt: drArteMascot,
     doctorSelfie: drSelfieMascot,
-    consultorioBatman: drBatmanMascot,
-    consultorioFull: drConsultorioFull,
   },
   /** Fotografia real do serviço: o que aparece nas superfícies institucionais. */
   photography: {
-    atendimentoCrianca: drAtendimentoCrianca,
     retratoJaleco: drRetratoJaleco,
     retratoInstitucional: drRetratoInstitucional,
+    /** foto-1 aprovada: consultório, jaleco vermelho com capa. */
+    consultorioCapa: drConsultorioCapa,
+    /** foto-2 aprovada: selfie humana, mesa com brinquedos. */
+    selfieBrinquedos: drSelfieBrinquedos,
+    /** foto-3 aprovada: corredor, capa fluindo — só apresentação/divulgação. */
+    corredorCapa: drCorredorCapa,
+    /** foto-4 aprovada: jaleco branco, fundo escuro editorial. */
+    retratoEditorial: drRetratoEditorial,
+    /** Recorte rosto/ombros da foto-4 para avatar. */
+    avatarEditorial: drAvatarEditorial,
+    /** foto-5 aprovada: consultório executivo; placa com texto errado desfocada. */
+    consultorioExecutivo: drConsultorioExecutivo,
+    /** foto-6 aprovada: recepção com logo Dr. Jadson Fraga. */
+    recepcaoLogo: drRecepcaoLogo,
+    /** ultra aprovada 13/12/2026: escrevendo no caderno à mesa (foto exata enviada). */
+    ultraConsultorio: drUltraConsultorio,
+    /** ultra aprovada 13/12/2026: à mesa do consultório (foto exata enviada). */
+    ultraMesa: drUltraMesa,
+    /** ultra aprovada 13/12/2026: de pé junto à mesa (foto exata enviada). */
+    ultraEmPe: drUltraEmPe,
+    /** ultra aprovada 13/12/2026: retrato à mesa, a mais realista (foto exata enviada). */
+    ultraRetrato: drUltraRetrato,
+    /** foto acrescentada 13/12/2026: blazer azul-marinho à mesa, a mais realista. */
+    consultorioRealista: drConsultorioRealista,
+    /** Foto exata 13/12/2026: retrato sentado — a mais realista (esposa). */
+    exataRetrato: drExataRetrato,
+    /** Foto exata 13/12/2026: escrevendo no caderno, à mesa do consultório. */
+    exataEscrevendo: drExataEscrevendo,
+    /** Foto exata 13/12/2026: em pé no consultório, retrato vertical. */
+    exataEmPe: drExataEmPe,
+    /** Foto exata 13/12/2026: braços cruzados à mesa do consultório. */
+    exataBracosCruzados: drExataBracosCruzados,
+    /** Nova 13/12/2026: retrato principal — blazer cinza sentado à mesa. */
+    retratoCinza: drRetratoCinza,
+    /** Nova 13/12/2026: blazer marinho escrevendo no caderno — documentos/laudos. */
+    escrevendoMarinho: drEscrevendoMarinho,
+    /** Nova 13/12/2026: blazer bege com livro — metodologia e conhecimento. */
+    livroBege: drLivroBege,
+    /** Nova 13/12/2026: scrub marinho gesticulando — preparação humanizada (Amanda/pré-consulta), fora da tela da criança. */
+    scrubMarinho: drScrubMarinho,
   },
   illustrations: {
     heroBrain,
@@ -60,6 +129,10 @@ export interface VisualAssetRegistryItem {
   src: string;
   status: VisualAssetStatus;
   usage: string;
+  /** Legenda editorial exibida em /qualidade: o que a foto mostra e onde ela trabalha no app. */
+  caption?: string;
+  /** Retrato vertical: em /qualidade ocupa moldura 4/5 com object-cover ancorado no topo (sem amputar cabeça/corpo). */
+  portrait?: boolean;
   auditRoute: string;
 }
 
@@ -95,16 +168,6 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     auditRoute: "/qualidade",
   },
   {
-    id: "dr-consultorio-superman",
-    group: "Mascote",
-    name: "Dr. Jadson no consultório Superman",
-    path: "attached_assets/images/dr-jadson-consultorio-superman.jpeg",
-    src: brandAssets.mascots.consultorioSuperman,
-    status: "ativo",
-    usage: "resultados, recomendações clínicas e painel de qualidade",
-    auditRoute: "/qualidade",
-  },
-  {
     id: "dr-arte",
     group: "Mascote",
     name: "Arte Dr. Jadson",
@@ -125,36 +188,6 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     auditRoute: "/qualidade",
   },
   {
-    id: "dr-batman",
-    group: "Mascote",
-    name: "Consultório Batman",
-    path: "attached_assets/images/dr-jadson-consultorio-batman.jpeg",
-    src: brandAssets.mascots.consultorioBatman,
-    status: "apoio",
-    usage: "uso pediátrico pontual, superpoder infantil controlado e painel de qualidade",
-    auditRoute: "/qualidade",
-  },
-  {
-    id: "dr-consultorio-full",
-    group: "Mascote",
-    name: "Consultório completo Dr. Jadson",
-    path: "attached_assets/images/dr-jadson-consultorio-full.jpeg",
-    src: brandAssets.mascots.consultorioFull,
-    status: "apoio",
-    usage: "conteúdo institucional, sobre a clínica e painel de qualidade",
-    auditRoute: "/qualidade",
-  },
-  {
-    id: "dr-atendimento-crianca",
-    group: "Fotografia institucional",
-    name: "Atendimento com a criança",
-    path: "attached_assets/images/dr-jadson-atendimento-crianca.webp",
-    src: brandAssets.photography.atendimentoCrianca,
-    status: "ativo",
-    usage: "fotografia principal do hero da home: mostra o atendimento real, não uma encenação de personagem",
-    auditRoute: "/qualidade",
-  },
-  {
     id: "dr-retrato-institucional",
     group: "Fotografia institucional",
     name: "Retrato institucional — uniforme navy",
@@ -172,6 +205,222 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     src: brandAssets.photography.retratoJaleco,
     status: "ativo",
     usage: "retrato das superfícies voltadas à família, onde a leitura pedida é aproximação e não protocolo",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-consultorio-capa",
+    group: "Fotografia aprovada 2026-12-12",
+    name: "Consultório — jaleco vermelho com capa (foto-1)",
+    path: "attached_assets/images/dr-jadson-consultorio-capa.svg",
+    src: brandAssets.photography.consultorioCapa,
+    status: "ativo",
+    usage: "boas-vindas da tela inicial da família e agenda/contato",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-selfie-brinquedos",
+    group: "Fotografia aprovada 2026-12-12",
+    name: "Selfie na mesa com brinquedos (foto-2)",
+    path: "attached_assets/images/dr-jadson-selfie-brinquedos.svg",
+    src: brandAssets.photography.selfieBrinquedos,
+    status: "ativo",
+    usage: "preparação da Amanda e da aba pragmática, fora da tela de tarefa da criança",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-corredor-capa",
+    group: "Fotografia aprovada 2026-12-12",
+    name: "Corredor — capa fluindo (foto-3)",
+    path: "attached_assets/images/dr-jadson-corredor-capa.svg",
+    src: brandAssets.photography.corredorCapa,
+    status: "ativo",
+    usage: "só apresentação/divulgação (sobre o médico), fora de telas de tarefa",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-retrato-editorial",
+    group: "Fotografia aprovada 2026-12-12",
+    name: "Retrato editorial — jaleco branco (foto-4)",
+    path: "attached_assets/images/dr-jadson-retrato-editorial.svg",
+    src: brandAssets.photography.retratoEditorial,
+    status: "ativo",
+    usage: "sobre o médico/perfil e assinatura visual dos documentos",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-avatar-editorial",
+    group: "Fotografia aprovada 2026-12-12",
+    name: "Avatar — recorte da foto-4",
+    path: "attached_assets/images/dr-jadson-avatar-editorial.svg",
+    src: brandAssets.photography.avatarEditorial,
+    status: "ativo",
+    usage: "avatar da sessão quando quem está logado é o Dr. Jadson; demais usuários mantêm as iniciais",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-consultorio-executivo",
+    group: "Fotografia aprovada 2026-12-12",
+    name: "Consultório executivo (foto-5)",
+    path: "attached_assets/images/dr-jadson-consultorio-executivo.svg",
+    src: brandAssets.photography.consultorioExecutivo,
+    status: "ativo",
+    usage: "carrossel sobre o médico; placa da prateleira com texto errado desfocada antes da publicação",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-recepcao-logo",
+    group: "Fotografia aprovada 2026-12-12",
+    name: "Recepção com logo (foto-6)",
+    path: "attached_assets/images/dr-jadson-recepcao-logo.svg",
+    src: brandAssets.photography.recepcaoLogo,
+    status: "ativo",
+    usage: "carrossel sobre o médico/apresentação da clínica",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-ultra-consultorio",
+    group: "Fotografia aprovada 2026-12-13",
+    name: "Ultrarrealista — consultório, escrevendo no caderno",
+    path: "attached_assets/images/dr-jadson-ultra-consultorio.svg",
+    src: brandAssets.photography.ultraConsultorio,
+    status: "ativo",
+    usage: "retrato gerado: Dr. Jadson escrevendo no caderno, no consultório; parte do carrossel Sobre o médico",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-ultra-mesa",
+    group: "Fotografia aprovada 2026-12-13",
+    name: "Ultrarrealista — à mesa do consultório",
+    path: "attached_assets/images/dr-jadson-ultra-mesa.svg",
+    src: brandAssets.photography.ultraMesa,
+    status: "ativo",
+    usage: "retrato gerado: Dr. Jadson à mesa do consultório; parte do carrossel Sobre o médico",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-ultra-em-pe",
+    group: "Fotografia aprovada 2026-12-13",
+    name: "Ultrarrealista — de pé junto à mesa",
+    path: "attached_assets/images/dr-jadson-ultra-em-pe.svg",
+    src: brandAssets.photography.ultraEmPe,
+    status: "ativo",
+    usage: "retrato gerado: Dr. Jadson de pé junto à mesa do consultório; parte do carrossel Sobre o médico",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-ultra-retrato",
+    group: "Fotografia aprovada 2026-12-13",
+    name: "Ultrarrealista — retrato à mesa (a mais realista)",
+    path: "attached_assets/images/dr-jadson-ultra-retrato.svg",
+    src: brandAssets.photography.ultraRetrato,
+    status: "ativo",
+    usage: "retrato gerado: Dr. Jadson à mesa, o mais realista do conjunto gerado; parte do carrossel Sobre o médico",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-consultorio-realista",
+    group: "Fotografia aprovada 2026-12-13",
+    name: "Consultório — blazer azul-marinho (mais realista)",
+    path: "attached_assets/images/dr-jadson-consultorio-realista.svg",
+    src: brandAssets.photography.consultorioRealista,
+    status: "ativo",
+    usage: "Dr. Jadson no consultório de blazer azul-marinho — a foto apontada pela família como a mais realista; parte do carrossel Sobre o médico",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-exata-retrato",
+    group: "Fotografia exata aprovada 2026-12-13",
+    name: "Retrato sentado — foto exata (a mais realista)",
+    path: "attached_assets/images/dr-jadson-exata-retrato.svg",
+    src: brandAssets.photography.exataRetrato,
+    status: "ativo",
+    usage: "carrossel sobre o médico, primeira posição; arquivo exato enviado pelo Dr. Jadson, prioritário sobre fotos geradas",
+    caption: "Dr. Jadson sentado à mesa do consultório, em retrato frontal. É a foto de referência do app: a família reconhece na tela o mesmo médico que encontra na consulta.",
+    portrait: true,
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-exata-escrevendo",
+    group: "Fotografia exata aprovada 2026-12-13",
+    name: "Escrevendo no consultório — foto exata",
+    path: "attached_assets/images/dr-jadson-exata-escrevendo.svg",
+    src: brandAssets.photography.exataEscrevendo,
+    status: "ativo",
+    usage: "carrossel sobre o médico; arquivo exato enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson escrevendo no caderno à mesa do consultório. É o registro do atendimento virando anotação — a matéria-prima do laudo que a família recebe depois.",
+    portrait: true,
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-exata-em-pe",
+    group: "Fotografia exata aprovada 2026-12-13",
+    name: "Em pé no consultório — foto exata",
+    path: "attached_assets/images/dr-jadson-exata-em-pe.svg",
+    src: brandAssets.photography.exataEmPe,
+    status: "ativo",
+    usage: "carrossel sobre o médico; arquivo exato enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson de pé no consultório, ao lado da mesa de atendimento. Mostra o ambiente real onde a criança é recebida — sem cenário montado.",
+    portrait: true,
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-exata-bracos-cruzados",
+    group: "Fotografia exata aprovada 2026-12-13",
+    name: "Braços cruzados no consultório — foto exata",
+    path: "attached_assets/images/dr-jadson-exata-bracos-cruzados.svg",
+    src: brandAssets.photography.exataBracosCruzados,
+    status: "ativo",
+    usage: "carrossel sobre o médico; arquivo exato enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson de braços cruzados à mesa do consultório. Retrato de apresentação: quem agenda pelo app já sabe, antes de chegar, quem vai atender seu filho.",
+    portrait: true,
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-retrato-cinza",
+    group: "Fotografia aprovada 2026-12-13 (segunda leva)",
+    name: "Retrato principal — blazer cinza sentado",
+    path: "attached_assets/images/dr-jadson-retrato-cinza.svg",
+    src: brandAssets.photography.retratoCinza,
+    status: "ativo",
+    usage: "retrato principal: carrossel sobre o médico (logo após as fotos exatas) e cabeçalho da agenda/contato; arquivo enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson de blazer cinza, sentado no consultório. É o retrato principal do app: abre o carrossel Sobre o médico e o cabeçalho de agenda e contato.",
+    portrait: true,
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-escrevendo-marinho",
+    group: "Fotografia aprovada 2026-12-13 (segunda leva)",
+    name: "Escrevendo — blazer marinho no consultório",
+    path: "attached_assets/images/dr-jadson-escrevendo-marinho.svg",
+    src: brandAssets.photography.escrevendoMarinho,
+    status: "ativo",
+    usage: "documentos e laudos (Laudo em um clique) e carrossel sobre o médico em posição secundária; arquivo enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson de blazer marinho escrevendo no consultório. Acompanha a área de documentos e laudos — a imagem do momento em que o registro da consulta é produzido.",
+    portrait: true,
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-livro-bege",
+    group: "Fotografia aprovada 2026-12-13 (segunda leva)",
+    name: "Com livro — blazer bege no consultório",
+    path: "attached_assets/images/dr-jadson-livro-bege.svg",
+    src: brandAssets.photography.livroBege,
+    status: "ativo",
+    usage: "metodologia e conhecimento: carrossel sobre o médico; arquivo enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson de blazer bege com um livro na mão, no consultório. Ilustra a área de metodologia e conhecimento: o estudo por trás de cada conduta explicada à família.",
+    portrait: true,
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-scrub-marinho",
+    group: "Fotografia aprovada 2026-12-13 (segunda leva)",
+    name: "Scrub marinho gesticulando — atendimento",
+    path: "attached_assets/images/dr-jadson-scrub-marinho.svg",
+    src: brandAssets.photography.scrubMarinho,
+    status: "ativo",
+    usage: "preparação humanizada da Amanda (painel da assistente antes do plano), fora da tela de tarefa da criança; arquivo enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson de scrub marinho, gesticulando em conversa de atendimento. Aparece na preparação da Amanda, no painel da assistente — nunca na tela de tarefa da criança.",
+    portrait: true,
     auditRoute: "/qualidade",
   },
   {
@@ -383,9 +632,9 @@ export function ClinicalBrandIcon({ className = "" }: { className?: string }) {
 type AssetShowcaseVariant = "clinical" | "family" | "mascots" | "all";
 
 const showcaseIds: Record<AssetShowcaseVariant, string[]> = {
-  clinical: ["child-assessment", "team-multiprofessional", "mental-health-child", "hero-brain", "dr-consultorio-superman", "neural-abstract"],
+  clinical: ["child-assessment", "team-multiprofessional", "mental-health-child", "hero-brain", "dr-atendimento-crianca", "neural-abstract"],
   family: ["child-development", "team-multiprofessional", "dr-selfie", "mental-health-child", "child-assessment", "dr-arte"],
-  mascots: ["dr-superdoctor", "dr-consultorio-superman", "dr-arte", "dr-selfie", "dr-batman", "dr-consultorio-full"],
+  mascots: ["dr-superdoctor", "dr-arte", "dr-selfie"],
   all: visualAssetRegistry.map((asset) => asset.id),
 };
 

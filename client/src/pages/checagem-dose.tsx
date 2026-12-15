@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, ExternalLink, Info, ShieldAlert } from "lu
 import { PageHero } from "@/components/PageHero";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AVISO_APOIO_DOSE, BASE_REFERENCIAS, checarDose, medicamentosDaBase } from "@/lib/checagemDose";
+import { AVISO_APOIO_DOSE, BASE_REFERENCIAS, checarDose, idadeDigitadaEmMeses, medicamentosDaBase } from "@/lib/checagemDose";
 
 const num = (s: string) => (s.trim() === "" ? NaN : Number(s.replace(",", ".")));
 const br = (iso: string) => iso.split("-").reverse().join("/");
@@ -20,7 +20,9 @@ export default function ChecagemDosePage() {
   const preenchido = medicamento.trim() && dose.trim() && vezes.trim() && peso.trim() && anos.trim();
   const resultado = useMemo(() => {
     if (!preenchido) return null;
-    return checarDose({ medicamento, doseMg: num(dose), dosesPorDia: num(vezes), pesoKg: num(peso), idadeMeses: num(anos) * 12 + (num(meses) || 0) });
+    const idade = idadeDigitadaEmMeses(anos, meses);
+    if (!idade.ok) return { situacao: "entrada-invalida" as const, motivo: idade.motivo };
+    return checarDose({ medicamento, doseMg: num(dose), dosesPorDia: num(vezes), pesoKg: num(peso), idadeMeses: idade.meses });
   }, [preenchido, medicamento, dose, vezes, peso, anos, meses]);
 
   return (
@@ -41,12 +43,12 @@ export default function ChecagemDosePage() {
           ["dose-dose", "Dose por administração (mg)", dose, setDose, "dose-dose"],
           ["dose-vezes", "Administrações por dia", vezes, setVezes, "dose-vezes"],
           ["dose-peso", "Peso (kg)", peso, setPeso, "dose-peso"],
-          ["dose-anos", "Idade (anos completos)", anos, setAnos, "dose-anos"],
-          ["dose-meses", "Meses adicionais", meses, setMeses, "dose-meses"],
+          ["dose-anos", "Idade (anos completos, 0 se menor de 1 ano)", anos, setAnos, "dose-anos"],
+          ["dose-meses", "Meses adicionais (0 a 11)", meses, setMeses, "dose-meses"],
         ] as const).map(([id, label, valor, setter, tid]) => (
           <div key={id} className="space-y-1">
             <Label htmlFor={id} className="text-xs">{label}</Label>
-            <Input id={id} inputMode="decimal" value={valor} onChange={(e) => setter(e.target.value)} data-testid={tid} />
+            <Input id={id} inputMode={id === "dose-anos" || id === "dose-meses" ? "numeric" : "decimal"} value={valor} onChange={(e) => setter(e.target.value)} data-testid={tid} />
           </div>
         ))}
       </section>

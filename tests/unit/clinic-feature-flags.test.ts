@@ -61,10 +61,11 @@ class D1DatabaseMock {
 }
 
 // ── 1) Catálogo ────────────────────────────────────────────────────────────
-assert.deepEqual([...clinicFeatureKeys], ["remote_intake", "remote_scales"]);
+assert.deepEqual([...clinicFeatureKeys].sort(), ["mevo_prescription", "remote_intake", "remote_scales"]);
 assert.equal(new Set(clinicFeatureCatalog.map((entry) => entry.key)).size, clinicFeatureCatalog.length);
 for (const entry of clinicFeatureCatalog) {
-  assert.equal(entry.defaultEnabled, true, `${entry.key}: recurso pré-existente nasce ligado`);
+  // Recurso já operante nasce ligado; integração externa sem parceria nasce desligada.
+  assert.equal(entry.defaultEnabled, entry.key !== "mevo_prescription", `${entry.key}: padrão do catálogo`);
   assert.ok(entry.label && entry.description);
 }
 for (const unknown of ["", "REMOTE_INTAKE", "ai_drafting", null, undefined, 1, {}]) {
@@ -78,6 +79,7 @@ for (const unknown of ["", "REMOTE_INTAKE", "ai_drafting", null, undefined, 1, {
   ]);
   assert.deepEqual(resolved.map((entry) => [entry.key, entry.enabled, entry.source]), [
     ["remote_intake", false, "clinic"],
+    ["mevo_prescription", false, "default"],
     ["remote_scales", true, "default"],
   ]);
   assert.equal(resolved.some((entry) => (entry.key as string) === "ghost_flag"), false, "linha fora do catálogo é ignorada");
@@ -200,7 +202,7 @@ assert.equal((await getFeatures(tenantContext("GET", OWNER_RED, "clinic-missing"
 {
   const asPro = await json(await getFeatures(tenantContext("GET", PRO_RED, RED)));
   assert.equal(asPro.canManage, false);
-  assert.deepEqual(featureMap(asPro), { remote_intake: [true, "default"], remote_scales: [true, "default"] });
+  assert.deepEqual(featureMap(asPro), { mevo_prescription: [false, "default"], remote_intake: [true, "default"], remote_scales: [true, "default"] });
 }
 
 // ── 4) PATCH: só organization.manage; validação inteira ou nada ───────────
@@ -242,7 +244,7 @@ const blueToken = (await json(createdBlue)).token as string;
   assert.equal(response.status, 200);
   const body = await json(response);
   assert.equal(body.canManage, true);
-  assert.deepEqual(featureMap(body), { remote_intake: [true, "default"], remote_scales: [false, "clinic"] });
+  assert.deepEqual(featureMap(body), { mevo_prescription: [false, "default"], remote_intake: [true, "default"], remote_scales: [false, "clinic"] });
   const audit = sqlite
     .prepare("SELECT action, target_type, target_id, metadata_json FROM saas_audit_log WHERE clinic_id = ? AND action = 'clinic_feature_update'")
     .all(RED) as Array<{ action: string; target_type: string; target_id: string; metadata_json: string }>;
@@ -280,7 +282,7 @@ assert.equal(await isClinicFeatureEnabled(env.DB, BLUE, "remote_scales"), true, 
 {
   const response = await patchFeatures(tenantContext("PATCH", OWNER_RED, RED, { features: { remote_scales: true, remote_intake: true } }));
   assert.equal(response.status, 200);
-  assert.deepEqual(featureMap(await json(response)), { remote_intake: [true, "clinic"], remote_scales: [true, "clinic"] });
+  assert.deepEqual(featureMap(await json(response)), { mevo_prescription: [false, "default"], remote_intake: [true, "clinic"], remote_scales: [true, "clinic"] });
   const rows = sqlite.prepare("SELECT COUNT(*) AS n FROM clinic_feature_flags WHERE clinic_id = ?").get(RED) as { n: number };
   assert.equal(rows.n, 2);
   assert.equal((await publicGetScale(publicContext(redToken))).status, 200);
@@ -315,7 +317,7 @@ assert.equal(await isClinicFeatureEnabled(env.DB, BLUE, "remote_scales"), true, 
     features: { remote_intake: false, remote_scales: false },
   }));
   assert.equal(response.status, 200);
-  assert.deepEqual(featureMap(await json(response)), { remote_intake: [false, "clinic"], remote_scales: [false, "clinic"] });
+  assert.deepEqual(featureMap(await json(response)), { mevo_prescription: [false, "default"], remote_intake: [false, "clinic"], remote_scales: [false, "clinic"] });
   assert.equal(snapshot().audit.length, before.audit.length + 2, "sucesso audita ambos os recursos");
   assert.equal(await isClinicFeatureEnabled(env.DB, BLUE, "remote_scales"), true, "rollback e sucesso preservam a vizinha");
 }

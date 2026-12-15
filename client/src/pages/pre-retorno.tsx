@@ -17,6 +17,14 @@ import {
   previsitSecureSet,
 } from "@/lib/previsitLocalPersistence";
 import { copyText, formatForWhatsApp, openWhatsAppShare } from "@/lib/shareText";
+import {
+  buildPreRetornoProntuarioItems,
+  PRE_RETORNO_PRONTUARIO_INSTRUMENT_ID,
+  PRE_RETORNO_PRONTUARIO_INSTRUMENT_VERSION,
+  PRE_RETORNO_PRONTUARIO_ITEM_IDS,
+  PRE_RETORNO_PRONTUARIO_TITLE,
+} from "@/lib/preRetornoProntuario";
+import { SaveToPatient } from "@/components/SaveToPatient";
 
 const STORAGE_KEY = "neuroped:pre-retornos";
 const SECURE_STORAGE_KEY = PREVISIT_SECURE_KEYS.preRetorno;
@@ -163,6 +171,8 @@ export default function PreRetornoPage() {
     [ageValidation.isValid, saved, draft],
   );
 
+  const prontuarioItems = useMemo(() => buildPreRetornoProntuarioItems(draft), [draft]);
+
   async function salvar() {
     setStorageError("");
     if (!localPersistenceEnabled) {
@@ -293,11 +303,26 @@ export default function PreRetornoPage() {
           {storageError && (
             <p className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive" role="alert">{storageError}</p>
           )}
+          {ageValidation.isValid && (
+            <div className="space-y-2" data-testid="pre-retorno-salvar-prontuario">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Salvar no prontuário do paciente</p>
+              <SaveToPatient
+                scaleName={PRE_RETORNO_PRONTUARIO_TITLE}
+                instrumentId={PRE_RETORNO_PRONTUARIO_INSTRUMENT_ID}
+                instrumentVersion={PRE_RETORNO_PRONTUARIO_INSTRUMENT_VERSION}
+                responseItemIds={PRE_RETORNO_PRONTUARIO_ITEM_IDS}
+                patientAge={idade}
+                responses={prontuarioItems}
+                existingPatientsOnly
+                observational
+              />
+            </div>
+          )}
         </CardContent></Card>
 
         <Card><CardContent className="space-y-3 p-4">
           <p className="text-sm font-semibold text-foreground">Resumo para o médico</p>
-          <pre className="max-h-[680px] overflow-auto whitespace-pre-wrap rounded-2xl bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">{resumo}</pre>
+          <pre tabIndex={0} role="region" aria-label="Resumo para o médico" className="max-h-[680px] overflow-auto whitespace-pre-wrap rounded-2xl bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{resumo}</pre>
         </CardContent></Card>
       </section>
     </div>

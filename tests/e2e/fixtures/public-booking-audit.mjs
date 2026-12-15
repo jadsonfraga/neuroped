@@ -142,27 +142,26 @@ try {
   const serviceId = service.services.find(s=>s.name==="Consulta Auditável").id;
   await setup({action:"create_rule",weekday:day.getUTCDay(),startMinute:540,endMinute:660,slotMinutes:60});
   const slug = await d1.prepare("SELECT slug FROM booking_provider_profiles WHERE user_id=?").bind("owner-a").first("slug");
-  let captured, recovered, submittedProof, bookStatuses=[];
+  // Decisão 2026-12-12: a página pública só pede contato (waitlist);
+  // autoagendamento é impossível. A fixture prova o pedido gravado sem
+  // consulta, as actions fechadas (403) e a conversão pela recepção.
+  let captured, waitlistStatuses=[];
   server = await startStaticServer("dist/public",{port:0, async apiHandler(req,res) {
     const chunks=[]; for await (const c of req) chunks.push(c);
     const url = new URL(req.url,server.origin);
     const body = Buffer.concat(chunks);
     const response = await mf.dispatchFetch(url.href,{method:req.method,headers:req.headers,body:/^(GET|HEAD)$/.test(req.method)?undefined:body});
     const bytes=Buffer.from(await response.arrayBuffer());
-    if(req.method==="POST" && url.pathname==="/api/public-booking" && JSON.parse(body.toString()).action==="book"){
-      submittedProof=JSON.parse(body.toString()).attemptProof;
-      bookStatuses.push(response.status); console.log("API book HTTP", response.status);
-      if(process.env.LOSE_RESPONSE==="1" && bookStatuses.length===1) {
+    if(req.method==="POST" && url.pathname==="/api/public-booking" && JSON.parse(body.toString()).action==="waitlist"){
+      waitlistStatuses.push(response.status); console.log("API waitlist HTTP", response.status);
+      if(process.env.LOSE_RESPONSE==="1" && waitlistStatuses.length===1) {
         assert.equal(response.status,201);
         captured=JSON.parse(bytes.toString());
-        assert.equal(typeof captured.bookingToken,"string");
+        assert.equal(captured.status,"waiting");
         res.writeHead(201,{"Content-Type":"application/json","Content-Length":bytes.length,Connection:"close"});
         res.end(bytes.subarray(0,1));
         return true;
       }
-    }
-    if (req.method==="POST" && url.pathname==="/api/public-booking" && JSON.parse(body.toString()).action==="recover_booking" && response.ok) {
-      recovered=JSON.parse(bytes.toString());
     }
     const responseHeaders=Object.fromEntries(response.headers);
     delete responseHeaders["content-length"];
@@ -175,20 +174,29 @@ try {
   assert.equal(browserCode,0);
   const list = await mf.dispatchFetch("http://local.test/api/operations",{headers});
   assert.equal(list.status,200);
-  const appointment = (await list.json()).appointments.filter(a=>a.patientName==="Criança fictícia de auditoria");
-  assert.equal(appointment.length,1);
-  assert.equal(appointment[0].startsAtLocal, day.toISOString().slice(0,10)+"T09:00");
-  assert.equal(appointment[0].source,"public");
-  assert.deepEqual(bookStatuses,[201]);
+  const dashboard = await list.json();
+  const entries = dashboard.waitlist.filter(a=>a.patientName==="Criança fictícia de auditoria");
+  assert.equal(entries.length,1,"pedido de contato gravado uma única vez, mesmo com resposta perdida");
+  assert.equal(entries[0].status,"waiting");
+  assert.equal(dashboard.appointments.filter(a=>a.patientName==="Criança fictícia de auditoria").length,0,
+    "lista de espera não cria consulta nem reserva horário");
+  assert.deepEqual(waitlistStatuses,[201]);
   if(process.env.LOSE_RESPONSE==="1") {
-    assert.equal(recovered.bookingToken,captured.bookingToken,"devolva o mesmo código, não um segundo");
-    assert.equal(recovered.appointmentId,captured.appointmentId,"mesma reserva");
+    assert.equal(entries[0].id,captured.waitlistId,"a entrada gravada é a do 201 truncado, sem duplicar");
   }
   if (notificationAmbiguity) {
-    assert.equal(providerRequests,1,"o pedido público chegou uma vez à fronteira do provedor simulado");
-    const row = await d1.prepare("SELECT id, status, attempts, last_error FROM notification_outbox WHERE clinic_id=? AND appointment_id=? AND template='booking_requested'")
-      .bind(clinic, appointment[0].id).first();
-    assert.ok(row,"a emissão da notificação deve estar vinculada à reserva");
+    // Conversão pela recepção autenticada: só ela cria a consulta, e é
+    // essa criação que notifica (ambiguidade do provedor provada aqui).
+    await setup({action:"create_appointment",serviceId,startsAtLocal:day.toISOString().slice(0,10)+"T09:00",
+      guardianName:"Responsável fictício",guardianEmail:"responsavel@example.test",
+      patientName:"Criança fictícia de auditoria"});
+    assert.equal(providerRequests,1,"a criação pela recepção chegou uma vez à fronteira do provedor simulado");
+    const appointment = await d1.prepare("SELECT id FROM appointments WHERE clinic_id=? AND starts_at_local=?")
+      .bind(clinic, day.toISOString().slice(0,10)+"T09:00").first();
+    assert.ok(appointment,"consulta criada pela recepção");
+    const row = await d1.prepare("SELECT id, status, attempts, last_error FROM notification_outbox WHERE clinic_id=? AND appointment_id=? AND template='appointment_created'")
+      .bind(clinic, appointment.id).first();
+    assert.ok(row,"a emissão da notificação deve estar vinculada à consulta");
     // Age only the synthetic retry cooldown; use the unmodified API for retry.
     await d1.prepare("UPDATE notification_outbox SET last_attempt_at=? WHERE clinic_id=? AND id=?")
       .bind(new Date(Date.now()-120000).toISOString(),clinic,row.id).run();
@@ -204,61 +212,36 @@ try {
     assert.equal((await manual.json()).code,"EMAIL_OUTCOME_UNKNOWN");
   } else {
   const scope = {provider:slug, clinic};
-  const recover = async (attemptProof, clinicOverride=clinic) => post("/api/public-booking", {
-    action:"recover_booking", provider:slug, clinic:clinicOverride, attemptProof,
-  });
-  // Give the same physician access to a legitimate second clinic. This makes the
-  // negative exercise the proof's clinic binding, not a nonexistent profile.
-  const secondClinic = await d1.prepare("SELECT id, slug FROM clinics WHERE id <> ? AND status = 'active'").bind(clinic).first();
-  assert.ok(secondClinic);
-  await d1.prepare("INSERT OR IGNORE INTO clinic_memberships (clinic_id,user_id,role) VALUES (?,?,'owner')")
-    .bind(secondClinic.id,"owner-a").run();
-  const fresh = await post("/api/public-booking", {action:"prepare_booking", ...scope, serviceId,
-    startsAtLocal:day.toISOString().slice(0,10)+"T10:00"});
-  assert.equal(fresh.status,200);
-  assert.ok(fresh.headers.get("cache-control")?.split(",").map(v=>v.trim()).includes("no-store"));
-  const unused = (await fresh.json()).attemptProof;
-  const cipherIndex=submittedProof.lastIndexOf(".")+1;
-  const tampered=submittedProof.slice(0,cipherIndex)+(submittedProof[cipherIndex]==="A"?"B":"A")+submittedProof.slice(cipherIndex+1);
-  for (const [proof, clinicOverride] of [
-    [undefined,clinic],[unused,clinic],[tampered,clinic],[submittedProof,secondClinic.slug],
-  ]) {
-    const response=await recover(proof,clinicOverride);
-    assert.equal(response.status,404);
-    assert.equal((await response.json()).code,"BOOKING_RECOVERY_UNCONFIRMED");
+  // Actions de autoagendamento fechadas no Worker real, sem gravar nada.
+  for (const action of ["book","prepare_booking","recover_booking","reschedule","review"]) {
+    const response = await post("/api/public-booking", {action, ...scope, serviceId,
+      startsAtLocal:day.toISOString().slice(0,10)+"T10:00", token:"sintetico", attemptProof:"sintetico",
+      guardianName:"Responsável sintético", guardianEmail:"concorrencia@example.test",
+      patientName:"Tentativa pública", privacyAccepted:true, rating:5});
+    assert.equal(response.status,403,action);
+    assert.equal((await response.json()).code,"PUBLIC_SELF_BOOKING_DISABLED",action);
   }
-  console.log("D1: 404 uniforme sem prova, prova sem gravação, adulterada e outra clínica.");
-  // Re-envelope the already committed synthetic reservation with a past
-  // expiry, under this disposable worker's actual test key; no clock sleep.
-  const field = "public_booking_attempt_v1";
-  const config = {OPERATIONAL_DATA_KEY:operationsKey};
-  const old = JSON.parse(await decryptText(config,submittedProof,field));
-  const expired = await encryptText(config,JSON.stringify({...old, expiresAt:Date.now()-1000}),field);
-  assert.equal((await recover(expired)).status,404,"prova expirada não revela reserva existente");
-
-  const request2 = {provider:slug,clinic,serviceId,startsAtLocal:day.toISOString().slice(0,10)+"T10:00"};
-  const secondPrepare = await post("/api/public-booking",{action:"prepare_booking",...request2});
-  assert.equal(secondPrepare.status,200);
-  const other = (await secondPrepare.json()).attemptProof;
-  const requestSlot = (attemptProof, label) => post("/api/public-booking", {
-    action:"book",...request2,attemptProof,guardianName:"Responsável sintético",
-    guardianEmail:"concorrencia@example.test",patientName:label,privacyAccepted:true,
+  const slots = await mf.dispatchFetch(`http://local.test/api/public-booking?action=slots&provider=${slug}&clinic=${clinic}&service=${serviceId}&date=${day.toISOString().slice(0,10)}`);
+  assert.equal(slots.status,403,"slots fechados");
+  assert.equal((await slots.json()).code,"PUBLIC_SELF_BOOKING_DISABLED");
+  console.log("D1: book/prepare/recover/reschedule/review/slots 403 no Worker real.");
+  // Pedidos de contato concorrentes: ambos entram na espera, nenhum
+  // ocupa horário nem cria consulta.
+  const requestContact = label => post("/api/public-booking", {
+    action:"waitlist",...scope,serviceId,preferredDate:day.toISOString().slice(0,10),
+    guardianName:"Responsável sintético",guardianEmail:"concorrencia@example.test",
+    patientName:label,privacyAccepted:true,
   });
-  assert.equal((await requestSlot(expired,"Tentativa expirada")).status,400);
-  const requests = await Promise.all([requestSlot(unused,"Teste simultâneo A"),requestSlot(other,"Teste simultâneo B")]);
-  assert.deepEqual(requests.map(r=>r.status).sort(),[201,409],"exatamente uma reserva no mesmo horário");
-  const winIndex = requests.findIndex(r=>r.status===201);
-  const winning = await requests[winIndex].json();
-  const proofs = [unused,other];
-  assert.deepEqual(await (await recover(proofs[winIndex])).json(), {
-    appointmentId:winning.appointmentId,bookingToken:winning.bookingToken,
-  });
-  assert.equal((await recover(proofs[1-winIndex])).status,404);
-  assert.equal(await d1.prepare("SELECT count(*) AS qty FROM appointments WHERE clinic_id=? AND starts_at_local=? AND source='public'")
-    .bind(clinic, request2.startsAtLocal).first("qty"),1);
-  console.log("D1: validade vencida recusada e duas solicitações concorrentes produziram uma única reserva.");
+  const requests = await Promise.all([requestContact("Teste simultâneo A"),requestContact("Teste simultâneo B")]);
+  assert.deepEqual(requests.map(r=>r.status),[201,201],"dois pedidos de contato entram na espera");
+  const ids = [];
+  for (const response of requests) ids.push((await response.json()).waitlistId);
+  assert.notEqual(ids[0],ids[1],"entradas distintas, sem reserva de horário");
+  assert.equal(await d1.prepare("SELECT count(*) AS qty FROM appointments WHERE clinic_id=? AND source='public'")
+    .bind(clinic).first("qty"),0,"nenhuma consulta pública criada");
+  console.log("D1: pedidos concorrentes na espera, zero consultas públicas.");
   assert.equal(outboundAttempted,false);
-  console.log("Pages/D1: reservas no painel =",appointment.length,"HTTPs =",bookStatuses.join(","),"rede externa =",outboundAttempted);
+  console.log("Pages/D1: pedidos no painel =",entries.length,"HTTPs =",waitlistStatuses.join(","),"rede externa =",outboundAttempted);
   }
 } finally {
   if (server) await server.close();

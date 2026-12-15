@@ -1,0 +1,80 @@
+name: Paciente fora da URL E2E
+
+# Prova no navegador que o identificador do paciente sai da URL, que o prontuário
+# continua no paciente certo e que o login não leva o identificador no next=.
+# Usa API sintética local; nenhum dado real, nenhuma rede externa.
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "client/src/lib/sensitiveRouteParams.ts"
+      - "client/src/lib/routeQuery.ts"
+      - "client/src/lib/hashLocation.ts"
+      - "client/src/components/RouteGuard.tsx"
+      - "client/src/features/social-mind/routeParams.ts"
+      - "client/src/pages/prontuario.tsx"
+      - "tests/e2e/patientid-fora-da-url.mjs"
+      - "tests/unit/sensitive-route-params.test.ts"
+      - ".github/workflows/patientid-fora-da-url-e2e.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "client/src/lib/sensitiveRouteParams.ts"
+      - "client/src/lib/routeQuery.ts"
+      - "client/src/lib/hashLocation.ts"
+      - "client/src/components/RouteGuard.tsx"
+      - "client/src/features/social-mind/routeParams.ts"
+      - "client/src/pages/prontuario.tsx"
+      - "tests/e2e/patientid-fora-da-url.mjs"
+      - "tests/unit/sensitive-route-params.test.ts"
+      - ".github/workflows/patientid-fora-da-url-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: patientid-fora-da-url-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  patientid-fora-da-url-browser:
+    name: Paciente fora da URL no navegador
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+          npm_config_ignore_scripts: false
+
+      - name: Parâmetros sensíveis da rota (unitário)
+        run: node --import tsx tests/unit/sensitive-route-params.test.ts
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build remote LIVE client
+        env:
+          NODE_ENV: production
+          VITE_AUTH_MODE: remote
+          VITE_API_URL: ""
+        run: npm run build:client
+
+      - name: Paciente fora da URL no navegador
+        env:
+          PATIENTID_ARTIFACT_DIR: /tmp/patientid-fora-da-url
+        run: npm run test:e2e:patientid-fora-da-url

@@ -97,8 +97,14 @@ test("Curvas de Crescimento: rádio com nome, foco, seleção e recálculo por t
   assert.equal(await group.getByRole("radio").count(), 2);
   assert.equal(await male.isChecked(), true, "opção inicial anunciada como marcada");
   assert.equal(await female.isChecked(), false);
-  await page.getByRole("spinbutton", { name: "Idade (anos)" }).fill("4");
-  await page.getByRole("spinbutton", { name: "Peso (kg)" }).fill("18");
+  // As curvas preservam texto bruto para explicar valores inválidos.
+  // Os campos continuam com nome acessível e teclado numérico adequado.
+  const age = page.getByRole("textbox", { name: "Idade (anos)", exact: true });
+  const weight = page.getByRole("textbox", { name: "Peso (kg)", exact: true });
+  assert.equal(await age.getAttribute("inputmode"), "numeric");
+  assert.equal(await weight.getAttribute("inputmode"), "decimal");
+  await age.fill("4");
+  await weight.fill("18");
   await page.getByRole("heading", { name: /Resultados — Masculino/ }).waitFor();
   await male.focus();
   await focused(male);
@@ -110,7 +116,7 @@ test("Curvas de Crescimento: rádio com nome, foco, seleção e recálculo por t
   assert.equal(await male.isChecked(), false);
   await page.getByRole("heading", { name: /Resultados — Feminino/ }).waitFor();
   await page.keyboard.press("Tab");
-  await focused(page.getByRole("spinbutton", { name: "Idade (anos)" }));
+  await focused(age);
   await page.keyboard.press("Shift+Tab");
   await focused(female);
   await page.keyboard.press("ArrowLeft");

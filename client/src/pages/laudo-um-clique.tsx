@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PageHero } from "@/components/PageHero";
+import { brandAssets } from "@/components/BrandAssets";
 import { nomeDaFonte, nomeDaVersao } from "@/lib/scaleResultProvenance";
 import { localIsoDate } from "@/lib/clinicalDate";
 import { escapeHtml } from "@/lib/htmlEscape";
@@ -143,6 +144,11 @@ export default function LaudoUmCliquePage() {
         subtitle="Organiza o que você escreveu no padrão do dossiê de redação clínica, declara as fontes, confere a prosa e anexa as escalas já pontuadas."
         gradient="from-primary to-chart-2"
       />
+
+      <div className="flex items-center gap-3">
+        <img src={brandAssets.photography.escrevendoMarinho} alt="Dr. Jadson Fraga de blazer azul-marinho escrevendo no caderno à mesa do consultório" loading="lazy" decoding="async" className="h-16 w-16 shrink-0 rounded-2xl object-cover object-top" />
+        <p className="text-sm text-muted-foreground">Redação clínica do Dr. Jadson Fraga: o texto é do médico; o app organiza, confere e declara as fontes.</p>
+      </div>
 
       <div role="note" data-testid="aviso-revisao" className="flex gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />

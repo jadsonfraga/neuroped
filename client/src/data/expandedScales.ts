@@ -65,8 +65,8 @@ export function buildPhqaReportItems(
     items.push({
       question: "Nota de segurança — item 9 positivo",
       answer: safetyProtocolConfirmed
-        ? "Protocolo de segurança iniciado antes da conclusão. Respostas registradas sem cálculo ou interpretação de escore."
-        : "Confirmação do protocolo de segurança pendente. Resultado não deve ser concluído. Respostas sem cálculo ou interpretação de escore.",
+        ? "Protocolo de segurança iniciado antes da conclusão. Escore exibido na tela de resultado; registro salvo contém as respostas, sem escore."
+        : "Confirmação do protocolo de segurança pendente. Resultado não deve ser concluído.",
     });
   }
 
