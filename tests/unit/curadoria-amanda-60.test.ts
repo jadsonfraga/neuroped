@@ -114,7 +114,11 @@ test("curadoria: classificação do banco cognitivo segue a demanda real do item
   assert.equal(classifyCognitiveItem("escrita", escrita7, 7), "escrita");
   const leitura9 = itemsFor(9, "leitura").find(i => i.kind === "say")!;
   assert.equal(classifyCognitiveItem("leitura", leitura9, 9), "leitura");
-  assert.equal(classifyCognitiveItem("visual", itemsFor(9, "visual")[0], 9), "reconhecimento-visual");
+  // Pareamento genuíno segue reconhecimento visual; sequência não.
+  const igual4 = itemsFor(4, "visual").find(i => /igual/i.test(i.prompt))!;
+  assert.equal(classifyCognitiveItem("visual", igual4, 4), "reconhecimento-visual");
+  const sequencia9 = itemsFor(9, "visual").find(i => /continua a sequência/i.test(i.prompt))!;
+  assert.equal(classifyCognitiveItem("visual", sequencia9, 9), "conhecimentos-gerais");
   assert.equal(classifyCognitiveItem("aritmetica", itemsFor(2, "aritmetica")[0], 2), "aritmetica");
 });
 
@@ -155,8 +159,11 @@ test("curadoria: 20 anos — sem rota (não 'não existe no app'): candidatas 20
   }
   const gerais = area(240, "habilidades-gerais");
   assert.ok(gerais.stations.some(s => s.title === "Entre Contextos 20+" && s.candidate));
+  // Lote de 20 anos do Dr. Jadson: Foco em Ação 20+ é Comportamento, não Conhecimentos.
+  const comportamento = area(240, "comportamento");
+  assert.ok(comportamento.stations.some(s => s.title === "Foco em Ação 20+" && s.candidate));
   const conhecimentos = area(240, "conhecimentos-gerais");
-  assert.ok(conhecimentos.stations.some(s => s.title === "Foco em Ação 20+" && s.candidate));
+  assert.ok(!conhecimentos.stations.some(s => s.title === "Foco em Ação 20+"));
   // Candidata não vira cobertura em nenhuma faixa/área.
   for (const band of ANNUAL_BANDS) {
     const cc = buildCuradoria(band.minMonths)!;
@@ -236,4 +243,42 @@ test("curadoria: matriz completa renderiza as 19 faixas e declara lacunas sem pr
   assert.match(text, /Curadoria Amanda 60/);
   assert.match(text, /Linguagem/);
   assert.doesNotMatch(text, /escore|percentil|ponto de corte/i);
+});
+
+test("curadoria: sequência não é reconhecimento visual — a demanda do item manda (especificação §2)", () => {
+  // "Qual número continua a sequência?" exige descobrir a regra, não parear.
+  const seq = itemsFor(9, "visual").find(i => /continua a sequência/i.test(i.prompt))!;
+  assert.equal(classifyCognitiveItem("visual", seq, 9), "conhecimentos-gerais");
+  // Excluir por categoria semântica é conhecimento, não discriminação visual.
+  const exclui = itemsFor(6, "visual").find(i => /NÃO é fruta/i.test(i.prompt))!;
+  assert.equal(classifyCognitiveItem("visual", exclui, 6), "conhecimentos-gerais");
+  // Analogia verbal é raciocínio verbal.
+  const analogia = itemsFor(8, "visual").find(i => /usa LUVA/i.test(i.prompt))!;
+  assert.equal(classifyCognitiveItem("visual", analogia, 8), "conhecimentos-gerais");
+  // Nenhuma referência condensada de reconhecimento visual pode ser item de sequência.
+  for (const band of ANNUAL_BANDS.filter(b => b.supported)) {
+    const visual = area(band.minMonths, "reconhecimento-visual");
+    for (const s of visual.stations) {
+      assert.doesNotMatch(s.title, /continua a sequência|vem depois/i, `${band.label}: ${s.title}`);
+    }
+  }
+});
+
+test("curadoria: consequência honesta — visual genuíno some do banco aos 9–19 (lacuna) e conhecimentos 15–17 ganha o raciocínio", () => {
+  // Lacuna em TODAS as faixas 9–19: o que o banco chamava de "visual" nessas
+  // idades é sequência, categoria ou raciocínio verbal. Pareamento genuíno
+  // (igualar, tocar na cor/forma, contar formas mostradas) segue condensado
+  // até os 8 anos.
+  for (const anos of [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]) {
+    assert.equal(area(anos * 12, "reconhecimento-visual").status, "lacuna", `${anos} anos`);
+  }
+  // Pareamento genuíno segue coberto onde o banco o tem (2–8 anos).
+  for (const anos of [4, 6, 8]) {
+    assert.notEqual(area(anos * 12, "reconhecimento-visual").status, "lacuna", `${anos} anos`);
+  }
+  for (const anos of [15, 16, 17]) {
+    const cg = area(anos * 12, "conhecimentos-gerais");
+    assert.equal(cg.status, "coberta-condensada", `${anos} anos`);
+    assert.ok(cg.stations.some(s => s.condensed && s.demand === "raciocinio-verbal"), `${anos} anos`);
+  }
 });
