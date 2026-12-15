@@ -205,6 +205,11 @@ function stationFromStep(step: AmandaStep, months: number, resources: CircuitoRe
   };
 }
 
+/** Construtor de estação a partir de uma etapa Amanda, exposto para as
+ * promoções do motor de dois blocos (circuito60Promocoes) — mesmo construtor
+ * da rota clássica, sem duplicar a regra de recurso/domínio. */
+export { stationFromStep as stationFromAmandaStep };
+
 function gapStation(domain: CircuitoDomain, band: string): CircuitoStation {
   return {
     id: `lacuna-${domain}`, domain,

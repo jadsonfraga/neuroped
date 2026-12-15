@@ -8,6 +8,7 @@ import {
 } from "./circuito60";
 import type { InteractionEvent } from "./interaction";
 import { buildRoute20 } from "./circuito60Faixa20";
+import { promotionsFor } from "./circuito60Promocoes";
 
 const BLOCK_MS = 30 * 60_000;
 const ROOM_WRAP_MS = 25 * 60_000;
@@ -82,6 +83,19 @@ export function planTwoPhases(input: CircuitoRouteInput): TwoPhasePlan | null {
     if (room.includes(station) || station.minutes > available) continue;
     room.push(station);
     available -= station.minutes;
+  }
+  // Promoções aprovadas (2026-12-14): itens condensados e substituições fora
+  // da rota viram estações da Sala, até o teto do bloco. A rota clássica não
+  // muda — as promoções existem só na rota desta sessão de dois blocos.
+  if (source) {
+    const promoted = promotionsFor(input, available);
+    if (promoted.length) {
+      return {
+        year,
+        source: { ...source, stations: [...source.stations, ...promoted] },
+        pre, room: [...room, ...promoted], gaps,
+      };
+    }
   }
   return { year, source, pre, room, gaps };
 }
