@@ -119,3 +119,16 @@ estruturada assertiva para a decisão do Dr. Jadson. Normatização/validação 
 etapa futura de estudo próprio (amostra, ética e análise próprias), registrada
 como futura, nunca como fato. Testes:
 `tests/unit/circuito-amanda-60-rigor.test.ts`.
+
+## Curadoria nas 9 áreas do Dr. Jadson (2026-12-14)
+
+Camada aditiva de leitura sobre esta mesma rota: `client/src/features/amanda/curadoria60.ts`
+reorganiza o conteúdo existente nas **19 faixas anuais (2–20 anos) × 9 áreas**
+(habilidades gerais, motora, linguagem, reconhecimento visual, conhecimentos
+gerais, leitura, escrita, aritmética, comportamento), classificando cada item
+pela atividade de origem e pela demanda real (o banco de Testes Cognitivos é
+condensado como referência; nada foi promovido à rota nem criado). A revisão
+da sessão mostra o bloco "Curadoria por áreas" para a faixa da criança.
+Matriz completa: [`docs/clinical/CURADORIA_AMANDA60_MATRIZ_2026-12-14.md`](clinical/CURADORIA_AMANDA60_MATRIZ_2026-12-14.md).
+Testes: `tests/unit/curadoria-amanda-60.test.ts` (em `npm run test:amanda`).
+A faixa de 20 anos é lacuna estrutural (teto atual do app: 239 meses).
