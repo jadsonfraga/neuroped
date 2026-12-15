@@ -76,8 +76,6 @@ export const SENSITIVE_ROUTES = [
   "/recepcao",
   "/conecta",
   "/agenda",
-  // Fora da vitrine pública (2026-12-11): página/histórico internos preservados.
-  "/eletroencefalograma",
 ] as const;
 
 /**
