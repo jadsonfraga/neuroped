@@ -6,28 +6,40 @@
 .mapstep{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:.15rem;padding:.65rem .75rem}.mapstep span{color:#3d5966;font-weight:600;font-size:.8rem}.mapstep[aria-current]{border:2px solid #0d6657}.launch{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;margin:.65rem 0}
 dialog{width:min(94vw,930px);max-width:none;max-height:94dvh;background:#f8fcfa;color:#183644;border:1px solid #8fb8a7;border-radius:22px;padding:clamp(.9rem,3vw,2rem);overflow:auto}dialog::backdrop{background:#102c38e8}
 .playhead{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}.playhead h2{font-size:clamp(1.5rem,4vw,2.8rem)}#childPrompt{font-size:clamp(1.15rem,3.4vw,1.65rem);max-width:42ch}#childCards{margin:1.2rem 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}#childCards .tile{min-height:120px;display:grid;place-content:center;font-size:clamp(1rem,2.5vw,1.35rem);font-weight:700;background:#e4f3eb;min-width:0}#childCards .tile b{font-size:clamp(1.8rem,6vw,3.3rem)}#child[data-band="2"] .tile{border-color:#9fb2be;background:#edf3f7}#child[data-band="2"] .tile b{display:none}.playfoot{display:flex;flex-wrap:wrap;gap:.55rem}#paused{font-size:1.3rem;padding:2rem .2rem}.remove{background:#fff6ef}.micro{font-size:.92rem;color:#425b68}
+
+.phases{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;background:var(--paper,#fff);border:1px solid var(--line,#b8d0ca);border-radius:18px;padding:.7rem 1.1rem;margin:0 0 .85rem}
+.phases-label{font-weight:800;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase}
+.phases button{min-height:44px}
+#trail{grid-template-columns:repeat(4,minmax(0,1fr))}
+#trail>button{min-width:0;overflow-wrap:anywhere}
+@media(max-width:730px){#trail{grid-template-columns:repeat(2,minmax(0,1fr))}}
+section[data-phase]{scroll-margin-top:1rem}
+.edition-summary{margin:0 0 .85rem;padding:.75rem 1rem;border:1px solid #b9cfc7;border-radius:14px;background:#edf6f2}
 </style>
 <header><div class="tag">NEUROPED · EDIÇÃO 2 · PROTÓTIPO PARA REVISÃO</div><h1>Trilha de Observação<br>6 a 12 anos</h1><p>Oito missões curtas, três recortes de idade e dois modos: apresentação à criança e registro profissional. O registro é descritivo: sem pontuação, corte ou conclusão diagnóstica.</p></header>
 <main>
+<nav class="phases" aria-label="Fases da sessão"><span class="phases-label">Fases da sessão</span><button type="button" data-phase-target="preparar" aria-current="true">1 · Preparar</button><button type="button" data-phase-target="mostrar">2 · Mostrar</button><button type="button" data-phase-target="registrar">3 · Registrar</button></nav>
+<p class="edition-summary" data-superpowers-edition-summary="ed2"><strong>Edição 2 · tela infantil separada.</strong> Escolha quando for útil alternar entre a apresentação à criança e o registro profissional.</p>
+
 <details class="guide"><summary>Antes de começar: como aplicar e interpretar</summary><p>Combine a atividade e o direito de pausar, recusar ou usar outra forma de resposta. Escolha pela compreensão, modo de comunicação e acesso naquela sessão, não só pela idade. Use a fala, os gestos, a escrita, o apontar ou a comunicação aumentativa e alternativa (CAA) habituais. Não retire apoios de acesso para criar uma condição artificial.</p><p>Espere uma iniciativa natural, faça um convite e, quando útil, ofereça uma pista ou um modelo. Registre tentativas separadamente. Não exija contato ocular, não premie uma resposta clínica específica e não provoque desconforto. As cenas da tela são opcionais; leia em voz alta se a leitura não for o alvo.</p><p>Este roteiro autoral se inspira apenas no princípio público de observação planejada e adaptada à comunicação, não em atividades, códigos ou regras do ADOS‑2. É investigativo: não equivale ao ADOS‑2, não estabelece nem exclui TEA e não estima nível de suporte. Integre história do desenvolvimento, relatos independentes, funcionamento em contextos habituais e hipóteses alternativas. Consulte o <a href="https://www.nice.org.uk/guidance/cg128/chapter/recommendations" target="_blank" rel="noopener noreferrer">NICE CG128, seção de avaliação diagnóstica</a>.</p></details>
-<section aria-label="Identificação mínima"><div class="grid">
+<section data-phase="preparar" aria-label="Identificação mínima"><div class="grid">
 <label>Código local, sem nome<input id="code" autocomplete="off" maxlength="40"></label>
 <label>Idade em meses (72–155)<input id="age" type="number" min="72" max="155" step="1" inputmode="numeric"></label>
 <label>Faixa do cenário<select id="band"><option value="0">6–7 anos</option><option value="1">8–9 anos</option><option value="2">10–12 anos</option></select></label>
 <label>Modo de resposta<select id="mode"><option>Sem preferência registrada</option><option>Gestos, figuras ou CAA</option><option>Palavras ou frases curtas</option><option>Conversa, escrita ou CAA fluente</option><option>Modo misto</option></select></label>
 <label>Observador (iniciais)<input id="observer" maxlength="25" autocomplete="off"></label><label>Acesso e condições da sessão<input id="access" placeholder="Ex.: CAA habitual, sala silenciosa" maxlength="160" autocomplete="off"></label>
 </div><p class="sub" id="agehint" role="status">Faixas ajustam o cenário, não definem desempenho esperado.</p></section>
-<section><h2>Escolha uma estação</h2><nav id="trail" aria-label="Estações"></nav><small id="progress" role="status">0 de 8 estações com alguma tentativa registrada. Isso não é um escore.</small></section>
+<section data-phase="mostrar"><h2>Escolha uma estação</h2><nav id="trail" aria-label="Estações"></nav><small id="progress" role="status">0 de 8 estações com alguma tentativa registrada. Isso não é um escore.</small></section>
 <div class="visit">
-<section id="task" tabindex="-1"><h2 id="name"></h2><div class="scene" id="scene" aria-label="Cartões opcionais da situação"></div><div class="launch"><button class="primary" id="present">Apresentar à criança</button><button id="quickpause">Pausa neutra</button></div><p class="micro">Os cartões podem ser apontados no tablet. O toque não cria registro clínico.</p><p id="setup"></p><p class="say" id="say"></p><p id="adapt"></p><p id="observe"></p><p class="caution" id="limit"></p><div class="row"><button id="prev">Anterior</button><button id="next">Próxima</button></div></section>
-<section aria-label="Registro da tentativa"><h2>Registro da aplicadora</h2><p class="sub">Uma linha por oportunidade. Relato de terceiro não entra como observação direta.</p><div class="grid">
+<section data-phase="mostrar" id="task" tabindex="-1"><h2 id="name"></h2><div class="scene" id="scene" aria-label="Cartões opcionais da situação"></div><div class="launch"><button class="primary" id="present">Apresentar à criança</button><button id="quickpause">Pausa neutra</button></div><p class="micro">Os cartões podem ser apontados no tablet. O toque não cria registro clínico.</p><p id="setup"></p><p class="say" id="say"></p><p id="adapt"></p><p id="observe"></p><p class="caution" id="limit"></p><div class="row"><button id="prev">Anterior</button><button id="next">Próxima</button></div></section>
+<section data-phase="registrar" aria-label="Registro da tentativa"><h2>Registro da aplicadora</h2><p class="sub">Uma linha por oportunidade. Relato de terceiro não entra como observação direta.</p><div class="grid">
 <label>Oportunidade ou apoio<select id="support"><option value="">Selecione</option><option>Oportunidade natural, sem convite</option><option>Convite inicial</option><option>Repetição neutra</option><option>Pista adicional</option><option>Demonstração</option><option>Não houve oportunidade</option><option>Outro apoio</option></select></label>
 <label>Desfecho<select id="result"><option value="">Selecione</option><option>Ocorreu</option><option>Não ocorreu nesta oportunidade</option><option>Sem oportunidade</option><option>Não acessível</option><option>Recusou</option><option>Pausada ou pulada</option><option>Inconclusivo</option></select></label></div>
 <div class="grid"><label>Quem respondeu?<select id="actor"><option value="">Selecione quando houver resposta</option><option>Criança diretamente</option><option>Criança por CAA, gesto ou escrita</option><option>Adulto executou indicação observada da criança</option><option>Adulto respondeu sem indicação observada</option><option>Autoria não determinada</option></select></label><label>Condição específica (opcional)<input id="condition" maxlength="220" placeholder="Ex.: adulto leu as opções; usou sua prancha habitual"></label></div>
 <label>Ação ou fala literal e condições<textarea id="note" placeholder="O que a criança fez, qual apoio recebeu e quem respondeu ou tocou." maxlength="950"></textarea></label>
 <div class="row"><button class="primary" id="add">Registrar tentativa</button><button id="clearDraft">Limpar campos desta estação</button></div><p id="warn" role="status"></p><div id="attempts"></div></section>
 </div>
-<section id="closing"><h2>Fechamento para revisão</h2><p class="sub">Descreva convergências e diferenças sem transformar relato em observação nem ausência de oportunidade em achado negativo.</p><div class="grid">
+<section data-phase="registrar" id="closing"><h2>Fechamento para revisão</h2><p class="sub">Descreva convergências e diferenças sem transformar relato em observação nem ausência de oportunidade em achado negativo.</p><div class="grid">
 <label>Família: informante, exemplo e contexto<textarea id="family" maxlength="1400"></textarea></label>
 <label>Escola: informante, exemplo e contexto<textarea id="school" maxlength="1400"></textarea></label>
 <label>História e impacto: desde quando, função, possíveis perdas<textarea id="history" maxlength="1400"></textarea></label>
@@ -124,4 +136,22 @@ $('togglePause').onclick=()=>pause(!$('playing').hidden);
 $('backAdult').onclick=()=>$('child').close();
 $('child').addEventListener('close',()=>$('present').focus());
 go(0);finish();
-</script></html>
+</script>
+<script>
+(function(){
+  var steps=[].slice.call(document.querySelectorAll('[data-phase-target]'));
+  var sections=[].slice.call(document.querySelectorAll('section[data-phase]'));
+  function setCurrent(name){steps.forEach(function(b){if(b.getAttribute('data-phase-target')===name){b.setAttribute('aria-current','true');}else{b.removeAttribute('aria-current');}});}
+  function goTo(name){var target=null;sections.forEach(function(s){if(!target&&s.getAttribute('data-phase')===name){target=s;}});setCurrent(name);if(target){var calm=window.matchMedia('(prefers-reduced-motion: reduce)').matches;target.scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});}}
+  steps.forEach(function(b){b.addEventListener('click',function(){goTo(b.getAttribute('data-phase-target'));});});
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(!t||t.nodeType!==1||t.hasAttribute('data-phase-target')){return;}
+    var label=(t.textContent||'').trim();
+    if(/^(apresentar|mostrar|abrir)/i.test(label)){setCurrent('mostrar');}
+    if(/^registrar/i.test(label)){setCurrent('registrar');}
+  });
+  setCurrent('preparar');
+})();
+</script>
+</html>

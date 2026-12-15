@@ -1,10 +1,10 @@
 # Superpowers · v1
 
-Estado: implementado no branch `claude/wonderful-bell-fxjhxv` e incluído na PR para `main` (escopo: Superpowers). Conteúdo **não validado clinicamente**; a aplicação declara isso em cada roteiro.
+Estado: acompanhamento da [PR #1873](https://github.com/jadsonfraga/neuroped/pull/1873) para `main` (escopo: Superpowers). Conteúdo **não validado clinicamente**; a aplicação declara isso em cada roteiro.
 
 ## O que é
 
-Seção `/superpowers` do NeuroPed com dez roteiros observacionais autorais: cinco edições da Trilha de Observação (6–12 anos), Circuito Visual 2–6, Circuito de Habilidades 2–6 e 6–13, Oficina de Descobertas 2–6 e 6–17. Os HTML foram recebidos em 2026-12-09 e foram importados em `shared/superpowers/content/` **sem edição de texto**. A Edição 1 recebeu depois uma correção funcional: mudar faixa ou modo não reatribui uma tentativa já iniciada; o rascunho permanece disponível no contexto original.
+Seção `/superpowers` do NeuroPed com dez roteiros observacionais autorais: cinco edições da Trilha de Observação (6–12 anos), Circuito Visual 2–6, Circuito de Habilidades 2–6 e 6–13, Oficina de Descobertas 2–6 e 6–17. Os HTML foram recebidos em 2026-12-09 e preservam estímulos, instruções clínicas, ordem e quantidade de tentativas. As alterações posteriores são de navegação, foco e recuperação de interface. A Edição 1 recebeu depois uma correção funcional: mudar faixa ou modo não reatribui uma tentativa já iniciada; o rascunho permanece disponível no contexto original.
 
 Cada roteiro tem **rota própria**, no padrão de OBSERVA-TEA-2A6: cabeçalho com o nome da ferramenta e linha de apoio, e entrada em DESTAQUES e em TRIAGEM E FERRAMENTAS.
 
@@ -14,16 +14,37 @@ Digests SHA-256 dos bytes dos arquivos-fonte (12 primeiros caracteres). A API ca
 
 | Aba | id | Rota própria | Arquivo-fonte | Bytes | sha256 (12) |
 |---|---|---|---|---:|---|
-| Trilha 6–12 · Edição 1 | `trilha-observacao-6-a-12` | `/superpowers-trilha-6-12-ed1` | `Trilha-Observacao-6-a-12.html` | 20477 | `6445af575931` |
-| Trilha 6–12 · Edição 2 | `trilha-observacao-6-a-12-v2` | `/superpowers-trilha-6-12-ed2` | `Trilha-Observacao-6-a-12-v2.html` | 27135 | `33f73dd92a0e` |
-| Trilha 6–12 · Edição 3 | `trilha-observacao-6-a-12-v3` | `/superpowers-trilha-6-12-ed3` | `Trilha-Observacao-6-a-12-v3.html` | 31388 | `2f8d5e34f55b` |
-| Trilha 6–12 · Edição 4 | `trilha-observacao-6-a-12-v4` | `/superpowers-trilha-6-12-ed4` | `Trilha-Observacao-6-a-12-v4.html` | 37462 | `d549403c1658` |
-| Trilha 6–12 · Edição 5 | `trilha-observacao-6-a-12-v5` | `/superpowers-trilha-6-12-ed5` | `Trilha-Observacao-6-a-12-v5.html` | 44780 | `c0682feccea8` |
-| Circuito Visual · 2–6 | `circuito-visual-2-a-6` | `/superpowers-circuito-visual-2-6` | `Circuito-Visual-2-a-6.html` | 23497 | `cc7dcdd6fc6f` |
-| Circuito de Habilidades · 2–6 | `circuito-de-habilidades-2-a-6` | `/superpowers-circuito-habilidades-2-6` | `Circuito-de-Habilidades-2-a-6.html` | 28216 | `c3f76d108ae0` |
-| Circuito de Habilidades · 6–13 | `circuito-de-habilidades-6-a-13` | `/superpowers-circuito-habilidades-6-13` | `Circuito-de-Habilidades-6-a-13.html` | 32419 | `2cea6799663f` |
-| Oficina de Descobertas · 2–6 | `oficina-de-descobertas-2-a-6` | `/superpowers-oficina-descobertas-2-6` | `Oficina-de-Descobertas-2-a-6.html` | 27681 | `a4322bdf8c31` |
-| Oficina de Descobertas · 6–17 | `oficina-de-descobertas-6-a-17` | `/superpowers-oficina-descobertas-6-17` | `Oficina-de-Descobertas-6-a-17.html` | 30287 | `35f17fcf19a6` |
+| Trilha 6–12 · Edição 1 | `trilha-observacao-6-a-12` | `/superpowers-trilha-6-12-ed1` | `Trilha-Observacao-6-a-12.html` | 22790 | `086d6e1b112b` |
+| Trilha 6–12 · Edição 2 | `trilha-observacao-6-a-12-v2` | `/superpowers-trilha-6-12-ed2` | `Trilha-Observacao-6-a-12-v2.html` | 29443 | `f11cada0b501` |
+| Trilha 6–12 · Edição 3 | `trilha-observacao-6-a-12-v3` | `/superpowers-trilha-6-12-ed3` | `Trilha-Observacao-6-a-12-v3.html` | 33706 | `88c1bbfc2330` |
+| Trilha 6–12 · Edição 4 | `trilha-observacao-6-a-12-v4` | `/superpowers-trilha-6-12-ed4` | `Trilha-Observacao-6-a-12-v4.html` | 39778 | `42204b3e586b` |
+| Trilha 6–12 · Edição 5 | `trilha-observacao-6-a-12-v5` | `/superpowers-trilha-6-12-ed5` | `Trilha-Observacao-6-a-12-v5.html` | 47094 | `541c21e2c671` |
+| Circuito Visual · 2–6 | `circuito-visual-2-a-6` | `/superpowers-circuito-visual-2-6` | `Circuito-Visual-2-a-6.html` | 25465 | `9d55bf2e5389` |
+| Circuito de Habilidades · 2–6 | `circuito-de-habilidades-2-a-6` | `/superpowers-circuito-habilidades-2-6` | `Circuito-de-Habilidades-2-a-6.html` | 30184 | `8f4ce2e856b5` |
+| Circuito de Habilidades · 6–13 | `circuito-de-habilidades-6-a-13` | `/superpowers-circuito-habilidades-6-13` | `Circuito-de-Habilidades-6-a-13.html` | 34387 | `527e0608f1e3` |
+| Oficina de Descobertas · 2–6 | `oficina-de-descobertas-2-a-6` | `/superpowers-oficina-descobertas-2-6` | `Oficina-de-Descobertas-2-a-6.html` | 30390 | `6f453a1a8eed` |
+| Oficina de Descobertas · 6–17 | `oficina-de-descobertas-6-a-17` | `/superpowers-oficina-descobertas-6-17` | `Oficina-de-Descobertas-6-a-17.html` | 32255 | `83d12043ffb1` |
+
+## Padrão de fases Preparar · Mostrar · Registrar (2026-12-15)
+
+Cada roteiro ganhou uma navegação de fases sobre as suas cinco seções, que já
+existiam nesta ordem: configuração (**Preparar**); mapa/escolha e apresentação
+(**Mostrar**); registro e resumo/fechamento (**Registrar**). Os botões da barra
+de fases rolam até a primeira seção da fase e marcam a fase atual; as ações
+reais da aplicadora (Apresentar/Mostrar, Registrar) também movem a marca. A
+rolagem respeita `prefers-reduced-motion`. É camada estrutural: nenhum item,
+texto, opção ou comportamento de observação mudou — os digests abaixo são os
+dos arquivos já com a navegação. A matriz aba a aba está em
+`docs/superpowers/MATRIZ_DEZ_ABAS.md`. Piloto: Oficina de Descobertas 2–6;
+depois o mesmo padrão nas outras nove, com o mesmo teste travando presença,
+ordem e lógica das fases nas dez.
+
+## Complementos de aplicação
+
+- **Oficina 2–6:** cartão curto antes do guia extenso, com o que observar, o que é obrigatório ou opcional e a combinação de acesso e pausa. Ao abrir a missão, o foco vai para a instrução infantil, não para a saída adulta; pausar conserva a escolha e não registra tentativa.
+- **Saída da criança:** em tela com retorno à aplicadora, toque ou mouse exigem segurar por um segundo; teclado e leitor de tela continuam diretos. O aviso junto ao botão explica que voltar não registra resposta e que recarregar/sair pode perder o preenchimento local.
+- **Trilhas 1–5:** cada edição mostra uma descrição curta e verificável do seu uso distintivo; não funde roteiros nem muda função exclusiva.
+- **Áudio:** não foi ativado. A redação/narração exata da instrução pode alterar a observação e precisa de aprovação clínica específica antes de qualquer controle de reprodução.
 
 ## Como o conteúdo chega ao navegador
 
@@ -54,19 +75,20 @@ Por que não `/api/...` como `src` do iframe: o middleware de `/api` sobrescreve
 - **Ícone 🏅:** aparece como ícone de tema em uma lista ("Esporte da turma"); não é recompensa e não entra na checagem de recompensa.
 - **Registro Amanda:** o commit `a3f8ba31` (registro de bloqueio da prova Amanda, outro domínio) está no histórico do branch, mas foi revertido por `83c8743a` para ficar fora do diff desta PR. Se o registro for desejado, deve seguir em PR própria.
 
-## Verificação
+## Verificação atual (2026-12-15)
 
-Rodado localmente nesta sessão, com código de saída 0:
+Passaram localmente:
 
-- `npm run superpowers:check`: módulo gerado em dia com os HTML-fonte.
-- `npm run test:superpowers`: **93 testes**, 0 falhas. Conteúdo (fonte íntegra, sem rede, armazenamento, cronômetro ou API dinâmica; sem mecânica de pontuação nem recompensa; requisitos por tipo), API (401/403/404/200, papéis incluindo `operator`, ids de protótipo e travessia), acesso (guard, rota, cabeçalhos efetivos, protocolo entre app e moldura, teclado WAI-ARIA, exclusão no service worker) e ferramentas (catálogo, App, cabeçalho, acesso por rota, destaque e menu).
-- `npm run test:known-routes`: 160 rotas em `App.tsx` conhecidas.
-- `node --import tsx tests/unit/route-guard-policy.test.ts` (operator nas dez rotas e no hub), `tests/unit/featured-navigation.test.ts` (nova sequência do destaque), `direct5`, `amanda` e `amanda-audit-v18` (suítes de workflows que tocam `App.tsx` e `navigation.ts`).
-- `npm run audit:navigation`, `audit:access`, `validate:public`, `guard:open-access`, `guard:clinical-artifacts`.
-- `npm run check`, `npm run lint` (`--max-warnings=0`), `npm run build`.
-- `node tests/e2e/featured-navigation.mjs`: hierarquia do menu, Sonda e OBS no topo, Marcação e Conecta no fim.
-- `npm run test:e2e:superpowers` (Chromium, `_headers` emulado): dez abas montam a moldura; rascunho sobrevive à troca de aba; moldura recebe `SecurityError` ao tentar acessar pai, `localStorage` e `document.cookie`; cada uma das dez rotas próprias mostra o nome do catálogo e a moldura da aba correspondente, sem `allow-same-origin`; zero escrita em `/api`; zero requisição para fora da origem; cabeçalhos da moldura e do app; sem violação de CSP; `operator` acessa; `reader` negado no hub e em rota própria. Foram **10** avisos de bloqueio de foco na política de permissões (ver limite abaixo); nenhum é violação de CSP ou erro de script.
-- Workflow novo `.github/workflows/superpowers.yml`: roda `superpowers:check`, `test:superpowers` e o e2e em PR que toca os arquivos do Superpowers. Até este commit, nenhum workflow rodava essa suíte.
+- `npm run superpowers:check` — conteúdo gerado em dia.
+- `npm run test:superpowers` — **114 testes**, 0 falhas; inclui as dez fases, as cinco descrições de edição e a saída protegida.
+- `node tests/e2e/superpowers-oficinas.mjs` — idade, treino, primeira missão, pausa, retomada e registro nas duas oficinas; a Oficina 2–6 também cobre foco e 320 px.
+- `node tests/e2e/superpowers-responsive.mjs` — dez fontes, toque/foco por teclado, 320 px e tablet 834 px com movimento reduzido.
+- `npm run lint` — 0 avisos.
+
+Bloqueados fora deste escopo:
+
+- `npm run check` e `npm run test:e2e:superpowers` param antes do fluxo Superpowers por conflitos de caixa e exports em Amanda/Social Mind (`Circuito60`/`circuito60`, `PragmaticScenes`/`pragmaticScenes` e export ausente). Nenhum arquivo dessas frentes foi alterado.
+- O e2e integrado de hub e das dez rotas precisa ser reexecutado após a correção daquele build; os e2e focados acima não simulam produção nem equipe.
 
 **Limites:**
 - A emulação de `_headers` foi escrita a partir da leitura do arquivo. Ela não reproduz a borda da Cloudflare Pages. A semântica de `!` seguida de definição na mesma regra é a esperada, mas só se confirma em produção.

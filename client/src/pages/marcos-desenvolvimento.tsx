@@ -617,18 +617,18 @@ function AgeTab({ data, observations, onObservation }: {
 
       {/* Alerts */}
       {showTotalWarning && (
-        <div role="alert" className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400">
+        <div role="status" data-testid="marcos-aviso-consulta" className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300">
           <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <p className="text-xs font-medium">
-            {missed} marcos não atingidos — <strong>encaminhar para avaliação especializada</strong>.
+            {missed} marcos marcados como não atingidos. <strong>Leve estas respostas à consulta</strong> para conversar com o médico.
           </p>
         </div>
       )}
       {!showTotalWarning && showDomainWarning && (
-        <div role="alert" className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400">
+        <div role="status" data-testid="marcos-aviso-dominio" className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300">
           <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <p className="text-xs font-medium">
-            Atenção — 2 ou mais marcos ausentes em um domínio. Considerar avaliação especializada.
+            Há 2 ou mais marcos não atingidos numa mesma área. Leve estas respostas à consulta.
           </p>
         </div>
       )}

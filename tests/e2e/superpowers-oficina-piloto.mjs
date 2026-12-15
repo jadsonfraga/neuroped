@@ -77,7 +77,7 @@ scenario("primeira missão sem explicação: abrir, treinar e voltar à aplicado
     assert.equal(await page.isEnabled("#open"), true);
     await page.click("#practice");
     assert.equal(await dialogOpen(page), true);
-    assert.equal(await page.evaluate(() => document.activeElement?.id), "childTitle", "o foco inicial não é o botão de saída");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "cue", "o foco inicial não é o botão de saída");
     assert.match(await text(page, "#route"), /Treino · nada é registrado/);
     await page.locator("#choices button").first().click();
     assert.equal(await page.locator("#choices button").first().getAttribute("aria-pressed"), "true");

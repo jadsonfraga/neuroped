@@ -1,6 +1,7 @@
 import "./filter-visual-pilot.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
+import { loadNeuropsychRegistry } from "@/lib/neuropsychRegistry";
 import {
   Activity,
   ArrowRight,
@@ -167,9 +168,8 @@ type Row =
 // requisição falha (reprovava a auditoria errors-in-console e derrubava
 // best-practices para 96). A cópia local tem as mesmas 100 linhas e a mesma
 // version; só troca travessão por hífen na faixa etária, e ageMonths aceita [–-].
-// NOTA: client/public/data/ e data/ na raiz são cópias independentes, sem script
-// que as sincronize — quem editar uma precisa editar a outra.
-const REGISTRY_URL = `${import.meta.env.BASE_URL}data/neuroped_escalas_neuropsiquiatria_infantil_100.json`;
+// Fonte única: data/neuroped_escalas_neuropsiquiatria_infantil_100.json, servido
+// só com login (ver @/lib/neuropsychRegistry; curadoria de 15/12/2026).
 // EUSM-10 agora vive no catálogo canônico (filterableCatalog, id "eusm10") — sem
 // duplicata. CORE_FILTERABLE_CATALOG já o inclui.
 const CORE_FILTERABLE_CATALOG = mergeFilterableCatalog(allScales);
@@ -1367,9 +1367,8 @@ export default function FiltroPage() {
 
   useEffect(() => {
     let alive = true;
-    fetch(REGISTRY_URL, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(r)))
-      .then((data: { escalas?: Row[] }) => {
+    loadNeuropsychRegistry<Row>()
+      .then((data) => {
         const parsed: ScaleEntry[] = [];
         for (const row of data.escalas || []) {
           // Fail-closed por LINHA: dado ilegível sai do ranking em silêncio

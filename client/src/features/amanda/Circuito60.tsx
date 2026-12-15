@@ -12,11 +12,15 @@ import {
   CIRCUITO_CONTEXT_OPTIONS, CIRCUITO_DOMAINS, CIRCUITO_LIMIT_MINUTES, CIRCUITO_OUTCOMES, CIRCUITO_VERSION,
   applySubstitution, buildRoute, childJourney, circuitoDomainLabels, circuitoOutcomeLabels,
   applyPresentationEvent, clearOutcome, confirmOffScreenPresentation, createSession, elapsedMs, markStationOpened, materialBox, pauseSession,
-  presentStation, presentationBlockReason, recordOutcome, renderDomainMapText, renderSessionSummaryText,
+  presentStation, presentationBlockReason, recordOutcome, recordSceneOutcome, renderDomainMapText, renderSessionSummaryText,
   resumeSession, reviseOutcome, routeCoverage, stationCard,
   type CircuitoDomain, type CircuitoOutcome, type CircuitoResources, type CircuitoRoute,
   type CircuitoSession,
 } from "./circuito60";
+import {
+  comprehensionLabels, comprehensionReading, sceneStyleForAge, type Comprehension,
+} from "../social-mind/pragmaticScenes";
+import { PragmaticScenePlayer } from "../social-mind/PragmaticScenes";
 import {
   ASSISTANT_TRAINING, PARTIAL_CRITERIA, PROTOCOL, auditTrail, calibrationFor, qualityControl,
 } from "./circuito60Rigor";
@@ -61,6 +65,7 @@ export default function Circuito60() {
   const [protocolIssue, setProtocolIssue] = useState(false);
   const [index, setIndex] = useState(0);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [sceneLiteral, setSceneLiteral] = useState<Record<string, string>>({});
   const [episodes, setEpisodes] = useState<CircuitoEpisode[]>([]);
   const [dismissedQuestions, setDismissedQuestions] = useState<string[]>([]);
   const [editedQuestions, setEditedQuestions] = useState<Record<string, string>>({});
@@ -200,6 +205,7 @@ export default function Circuito60() {
     setReview(false);
     setIndex(0);
     setNotes({});
+    setSceneLiteral({});
     setEpisodes([]);
     setDismissedQuestions([]);
     setEditedQuestions({});
@@ -236,6 +242,20 @@ export default function Circuito60() {
     const currentTime = Date.now();
     if (elapsedMs(session, currentTime) >= CIRCUITO_LIMIT_MINUTES * 60_000) return;
     setSession(recordOutcome(session, station.id, outcome, currentTime, notes[station.id]?.trim()));
+    setNotes(previous => { const next = { ...previous }; delete next[station.id]; return next; });
+  }
+
+  // Registro da cena: a compreensão É o desfecho da estação de cena — flui
+  // para revisão e mapa pelo recordSceneOutcome, com resposta literal e a
+  // nota do painel como observação. Sem redigitação em outra bateria.
+  function chooseScene(comprehension: Comprehension) {
+    if (!session || !station) return;
+    const currentTime = Date.now();
+    if (elapsedMs(session, currentTime) >= CIRCUITO_LIMIT_MINUTES * 60_000) return;
+    const literal = (sceneLiteral[station.id] ?? session.records[station.id]?.sceneDetail?.literal ?? "").trim();
+    setSession(recordSceneOutcome(session, station.id, {
+      comprehension, literal, observation: notes[station.id]?.trim(),
+    }, currentTime));
     setNotes(previous => { const next = { ...previous }; delete next[station.id]; return next; });
   }
 
@@ -294,6 +314,29 @@ export default function Circuito60() {
           <div className="flex flex-wrap justify-center gap-2">
             <Button variant="outline" className="min-h-12" onClick={() => setConfirmingPresentClose(false)}>Continuar na atividade</Button>
             <AdultHoldButton className="min-h-12 rounded-lg border bg-background px-4 py-2 font-semibold text-foreground" onHold={() => { setConfirmingPresentClose(false); setAssistantPresentationOpen(true); }}>Usar controles da assistente</AdultHoldButton>
+            <AdultHoldButton className="min-h-12 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground" onHold={closePresentation}>Voltar ao painel</AdultHoldButton>
+          </div>
+        </div> : <AdultHoldButton className="min-h-12 rounded-lg border bg-background px-4 py-2 font-semibold text-foreground" onHold={() => setConfirmingPresentClose(true)}>Chamar a assistente</AdultHoldButton>}
+      </div>
+    </dialog>;
+  }
+
+  // Apresentação da cena da Pragmática: durante a apresentação, só a cena
+  // real é montada (o mesmo PragmaticScenePlayer da aba Pragmática) — sem
+  // painel, sem domínio, sem registro clínico na tela da criança. A saída é
+  // o mesmo gesto de adulto das missões (segurar), sem modo assistente: a
+  // cena não tem controles de interação.
+  if (presentingStationId && session && presentingStation?.scene) {
+    return <dialog ref={presentDialog} onCancel={event => event.preventDefault()}
+      className="fixed inset-0 m-0 h-screen max-h-none w-screen max-w-none overflow-auto bg-background p-4 text-foreground"
+      aria-label="Atividade para a criança" data-testid="circuito60-presentation">
+      <div className="flex min-h-full flex-col items-center justify-center gap-6">
+        <PragmaticScenePlayer key={presentingStation.scene.id} scene={presentingStation.scene}
+          style={sceneStyleForAge(session.route.months)} autoPlay endMessage />
+        {confirmingPresentClose ? <div className="space-y-3 rounded-xl border p-4 text-center" role="group" aria-label="Confirmar retorno à assistente">
+          <p>Voltar ao painel da assistente?</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button variant="outline" className="min-h-12" onClick={() => setConfirmingPresentClose(false)}>Continuar na atividade</Button>
             <AdultHoldButton className="min-h-12 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground" onHold={closePresentation}>Voltar ao painel</AdultHoldButton>
           </div>
         </div> : <AdultHoldButton className="min-h-12 rounded-lg border bg-background px-4 py-2 font-semibold text-foreground" onHold={() => setConfirmingPresentClose(true)}>Chamar a assistente</AdultHoldButton>}
@@ -506,6 +549,18 @@ export default function Circuito60() {
             ) : (
               <StationCardView stationId={station.id} route={session.route} />
             )}
+            {station.status === "ativa" && station.scene && (
+              presentationBlockReason(station, session.route)
+                ? <p role="alert" className="rounded-lg border border-dashed p-2 text-sm">
+                    {presentationBlockReason(station, session.route)}
+                  </p>
+                : <div className="space-y-1">
+                    <Button ref={presentTrigger} className="min-h-11" disabled={paused} onClick={openPresentation}>Apresentar esta atividade</Button>
+                    <p className="text-sm text-muted-foreground">
+                      Abre a cena animada da Pragmática, na tela da criança, e volta ao mesmo ponto do painel.
+                    </p>
+                  </div>
+            )}
             {station.status === "ativa" && station.mission && (
               presentationBlockReason(station, session.route)
                 ? <p role="alert" className="rounded-lg border border-dashed p-2 text-sm">
@@ -518,7 +573,7 @@ export default function Circuito60() {
                     </p>
                   </div>
             )}
-            {station.status === "ativa" && !station.mission && (
+            {station.status === "ativa" && !station.mission && !station.scene && (
               <div className="space-y-1">
                 <p className="rounded-lg border border-dashed p-2 text-sm">
                   {presentationBlockReason(station, session.route)}
@@ -535,6 +590,36 @@ export default function Circuito60() {
             )}
             {station.status === "ativa" && (
               <>
+                {station.scene ? (
+                  <div className="space-y-2">
+                    <p className="text-sm"><strong>Pergunte:</strong> {station.scene.question}</p>
+                    <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                      {station.scene.followUps.map((followUp) => <li key={followUp}>{followUp}</li>)}
+                    </ul>
+                    <div role="group" aria-label="Registrar compreensão da cena" className="flex flex-wrap gap-2">
+                      {(Object.entries(comprehensionLabels) as [Comprehension, string][]).map(([value, label]) => (
+                        <Button key={value} className="min-h-11" disabled={paused}
+                          variant={session.records[station.id]?.sceneDetail?.comprehension === value ? "default" : "outline"}
+                          aria-pressed={session.records[station.id]?.sceneDetail?.comprehension === value}
+                          onClick={() => chooseScene(value)}>
+                          {label}
+                        </Button>
+                      ))}
+                    </div>
+                    <label className="block text-sm font-medium">
+                      Resposta literal da criança (cena)
+                      <textarea className={field} rows={2} maxLength={1200}
+                        value={sceneLiteral[station.id] ?? session.records[station.id]?.sceneDetail?.literal ?? ""}
+                        onChange={(event) => setSceneLiteral(previous => ({ ...previous, [station.id]: event.target.value }))}
+                        placeholder="Escreva como ela disse ou mostrou" />
+                    </label>
+                    {session.records[station.id]?.sceneDetail && (
+                      <p role="status" className="text-sm">
+                        {comprehensionReading(station.scene, session.records[station.id].sceneDetail!.comprehension)}
+                      </p>
+                    )}
+                  </div>
+                ) : (
                 <div role="group" aria-label="Registrar desfecho" className="flex flex-wrap gap-2">
                   {CIRCUITO_OUTCOMES.map((outcome) => (
                     <Button key={outcome} className="min-h-11" disabled={paused}
@@ -545,6 +630,7 @@ export default function Circuito60() {
                     </Button>
                   ))}
                 </div>
+                )}
                 <label className="block text-sm font-medium">
                   Nota curta opcional (sem identificador)
                   <textarea className={field} rows={2} maxLength={400}
@@ -623,6 +709,13 @@ export default function Circuito60() {
                   {item.domain ? circuitoDomainLabels[item.domain] : "Abertura"} · {item.source}
                   {session.records[item.id] ? ` · toques registrados: ${session.records[item.id].touches}` : ""}
                 </p>
+                {item.scene && session.records[item.id]?.sceneDetail && (
+                  <p className="text-sm">
+                    Cena de pragmática: compreensão registrada — {comprehensionLabels[session.records[item.id].sceneDetail!.comprehension]}
+                    {session.records[item.id].sceneDetail!.literal
+                      ? ` · resposta literal: “${session.records[item.id].sceneDetail!.literal}”` : ""}
+                  </p>
+                )}
                 {item.status === "ativa" ? (
                   <div className="space-y-2">
                     <label className="block max-w-md text-sm font-medium">

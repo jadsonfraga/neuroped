@@ -26,11 +26,17 @@
 .step>h2{margin-top:.2rem}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media (max-width:420px){main{padding:.6rem}section,details.guide{padding:.85rem}}
+.phases{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;background:var(--paper,#fff);border:1px solid var(--line,#b8d0ca);border-radius:18px;padding:.7rem 1.1rem;margin:0 0 .85rem}
+.phases-label{font-weight:800;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase}
+.phases button{min-height:44px}
+section[data-phase]{scroll-margin-top:1rem}
 </style>
 <header><div class="tag">NEUROPED · PROTÓTIPO AUTORAL</div><h1>Oficina de Descobertas</h1><p>Missões visuais de construção, descoberta de regras e memória · 2 a 6 anos</p></header>
 <main>
+<nav class="phases" aria-label="Fases da sessão"><span class="phases-label">Fases da sessão</span><button type="button" data-phase-target="preparar" aria-current="true">1 · Preparar</button><button type="button" data-phase-target="mostrar">2 · Mostrar</button><button type="button" data-phase-target="registrar">3 · Registrar</button></nav>
+<section id="oficina-prepare" data-phase="preparar" aria-labelledby="oficina-prepare-title"><h2 id="oficina-prepare-title">Preparar a primeira missão</h2><p><strong>O que observar:</strong> como a criança participa, explora e comunica a escolha, sempre com os apoios de acesso habituais.</p><p><strong>Antes de mostrar:</strong> escolha a faixa e a missão; deixe os materiais já exibidos na atividade, a forma de resposta habitual e a pausa combinada.</p><p><strong>Obrigatório:</strong> escolha uma faixa e uma missão. Se informar a idade, corrija-a antes de apresentar ou registrar.</p><p><strong>Opcional:</strong> código local e descrição do acesso. O passo a passo completo permanece em “Como aplicar”.</p></section>
 <details class="guide"><summary><strong>Como aplicar e o que este material não mede</strong></summary><p>Combine o direito de parar. Confirme que a criança vê e consegue indicar uma escolha, sem retirar a CAA habitual. Use dois cartões de treino; demonstre a mecânica em estímulo diferente, nunca dando a solução da missão. A fala é opcional: apontar, indicar por CAA ou dirigir o olhar são alternativas quando a indicação pode ser confirmada sem indução. Toque de adulto, sozinho, não é resposta da criança. Não faça avaliação remota desassistida.</p><p>O <a href="https://www.pearsonassessments.com/en-us/Store/Professional-Assessments/Cognition-%26-Neuro/Wechsler-Intelligence-Scale-for-Children-%7C-Fifth-Edition-/p/100000771" target="_blank" rel="noopener noreferrer">WISC‑V da Pearson</a> é padronizado para 6 anos a 16 anos e 11 meses. Esta oficina autoral reúne oportunidades amplas de organização visuoespacial, raciocínio sobre relações novas e memória visual; a busca visual é observada sem cronômetro. Não mede compreensão verbal, velocidade de processamento nem os índices do WISC‑V. As missões não reproduzem itens, materiais, regras de aplicação ou escores daquele instrumento.</p><p><strong>Sem escore, QI, percentis, idade equivalente, classificação ou diagnóstico.</strong> As faixas organizam o cenário e não são normas. Aos 24–29 meses, faça apenas exploração mediada de acesso e engajamento, sem inferência sobre raciocínio ou memória. Em todas as idades, mantenha os apoios de acesso habituais, descreva a tarefa, a autoria e o tipo de ajuda. Documente apresentação sob demonstração separadamente; não interprete como resolução independente.</p></details>
-<section class="step" aria-labelledby="hPrep"><div class="num">Passo 1 · Preparar</div><h2 id="hPrep">Preparar a sessão</h2>
+<section class="step" data-phase="preparar" aria-labelledby="hPrep"><div class="num">Passo 1 · Preparar</div><h2 id="hPrep">Preparar a sessão</h2>
 <div class="grid">
 <label>Código local, sem nome <span class="opt">opcional</span><input id="code" maxlength="50" autocomplete="off"></label>
 <label>Idade em meses (24–83) <span class="opt">opcional; se preenchida, precisa ser válida</span><input id="age" aria-describedby="ageHint" type="number" min="24" max="83" step="1" inputmode="numeric"></label>
@@ -50,7 +56,7 @@
 <div class="row" id="map"></div>
 </section>
 <div class="pair">
-<section class="step" aria-labelledby="hShow"><div class="num">Passo 2 · Mostrar à criança</div><div class="num" id="domain"></div><h2 id="hShow"><span id="name"></span></h2>
+<section class="step" data-phase="mostrar" aria-labelledby="hShow"><div class="num">Passo 2 · Mostrar à criança</div><div class="num" id="domain"></div><h2 id="hShow"><span id="name"></span></h2>
 <p class="sample" id="goal"></p>
 <p id="limit" class="notice"></p>
 <details class="keybox"><summary>Referência da aplicadora · não mostrar à criança</summary><p id="key"></p></details>
@@ -59,7 +65,7 @@
 <p id="presentState" class="muted" role="status"></p>
 <div class="row"><button id="restart">Recomeçar a apresentação</button></div>
 </section>
-<section class="step" aria-labelledby="hRec"><div class="num">Passo 3 · Registrar</div><h2 id="hRec">Registrar o que aconteceu</h2>
+<section class="step" data-phase="registrar" aria-labelledby="hRec"><div class="num">Passo 3 · Registrar</div><h2 id="hRec">Registrar o que aconteceu</h2>
 <p class="muted">Registre só o que foi observado depois da apresentação. Treino e toque da aplicadora não entram no registro.</p>
 <p id="draftState" class="muted" role="status"></p>
 <div class="grid">
@@ -76,7 +82,7 @@
 <div id="attempts"></div>
 </section>
 </div>
-<section class="step" aria-labelledby="hSum"><div class="num">Resumo</div><h2 id="hSum">Resumo descritivo</h2>
+<section class="step" data-phase="registrar" aria-labelledby="hSum"><div class="num">Resumo</div><h2 id="hSum">Resumo descritivo</h2>
 <p class="muted">Mostra somente tentativas registradas e o apoio usado. Rascunhos e treino ficam fora do resumo.</p>
 <label>Próxima oportunidade ou ajuste de acesso <span class="opt">opcional</span><textarea id="nextStep" maxlength="1000"></textarea></label>
 <label>Registro para revisão<textarea id="report" readonly></textarea></label>
@@ -94,7 +100,7 @@
 <p id="route" class="route pill"></p>
 <h2 id="childTitle" tabindex="-1"></h2>
 <div id="show">
-<p id="cue" class="playcue"></p>
+<p id="cue" class="playcue" tabindex="-1"></p>
 <div class="row"><button id="listen" hidden>Ouvir a instrução</button></div>
 <p id="phaseLabel" class="pill" hidden></p>
 <div class="targetrow" id="targets"></div>
@@ -221,7 +227,7 @@ function present(practice){
  $('route').textContent=practice?'Treino · nada é registrado':'Missão '+(idx+1)+' de '+tasks[useBand()].length+' · '+(useBand()+2)+' anos';
  $('show').hidden=false;$('closing').hidden=true;$('paused').hidden=true;$('pause').hidden=false;$('pause').textContent='Pausa';$('clearSelection').hidden=false;$('finish').hidden=practice;
  drawPhase();renderPresentState();
- $('child').showModal();$('childTitle').focus();
+ $('child').showModal();$('cue').focus();
 }
 function ageHint(){
  const raw=$('age').value, b=useBand(), k=bandFor(Number(raw));
@@ -347,4 +353,21 @@ $('reset').onclick=()=>{
  $('nextStep').value='';idx=0;drafts={};entries={};presentations={};$('copyStatus').textContent='';draw();
 };
 draw();
-</script></html>
+</script><script>
+(function(){
+  var steps=[].slice.call(document.querySelectorAll('[data-phase-target]'));
+  var sections=[].slice.call(document.querySelectorAll('section[data-phase]'));
+  function setCurrent(name){steps.forEach(function(b){if(b.getAttribute('data-phase-target')===name){b.setAttribute('aria-current','true');}else{b.removeAttribute('aria-current');}});}
+  function goTo(name){var target=null;sections.forEach(function(s){if(!target&&s.getAttribute('data-phase')===name){target=s;}});setCurrent(name);if(target){var calm=window.matchMedia('(prefers-reduced-motion: reduce)').matches;target.scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});}}
+  steps.forEach(function(b){b.addEventListener('click',function(){goTo(b.getAttribute('data-phase-target'));});});
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(!t||t.nodeType!==1||t.hasAttribute('data-phase-target')){return;}
+    var label=(t.textContent||'').trim();
+    if(/^(apresentar|mostrar|abrir)/i.test(label)){setCurrent('mostrar');}
+    if(/^registrar/i.test(label)){setCurrent('registrar');}
+  });
+  setCurrent('preparar');
+})();
+</script>
+</html>

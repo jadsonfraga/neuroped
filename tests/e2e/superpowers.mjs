@@ -285,4 +285,6 @@ try {
 const { verifyCircuitAge } = await import("./superpowers-circuitos-idade.mjs");
 await verifyCircuitAge();
 await import("./superpowers-oficinas.mjs");
+const { verifySuperpowersResponsive } = await import("./superpowers-responsive.mjs");
+await verifySuperpowersResponsive();
 console.log("superpowers e2e: todas as verificações passaram");

@@ -5,8 +5,9 @@ Ordem do Dr. Jadson (12/12/2026). Versão do banco: pragmatica-cenas-1.1-propost
 ## Como o nexo funciona
 
 - Cada cena pertence a uma faixa etária existente (12–215 meses, 4 cenas por faixa, 48 no total) e a um alvo pragmático da faixa.
-- Domínio primário **linguagem** (pragmática é linguagem em uso social), leitura transversal **social**; estação correspondente no Circuito Amanda 60 (flag desligada, piloto não ativado).
-- Superfície atual sem desconfigurar: aba Pragmática (/pragmatica) e Mente Social (/social-mind). Abaixo de 24 meses, observação mediada pelo cuidador, sem estímulo direto ao bebê.
+- Domínio primário **linguagem** (pragmática é linguagem em uso social), leitura transversal **social**.
+- Integração de 15/12/2026 (ordem do Dr. Jadson): a partir de 24 meses, cada cena **é uma estação da rota do Circuito Amanda 60** — a estação referencia a cena por este nexo, "Apresentar esta atividade" monta o componente real da Pragmática na tela da criança (sem cópia nem segunda bateria) e o registro de compreensão flui para a revisão e o mapa do circuito pelo mecanismo de registro do próprio circuito, com estação e origem nomeadas. De 216 meses em diante não há cena no banco: nenhuma estação de cena existe nessas faixas e nenhuma cena é inventada.
+- Superfícies sem desconfigurar: aba Pragmática (/pragmatica), Mente Social (/social-mind) e a estação do circuito. Abaixo de 24 meses, observação mediada pelo cuidador, sem estímulo direto ao bebê — a cena não vira estação de tela nessa faixa.
 - Ao fim da cena a assistente pergunta se a criança entendeu e registra entendeu / parcialmente / não entendeu / não respondeu, resposta literal e observação; salvar grava no prontuário pelo mecanismo observacional existente (cena, enredo, faixa, alvo, pergunta, compreensão, literal, observação, leitura, quem/quando).
 - Leitura registrada: compreender indica pragmática minimamente preservada para a faixa neste alvo; não compreender nesta oportunidade não conclui déficit isoladamente.
 

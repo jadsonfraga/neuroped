@@ -65,6 +65,8 @@ test("proteção injetada pelo pai, uma vez, sem alterar o HTML autoral", () => 
   const guarded = renderMessage(html).html;
   assert.equal(guarded.match(/data-neuroped-child-exit-guard/g)?.length, 1);
   assert.ok(guarded.indexOf("data-neuroped-child-exit-guard") < guarded.indexOf("</body>"));
+  assert.match(guarded, /Isso não registra uma resposta/);
+  assert.match(guarded, /Se recarregar ou sair da página/);
   assert.equal(withChildExitGuard(guarded), guarded);
   assert.equal(guarded.replace(childExitGuardScript(), ""), html);
 });
