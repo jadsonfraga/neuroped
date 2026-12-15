@@ -106,11 +106,17 @@ try {
     await page.keyboard.press("Escape");
     assert.equal(await page.getByTestId("circuito60-presentation").count(), 1, "Escape fechou a apresentação");
     await holdAdultButton(page, presentation.getByRole("button", { name: /Chamar a assistente/ }));
-    // Um toque comum em "Voltar ao painel" também não sai.
-    await presentation.getByRole("button", { name: /Voltar ao painel/ }).click();
+    // Um toque comum não sai e não deve mover o alvo do próximo gesto.
+    const returnButton = presentation.getByRole("button", { name: /Voltar ao painel/ });
+    await returnButton.scrollIntoViewIfNeeded();
+    const returnBox = await returnButton.boundingBox();
+    assert.ok(returnBox, "botão de retorno deve estar visível");
+    await returnButton.click();
     assert.equal(await page.getByTestId("circuito60-presentation").count(), 1,
       "um toque comum em 'Voltar ao painel' saiu da apresentação infantil");
-    await holdAdultButton(page, presentation.getByRole("button", { name: /Voltar ao painel/ }));
+    assert.deepEqual(await returnButton.boundingBox(), returnBox,
+      "a dica de segurar não pode deslocar nem redimensionar o alvo do gesto");
+    await holdAdultButton(page, returnButton);
     await page.getByRole("heading", { name: "História em três cenas" }).waitFor();
 
     // Reabrir preserva ordem e toques — sem reiniciar a estação.

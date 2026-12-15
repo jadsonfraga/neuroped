@@ -122,7 +122,9 @@ export function TabletExamActivity({ card, note, onNote, showNotes = true, initi
     <div className="space-y-4 border-t p-4">
       <p className="text-sm"><strong>1. Prepare. </strong>{card.prepare}</p>
       <p className="rounded-lg bg-primary/5 p-3"><strong>2. Convide. </strong>“{card.say}”</p>
-      <button ref={opener} type="button" className={button} onClick={() => {
+      <button ref={opener} type="button" className={button} onClick={event => {
+        // O diálogo nativo retorna a este controle, inclusive quando o toque não move o foco.
+        event.currentTarget.focus({ preventScroll: true });
         dialog.current?.showModal();
         setOpen(true);
       }}>{adult ? "Ver figuras do roteiro da equipe" : "Abrir figuras e demonstração"}</button>
@@ -131,7 +133,11 @@ export function TabletExamActivity({ card, note, onNote, showNotes = true, initi
         onClose={() => {
           setOpen(false);
           if (!adult) onParticipantClose?.();
-          opener.current?.focus({ preventScroll: true });
+          // "close" chega depois da restauração nativa. Não desfaça uma navegação posterior.
+          const focused = document.activeElement;
+          if (!focused || focused === document.body || dialog.current?.contains(focused)) {
+            opener.current?.focus({ preventScroll: true });
+          }
         }}
         className="m-auto max-h-[92dvh] w-11/12 max-w-2xl overflow-auto overscroll-contain rounded-2xl bg-background p-4 text-foreground backdrop:bg-slate-900">
         {open && <>

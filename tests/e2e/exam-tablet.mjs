@@ -98,6 +98,26 @@ try {
       assert.equal(await guide.getByRole("list", { name: "Observações temporárias" }).count(), 0);
     }
   }
+  // O evento nativo "close" é assíncrono. Se o próximo atalho já moveu
+  // o foco, o fechamento do roteiro anterior não deve roubá-lo.
+  const [firstCard, secondCard] = tabletExamCards["15 a 17 meses"];
+  await age.selectOption({ label: "15 a 17 meses" });
+  const cardByTitle = title => guide.getByTestId("assistant-tablet-activity").filter({ hasText: title });
+  await button("Abrir: " + firstCard.title).press("Enter");
+  await button("Ver figuras do roteiro da equipe", cardByTitle(firstCard.title)).click();
+  const closingDialog = page.getByRole("dialog", { name: firstCard.title + " · somente para a equipe", exact: true });
+  const nextShortcut = button("Abrir: " + secondCard.title);
+  const nextShortcutHandle = await nextShortcut.elementHandle();
+  await closingDialog.evaluate((dialog, shortcut) => new Promise(resolve => {
+    dialog.addEventListener("close", () => resolve(), { once: true });
+    const close = [...dialog.querySelectorAll("button")].find(el => el.textContent === "Fechar roteiro");
+    close.click();
+    shortcut.click();
+  }), nextShortcutHandle);
+  const nextSummary = cardByTitle(secondCard.title).locator("summary");
+  assert.equal(await nextSummary.evaluate(el => el === document.activeElement), true,
+    "fechar o roteiro anterior não pode roubar o foco do próximo cartão");
+
   // Carrega a regressão do primeiro traço do PR #1527 na prancha consolidada.
   await age.selectOption({label:"3 anos"});
   const drawCard = guide.getByTestId("assistant-tablet-activity").filter({hasText:"Um risco de referência"});
