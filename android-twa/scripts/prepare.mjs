@@ -42,6 +42,7 @@ const fingerprints = [appSigning.toUpperCase(), ...(upload ? [upload.toUpperCase
 const twa = JSON.parse(readFileSync(join(root, "android-twa/twa-manifest.template.json"), "utf8"));
 delete twa.$comment;
 for (const key of ["host", "iconUrl", "maskableIconUrl", "monochromeIconUrl", "webManifestUrl", "fullScopeUrl"]) {
+  if (typeof twa[key] !== "string") continue;
   twa[key] = twa[key].replaceAll("__DOMINIO_DEFINITIVO__", host);
 }
 twa.fingerprints = fingerprints.map((value) => ({ name: "Play", value }));

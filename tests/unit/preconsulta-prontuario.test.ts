@@ -44,11 +44,11 @@ test("sem observações nem sugestões, o registro declara a lacuna em vez de de
   assert.match(byQuestion["Questionários sugeridos pelo Filtro Inteligente"], /Nenhuma opção liberada/);
 });
 
-test("a página grava pela ponte única do prontuário, só em paciente existente", () => {
+test("prévia livre do PRÉ não tem ação de prontuário e imprime rascunho sem assinatura", () => {
   const page = readFileSync("client/src/pages/pre-consulta.tsx", "utf8");
-  assert.match(page, /import \{ SaveToPatient \} from "@\/components\/SaveToPatient"/);
-  assert.match(page, /<SaveToPatient[\s\S]*existingPatientsOnly[\s\S]*\/>/);
-  assert.match(page, /responseItemIds=\{PRE_CONSULTA_PRONTUARIO_ITEM_IDS\}/);
-  // O salvamento local continua separado e bloqueado no LIVE.
+  assert.doesNotMatch(page, /<SaveToPatient\b|saveToolToProntuario|printCurrentPageWithOwnerFacsimile/);
+  assert.match(page, /RASCUNHO · NÃO LIBERADO/);
+  assert.match(page, /printPlainTextDocument\(\{[\s\S]*?includeOwnerFacsimile: false/);
+  // O salvamento de rascunho local existente segue bloqueado no LIVE.
   assert.match(page, /localPersistenceEnabled\s*&&\s*\([\s\S]*Salvar pré-consulta/);
 });
