@@ -9,9 +9,9 @@
 .pc-sky { fill: var(--pc-sky); }
 .pc-floor { fill: var(--pc-floor); }
 .pc-sun { fill: var(--pc-sun); }
-.pc-cloud { fill: var(--pc-paper); opacity: .9; animation: pc-drift 9s ease-in-out infinite alternate; }
-.pc-cloud--b { animation-duration: 12s; }
-.pc-rain line { stroke: var(--pc-rain); stroke-width: 3; stroke-linecap: round; animation: pc-rain .7s linear infinite; }
+.pc-cloud { fill: var(--pc-paper); opacity: .9; animation: pc-drift 20s ease-in-out infinite alternate; }
+.pc-cloud--b { animation-duration: 26s; }
+.pc-rain line { stroke: var(--pc-rain); stroke-width: 3; stroke-linecap: round; animation: pc-rain 1.2s linear infinite; }
 .pc-actor .pc-head { fill: var(--pc-skin); stroke: var(--pc-outline); stroke-width: 2; }
 .pc-actor .pc-eye { fill: var(--pc-ink); }
 .pc-actor .pc-mouth { stroke: var(--pc-outline); stroke-width: 2; stroke-linecap: round; }
@@ -20,7 +20,7 @@
 .pc-actor .pc-arm { stroke: var(--pc-outline); stroke-width: 6; stroke-linecap: round; }
 .pc-bubble rect { fill: var(--pc-paper); stroke: var(--pc-bubble-rim); stroke-width: 2; }
 .pc-bubble text { font-size: 22px; }
-.pc-bubble { animation: pc-pop .45s ease-out both; transform-box: fill-box; transform-origin: center; }
+.pc-bubble { animation: pc-pop .4s ease-out both; transform-box: fill-box; transform-origin: center; }
 .pc-progress { display: inline-flex; gap: .3rem; margin-left: auto; }
 .pc-progress i { width: .65rem; height: .65rem; border-radius: 50%; background: var(--pc-progress-off); }
 .pc-progress i[data-on] { background: var(--pc-actor-left); }
@@ -43,28 +43,42 @@
 .pc-stage--sober .pc-actor--left .pc-body { fill: var(--pc-sober-left); }
 .pc-stage--sober .pc-actor--right .pc-body { fill: var(--pc-sober-right); }
 
-/* Ações dos personagens */
-.pc-actor--point .pc-arm--b, .pc-actor--reach .pc-arm--b { animation: pc-reach 1s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }
-.pc-actor--wave .pc-arm--b { animation: pc-wave .55s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }
-.pc-actor--give .pc-arm--a, .pc-actor--help .pc-arm--a { animation: pc-reach 1.1s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: right center; }
-.pc-actor--laugh { animation: pc-bounce .6s ease-in-out infinite alternate; }
-.pc-actor--shrug { animation: pc-shrug 1.2s ease-in-out infinite alternate; }
-.pc-actor--hide { animation: pc-sway 1.4s ease-in-out infinite alternate; }
-.pc-actor--turn-away { animation: pc-turn 1.6s ease-in-out infinite alternate; }
-.pc-actor--think .pc-head, .pc-actor--speak .pc-head, .pc-actor--phone .pc-head { animation: pc-nod 1s ease-in-out infinite alternate; }
-.pc-actor--wait { animation: pc-sway 2.2s ease-in-out infinite alternate; }
-.pc-actor--rain, .pc-actor--group { animation: pc-bounce 1.1s ease-in-out infinite alternate; }
+/* Ações dos personagens — camada de animação simplificada (15/12/2026):
+   só transform/opacity (GPU), um único movimento por personagem, ritmo
+   calmo e constante (>=1,2s), trajetórias curtas e legíveis, sem
+   distorção (nada de scaleX), sem tremulação nem saltos. Todo elemento
+   animado gira/desliza em torno da própria caixa (transform-box:
+   fill-box) — nunca em torno da origem do SVG. */
+.pc-cloud, .pc-rain line, .pc-bubble,
+.pc-actor--point .pc-arm--b, .pc-actor--reach .pc-arm--b,
+.pc-actor--wave .pc-arm--b,
+.pc-actor--give .pc-arm--a, .pc-actor--help .pc-arm--a,
+.pc-actor--laugh, .pc-actor--shrug, .pc-actor--hide,
+.pc-actor--turn-away, .pc-actor--wait, .pc-actor--rain, .pc-actor--group,
+.pc-actor--think .pc-head, .pc-actor--speak .pc-head, .pc-actor--phone .pc-head {
+  transform-box: fill-box;
+}
+.pc-actor--point .pc-arm--b, .pc-actor--reach .pc-arm--b { animation: pc-reach 1.8s ease-in-out infinite alternate; transform-origin: left center; }
+.pc-actor--wave .pc-arm--b { animation: pc-wave 1.2s ease-in-out infinite alternate; transform-origin: left center; }
+.pc-actor--give .pc-arm--a, .pc-actor--help .pc-arm--a { animation: pc-reach 1.9s ease-in-out infinite alternate; transform-origin: right center; }
+.pc-actor--laugh { animation: pc-bounce 1.6s ease-in-out infinite alternate; transform-origin: center bottom; }
+.pc-actor--shrug { animation: pc-shrug 2s ease-in-out infinite alternate; transform-origin: center bottom; }
+.pc-actor--hide { animation: pc-sway 2.6s ease-in-out infinite alternate; transform-origin: center bottom; }
+.pc-actor--turn-away { animation: pc-turn 2.4s ease-in-out infinite alternate; transform-origin: center bottom; }
+.pc-actor--think .pc-head, .pc-actor--speak .pc-head, .pc-actor--phone .pc-head { animation: pc-nod 1.8s ease-in-out infinite alternate; transform-origin: center bottom; }
+.pc-actor--wait { animation: pc-sway 3s ease-in-out infinite alternate; transform-origin: center bottom; }
+.pc-actor--rain, .pc-actor--group { animation: pc-bounce 1.9s ease-in-out infinite alternate; transform-origin: center bottom; }
 
-@keyframes pc-drift { from { transform: translateX(-8px); } to { transform: translateX(14px); } }
-@keyframes pc-rain { from { transform: translateY(-6px); opacity: .4; } to { transform: translateY(10px); opacity: 1; } }
-@keyframes pc-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-@keyframes pc-reach { from { transform: rotate(0deg); } to { transform: rotate(-38deg); } }
-@keyframes pc-wave { from { transform: rotate(-52deg); } to { transform: rotate(-18deg); } }
-@keyframes pc-bounce { from { transform: translateY(0); } to { transform: translateY(-7px); } }
-@keyframes pc-shrug { from { transform: translateY(0); } to { transform: translateY(-4px) rotate(-2deg); } }
-@keyframes pc-sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
-@keyframes pc-turn { from { transform: scaleX(1); } to { transform: scaleX(.72); } }
-@keyframes pc-nod { from { transform: translateY(0); } to { transform: translateY(3px); } }
+@keyframes pc-drift { from { transform: translateX(-6px); } to { transform: translateX(8px); } }
+@keyframes pc-rain { from { transform: translateY(-4px); opacity: .45; } to { transform: translateY(8px); opacity: .9; } }
+@keyframes pc-pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pc-reach { from { transform: rotate(0deg); } to { transform: rotate(-28deg); } }
+@keyframes pc-wave { from { transform: rotate(-40deg); } to { transform: rotate(-22deg); } }
+@keyframes pc-bounce { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+@keyframes pc-shrug { from { transform: translateY(0); } to { transform: translateY(-3px) rotate(-1.5deg); } }
+@keyframes pc-sway { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+@keyframes pc-turn { from { transform: rotate(0deg); } to { transform: rotate(-5deg); } }
+@keyframes pc-nod { from { transform: translateY(0); } to { transform: translateY(2px); } }
 
 @media (prefers-reduced-motion: reduce) {
   .pc-stage *, .pc-bubble { animation: none !important; }
