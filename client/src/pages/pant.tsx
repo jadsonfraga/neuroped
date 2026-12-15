@@ -193,7 +193,11 @@ export default function PantPage() {
 
   return (
     <div className="space-y-6 print:hidden">
-      <ScaleDraftRestoredNotice visible={draftRestored} onClear={handleReset} />
+      <ScaleDraftRestoredNotice
+        visible={draftRestored}
+        onClear={handleReset}
+        answerCount={answered}
+      />
       {/* Header */}
       <PageHero
         icon={FileText}

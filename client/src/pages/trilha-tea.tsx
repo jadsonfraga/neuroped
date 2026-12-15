@@ -10,11 +10,11 @@ import { useClinic } from "@/contexts/ClinicContext";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { getAuthSessionEpoch } from "@/lib/authClient";
 import { useToast } from "@/hooks/use-toast";
-import { localIsoDate } from "@/lib/clinicalDate";
+import { localIsoDate, parseTypedApplicationDate } from "@/lib/clinicalDate";
 import {
   TRILHA_DOMAINS, TRILHA_DSM_NOTE, TRILHA_GOLDEN_RULES, TRILHA_HISTORY_PROMPTS, TRILHA_KIT, TRILHA_MARKS,
   TRILHA_SOURCES, TRILHA_STATIONS, TRILHA_STATUS, TRILHA_TEA_INSTRUMENT_ID, TRILHA_TEA_TITLE, TRILHA_TEA_VERSION,
-  TRILHA_VARIANTS, buildClosing, buildRecord, buildResponseItems, buildSynthesis, emptyTrilhaState, hasTrilhaDraft, stationDone,
+  TRILHA_VARIANTS, buildClosing, buildRecord, buildResponseItems, buildSynthesis, emptyTrilhaState, hasTrilhaDraft, stationDone, trilhaAgeStatus,
   type TrilhaDomainRecord, type TrilhaMark, type TrilhaState, type TrilhaStationRecord, type TrilhaVariant,
 } from "@/data/trilhaTea";
 
@@ -189,13 +189,18 @@ function TrilhaTeaSession() {
             <p className="text-sm text-muted-foreground">Use código, não o nome da criança. Nada desta tela é salvo até você salvar no paciente.</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className={field}>Código<Input value={state.id.code} onChange={(e) => setId("code", e.target.value)} autoComplete="off" /></label>
-              <label className={field}>Idade em meses<Input inputMode="numeric" value={state.id.ageMonths} onChange={(e) => setId("ageMonths", e.target.value.replace(/\D/g, ""))} /></label>
+              <label className={field}>Idade em meses (24 a 83)<Input inputMode="numeric" data-testid="trilha-idade" aria-invalid={trilhaAgeStatus(state.id.ageMonths) === "fora"} value={state.id.ageMonths} onChange={(e) => setId("ageMonths", e.target.value.replace(/\D/g, ""))} /></label>
               <label className={field}>Data<Input type="date" value={state.id.date} onChange={(e) => setId("date", e.target.value)} /></label>
               <label className={field}>Observador<Input value={state.id.observer} onChange={(e) => setId("observer", e.target.value)} autoComplete="off" /></label>
               <label className={field}>Língua(s)<Input value={state.id.languages} onChange={(e) => setId("languages", e.target.value)} /></label>
               <label className={field}>Comunicação habitual<Input value={state.id.communication} placeholder="fala, gestos, sinais, CAA…" onChange={(e) => setId("communication", e.target.value)} /></label>
               <label className={`${field} sm:col-span-2`}>Cuidador presente<Input value={state.id.caregiver} onChange={(e) => setId("caregiver", e.target.value)} /></label>
             </div>
+            {trilhaAgeStatus(state.id.ageMonths) === "fora" && (
+              <p role="alert" data-testid="trilha-idade-fora" className="rounded-xl bg-amber-100 p-3 text-sm font-bold text-slate-900 dark:bg-amber-950/40 dark:text-amber-50">
+                {state.id.ageMonths} meses está fora da faixa da trilha (2 a 6 anos, de 24 a 83 meses). Confira a idade: o salvamento no paciente fica bloqueado até corrigir.
+              </p>
+            )}
             <div>
               <p className="mb-2 text-sm font-bold">Variante, pela linguagem e brincadeira, não só pela idade</p>
               <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Variante">
@@ -355,15 +360,22 @@ function TrilhaTeaSession() {
               <Button type="button" onClick={copy} data-testid="trilha-copy"><ClipboardCopy className="mr-1.5 h-4 w-4" />Copiar registro</Button>
             </div>
             <pre tabIndex={0} className="max-h-96 overflow-auto whitespace-pre-wrap rounded-2xl bg-muted/60 p-4 text-xs" data-testid="trilha-record">{record}</pre>
-            <SaveToPatient
-              scaleName={TRILHA_TEA_TITLE}
-              responses={response.items}
-              responseItemIds={response.ids}
-              instrumentId={TRILHA_TEA_INSTRUMENT_ID}
-              instrumentVersion={TRILHA_TEA_VERSION}
-              observational
-              patientAge={state.id.ageMonths ? `${state.id.ageMonths} meses` : undefined}
-            />
+            {trilhaAgeStatus(state.id.ageMonths) === "fora" ? (
+              <p role="alert" data-testid="trilha-save-bloqueado" className="rounded-xl bg-amber-100 p-3 text-sm font-bold text-slate-900 dark:bg-amber-950/40 dark:text-amber-50">
+                Idade fora da faixa de 24 a 83 meses. Corrija a idade na casa Preparar para salvar no paciente.
+              </p>
+            ) : (
+              <SaveToPatient
+                scaleName={TRILHA_TEA_TITLE}
+                responses={response.items}
+                responseItemIds={response.ids}
+                instrumentId={TRILHA_TEA_INSTRUMENT_ID}
+                instrumentVersion={TRILHA_TEA_VERSION}
+                observational
+                patientAge={state.id.ageMonths ? `${state.id.ageMonths} meses` : undefined}
+                applicationDate={parseTypedApplicationDate(state.id.date) ?? undefined}
+              />
+            )}
             <p className="text-xs text-muted-foreground">{TRILHA_STATUS}. Não reproduz tarefas, códigos ou algoritmos de instrumentos padronizados e não os substitui. Diagnóstico, conduta e liberação do documento exigem revisão médica.</p>
           </CardContent></Card>
         </div>

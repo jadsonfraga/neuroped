@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { RotateCcw, Info, HeartPulse } from "lucide-react";
 import {
   buildPhqaReportItems,
+  classifyPhqa,
   hasPositivePhqaSelfHarm,
   phqaQuestions,
   phqaLabels,
@@ -136,6 +137,11 @@ export default function PhqaPage() {
 
   if (showResult) {
     const reportItems = buildPhqaReportItems(answers, safetyProtocolConfirmed);
+    const phqaScore = phqaQuestions.reduce(
+      (sum, _, i) => sum + (answers[i] ?? 0),
+      0,
+    );
+    const phqaClassification = classifyPhqa(phqaScore);
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-3">
@@ -143,7 +149,7 @@ export default function PhqaPage() {
             <HeartPulse className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h1 className="text-lg font-bold">Respostas registradas — PHQ-A</h1>
+            <h1 className="text-lg font-bold">Resultado — PHQ-A</h1>
             <p className="text-xs text-muted-foreground">
               Patient Health Questionnaire — Adolescentes
             </p>
@@ -159,38 +165,32 @@ export default function PhqaPage() {
               Item 9 positivo — protocolo de segurança iniciado
             </p>
             <p className="mt-1 text-xs leading-relaxed">
-              A confirmação de segurança foi registrada antes da conclusão. As
-              respostas abaixo permanecem sem cálculo ou interpretação de
-              escore. Mantenha avaliação direta e encaminhamento conforme o
-              risco identificado.
+              A confirmação de segurança foi registrada antes da conclusão. O
+              escore abaixo não substitui a avaliação direta: mantenha
+              avaliação e encaminhamento conforme o risco identificado.
             </p>
           </div>
         )}
-        <Card className="border-card-border">
-          <CardContent className="p-6 space-y-4">
+        <Card className="border-card-border" data-testid="phqa-score">
+          <CardContent className="p-6 space-y-2">
             <h2 className="text-sm font-semibold text-foreground">
-              Perguntas e respostas
+              Escore PHQ-A
             </h2>
-            <div className="space-y-3">
-              {phqaQuestions.map((q, i) => (
-                <div key={i} className="rounded-lg bg-muted/30 p-3 space-y-1">
-                  <div className="flex items-start gap-2">
-                    <Badge
-                      variant="outline"
-                      className="text-xs font-mono flex-shrink-0 mt-0.5"
-                    >
-                      {i + 1}
-                    </Badge>
-                    <p className="text-sm text-foreground leading-relaxed">
-                      {q}
-                    </p>
-                  </div>
-                  <p className="text-sm font-medium text-primary pl-8">
-                    → {answers[i] !== undefined ? phqaLabels[answers[i]] : "—"}
-                  </p>
-                </div>
-              ))}
-            </div>
+            <p className="text-3xl font-black text-foreground">
+              {phqaScore}
+              <span className="text-base font-semibold text-muted-foreground">
+                {" "}
+                / 27
+              </span>
+            </p>
+            <p className="text-sm font-bold text-primary">
+              {phqaClassification.classification}
+            </p>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {phqaClassification.description} Escore exibido nesta tela pela
+              regra já existente no sistema; o registro salvo contém as
+              respostas, sem escore.
+            </p>
           </CardContent>
         </Card>
         <div className="rounded-xl bg-fuchsia-50 dark:bg-fuchsia-950/20 border border-fuchsia-200 dark:border-fuchsia-800/40 p-4">
@@ -227,7 +227,11 @@ export default function PhqaPage() {
 
   return (
     <div className="space-y-6">
-      <ScaleDraftRestoredNotice visible={draftRestored} onClear={handleReset} />
+      <ScaleDraftRestoredNotice
+        visible={draftRestored}
+        onClear={handleReset}
+        answerCount={answered}
+      />
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-fuchsia-500 to-pink-600 flex items-center justify-center shadow-sm">
           <HeartPulse className="w-5 h-5 text-white" />
@@ -394,7 +398,7 @@ export default function PhqaPage() {
         {safetyConfirmationRequired
           ? "Confirmar protocolo de segurança"
           : allAnswered
-            ? "Ver respostas"
+            ? "Ver resultado"
             : `Responder pendências (${answered}/${total})`}
       </Button>
       <ScaleReference scaleId="phqa" />

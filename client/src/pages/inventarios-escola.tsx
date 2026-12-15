@@ -655,7 +655,7 @@ export default function InventariosEscolaPage() {
           onClick={() => void printCurrentPageWithOwnerFacsimile()}
         >
           <Printer className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Imprimir</span>
+          <span className="sr-only sm:not-sr-only">Imprimir</span>
         </Button>
       </div>
 

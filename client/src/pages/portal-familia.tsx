@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/VisualStates";
 import { PremiumVisualPanel } from "@/components/PremiumVisualPanel";
 import { brandAssets } from "@/components/BrandAssets";
+import { RECEPTION_PHONE_DISPLAY } from "@/components/PublicBookingFallback";
 import {
   BookOpen,
   Calendar,
@@ -19,7 +20,9 @@ import {
   HeartHandshake,
   Info,
   KeyRound,
+  Link2,
   Lock,
+  LogIn,
   MessageCircle,
   Newspaper,
   ShieldCheck,
@@ -61,6 +64,15 @@ const DOC_TYPE_COLORS: Record<string, string> = {
   atestado: "bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300",
   orientacao: "bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300",
 };
+
+// Dossiê 11/12/2026 (P1): o Portal não dizia como a família entra. Não existe
+// login de família — o acesso a conteúdo individual é sempre pelo link seguro
+// que a clínica gera na ficha do paciente (portal.html#token=…, com validade,
+// limite de aberturas e consentimento LGPD). Este bloco deixa os três caminhos
+// explícitos sem criar credencial nova.
+const FAMILY_NEW_LINK_WHATSAPP_URL =
+  "https://wa.me/5587991097371?text=" +
+  encodeURIComponent("Olá, preciso de um novo link do Portal da Família.");
 
 const parentResources = [
   {
@@ -164,6 +176,60 @@ export default function PortalFamiliaPage() {
           </p>
         </div>
       </div>
+
+      <section
+        className="rounded-[1.4rem] border border-border/70 bg-card/95 p-4 shadow-sm sm:p-5"
+        aria-labelledby="family-access-title"
+        data-testid="portal-familia-como-acessar"
+      >
+        <h2 id="family-access-title" className="text-base font-semibold text-foreground">
+          Como acessar
+        </h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <div className="space-y-1.5 rounded-xl border border-border/60 p-3">
+            <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Link2 className="h-4 w-4 text-primary" aria-hidden="true" /> Recebi o link da clínica
+            </p>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Abra pelo link da mensagem que a clínica enviou. Ele é pessoal, tem prazo de validade e não precisa de senha.
+            </p>
+          </div>
+          <div className="space-y-1.5 rounded-xl border border-border/60 p-3">
+            <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <MessageCircle className="h-4 w-4 text-primary" aria-hidden="true" /> Link expirou ou não chegou
+            </p>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Peça um novo link à recepção pelo WhatsApp {RECEPTION_PHONE_DISPLAY}.
+            </p>
+            <a
+              href={FAMILY_NEW_LINK_WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-10 items-center gap-2 text-xs font-semibold text-primary underline-offset-2 hover:underline"
+              data-testid="portal-familia-novo-link"
+            >
+              Pedir novo link
+            </a>
+          </div>
+          <div className="space-y-1.5 rounded-xl border border-border/60 p-3">
+            <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <LogIn className="h-4 w-4 text-primary" aria-hidden="true" /> Sou da equipe da clínica
+            </p>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Profissionais entram com a conta da clínica para liberar documentos na ficha do paciente.
+            </p>
+            {isAuthenticated ? (
+              <Link href="/" className="inline-flex min-h-10 items-center gap-2 text-xs font-semibold text-primary" data-testid="portal-familia-area-profissional">
+                Ir para a área profissional
+              </Link>
+            ) : (
+              <Link href="/login" className="inline-flex min-h-10 items-center gap-2 text-xs font-semibold text-primary" data-testid="portal-familia-entrar">
+                Entrar
+              </Link>
+            )}
+          </div>
+        </div>
+      </section>
 
       <section className="space-y-3" aria-labelledby="family-resources-title">
         <div>

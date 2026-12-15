@@ -105,9 +105,22 @@ try {
         }
         assert.equal(await list.isVisible(), true, "a resposta inválida não desmonta as abas");
         assert.equal(await reception.getByTestId("reception-empty").isVisible(), false, "falha não significa dia vazio");
+        assert.equal(await reception.getByTestId("reception-print").isDisabled(), true, "sem dados válidos não imprime folha enganosa");
         await alert.getByRole("button", { name: "Tentar novamente" }).click();
         await reception.getByTestId("reception-empty").waitFor();
         assert.equal(receptionReads, 2, "uma leitura inválida e uma releitura bem-sucedida");
+        // Plano de queda: a lista do dia sai em janela própria, sem assinatura.
+        const [sheet] = await Promise.all([
+          context.waitForEvent("page"),
+          reception.getByTestId("reception-print").click(),
+        ]);
+        await sheet.locator("#report").getByText(/Nenhuma consulta marcada neste dia\./).waitFor({ timeout: 4000 });
+        const sheetText = await sheet.locator("#report").textContent();
+        assert.match(sheetText, /^Agenda do dia \d{2}\/\d{2}\/\d{4}/);
+        assert.match(sheetText, /dados pessoais/);
+        assert.equal(await sheet.locator("img").count(), 0, "folha da recepção não leva fac-símile de assinatura");
+        await sheet.close();
+        assert.equal(await reception.getByTestId("reception-print-blocked").count(), 0);
         assert.equal(operationsWrites, 0, "a recuperação não executa mutações");
         assert.deepEqual(pageErrors, [], "a aba não pode lançar erro fora de sua superfície");
         await first.click();

@@ -14,7 +14,7 @@
  * idade equivalente nem interpretação diagnóstica. Estrelas e medalhas do jogo
  * medem participação e conclusão, nunca acerto — a criança não vê certo/errado.
  */
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ import { softSuccess, softWhoosh } from "@/lib/softSounds";
 import { DEFAULT_HERO, HeroGrid, NEUTRAL_CHEERS, type Hero } from "@/components/aventura";
 import EasyGame, { type EasyStep } from "@/components/jogo-facil/EasyGame";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
+import { adultHoldHint, useAdultHold } from "@/hooks/useAdultHold";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
 import { isSocialMindAge } from "@shared/social-mind-contract";
@@ -49,14 +50,12 @@ import { BuildBody, ChildScreen, SayBody, TapBody, adultHint, expectedText } fro
 import {
   ArrowLeft,
   Brain,
-  Check,
   ChevronRight,
   Flag,
   Map as MapIcon,
   Play,
   RotateCcw,
   ShieldCheck,
-  X,
 } from "lucide-react";
 
 // ─────────────────────────────── types ───────────────────────────────
@@ -474,42 +473,40 @@ function QuestStage({
           {q.kind === "tap" && <TapBody item={q} selected={selected} onPick={(option) => register(option, option === q.answer)} />}
           {q.kind === "build" && <BuildBody key={q.id} item={q} onDone={(placed) => register(placed.join(""), buildMatches(q, placed))} />}
           {q.kind === "build" && !q.show && (
-            <details className="text-sm text-muted-foreground" data-testid="cognitive-dictation-word">
-              <summary className="cursor-pointer font-semibold">Palavra ditada (só o aplicador lê)</summary>
-              <p className="mt-1">
-                Fale a palavra <strong>{q.target.join("")}</strong> e deixe a criança montar. A tela confere sozinha.
+            <AdultReveal key={`dictation-${q.id}`} testid="cognitive-dictation-word" label="Ver a palavra do ditado (adulto)">
+              <p>
+                Fale a palavra <strong>{q.target.join("")}</strong> uma vez, sem soletrar, e deixe a criança montar.
               </p>
-            </details>
+            </AdultReveal>
           )}
           {q.kind === "say" && (
             <div className="space-y-3">
               <SayBody item={q} />
-              <details className="text-sm text-muted-foreground" data-testid="cognitive-say-expected">
-                <summary className="cursor-pointer font-semibold">Resposta esperada (só o aplicador lê)</summary>
-                <p className="mt-1">
-                  <strong>{q.expected}</strong>
+              <AdultReveal key={`say-${q.id}`} testid="cognitive-say-expected" label="Registrar a resposta falada (adulto)">
+                <p>
+                  Resposta esperada: <strong>{q.expected}</strong>
                 </p>
-              </details>
-              <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Registro da resposta falada">
-                <button
-                  type="button"
-                  disabled={phase === "registered"}
-                  aria-pressed={selected === "Respondeu certo"}
-                  onClick={() => register("Respondeu certo", true)}
-                  className="flex min-h-16 items-center justify-center gap-2 rounded-3xl border-4 border-emerald-400 bg-emerald-50 text-lg font-black text-emerald-900 disabled:opacity-60 dark:bg-emerald-950/40 dark:text-emerald-100"
-                >
-                  <Check className="h-6 w-6" aria-hidden="true" /> Respondeu certo
-                </button>
-                <button
-                  type="button"
-                  disabled={phase === "registered"}
-                  aria-pressed={selected === "Respondeu errado"}
-                  onClick={() => register("Respondeu errado", false)}
-                  className="flex min-h-16 items-center justify-center gap-2 rounded-3xl border-4 border-rose-300 bg-rose-50 text-lg font-black text-rose-900 disabled:opacity-60 dark:bg-rose-950/40 dark:text-rose-100"
-                >
-                  <X className="h-6 w-6" aria-hidden="true" /> Respondeu errado
-                </button>
-              </div>
+                <div className="mt-2 grid gap-3 sm:grid-cols-2" role="group" aria-label="Registro da resposta falada">
+                  <button
+                    type="button"
+                    disabled={phase === "registered"}
+                    aria-pressed={selected === "Respondeu certo"}
+                    onClick={() => register("Respondeu certo", true)}
+                    className="min-h-14 rounded-2xl border-2 border-border bg-background px-3 text-base font-bold text-foreground disabled:opacity-60"
+                  >
+                    Igual ao esperado
+                  </button>
+                  <button
+                    type="button"
+                    disabled={phase === "registered"}
+                    aria-pressed={selected === "Respondeu errado"}
+                    onClick={() => register("Respondeu errado", false)}
+                    className="min-h-14 rounded-2xl border-2 border-border bg-background px-3 text-base font-bold text-foreground disabled:opacity-60"
+                  >
+                    Diferente do esperado
+                  </button>
+                </div>
+              </AdultReveal>
             </div>
           )}
         </motion.div>
@@ -711,6 +708,39 @@ function easyStepsFor(age: number): EasyStep[] {
 }
 
 // ─────────────────────────────── MAIN PAGE ───────────────────────────────
+/**
+ * Conteúdo do adulto na tela compartilhada (palavra a ditar, resposta
+ * esperada, marcação da resposta falada). Não é renderizado no DOM até o
+ * adulto segurar o botão por 1 segundo (teclado e leitor de tela ativam
+ * direto); um toque rápido da criança não revela nada.
+ */
+function AdultReveal({ testid, label, children }: { testid: string; label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const hold = useAdultHold(() => setOpen(true), !open);
+  const hintId = `${testid}-hint`;
+  if (open) {
+    return (
+      <div data-testid={testid} className="rounded-2xl border border-dashed border-border p-3 text-sm text-muted-foreground">
+        <p className="font-semibold">Só para o adulto</p>
+        <div className="mt-1">{children}</div>
+        <button type="button" className="mt-2 min-h-11 text-sm font-semibold underline underline-offset-4" onClick={() => setOpen(false)}>
+          Esconder
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div data-testid={testid}>
+      <button type="button" aria-describedby={hintId} className="min-h-12 select-none rounded-2xl border border-border px-4 text-sm font-semibold text-muted-foreground" {...hold.props}>
+        {label}
+      </button>
+      <p id={hintId} aria-live="polite" className="mt-1 text-xs text-muted-foreground">
+        {hold.state === "idle" ? "Adulto: segure por 1 segundo." : adultHoldHint(hold.state)}
+      </p>
+    </div>
+  );
+}
+
 export default function TestesCognitivosFaixaEtariaPage() {
   const { accessMode, user } = useAuth();
   const { activeClinicId } = useClinic();
