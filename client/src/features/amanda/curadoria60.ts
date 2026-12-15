@@ -135,11 +135,26 @@ export type CognitiveDemand =
   | "ditada"                // escrever palavra ditada (build)
   | "composicao"            // montar palavra (build) sem ser cópia nem ditada
   | "nomeacao"              // nomear objeto/cor/figura em voz alta
+  | "descobrir-regra"       // sequência/padrão: exige descobrir a regra — não é reconhecimento visual
+  | "categorizacao"         // excluir o que não pertence ao grupo — conhecimento semântico, não pareamento visual
+  | "raciocinio-verbal"     // analogia, oposto, lógica verbal — não é reconhecimento visual
   | "outra";
 
 /** Demanda real de um item do banco cognitivo, lida do enunciado e do tipo. */
 export function cognitiveItemDemand(domain: CognitiveDomain, item: CognitiveItem): CognitiveDemand {
   const p = item.prompt;
+  if (domain === "visual") {
+    // O rótulo "visual" do banco mistura pareamento genuíno com itens cuja
+    // demanda real é descobrir uma regra, categorizar ou raciocinar com
+    // palavras — usar números/figuras na tela não os torna reconhecimento
+    // visual (especificação "Reaproveitar, Completar e Provar", §2).
+    // Reconhecimento visual genuíno = parear/igualar, discriminar cor/forma
+    // mostrada, contar formas NESTA figura, ler o relógio mostrado.
+    if (/igual|está faltando|toque n[oa] |quantos (triângulos|quadrados)|que horas marca|que cor é esta/i.test(p)) return "outra";
+    if (/vem depois|continua a sequência|sequência|próximo número/i.test(p)) return "descobrir-regra";
+    if (/não é |não pertence/i.test(p)) return "categorizacao";
+    return "raciocinio-verbal";
+  }
   if (domain === "leitura") {
     if (/rima|quantas partes|partes tem|som começa|começa com|sílabas/i.test(p)) return "precursor-fonologico";
     if (/letra/i.test(p)) return "nomeacao-letra";
@@ -151,7 +166,9 @@ export function cognitiveItemDemand(domain: CognitiveDomain, item: CognitiveItem
     if (item.kind === "build" && /copi/i.test(p)) return "copia";
     if (item.kind === "build" && /ditada|escreva/i.test(p)) return "ditada";
     if (item.kind === "build") return "composicao";
-    if (/letra/i.test(p)) return "nomeacao-letra";
+    // Identificar UMA letra ≠ aplicar regra ortográfica: "qual frase usa a
+    // letra maiúscula corretamente?" é escrita/ortografia, não nomeação.
+    if (/qual é a letra|que letra é esta|toque na letra|qual destas é a letra|letra inicial/i.test(p)) return "nomeacao-letra";
     return "outra";
   }
   return "outra";
@@ -170,7 +187,16 @@ export function cognitiveItemDemand(domain: CognitiveDomain, item: CognitiveItem
  * - montar palavra sob ditada ou por composição é escrita.
  */
 export function classifyCognitiveItem(domain: CognitiveDomain, item: CognitiveItem, ageYears: number): CuradoriaArea {
-  if (domain === "visual") return "reconhecimento-visual";
+  if (domain === "visual") {
+    // Parear/igualar/discriminar = reconhecimento visual. Descobrir regra de
+    // sequência, excluir por categoria semântica e raciocinar com palavras =
+    // conhecimentos gerais (a demanda manda, não o rótulo do banco).
+    const visualDemand = cognitiveItemDemand(domain, item);
+    if (visualDemand === "descobrir-regra" || visualDemand === "categorizacao" || visualDemand === "raciocinio-verbal") {
+      return "conhecimentos-gerais";
+    }
+    return "reconhecimento-visual";
+  }
   if (domain === "aritmetica") return "aritmetica";
   const demand = cognitiveItemDemand(domain, item);
   if (domain === "leitura") {
@@ -398,7 +424,10 @@ export function buildCuradoria(months: number): Curadoria | null {
       title: "Entre Contextos 20+", source: "Atividades Guiadas",
       inRoute: false, viaSwap: false, condensed: false, candidate: true,
     });
-    push("conhecimentos-gerais", {
+    // Lote de 20 anos do Dr. Jadson (2026-12-14): Foco em Ação 20+ pertence a
+    // Comportamento (registro de atenção/comportamento), não a Conhecimentos
+    // gerais — a área segue o lote aprovado, não o slot da atividade.
+    push("comportamento", {
       title: "Foco em Ação 20+", source: "Atividades Guiadas",
       inRoute: false, viaSwap: false, condensed: false, candidate: true,
     });
@@ -502,6 +531,9 @@ export function renderCuradoriaText(months: number): string {
     s.demand === "nomeacao-letra" ? "; nomeação de letra" : "",
     s.demand === "decodificacao" ? "; decodificação" : "",
     s.demand === "ditada" ? "; palavra ditada" : "",
+    s.demand === "descobrir-regra" ? "; demanda: descobrir a regra da sequência" : "",
+    s.demand === "categorizacao" ? "; demanda: categorização semântica" : "",
+    s.demand === "raciocinio-verbal" ? "; demanda: raciocínio verbal" : "",
   ].join("");
   for (const a of c.areas) {
     lines.push(`- ${a.label}: ${statusText[a.status]}${a.stations.length ? ` — ${a.stations.map(s => `${s.title} (${s.source}${refSuffix(s)})`).join(" · ")}` : ""}`);
