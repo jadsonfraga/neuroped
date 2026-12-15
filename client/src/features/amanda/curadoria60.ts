@@ -25,7 +25,7 @@
  * exame médico; "Mude a regra" registra demanda de flexibilidade, sem virar
  * prova de conhecimentos gerais (agrupamento aguarda decisão clínica).
  * Piloto do Circuito: decisão do titular, reativação em frente própria,
- * isolamento da tela infantil da #1842 preservado.
+ * isolamento da tela infantil da PR 1842 preservado.
  */
 import { buildRoute, type CircuitoStation } from "./circuito60";
 import { amandaSwaps, prepareAmandaPlan, type AmandaStep } from "./plan";
