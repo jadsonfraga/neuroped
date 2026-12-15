@@ -20,7 +20,7 @@
  * módulo de pragmática (ver o documento de promoções) — nada é fingido.
  */
 import {
-  defaultCircuitoResources, stationFromAmandaStep,
+  defaultCircuitoResources, stationFromStep as stationFromAmandaStep,
   type CircuitoDomain, type CircuitoResources, type CircuitoRouteInput, type CircuitoStation,
 } from "./circuito60";
 import {

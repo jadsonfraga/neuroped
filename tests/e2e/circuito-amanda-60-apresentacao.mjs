@@ -7,6 +7,10 @@
  * ponto do painel → registra e revisa. Sem navegar para /eon-digital, sem
  * segunda bateria, sem redigitar. Inclui os estados de visita da PR1 no mapa.
  * Dados 100% sintéticos; viewports tablet (768) e 320px.
+ * Estendido em 2026-12-15: a mesma jornada apresenta a CENA REAL da
+ * Pragmática como estação do circuito em duas faixas distintas (48 e
+ * 100 meses), com retorno ao mesmo ponto, registro de compreensão +
+ * resposta literal e presença na revisão/mapa com a origem nomeada.
  */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -156,11 +160,91 @@ try {
     assert.match(reviewText, /Não visitada\/não alcançada:\s*\n?\s*- Mude a regra/,
       "estação nunca aberta deve ser 'Não visitada/não alcançada'");
 
+    // Integração 2026-12-15: a cena da Pragmática é estação da rota do
+    // circuito. Descarta e inicia um circuito novo para apresentá-la de
+    // verdade na faixa de 48 meses — a cena real, não uma cópia.
+    await page.getByRole("button", { name: "Descartar e iniciar outro" }).click();
+    await page.getByRole("button", { name: "Descartar", exact: true }).click();
+    await page.getByLabel("Idade em meses completos").fill("48");
+    await page.getByRole("button", { name: "Iniciar circuito" }).click();
+    await page.getByRole("article", { name: "Painel da assistente" }).waitFor();
+    for (let step = 0; step < 14; step += 1) {
+      const heading = await page.getByRole("article", { name: "Painel da assistente" })
+        .getByRole("heading").first().innerText();
+      if (heading === "O presente escondido") break;
+      await page.getByRole("button", { name: "Próxima estação" }).click();
+    }
+    await page.getByRole("heading", { name: "O presente escondido" }).waitFor();
+    await page.getByRole("button", { name: "Apresentar esta atividade" }).click();
+    const scenePresentation = page.getByTestId("circuito60-presentation");
+    await scenePresentation.waitFor();
+    await scenePresentation.locator(".pc-stage").waitFor();
+    assert.match(await scenePresentation.locator(".pc-stage figcaption").innerText(),
+      /Duda esconde uma caixinha|mãe pergunta|Duda sorri|Duda entrega a caixinha/,
+      "a apresentação deve montar a cena real da Pragmática (palco e tempos dela)");
+    assert.equal(await page.getByRole("article", { name: "Painel da assistente" }).count(), 0,
+      "painel adulto não pode estar montado durante a cena");
+    assert.equal(await scenePresentation.getByText("Registrar desfecho").count(), 0,
+      "registro clínico não pode aparecer na tela da criança");
+    // Isolamento #1842 também na cena: dois toques comuns não saem.
+    await scenePresentation.getByRole("button", { name: /Chamar a assistente/ }).click();
+    await scenePresentation.getByRole("button", { name: /Chamar a assistente/ }).click();
+    assert.equal(await page.getByTestId("circuito60-presentation").count(), 1,
+      "dois toques comuns tiraram a criança da cena");
+    await holdAdultButton(page, scenePresentation.getByRole("button", { name: /Chamar a assistente/ }));
+    await holdAdultButton(page, scenePresentation.getByRole("button", { name: /Voltar ao painel/ }));
+    // Volta ao MESMO ponto do painel: a mesma estação de cena, pronta para registrar.
+    await page.getByRole("heading", { name: "O presente escondido" }).waitFor();
+    await page.getByLabel("Resposta literal da criança (cena)").fill("Ela escondeu para fazer surpresa");
+    await page.getByRole("button", { name: "Entendeu", exact: true }).click();
+    await page.getByRole("button", { name: "Encerrar e revisar" }).click();
+    await page.getByTestId("circuito60-review").waitFor();
+    const sceneReviewText = await page.getByTestId("circuito60-review").innerText();
+    assert.match(sceneReviewText, /O presente escondido/, "revisão deve nomear a cena apresentada");
+    assert.match(sceneReviewText, /compreensão registrada — Entendeu/,
+      "revisão deve mostrar a compreensão registrada da cena");
+    assert.match(sceneReviewText, /Ela escondeu para fazer surpresa/,
+      "revisão/mapa deve mostrar a resposta literal registrada na cena");
+    assert.match(sceneReviewText, /Pragmática · cenas animadas/,
+      "mapa deve nomear a origem da estação de cena");
+
+    // Segunda faixa distinta (100 meses, banda 96–119): a cena da faixa
+    // também é estação, apresentada de verdade e registrada.
+    await page.getByRole("button", { name: "Descartar e iniciar outro" }).click();
+    await page.getByRole("button", { name: "Descartar", exact: true }).click();
+    await page.getByLabel("Idade em meses completos").fill("100");
+    await page.getByRole("button", { name: "Iniciar circuito" }).click();
+    await page.getByRole("article", { name: "Painel da assistente" }).waitFor();
+    for (let step = 0; step < 18; step += 1) {
+      const heading = await page.getByRole("article", { name: "Painel da assistente" })
+        .getByRole("heading").first().innerText();
+      if (heading === "Dois jeitos de pedir") break;
+      await page.getByRole("button", { name: "Próxima estação" }).click();
+    }
+    await page.getByRole("heading", { name: "Dois jeitos de pedir" }).waitFor();
+    await page.getByRole("button", { name: "Apresentar esta atividade" }).click();
+    const scenePresentation2 = page.getByTestId("circuito60-presentation");
+    await scenePresentation2.waitFor();
+    await scenePresentation2.locator(".pc-stage").waitFor();
+    assert.match(await scenePresentation2.locator(".pc-stage figcaption").innerText(),
+      /Lara quer sair|Para a professora|No recreio|amiga espera e elas saem/,
+      "a segunda faixa deve montar a cena real da sua banda");
+    await holdAdultButton(page, scenePresentation2.getByRole("button", { name: /Chamar a assistente/ }));
+    await holdAdultButton(page, scenePresentation2.getByRole("button", { name: /Voltar ao painel/ }));
+    await page.getByRole("heading", { name: "Dois jeitos de pedir" }).waitFor();
+    await page.getByRole("button", { name: "Não entendeu", exact: true }).click();
+    await page.getByRole("button", { name: "Encerrar e revisar" }).click();
+    await page.getByTestId("circuito60-review").waitFor();
+    const sceneReviewText2 = await page.getByTestId("circuito60-review").innerText();
+    assert.match(sceneReviewText2, /Dois jeitos de pedir/, "revisão da segunda faixa deve nomear a cena");
+    assert.match(sceneReviewText2, /compreensão registrada — Não entendeu/,
+      "revisão da segunda faixa deve mostrar a compreensão registrada");
+
     const overflowing = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     assert.equal(overflowing, false, `${width}px com rolagem horizontal`);
     await context.close();
   }
-  console.log("Circuito Amanda 60 PR2: apresentação da História em três cenas, preservação e estados de visita OK");
+  console.log("Circuito Amanda 60 PR2: apresentação da História em três cenas, preservação e estados de visita OK; cenas da Pragmática apresentadas em 48 e 100 meses OK");
 } finally {
   if (browser) await browser.close();
   await server.close();
