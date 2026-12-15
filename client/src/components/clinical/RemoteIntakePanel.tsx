@@ -125,6 +125,9 @@ export function RemoteIntakePanel({ patientId }: { patientId: string }) {
     queryKey: [queryUrl],
     queryFn: () => intakeRequest<IntakeListResponse>("GET", queryUrl),
     enabled,
+    // Uma submissão remota pode chegar depois que esta ficha foi fechada.
+    // A revisão não deve reexibir uma lista antiga ao abrir pelo resumo.
+    refetchOnMount: "always",
   });
   const items = useMemo(() => intakeQuery.data?.data ?? [], [intakeQuery.data]);
 
@@ -283,7 +286,7 @@ export function RemoteIntakePanel({ patientId }: { patientId: string }) {
             <span className="text-xs text-muted-foreground">{items.length} registro{items.length === 1 ? "" : "s"}</span>
           </div>
 
-          {intakeQuery.isLoading ? (
+          {intakeQuery.isFetching ? (
             <p className="text-xs text-muted-foreground">Carregando intakes…</p>
           ) : intakeQuery.isError ? (
             <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">

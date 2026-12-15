@@ -67,11 +67,78 @@ conteúdo e dados exibidos.
 
 ## Ícone e gráfico de destaque
 
-- Ícone da loja: 512×512 PNG — existe em
-  `store-assets/icons-android/icon-playstore-512x512.png` (conferir se é a
-  identidade atual antes de enviar).
-- Gráfico de destaque: 1024×500 PNG. Proposta pronta em
-  `android-twa/store/grafico-destaque-1024x500.png`, feita com o escudo e as
-  cores atuais, sem promessa e sem foto de paciente; aprovação é do Dr.
-  Jadson. O antigo (`store-assets/feature-graphic.png`, 1536×1024) está fora
-  do tamanho e não deve ser enviado.
+- Ícone da loja: 512×512 PNG — usar `client/public/icon-512.png` (identidade
+  atual). O antigo `store-assets/icons-android/icon-playstore-512x512.png`
+  difere do atual e não deve ser enviado.
+- Ícone adaptativo/maskable e temático e gráfico de destaque 1024×500:
+  gerados da identidade atual por
+  `android-twa/scripts/generate-store-assets.py` (escudo com respiro na
+  zona segura, silhueta monocromática, gráfico sem promessa de resultado).
+  Os PNGs gerados aguardam commit binário (o push deste ambiente só aceita
+  UTF-8); só então apontar manifest/TWA para eles. O antigo
+  `store-assets/feature-graphic.png` (1536×1024) está fora do tamanho.
+
+## Classificação de conteúdo (questionário IARC — respostas honestas)
+
+- Violência, sexo/nudez, linguagem imprópria, drogas/álcool/tabaco, jogos de
+  azar: **não** — nenhum conteúdo desse tipo no app.
+- Interação entre usuários / conteúdo gerado por usuário visível a outros:
+  **não** há rede social nem conteúdo público; registros são da clínica,
+  isolados por clínica. **[confirmar no questionário se o canal
+  clínica↔família conta como comunicação entre usuários]**
+- Compartilha localização do usuário: **não**.
+- Compras digitais no app: **ver decisão abaixo** (assinatura da clínica).
+- Resultado esperado: classificação livre (L) — quem classifica é o
+  questionário, não esta ficha.
+
+## Público-alvo e conteúdo
+
+- Público-alvo declarado: **adultos (18+)** — responsáveis pelas crianças e
+  equipe da clínica. O app **não é dirigido a crianças** como usuárias
+  diretas da loja; dados de menores são registrados pela clínica, com os
+  responsáveis como interlocutores. Não marcar faixas infantis: isso
+  enquadraria o app na política de famílias sem ser o uso real.
+- Anúncios: **nenhum** (declarar "não contém anúncios").
+- App governamental: **não**.
+
+## Declaração de apps de saúde (health apps declaration)
+
+Declarar as funções reais: prontuário/registro clínico pediátrico, agenda de
+clínica operada pela recepção, escalas e questionários de
+neurodesenvolvimento aplicados pela equipe, orientações às famílias. O app
+**não** diagnostica por conta própria, não monitora sinais vitais e não
+substitui a consulta — declarar exatamente isso, sem função que não exista.
+
+## Exclusão de conta e de dados (descrição para o formulário)
+
+- Caminho no app + link web público `/exclusao-de-conta`: implementados no
+  PR #1744 (página sem login explicando o que é apagado, resposta em até 15
+  dias, prontuário preservado pela guarda legal de 20 anos — Lei
+  13.787/2018, art. 6º; solicitação autenticada com senha atual e confirmação
+  digitada). **Estado em 2026-12-12: PR aberto, ainda não mergeado nem no
+  ar** — só declarar no Play Console depois de merge + deploy provados, com
+  a URL no domínio definitivo.
+- Nunca prometer apagar prontuário dentro do prazo de guarda legal.
+
+## Acesso do revisor do Google
+
+Conta sintética de teste (sem dado real) com acesso de família/equipe
+suficiente para revisar, credenciais só no campo "Acesso ao app" do Play
+Console, instruções curtas em inglês simples: login, contato/lista de espera
+sem reserva de horário, área autenticada. Criar a conta sintética só na
+véspera do envio e desativar depois da aprovação **[Dr. aprova]**.
+
+## Decisão pendente: assinatura da clínica dentro do app
+
+O NeuroPed vende assinatura para clínicas (cobrança Asaas fora da loja). Se
+cadastro + checkout estiverem alcançáveis dentro do app Android, o Google
+pode exigir cobrança pela Play ou restringir o caminho externo. Antes de
+enviar: **[decisão do Dr. Jadson]** manter compra fora do app Android
+(família/equipe entram com conta já cadastrada) ou adequar à política de
+pagamentos vigente. Não declarar "sem compras" se o checkout estiver visível
+no app.
+
+## Segurança de dados e lançamento
+
+- Formulário item a item: `seguranca-de-dados.md`.
+- Processo repetível de assinatura/lançamento: `lancamento-e-assinatura.md`.

@@ -10,10 +10,10 @@ conta, pagamento, contrato, decisão comercial ou assinatura. Ordem sugerida.
 | 3 | Obter o D-U-N-S da empresa (só conta de organização) | Gratuito pelo formulário da Dun & Bradstreet indicado pelo Google | No cadastro da conta o Play aponta o link; pode levar dias — pedir antes |
 | 4 | Criar a conta no Play Console e aceitar o Contrato de Distribuição do Desenvolvedor | **US$ 25, uma única vez** | play.google.com/console › criar conta › pagar com cartão próprio › verificar identidade |
 | 5 | Ativar verificação em duas etapas na conta Google dona do app | Sem custo | Conta Google › Segurança; guardar códigos de recuperação no cofre |
-| 6 | Guardar a chave de upload e a senha | Sem custo | Ver `lancamento-e-assinatura.md`, seção "Peças" |
-| 7 | Contratar a revisão jurídica da política de privacidade e dos termos | Honorários da assessoria (não estimado aqui) | Entregar `privacidade-lacunas-e-minuta.md` e `seguranca-dados-play.md`; publicar só o texto final aprovado |
-| 8 | Aprovar ficha da loja, contato de suporte e capturas | Sem custo | Revisar `ficha-loja-pt-br.md` e o gráfico `grafico-destaque-1024x500.png` |
-| 9 | Conferir e enviar Segurança dos dados, Health apps, classificação e público-alvo | Sem custo | Play Console › Conteúdo do app; respostas propostas em `seguranca-dados-play.md` |
+| 6 | Guardar a chave de upload e a senha | Sem custo | Ver `lancamento-e-assinatura.md`, seção 2 "Chave de upload" |
+| 7 | Contratar a revisão jurídica da política de privacidade e dos termos | Honorários da assessoria (não estimado aqui) | Entregar `privacidade-lacunas-e-minuta.md` e `seguranca-de-dados.md`; publicar só o texto final aprovado |
+| 8 | Aprovar ficha da loja, contato de suporte e capturas | Sem custo | Revisar `ficha-loja-pt-br.md` e o gráfico `assets/feature-graphic-1024x500.png` |
+| 9 | Conferir e enviar Segurança dos dados, Health apps, classificação e público-alvo | Sem custo | Play Console › Conteúdo do app; respostas propostas em `seguranca-de-dados.md` |
 | 10 | Apertar "Enviar para revisão" (teste interno → produção) | Sem custo | Play Console › Teste e lançamento; o envio é dele |
 
 Depois dos itens 1, 2 e 4, a parte técnica restante (fingerprints reais,

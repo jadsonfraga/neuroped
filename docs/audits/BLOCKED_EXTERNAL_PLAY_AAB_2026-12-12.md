@@ -9,4 +9,6 @@
 | Risco de não executar | O app não pode ir para a loja; o PWA instalável pelo navegador continua funcionando normalmente |
 | Como verificar conclusão | `curl -sI https://<dominio>/.well-known/assetlinks.json` responde 200 com `application/json`; o AAB instalado pela faixa de teste interno abre em tela cheia, sem barra do navegador |
 
+Atualizado em 15/12/2026: o pacote da loja da main (#1780) e os PNGs (#1772) cobrem a parte técnica; o bloqueio continua sendo só os atos do titular.
+
 Sem dados clínicos ou segredos.

@@ -25,6 +25,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { SafeAssetImage, brandAssets } from "@/components/BrandAssets";
 import { FavoritesRecents } from "@/components/FavoritesRecents";
+import { MeuDiaPanel } from "@/components/clinical/MeuDiaPanel";
 import { ClinicalCockpit } from "@/components/clinical/ClinicalCockpit";
 import { OnboardingProgressCard } from "@/components/OnboardingProgressCard";
 import { useAuth } from "@/contexts/AuthContext";
@@ -233,7 +234,7 @@ export default function HomePage() {
   const searchResults = useMemo(() => {
     if (q.length < 2) return [];
     const pages = navigablePages
-      .filter((page) => normalize(`${page.label} ${page.href}`).includes(q))
+      .filter((page) => normalize(`${page.label} ${page.href} ${(page.aliases ?? []).join(" ")}`).includes(q))
       .map((page) => ({
         href: page.href,
         title: page.label,
@@ -297,6 +298,7 @@ export default function HomePage() {
         </div>
       </div>
       <OnboardingProgressCard />
+      <MeuDiaPanel />
       <ClinicalCockpit />
     </motion.section>
   );
@@ -408,8 +410,8 @@ export default function HomePage() {
           <div className="space-y-3.5">
             <figure className="np-hero-photo">
               <SafeAssetImage
-                src={brandAssets.photography.atendimentoCrianca}
-                alt="Dr. Jadson Fraga em atendimento, montando uma torre de blocos com uma criança"
+                src={brandAssets.photography.consultorioCapa}
+                alt="Dr. Jadson Fraga de jaleco vermelho com capa, sorrindo no consultório"
                 className="np-hero-photo__img"
                 priority
               />
