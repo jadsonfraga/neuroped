@@ -179,10 +179,18 @@ assert.doesNotMatch(
 );
 assert.doesNotMatch(patientSource, /r\.totalScore|r\.classification|\.score\b/);
 
-assert.doesNotMatch(
+// Executor genérico só calcula com opt-in explícito do instrumento
+// (`showScore`, hoje só GAD-7, cuja regra já existia no repo — correção das
+// falhas de 2026-12-11 ordenada pelo autor). Sem opt-in, é só transcrição.
+assert.match(
   genericSource,
-  /config\.onCalculate\s*\(/,
-  "executor genérico não deve calcular resultado",
+  /const score = config\.showScore \? config\.onCalculate\(answers\) : null;/,
+  "cálculo no executor genérico exige opt-in showScore",
+);
+assert.equal(
+  (genericSource.match(/config\.onCalculate\s*\(/g) ?? []).length,
+  1,
+  "única chamada de cálculo, atrás do opt-in showScore",
 );
 assert.doesNotMatch(runnerSource, /totalScore|classification|domainResults/);
 

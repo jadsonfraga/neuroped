@@ -150,8 +150,10 @@ function Game({ mission, play, select, onStroke }: {
 }
 
 /** A missão selecionada, sem formulário, cronômetro, telemetria ou relatório do EON. */
-export function EonSingleMission({ mission, sequence, challenge }: {
+export function EonSingleMission({ mission, sequence, challenge, mode = "combined" }: {
   mission: EonMission;
+  /** Circuito separates the child's stimulus from adult controls; Amanda legacy keeps its existing layout. */
+  mode?: "combined" | "child" | "assistant";
   sequence?: { order: readonly string[]; values: readonly string[]; onAdd: (value: string) => void; onRemove: () => void };
   challenge?: {
     round: 1 | 2; selected?: string; revealed: boolean;
@@ -168,8 +170,8 @@ export function EonSingleMission({ mission, sequence, challenge }: {
     : controlled ? { ...localPlay, assembled, selected: assembled.at(-1) ?? null } : localPlay;
   if (!supportsEmbeddedEon(renderedMission)) return null;
   return <div className="eon-workspace">
-    {mission.kind === "switch" && challenge && <p className="font-semibold">Rodada {challenge.round} de 2</p>}
-    <Game mission={renderedMission} play={play} onStroke={() => undefined} select={option => {
+    {mode !== "assistant" && mission.kind === "switch" && challenge && <p className="font-semibold">Rodada {challenge.round} de 2</p>}
+    {mode !== "assistant" && <Game mission={renderedMission} play={play} onStroke={() => undefined} select={option => {
       if (controlled) { controlled.onAdd(option.label); return; }
       if (challenge) { challenge.onChoose(option.label); return; }
       setPlay(old => {
@@ -177,8 +179,8 @@ export function EonSingleMission({ mission, sequence, challenge }: {
         return { ...old, selected: option, adultTurn: mission.kind === "turn",
           assembled: mission.kind === "reveal" ? old.assembled : [...old.assembled, option] };
       });
-    }} />
-    <div className="flex flex-wrap gap-2">
+    }} />}
+    {mode !== "child" && <div className="flex flex-wrap gap-2">
       {mission.kind === "wrong" && challenge && play.selected && !challenge.revealed &&
         <Button variant="outline" onClick={challenge.onReveal}>Mostrar escolha original (aplicadora)</Button>}
       {mission.kind === "switch" && challenge?.round === 1 &&
@@ -191,7 +193,7 @@ export function EonSingleMission({ mission, sequence, challenge }: {
       {play.assembled.length > 0 && <Button variant="outline" onClick={() => controlled ? controlled.onRemove() : setPlay(old => ({ ...old, assembled: old.assembled.slice(0, -1), adultTurn: false }))}>
         Retirar última peça (aplicadora)
       </Button>}
-    </div>
+    </div>}
   </div>;
 }
 

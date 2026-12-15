@@ -172,3 +172,26 @@ test("cadastro arquivado ou mesclado não bloqueia novo cadastro com a mesma ide
     f.raw.close();
   }
 });
+
+test("acento não fura a duplicidade: João e Joao com mesmo nascimento colidem", async () => {
+  const f = await fixture();
+  try {
+    const first = await create(f, "owner-a", ALFA, {
+      name: "João Sintético Acento",
+      birthDate: "2016-02-03",
+    });
+    assert.equal(first.status, 201);
+    const before = countIn(f, ALFA);
+
+    const semAcento = await create(f, "owner-a", ALFA, {
+      name: "Joao Sintetico Acento",
+      birthDate: "2016-02-03",
+    });
+    assert.equal(semAcento.status, 409, "nome sem acento é a mesma identidade");
+    const body = await semAcento.json() as { code?: string };
+    assert.equal(body.code, "PATIENT_IDENTITY_CONFLICT");
+    assert.equal(countIn(f, ALFA), before, "nenhum registro gravado na recusa");
+  } finally {
+    f.raw.close();
+  }
+});
