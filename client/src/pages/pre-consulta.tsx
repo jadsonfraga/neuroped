@@ -1,4 +1,4 @@
-import { printCurrentPageWithOwnerFacsimile } from "@/lib/printDocument";
+import { printPlainTextDocument } from "@/lib/printDocument";
 import { useMemo, useState } from "react";
 import { copyText } from "@/lib/shareText";
 import { Link } from "wouter";
@@ -25,14 +25,6 @@ import {
   type PreConsultaRecord,
   type PreConsultaRespondente,
 } from "@/lib/preConsultaCore";
-import {
-  buildPreConsultaProntuarioItems,
-  PRE_CONSULTA_PRONTUARIO_INSTRUMENT_ID,
-  PRE_CONSULTA_PRONTUARIO_INSTRUMENT_VERSION,
-  PRE_CONSULTA_PRONTUARIO_ITEM_IDS,
-  PRE_CONSULTA_PRONTUARIO_TITLE,
-} from "@/lib/preConsultaProntuario";
-import { SaveToPatient } from "@/components/SaveToPatient";
 
 const contextos: Array<{ id: PreConsultaContexto; label: string }> = [
   { id: "primeira-consulta", label: "Primeira consulta" },
@@ -82,14 +74,6 @@ export default function PreConsultaPage() {
     [ageValidation.isValid, saved, draft, recommendations],
   );
 
-  const prontuarioItems = useMemo(
-    () => buildPreConsultaProntuarioItems(draft, recommendations, {
-      respondente: respondentes.find((item) => item.id === respondente)?.label ?? respondente,
-      contexto: contextos.find((item) => item.id === contexto)?.label ?? contexto,
-    }),
-    [draft, recommendations, respondente, contexto],
-  );
-
   async function salvar() {
     setStorageError("");
     if (!localPersistenceEnabled) {
@@ -131,7 +115,11 @@ export default function PreConsultaPage() {
 
   function imprimir() {
     if (!ageValidation.isValid) return;
-    void printCurrentPageWithOwnerFacsimile();
+    printPlainTextDocument({
+      title: "Pré-consulta guiada · rascunho",
+      text: `RASCUNHO · NÃO LIBERADO\n\n${summary}`,
+      includeOwnerFacsimile: false,
+    });
   }
 
   return (
@@ -269,21 +257,10 @@ export default function PreConsultaPage() {
                 {storageError}
               </p>
             )}
-            {ageValidation.isValid && (
-              <div className="space-y-2" data-testid="pre-consulta-salvar-prontuario">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Salvar no prontuário do paciente</p>
-                <SaveToPatient
-                  scaleName={PRE_CONSULTA_PRONTUARIO_TITLE}
-                  instrumentId={PRE_CONSULTA_PRONTUARIO_INSTRUMENT_ID}
-                  instrumentVersion={PRE_CONSULTA_PRONTUARIO_INSTRUMENT_VERSION}
-                  responseItemIds={PRE_CONSULTA_PRONTUARIO_ITEM_IDS}
-                  patientAge={ageValidation.label}
-                  responses={prontuarioItems}
-                  existingPatientsOnly
-                  observational
-                />
-              </div>
-            )}
+            <p className="text-xs leading-relaxed text-muted-foreground" data-testid="pre-consulta-rascunho-sem-prontuario">
+              Este resumo é um rascunho de triagem. Não é lançado no prontuário por esta tela.
+              Se for necessário registrar informações, revise o conteúdo no atendimento e confira a identidade do paciente.
+            </p>
           </CardContent>
         </Card>
 

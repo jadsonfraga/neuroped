@@ -81,7 +81,7 @@ const pngSize = (p) => {
   assert.equal(b.toString("ascii", 1, 4), "PNG", `${p} nao e PNG`);
   return [b.readUInt32BE(16), b.readUInt32BE(20)];
 };
-// Os PNGs gerados aguardam commit binario (push deste ambiente e UTF-8):
+// Os PNGs gerados estao commitados (PR de residuo da #1772):
 // o script reprodutivel e obrigatorio; se os PNGs existirem, tamanho e
 // diferenca para o full-bleed sao conferidos, e manifest/TWA devem apontar
 // para eles.

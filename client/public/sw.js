@@ -149,6 +149,8 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname === "/combinado.html" || url.pathname === "/combinado.js") return;
   if (/(?:^|\/)historico-boaconsulta(?:\/|$)/.test(url.pathname)) return;
   if (url.pathname === "/superpowers/frame.html") return;
+  // URL limpa servida pelo Cloudflare Pages após o 308 de /superpowers/frame.html.
+  if (url.pathname === "/superpowers/frame") return;
   if (url.pathname === "/obs10-global" || url.pathname.startsWith("/obs10-global/")) return;
   if (url.pathname === "/nesplora" || url.pathname.startsWith("/nesplora/")) return;
   // Páginas tokenizadas (intake/portal/escala): documento nunca em cache.

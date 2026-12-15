@@ -98,3 +98,17 @@
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+# O Cloudflare Pages responde /superpowers/frame.html com redirecionamento 308
+# para a URL limpa /superpowers/frame. Sem esta regra, o destino herdava a
+# regra /* (X-Frame-Options: DENY; frame-ancestors 'none') e todas as abas
+# Superpowers abriam em branco (ERR_BLOCKED_BY_RESPONSE) no ar.
+/superpowers/frame
+  ! X-Frame-Options
+  ! Content-Security-Policy
+  Cache-Control: no-store, no-cache, must-revalidate
+  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
