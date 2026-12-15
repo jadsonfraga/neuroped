@@ -22,8 +22,8 @@
  * permanece para uso direto/testes. A enumeração completa por faixa está em
  * docs/clinical/AMANDA60_PROMOCOES.md, gerada desta mesma fonte.
  * Cenas pragmáticas NÃO viram estação aqui: elas entram no circuito pela
- * integração própria (#1874); este módulo cobre só condensados e
- * substituições — nada é fingido.
+ * integração própria das cenas animadas; este módulo cobre só condensados
+ * e substituições — nada é fingido.
  */
 import {
   defaultCircuitoResources, stationFromStep as stationFromAmandaStep,
