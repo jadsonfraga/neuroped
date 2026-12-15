@@ -70,7 +70,9 @@ test("integração aditiva na tela existente e isolamento de envio, gravação e
   const page = readFileSync("client/src/pages/super-neuropad-game.tsx","utf8");
   const component = readFileSync("client/src/features/super-neuropad/ClinicalCircuit.tsx","utf8");
   assert.match(page,/import \{ ClinicalCircuit(, type ProgressoCircuito)? \}/);
-  assert.match(page,/<ClinicalCircuit key=\{ageYears \?\? "sem-idade"\}/);
+  assert.match(page,/<ClinicalCircuit key=\{`circuito-\$\{ageYears \?\? "sem-idade"\}`\}/);
+  // Irmãos com a mesma key duplicavam o cartão da busca visual: as keys precisam de prefixos distintos.
+  assert.match(page,/<VisualSearchBonusPanel key=\{`busca-visual-\$\{ageYears\}`\}/);
   assert.match(component,/visible=|visible: boolean/);
   assert.match(component,/screen|Somente apoio|Não altera os seis mundos|Não são anexados ao PDF/);
   assert.doesNotMatch(component,/(localStorage|sessionStorage|MediaRecorder|getUserMedia|fetch\(|XMLHttpRequest)/);
