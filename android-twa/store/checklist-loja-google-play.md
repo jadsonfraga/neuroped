@@ -63,8 +63,8 @@ Legenda: **[eu]** = Muse prepara/executa · **[Dr.]** = só o Dr. Jadson faz ·
   capturas antigas sem conferência.
 - [ ] **[eu]** Ícone 512×512 da identidade atual (`client/public/icon-512.png`)
   conferido; maskable/monocromático e gráfico 1024×500 gerados por
-  `android-twa/scripts/generate-store-assets.py` e conferidos visualmente,
-  aguardando commit binário + apontar manifest/TWA para eles.
+  `android-twa/scripts/generate-store-assets.py`, commitados e apontados
+  por manifest/TWA; falta a conferência visual dele antes do envio.
 
 ## 4. Conteúdo do app (formulários do Play Console)
 
