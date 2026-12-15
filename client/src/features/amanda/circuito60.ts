@@ -19,6 +19,11 @@ import {
   type InteractionEvent, type StepInteraction,
 } from "./interaction";
 import type { EonMission } from "../eon-digital/protocol";
+import {
+  comprehensionLabels, comprehensionReading, pragmaticChildScreenAllowed,
+  pragmaticScenesForAge, type Comprehension, type PragmaticScene,
+} from "../social-mind/pragmaticScenes";
+import { pragmaticSceneNexus } from "../social-mind/pragmaticNexus";
 
 export const CIRCUITO_VERSION = "Circuito Amanda 60 · roteiro observacional autoral não validado";
 export const CIRCUITO_LIMIT_MINUTES = 60;
@@ -109,6 +114,8 @@ export type CircuitoStation = {
   statusReason?: string;
   /** Missão de origem apresentável nesta rota (EON Digital), quando houver. */
   mission?: EonMission;
+  /** Cena animada de origem apresentável nesta rota (Pragmática), quando houver. */
+  scene?: PragmaticScene;
   /** Fase designada pela ficha de origem (pares Pré/Sala), quando houver. */
   phase?: "pre" | "sala";
 };
@@ -231,6 +238,39 @@ function substitutedOpportunity(domain: CircuitoDomain): CircuitoStation {
   };
 }
 
+/**
+ * Estação de cena animada da Pragmática (integração ordenada pelo Dr. Jadson
+ * em 2026-12-15): a cena da faixa entra na rota pelo nexo — o domínio é o de
+ * origem segundo o nexo (linguagem; leitura social é transversal, nunca o
+ * material nem o slot). A cena em si NÃO é copiada: a estação referencia a
+ * cena do banco e a apresentação monta o componente real da Pragmática.
+ * Duração de tarefa: ~13s de cena + pergunta, resposta e registro ≈ 1 min
+ * (a transição entre estações é contada à parte, como nas demais estações).
+ * Sem tablet, a cena declara sem oportunidade — nunca some nem vira lacuna.
+ */
+function sceneStation(scene: PragmaticScene, resources: CircuitoResources): CircuitoStation {
+  const noTablet = !resources.tablet;
+  return {
+    id: `cena-${scene.id}`,
+    domain: pragmaticSceneNexus(scene).primaryDomain,
+    title: scene.title,
+    source: "Pragmática · cenas animadas",
+    minutes: 1, maxMinutes: 4,
+    mode: "tablet",
+    childScreen: !noTablet && pragmaticChildScreenAllowed(scene),
+    prompt: scene.question,
+    observe: `${scene.target} Compreensão esperada: ${scene.expectedUnderstanding}`,
+    limit: "Não repita a cena em seguida nem transforme a pergunta em treino; uma única fala de apoio, se precisar.",
+    setup: "Tablet com a cena da faixa pronta para apresentar; criança sentada ao lado da assistente, em ambiente calmo.",
+    material: "Tablet da clínica",
+    needsMaterialBox: false,
+    essential: false, skippable: true,
+    status: noTablet ? "sem-oportunidade" : "ativa",
+    ...(noTablet ? { statusReason: "Sem tablet disponível nesta sessão: a cena animada não pode ser apresentada." } : {}),
+    scene,
+  };
+}
+
 export function buildRoute(input: CircuitoRouteInput): CircuitoRoute | null {
   const { months } = input;
   if (!Number.isInteger(months) || months < 0 || months > 239) return null;
@@ -250,6 +290,27 @@ export function buildRoute(input: CircuitoRouteInput): CircuitoRoute | null {
     }
     return station;
   });
+  // Cenas da Pragmática como estações da rota (ordem do Dr. Jadson,
+  // 2026-12-15): só a partir de 24 meses e só onde há cena para a idade —
+  // abaixo de 24 meses a observação é mediada e a cena NÃO vira estação de
+  // tela (segue no módulo Pragmática); de 216 meses em diante não há cena
+  // no banco, e nenhuma é inventada.
+  if (months >= 24) {
+    for (const scene of pragmaticScenesForAge(months)) {
+      stations.push(sceneStation(scene, resources));
+    }
+    // Âncora de cobertura: domínio com estação ativa e nenhuma essencial
+    // ganha a primeira ativa como essencial. Nas faixas em que linguagem
+    // era lacuna, a primeira cena passa a ser a cobertura do domínio; onde
+    // o plano já cobre, a âncora dele é preservada.
+    for (const domain of CIRCUITO_DOMAINS) {
+      const active = stations.filter((s) => s.domain === domain && s.status === "ativa");
+      if (active.length && !active.some((s) => s.essential)) {
+        const first = active[0];
+        stations = stations.map((s) => (s.id === first.id ? { ...s, essential: true } : s));
+      }
+    }
+  }
   // Lacuna explícita para todo domínio sem estação ativa nem sem-oportunidade declarada.
   for (const domain of CIRCUITO_DOMAINS) {
     if (!stations.some((s) => s.domain === domain)) stations.push(gapStation(domain, plan.band));
@@ -415,7 +476,18 @@ export function materialBox(route: CircuitoRoute): CircuitoMaterialBox {
 
 // ---------------------------------------------------------------- sessão
 
-export type CircuitoRecord = { outcome: CircuitoOutcome; note: string; touches: number; revisions: number };
+export type CircuitoSceneDetail = {
+  sceneId: string;
+  /** Compreensão registrada na linguagem da própria cena (módulo Pragmática). */
+  comprehension: Comprehension;
+  /** Resposta literal da criança, como foi dita/mostrada. */
+  literal: string;
+};
+export type CircuitoRecord = {
+  outcome: CircuitoOutcome; note: string; touches: number; revisions: number;
+  /** Detalhe da cena de pragmática, quando o registro nasceu do registro da cena. */
+  sceneDetail?: CircuitoSceneDetail;
+};
 export type CircuitoAdaptation = {
   rule: "aprofundar" | "apoio-uma-vez" | "trocar-dominio-na-recusa" | "declarar-sem-oportunidade";
   stationId: string;
@@ -485,6 +557,18 @@ export function markStationPresented(session: CircuitoSession, stationId: string
  */
 export function presentationBlockReason(station: CircuitoStation, route: CircuitoRoute): string | null {
   if (station.status !== "ativa") return station.statusReason ?? "Estação não está ativa nesta rota.";
+  if (station.scene) {
+    // A cena só é apresentável na tela da criança, a partir de 24 meses e
+    // em cena não mediada (invariante do módulo Pragmática). Cena mediada
+    // nunca vira estímulo de tela neste circuito.
+    if (!pragmaticChildScreenAllowed(station.scene)) {
+      return "Cena mediada pelo cuidador nesta faixa: sem tela da criança; a observação mediada segue no módulo Pragmática.";
+    }
+    if (!station.childScreen) {
+      return "Sem tablet disponível nesta sessão: a cena animada não pode ser apresentada.";
+    }
+    return null;
+  }
   if (station.appliedMedium === "papel e lápis") {
     return "Nesta estação o meio de hoje é papel e lápis (sem tablet): a aplicação é fora da tela e a apresentação só entra no mapa quando a assistente a confirma.";
   }
@@ -516,6 +600,10 @@ export function presentStation(session: CircuitoSession, stationId: string, seed
   if (session.runningSince === null) return session; // em pausa, nada progride
   const station = session.route.stations.find((s) => s.id === stationId);
   if (!station || presentationBlockReason(station, session.route)) return session;
+  // Cena da Pragmática: a apresentação é o componente real da cena (a UI o
+  // monta); o motor só registra o fato da apresentação — a cena não tem
+  // estado de interação EON e não ganha segunda bateria.
+  if (station.scene) return markStationPresented(session, stationId);
   const mission = station.mission;
   if (!mission) return session;
   let next = markStationPresented(session, stationId);
@@ -538,7 +626,7 @@ export function presentStation(session: CircuitoSession, stationId: string, seed
 export function confirmOffScreenPresentation(session: CircuitoSession, stationId: string): CircuitoSession {
   if (session.runningSince === null) return session; // em pausa, nada progride
   const station = session.route.stations.find((s) => s.id === stationId);
-  if (!station || station.status !== "ativa" || station.mission) return session;
+  if (!station || station.status !== "ativa" || station.mission || station.scene) return session;
   return markStationPresented(session, stationId);
 }
 
@@ -643,6 +731,60 @@ export function recordOutcome(
 }
 
 /**
+ * Leitura do registro da cena no vocabulário observacional do circuito —
+ * convenção de registro, não equivalência de constructos: "entendeu" após a
+ * pergunta literal é demonstração sem apoio além do roteiro; "entendeu
+ * parcialmente" tipicamente emerge com as falas de apoio (apoio verbal);
+ * "não entendeu" e "não respondeu" são não-demonstração nesta oportunidade
+ * (nunca recusa nem falha). O detalhe da cena (compreensão, resposta
+ * literal) é preservado no registro e é ele que o mapa imprime.
+ */
+export function sceneOutcomeFor(comprehension: Comprehension): CircuitoOutcome {
+  switch (comprehension) {
+    case "understood": return "demonstrou-espontaneamente";
+    case "partial": return "demonstrou-com-apoio-verbal";
+    case "not-understood":
+    case "no-response": return "nao-demonstrou-nesta-oportunidade";
+  }
+}
+
+/**
+ * Registro da cena pelo mecanismo do circuito: compreensão + resposta
+ * literal + observação viram o desfecho da estação, com o detalhe da cena
+ * anexado — sem redigitação, sem escore e sem conclusão clínica. Exige a
+ * estação de cena ativa e a sessão em curso, como qualquer aplicação.
+ */
+export function recordSceneOutcome(
+  session: CircuitoSession, stationId: string,
+  detail: { comprehension: Comprehension; literal: string; observation?: string },
+  now: number,
+): CircuitoSession {
+  if (session.runningSince === null) return session;
+  if (elapsedMs(session, now) >= CIRCUITO_LIMIT_MINUTES * 60_000) return session;
+  const station = stationById(session.route, stationId);
+  if (!station || station.status !== "ativa" || !station.scene) return session;
+  const outcome = sceneOutcomeFor(detail.comprehension);
+  const previous = session.records[stationId];
+  const records = {
+    ...session.records,
+    [stationId]: {
+      outcome,
+      note: detail.observation === undefined
+        ? previous?.note ?? session.notesHistory[stationId] ?? ""
+        : detail.observation,
+      touches: (previous?.touches ?? session.touchesHistory[stationId] ?? 0) + 1,
+      revisions: previous?.revisions ?? 0,
+      sceneDetail: {
+        sceneId: station.scene.id,
+        comprehension: detail.comprehension,
+        literal: detail.literal,
+      },
+    },
+  };
+  return { ...session, records, adaptations: withAdaptation(session, station, outcome, records) };
+}
+
+/**
  * Revisão reversível: corrige o desfecho sem perder toques nem nota.
  * Exceção declarada à guarda de pausa: corrigir na REVISÃO é permitido com
  * a sessão pausada — a revisão é, por contrato, o estado pausado; o que a
@@ -731,11 +873,19 @@ export function routeCoverage(route: CircuitoRoute): CircuitoCoverage {
   return { active, noOpportunity, awaitingDecision, notEvaluated: [...noOpportunity, ...awaitingDecision] };
 }
 
+/** Detalhe de cena de pragmática no mapa: origem, compreensão e leitura registradas. */
+export type CircuitoSceneMapDetail = {
+  sceneId: string;
+  source: string;
+  comprehension: string;
+  literal: string;
+  reading: string;
+};
 export type CircuitoDomainMapEntry = {
   domain: CircuitoDomain;
   label: string;
-  demonstrated: { title: string; outcome: string; note: string; medium?: string }[];
-  notDemonstrated: { title: string; note: string; medium?: string }[];
+  demonstrated: { title: string; outcome: string; note: string; medium?: string; scene?: CircuitoSceneMapDetail }[];
+  notDemonstrated: { title: string; note: string; medium?: string; scene?: CircuitoSceneMapDetail }[];
   refused: string[];
   noOpportunity: { title: string; reason: string }[];
   /** Estímulo apresentado à criança, mas nenhum desfecho registrado. */
@@ -748,6 +898,18 @@ export type CircuitoDomainMapEntry = {
   plannedMinutes: number;
   adaptations: CircuitoAdaptation[];
 };
+
+/** Detalhe da cena para o mapa: só existe quando o registro nasceu do registro da cena. */
+function sceneMapDetail(station: CircuitoStation, record: CircuitoRecord): CircuitoSceneMapDetail | undefined {
+  if (!record.sceneDetail || !station.scene) return undefined;
+  return {
+    sceneId: station.scene.id,
+    source: station.source,
+    comprehension: comprehensionLabels[record.sceneDetail.comprehension],
+    literal: record.sceneDetail.literal,
+    reading: comprehensionReading(station.scene, record.sceneDetail.comprehension),
+  };
+}
 
 export function buildDomainMap(session: CircuitoSession): CircuitoDomainMapEntry[] {
   return CIRCUITO_DOMAINS.map((domain) => {
@@ -776,9 +938,9 @@ export function buildDomainMap(session: CircuitoSession): CircuitoDomainMapEntry
       } else if (record.outcome === "nao-alcancado") {
         entry.notVisited.push(station.title);
       } else if (record.outcome.startsWith("demonstrou")) {
-        entry.demonstrated.push({ title: station.title, outcome: circuitoOutcomeLabels[record.outcome], note: record.note, medium: station.appliedMedium });
+        entry.demonstrated.push({ title: station.title, outcome: circuitoOutcomeLabels[record.outcome], note: record.note, medium: station.appliedMedium, scene: sceneMapDetail(station, record) });
       } else if (record.outcome === "nao-demonstrou-nesta-oportunidade") {
-        entry.notDemonstrated.push({ title: station.title, note: record.note, medium: station.appliedMedium });
+        entry.notDemonstrated.push({ title: station.title, note: record.note, medium: station.appliedMedium, scene: sceneMapDetail(station, record) });
       } else if (record.outcome === "recusou") {
         entry.refused.push(station.title);
       } else {
@@ -811,11 +973,15 @@ export function renderDomainMapText(session: CircuitoSession): string {
     lines.push("", `## ${entry.label} (tempo planejado: ${entry.plannedMinutes} min)`);
     lines.push("Demonstrado:");
     lines.push(...(entry.demonstrated.length
-      ? entry.demonstrated.map((d) => `- ${d.title}: ${d.outcome.toLowerCase()}${d.medium ? ` · meio usado: ${d.medium} (sem equivalência automática entre meios)` : ""}${d.note ? ` — nota: ${d.note}` : ""}`)
+      ? entry.demonstrated.flatMap((d) => d.scene
+        ? [`- ${d.title} (${d.scene.source}): ${d.outcome.toLowerCase()} · compreensão da cena: ${d.scene.comprehension}${d.scene.literal ? ` · resposta literal: “${d.scene.literal}”` : ""}${d.note ? ` — observação: ${d.note}` : ""}`, `  Leitura registrada da cena: ${d.scene.reading}`]
+        : [`- ${d.title}: ${d.outcome.toLowerCase()}${d.medium ? ` · meio usado: ${d.medium} (sem equivalência automática entre meios)` : ""}${d.note ? ` — nota: ${d.note}` : ""}`])
       : ["- Nada registrado como demonstrado nesta sessão."]));
     lines.push("Não demonstrado nesta oportunidade:");
     lines.push(...(entry.notDemonstrated.length
-      ? entry.notDemonstrated.map((d) => `- ${d.title}${d.medium ? ` · meio usado: ${d.medium}` : ""}${d.note ? ` — nota: ${d.note}` : ""}`)
+      ? entry.notDemonstrated.flatMap((d) => d.scene
+        ? [`- ${d.title} (${d.scene.source}): compreensão da cena: ${d.scene.comprehension}${d.scene.literal ? ` · resposta literal: “${d.scene.literal}”` : ""}${d.note ? ` — observação: ${d.note}` : ""}`, `  Leitura registrada da cena: ${d.scene.reading}`]
+        : [`- ${d.title}${d.medium ? ` · meio usado: ${d.medium}` : ""}${d.note ? ` — nota: ${d.note}` : ""}`])
       : ["- Nenhum registro nesta categoria."]));
     if (entry.refused.length) lines.push(`Recusou (respeitado): ${entry.refused.join("; ")}.`);
     if (entry.presentedNoRecord.length) {
@@ -880,7 +1046,9 @@ export function renderSessionSummaryText(session: CircuitoSession): string {
     }
     const parts: string[] = [];
     if (entry.demonstrated.length) {
-      parts.push(`demonstrou ${entry.demonstrated.map((d) => `${d.title} (${d.outcome.replace(/^Demonstrou /, "").toLowerCase()})`).join("; ")}`);
+      parts.push(`demonstrou ${entry.demonstrated.map((d) => d.scene
+        ? `${d.title} (cena de pragmática: ${d.scene.comprehension.toLowerCase()})`
+        : `${d.title} (${d.outcome.replace(/^Demonstrou /, "").toLowerCase()})`).join("; ")}`);
     }
     if (entry.notDemonstrated.length) {
       parts.push(`não demonstrou nesta oportunidade ${entry.notDemonstrated.map((d) => d.title).join("; ")}`);

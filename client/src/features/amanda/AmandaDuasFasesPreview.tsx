@@ -6,6 +6,8 @@ import {
   type CircuitoStation,
 } from "./circuito60";
 import { phaseMap, startShift, updateShift } from "./circuito60DuasFases";
+import { sceneStyleForAge } from "../social-mind/pragmaticScenes";
+import { PragmaticScenePlayer } from "../social-mind/PragmaticScenes";
 
 const DEMO_OUTCOMES = CIRCUITO_OUTCOMES.filter(x => x !== "nao-alcancado");
 const button = "min-h-11 rounded-lg border px-3 py-2 text-left font-medium focus-visible:outline focus-visible:outline-2 disabled:opacity-50";
@@ -47,6 +49,30 @@ export function AmandaDuasFasesPreview() {
       previousButton.current = null;
     }
   }, [presenting]);
+
+  // Cena da Pragmática na prévia: a apresentação monta a cena real (o mesmo
+  // PragmaticScenePlayer da aba e do circuito), com a mesma saída por gesto
+  // de adulto das missões.
+  if (presenting && entryOnScreen && presenting.station.scene) {
+    const scene = presenting.station.scene;
+    const expired = shift.selectedKey !== presenting.key;
+    return <dialog ref={dialog} aria-label="Atividade de demonstração"
+      onCancel={e => e.preventDefault()}
+      className="fixed inset-0 m-0 h-screen max-h-none w-screen max-w-none overflow-auto bg-background p-4 text-foreground">
+      <div className="mx-auto flex min-h-full max-w-3xl flex-col items-center justify-center gap-4">
+        {!expired && <PragmaticScenePlayer key={scene.id} scene={scene}
+          style={sceneStyleForAge(entryOnScreen.session.route.months)} autoPlay endMessage />}
+        {expired && <p role="status">Esta parte terminou. Aguarde a assistente.</p>}
+        {exitRequested ? <div role="group" aria-label="Confirmar retorno à assistente">
+          <button type="button" className={button} onClick={() => setExitRequested(false)}>Ficar aqui</button>
+          <AdultHoldButton className={button} onHold={() => {
+            setExitRequested(false);
+            setPresenting(null);
+          }}>Voltar ao painel</AdultHoldButton>
+        </div> : <AdultHoldButton className={button} onHold={() => setExitRequested(true)}>Chamar a assistente</AdultHoldButton>}
+      </div>
+    </dialog>;
+  }
 
   const mission = presenting?.station.mission;
   if (presenting && entryOnScreen && mission) {
@@ -145,7 +171,7 @@ export function AmandaDuasFasesPreview() {
             <dt>Observe</dt><dd>{station.observe}</dd>
             <dt>Registre</dt><dd>{card.doNotSay}</dd>
           </dl>
-          {station.mission?.kind === "sequence" && <button type="button" id={id} className={button} onClick={() => {
+          {(station.mission?.kind === "sequence" || station.scene) && <button type="button" id={id} className={button} onClick={() => {
             const next = updateShift(shift, { type: "present", key, stationId: station.id, now: Date.now(), seed: 20261214 });
             setShift(next);
             if (!next.entries.get(key)?.session.presented.includes(station.id) || next.selectedKey !== key) return;
@@ -153,9 +179,9 @@ export function AmandaDuasFasesPreview() {
             setExitRequested(false);
             setPresenting({ key, station });
           }}>Apresentar esta atividade</button>}
-          {!station.childScreen && !station.mission && <button type="button" className={button}
+          {!station.childScreen && !station.mission && !station.scene && <button type="button" className={button}
             onClick={() => send({ type: "confirm-offscreen", key, stationId: station.id, now: Date.now() })}>Confirmar aplicação simulada fora da tela</button>}
-          {station.childScreen && station.mission?.kind !== "sequence" && <p>Estímulo não integrado nesta prévia.</p>}
+          {station.childScreen && !station.scene && station.mission?.kind !== "sequence" && <p>Estímulo não integrado nesta prévia.</p>}
           <div className="flex flex-wrap gap-2">{DEMO_OUTCOMES.map(outcome => <button key={outcome} type="button" className={button}
             aria-pressed={active.session.records[station.id]?.outcome === outcome}
             disabled={!presented && outcome !== "sem-oportunidade"}
