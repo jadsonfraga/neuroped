@@ -4,7 +4,7 @@ Estado: implementado no branch `claude/wonderful-bell-fxjhxv` e incluído na PR 
 
 ## O que é
 
-Seção `/superpowers` do NeuroPed com dez roteiros observacionais autorais: cinco edições da Trilha de Observação (6–12 anos), Circuito Visual 2–6, Circuito de Habilidades 2–6 e 6–13, Oficina de Descobertas 2–6 e 6–17. Os HTML foram recebidos em 2026-12-09 e estão em `shared/superpowers/content/` **sem edição de texto**.
+Seção `/superpowers` do NeuroPed com dez roteiros observacionais autorais: cinco edições da Trilha de Observação (6–12 anos), Circuito Visual 2–6, Circuito de Habilidades 2–6 e 6–13, Oficina de Descobertas 2–6 e 6–17. Os HTML foram recebidos em 2026-12-09 e foram importados em `shared/superpowers/content/` **sem edição de texto**. A Edição 1 recebeu depois uma correção funcional: mudar faixa ou modo não reatribui uma tentativa já iniciada; o rascunho permanece disponível no contexto original.
 
 Cada roteiro tem **rota própria**, no padrão de OBSERVA-TEA-2A6: cabeçalho com o nome da ferramenta e linha de apoio, e entrada em DESTAQUES e em TRIAGEM E FERRAMENTAS.
 
@@ -14,22 +14,22 @@ Digests SHA-256 dos bytes dos arquivos-fonte (12 primeiros caracteres). A API ca
 
 | Aba | id | Rota própria | Arquivo-fonte | Bytes | sha256 (12) |
 |---|---|---|---|---:|---|
-| Trilha 6–12 · Edição 1 | `trilha-observacao-6-a-12` | `/superpowers-trilha-6-12-ed1` | `Trilha-Observacao-6-a-12.html` | 19564 | `e92ec60f281e` |
-| Trilha 6–12 · Edição 2 | `trilha-observacao-6-a-12-v2` | `/superpowers-trilha-6-12-ed2` | `Trilha-Observacao-6-a-12-v2.html` | 26772 | `17b134162b8d` |
-| Trilha 6–12 · Edição 3 | `trilha-observacao-6-a-12-v3` | `/superpowers-trilha-6-12-ed3` | `Trilha-Observacao-6-a-12-v3.html` | 31025 | `ddfb1dfcf4c9` |
-| Trilha 6–12 · Edição 4 | `trilha-observacao-6-a-12-v4` | `/superpowers-trilha-6-12-ed4` | `Trilha-Observacao-6-a-12-v4.html` | 37099 | `d628f0f7c1ac` |
-| Trilha 6–12 · Edição 5 | `trilha-observacao-6-a-12-v5` | `/superpowers-trilha-6-12-ed5` | `Trilha-Observacao-6-a-12-v5.html` | 44417 | `0e9d93d93654` |
-| Circuito Visual · 2–6 | `circuito-visual-2-a-6` | `/superpowers-circuito-visual-2-6` | `Circuito-Visual-2-a-6.html` | 22802 | `1ccb6f7b9214` |
-| Circuito de Habilidades · 2–6 | `circuito-de-habilidades-2-a-6` | `/superpowers-circuito-habilidades-2-6` | `Circuito-de-Habilidades-2-a-6.html` | 27587 | `fe55786f8cfe` |
-| Circuito de Habilidades · 6–13 | `circuito-de-habilidades-6-a-13` | `/superpowers-circuito-habilidades-6-13` | `Circuito-de-Habilidades-6-a-13.html` | 31785 | `ae9d5db50be9` |
-| Oficina de Descobertas · 2–6 | `oficina-de-descobertas-2-a-6` | `/superpowers-oficina-descobertas-2-6` | `Oficina-de-Descobertas-2-a-6.html` | 26909 | `74629c39e23c` |
-| Oficina de Descobertas · 6–17 | `oficina-de-descobertas-6-a-17` | `/superpowers-oficina-descobertas-6-17` | `Oficina-de-Descobertas-6-a-17.html` | 29523 | `ed8ed5b68818` |
+| Trilha 6–12 · Edição 1 | `trilha-observacao-6-a-12` | `/superpowers-trilha-6-12-ed1` | `Trilha-Observacao-6-a-12.html` | 20296 | `3823ce28af1e` |
+| Trilha 6–12 · Edição 2 | `trilha-observacao-6-a-12-v2` | `/superpowers-trilha-6-12-ed2` | `Trilha-Observacao-6-a-12-v2.html` | 26954 | `df479da1a98d` |
+| Trilha 6–12 · Edição 3 | `trilha-observacao-6-a-12-v3` | `/superpowers-trilha-6-12-ed3` | `Trilha-Observacao-6-a-12-v3.html` | 31207 | `3ba20aee36cd` |
+| Trilha 6–12 · Edição 4 | `trilha-observacao-6-a-12-v4` | `/superpowers-trilha-6-12-ed4` | `Trilha-Observacao-6-a-12-v4.html` | 37281 | `1bc0f912dd09` |
+| Trilha 6–12 · Edição 5 | `trilha-observacao-6-a-12-v5` | `/superpowers-trilha-6-12-ed5` | `Trilha-Observacao-6-a-12-v5.html` | 44599 | `34a99eb01caa` |
+| Circuito Visual · 2–6 | `circuito-visual-2-a-6` | `/superpowers-circuito-visual-2-6` | `Circuito-Visual-2-a-6.html` | 23316 | `a388ccfbe515` |
+| Circuito de Habilidades · 2–6 | `circuito-de-habilidades-2-a-6` | `/superpowers-circuito-habilidades-2-6` | `Circuito-de-Habilidades-2-a-6.html` | 28035 | `7b17a835bd8f` |
+| Circuito de Habilidades · 6–13 | `circuito-de-habilidades-6-a-13` | `/superpowers-circuito-habilidades-6-13` | `Circuito-de-Habilidades-6-a-13.html` | 32238 | `078060f86f7b` |
+| Oficina de Descobertas · 2–6 | `oficina-de-descobertas-2-a-6` | `/superpowers-oficina-descobertas-2-6` | `Oficina-de-Descobertas-2-a-6.html` | 27500 | `93efdff5eac2` |
+| Oficina de Descobertas · 6–17 | `oficina-de-descobertas-6-a-17` | `/superpowers-oficina-descobertas-6-17` | `Oficina-de-Descobertas-6-a-17.html` | 30106 | `52696e89ec2a` |
 
 ## Como o conteúdo chega ao navegador
 
 1. **Dados:** `GET /api/superpowers/:id` (Function). A autenticação vem do middleware de `/api`; o papel é validado em `functions/api/superpowers/_access.ts` (`admin`, `professional` e `operator`). `reader` e `visitor` recebem 403. Não há escrita, persistência nem dado de paciente. O `sha256` da resposta é calculado no servidor sobre o HTML; o módulo gerado não guarda digest, porque o audit de acesso reprova hashes de 64 caracteres hexadecimais em código.
 2. **Moldura:** a aba carrega `client/public/superpowers/frame.html`, um shell estático sem dados, dentro de `sandbox="allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox"`, **sem** `allow-same-origin`. A origem fica opaca: a moldura não acessa storage, cookies nem o DOM do app. `allow="clipboard-write"` só para o botão de cópia do roteiro.
-3. **Entrega:** a moldura envia `superpowers:ready`; o app responde com `superpowers:render` e o HTML; a moldura faz `document.write`. Não usamos `srcdoc`: a CSP do app (`script-src 'self'`) bloquearia os scripts inline, e essa CSP não pode ser afrouxada.
+3. **Entrega:** a moldura envia `superpowers:ready`; o app responde com `superpowers:render` e o HTML; a moldura faz `document.write`. A interface espera a confirmação real da moldura e oferece nova tentativa se ela não chegar; o evento `load` sozinho também ocorre em páginas de erro. Não usamos `srcdoc`: a CSP do app (`script-src 'self'`) bloquearia os scripts inline, e essa CSP não pode ser afrouxada.
 4. **Cabeçalhos da moldura** (`client/public/_headers`): removem `X-Frame-Options` e a CSP da regra `/*` (com `!`, antes de definir os próprios) e definem `X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`, `default-src 'none'`, `connect-src 'none'`, `form-action 'none'`, `script-src 'unsafe-inline'`, `Cache-Control: no-store`.
 5. **Service worker:** `/superpowers/frame.html` não é interceptado nem guardado (`client/public/sw.js`).
 
@@ -86,7 +86,6 @@ Rodado localmente nesta sessão, com código de saída 0:
 2. **Gravação no paciente:** não implementada (decisão acima). Decidir se roteiros Superpowers devem ser salvos no prontuário, como OBSERVA-TEA-2A6.
 3. **Reader:** decidir se recebe acesso como em OBSERVA-TEA-2A6.
 4. **Revisão clínica:** os dez roteiros precisam de revisão do responsável técnico. Nenhuma validação foi feita aqui.
-5. **Texto do roteiro Oficina de Descobertas 6–17:** o HTML-fonte repete "6 a 17 anos" duas vezes na linha de apoio ("… · 6 a 17 anos · 6 a 17 anos"). Não foi editado, porque o conteúdo é sem edição de texto. Decidir com o autor.
 6. **Referências comerciais e instrumentos:** o conteúdo tem links de editoras (Hogrefe, Pearson, Vetor) e menções a WISC-V, NEUPSILIN-Inf e ADOS-2 com limites de faixa etária. Ficaram como estão. Decidir se permanecem.
 7. **Foco na moldura:** decidir se a moldura recebe `focus-without-user-activation`. Liberar amplia a permissão da moldura; não liberar mantém o bloqueio descrito em Verificação.
 8. **Densidade do destaque:** DESTAQUES passou a ter dez entradas a mais. Se for muito, a alternativa é um único item que abre o hub com as abas.
@@ -104,3 +103,11 @@ Substituir o HTML em `shared/superpowers/content/`, rodar `npm run superpowers:b
 - `client/src/features/superpowers/` (`SuperpowersPage.tsx` hub, `SuperpowersToolPage.tsx` roteiro próprio, `SuperpowersPanel.tsx` moldura, `frameProtocol.ts`), `App.tsx`, `knownRoutes.ts`, `routeGuardPolicy.ts`, `navigation.ts`
 - `scripts/lib/headers-file.mjs`, `scripts/lib/browser-audit-runtime.mjs` (emulação opt-in), `scripts/lib/synthetic-clinical-api.mjs`
 - `tests/unit/superpowers-*.test.ts`, `tests/e2e/superpowers.mjs`, `.github/workflows/superpowers.yml`
+
+### Correções de aplicação e recuperação
+
+- Trilha E1 preserva a faixa e o modo do rascunho até a confirmação; mudar o contexto não reclassifica a observação.
+- Os três circuitos e as duas oficinas não apresentam nem registram uma missão se os meses completos informados forem inválidos. O campo continua opcional; tentativa anterior e rascunho não são apagados.
+- A pausa do Circuito Visual conserva a escolha: não é possível limpar a seleção enquanto o estímulo estiver oculto.
+- A verificação em Chromium abre as dez abas e suas rotas próprias, cobre entrada inválida, cópia/seleção manual, cancelamento de limpeza e recuperação após erro da moldura. Nenhuma destas mudanças adiciona armazenamento ou vínculo com prontuário.
+- Nas dez abas, a confirmação de cópia ou seleção não permanece depois de mudar o resumo. Nas cinco Trilhas, a impressão contém o resumo integral, sem duplicar os campos editáveis do fechamento.

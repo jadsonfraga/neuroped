@@ -8,7 +8,7 @@
 <details class="guide"><summary><strong>Como aplicar e o que este material não mede</strong></summary><p>Combine o direito de parar. Confirme que a criança vê e consegue indicar uma escolha, sem retirar a CAA habitual. Use dois cartões de treino; demonstre a mecânica em estímulo diferente, nunca dando a solução da missão. A fala é opcional: apontar, indicar por CAA ou dirigir o olhar são alternativas quando a indicação pode ser confirmada sem indução. Toque de adulto, sozinho, não é resposta da criança. Não faça avaliação remota desassistida.</p><p>O <a href="https://blog.vetoreditora.com.br/wp-content/uploads/2026/02/catalogo-testes-vetor-giunti-2026.pdf#page=45" target="_blank" rel="noopener noreferrer">NEUPSILIN‑Inf é descrito pela editora para 6 a 12 anos e 11 meses</a>. Aqui ele é referência apenas para organizar a observação em domínios. Não é aplicação, adaptação, versão pré-escolar ou substituto do instrumento; não reproduz itens, subtestes, materiais, normas ou procedimentos. Não avalia fala expressiva, leitura, escrita ou aritmética. A compreensão observada em cenas visuais não mede a linguagem como um todo.</p><p><strong>Sem escore, idade equivalente, diagnóstico ou medida neuropsicológica validada.</strong> As idades são recortes de apresentação, não expectativas de desempenho. Aos 24–29 meses use como exploração mediada: registre acesso, engajamento e apoio. Separe recepção da instrução, resposta da criança, condição visual/motora e autoria. Se a instrução for demonstrada, descreva o resultado sob essa condição; nunca interprete como desempenho independente.</p></details>
 <section><div class="grid">
 <label>Código local, sem nome<input id="code" maxlength="50" autocomplete="off"></label>
-<label>Idade em meses (24–83)<input id="age" type="number" min="24" max="83" step="1" inputmode="numeric"></label>
+<label>Idade em meses (24–83)<input id="age" aria-describedby="ageHint" type="number" min="24" max="83" step="1" inputmode="numeric"></label>
 <label>Faixa de apresentação<select id="band"><option value="0">2 anos · 24–35 m</option><option value="1">3 anos · 36–47 m</option><option value="2">4 anos · 48–59 m</option><option value="3">5 anos · 60–71 m</option><option value="4">6 anos · 72–83 m</option></select></label>
 <label>Acesso habitual<input id="access" maxlength="180" placeholder="Ex.: aponta, usa CAA; tablet apoiado"></label>
 </div><p id="ageHint" class="muted" role="status">A faixa pode ser ajustada conforme acesso e familiaridade.</p></section>
@@ -89,9 +89,15 @@ function report(){
  tasks.forEach((row,b)=>row.forEach((x,i)=>{const list=entries[b+'-'+i]||[];if(list.length){lines.push('',(b+2)+' anos · missão '+(i+1)+' · '+x[0]+' ('+x[1]+')');list.forEach((a,j)=>{total++;lines.push('Tentativa '+(j+1)+' · '+(a.stage?a.stage+' · ':'')+a.support+' · '+a.result+(a.actor?' · '+a.actor:'')+(a.note?' | '+a.note:''));if(a.support==='Modelo da estratégia ou solução')lines.push('Ação após demonstração; não equivale a resolução independente.');});}}));
  if(!total)lines.push('','Nenhuma tentativa registrada; isso não é um achado negativo.');
  if(Object.values(drafts).some(d=>keys.some(k=>d[k])))lines.push('','Há rascunho não registrado, excluído do resumo.');
- lines.push('','Próxima oportunidade/ajuste: '+($('nextStep').value||'não registrado'));$('report').value=lines.join('\n');
+ lines.push('','Próxima oportunidade/ajuste: '+($('nextStep').value||'não registrado'));const summary=lines.join('\n');if($('report').value!==summary)$('copyStatus').textContent='';$('report').value=summary;
 }
-function ageHint(){const k=bandFor(Number($('age').value));$('ageHint').textContent=k===null?($('age').value?'A idade deve estar entre 24 e 83 meses.':'A faixa organiza a missão, não define desempenho esperado.'):(+$('age').value<30?'24–29 meses: exploração assistida e acesso; sem inferência sobre inteligência.':'Faixa sugerida pela idade; pode ser ajustada conforme acesso.');}
+function ageHint(){
+ const input=$('age'), n=Number(input.value), band=bandFor(n);
+ const invalid=input.validity.badInput||(input.value!==''&&band===null);
+ input.setAttribute('aria-invalid',String(invalid));
+ for(const action of ['open','add','copy'])$(action).disabled=invalid;
+ $('ageHint').textContent=invalid?'Informe uma idade inteira entre 24 e 83 meses para apresentar, registrar ou copiar.':band===null?'A faixa organiza a missão, não define desempenho esperado.':n<30?'24–29 meses: exploração assistida e acesso; sem inferência sobre inteligência.':'Faixa sugerida pela idade; pode ser ajustada conforme acesso.';
+}
 function draw(){map();const [name,domain,goal,flow,limit,, ,opts,ref]=spec();$('name').textContent=name;$('domain').textContent=domain;$('goal').textContent='Proponha: '+goal;$('run').textContent='Observe: '+flow;$('limit').textContent=limit;$('key').textContent='Referência da cena: cartão '+(ref+1)+' ('+decode(opts[ref]).n+'). É uma descrição da tarefa, não um ponto.'+(spec()[9]&&spec()[9]!=='memory'?' Fase 2: cartão '+(spec()[9].ref+1)+' ('+decode(spec()[9].opts[spec()[9].ref]).n+').':'');for(const k of keys)$(k).value=itemDraft()[k];$('warn').textContent='';records();report();}
 function drawPhase(){
  const t=spec(), mode=t[9];clearSelection();$('phase').hidden=true;$('phaseLabel').hidden=true;
@@ -108,7 +114,7 @@ $('child').addEventListener('close',()=>{clearSelection();$('targets').replaceCh
 $('pause').onclick=()=>{const stop=!$('show').hidden;$('show').hidden=stop;$('paused').hidden=!stop;$('pause').textContent=stop?'Continuar':'Pausa';$('clearSelection').hidden=stop;$('phase').hidden=stop||currentView==='practice'||!spec()[9]||step>0;};
 keys.forEach(k=>$(k).oninput=()=>{itemDraft()[k]=$(k).value;$('warn').textContent='';report()});$('add').onclick=()=>{const d=itemDraft(),err=validity(d);if(err){$('warn').textContent=err;return}(entries[id()]??=[]).push({...d,note:d.note.trim()});drafts[id()]=form();draw();$('warn').textContent='Tentativa registrada.'};
 metas.forEach(k=>$(k).oninput=()=>{if(k==='age'){const b=bandFor(Number($('age').value));if(b!==null){$('band').value=String(b);idx=0;}ageHint();draw();}else if(k==='band'){idx=0;draw();}else report();});
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('report').value);$('copyStatus').textContent='Registro copiado.';}catch{$('report').focus();$('report').select();$('copyStatus').textContent='Registro selecionado. Use Copiar no seu dispositivo.';}};
+$('copy').onclick=async()=>{const output=$('report'), value=output.value;try{await navigator.clipboard.writeText(value);if(output.value===value)$('copyStatus').textContent='Registro copiado.';}catch{if(output.value!==value)return;output.focus();output.select();$('copyStatus').textContent='Resumo selecionado. Use a opção Copiar do dispositivo.';}};
 $('reset').onclick=()=>{if(!confirm('Apagar todo o preenchimento desta sessão?'))return;for(const k of metas)$(k).value=k==='band'?'0':'';idx=0;drafts={};entries={};$('copyStatus').textContent='';ageHint();draw();};
-draw();
+ageHint();draw();
 </script></html>
