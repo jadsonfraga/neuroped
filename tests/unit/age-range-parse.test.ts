@@ -61,7 +61,7 @@ assert.equal(parseAgeRangeMonths("19 a 89 anos"), null);
 // ── O registro comprometido parseia INTEIRO (CI reprova dado novo ilegível) ──
 const registry = JSON.parse(
   readFileSync(
-    "client/public/data/neuroped_escalas_neuropsiquiatria_infantil_100.json",
+    "data/neuroped_escalas_neuropsiquiatria_infantil_100.json",
     "utf8",
   ),
 ) as { escalas?: unknown[][] };

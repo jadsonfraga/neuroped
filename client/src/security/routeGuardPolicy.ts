@@ -74,6 +74,8 @@ export const SENSITIVE_ROUTES = [
   "/diario-desregulacao",
   "/diario-dieta-sensorial",
   "/recepcao",
+  // Curadoria de 15/12/2026: fora da área livre dos pais.
+  "/pre-consulta",
   "/conecta",
   "/agenda",
   // Fora da vitrine pública (2026-12-11): página/histórico internos preservados.
@@ -171,6 +173,11 @@ export const READER_CLINICAL_ROUTES = [
   "/pedicat",
   "/portage",
   "/cbcl-interativo",
+  // Curadoria de 15/12/2026: saíram da área livre dos pais. O reader mantém a
+  // leitura que já tinha quando eram públicas (filtro e curvas não gravam nada).
+  "/filtro",
+  "/filtro-escalas",
+  "/curvas-crescimento",
 ] as const;
 
 /**
@@ -283,6 +290,9 @@ const CLINICAL_ROLE_OVERRIDES: ReadonlyArray<{
   // retornadas pelo backend. Abrir a tela não concede acesso ao prontuário.
   { route: "/configuracoes", roles: ["admin", "professional", "reader", "operator"] },
   { route: "/recepcao", roles: ["admin", "professional", "operator"] },
+  // Pré-consulta (curadoria de 15/12/2026): fora da área livre dos pais; a
+  // recepção continua preenchendo junto com a família no aparelho da clínica.
+  { route: "/pre-consulta", roles: ["admin", "professional", "operator"] },
   // Superpowers (hub e roteiros) recebe DIRECT_TEST_ROLES pelo map abaixo: admin, profissional e operator.
   // reader e visitor ficam de fora. Os roteiros estão em ASSISTANT_EXAM_ROUTES, portanto são remote-only.
   ...ASSISTANT_EXAM_ROUTES.map(route => ({ route, roles: DIRECT_TEST_ROLES })),
