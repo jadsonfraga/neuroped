@@ -9,6 +9,7 @@ import { AlertTriangle, ClipboardCopy, ClipboardList, Info, MessageCircleQuestio
 import { Link, useLocation, useSearch } from "wouter";
 import { useHashLocation } from "wouter/use-hash-location";
 import { getAuthSessionEpoch } from "@/lib/authClient";
+import { boaconsultaHistoryUrl, openBoaConsultaHistory } from "@/lib/boaconsultaHistoryLink";
 import { stagePrevisitFollowupDraft, type PrevisitFollowupDraft } from "@/lib/previsitFollowupHandoff";
 import { formatIsoDateBr } from "@/lib/clinicalDate";
 import { Button } from "@/components/ui/button";
@@ -94,6 +95,7 @@ function ResumoPreConsultaWorkspace({ appointment, canReview, quem, patientId, r
 }) {
   const [carga, setCarga] = useState<Carga | null>(null);
   const [estado, setEstado] = useState<"idle" | "carregando" | "ok" | "erro">("idle");
+  const [historicoNegado, setHistoricoNegado] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const [tentativa, setTentativa] = useState(0);
 
@@ -149,10 +151,23 @@ function ResumoPreConsultaWorkspace({ appointment, canReview, quem, patientId, r
         <Info className="mt-0.5 h-4 w-4 shrink-0" /><p>{AVISO_RESUMO} Nenhum dado sai do navegador: não há IA externa neste resumo.</p>
       </div>
       <section className="space-y-1 rounded-xl border bg-card p-3" aria-label="Histórico externo">
-        <a className="text-sm font-semibold text-primary underline underline-offset-4" href={`${import.meta.env.BASE_URL}historico-boaconsulta/index.html`} target="_blank" rel="noopener noreferrer">
+        <a
+          className="text-sm font-semibold text-primary underline underline-offset-4"
+          href={boaconsultaHistoryUrl()}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(event) => {
+            event.preventDefault();
+            setHistoricoNegado(false);
+            void openBoaConsultaHistory(remoto ? "remote" : "local")
+              .then((result) => setHistoricoNegado(result === "denied"))
+              .catch(() => setHistoricoNegado(true));
+          }}
+        >
           Abrir histórico da BoaConsulta (prévia local)
         </a>
         <p className="text-xs text-muted-foreground">Organiza uma exportação por ID original do paciente em nova aba. Não altera o prontuário ou a agenda.</p>
+        {historicoNegado && <p role="alert" className="text-xs text-red-700" data-testid="resumo-historico-negado">Não foi possível abrir o histórico: o acesso é só da equipe logada. Entre de novo e tente outra vez.</p>}
       </section>
       {!patientId && <p className="text-sm text-muted-foreground" data-testid="resumo-sem-paciente">Abra esta tela a partir da ficha de um paciente. <Link href="/pacientes" className="underline">Ir para pacientes</Link></p>}
       {estado === "carregando" && <p className="text-xs text-muted-foreground">Carregando dados salvos…</p>}
