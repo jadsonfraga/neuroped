@@ -21,15 +21,10 @@ const fallbackHandledPaths = [
 ].map((match) => match[1]);
 const routePaths = [...appRoutePaths, ...fallbackHandledPaths];
 
-// Microsites estáticos são servidos diretamente pelo servidor/CDN e não
-// aparecem como <Route> no App.tsx. Mantemos a exceção explícita para que a
-// auditoria continue acusando links React quebrados. Superfícies tratadas
-// explicitamente pelo catch-all também entram em routePaths acima.
-const staticMicrositeHrefs = new Set(["/nesplora/"]);
+// Superfícies tratadas explicitamente pelo catch-all também entram em
+// routePaths acima.
 const missingHrefs = [...new Set(hrefs)].filter(
-  (href) =>
-    !staticMicrositeHrefs.has(href) &&
-    !routePaths.some((routePath) => routePatternMatches(routePath, href)),
+  (href) => !routePaths.some((routePath) => routePatternMatches(routePath, href)),
 );
 
 if (missingHrefs.length > 0) {

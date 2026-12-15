@@ -38,20 +38,14 @@ try {
     await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
     await page.getByTestId("login-form").locator('button[type="submit"]').click();
     await page.waitForURL(url => url.hash === "#/amanda");
-    // Piloto suspenso desde 2026-12-14 (ordem do Dr. Jadson): mesmo com a
-    // flag do build ligada, quem abre é a Amanda clássica e o Circuito não
-    // monta. A jornada profunda abaixo volta a rodar quando a reativação
-    // for autorizada (CIRCUITO60_PILOT_SUSPENDED=false).
+    // Piloto REATIVADO em 2026-12-14 por ordem direta expressa do Dr.
+    // Jadson (CIRCUITO60_PILOT_SUSPENDED=false): com a flag do build
+    // ligada, o Circuito TEM que montar — se não montar, a reativação
+    // regrediu e este E2E falha. A jornada profunda abaixo é a prova.
     const pilotActive = await page.getByRole("heading", { name: "Circuito Amanda 60" })
       .waitFor({ timeout: 8000 }).then(() => true, () => false);
-    if (!pilotActive) {
-      await page.getByRole("heading", { name: "Amanda", exact: true }).waitFor();
-      assert.equal(await page.getByTestId("circuito60").count(), 0,
-        "piloto suspenso: o Circuito não pode montar com a flag do build ligada");
-      console.log(`Circuito Amanda 60: piloto suspenso confirmado em ${width}px (Amanda clássica aberta)`);
-      await context.close();
-      continue;
-    }
+    assert.equal(pilotActive, true,
+      "piloto reativado: o Circuito precisa montar com a flag do build ligada");
     await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
     await page.getByLabel("Idade em meses completos").fill("48");
     await page.getByText(/Domínios com estações hoje:/).waitFor();
