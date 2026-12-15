@@ -79,7 +79,14 @@ $('add').onclick=()=>{const item=draft[current],error=changed()?contextWarning:c
 $('clearDraft').onclick=()=>{if(Object.values(draft[current]).some(Boolean)&&!confirm('Limpar só os campos não registrados desta estação?'))return;draft[current]=blank();drawDraft();finish()};
 $('prev').onclick=()=>go(current-1);$('next').onclick=()=>current<7?go(current+1):$('family').focus();
 for(const id of meta)$(id).oninput=()=>{if(id==='age'){const b=bandForAge(Number($('age').value));if(b!==null){$('band').value=String(b);text('agehint','','Faixa sugerida pela idade; ajuste pela comunicação e pelo acesso.')}else text('agehint','',$('age').value?'Fora do escopo: use idade inteira entre 72 e 155 meses.':'Faixa escolhida não substitui registrar a idade.')}if(['band','age','mode'].includes(id)){drawTask();$('warn').textContent=changed()?contextWarning:''}finish()};
-$('copy').onclick=async()=>{const output=$('preview'), value=output.value;try{await navigator.clipboard.writeText(value);if(output.value===value)$('copystatus').textContent='Registro copiado.';}catch{if(output.value!==value)return;output.focus();output.select();$('copystatus').textContent='Resumo selecionado. Use a opção Copiar do dispositivo.';}};
+$('copy').onclick=async()=>{
+ const output=$('preview'), value=output.value;
+ const status=$('copystatus');
+ const selectReport=()=>{if(output.value!==value)return;output.focus();output.select();status.textContent='Resumo selecionado. Use a opção Copiar do dispositivo.';};
+ // A moldura isolada não solicita acesso à área de transferência.
+ if(window.top!==window){selectReport();return;}
+ try{await navigator.clipboard.writeText(value);if(output.value===value)status.textContent='Registro copiado.';}catch{selectReport();}
+};
 $('print').onclick=()=>window.print();$('reset').onclick=()=>{if(!confirm('Apagar todos os dados desta sessão? Não há recuperação.'))return;for(const id of meta){if(['band','mode'].includes(id))$(id).selectedIndex=0;else $(id).value=''}records=S.map(()=>[]);draft=drafts();$('copystatus').textContent='';$('agehint').textContent='Faixas ajustam o cenário, não definem desempenho esperado.';go(0);finish()};
 go(0);finish();
 </script></html>

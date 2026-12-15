@@ -117,7 +117,14 @@ $('child').addEventListener('close',()=>{clearSelection();build=[];$('targets').
 $('pause').onclick=()=>{const stop=!$('show').hidden;$('show').hidden=stop;$('paused').hidden=!stop;$('pause').textContent=stop?'Continuar':'Pausa';$('clearSelection').hidden=stop;$('phase').hidden=stop||currentView==='practice'||spec()[9]!=='memory'||step>0;};
 keys.forEach(k=>$(k).oninput=()=>{itemDraft()[k]=$(k).value;$('warn').textContent='';report()});$('add').onclick=()=>{if(invalidAge())return;const d=itemDraft(),err=validity(d);if(err){$('warn').textContent=err;return}(entries[id()]??=[]).push({...d,note:d.note.trim()});drafts[id()]=form();draw();$('warn').textContent='Tentativa registrada.'};
 metas.forEach(k=>$(k).oninput=()=>{if(k==='age'){const b=bandFor(Number($('age').value));if(b!==null){$('band').value=String(b);idx=0;}draw();}else if(k==='band'){idx=0;draw();}else report();});
-$('copy').onclick=async()=>{const output=$('report'), value=output.value;try{await navigator.clipboard.writeText(value);if(output.value===value)$('copyStatus').textContent='Registro copiado.';}catch{if(output.value!==value)return;output.focus();output.select();$('copyStatus').textContent='Resumo selecionado. Use a opção Copiar do dispositivo.';}};
+$('copy').onclick=async()=>{
+ const output=$('report'), value=output.value;
+ const status=$('copyStatus');
+ const selectReport=()=>{if(output.value!==value)return;output.focus();output.select();status.textContent='Resumo selecionado. Use a opção Copiar do dispositivo.';};
+ // A moldura isolada não solicita acesso à área de transferência.
+ if(window.top!==window){selectReport();return;}
+ try{await navigator.clipboard.writeText(value);if(output.value===value)status.textContent='Registro copiado.';}catch{selectReport();}
+};
 $('reset').onclick=()=>{if(!confirm('Apagar todo o preenchimento desta sessão?'))return;for(const k of metas)$(k).value=k==='band'?'0':'';idx=0;drafts={};entries={};$('copyStatus').textContent='';draw();};
 draw();
 </script></html>

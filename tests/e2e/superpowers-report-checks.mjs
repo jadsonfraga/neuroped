@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 /** Faz o percurso de registro, cópia e limpeza sem enviar ou armazenar nada. */
-export async function assertSuperpowersReport({ page, frame, id, origin }) {
+export async function assertSuperpowersReport({ page, frame, id }) {
   const trilha = id.startsWith("trilha-");
   const report = frame.locator(trilha ? "#preview" : "#report");
   const status = frame.locator(trilha ? "#copystatus" : "#copyStatus");
@@ -43,22 +43,31 @@ export async function assertSuperpowersReport({ page, frame, id, origin }) {
     }
   }
 
-  let copyMode;
-  await page.context().grantPermissions(["clipboard-read"], { origin });
-  try {
-    await frame.locator("#copy").click();
-    await status.filter({ hasText: /copiado|selecionad[oa]/i }).waitFor();
-    if (/copiado/i.test(await status.innerText())) {
-      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), saved, id);
-      copyMode = "clipboard";
-    } else {
-      const selection = await report.evaluate((node) => node.value.slice(node.selectionStart, node.selectionEnd));
-      assert.equal(selection, saved, id);
-      copyMode = "selection";
-    }
-  } finally {
-    await page.context().clearPermissions();
-  }
+  // O iframe opaco deve selecionar imediatamente, mesmo se a API do navegador
+  // existir e não resolver o pedido (por exemplo, uma solicitação de permissão).
+  await report.evaluate((node) => {
+    const state = node.ownerDocument.defaultView;
+    state.__syntheticClipboardWrites = 0;
+    Object.defineProperty(state.navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: () => {
+        state.__syntheticClipboardWrites += 1;
+        return new Promise(() => {});
+      } },
+    });
+  });
+  await frame.locator("#copy").click();
+  assert.equal(await report.evaluate(node => node.ownerDocument.defaultView.__syntheticClipboardWrites),
+    0, `${id}: a moldura isolada não deve chamar Clipboard API`);
+  assert.match(await status.innerText(), /resumo selecionado/i, id);
+  assert.doesNotMatch(await status.innerText(), /copiado/i, id);
+  const selection = await report.evaluate(node => node.value.slice(node.selectionStart, node.selectionEnd));
+  assert.equal(selection, saved, id);
+  await report.evaluate(node => {
+    const state = node.ownerDocument.defaultView;
+    delete state.navigator.clipboard;
+    delete state.__syntheticClipboardWrites;
+  });
 
   page.once("dialog", (dialog) => dialog.dismiss());
   await frame.locator("#reset").click();
@@ -70,5 +79,4 @@ export async function assertSuperpowersReport({ page, frame, id, origin }) {
   await frame.locator("#reset").click();
   assert.equal(await report.inputValue(), initial, `${id}: limpeza confirmada devolve o estado inicial`);
   assert.equal(await status.innerText(), "", id);
-  return copyMode;
 }

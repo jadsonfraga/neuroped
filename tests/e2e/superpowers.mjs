@@ -116,7 +116,6 @@ try {
   // 1) Dez abas; cada uma monta a moldura e mostra conteúdo.
   assert.equal(await tabs.count(), expectedIds.length, "dez abas no catálogo");
   const tabIds = [];
-  const copies = [];
   for (let index = 0; index < expectedIds.length; index += 1) {
     const tab = tabs.nth(index);
     await tab.click();
@@ -124,10 +123,10 @@ try {
     tabIds.push(id);
     const frame = page.frameLocator(`iframe[data-superpowers-id="${id}"]`);
     await frame.locator("h1, h2").first().waitFor({ state: "visible", timeout: 20000 });
-    copies.push(await assertSuperpowersReport({ page, frame, id, origin: server.origin }));
+    await assertSuperpowersReport({ page, frame, id });
   }
   assert.deepEqual([...tabIds].sort(), expectedIds, "abas correspondem aos arquivos-fonte");
-  console.log(`superpowers e2e · ${copies.length} resumos verificados: ${copies.filter((mode) => mode === "clipboard").length} cópias automáticas, ${copies.filter((mode) => mode === "selection").length} seleções manuais`);
+  console.log(`superpowers e2e · ${tabIds.length} resumos selecionados integralmente, sem solicitar a área de transferência`);
 
   // 2) Rascunho sobrevive à troca de aba (a moldura permanece montada). O passo 1 deixou a última
   // aba ativa; a Edição 1 precisa ser selecionada antes de preencher, senão o campo está oculto.
