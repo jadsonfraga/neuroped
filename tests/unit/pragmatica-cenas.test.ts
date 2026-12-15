@@ -118,6 +118,28 @@ test("<24m mediada sem tela da criança; >=24m não mediada pode abrir", () => {
   assert.equal(scenes.match(/Abrir tela da criança/g)?.length, 1);
 });
 
+test("animação simples e fluida: só transform/opacity, sem distorção, ritmo calmo e reduced-motion", () => {
+  const css = readFileSync("client/src/features/social-mind/PragmaticScenes.css", "utf8");
+  // Keyframes só mexem em transform/opacity (GPU); nada de layout nem distorção.
+  const keyframes = css.split("\n").filter((line) => line.startsWith("@keyframes pc-"));
+  assert.ok(keyframes.length >= 8, "keyframes das cenas presentes");
+  for (const body of keyframes) {
+    const props = [...body.matchAll(/(transform|opacity|left|top|width|height|margin|padding)\s*:/g)].map((m) => m[1]);
+    assert.ok(props.every((prop) => prop === "transform" || prop === "opacity"), "keyframe só usa transform/opacity");
+    assert.doesNotMatch(body, /scaleX|scaleY|skew/, "sem distorção do personagem");
+  }
+  // Todo elemento animado gira/desliza em torno da própria caixa, nunca da origem do SVG.
+  assert.match(css, /transform-box:\s*fill-box/);
+  assert.match(css, /\.pc-actor--laugh[^}]*transform-origin:\s*center bottom/);
+  // Ritmo calmo e constante: nenhuma animação infinita abaixo de 1,2s.
+  for (const match of css.matchAll(/animation:[^;]*?([\d.]+)s[^;]*infinite/g)) {
+    assert.ok(Number(match[1]) >= 1.2, `animação infinita lenta: ${match[0]}`);
+  }
+  assert.match(css, /animation-duration:\s*26s/);
+  // Movimento reduzido do sistema desliga tudo.
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.pc-stage \*, \.pc-bubble \{ animation: none !important; \}/);
+});
+
 test("saída da tela da criança só por gesto de adulto (pressionar e segurar)", () => {
   const scenes = readFileSync("client/src/features/social-mind/PragmaticScenes.tsx", "utf8");
   assert.match(scenes, /pressione e segure para voltar ao painel/);
