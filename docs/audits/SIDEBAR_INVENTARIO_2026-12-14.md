@@ -4,7 +4,7 @@
 
 - Base de código: `098749c7927232f3962d1c762f9430fe5f6113ec`. SHA servido em Cloudflare e no espelho Vercel na conferência inicial: `c050d0f11cd3`. As imagens são do build local, não comprovam deploy.
 - Permanecem separados: Filtro de Escalas e Triar sem cadastrar (este já era fora da barra, na busca); Fluxograma Clínico e Fluxogramas; Sobre e Sobre o NeuroPed; Editor de laudos, Montar rascunho de laudo e Laudos SuperNeuroPed. Os três Foco em Ação têm URLs e faixas diferentes. As quatro trilhas Superpowers de edição extra já ocultas permanecem pesquisáveis. Nenhum fluxo, rota, permissão, implantação ou dado clínico foi alterado.
-- Preservados: marca, ícones, títulos úteis e os destaques de jogo, Sonda Dez e OBS-10. Prontuários e Agenda mantidos nos destaques; Documentos ganhou um grupo. Atividades guiadas complementares e atalho externo descem. Rótulos de tarefa e sinônimos entram no índice, inclusive na segunda filtragem do seletor.
+- Preservados: marca, ícones, títulos úteis e os destaques de jogo, Sonda Dez, OBS-10, Amanda e DIRECT-5. Prontuários e Agenda mantidos nos destaques; Documentos ganhou um grupo. Atividades guiadas complementares e atalho externo descem. Rótulos de tarefa e sinônimos entram no índice, inclusive na segunda filtragem do seletor.
 - PR de navegação #1834 em aberto na apuração: alterava também o Layout e catálogo. Não foi incorporado nem modificado; revisar compatibilidade antes de mesclar qualquer um dos dois.
 - Provas: E2E com barra rolada até todos os links a 1440×900, 390×844, 320×640 e 974×521; menu mobile fechado após navegar, fundo não interativo quando aberto, busca real por nova frase, anterior e sem acento. Suite de destaque valida hierarquia, rail recolhido, desktop/mobile e OBS ativo. A prova de catálogo compara o universo de rotas com/sem autorização; as rotas clínicas não são executadas em massa.
 - Comandos: `node --import tsx --test tests/unit/sidebar-projection.test.ts tests/unit/featured-navigation.test.ts tests/unit/navegacao-busca-comportamento.test.ts`, `npm run check`, `node --import tsx tests/e2e/sidebar-inventory.mjs after /tmp/sidebar-after`, `node tests/e2e/featured-navigation.mjs` (build local autenticado, Chromium local). Reversão: revert do PR, sem migração.
@@ -27,19 +27,19 @@
 | 14 | Atalhos clínicos / Testes cognitivos por faixa etária | `/testes-cognitivos` | 35 | TRIAGEM E FERRAMENTAS / Testes cognitivos por faixa etária | Mesmo destino: fica uma única entrada |
 | 15 | Atalhos clínicos / Prontuários | `/pacientes` | 5 | Atalhos clínicos / Prontuários | Mesmo destino: fica uma única entrada |
 | 16 | Atalhos clínicos / Agenda da clínica | `/agenda` | 6 | Atalhos clínicos / Agenda da clínica | Mesmo destino: fica uma única entrada |
-| 17 | Atalhos clínicos / Editor de laudos | `/laudo-neuroped` | 25 | DOCUMENTOS / Editor de laudos | Mesmo destino: fica uma única entrada |
-| 18 | Atalhos clínicos / Receita C1 | `/receita-c1` | 28 | DOCUMENTOS / Receita C1 | Mesmo destino: fica uma única entrada |
-| 19 | Atalhos clínicos / Amanda 60 · Circuito de observação | `/amanda` | 11 | ATENDIMENTO / Amanda 60 · Circuito de observação | Mesmo destino: fica uma única entrada |
-| 20 | Atalhos clínicos / DIRECT-5 · Estações digitais | `/direct5` | 33 | TRIAGEM E FERRAMENTAS / DIRECT-5 · Estações digitais | Mesmo destino: fica uma única entrada |
-| 21 | Atalhos clínicos / Receita A1 | `/receita-a1` | 29 | DOCUMENTOS / Receita A1 | Mesmo destino: fica uma única entrada |
-| 22 | Atalhos clínicos / Receita B1 | `/receita-b1` | 30 | DOCUMENTOS / Receita B1 | Mesmo destino: fica uma única entrada |
-| 23 | Atalhos clínicos / Escolher atividade por idade | `/avaliar-direto` | 15 | ATENDIMENTO / Escolher atividade por idade | Mesmo destino: fica uma única entrada |
-| 24 | Atalhos clínicos / EON Digital · Tablet único | `/eon-digital` | 16 | ATENDIMENTO / EON Digital · Tablet único | Mesmo destino: fica uma única entrada |
-| 25 | Atalhos clínicos / PANT Studio · Gerar PDF | `/renderizador` | 26 | DOCUMENTOS / PANT Studio · Gerar PDF | Mesmo destino: fica uma única entrada |
-| 26 | Atalhos clínicos / Arena · NeuroPad | `/neuropad-arena` | 23 | PRÉ-CONSULTA GUIADA / Arena · NeuroPad | Mesmo destino: fica uma única entrada |
+| 17 | Atalhos clínicos / Editor de laudos | `/laudo-neuroped` | 26 | DOCUMENTOS / Editor de laudos | Mesmo destino: fica uma única entrada |
+| 18 | Atalhos clínicos / Receita C1 | `/receita-c1` | 29 | DOCUMENTOS / Receita C1 | Mesmo destino: fica uma única entrada |
+| 19 | Atalhos clínicos / Amanda 60 · Circuito de observação | `/amanda` | 7 | Atalhos clínicos / Amanda 60 · Circuito de observação | Mesmo destino: fica uma única entrada |
+| 20 | Atalhos clínicos / DIRECT-5 · Estações digitais | `/direct5` | 8 | Atalhos clínicos / DIRECT-5 · Estações digitais | Mesmo destino: fica uma única entrada |
+| 21 | Atalhos clínicos / Receita A1 | `/receita-a1` | 30 | DOCUMENTOS / Receita A1 | Mesmo destino: fica uma única entrada |
+| 22 | Atalhos clínicos / Receita B1 | `/receita-b1` | 31 | DOCUMENTOS / Receita B1 | Mesmo destino: fica uma única entrada |
+| 23 | Atalhos clínicos / Escolher atividade por idade | `/avaliar-direto` | 16 | ATENDIMENTO / Escolher atividade por idade | Mesmo destino: fica uma única entrada |
+| 24 | Atalhos clínicos / EON Digital · Tablet único | `/eon-digital` | 17 | ATENDIMENTO / EON Digital · Tablet único | Mesmo destino: fica uma única entrada |
+| 25 | Atalhos clínicos / PANT Studio · Gerar PDF | `/renderizador` | 27 | DOCUMENTOS / PANT Studio · Gerar PDF | Mesmo destino: fica uma única entrada |
+| 26 | Atalhos clínicos / Arena · NeuroPad | `/neuropad-arena` | 24 | PRÉ-CONSULTA GUIADA / Arena · NeuroPad | Mesmo destino: fica uma única entrada |
 | 27 | Atalhos clínicos / Leitura e ditado | `/por-faixa-etaria` | 36 | TRIAGEM E FERRAMENTAS / Leitura e ditado | Mesmo destino: fica uma única entrada |
-| 28 | Atalhos clínicos / Filtro de Escalas | `/filtro` | 32 | TRIAGEM E FERRAMENTAS / Filtro de Escalas | Reagrupado por tarefa |
-| 29 | Atalhos clínicos / Escuta Clínica | `/escuta-clinica` | 22 | ATENDIMENTO / Estruturar anamnese por áudio | Rótulo pela ação; anterior preservado na busca |
+| 28 | Atalhos clínicos / Filtro de Escalas | `/filtro` | 33 | TRIAGEM E FERRAMENTAS / Filtro de Escalas | Reagrupado por tarefa |
+| 29 | Atalhos clínicos / Escuta Clínica | `/escuta-clinica` | 23 | ATENDIMENTO / Estruturar anamnese por áudio | Rótulo pela ação; anterior preservado na busca |
 | 30 | Atalhos clínicos / Medicamentos | `/medicamentos` | 55 | ACOMPANHAMENTO CLÍNICO / Acompanhar medicamentos | Mesmo destino: fica uma única entrada |
 | 31 | Atalhos clínicos / Calculadora de dose | `/calculadora-dose` | 56 | ACOMPANHAMENTO CLÍNICO / Calculadora de dose | Mesmo destino: fica uma única entrada |
 | 32 | Atalhos clínicos / Trilha de Observação · 12 a 19 anos | `/atividades-guiadas/social-12-19` | 90 | OUTRAS ATIVIDADES GUIADAS / Trilha de Observação · 12 a 19 anos | Reagrupado por tarefa |
@@ -53,46 +53,46 @@
 | 40 | Atalhos clínicos / Ilha das Formas · 3 a 9 anos | `/atividades-guiadas/ilha-formas` | 98 | OUTRAS ATIVIDADES GUIADAS / Ilha das Formas · 3 a 9 anos | Reagrupado por tarefa |
 | 41 | Atalhos clínicos / Pequenas Descobertas · 0 a 42 meses | `/atividades-guiadas/pequenas-descobertas` | 99 | OUTRAS ATIVIDADES GUIADAS / Pequenas Descobertas · 0 a 42 meses | Reagrupado por tarefa |
 | 42 | Atalhos clínicos / Rotas do Movimento · Bebês a adultos | `/atividades-guiadas/rotas-movimento` | 100 | OUTRAS ATIVIDADES GUIADAS / Rotas do Movimento · Bebês a adultos | Reagrupado por tarefa |
-| 43 | Conexões / Contato e lista de espera | `/marcacao` | 7 | Conexões / Contato e lista de espera | Mantido |
-| 44 | Conexões / NeuroPed Conecta | `/conecta` | 8 | Conexões / NeuroPed Conecta | Mesmo destino: fica uma única entrada |
+| 43 | Conexões / Contato e lista de espera | `/marcacao` | 9 | Conexões / Contato e lista de espera | Mantido |
+| 44 | Conexões / NeuroPed Conecta | `/conecta` | 10 | Conexões / NeuroPed Conecta | Mesmo destino: fica uma única entrada |
 | 45 | PRÉ-CONSULTA GUIADA / Super NeuroPad Game | `/super-neuropad-game` | 1 | Atalhos clínicos / Super NeuroPad Game | Mesmo destino: fica uma única entrada |
-| 46 | PRÉ-CONSULTA GUIADA / Arena · NeuroPad | `/neuropad-arena` | 23 | PRÉ-CONSULTA GUIADA / Arena · NeuroPad | Mesmo destino: fica uma única entrada |
-| 47 | PRÉ-CONSULTA GUIADA / SuperNeuroPad Não Verbal | `/super-neuropad-nao-verbal` | 24 | PRÉ-CONSULTA GUIADA / SuperNeuroPad Não Verbal | Mantido |
+| 46 | PRÉ-CONSULTA GUIADA / Arena · NeuroPad | `/neuropad-arena` | 24 | PRÉ-CONSULTA GUIADA / Arena · NeuroPad | Mesmo destino: fica uma única entrada |
+| 47 | PRÉ-CONSULTA GUIADA / SuperNeuroPad Não Verbal | `/super-neuropad-nao-verbal` | 25 | PRÉ-CONSULTA GUIADA / SuperNeuroPad Não Verbal | Mantido |
 | 48 | PRÉ-CONSULTA GUIADA / OBS-10 · Pré-Consulta | `/avaliacao-pre-consulta-faixa-etaria` | 4 | Atalhos clínicos / OBS-10 · Pré-Consulta | Mesmo destino: fica uma única entrada |
-| 49 | Início / Início | `/` | 9 | Início / Início | Mantido |
+| 49 | Início / Início | `/` | 11 | Início / Início | Mantido |
 | 50 | COMUNICAÇÃO E INTERAÇÃO / Social Mind | `/social-mind` | 51 | COMUNICAÇÃO E INTERAÇÃO / Social Mind | Mantido |
 | 51 | COMUNICAÇÃO E INTERAÇÃO / Habilidades Sociais | `/habilidades-sociais` | 52 | COMUNICAÇÃO E INTERAÇÃO / Habilidades Sociais | Mantido |
 | 52 | COMUNICAÇÃO E INTERAÇÃO / Pragmática | `/pragmatica` | 53 | COMUNICAÇÃO E INTERAÇÃO / Pragmática | Mantido |
 | 53 | COMUNICAÇÃO E INTERAÇÃO / Expressões idiomáticas | `/expressoes-idiomaticas` | 54 | COMUNICAÇÃO E INTERAÇÃO / Expressões idiomáticas | Mantido |
-| 54 | ATENDIMENTO / Atividades guiadas · 21 abas | `/atividades-guiadas` | 10 | ATENDIMENTO / Atividades guiadas · 21 abas | Mantido |
-| 55 | ATENDIMENTO / Amanda 60 · Circuito de observação | `/amanda` | 11 | ATENDIMENTO / Amanda 60 · Circuito de observação | Mesmo destino: fica uma única entrada |
-| 56 | ATENDIMENTO / Superpowers | `/superpowers` | 12 | ATENDIMENTO / Superpowers | Mantido |
-| 57 | ATENDIMENTO / Exame neurológico e mental | `/exame-neurologico-mental` | 13 | ATENDIMENTO / Exame neurológico e mental | Mantido |
-| 58 | ATENDIMENTO / Exame via assistente | `/exame-via-assistente` | 14 | ATENDIMENTO / Exame via assistente | Mantido |
-| 59 | ATENDIMENTO / Escolher atividade por idade | `/avaliar-direto` | 15 | ATENDIMENTO / Escolher atividade por idade | Mesmo destino: fica uma única entrada |
-| 60 | ATENDIMENTO / EON Digital · Tablet único | `/eon-digital` | 16 | ATENDIMENTO / EON Digital · Tablet único | Mesmo destino: fica uma única entrada |
-| 61 | ATENDIMENTO / Só tablet | `/so-tablet` | 17 | ATENDIMENTO / Só tablet | Mantido |
-| 62 | ATENDIMENTO / Observação Motora | `/observacao-motora` | 18 | ATENDIMENTO / Observação Motora | Mantido |
-| 63 | ATENDIMENTO / Guia Neurológico | `/guia-neurologico` | 19 | ATENDIMENTO / Guia Neurológico | Mantido |
-| 64 | ATENDIMENTO / Alfabeto | `/alfabeto` | 20 | ATENDIMENTO / Alfabeto | Mantido |
-| 65 | ATENDIMENTO / Números | `/numeros` | 21 | ATENDIMENTO / Números | Mantido |
+| 54 | ATENDIMENTO / Atividades guiadas · 21 abas | `/atividades-guiadas` | 12 | ATENDIMENTO / Atividades guiadas · 21 abas | Mantido |
+| 55 | ATENDIMENTO / Amanda 60 · Circuito de observação | `/amanda` | 7 | Atalhos clínicos / Amanda 60 · Circuito de observação | Mesmo destino: fica uma única entrada |
+| 56 | ATENDIMENTO / Superpowers | `/superpowers` | 13 | ATENDIMENTO / Superpowers | Mantido |
+| 57 | ATENDIMENTO / Exame neurológico e mental | `/exame-neurologico-mental` | 14 | ATENDIMENTO / Exame neurológico e mental | Mantido |
+| 58 | ATENDIMENTO / Exame via assistente | `/exame-via-assistente` | 15 | ATENDIMENTO / Exame via assistente | Mantido |
+| 59 | ATENDIMENTO / Escolher atividade por idade | `/avaliar-direto` | 16 | ATENDIMENTO / Escolher atividade por idade | Mesmo destino: fica uma única entrada |
+| 60 | ATENDIMENTO / EON Digital · Tablet único | `/eon-digital` | 17 | ATENDIMENTO / EON Digital · Tablet único | Mesmo destino: fica uma única entrada |
+| 61 | ATENDIMENTO / Só tablet | `/so-tablet` | 18 | ATENDIMENTO / Só tablet | Mantido |
+| 62 | ATENDIMENTO / Observação Motora | `/observacao-motora` | 19 | ATENDIMENTO / Observação Motora | Mantido |
+| 63 | ATENDIMENTO / Guia Neurológico | `/guia-neurologico` | 20 | ATENDIMENTO / Guia Neurológico | Mantido |
+| 64 | ATENDIMENTO / Alfabeto | `/alfabeto` | 21 | ATENDIMENTO / Alfabeto | Mantido |
+| 65 | ATENDIMENTO / Números | `/numeros` | 22 | ATENDIMENTO / Números | Mantido |
 | 66 | ATENDIMENTO / Prontuários | `/pacientes` | 5 | Atalhos clínicos / Prontuários | Mesmo destino: fica uma única entrada |
 | 67 | ATENDIMENTO / Agenda da clínica | `/agenda` | 6 | Atalhos clínicos / Agenda da clínica | Mesmo destino: fica uma única entrada |
-| 68 | ATENDIMENTO / Editor de laudos | `/laudo-neuroped` | 25 | DOCUMENTOS / Editor de laudos | Mesmo destino: fica uma única entrada |
-| 69 | ATENDIMENTO / PANT Studio · Gerar PDF | `/renderizador` | 26 | DOCUMENTOS / PANT Studio · Gerar PDF | Mesmo destino: fica uma única entrada |
-| 70 | ATENDIMENTO / Montar rascunho de laudo | `/laudo-um-clique` | 27 | DOCUMENTOS / Montar rascunho de laudo | Reagrupado por tarefa |
+| 68 | ATENDIMENTO / Editor de laudos | `/laudo-neuroped` | 26 | DOCUMENTOS / Editor de laudos | Mesmo destino: fica uma única entrada |
+| 69 | ATENDIMENTO / PANT Studio · Gerar PDF | `/renderizador` | 27 | DOCUMENTOS / PANT Studio · Gerar PDF | Mesmo destino: fica uma única entrada |
+| 70 | ATENDIMENTO / Montar rascunho de laudo | `/laudo-um-clique` | 28 | DOCUMENTOS / Montar rascunho de laudo | Reagrupado por tarefa |
 | 71 | ATENDIMENTO / Checagem de dose (apoio) | `/checagem-dose` | 57 | ACOMPANHAMENTO CLÍNICO / Checagem de dose (apoio) | Reagrupado por tarefa |
-| 72 | ATENDIMENTO / Receita C1 | `/receita-c1` | 28 | DOCUMENTOS / Receita C1 | Mesmo destino: fica uma única entrada |
-| 73 | ATENDIMENTO / Receita A1 | `/receita-a1` | 29 | DOCUMENTOS / Receita A1 | Mesmo destino: fica uma única entrada |
-| 74 | ATENDIMENTO / Receita B1 | `/receita-b1` | 30 | DOCUMENTOS / Receita B1 | Mesmo destino: fica uma única entrada |
-| 75 | ATENDIMENTO / Laudos SuperNeuroPed | `/laudo-super` | 31 | DOCUMENTOS / Laudos SuperNeuroPed | Reagrupado por tarefa |
+| 72 | ATENDIMENTO / Receita C1 | `/receita-c1` | 29 | DOCUMENTOS / Receita C1 | Mesmo destino: fica uma única entrada |
+| 73 | ATENDIMENTO / Receita A1 | `/receita-a1` | 30 | DOCUMENTOS / Receita A1 | Mesmo destino: fica uma única entrada |
+| 74 | ATENDIMENTO / Receita B1 | `/receita-b1` | 31 | DOCUMENTOS / Receita B1 | Mesmo destino: fica uma única entrada |
+| 75 | ATENDIMENTO / Laudos SuperNeuroPed | `/laudo-super` | 32 | DOCUMENTOS / Laudos SuperNeuroPed | Reagrupado por tarefa |
 | 76 | CLÍNICA E ACOMPANHAMENTO / Especialidades | `/especialidades` | 66 | CLÍNICA E ACOMPANHAMENTO / Especialidades | Mantido |
 | 77 | CLÍNICA E ACOMPANHAMENTO / Acompanhamento | `/neuroacompanhamento` | 67 | CLÍNICA E ACOMPANHAMENTO / Acompanhamento | Mantido |
 | 78 | CLÍNICA E ACOMPANHAMENTO / Diário escolar | `/diario-escola` | 68 | CLÍNICA E ACOMPANHAMENTO / Diário escolar | Mantido |
 | 79 | CLÍNICA E ACOMPANHAMENTO / Avaliação multiprofissional | `/avaliacao-multiprofissional` | 69 | CLÍNICA E ACOMPANHAMENTO / Avaliação multiprofissional | Mantido |
 | 80 | CLÍNICA E ACOMPANHAMENTO / Neuropsicologia | `/neuropsicologia` | 70 | CLÍNICA E ACOMPANHAMENTO / Neuropsicologia | Mantido |
 | 81 | CLÍNICA E ACOMPANHAMENTO / Serviços da Clínica | `/servicos-clinica` | 71 | CLÍNICA E ACOMPANHAMENTO / Serviços da Clínica | Mantido |
-| 82 | TRIAGEM E FERRAMENTAS / DIRECT-5 · Estações digitais | `/direct5` | 33 | TRIAGEM E FERRAMENTAS / DIRECT-5 · Estações digitais | Mesmo destino: fica uma única entrada |
+| 82 | TRIAGEM E FERRAMENTAS / DIRECT-5 · Estações digitais | `/direct5` | 8 | Atalhos clínicos / DIRECT-5 · Estações digitais | Mesmo destino: fica uma única entrada |
 | 83 | TRIAGEM E FERRAMENTAS / Teste de Reconhecimento Visual | `/testes-reconhecimento` | 34 | TRIAGEM E FERRAMENTAS / Teste de Reconhecimento Visual | Mesmo destino: fica uma única entrada |
 | 84 | TRIAGEM E FERRAMENTAS / Testes cognitivos por faixa etária | `/testes-cognitivos` | 35 | TRIAGEM E FERRAMENTAS / Testes cognitivos por faixa etária | Mesmo destino: fica uma única entrada |
 | 85 | TRIAGEM E FERRAMENTAS / Leitura e ditado | `/por-faixa-etaria` | 36 | TRIAGEM E FERRAMENTAS / Leitura e ditado | Mesmo destino: fica uma única entrada |
@@ -122,7 +122,7 @@
 | 109 | ACOMPANHAMENTO CLÍNICO / Diário de desregulação | `/diario-desregulacao` | 63 | ACOMPANHAMENTO CLÍNICO / Diário de desregulação | Mantido |
 | 110 | ACOMPANHAMENTO CLÍNICO / Diário da dieta sensorial | `/diario-dieta-sensorial` | 64 | ACOMPANHAMENTO CLÍNICO / Diário da dieta sensorial | Mantido |
 | 111 | ACOMPANHAMENTO CLÍNICO / Farmacologia | `/farmacologia` | 65 | ACOMPANHAMENTO CLÍNICO / Farmacologia | Mantido |
-| 112 | ACOMPANHAMENTO CLÍNICO / NeuroPed Conecta | `/conecta` | 8 | Conexões / NeuroPed Conecta | Mesmo destino: fica uma única entrada |
+| 112 | ACOMPANHAMENTO CLÍNICO / NeuroPed Conecta | `/conecta` | 10 | Conexões / NeuroPed Conecta | Mesmo destino: fica uma única entrada |
 | 113 | REFERÊNCIA / Biblioteca Clínica · Capítulos | `/biblioteca-clinica` | 72 | REFERÊNCIA / Biblioteca Clínica · Capítulos | Mantido |
 | 114 | REFERÊNCIA / Instrumentos padronizados | `/instrumentos-padronizados` | 73 | REFERÊNCIA / Instrumentos padronizados | Mantido |
 | 115 | REFERÊNCIA / Biblioteca de instrumentos | `/biblioteca-instrumentos` | 74 | REFERÊNCIA / Biblioteca de instrumentos | Mantido |

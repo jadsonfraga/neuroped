@@ -463,7 +463,9 @@ const sidebarTaskLabels: Readonly<Record<string, string>> = {
 
 const sidebarPinned = new Set([
   "/super-neuropad-game", "/testes-diretos", "/avaliacao-pre-consulta-faixa-etaria",
-  "/dyslexia-risk", "/pacientes", "/agenda", "/marcacao", "/conecta",
+  "/dyslexia-risk", "/pacientes", "/agenda",
+  // Estes atalhos de aplicação já são contratos dos E2E respectivos.
+  "/amanda", "/direct5", "/marcacao", "/conecta",
 ]);
 const sidebarDocuments = new Set([
   "/laudo-neuroped", "/renderizador", "/laudo-um-clique",

@@ -63,6 +63,9 @@ try {
       assert.deepEqual(report.clipped,[],kind+": todos os links cabem ao rolar");
       assert.equal(report.overflow,false,kind+": sem rolagem horizontal");
       assert.deepEqual(report.active,["/ajuda"],kind+": um estado ativo");
+      for(const href of ["/amanda","/direct5"]) {
+        assert.equal(await side.locator(`a[href="${href}"] > .np-side-tile:visible`).count(),1,kind+": atalho clínico existente preservado");
+      }
       assert.deepEqual(errors,[]);
       if(kind==="desktop"){
         await side.locator('a[href="/pacientes"], a[href="#/pacientes"]').click();
