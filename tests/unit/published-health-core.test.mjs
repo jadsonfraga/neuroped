@@ -71,6 +71,47 @@ assert.ok(PUBLISHED_HEALTH_CHECKS.some(
   (check) => check.platform === "cloudflare" && check.kind === "api-health",
 ));
 
+// A rota pública depende do diretório para abrir o formulário sem sessão.
+assert.ok(PUBLISHED_HEALTH_CHECKS.some(
+  (check) => check.platform === "cloudflare" && check.kind === "booking-directory",
+));
+assert.equal(
+  evaluatePublishedHealthCheck(
+    { platform: "cloudflare", kind: "booking-directory" },
+    JSON.stringify({ providers: [{ slug: "neuroped", displayName: "Profissional" }] }),
+    "",
+  ),
+  true,
+);
+assert.throws(
+  () => evaluatePublishedHealthCheck(
+    { platform: "cloudflare", kind: "booking-directory" },
+    JSON.stringify({ providers: [] }),
+    "",
+  ),
+  /diretório público sem profissional/,
+);
+
+assert.ok(PUBLISHED_HEALTH_CHECKS.some(
+  (check) => check.platform === "cloudflare" && check.kind === "booking-profile",
+));
+assert.equal(
+  evaluatePublishedHealthCheck(
+    { platform: "cloudflare", kind: "booking-profile" },
+    JSON.stringify({ bookingEnabled: true, services: [{ id: "consulta" }], reviews: [] }),
+    "",
+  ),
+  true,
+);
+assert.throws(
+  () => evaluatePublishedHealthCheck(
+    { platform: "cloudflare", kind: "booking-profile" },
+    JSON.stringify({ bookingEnabled: true, services: [], reviews: [] }),
+    "",
+  ),
+  /perfil público sem formulário de contato ativo/,
+);
+
 // Origem do SHA esperado: EXPECTED_COMMIT explícito vence; no pós-deploy
 // (workflow_run) o payload do evento já traz o head_sha do deploy, sem
 // precisar editar o workflow. Fora disso, vazio = só saúde, sem prova de SHA.
@@ -90,7 +131,7 @@ assert.equal(resolveExpectedCommit({ GITHUB_EVENT_NAME: "workflow_run" }, "não-
 // serviço abandonado no manifesto; o ícone servido é PNG de verdade.
 const manifestCheck = { platform: "cloudflare", kind: "pwa-manifest" };
 const goodManifest = {
-  id: "/index.html",
+  id: "./",
   lang: "pt-BR",
   name: "NeuroPed",
   icons: [
@@ -101,7 +142,12 @@ const goodManifest = {
 assert.equal(evaluatePublishedHealthCheck(manifestCheck, JSON.stringify(goodManifest), ""), true);
 assert.throws(
   () => evaluatePublishedHealthCheck(manifestCheck, JSON.stringify({ ...goodManifest, id: undefined }), ""),
-  /id estável/,
+  /id diferente do instalado/,
+);
+// Trocar o id muda a identidade do app já instalado: o smoke acusa.
+assert.throws(
+  () => evaluatePublishedHealthCheck(manifestCheck, JSON.stringify({ ...goodManifest, id: "/index.html" }), ""),
+  /id diferente do instalado/,
 );
 assert.throws(
   () => evaluatePublishedHealthCheck(manifestCheck, JSON.stringify({ ...goodManifest, lang: "en" }), ""),
@@ -128,5 +174,11 @@ assert.equal(evaluatePublishedHealthCheck(iconCheck, "\uFFFDPNG\r\n\u001a\n", ""
 assert.throws(() => evaluatePublishedHealthCheck(iconCheck, "<!doctype html><title>NeuroPed</title>", ""), /não é PNG/);
 assert.ok(PUBLISHED_HEALTH_CHECKS.some((check) => check.kind === "pwa-manifest" && check.url === "https://neuroped.pages.dev/manifest.json"));
 assert.ok(PUBLISHED_HEALTH_CHECKS.some((check) => check.kind === "pwa-maskable-icon"));
+// O manifesto real do repositório passa no mesmo critério do smoke.
+{
+  const { readFileSync } = await import("node:fs");
+  const real = readFileSync(new URL("../../client/public/manifest.json", import.meta.url), "utf8");
+  assert.equal(evaluatePublishedHealthCheck(manifestCheck, real, ""), true);
+}
 
 console.log("✅ published-health core: SHA canônico, espelho e rotas críticas, PWA publicado.");

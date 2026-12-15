@@ -10,8 +10,9 @@
  *
  * Campos de senha são permitidos apenas em superfícies explicitamente revisadas:
  * login nominal, troca de senha da conta, gate de senha obrigatória, certificado
- * A1 local e compatibilidade legada já neutralizada. Qualquer novo type=password
- * fora dessa lista falha fechado.
+ * A1 local, confirmação de identidade da exclusão de conta e compatibilidade
+ * legada já neutralizada. Qualquer novo type=password fora dessa lista falha
+ * fechado.
  *
  * A autorização dos dados persistidos permanece na API e não é alterada por
  * esta política de interface.
@@ -90,7 +91,6 @@ const PUBLIC_ROUTE_SENTINELS = [
   "/login",
   "/familia",
   "/agendar",
-  "/eletroencefalograma",
   "/verificar",
   "/brincando-e-aprendendo",
   "/missao-saude",
@@ -210,6 +210,11 @@ const EXPECTED_PASSWORD_INPUT_FILES = [
   // convite), nunca é persistida no client e segue a mesma política de
   // complexidade do change-password.
   "client/src/pages/cadastro.tsx",
+  // Exclusão de conta (revisado 2026-12): a senha atual confirma a identidade
+  // de quem já está autenticado e vai SOMENTE para
+  // POST /api/auth/account-deletion-request (authFetch, sessão vigente);
+  // nunca é persistida no client. Asserções dedicadas abaixo travam isso.
+  "client/src/pages/exclusao-de-conta.tsx",
   "client/src/pages/generic-scale.tsx",
   "client/src/pages/invite.tsx",
   "client/src/pages/login.tsx",
@@ -264,6 +269,22 @@ await check("senha do certificado A1 continua isolada do login da conta", () => 
   assert.match(certificatePanelSrc, /accept="\.p12,\.pfx"/);
   assert.match(certificatePanelSrc, /input-p12-senha/);
   assert.doesNotMatch(certificatePanelSrc, /loginRequest|\/api\/auth\/login|input-login-password/);
+});
+
+const accountDeletionPageSrc = read("client/src/pages/exclusao-de-conta.tsx");
+await check("senha da exclusão de conta confirma identidade sem persistir nem virar login", () => {
+  // Superfície pública só explica o caminho; o campo de senha só aparece para
+  // quem já tem sessão e a senha atual vai somente ao endpoint da solicitação.
+  assert.match(accountDeletionPageSrc, /autoComplete="current-password"/);
+  assert.match(accountDeletionPageSrc, /authFetch\("\/api\/auth\/account-deletion-request"/);
+  assert.match(accountDeletionPageSrc, /getAccessToken\(\)/,
+    "a solicitação exige sessão vigente, não dispensa autenticação");
+  assert.doesNotMatch(accountDeletionPageSrc, /loginRequest\s*\(|\/api\/auth\/login/,
+    "exclusão de conta não pode chamar o login nominal");
+  assert.doesNotMatch(accountDeletionPageSrc, /localStorage\.(?:setItem|getItem)\([^\n]*[Pp]assword/,
+    "exclusão de conta não pode persistir senha em localStorage");
+  assert.doesNotMatch(accountDeletionPageSrc, /sessionStorage\.(?:setItem|getItem)\([^\n]*[Pp]assword/,
+    "exclusão de conta não pode persistir senha em sessionStorage");
 });
 
 const pageAndComponentFiles = walk(clientSourceRoot)

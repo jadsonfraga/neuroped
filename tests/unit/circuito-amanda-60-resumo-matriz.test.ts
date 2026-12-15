@@ -1,0 +1,73 @@
+/**
+ * Circuito Amanda 60 — PR3: resumo legível da sessão e matriz 17 faixas
+ * gerada do motor (circuitMatrix), a função que a documentação citava e
+ * não existia no código.
+ *
+ * Rodar: node --import tsx --test tests/unit/circuito-amanda-60-resumo-matriz.test.ts
+ */
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  CIRCUITO_DOMAINS, buildRoute, circuitMatrix, createSession, recordOutcome,
+  renderMatrixText, renderSessionSummaryText,
+} from "../../client/src/features/amanda/circuito60";
+
+test("matriz tem exatamente 17 faixas, na ordem etária, com os 5 domínios por linha", () => {
+  const matrix = circuitMatrix();
+  assert.equal(matrix.length, 17);
+  assert.equal(matrix[0].band, "Nascimento a 27 dias");
+  assert.equal(matrix[1].band, "28 dias a 2 meses");
+  assert.equal(matrix[10].band, "4 anos");
+  assert.equal(matrix[16].band, "18 a 19 anos");
+  for (const row of matrix) {
+    assert.deepEqual(Object.keys(row.cells).sort(), [...CIRCUITO_DOMAINS].sort());
+    for (const domain of CIRCUITO_DOMAINS) {
+      const cell = row.cells[domain];
+      assert.ok(["ativa", "sem-oportunidade", "aguardando-decisao"].includes(cell.status));
+      if (cell.status === "ativa") assert.ok(cell.titles.length >= 1);
+      if (cell.status === "aguardando-decisao") assert.deepEqual(cell.titles, []);
+    }
+  }
+});
+
+test("matriz confere com buildRoute da idade representativa de cada faixa", () => {
+  for (const row of circuitMatrix()) {
+    const route = buildRoute({ months: row.representativeMonths, neonatal: row.representativeMonths === 0 ? "early" : "" });
+    assert.ok(route, `${row.band} sem rota`);
+    assert.equal(route.band, row.band);
+    assert.equal(row.plannedMinutes, route.plannedMinutes);
+  }
+});
+
+test("matriz: 4 anos tem História em três cenas ativa em Linguagem e social aguardando decisão", () => {
+  const row = circuitMatrix().find((r) => r.band === "4 anos");
+  assert.ok(row);
+  assert.equal(row.cells.linguagem.status, "ativa");
+  assert.ok(row.cells.linguagem.titles.some((t) => t.includes("História em três cenas")));
+  assert.equal(row.cells.social.status, "aguardando-decisao");
+});
+
+test("texto da matriz é tabela markdown com 17 linhas de faixa", () => {
+  const text = renderMatrixText();
+  assert.match(text, /\| Faixa \| Minutos ativos \| Linguagem \|/);
+  const rows = text.split("\n").slice(2);
+  assert.equal(rows.length, 17);
+  assert.ok(rows.every((l) => l.startsWith("| ")));
+  assert.match(text, /História em três cenas \(EON Digital\)/);
+});
+
+test("resumo legível: curto, por domínio, com apoio e lacuna declarados, sem escore", () => {
+  const route = buildRoute({ months: 48 });
+  assert.ok(route);
+  let session = createSession(route, 0);
+  session = recordOutcome(session, "eon", "demonstrou-com-apoio-verbal", 0);
+  session = recordOutcome(session, "direct", "nao-demonstrou-nesta-oportunidade", 0);
+  const summary = renderSessionSummaryText(session);
+  const lines = summary.split("\n").filter(Boolean);
+  assert.ok(lines.length <= 12, `resumo longo demais: ${lines.length} linhas`);
+  assert.match(summary, /Resumo da sessão — 4 anos \(48 meses\)/);
+  assert.match(summary, /Linguagem: demonstrou História em três cenas \(com apoio verbal\)/);
+  assert.match(summary, /Cognição e conhecimento: não demonstrou nesta oportunidade Mude a regra/);
+  assert.match(summary, /Interação social: não avaliado nesta sessão \(aguardando decisão clínica\)/);
+  assert.doesNotMatch(summary, /escore|score|percentil|diagnóstico:/i);
+});

@@ -1,62 +1,123 @@
 {
-  "id": "/index.html",
-  "name": "NeuroPed — Escalas de Neuropediatria",
-  "short_name": "NeuroPed",
+  "background_color": "#f8fafc",
+  "categories": [
+    "medical",
+    "education",
+    "health"
+  ],
   "description": "Escalas, questionários, farmacologia e testes de neuropediatria — Dr. Jadson Fraga",
-  "start_url": "./index.html#/",
-  "scope": "./",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone"],
-  "background_color": "#0f0a1e",
-  "theme_color": "#7c3aed",
-  "orientation": "any",
-  "lang": "pt-BR",
-  "categories": ["medical", "education", "health"],
-  "prefer_related_applications": false,
+  "display_override": [
+    "window-controls-overlay",
+    "standalone"
+  ],
   "icons": [
     {
+      "purpose": "any",
+      "sizes": "192x192",
       "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
+      "purpose": "any",
+      "sizes": "512x512",
       "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
-      "src": "icon-maskable-192.png",
+      "purpose": "maskable",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
+      "src": "icon-maskable.svg",
+      "type": "image/svg+xml"
     },
     {
-      "src": "icon-maskable-512.png",
+      "purpose": "maskable",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "src": "icon-maskable.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "192x192",
+      "src": "icon-maskable-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icon-maskable-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "monochrome",
+      "sizes": "512x512",
+      "src": "icon-monochrome-512.png",
+      "type": "image/png"
     }
   ],
+  "id": "./",
+  "lang": "pt-BR",
+  "name": "NeuroPed — Escalas de Neuropediatria",
+  "orientation": "any",
+  "scope": "./",
+  "screenshots": [
+    {
+      "form_factor": "narrow",
+      "label": "NeuroPed — imagem ilustrativa sintética, sem dados de pacientes",
+      "sizes": "1080x1920",
+      "src": "screenshots/inicio-narrow.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "form_factor": "wide",
+      "label": "NeuroPed — imagem ilustrativa sintética, sem dados de pacientes",
+      "sizes": "1920x1080",
+      "src": "screenshots/inicio-wide.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "short_name": "NeuroPed",
   "shortcuts": [
     {
+      "description": "Buscar escalas por queixa e idade",
+      "icons": [
+        {
+          "sizes": "192x192",
+          "src": "icon-192.png",
+          "type": "image/png"
+        }
+      ],
       "name": "Filtro Inteligente",
       "short_name": "Filtro",
-      "url": "./index.html#/filtro",
-      "description": "Buscar escalas por queixa e idade"
+      "url": "./index.html#/filtro"
     },
     {
+      "description": "Prontuário com anamnese e marcos",
+      "icons": [
+        {
+          "sizes": "192x192",
+          "src": "icon-192.png",
+          "type": "image/png"
+        }
+      ],
       "name": "Prontuário Clínico",
       "short_name": "Prontuário",
-      "url": "./index.html#/prontuario",
-      "description": "Prontuário com anamnese e marcos"
+      "url": "./index.html#/prontuario"
     },
     {
+      "description": "Medicações com doses",
+      "icons": [
+        {
+          "sizes": "192x192",
+          "src": "icon-192.png",
+          "type": "image/png"
+        }
+      ],
       "name": "Farmacologia",
       "short_name": "Fármacos",
-      "url": "./index.html#/farmacologia",
-      "description": "142 medicações com doses"
+      "url": "./index.html#/farmacologia"
     }
-  ]
+  ],
+  "start_url": "./index.html#/",
+  "theme_color": "#7A1F2B"
 }

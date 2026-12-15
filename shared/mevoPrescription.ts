@@ -77,18 +77,52 @@ export function requiresSncrNumbering(kind: PrescriptionKind): boolean {
 
 export function validateDraft(draft: PrescriptionDraft): string[] {
   const errors: string[] = [];
-  if (!draft.clinicId || !draft.patientId || !draft.encounterId || !draft.prescriberId) {
+  if (
+    !draft.clinicId.trim() ||
+    !draft.patientId.trim() ||
+    !draft.encounterId.trim() ||
+    !draft.prescriberId.trim()
+  ) {
     errors.push("vínculo clínica/paciente/atendimento/prescritor é obrigatório");
   }
-  if (!draft.draftId) errors.push("draftId é obrigatório para idempotência");
+  if (!draft.draftId.trim()) errors.push("draftId é obrigatório para idempotência");
   if (draft.items.length === 0) errors.push("prescrição sem itens");
   for (const item of draft.items) {
-    if (!item.medicamento.trim() || !item.posologia.trim() || !item.quantidade.trim()) {
-      errors.push("item incompleto: medicamento, posologia e quantidade são obrigatórios");
+    if (
+      !item.medicamento.trim() ||
+      !item.apresentacao.trim() ||
+      !item.posologia.trim() ||
+      !item.quantidade.trim()
+    ) {
+      errors.push(
+        "item incompleto: medicamento, apresentação, posologia e quantidade são obrigatórios",
+      );
       break;
     }
   }
   return errors;
+}
+
+/**
+ * Impressão digital do conteúdo do rascunho. A chave de idempotência
+ * (draftId) só pode repetir a MESMA prescrição: reutilizar o draftId com
+ * outro paciente, tipo ou itens é conflito, nunca devolve a receita anterior
+ * em silêncio.
+ */
+export function draftFingerprint(draft: PrescriptionDraft): string {
+  return JSON.stringify([
+    draft.clinicId,
+    draft.patientId,
+    draft.encounterId,
+    draft.prescriberId,
+    draft.kind,
+    draft.items.map((item) => [
+      item.medicamento,
+      item.apresentacao,
+      item.posologia,
+      item.quantidade,
+    ]),
+  ]);
 }
 
 export interface PrescriptionProvider {
@@ -108,13 +142,29 @@ export class MockPrescriptionProvider implements PrescriptionProvider {
   readonly name = "mevo-mock";
   readonly real = false;
   private readonly byDraft = new Map<string, PrescriptionRecord>();
+  private readonly fingerprintByDraft = new Map<string, string>();
   failNextIssue = false;
 
   async issue(draft: PrescriptionDraft, at: string): Promise<PrescriptionRecord> {
     const errors = validateDraft(draft);
     if (errors.length > 0) throw new Error(`PRESCRIPTION_INVALID: ${errors.join("; ")}`);
+    // Notificação A/B/B2/Especial exige numeração SNCR (RDC 1.000/2025) e
+    // autorização da Vigilância: sem provedor real que forneça o número,
+    // bloquear — nunca emitir "emitida" com sncrNumber null nem inventar número.
+    if (requiresSncrNumbering(draft.kind)) {
+      throw new Error(
+        "PRESCRIPTION_SNCR_UNAVAILABLE: notificação exige numeração SNCR do provedor e autorização da Vigilância; emissão bloqueada sem integração homologada",
+      );
+    }
     const existing = this.byDraft.get(draft.draftId);
-    if (existing && existing.status !== "erro_envio") return existing;
+    if (existing && existing.status !== "erro_envio") {
+      if (this.fingerprintByDraft.get(draft.draftId) !== draftFingerprint(draft)) {
+        throw new Error(
+          "PRESCRIPTION_DRAFT_CONFLICT: draftId já emitido com conteúdo diferente; crie um novo rascunho",
+        );
+      }
+      return existing;
+    }
     if (this.failNextIssue) {
       this.failNextIssue = false;
       const failed: PrescriptionRecord = {
@@ -133,6 +183,7 @@ export class MockPrescriptionProvider implements PrescriptionProvider {
         history: [...(existing?.history ?? []), { status: "erro_envio", at, by: draft.prescriberId }],
       };
       this.byDraft.set(draft.draftId, failed);
+      this.fingerprintByDraft.set(draft.draftId, draftFingerprint(draft));
       return failed;
     }
     const record: PrescriptionRecord = {
@@ -156,6 +207,7 @@ export class MockPrescriptionProvider implements PrescriptionProvider {
       ],
     };
     this.byDraft.set(draft.draftId, record);
+    this.fingerprintByDraft.set(draft.draftId, draftFingerprint(draft));
     return record;
   }
 

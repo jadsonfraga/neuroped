@@ -79,7 +79,7 @@ export function AgendaReceptionDay({ providerId, today, date, onDateChange, busy
   // Plano de queda: a lista do dia em papel, sem fac-símile de assinatura.
   function printDaySheet() {
     if (!data) return;
-    const sheet = buildReceptionDaySheet(data.appointments, date, { agendaOf, generatedAtLocal: data.nowLocal, truncated: data.truncated });
+    const sheet = buildReceptionDaySheet(data.appointments, date, { agendaOf, generatedAtLocal: data.nowLocal, truncated: data.truncated, staleRead: day.isError });
     setPrintBlocked(!printPlainTextDocument({ title: sheet.title, text: sheet.text, includeOwnerFacsimile: false }));
   }
 
