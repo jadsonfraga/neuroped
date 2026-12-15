@@ -71,7 +71,12 @@ test("esteira sintética preserva observações e separa deslocamento, dois limi
   assert.equal(shift.selectedKey, "B");
   assert.deepEqual(shift.entries.get("B")!.session.records, {});
   assert.deepEqual(shift.entries.get("A")!.session.records,before.entries.get("A")!.session.records);
-  assert.equal(circuito.CIRCUITO60_PILOT_SUSPENDED,true);
+  // Piloto reativado por ordem direta expressa do Dr. Jadson em 2026-12-14
+  // às 20:44 -03 ("DESTRAVE O AMANDA 60 E COLOQUE ELE NO AR IMEDIATAMENTE"),
+  // que dispensou o teste fictício prévio: a suspensão declarada neste
+  // núcleo passa a ser `false` — o motor de dois blocos segue isolado e
+  // sem escrita clínica, mas o piloto do Circuito não está mais suspenso.
+  assert.equal(circuito.CIRCUITO60_PILOT_SUSPENDED,false);
 });
 
 test("pedido do médico não troca a estação; só responde com estação registrada do domínio pedido", () => {
