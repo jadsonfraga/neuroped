@@ -14,16 +14,30 @@ Digests SHA-256 dos bytes dos arquivos-fonte (12 primeiros caracteres). A API ca
 
 | Aba | id | Rota própria | Arquivo-fonte | Bytes | sha256 (12) |
 |---|---|---|---|---:|---|
-| Trilha 6–12 · Edição 1 | `trilha-observacao-6-a-12` | `/superpowers-trilha-6-12-ed1` | `Trilha-Observacao-6-a-12.html` | 20477 | `6445af575931` |
-| Trilha 6–12 · Edição 2 | `trilha-observacao-6-a-12-v2` | `/superpowers-trilha-6-12-ed2` | `Trilha-Observacao-6-a-12-v2.html` | 27135 | `33f73dd92a0e` |
-| Trilha 6–12 · Edição 3 | `trilha-observacao-6-a-12-v3` | `/superpowers-trilha-6-12-ed3` | `Trilha-Observacao-6-a-12-v3.html` | 31388 | `2f8d5e34f55b` |
-| Trilha 6–12 · Edição 4 | `trilha-observacao-6-a-12-v4` | `/superpowers-trilha-6-12-ed4` | `Trilha-Observacao-6-a-12-v4.html` | 37462 | `d549403c1658` |
-| Trilha 6–12 · Edição 5 | `trilha-observacao-6-a-12-v5` | `/superpowers-trilha-6-12-ed5` | `Trilha-Observacao-6-a-12-v5.html` | 44780 | `c0682feccea8` |
-| Circuito Visual · 2–6 | `circuito-visual-2-a-6` | `/superpowers-circuito-visual-2-6` | `Circuito-Visual-2-a-6.html` | 23497 | `cc7dcdd6fc6f` |
-| Circuito de Habilidades · 2–6 | `circuito-de-habilidades-2-a-6` | `/superpowers-circuito-habilidades-2-6` | `Circuito-de-Habilidades-2-a-6.html` | 28216 | `c3f76d108ae0` |
-| Circuito de Habilidades · 6–13 | `circuito-de-habilidades-6-a-13` | `/superpowers-circuito-habilidades-6-13` | `Circuito-de-Habilidades-6-a-13.html` | 32419 | `2cea6799663f` |
-| Oficina de Descobertas · 2–6 | `oficina-de-descobertas-2-a-6` | `/superpowers-oficina-descobertas-2-6` | `Oficina-de-Descobertas-2-a-6.html` | 27681 | `a4322bdf8c31` |
-| Oficina de Descobertas · 6–17 | `oficina-de-descobertas-6-a-17` | `/superpowers-oficina-descobertas-6-17` | `Oficina-de-Descobertas-6-a-17.html` | 30287 | `35f17fcf19a6` |
+| Trilha 6–12 · Edição 1 | `trilha-observacao-6-a-12` | `/superpowers-trilha-6-12-ed1` | `Trilha-Observacao-6-a-12.html` | 22445 | `9f5374f34ebb` |
+| Trilha 6–12 · Edição 2 | `trilha-observacao-6-a-12-v2` | `/superpowers-trilha-6-12-ed2` | `Trilha-Observacao-6-a-12-v2.html` | 29103 | `14dff6ce20e6` |
+| Trilha 6–12 · Edição 3 | `trilha-observacao-6-a-12-v3` | `/superpowers-trilha-6-12-ed3` | `Trilha-Observacao-6-a-12-v3.html` | 33356 | `9cf59cd91288` |
+| Trilha 6–12 · Edição 4 | `trilha-observacao-6-a-12-v4` | `/superpowers-trilha-6-12-ed4` | `Trilha-Observacao-6-a-12-v4.html` | 39430 | `707e70595951` |
+| Trilha 6–12 · Edição 5 | `trilha-observacao-6-a-12-v5` | `/superpowers-trilha-6-12-ed5` | `Trilha-Observacao-6-a-12-v5.html` | 46748 | `7865a49785a8` |
+| Circuito Visual · 2–6 | `circuito-visual-2-a-6` | `/superpowers-circuito-visual-2-6` | `Circuito-Visual-2-a-6.html` | 25465 | `9d55bf2e5389` |
+| Circuito de Habilidades · 2–6 | `circuito-de-habilidades-2-a-6` | `/superpowers-circuito-habilidades-2-6` | `Circuito-de-Habilidades-2-a-6.html` | 30184 | `8f4ce2e856b5` |
+| Circuito de Habilidades · 6–13 | `circuito-de-habilidades-6-a-13` | `/superpowers-circuito-habilidades-6-13` | `Circuito-de-Habilidades-6-a-13.html` | 34387 | `527e0608f1e3` |
+| Oficina de Descobertas · 2–6 | `oficina-de-descobertas-2-a-6` | `/superpowers-oficina-descobertas-2-6` | `Oficina-de-Descobertas-2-a-6.html` | 29649 | `3e1267438553` |
+| Oficina de Descobertas · 6–17 | `oficina-de-descobertas-6-a-17` | `/superpowers-oficina-descobertas-6-17` | `Oficina-de-Descobertas-6-a-17.html` | 32255 | `83d12043ffb1` |
+
+## Padrão de fases Preparar · Mostrar · Registrar (2026-12-15)
+
+Cada roteiro ganhou uma navegação de fases sobre as suas cinco seções, que já
+existiam nesta ordem: configuração (**Preparar**); mapa/escolha e apresentação
+(**Mostrar**); registro e resumo/fechamento (**Registrar**). Os botões da barra
+de fases rolam até a primeira seção da fase e marcam a fase atual; as ações
+reais da aplicadora (Apresentar/Mostrar, Registrar) também movem a marca. A
+rolagem respeita `prefers-reduced-motion`. É camada estrutural: nenhum item,
+texto, opção ou comportamento de observação mudou — os digests abaixo são os
+dos arquivos já com a navegação. A matriz aba a aba está em
+`docs/superpowers/MATRIZ_DEZ_ABAS.md`. Piloto: Oficina de Descobertas 2–6;
+depois o mesmo padrão nas outras nove, com o mesmo teste travando presença,
+ordem e lógica das fases nas dez.
 
 ## Como o conteúdo chega ao navegador
 

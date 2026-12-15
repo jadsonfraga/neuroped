@@ -57,6 +57,12 @@ export async function assertSuperpowersReport({ page, frame, id }) {
   });
   try {
     // Exercita a cópia em modo tela, antes de alterar a mídia para impressão.
+    // O botão fica abaixo da dobra num documento com rolagem aninhada (página
+    // do app + documento da moldura): trazer o botão à vista e deixar a
+    // rolagem assentar antes do clique, para o clique físico não cair durante
+    // o deslocamento e deixar de alcançar o botão.
+    await frame.locator("#copy").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(350);
     await frame.locator("#copy").click();
     await status.filter({ hasText: /resumo selecionado/i }).waitFor({ state: "visible" });
     assert.equal(await report.evaluate(node => node.ownerDocument.defaultView.__syntheticClipboardWrites),
@@ -101,12 +107,16 @@ export async function assertSuperpowersReport({ page, frame, id }) {
   }
 
   page.once("dialog", (dialog) => dialog.dismiss());
+  await frame.locator("#reset").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(350);
   await frame.locator("#reset").click();
   assert.equal(await report.inputValue(), saved, `${id}: cancelar limpeza não perde registros`);
   await frame.locator("#note").fill("Novo rascunho sintético");
   assert.notEqual(await report.inputValue(), saved, id);
   assert.equal(await status.innerText(), "", `${id}: aviso da cópia anterior não pode valer para um resumo editado`);
   page.once("dialog", (dialog) => dialog.accept());
+  await frame.locator("#reset").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(350);
   await frame.locator("#reset").click();
   assert.equal(await report.inputValue(), initial, `${id}: limpeza confirmada devolve o estado inicial`);
   assert.equal(await status.innerText(), "", id);

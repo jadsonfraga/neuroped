@@ -132,3 +132,24 @@ describe("Superpowers · requisitos por tipo de roteiro", () => {
     });
   }
 });
+
+describe("Superpowers · padrão de fases Preparar · Mostrar · Registrar", () => {
+  const phasesOf = (html: string) =>
+    [...html.matchAll(/<section\b[^>]*\bdata-phase="([a-z]+)"/g)].map((m) => m[1]);
+  for (const doc of docs) {
+    it(`${doc.file}: navegação de fases presente, completa e na ordem da sessão`, () => {
+      assert.match(doc.html, /<nav class="phases" aria-label="Fases da sessão">/, doc.file);
+      for (const phase of ["preparar", "mostrar", "registrar"]) {
+        assert.match(doc.html, new RegExp(`data-phase-target="${phase}"`), `${doc.file}: botão ${phase}`);
+      }
+      const order = phasesOf(doc.html);
+      assert.ok(order.length >= 3, `${doc.file}: seções marcadas por fase`);
+      assert.deepEqual(
+        [...new Set(order)],
+        ["preparar", "mostrar", "registrar"],
+        `${doc.file}: fases fora de ordem ou ausentes: ${order.join(",")}`,
+      );
+      assert.match(codeOf(doc.html), /data-phase-target/, `${doc.file}: lógica das fases`);
+    });
+  }
+});

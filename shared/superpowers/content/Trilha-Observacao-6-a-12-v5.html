@@ -24,23 +24,30 @@ dialog{width:min(94vw,930px);max-width:none;max-height:94dvh;background:#f8fcfa;
 
 .checkcard{border:1px solid #b8d1c9;border-radius:15px;background:#f9fcfa;padding:.4rem .85rem;margin:.8rem 0}
 #childContext{font-weight:650;color:var(--world-ink);max-width:58ch}#primaryTarget{font-weight:800;color:#143a4e;font-size:1.08rem}#evidence{font-size:.95rem}.missiondetail{padding:.35rem .15rem}.shortcuts{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 .8rem}.shortcuts button{font-size:.88rem;padding:.35rem .55rem}
+
+.phases{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;background:var(--paper,#fff);border:1px solid var(--line,#b8d0ca);border-radius:18px;padding:.7rem 1.1rem;margin:0 0 .85rem}
+.phases-label{font-weight:800;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase}
+.phases button{min-height:44px}
+section[data-phase]{scroll-margin-top:1rem}
 </style>
 <header><div class="tag">NEUROPED · EDIÇÃO 5 · PROTÓTIPO PARA REVISÃO</div><h1>Trilha de Observação<br>6 a 12 anos</h1><p>Oito missões curtas, três recortes de idade e dois modos: apresentação à criança e registro profissional. O registro é descritivo: sem pontuação, corte ou conclusão diagnóstica.</p></header>
 <main>
+<nav class="phases" aria-label="Fases da sessão"><span class="phases-label">Fases da sessão</span><button type="button" data-phase-target="preparar" aria-current="true">1 · Preparar</button><button type="button" data-phase-target="mostrar">2 · Mostrar</button><button type="button" data-phase-target="registrar">3 · Registrar</button></nav>
+
 <details class="guide"><summary>Antes de começar: como aplicar e interpretar</summary><p>Combine a atividade e o direito de pausar, recusar ou usar outra forma de resposta. Escolha pela compreensão, modo de comunicação e acesso naquela sessão, não só pela idade. Use a fala, os gestos, a escrita, o apontar ou a comunicação aumentativa e alternativa (CAA) habituais. Não retire apoios de acesso para criar uma condição artificial.</p><p>Espere uma iniciativa natural, faça um convite e, quando útil, ofereça uma pista ou um modelo. Registre tentativas separadamente. Não exija contato ocular, não premie uma resposta clínica específica e não provoque desconforto. As cenas da tela são opcionais; leia em voz alta se a leitura não for o alvo.</p><p>Este roteiro autoral se inspira apenas no princípio público de observação planejada e adaptada à comunicação, não em atividades, códigos ou regras do ADOS‑2. É investigativo: não equivale ao ADOS‑2, não estabelece nem exclui TEA e não estima nível de suporte. Integre história do desenvolvimento, relatos independentes, funcionamento em contextos habituais e hipóteses alternativas. Na organização, separe a comunicação social das observações de repetição, flexibilidade e reatividade; nenhuma delas vale como critério isolado. A idade muda o cenário; a comunicação funcional muda a forma de apresentar e responder, independentemente da idade. As três faixas desta trilha não correspondem a módulos do ADOS‑2. Veja a <a href="https://www.hogrefe.com/pt/shop/ados-2.html" target="_blank" rel="noopener noreferrer">descrição da editora do ADOS‑2</a> e o <a href="https://www.nice.org.uk/guidance/cg128/chapter/recommendations" target="_blank" rel="noopener noreferrer">NICE CG128, seção de avaliação diagnóstica</a>.</p></details>
-<section aria-label="Identificação mínima"><div class="grid">
+<section data-phase="preparar" aria-label="Identificação mínima"><div class="grid">
 <label>Código local, sem nome<input id="code" autocomplete="off" maxlength="40"></label>
 <label>Idade em meses (72–155)<input id="age" type="number" min="72" max="155" step="1" inputmode="numeric"></label>
 <label>Faixa do cenário<select id="band"><option value="0">6–7 anos</option><option value="1">8–9 anos</option><option value="2">10–12 anos</option></select></label>
 <label>Modo de resposta<select id="mode"><option>Sem preferência registrada</option><option>Gestos, figuras ou CAA</option><option>Palavras ou frases curtas</option><option>Conversa, escrita ou CAA fluente</option><option>Modo misto</option></select></label>
 <label>Observador (iniciais)<input id="observer" maxlength="25" autocomplete="off"></label><label>Acesso e condições da sessão<input id="access" placeholder="Ex.: CAA habitual, sala silenciosa" maxlength="160" autocomplete="off"></label>
 </div><p class="sub" id="agehint" role="status">Faixas ajustam o cenário, não definem desempenho esperado.</p></section>
-<section><h2>Escolha uma estação</h2><nav id="trail" aria-label="Estações"></nav><small id="progress" role="status">0 de 8 estações com alguma tentativa registrada. Isso não é um escore.</small></section>
+<section data-phase="mostrar"><h2>Escolha uma estação</h2><nav id="trail" aria-label="Estações"></nav><small id="progress" role="status">0 de 8 estações com alguma tentativa registrada. Isso não é um escore.</small></section>
 <div class="visit">
-<section id="task" tabindex="-1"><h2 id="name"></h2><div class="scene" id="scene" aria-label="Cartões opcionais da situação"></div><div class="launch"><button class="primary" id="openMap">Abrir mapa para a criança</button><button id="present">Mostrar esta missão</button><button id="quickpause">Pausa neutra</button></div><p class="micro">A criança pode escolher a ordem no mapa. Nas atividades de escolha, o cartão pode ser tocado ou apontado. O toque não entra no registro.</p><div class="checkcard">
+<section data-phase="mostrar" id="task" tabindex="-1"><h2 id="name"></h2><div class="scene" id="scene" aria-label="Cartões opcionais da situação"></div><div class="launch"><button class="primary" id="openMap">Abrir mapa para a criança</button><button id="present">Mostrar esta missão</button><button id="quickpause">Pausa neutra</button></div><p class="micro">A criança pode escolher a ordem no mapa. Nas atividades de escolha, o cartão pode ser tocado ou apontado. O toque não entra no registro.</p><div class="checkcard">
 <p id="primaryTarget"></p><p class="say" id="say"></p><p id="setup"></p><p id="evidence"></p><p id="ageFlow" class="micro"></p><p class="caution" id="boundary"></p>
 </div><details class="missiondetail"><summary>Adaptação e cuidados de interpretação</summary><p id="adapt"></p><p id="observe"></p><p id="limit"></p></details><div class="row"><button id="prev">Anterior</button><button id="next">Próxima</button></div></section>
-<section aria-label="Registro da tentativa"><h2>Registro da aplicadora</h2><p id="registerTarget" class="sub"></p><p class="sub">Uma tentativa por oportunidade. Registre separadamente o que ocorreu antes e depois da ajuda.</p>
+<section data-phase="registrar" aria-label="Registro da tentativa"><h2>Registro da aplicadora</h2><p id="registerTarget" class="sub"></p><p class="sub">Uma tentativa por oportunidade. Registre separadamente o que ocorreu antes e depois da ajuda.</p>
 <div class="shortcuts" role="group" aria-label="Atalhos de desfecho"><button id="skipOpportunity" type="button">Sem oportunidade</button><button id="skipRefusal" type="button">Recusou</button><button id="skipAccess" type="button">Não acessível</button></div><div class="grid">
 <label>Oportunidade ou apoio<select id="support"><option value="">Selecione</option><option>Oportunidade natural, sem convite</option><option>Convite inicial</option><option>Repetição neutra</option><option>Pista adicional</option><option>Demonstração</option><option>Não houve oportunidade</option><option>Outro apoio</option></select></label>
 <label>Desfecho<select id="result"><option value="">Selecione</option><option>Ocorreu</option><option>Não ocorreu nesta oportunidade</option><option>Sem oportunidade</option><option>Não acessível</option><option>Recusou</option><option>Pausada ou pulada</option><option>Inconclusivo</option></select></label></div>
@@ -48,7 +55,7 @@ dialog{width:min(94vw,930px);max-width:none;max-height:94dvh;background:#f8fcfa;
 <label>Ação ou fala literal e condições<textarea id="note" placeholder="Ex.: Após o convite, apontou para o barco e virou a tela para o adulto." maxlength="950"></textarea></label>
 <div class="row"><button class="primary" id="add">Registrar tentativa</button><button id="clearDraft">Limpar campos desta estação</button></div><p id="warn" role="status"></p><div id="attempts"></div></section>
 </div>
-<section id="closing"><h2>Fechamento para revisão</h2><p class="sub">Descreva convergências e diferenças sem transformar relato em observação nem ausência de oportunidade em achado negativo.</p><div class="grid">
+<section data-phase="registrar" id="closing"><h2>Fechamento para revisão</h2><p class="sub">Descreva convergências e diferenças sem transformar relato em observação nem ausência de oportunidade em achado negativo.</p><div class="grid">
 <label>Família: informante, exemplo e contexto<textarea id="family" maxlength="1400"></textarea></label>
 <label>Escola: informante, exemplo e contexto<textarea id="school" maxlength="1400"></textarea></label>
 <label>História e impacto: desde quando, função, possíveis perdas<textarea id="history" maxlength="1400"></textarea></label>
@@ -234,4 +241,22 @@ $('backMap').onclick=mapView;$('rehearse').onclick=practice;$('togglePause').onc
 $('backAdult').onclick=()=>$('child').close();
 $('child').addEventListener('close',()=>{$('childCards').replaceChildren();$(openedBy).focus()});
 go(0);finish();
-</script></html>
+</script>
+<script>
+(function(){
+  var steps=[].slice.call(document.querySelectorAll('[data-phase-target]'));
+  var sections=[].slice.call(document.querySelectorAll('section[data-phase]'));
+  function setCurrent(name){steps.forEach(function(b){if(b.getAttribute('data-phase-target')===name){b.setAttribute('aria-current','true');}else{b.removeAttribute('aria-current');}});}
+  function goTo(name){var target=null;sections.forEach(function(s){if(!target&&s.getAttribute('data-phase')===name){target=s;}});setCurrent(name);if(target){var calm=window.matchMedia('(prefers-reduced-motion: reduce)').matches;target.scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});}}
+  steps.forEach(function(b){b.addEventListener('click',function(){goTo(b.getAttribute('data-phase-target'));});});
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(!t||t.nodeType!==1||t.hasAttribute('data-phase-target')){return;}
+    var label=(t.textContent||'').trim();
+    if(/^(apresentar|mostrar|abrir)/i.test(label)){setCurrent('mostrar');}
+    if(/^registrar/i.test(label)){setCurrent('registrar');}
+  });
+  setCurrent('preparar');
+})();
+</script>
+</html>
