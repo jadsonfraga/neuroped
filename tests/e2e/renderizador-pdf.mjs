@@ -101,6 +101,10 @@ try {
   await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
   await page.locator('[data-testid="login-form"] button[type="submit"]').click();
   await page.getByRole("heading", { name: "Renderizador" }).waitFor({ timeout: 20000 });
+  // O menu lateral monta depois do título: espera o link em vez de contar na
+  // hora (a contagem imediata falhava ao acaso no CI). waitFor ainda falha se
+  // o link não existir.
+  await page.locator('a[href$="/renderizador"]').first().waitFor({ state: "attached", timeout: 20000 });
   assert.ok(await page.locator('a[href$="/renderizador"]').count());
   // O painel da assinatura aparece desde o início, avisando que não há assinatura neste navegador.
   await page.getByTestId("signature-panel").getByText("Sem assinatura manuscrita neste navegador").waitFor();
