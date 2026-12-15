@@ -133,4 +133,15 @@ for (const doc of [dataSafety, release]) {
   }
 }
 
+
+// Atos do titular em um só lugar, com custo e passo, sem fingir execução
+// e apontando só para documentos que existem.
+const atos = read("android-twa/store/atos-do-dr-jadson.md");
+assert.match(atos, /Nada aqui foi feito por agente/);
+assert.match(atos, /US\$ 25/);
+for (const ref of atos.matchAll(/`([a-z0-9/_.-]+\.md)`/g)) {
+  assert.ok(existsSync(join(root, "android-twa/store", ref[1])), `atos cita arquivo inexistente: ${ref[1]}`);
+}
+assert.doesNotMatch(atos, /nesplora|\bEEG\b/i);
+
 console.log("android-twa-static: OK");
