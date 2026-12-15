@@ -56,7 +56,16 @@ nesta sessão. Domínio sem estação ativa nunca aparece como avaliado.
 
 ## Matriz faixa × domínio
 
-A matriz canônica está em [`docs/clinical/CIRCUITO_AMANDA_60_MATRIZ.md`](clinical/CIRCUITO_AMANDA_60_MATRIZ.md), gerada de `prepareAmandaPlan` e `circuitMatrix`. Ela lista as 17 faixas, os cartões de origem e as lacunas. A atribuição de motricidade fina só cobre cartões cujo texto de origem descreve marca ou traço; a opção de desenhar uma resposta não equivale a uma estação motora fina. Uma lacuna clínica é pulável e nunca oferece roteiro inventado à criança.
+A matriz canônica está em [`docs/clinical/CIRCUITO_AMANDA_60_MATRIZ.md`](clinical/CIRCUITO_AMANDA_60_MATRIZ.md), gerada de `prepareAmandaPlan` e `circuitMatrix` (`circuito60.ts`, com `renderMatrixText()`; a tabela regenerada confere com o documento, divergindo só o cabeçalho "Minutos ativos"). A revisão da sessão abre com o **resumo legível** (`renderSessionSummaryText`): uma linha por domínio, com o apoio usado e a lacuna declarada, antes do mapa completo. Ela lista as 17 faixas, os cartões de origem e as lacunas. A atribuição de motricidade fina só cobre cartões cujo texto de origem descreve marca ou traço; a opção de desenhar uma resposta não equivale a uma estação motora fina. Uma lacuna clínica é pulável e nunca oferece roteiro inventado à criança.
+
+## Atividade aprovada em destaque — História em três cenas (48–59 meses)
+
+A missão EON `eon-4-language` ("História em três cenas", sequência de 3 cenas,
+domínio de origem linguagem) é a estação EON da rota de 4 anos: ativa,
+essencial de Linguagem, com o cartão da assistente derivado do convite e do
+guia da própria missão. O mapeamento estação → domínio → mapa está travado
+por `tests/unit/circuito-amanda-60-historia-3-cenas.test.ts`. Fora de
+48–59 meses a estação EON é outra missão; nenhum conteúdo novo foi criado.
 
 ## Lacunas clínicas — propostas descritivas separadas (NÃO estão na rota ativa)
 
@@ -110,3 +119,16 @@ estruturada assertiva para a decisão do Dr. Jadson. Normatização/validação 
 etapa futura de estudo próprio (amostra, ética e análise próprias), registrada
 como futura, nunca como fato. Testes:
 `tests/unit/circuito-amanda-60-rigor.test.ts`.
+
+## Curadoria nas 9 áreas do Dr. Jadson (2026-12-14)
+
+Camada aditiva de leitura sobre esta mesma rota: `client/src/features/amanda/curadoria60.ts`
+reorganiza o conteúdo existente nas **19 faixas anuais (2–20 anos) × 9 áreas**
+(habilidades gerais, motora, linguagem, reconhecimento visual, conhecimentos
+gerais, leitura, escrita, aritmética, comportamento), classificando cada item
+pela atividade de origem e pela demanda real (o banco de Testes Cognitivos é
+condensado como referência; nada foi promovido à rota nem criado). A revisão
+da sessão mostra o bloco "Curadoria por áreas" para a faixa da criança.
+Matriz completa: [`docs/clinical/CURADORIA_AMANDA60_MATRIZ_2026-12-14.md`](clinical/CURADORIA_AMANDA60_MATRIZ_2026-12-14.md).
+Testes: `tests/unit/curadoria-amanda-60.test.ts` (em `npm run test:amanda`).
+A faixa de 20 anos é lacuna estrutural (teto atual do app: 239 meses).

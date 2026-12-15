@@ -62,22 +62,9 @@
 .np-sidebar-scroll {
   scrollbar-width: thin;
   scrollbar-color: hsl(var(--sidebar-foreground) / 0.16) transparent;
-  /* Fades sutis nas bordas: o conteúdo "entra" e "sai" da vista em vez de
-     ser guilhotinado pelo cabeçalho e pelo rodapé. */
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    black 0.85rem,
-    black calc(100% - 1.1rem),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    black 0.85rem,
-    black calc(100% - 1.1rem),
-    transparent 100%
-  );
+  /* O primeiro e o último destino precisam ficar legíveis até a borda. */
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 0.35rem;
   padding-bottom: 0.6rem;
 }
 
@@ -238,12 +225,7 @@
 .np-side-hero__label {
   position: relative;
   z-index: 1;
-  /* Duas linhas em vez de reticências: "Super NeuroPad Game" e "Dyslexia
-     Risk · Jogo 5–18" eram cortados no menu de 256 px do desktop. */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
+  display: block;
   white-space: normal;
   overflow-wrap: anywhere;
   font-size: 12px;
@@ -755,5 +737,24 @@
   .np-nav-item:hover,
   .np-side-login:hover {
     transform: none !important;
+  }
+}
+
+/* Janela baixa (ex.: 974×521): marca e rodapé compactam para a navegação
+   não ficar esmagada, e a área rolável ganha respiro final real em vez de
+   depender só do fade, que fazia o último item parecer cortado. */
+@media (max-height: 600px) {
+  .np-side-brand {
+    padding-block: 0.35rem;
+  }
+
+  .np-side-footer {
+    flex-shrink: 0;
+    padding-block: 0.35rem;
+  }
+
+  .np-sidebar-scroll {
+    padding-bottom: 1.25rem;
+    scroll-padding-bottom: 1.25rem;
   }
 }

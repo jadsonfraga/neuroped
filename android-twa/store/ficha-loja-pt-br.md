@@ -74,8 +74,8 @@ conteúdo e dados exibidos.
   gerados da identidade atual por
   `android-twa/scripts/generate-store-assets.py` (escudo com respiro na
   zona segura, silhueta monocromática, gráfico sem promessa de resultado).
-  Os PNGs gerados aguardam commit binário (o push deste ambiente só aceita
-  UTF-8); só então apontar manifest/TWA para eles. O antigo
+  Os PNGs gerados estão commitados, e manifest/TWA apontam para eles
+  (`android-twa/store/assets/feature-graphic-1024x500.png`). O antigo
   `store-assets/feature-graphic.png` (1536×1024) está fora do tamanho.
 
 ## Classificação de conteúdo (questionário IARC — respostas honestas)

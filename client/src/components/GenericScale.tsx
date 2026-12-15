@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { ConfirmClearDraftButton } from "@/components/ScaleDraftLoading";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ScaleReference } from "@/components/ScaleReference";
+import { ScaleDraftRestoredNotice } from "@/components/ScaleDraftLoading";
 import { WhatsAppShare } from "@/components/WhatsAppShare";
 import { Mascote } from "@/components/Mascote";
 import { celebrate } from "@/lib/confetti";
@@ -188,6 +188,14 @@ export interface ScaleConfig {
    * da mudança fiquem distinguíveis (ver SaveToPatient.tsx).
    */
   instrumentVersion?: string;
+  /**
+   * Exibir o escore calculado por `onCalculate` no resultado. Opt-in por
+   * instrumento: só declarar `true` quando a regra de pontuação já existe
+   * no repo para aquela escala. Sem isso, o resultado é só a transcrição
+   * por extenso (decisão do autor, 2026 — revogada pontualmente pelo autor
+   * em 2026-12-11 para os instrumentos com regra existente, ex.: GAD-7).
+   */
+  showScore?: boolean;
   onCalculate: (answers: Record<string, number>) => {
     total?: number;
     totalLabel?: string;
@@ -251,6 +259,7 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
     setAnswers,
     ready: draftReady,
     restored: draftRestored,
+    restoredAt: choiceDraftRestoredAt,
     status: draftStatus,
     inMemoryOnly: choiceDraftInMemory,
     clearDraft,
@@ -274,6 +283,7 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
     setValue: setTextAnswers,
     ready: textDraftReady,
     restored: textDraftRestored,
+    restoredAt: textDraftRestoredAt,
     status: textDraftStatus,
     inMemoryOnly: textDraftInMemory,
     clearDraft: clearTextDraft,
@@ -363,6 +373,11 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
       ) ?? false,
   );
   const draftRestoredAny = draftRestored || textDraftRestored;
+  const draftRestoredAt = Math.max(choiceDraftRestoredAt ?? 0, textDraftRestoredAt ?? 0) || null;
+  // Rascunho restaurado não tem paciente vinculado: as respostas só são
+  // usadas depois de confirmação explícita ("Manter respostas").
+  const [draftAcknowledged, setDraftAcknowledged] = useState(false);
+  const draftPendingConfirmation = draftRestoredAny && !draftAcknowledged;
   const draftInMemory = choiceDraftInMemory || textDraftInMemory;
   const draftStatusAny =
     draftStatus === "error" || textDraftStatus === "error"
@@ -398,6 +413,12 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
   }
 
   function handleSubmit() {
+    if (draftPendingConfirmation) {
+      softTap();
+      haptic.notify();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     setSubmitAttempted(true);
     if (!allAnswered) {
       softTap();
@@ -439,6 +460,7 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
     setApplicationDate(null);
     closeSafetyGate();
     setSubmitAttempted(false);
+    setDraftAcknowledged(false);
     void Promise.all([clearDraft(), clearTextDraft()]);
   }
 
@@ -551,8 +573,10 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
   }
 
   if (showResult) {
-    // Transcrição por extenso: perguntas + respostas selecionadas. É o resultado
-    // que o app entrega — sem escore, corte ou classificação (pedido do autor).
+    // Transcrição por extenso: perguntas + respostas selecionadas, exibida
+    // uma única vez no ClinicalReport abaixo. O escore só aparece para
+    // instrumentos com `showScore` (regra de pontuação existente no repo).
+    const score = config.showScore ? config.onCalculate(answers) : null;
     const qaItems = allItems.map((item) => {
       const answer =
         item.responseType === "text"
@@ -645,113 +669,45 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
           </Card>
         )}
 
-        <Card className="border-card-border overflow-hidden">
-          <CardContent className="p-6 space-y-5">
-            {/* RESULTADO = perguntas e respostas por extenso. Sem escore, ponto de
-                corte, percentual ou classificação — o registro fiel do que foi
-                perguntado e do que foi respondido, para o profissional fazer a
-                própria análise clínica (pedido do autor, 2026). */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-3">
+        {score && (
+          <Card className="border-card-border" data-testid="scale-score-result">
+            <CardContent className="p-6 space-y-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3
                   className="text-lg text-foreground"
                   style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
                 >
-                  Perguntas e respostas
+                  {score.totalLabel ?? "Pontuação total"}
                 </h3>
-                <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
-                  {answered}/{allItems.length}
-                </span>
+                {typeof score.total === "number" && (
+                  <span className="text-3xl font-black tabular-nums text-primary">
+                    {score.total}
+                  </span>
+                )}
               </div>
-              {config.domains.map((d, di) => (
-                <div key={di} className="space-y-2">
-                  {config.domains.length > 1 && (
-                    <div className="flex items-center gap-2 pt-1">
-                      <span
-                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
-                        aria-hidden="true"
-                      />
-                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary">
-                        {d.name}
-                      </p>
-                    </div>
-                  )}
-                  <ol className="space-y-2">
-                    {d.items.map((item, ii) => {
-                      const key = `${di}-${ii}`;
-                      const idx = answers[key];
-                      const textResponse = textAnswers[key]?.trim();
-                      const answeredItem =
-                        itemResponseType(item) === "text"
-                          ? Boolean(textResponse)
-                          : idx !== undefined;
-                      const positiveSentinel =
-                        itemSentinel(item)?.positiveOptionIndexes.includes(
-                          idx ?? Number.NaN,
-                        ) ?? false;
-                      const rawResponse =
-                        itemResponseType(item) === "text"
-                          ? textResponse || "Não respondida"
-                          : idx !== undefined
-                            ? (itemOptions(item, config.labels)[idx] ?? `Opção ${idx + 1}`)
-                            : "Não respondida";
-                      const resp = positiveSentinel
-                        ? `⚠️ ALERTA POSITIVO — ${rawResponse}`
-                        : rawResponse;
-                      const globalN =
-                        config.domains
-                          .slice(0, di)
-                          .reduce((s, dd) => s + dd.items.length, 0) +
-                        ii +
-                        1;
-                      const emoji = itemEmoji(item);
-                      const example = itemExample(item);
-                      return (
-                        <li
-                          key={ii}
-                          className="rounded-xl border border-card-border bg-card/60 p-3 shadow-xs transition-shadow hover:shadow-sm"
-                        >
-                          <div className="flex items-start gap-2.5">
-                            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold tabular-nums text-primary">
-                              {globalN}
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <p className="text-sm leading-snug text-foreground">
-                                {emoji && (
-                                  <span
-                                    className="mr-1 opacity-70"
-                                    aria-hidden="true"
-                                  >
-                                    {emoji}
-                                  </span>
-                                )}
-                                {itemText(item)}
-                              </p>
-                              {example && (
-                                <p className="mt-1.5 rounded-lg border-l-2 border-primary/25 bg-muted/40 py-1 pl-2.5 pr-2 text-xs italic leading-snug text-muted-foreground">
-                                  {example}
-                                </p>
-                              )}
-                              <p
-                                className={`mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-semibold ${
-                                  answeredItem
-                                    ? "bg-primary/10 text-primary"
-                                    : "bg-muted text-muted-foreground"
-                                }`}
-                              >
-                                {resp}
-                              </p>
-                            </div>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+              {score.classification && (
+                <p className="text-base font-bold text-foreground">
+                  {score.classification}
+                </p>
+              )}
+              {score.domainResults && score.domainResults.length > 1 && (
+                <ul className="space-y-1 text-sm text-muted-foreground">
+                  {score.domainResults.map((domain) => (
+                    <li key={domain.domain} className="flex justify-between gap-3">
+                      <span>{domain.domain}</span>
+                      <span className="font-semibold tabular-nums text-foreground">
+                        {domain.score} — {domain.classification}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {score.description}
+              </p>
+            </CardContent>
+          </Card>
+        )}
 
         <LazyClinicalReport
           scaleName={config.title}
@@ -823,22 +779,20 @@ export function GenericScale({ config }: { config: ScaleConfig }) {
         </div>
       </motion.div>
 
-      {draftRestoredAny && !showResult && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-300/60 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800/50 px-3 py-2">
-          <p className="text-xs text-amber-800 dark:text-amber-200">
-            Respostas de uma aplicação anterior foram restauradas. Novo
-            paciente? Comece do zero.
-          </p>
-          <ConfirmClearDraftButton
-            answerCount={answered}
-            onClear={() => {
-              setShowResult(false);
-              setSubmitAttempted(false);
-              void Promise.all([clearDraft(), clearTextDraft()]);
-            }}
-          />
-        </div>
-      )}
+      <ScaleDraftRestoredNotice
+        visible={draftPendingConfirmation && !showResult}
+        restoredAt={draftRestoredAt}
+        answeredCount={answered}
+        answerCount={answered}
+        totalCount={total}
+        onKeep={() => setDraftAcknowledged(true)}
+        onClear={() => {
+          setShowResult(false);
+          setSubmitAttempted(false);
+          setDraftAcknowledged(false);
+          void Promise.all([clearDraft(), clearTextDraft()]);
+        }}
+      />
 
       <div className="sticky top-0 z-20 -mx-1 rounded-2xl border border-border/70 bg-background/95 p-3.5 shadow-sm backdrop-blur space-y-2">
         <div className="flex items-center justify-between text-xs">

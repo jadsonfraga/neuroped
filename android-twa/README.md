@@ -73,4 +73,5 @@ node tests/unit/android-twa-static.test.mjs
   assinatura/lançamento (conta, chave de upload, faixas, reversão):
   `store/lancamento-e-assinatura.md`. Ícone adaptativo (maskable com zona
   segura + monocromático) e gráfico de destaque 1024×500 são gerados por
-  `scripts/generate-store-assets.py`; os PNGs aguardam commit binário.
+  `scripts/generate-store-assets.py`; os PNGs gerados estão commitados e
+  manifest/TWA apontam para eles.
