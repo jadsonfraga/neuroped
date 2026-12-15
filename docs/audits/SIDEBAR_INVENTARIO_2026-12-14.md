@@ -142,3 +142,9 @@
 | 129 | PORTAIS E SUPORTE / Acessibilidade | `/acessibilidade` | 88 | PORTAIS E SUPORTE / Acessibilidade | Mantido |
 | 130 | PORTAIS E SUPORTE / Qualidade | `/qualidade` | 89 | PORTAIS E SUPORTE / Qualidade | Mantido |
 | 131 | Rodapé / Configurações | `/configuracoes` | 102 | Rodapé / Configurações | Mantido |
+
+## Reconciliação de 14/12, 22h (Petrolina)
+
+- Candidato atualizado sobre `cf8a7856e237ee500b63639341082c1b9966ce10`, sem alterações novas de rota ou conteúdo de outras frentes.
+- O workflow Superpowers falhou no head anterior porque contava três chamadas de filtragem em Layout. A filtragem passou para a projeção compartilhada da barra. A prova agora exige zero links para as quatro edições ocultas, um por edição visível, busca para todas e uso da mesma projeção pelo Layout. Reprodução local: 97/98 antes, 98/98 depois.
+- O #1834 segue separado. Ele propõe mostrar “Triar sem cadastrar” na barra, além de ajustes em destaque e menu mobile. Os dois destinos não são duplicados. Nenhuma alteração naquele PR.
