@@ -101,7 +101,9 @@ try {
   await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
   await page.locator('[data-testid="login-form"] button[type="submit"]').click();
   await page.getByRole("heading", { name: "Renderizador" }).waitFor({ timeout: 20000 });
-  assert.ok(await page.locator('a[href$="/renderizador"]').count());
+  // O título da rota pode chegar antes de a sessão abrir o grupo Documentos.
+  // Aguarde o link real da barra; a ausência continua reprovando o teste.
+  await page.locator('#sidebar-nav a[href$="/renderizador"]').waitFor({ state: "attached" });
   // O painel da assinatura aparece desde o início, avisando que não há assinatura neste navegador.
   await page.getByTestId("signature-panel").getByText("Sem assinatura manuscrita neste navegador").waitFor();
 
