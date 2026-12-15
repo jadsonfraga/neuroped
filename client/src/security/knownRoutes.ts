@@ -74,7 +74,6 @@ export const KNOWN_ROUTE_PATTERNS: readonly string[] = [
   "/ecsm",
   "/edi",
   "/efeitos-colaterais",
-  "/eletroencefalograma",
   "/emdi",
   "/ems",
   "/epilepsia",
