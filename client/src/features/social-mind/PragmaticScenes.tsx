@@ -61,6 +61,61 @@ function SceneStage({ scene, beatIndex, style }: { scene: PragmaticScene; beatIn
   );
 }
 
+/**
+ * Reprodutor da cena real: palco animado + controles de reprodução, com o
+ * estado de tempo (beat) interno. É o MESMO componente usado pela aba
+ * Pragmática e pela apresentação da cena dentro do Circuito Amanda 60 —
+ * a cena nunca é copiada nem remontada em outra bateria.
+ * `autoPlay` inicia a reprodução ao montar (tela da criança); `endMessage`
+ * mostra a frase de encerramento voltada à criança ao fim da cena.
+ */
+export function PragmaticScenePlayer({ scene, style, autoPlay = false, endMessage = false }: {
+  scene: PragmaticScene;
+  style: "kawaii" | "sober";
+  autoPlay?: boolean;
+  endMessage?: boolean;
+}) {
+  const [beatIndex, setBeatIndex] = useState(0);
+  const [playing, setPlaying] = useState(autoPlay);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (!playing) return;
+    timer.current = window.setTimeout(() => {
+      if (beatIndex + 1 < scene.beats.length) setBeatIndex(beatIndex + 1);
+      else setPlaying(false);
+    }, BEAT_MS);
+    return () => window.clearTimeout(timer.current);
+  }, [playing, beatIndex, scene]);
+
+  const finished = beatIndex >= scene.beats.length - 1 && !playing;
+  return (
+    <>
+      <SceneStage scene={scene} beatIndex={beatIndex} style={style} />
+      <div className="pc-controls">
+        <Button type="button" variant="outline" onClick={() => { setBeatIndex(0); setPlaying(true); }}>
+          <RotateCcw aria-hidden="true" /> Rever cena
+        </Button>
+        {playing ? (
+          <Button type="button" onClick={() => setPlaying(false)}><Pause aria-hidden="true" /> Pausar</Button>
+        ) : (
+          <Button type="button" onClick={() => { if (finished) setBeatIndex(0); setPlaying(true); }}>
+            <Play aria-hidden="true" /> {beatIndex === 0 ? "Assistir à cena" : "Continuar"}
+          </Button>
+        )}
+        <Button type="button" variant="outline" disabled={beatIndex >= scene.beats.length - 1}
+          onClick={() => { setPlaying(false); setBeatIndex(beatIndex + 1); }}>
+          Próximo tempo
+        </Button>
+        <span className="pc-progress" aria-label={`Tempo ${beatIndex + 1} de ${scene.beats.length}`}>
+          {scene.beats.map((_, index) => <i key={index} data-on={index <= beatIndex || undefined} />)}
+        </span>
+      </div>
+      {endMessage && finished && <p className="pc-child-end">Fim da história. Agora é a sua vez de contar!</p>}
+    </>
+  );
+}
+
 export function PragmaticScenes({ months, patientId }: { months: number; patientId?: string }) {
   const scenes = useMemo(() => pragmaticScenesForAge(months), [months]);
   const style = sceneStyleForAge(months);
@@ -71,8 +126,6 @@ export function PragmaticScenes({ months, patientId }: { months: number; patient
 
   const [sceneId, setSceneId] = useState<string>();
   const scene = scenes.find((candidate) => candidate.id === sceneId) ?? scenes[0];
-  const [beatIndex, setBeatIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
   const [childOpen, setChildOpen] = useState(false);
   const [comprehension, setComprehension] = useState<Comprehension | "">("");
   const [literal, setLiteral] = useState("");
@@ -80,28 +133,15 @@ export function PragmaticScenes({ months, patientId }: { months: number; patient
   const [records, setRecords] = useState<PragmaticSceneRecord[]>([]);
   const [savedPatientId, setSavedPatientId] = useState<string>();
   const [holdingExit, setHoldingExit] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
   const exitTimer = useRef<number | undefined>(undefined);
-
-  useEffect(() => {
-    if (!playing || !scene) return;
-    timer.current = window.setTimeout(() => {
-      if (beatIndex + 1 < scene.beats.length) setBeatIndex(beatIndex + 1);
-      else setPlaying(false);
-    }, BEAT_MS);
-    return () => window.clearTimeout(timer.current);
-  }, [playing, beatIndex, scene]);
 
   if (!scene) return null;
   const childScreenAllowed = pragmaticChildScreenAllowed(scene);
-  const finished = beatIndex >= scene.beats.length - 1 && !playing;
   const rows = records.length ? buildPragmaticSceneRows(months, records) : [];
 
   function selectScene(id: string) {
     setChildOpen(false);
     setSceneId(id);
-    setBeatIndex(0);
-    setPlaying(false);
     setComprehension("");
     setLiteral("");
     setObservation("");
@@ -129,7 +169,6 @@ export function PragmaticScenes({ months, patientId }: { months: number; patient
       exitTimer.current = undefined;
       setHoldingExit(false);
       setChildOpen(false);
-      setPlaying(false);
     }, 1200);
   }
   function cancelExitHold() {
@@ -137,31 +176,6 @@ export function PragmaticScenes({ months, patientId }: { months: number; patient
     exitTimer.current = undefined;
     setHoldingExit(false);
   }
-
-  const stage = (
-    <>
-      <SceneStage scene={scene} beatIndex={beatIndex} style={style} />
-      <div className="pc-controls">
-        <Button type="button" variant="outline" onClick={() => { setBeatIndex(0); setPlaying(true); }}>
-          <RotateCcw aria-hidden="true" /> Rever cena
-        </Button>
-        {playing ? (
-          <Button type="button" onClick={() => setPlaying(false)}><Pause aria-hidden="true" /> Pausar</Button>
-        ) : (
-          <Button type="button" onClick={() => { if (finished) setBeatIndex(0); setPlaying(true); }}>
-            <Play aria-hidden="true" /> {beatIndex === 0 ? "Assistir à cena" : "Continuar"}
-          </Button>
-        )}
-        <Button type="button" variant="outline" disabled={beatIndex >= scene.beats.length - 1}
-          onClick={() => { setPlaying(false); setBeatIndex(beatIndex + 1); }}>
-          Próximo tempo
-        </Button>
-        <span className="pc-progress" aria-label={`Tempo ${beatIndex + 1} de ${scene.beats.length}`}>
-          {scene.beats.map((_, index) => <i key={index} data-on={index <= beatIndex || undefined} />)}
-        </span>
-      </div>
-    </>
-  );
 
   return (
     <section className="pc-section" data-testid="pragmatica-cenas" aria-labelledby="pc-title">
@@ -194,10 +208,11 @@ export function PragmaticScenes({ months, patientId }: { months: number; patient
               {scene.beats.map((beat) => <li key={beat.caption}>{beat.caption}</li>)}
             </ol>
           </div>
-        ) : childOpen ? <p className="sm-muted">Cena aberta na tela da criança.</p> : stage}
+        ) : childOpen ? <p className="sm-muted">Cena aberta na tela da criança.</p>
+          : <PragmaticScenePlayer key={`assistente-${scene.id}`} scene={scene} style={style} />}
         {childScreenAllowed && (
           <div className="pc-controls">
-            <Button type="button" variant="outline" onClick={() => { setBeatIndex(0); setPlaying(true); setChildOpen(true); }}>
+            <Button type="button" variant="outline" onClick={() => setChildOpen(true)}>
               Abrir tela da criança
             </Button>
           </div>
@@ -276,9 +291,8 @@ export function PragmaticScenes({ months, patientId }: { months: number; patient
           <Dialog.Content className="pc-child" aria-describedby={undefined}
             onInteractOutside={(event) => event.preventDefault()}
             onEscapeKeyDown={(event) => event.preventDefault()}>
-            <Dialog.Title>{scene.mediated ? "Vamos ver uma história" : "Vamos ver uma história"}</Dialog.Title>
-            {stage}
-            {finished && <p className="pc-child-end">Fim da história. Agora é a sua vez de contar!</p>}
+            <Dialog.Title>Vamos ver uma história</Dialog.Title>
+            <PragmaticScenePlayer key={`crianca-${scene.id}`} scene={scene} style={style} autoPlay endMessage />
             <Button type="button" variant="outline"
               aria-label="Adulto: pressione e segure para voltar ao painel da assistente"
               onClick={(event) => event.preventDefault()}

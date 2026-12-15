@@ -53,9 +53,15 @@ test("curadoria: 4 anos — linguagem coberta na rota (História em três cenas)
   assert.ok(gerais.stations.some(s => s.title === "Arquiteto em dupla" && s.viaSwap));
 });
 
-test("curadoria: 2 anos — linguagem só via substituição DIRECT-5 existente (Comando simples); visual coberto na rota", () => {
+test("curadoria: 2 anos — linguagem coberta na rota pelas cenas da Pragmática (integração 2026-12-15); visual coberto na rota", () => {
+  // Estado anterior ("só via substituição DIRECT-5") mudou por ordem do
+  // Dr. Jadson em 2026-12-15: as cenas da Pragmática viraram estações da
+  // rota, então linguagem passa a ser coberta na rota. A substituição
+  // DIRECT-5 existente (Comando simples) continua registrada como tal.
   const linguagem = area(24, "linguagem");
-  assert.equal(linguagem.status, "via-substituicao");
+  assert.equal(linguagem.status, "coberta");
+  assert.ok(linguagem.stations.some(s => s.inRoute && s.source.includes("Pragmática")),
+    "as cenas devem constar como estações de linguagem na rota");
   assert.ok(linguagem.stations.some(s => s.title === "Comando simples" && s.viaSwap));
   const visual = area(24, "reconhecimento-visual");
   assert.equal(visual.status, "coberta");
