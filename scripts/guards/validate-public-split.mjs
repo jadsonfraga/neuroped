@@ -47,6 +47,7 @@ const MUST_BE_PUBLIC = [
   "/familia", "/agendar", "/marcacao", "/pre-consulta", "/pre-retorno", "/efeitos-colaterais", "/verificar",
   "/orientacao-parental", "/glossario", "/portal-familia",
   "/portal-familia/novidades", "/portal-familia/acesso",
+  "/portal-familia/alfabetizacao", // Material educativo para famílias, apenas em memória
   "/marcos-desenvolvimento", "/curvas-crescimento", "/caa",
   "/brincando-e-aprendendo", "/missao-saude",
   "/sobre", "/sobre-neuroped", "/servicos-clinica", "/termos", "/ajuda", "/acessibilidade", "/consentimento-lgpd",

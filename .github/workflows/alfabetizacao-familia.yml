@@ -1,0 +1,39 @@
+name: Alfabetização para famílias
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/alfabetizacao-familia.yml'
+      - 'client/src/features/alfabetizacao/**'
+      - 'client/src/pages/alfabetizacao-familia.tsx'
+      - 'client/src/pages/portal-familia.tsx'
+      - 'client/src/App.tsx'
+      - 'client/src/lib/publicRoutes.ts'
+      - 'client/src/security/knownRoutes.ts'
+      - 'tests/e2e/alfabetizacao-familia.mjs'
+      - 'tests/unit/alfabetizacao-familia-static.test.mjs'
+      - 'scripts/guards/validate-public-split.mjs'
+      - 'package-lock.json'
+
+permissions:
+  contents: read
+concurrency:
+  group: alfabetizacao-familia-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  portal-alfabetizacao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run validate:public
+      - run: node --test tests/unit/alfabetizacao-familia-static.test.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/e2e/alfabetizacao-familia.mjs

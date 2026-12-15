@@ -33,6 +33,7 @@ export const PUBLIC_ROUTES = [
   "/orientacao-parental", // Orientação aos Pais
   "/glossario", // Glossário (linguagem acessível)
   "/portal-familia", // Portal da Família (home pública)
+  "/portal-familia/alfabetizacao", // Brincadeiras de alfabetização, sem dados de pacientes
   "/portal-familia/novidades", // Conteúdo editorial público do portal
   "/portal-familia/acesso", // Orientação pública de acesso ao portal
   "/marcos-desenvolvimento", // Marcos do Desenvolvimento

@@ -168,6 +168,7 @@ const AvaliacaoMultiprofissionalPage = lazy(
 );
 const CalculadoraDosePage = lazy(() => import("@/pages/calculadora-dose"));
 const PortalFamiliaPage = lazy(() => import("@/pages/portal-familia"));
+const AlfabetizacaoFamiliaPage = lazy(() => import("@/pages/alfabetizacao-familia"));
 const FamiliaPage = lazy(() => import("@/pages/familia"));
 const PortalNovidadesPage = lazy(() => import("@/pages/portal-novidades-safe"));
 const PortalAcessoPage = lazy(() => import("@/pages/portal-acesso"));
@@ -606,6 +607,7 @@ function AppRouter() {
 
             <Route path="/familia" component={FamiliaPage} />
             <Route path="/portal-familia" component={PortalFamiliaPage} />
+            <Route path="/portal-familia/alfabetizacao" component={AlfabetizacaoFamiliaPage} />
             <Route
               path="/portal-familia/novidades"
               component={PortalNovidadesPage}
