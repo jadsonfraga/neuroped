@@ -153,3 +153,21 @@ describe("Superpowers · padrão de fases Preparar · Mostrar · Registrar", () 
     });
   }
 });
+
+describe("Superpowers · diferenças entre as cinco edições da Trilha", () => {
+  const editionSummaries = {
+    "trilha-observacao-6-a-12": "conduzir diretamente as oito estações",
+    "trilha-observacao-6-a-12-v2": "alternar entre a apresentação à criança e o registro profissional",
+    "trilha-observacao-6-a-12-v3": "ver um percurso e experimentar a mecânica",
+    "trilha-observacao-6-a-12-v4": "objetivo, como apresentar e o limite",
+    "trilha-observacao-6-a-12-v5": "cenário e a leitura separada das observações espontâneas",
+  } as const;
+  for (const [id, phrase] of Object.entries(editionSummaries)) {
+    it(`${id}: explica a diferença operacional e quando escolher a edição`, () => {
+      const doc = docs.find((item) => item.id === id);
+      assert.ok(doc, `${id}: fonte ausente`);
+      assert.match(doc.html, /data-superpowers-edition-summary/);
+      assert.match(textOf(doc.html), new RegExp(phrase, "i"));
+    });
+  }
+});

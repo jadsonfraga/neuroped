@@ -10,7 +10,7 @@ try {
     { asset: "2-a-6", min: 24, max: 83, lastBand: "4" },
     { asset: "6-a-17", min: 72, max: 215, lastBand: "3" },
   ]) {
-    const context = await browser.newContext({ viewport: { width: 390, height: 760 } });
+    const context = await browser.newContext({ viewport: { width: 320, height: 760 }, reducedMotion: "reduce" });
     const page = await context.newPage();
     await context.route("**/*", (route) => route.abort());
     const html = await readFile(new URL(`../../shared/superpowers/content/Oficina-de-Descobertas-${tool.asset}.html`, import.meta.url), "utf8");
@@ -20,6 +20,14 @@ try {
     const register = page.locator("#add");
     const dialog = page.locator("#child");
     const report = page.locator("#report");
+    if (tool.asset === "2-a-6") {
+      const prepare = page.locator("#oficina-prepare");
+      assert.equal(await prepare.isVisible(), true, "a primeira missão explica como preparar sem abrir o guia longo");
+      assert.match(await prepare.textContent(), /Obrigatório/i);
+      assert.match(await prepare.textContent(), /Opcional/i);
+      assert.match(await prepare.textContent(), /O que observar/i);
+      assert.match(await prepare.textContent(), /pausa/i);
+    }
     // Pelo contrato atual, a aplicadora pode escolher a faixa sem informar idade.
     assert.equal(await mission.isEnabled(), true);
     await age.fill(String(tool.max));
@@ -52,6 +60,21 @@ try {
     await mission.click();
     await dialog.waitFor({ state: "visible" });
     assert.match(await dialog.locator("#childTitle").textContent(), /\S/);
+    if (tool.asset === "2-a-6") {
+      assert.equal(await page.evaluate(() => document.activeElement?.id), "cue", "a primeira leitura da criança não cai na saída adulta");
+      await page.locator("#returnAdult").click();
+      await dialog.waitFor({ state: "hidden" });
+      await page.locator("#map button").nth(1).click();
+      await mission.click();
+      const choice = dialog.locator("#choices button").first();
+      await choice.click();
+      assert.equal(await choice.getAttribute("aria-pressed"), "true");
+      await page.locator("#pause").click();
+      assert.equal(await page.locator("#show").isVisible(), false);
+      await page.locator("#pause").click();
+      assert.equal(await choice.getAttribute("aria-pressed"), "true", "pausar e retomar preserva a escolha sem registrá-la");
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "sem rolagem horizontal em 320 px");
     await context.close();
   }
   console.log("[superpowers-oficinas] limites, frações, faixa, treino, recuperação do rascunho e tentativa válidos nas duas oficinas");
