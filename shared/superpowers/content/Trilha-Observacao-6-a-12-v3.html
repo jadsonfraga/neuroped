@@ -25,6 +25,9 @@ dialog{width:min(94vw,930px);max-width:none;max-height:94dvh;background:#f8fcfa;
 .phases{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;background:var(--paper,#fff);border:1px solid var(--line,#b8d0ca);border-radius:18px;padding:.7rem 1.1rem;margin:0 0 .85rem}
 .phases-label{font-weight:800;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase}
 .phases button{min-height:44px}
+#trail{grid-template-columns:repeat(4,minmax(0,1fr))}
+#trail>button{min-width:0;overflow-wrap:anywhere}
+@media(max-width:730px){#trail{grid-template-columns:repeat(2,minmax(0,1fr))}}
 section[data-phase]{scroll-margin-top:1rem}
 .edition-summary{margin:0 0 .85rem;padding:.75rem 1rem;border:1px solid #b9cfc7;border-radius:14px;background:#edf6f2}
 </style>
