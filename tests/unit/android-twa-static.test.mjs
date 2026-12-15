@@ -81,7 +81,7 @@ const pngSize = (p) => {
   assert.equal(b.toString("ascii", 1, 4), "PNG", `${p} nao e PNG`);
   return [b.readUInt32BE(16), b.readUInt32BE(20)];
 };
-// Os PNGs gerados aguardam commit binario (push deste ambiente e UTF-8):
+// Os PNGs gerados estao commitados (PR de residuo da #1772):
 // o script reprodutivel e obrigatorio; se os PNGs existirem, tamanho e
 // diferenca para o full-bleed sao conferidos, e manifest/TWA devem apontar
 // para eles.
@@ -132,5 +132,16 @@ for (const doc of [dataSafety, release]) {
     assert.ok(!banned.test(doc), `documento da loja com termo proibido: ${banned}`);
   }
 }
+
+
+// Atos do titular em um só lugar, com custo e passo, sem fingir execução
+// e apontando só para documentos que existem.
+const atos = read("android-twa/store/atos-do-dr-jadson.md");
+assert.match(atos, /Nada aqui foi feito por agente/);
+assert.match(atos, /US\$ 25/);
+for (const ref of atos.matchAll(/`([a-z0-9/_.-]+\.md)`/g)) {
+  assert.ok(existsSync(join(root, "android-twa/store", ref[1])), `atos cita arquivo inexistente: ${ref[1]}`);
+}
+assert.doesNotMatch(atos, /nesplora|\bEEG\b/i);
 
 console.log("android-twa-static: OK");

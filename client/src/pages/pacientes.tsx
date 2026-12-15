@@ -6,6 +6,7 @@ import { apiRequest, invalidateApiQueries } from "@/lib/queryClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { BackupPassphraseDialog } from "@/components/BackupPassphraseDialog";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -50,6 +51,13 @@ import {
   getWithRateLimitBackoff,
   loadAllPatientResults,
 } from "@/lib/patientResultsPagination";
+import {
+  BackupPassphraseError,
+  backupPassphraseProblem,
+  decryptBackup,
+  encryptBackup,
+  isEncryptedBackup,
+} from "@/lib/encryptedBackup";
 
 function calcAge(birthDate: string | null | undefined): string | null {
   if (!birthDate) return null;
@@ -214,6 +222,13 @@ export default function PacientesPage() {
   } | null>(null);
   const [backupLoading, setBackupLoading] = useState(false);
   const [importLoading, setImportLoading] = useState(false);
+  const [backupPassDialog, setBackupPassDialog] = useState<
+    null | { mode: "export" } | { mode: "import"; envelope: unknown }
+  >(null);
+  const [backupPass, setBackupPass] = useState("");
+  const [backupPassConfirm, setBackupPassConfirm] = useState("");
+  const [backupPassError, setBackupPassError] = useState<string | null>(null);
+  const [backupPassBusy, setBackupPassBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -249,12 +264,17 @@ export default function PacientesPage() {
     queryKey: patientQueryKey,
     enabled: !isRemoteClinical || (liveContextReady && !liveSearchPending),
     placeholderData: isRemoteClinical ? undefined : (previousData: any) => previousData,
-    queryFn: isRemoteClinical ? async () => {
-      const response = searchQuery
-        ? await apiRequest("POST", `${liveEndpoint}/search`, { clinicId: activeClinicId, q: searchQuery, cursor: liveCursor })
-        : await apiRequest("GET", `${liveEndpoint}?clinicId=${liveClinic}${liveCursor ? `&cursor=${encodeURIComponent(liveCursor)}` : ""}`);
-      return response.json();
-    } : undefined,
+    // No modo local vale o queryFn padrão (GET na própria chave). Passar
+    // `queryFn: undefined` apagaria esse padrão no React Query v5 e a lista
+    // nunca carregaria; por isso a chave só entra no modo remoto.
+    ...(isRemoteClinical ? {
+      queryFn: async () => {
+        const response = searchQuery
+          ? await apiRequest("POST", `${liveEndpoint}/search`, { clinicId: activeClinicId, q: searchQuery, cursor: liveCursor })
+          : await apiRequest("GET", `${liveEndpoint}?clinicId=${liveClinic}${liveCursor ? `&cursor=${encodeURIComponent(liveCursor)}` : ""}`);
+        return response.json();
+      },
+    } : {}),
   });
   const isLoading = isPatientQueryLoading || liveSearchPending;
   const patientPayload: any = patientsRaw;
@@ -415,6 +435,70 @@ export default function PacientesPage() {
       });
       return;
     }
+    openBackupPassDialog({ mode: "export" });
+  }
+
+  function openBackupPassDialog(
+    next: { mode: "export" } | { mode: "import"; envelope: unknown },
+  ) {
+    setBackupPass("");
+    setBackupPassConfirm("");
+    setBackupPassError(null);
+    setBackupPassDialog(next);
+  }
+
+  function closeBackupPassDialog() {
+    setBackupPass("");
+    setBackupPassConfirm("");
+    setBackupPassError(null);
+    setBackupPassDialog(null);
+  }
+
+  async function submitBackupPassphrase() {
+    if (!backupPassDialog || backupPassBusy) return;
+    if (backupPassDialog.mode === "export") {
+      const problem = backupPassphraseProblem(backupPass, backupPassConfirm);
+      if (problem) {
+        setBackupPassError(problem);
+        return;
+      }
+      const passphrase = backupPass;
+      closeBackupPassDialog();
+      await exportEncryptedBackup(passphrase);
+      return;
+    }
+    if (!backupPass) {
+      setBackupPassError("Digite a senha usada na exportação.");
+      return;
+    }
+    setBackupPassBusy(true);
+    let decrypted: unknown;
+    try {
+      decrypted = await decryptBackup(backupPassDialog.envelope, backupPass);
+    } catch (error) {
+      setBackupPassError(
+        error instanceof BackupPassphraseError
+          ? "Senha incorreta ou arquivo alterado. Nada foi importado."
+          : "Arquivo de backup cifrado inválido. Nada foi importado.",
+      );
+      return;
+    } finally {
+      setBackupPassBusy(false);
+    }
+    closeBackupPassDialog();
+    setImportLoading(true);
+    try {
+      await importBackupObject(decrypted);
+    } catch {
+      softError();
+      haptic.error();
+      toast({ title: "Backup corrompido ou formato inválido.", variant: "destructive" });
+    } finally {
+      setImportLoading(false);
+    }
+  }
+
+  async function exportEncryptedBackup(passphrase: string) {
     setBackupLoading(true);
     try {
       const backupPatients = await loadAllPatientsForBackup();
@@ -430,21 +514,23 @@ export default function PacientesPage() {
         patients: backupPatients,
         results,
       };
-      const blob = new Blob([JSON.stringify(backup, null, 2)], {
+      // O arquivo sai só cifrado: o JSON em claro nunca vira Blob/download.
+      const envelope = await encryptBackup(backup, passphrase);
+      const blob = new Blob([JSON.stringify(envelope)], {
         type: "application/json",
       });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `neuroped-backup-${localIsoDate()}.json`;
+      a.download = `neuroped-backup-${localIsoDate()}.cifrado.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 2_000);
       softSuccess();
       haptic.success();
       toast({
-        title: `Backup completo de ${backupPatients.length} paciente(s) exportado.`,
+        title: `Backup cifrado de ${backupPatients.length} paciente(s) exportado.`,
         description:
-          "Todos os pacientes e resultados foram carregados antes de salvar o arquivo.",
+          "O arquivo só abre com a senha escolhida. Guarde a senha separada do arquivo.",
       });
     } catch {
       softError();
@@ -475,84 +561,12 @@ export default function PacientesPage() {
     e.target.value = "";
     setImportLoading(true);
     try {
-      const backup = JSON.parse(await file.text());
-      if (
-        !backup.version ||
-        !Array.isArray(backup.patients) ||
-        !backup.results ||
-        typeof backup.results !== "object" ||
-        Array.isArray(backup.results) ||
-        backup.patients.some(
-          (patient: unknown) =>
-            !patient ||
-            typeof patient !== "object" ||
-            typeof (patient as { id?: unknown }).id !== "string" ||
-            typeof (patient as { name?: unknown }).name !== "string" ||
-            !Array.isArray(backup.results[(patient as { id: string }).id]),
-        )
-      ) {
-        toast({
-          title: "Backup incompleto ou inválido.",
-          description:
-            "O arquivo precisa conter todos os pacientes e suas listas de resultados.",
-          variant: "destructive",
-        });
+      const parsed = JSON.parse(await file.text());
+      if (isEncryptedBackup(parsed)) {
+        openBackupPassDialog({ mode: "import", envelope: parsed });
         return;
       }
-      let imported = 0;
-      let partial = 0;
-      let skipped = 0;
-      let failedResults = 0;
-      for (const p of backup.patients) {
-        try {
-          const pd: any = { name: p.name };
-          if (p.birthDate) pd.birthDate = p.birthDate;
-          if (p.notes) pd.notes = p.notes;
-          const res = await apiRequest("POST", "/api/patients", pd);
-          const newPatient = await res.json();
-          let patientComplete = true;
-          for (const r of backup.results[p.id]) {
-            try {
-              const responses = Array.isArray(r.responses)
-                ? r.responses
-                : Array.isArray(r.answers)
-                  ? r.answers
-                  : [];
-              if (responses.length === 0) {
-                throw new Error("Resultado sem respostas importáveis.");
-              }
-              await apiRequest("POST", "/api/results", {
-                patientId: newPatient.id,
-                scaleName: r.scaleName,
-                responses,
-                answers: responses,
-                patientAge: r.patientAge,
-              });
-            } catch {
-              failedResults++;
-              patientComplete = false;
-            }
-          }
-          if (patientComplete) imported++;
-          else partial++;
-        } catch {
-          skipped++;
-        }
-      }
-      invalidateApiQueries("/api/patients");
-      if (partial > 0 || skipped > 0 || failedResults > 0) {
-        softError();
-        haptic.error();
-        toast({
-          title: "Importação concluída com pendências.",
-          description: `${imported} paciente(s) integralmente importado(s); ${partial} criado(s) com resultados incompletos; ${skipped} não criado(s). ${failedResults} resultado(s) falharam.`,
-          variant: "destructive",
-        });
-      } else {
-        softSuccess();
-        haptic.success();
-        toast({ title: `${imported} paciente(s) integralmente importado(s).` });
-      }
+      await importBackupObject(parsed);
     } catch {
       softError();
       haptic.error();
@@ -562,6 +576,86 @@ export default function PacientesPage() {
       });
     } finally {
       setImportLoading(false);
+    }
+  }
+
+  async function importBackupObject(backup: any) {
+    if (
+      !backup.version ||
+      !Array.isArray(backup.patients) ||
+      !backup.results ||
+      typeof backup.results !== "object" ||
+      Array.isArray(backup.results) ||
+      backup.patients.some(
+        (patient: unknown) =>
+          !patient ||
+          typeof patient !== "object" ||
+          typeof (patient as { id?: unknown }).id !== "string" ||
+          typeof (patient as { name?: unknown }).name !== "string" ||
+          !Array.isArray(backup.results[(patient as { id: string }).id]),
+      )
+    ) {
+      toast({
+        title: "Backup incompleto ou inválido.",
+        description:
+          "O arquivo precisa conter todos os pacientes e suas listas de resultados.",
+        variant: "destructive",
+      });
+      return;
+    }
+    let imported = 0;
+    let partial = 0;
+    let skipped = 0;
+    let failedResults = 0;
+    for (const p of backup.patients) {
+      try {
+        const pd: any = { name: p.name };
+        if (p.birthDate) pd.birthDate = p.birthDate;
+        if (p.notes) pd.notes = p.notes;
+        const res = await apiRequest("POST", "/api/patients", pd);
+        const newPatient = await res.json();
+        let patientComplete = true;
+        for (const r of backup.results[p.id]) {
+          try {
+            const responses = Array.isArray(r.responses)
+              ? r.responses
+              : Array.isArray(r.answers)
+                ? r.answers
+                : [];
+            if (responses.length === 0) {
+              throw new Error("Resultado sem respostas importáveis.");
+            }
+            await apiRequest("POST", "/api/results", {
+              patientId: newPatient.id,
+              scaleName: r.scaleName,
+              responses,
+              answers: responses,
+              patientAge: r.patientAge,
+            });
+          } catch {
+            failedResults++;
+            patientComplete = false;
+          }
+        }
+        if (patientComplete) imported++;
+        else partial++;
+      } catch {
+        skipped++;
+      }
+    }
+    invalidateApiQueries("/api/patients");
+    if (partial > 0 || skipped > 0 || failedResults > 0) {
+      softError();
+      haptic.error();
+      toast({
+        title: "Importação concluída com pendências.",
+        description: `${imported} paciente(s) integralmente importado(s); ${partial} criado(s) com resultados incompletos; ${skipped} não criado(s). ${failedResults} resultado(s) falharam.`,
+        variant: "destructive",
+      });
+    } else {
+      softSuccess();
+      haptic.success();
+      toast({ title: `${imported} paciente(s) integralmente importado(s).` });
     }
   }
 
@@ -723,6 +817,25 @@ export default function PacientesPage() {
         </Dialog>
       </motion.div>
 
+      <BackupPassphraseDialog
+        open={backupPassDialog !== null}
+        mode={backupPassDialog?.mode}
+        passphrase={backupPass}
+        confirmation={backupPassConfirm}
+        error={backupPassError}
+        busy={backupPassBusy}
+        onPassphraseChange={(value) => {
+          setBackupPass(value);
+          setBackupPassError(null);
+        }}
+        onConfirmationChange={(value) => {
+          setBackupPassConfirm(value);
+          setBackupPassError(null);
+        }}
+        onSubmit={() => void submitBackupPassphrase()}
+        onClose={closeBackupPassDialog}
+      />
+
       <div className="grid gap-3 sm:grid-cols-3">
         <Card className="border-primary/15 bg-primary/5 sm:col-span-2">
           <CardContent className="p-3 flex items-start gap-3">
@@ -768,7 +881,7 @@ export default function PacientesPage() {
               handleBackup();
             }}
             disabled={backupLoading || (isRemoteClinical ? !liveContextReady : patientTotal === 0)}
-            title="Exportar todos os pacientes e resultados como JSON"
+            title="Exportar todos os pacientes e resultados em arquivo cifrado por senha"
           >
             {backupLoading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
