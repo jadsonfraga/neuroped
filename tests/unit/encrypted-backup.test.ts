@@ -24,7 +24,20 @@ const envelope = await encryptBackup(payload, pass, fast);
 const serialized = JSON.stringify(envelope);
 assert.equal(envelope.format, ENCRYPTED_BACKUP_FORMAT);
 assert.ok(isEncryptedBackup(JSON.parse(serialized)));
-assert.doesNotMatch(serialized, /Sintético|Ômega|Escala|p1|2019-01-01/, "nada do conteúdo em claro no arquivo");
+// Sal, IV e cifrado são base64 aleatório e podem conter "p1" por acaso:
+// a busca por texto em claro roda no envelope sem esses campos e, à parte,
+// nos bytes decodificados do cifrado.
+const masked = JSON.stringify({
+  ...envelope,
+  kdf: { ...envelope.kdf, salt: "<b64>" },
+  cipher: { ...envelope.cipher, iv: "<b64>" },
+  ciphertext: "<b64>",
+});
+assert.doesNotMatch(masked, /Sintético|Ômega|Escala|p1|2019-01-01/, "nada do conteúdo em claro no arquivo");
+const cipherBytes = Buffer.from(envelope.ciphertext, "base64");
+for (const plain of ["Sintético", "Ômega", "Escala", "2019-01-01", "\"p1\""]) {
+  assert.equal(cipherBytes.includes(Buffer.from(plain, "utf8")), false, `texto em claro no cifrado: ${plain}`);
+}
 assert.deepEqual(await decryptBackup(JSON.parse(serialized), pass), payload, "senha certa restaura igual");
 
 const other = await encryptBackup(payload, pass, fast);
