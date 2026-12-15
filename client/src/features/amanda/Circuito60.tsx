@@ -20,6 +20,7 @@ import {
 import {
   ASSISTANT_TRAINING, PARTIAL_CRITERIA, PROTOCOL, auditTrail, calibrationFor, qualityControl,
 } from "./circuito60Rigor";
+import { renderCuradoriaText } from "./curadoria60";
 import {
   EPISODE_INTENSITIES, EPISODE_RECOVERIES, EPISODE_TRIGGERS, completeEpisode,
   episodeComplete, episodeIntensityLabels, episodeRecoveryLabels, episodeTriggerLabels,
@@ -608,6 +609,10 @@ export default function Circuito60() {
               suggestParentQuestions(session, episodes)
                 .filter(q => !dismissedQuestions.includes(q.id))
                 .map(q => ({ ...q, question: editedQuestions[q.id] ?? q.question })))}
+          </pre>
+          <h3 className="font-semibold">Curadoria por áreas — o que esta faixa cobre no app</h3>
+          <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border p-3 text-sm">
+            {renderCuradoriaText(session.route.months)}
           </pre>
           <h3 className="font-semibold">Corrigir registros por estação</h3>
           <ul className="space-y-3">
