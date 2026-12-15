@@ -1,9 +1,13 @@
 // Nexo das cenas animadas de pragmática com a avaliação por faixa etária
 // (ordem do Dr. Jadson, 12/12/2026): cada cena ligada à faixa, ao alvo
 // pragmático, ao domínio/estação correspondente no Circuito Amanda 60 e ao
-// registro de avaliação. Melhoria aditiva: não altera cenas, rotas, abas,
-// permissões nem flags. Conteúdo aprovado para piloto pelo Dr. Jadson (13/12/2026);
+// registro de avaliação. Conteúdo aprovado para piloto pelo Dr. Jadson (13/12/2026);
 // sem escore, norma, corte ou diagnóstico automático.
+// Integração de 15/12/2026 (ordem do Dr. Jadson): a partir de 24 meses, a
+// cena É uma estação da rota do Circuito Amanda 60 — a estação referencia a
+// cena por este nexo (domínio de origem: linguagem) e a apresentação monta
+// o componente real da Pragmática. Abaixo de 24 meses, a cena segue só no
+// módulo, como observação mediada, sem virar estação de tela.
 import { socialMindAgeBands } from "@shared/social-mind-contract";
 import {
   pragmaticScenes, pragmaticScenesForAge, type PragmaticScene,
@@ -20,9 +24,9 @@ export interface PragmaticSceneNexus {
   /** Pragmática é linguagem em uso social: domínio primário + transversal. */
   primaryDomain: PragmaticNexusDomain;
   crossDomain: PragmaticNexusDomain;
-  /** Estação correspondente na rota do Circuito Amanda 60 (flag desligada). */
+  /** Estação correspondente na rota do Circuito Amanda 60. */
   circuitoStation: string;
-  /** Onde a cena vive hoje no app, sem desconfigurar o existente. */
+  /** Onde a cena vive no app, sem desconfigurar o existente. */
   surface: string;
   mediated: boolean;
   /** Campos do registro de avaliação gerado ao salvar. */
@@ -62,9 +66,9 @@ export function pragmaticSceneNexus(scene: PragmaticScene): PragmaticSceneNexus 
     primaryDomain: "linguagem",
     crossDomain: "social",
     circuitoStation: scene.mediated
-      ? "Circuito Amanda 60 · observação mediada (linguagem/social), sem tela ao bebê"
-      : "Circuito Amanda 60 · estação de linguagem (pragmática), leitura transversal social",
-    surface: "Aba Pragmática (/pragmatica) e Mente Social (/social-mind)",
+      ? "Circuito Amanda 60 · observação mediada (linguagem/social), sem tela ao bebê — não vira estação de tela; segue no módulo Pragmática"
+      : "Circuito Amanda 60 · estação de linguagem (pragmática) na rota, leitura transversal social",
+    surface: "Aba Pragmática (/pragmatica), Mente Social (/social-mind) e estação do Circuito Amanda 60 (a partir de 24 meses)",
     mediated: scene.mediated,
     recordFields: PRAGMATIC_NEXUS_RECORD_FIELDS,
     readingWhenUnderstood:

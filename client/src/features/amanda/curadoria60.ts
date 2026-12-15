@@ -35,7 +35,6 @@ import {
 } from "../cognitive-age/bank";
 import { tasksForDirect5Age, type Task } from "../direct5/bank";
 import { eonMissionsForAge, eonAgeForMonths, type EonMission } from "../eon-digital/protocol";
-import { pragmaticScenesForAge } from "../social-mind/pragmaticScenes";
 
 export const CURADORIA_VERSION = "Curadoria Amanda 60 · leitura do conteúdo existente · 2026-12-14";
 
@@ -395,15 +394,10 @@ export function buildCuradoria(months: number): Curadoria | null {
         });
       }
     }
-    if (months <= 215) {
-      const scenes = pragmaticScenesForAge(months);
-      if (scenes.length > 0) {
-        push("linguagem", {
-          title: `${scenes.length} cenas pragmáticas do banco (ex.: ${scenes[0].title})`,
-          source: "Pragmática / Social Mind", inRoute: false, viaSwap: false, condensed: true,
-        });
-      }
-    }
+    // Cenas pragmáticas: desde a integração de 2026-12-15 (ordem do
+    // Dr. Jadson) elas são estações da própria rota — entram acima, uma a
+    // uma, como refs de linguagem inRoute. Não há mais ref condensado
+    // agrupado (seria dupla contagem do mesmo conteúdo).
     // Comportamento: transversal — contexto da sessão + botão de episódio.
     push("comportamento", {
       title: "Contexto da sessão (sono, fome, doença, medicação, humor, acompanhante)",
