@@ -176,7 +176,7 @@ function materialOf(step: AmandaStep, domain: CircuitoDomain | null, resources?:
   return { material: "Sem material — interação mediada", needsMaterialBox: false };
 }
 
-function stationFromStep(step: AmandaStep, months: number, resources: CircuitoResources): CircuitoStation {
+export function stationFromStep(step: AmandaStep, months: number, resources: CircuitoResources): CircuitoStation {
   const domain = circuitoDomainOf(step);
   const { material, needsMaterialBox, appliedMedium } = materialOf(step, domain, resources);
   let status: CircuitoStationStatus = "ativa";
