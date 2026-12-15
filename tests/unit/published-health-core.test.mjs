@@ -126,4 +126,59 @@ assert.equal(
 assert.equal(resolveExpectedCommit({ GITHUB_EVENT_NAME: "schedule" }, "{}"), "");
 assert.equal(resolveExpectedCommit({ GITHUB_EVENT_NAME: "workflow_run" }, "não-json"), "");
 
-console.log("✅ published-health core: SHA canônico, espelho e rotas críticas.");
+
+// PWA publicado: identidade estável, pt-BR, ícone maskable próprio e nenhum
+// serviço abandonado no manifesto; o ícone servido é PNG de verdade.
+const manifestCheck = { platform: "cloudflare", kind: "pwa-manifest" };
+const goodManifest = {
+  id: "./",
+  lang: "pt-BR",
+  name: "NeuroPed",
+  icons: [
+    { src: "./icon-512.png", sizes: "512x512", purpose: "any" },
+    { src: "./icon-maskable-512.png", sizes: "512x512", purpose: "maskable" },
+  ],
+};
+assert.equal(evaluatePublishedHealthCheck(manifestCheck, JSON.stringify(goodManifest), ""), true);
+assert.throws(
+  () => evaluatePublishedHealthCheck(manifestCheck, JSON.stringify({ ...goodManifest, id: undefined }), ""),
+  /id diferente do instalado/,
+);
+// Trocar o id muda a identidade do app já instalado: o smoke acusa.
+assert.throws(
+  () => evaluatePublishedHealthCheck(manifestCheck, JSON.stringify({ ...goodManifest, id: "/index.html" }), ""),
+  /id diferente do instalado/,
+);
+assert.throws(
+  () => evaluatePublishedHealthCheck(manifestCheck, JSON.stringify({ ...goodManifest, lang: "en" }), ""),
+  /pt-BR/,
+);
+assert.throws(
+  () => evaluatePublishedHealthCheck(
+    manifestCheck,
+    JSON.stringify({ ...goodManifest, icons: [{ src: "./icon-512.png", purpose: "any maskable" }] }),
+    "",
+  ),
+  /maskable 512/,
+);
+assert.throws(
+  () => evaluatePublishedHealthCheck(
+    manifestCheck,
+    JSON.stringify({ ...goodManifest, shortcuts: [{ name: "Nesplora", url: "/nesplora/" }] }),
+    "",
+  ),
+  /serviço abandonado/,
+);
+const iconCheck = { platform: "cloudflare", kind: "pwa-maskable-icon" };
+assert.equal(evaluatePublishedHealthCheck(iconCheck, "\uFFFDPNG\r\n\u001a\n", ""), true);
+assert.throws(() => evaluatePublishedHealthCheck(iconCheck, "<!doctype html><title>NeuroPed</title>", ""), /não é PNG/);
+assert.ok(PUBLISHED_HEALTH_CHECKS.some((check) => check.kind === "pwa-manifest" && check.url === "https://neuroped.pages.dev/manifest.json"));
+assert.ok(PUBLISHED_HEALTH_CHECKS.some((check) => check.kind === "pwa-maskable-icon"));
+// O manifesto real do repositório passa no mesmo critério do smoke.
+{
+  const { readFileSync } = await import("node:fs");
+  const real = readFileSync(new URL("../../client/public/manifest.json", import.meta.url), "utf8");
+  assert.equal(evaluatePublishedHealthCheck(manifestCheck, real, ""), true);
+}
+
+console.log("✅ published-health core: SHA canônico, espelho e rotas críticas, PWA publicado.");

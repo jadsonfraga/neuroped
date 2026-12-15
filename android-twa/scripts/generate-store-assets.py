@@ -7,11 +7,9 @@ Saidas (deterministicas a partir de client/public/icon-512.png):
   client/public/icon-monochrome-512.png silhueta branca p/ icone tematico
   android-twa/store/assets/feature-graphic-1024x500.png
 
-Por que script e nao so os PNGs: o caminho de push disponivel neste ambiente
-aceita apenas arquivos UTF-8, entao os binarios gerados aqui precisam ser
-commitados por quem tiver push Git comum. Depois de gerar e commitar os
-PNGs, apontar manifest.json (purpose maskable/monochrome) e
-twa-manifest.template.json (maskableIconUrl/monochromeIconUrl) para eles.
+Os PNGs gerados estao commitados; manifest.json (purpose maskable/monochrome)
+e twa-manifest.template.json (maskableIconUrl/monochromeIconUrl) apontam para
+eles. Rodar de novo so se o icon-512.png mudar, e commitar o resultado.
 
 Uso: python3 android-twa/scripts/generate-store-assets.py  (requer Pillow)
 """

@@ -14,11 +14,11 @@ const finish = readFileSync("client/src/styles/app-store-finish.css", "utf8");
 
 assert.match(layout, /min-w-0 truncate whitespace-nowrap text-xs">Buscar escala/);
 assert.match(layout, /shrink-0 whitespace-nowrap[^"]*">\s*Ctrl K/);
-assert.ok(
-  (layout.match(/aria-current=\{active \? "page" : undefined\}/g) ?? []).length >= 4,
-  "hero, tile, conexão e item do menu devem anunciar aria-current",
-);
-assert.match(dock, /text-\[10\.5px\]/);
+// Herói, tile, conexão e rail usam o mesmo Link; aria-current pertence
+// somente ao link, e não também ao cartão aninhado. A E2E cobre unicidade.
+assert.match(layout, /<Link\s+key=\{item.href\}\s+href=\{item.href\}[^>]+aria-current=\{activeHref === item.href \? "page" : undefined\}/);
+assert.match(layout, /<Link\s+key=\{`\$\{sectionKey\}[^>]+aria-current=\{active \? "page" : undefined\}/);
+assert.ok([...dock.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)].some(([, px]) => Number(px) >= 10.5));
 assert.match(dock, /focus-visible:ring-2 focus-visible:ring-ring/);
 assert.doesNotMatch(dock, /text-\[9\.5px\]/);
 assert.match(finish, /font-size: \.6875rem !important;/);

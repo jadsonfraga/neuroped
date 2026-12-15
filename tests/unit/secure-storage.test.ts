@@ -44,12 +44,15 @@ Object.defineProperty(globalThis, "sessionStorage", {
   configurable: true,
 });
 
-await secureSet("pre-consulta", { paciente: "Ana", queixa: "linguagem" });
+// Nome sintético com espaço e acento: nenhum dos dois existe no alfabeto base64
+// do texto cifrado, então a verificação não colide por acaso (com "Ana", o
+// base64 aleatório podia conter a sequência e falhar sem vazamento real).
+await secureSet("pre-consulta", { paciente: "Ana Sintética", queixa: "linguagem" });
 const raw = sessionStorage.getItem("neuroped:secure:pre-consulta") ?? "";
 assert.ok(raw.length > 0);
-assert.equal(raw.includes("Ana"), false, "PII não pode aparecer em texto puro");
+assert.equal(raw.includes("Ana Sintética"), false, "PII não pode aparecer em texto puro");
 assert.deepEqual(await secureGet("pre-consulta"), {
-  paciente: "Ana",
+  paciente: "Ana Sintética",
   queixa: "linguagem",
 });
 
