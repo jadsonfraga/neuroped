@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { parseDocumentedAgeRangeMonths } from "@/lib/ageRangeParse";
 import { compactKey, normalizeSearchText } from "@/lib/scaleSearch";
+import { loadNeuropsychRegistry } from "@/lib/neuropsychRegistry";
 
 type Selo = "Ouro" | "Prata" | "Bronze";
 type Politica = "embed" | "permission" | "link";
@@ -34,7 +35,6 @@ type CompactRow =
 
 // Mesma cópia servida pela própria origem que o filtro usa — ver a nota em
 // client/src/pages/filtro.tsx sobre por que o fetch saiu do raw.githubusercontent.
-const DATA_URL = `${import.meta.env.BASE_URL}data/neuroped_escalas_neuropsiquiatria_infantil_100.json`;
 
 const fallbackScales: EscalaLivre[] = [
   { n: 1, sigla: "SWYC Milestones", nome: "Survey of Well-being of Young Children – Developmental Milestones", categoria: "Desenvolvimento e TEA", idade: "0–5.5", respondente: "Pais/cuidadores", selo: "Ouro", politica: "embed", score: "Marcos por idade; atraso = marcos ausentes", cutoff: "Marcos ausentes para a idade = atraso", diagnostico: "Triagem do desenvolvimento (0–60 meses)", sintomas: ["marcos ausentes", "atraso de linguagem", "atraso motor"], queixas: ["atraso", "funcionalidade"], pubmed: "https://pubmed.ncbi.nlm.nih.gov/26708859/", idadeMinMeses: 0, idadeMaxMeses: 66 },
@@ -159,9 +159,7 @@ export default function EscalasNeuropsiquiatriaPage() {
     let alive = true;
     async function loadRegistry() {
       try {
-        const response = await fetch(DATA_URL, { cache: "no-store" });
-        if (!response.ok) throw new Error(`Falha ao carregar registro: ${response.status}`);
-        const payload = await response.json() as { escalas?: CompactRow[] };
+        const payload = await loadNeuropsychRegistry<CompactRow>();
         const parsed = (payload.escalas || []).map(compactRowToScale);
         if (parsed.length < 100) throw new Error(`Registro incompleto: ${parsed.length}`);
         if (alive) {
