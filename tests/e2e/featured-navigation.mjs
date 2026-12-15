@@ -181,6 +181,14 @@ try {
   await sonda().click();
   await page.getByTestId("sonda-digital").waitFor({ timeout: 20000 });
   assert.equal(await page.getByTestId("button-mobile-menu").getAttribute("aria-expanded"), "false");
+  // Ao selecionar o atalho da página atual, não há mudança de rota.
+  // Ainda assim, o drawer deve fechar pelo gesto de navegação.
+  await page.getByTestId("button-mobile-menu").click();
+  assert.equal(await page.getByTestId("button-mobile-menu").getAttribute("aria-expanded"), "true");
+  await sonda().click();
+  assert.equal(new URL(page.url()).hash, "#/testes-diretos");
+  assert.equal(await page.getByTestId("button-mobile-menu").getAttribute("aria-expanded"), "false",
+    "selecionar a Sonda já aberta fecha o drawer sem depender de mudar a rota");
   assert.deepEqual(errors, [], "sem exceções JavaScript");
   assert.deepEqual(clinicalWrites, [], "navegação não grava dados clínicos");
   await writeFile(`${artifactDir}/result.json`, JSON.stringify({

@@ -62,10 +62,11 @@ import { useUiPreferences } from "@/hooks/useUiPreferences";
 //     herói na cor primária do produto; os demais viram blocos neutros.
 //  2. "Conexões" — Secretaria IA e NeuroPed Conecta, em linhas compactas.
 // O visual vive em styles/sidebar-v13.css; aqui ficam estrutura e estado.
-function FeaturedShortcuts({ collapsed, activeHref, items }: {
+function FeaturedShortcuts({ collapsed, activeHref, items, onNavigate }: {
   collapsed: boolean;
   activeHref?: string;
   items: NavItem[];
+  onNavigate: () => void;
 }) {
   if (items.length === 0) return null;
   const visibleFeaturedNavigation = items;
@@ -73,6 +74,8 @@ function FeaturedShortcuts({ collapsed, activeHref, items }: {
   const onPick = () => {
     softTap();
     haptic.select();
+    // Reescolher o destino atual não dispara o efeito de mudança de rota.
+    onNavigate();
   };
   const withLink = (
     item: (typeof featuredNavigation)[number],
@@ -83,6 +86,7 @@ function FeaturedShortcuts({ collapsed, activeHref, items }: {
       key={item.href}
       href={item.href}
       data-nav-href={item.href}
+      onClick={onPick}
       aria-current={activeHref === item.href ? "page" : undefined}
       aria-label={iconOnly ? item.label : undefined}
     >
@@ -106,7 +110,6 @@ function FeaturedShortcuts({ collapsed, activeHref, items }: {
     return withLink(
       item,
       <div
-        onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
         title={item.description ? `${item.label} — ${item.description}` : item.label}
@@ -134,7 +137,6 @@ function FeaturedShortcuts({ collapsed, activeHref, items }: {
     return withLink(
       item,
       <div
-        onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
         title={item.description}
@@ -156,7 +158,6 @@ function FeaturedShortcuts({ collapsed, activeHref, items }: {
       item,
       <div
         title={`${item.label}${item.description ? ` — ${item.description}` : ""}`}
-        onClick={onPick}
         data-active={active || undefined}
         className={`np-side-rail-icon ${golden ? "np-side-rail-icon--golden" : ""}`}
       >
@@ -172,7 +173,6 @@ function FeaturedShortcuts({ collapsed, activeHref, items }: {
     return withLink(
       item,
       <div
-        onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
         title={item.description}
@@ -850,6 +850,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             collapsed={collapsed}
             activeHref={activeNavigation?.item.href}
             items={visibleShortcuts}
+            onNavigate={() => setMobileOpen(false)}
           />
         )}
         <div className="np-side-divider mx-3 mt-3 border-t border-sidebar-border/60" />

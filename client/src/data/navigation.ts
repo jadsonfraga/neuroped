@@ -107,9 +107,9 @@ const dyslexiaRiskNavigation: NavItem = {
 };
 
 const amandaNavigation: NavItem = {
-  href: "/amanda", label: "Amanda 60 · Circuito de observação", icon: ClipboardList, tone: "priority",
-  description: "Circuito de observação guiado por idade · roteiro da assistente · sem escore",
-  aliases: ["Amanda"],
+  href: "/amanda", label: "Amanda · Observação por idade", icon: ClipboardList, tone: "priority",
+  description: "Roteiro de observação por faixa etária · aplicação com assistente · sem escore",
+  aliases: ["Amanda", "Amanda 60", "Circuito Amanda 60", "Amanda 60 · Circuito de observação"],
 };
 
 const superpowersNavigation: NavItem = {
@@ -357,7 +357,7 @@ export const navSections: NavSection[] = [
     title: "TRIAGEM E FERRAMENTAS",
     items: [
       direct5Navigation,
-      { href: "/filtro-escalas", label: "Triar sem cadastrar", icon: Filter, tone: "priority", menuHidden: true, description: "Mesma ferramenta do Filtro de Escalas, em modo efêmero sem cadastro", aliases: ["Filtro de Escalas"] },
+      { href: "/filtro-escalas", label: "Triar sem cadastrar", icon: Filter, tone: "priority", description: "Escolher instrumentos sem gravar cadastro ou vincular paciente" },
       {
         href: "/testes-reconhecimento",
         label: "Teste de Reconhecimento Visual",
@@ -437,9 +437,9 @@ export const navSections: NavSection[] = [
       { href: "/missao-saude", label: "Missão Saúde", icon: HeartPulse },
       { href: "/portal-familia/acesso", label: "Política de acesso", icon: KeyRound },
       { href: "/ajuda", label: "Ajuda", icon: HelpCircle },
+      { href: "/acessibilidade", label: "Acessibilidade", icon: KeyRound },
       { href: "/sobre", label: "Sobre", icon: ShieldCheck },
       { href: "/sobre-neuroped", label: "Sobre o NeuroPed", icon: ShieldCheck },
-      { href: "/acessibilidade", label: "Acessibilidade", icon: KeyRound },
       { href: "/qualidade", label: "Qualidade", icon: ShieldCheck },
     ],
   },
@@ -459,6 +459,8 @@ const sidebarTaskLabels: Readonly<Record<string, string>> = {
   "/escuta-clinica": "Estruturar anamnese por áudio",
   "/inventarios-auto": "Responder autoavaliação",
   "/medicamentos": "Acompanhar medicamentos",
+  "/sobre": "Conhecer o Dr. Jadson",
+  "/sobre-neuroped": "Como funciona o NeuroPed",
 };
 
 const sidebarPinned = new Set([

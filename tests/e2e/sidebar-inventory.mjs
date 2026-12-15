@@ -15,16 +15,53 @@ const entries = [...featuredNavigation,...navSections.flatMap(s=>s.items)];
 const eligible = (href) => canRenderNavigationItem({path:href,accessMode:"remote",isAuthenticated:true,isLoading:false,userRole:"admin",userIsAppOwner:true,localPinConfigured:false,localPinUnlocked:false});
 const expected=[...new Set(entries.filter(i=>isMenuVisible(i)&&eligible(i.href)).map(i=>i.href)), "/configuracoes","https://drjadsoneye.lovable.app"].sort();
 const reports=[];
+const liveOrigin = process.env.NEUROPED_SIDEBAR_LIVE_ORIGIN;
+const liveSha = process.env.NEUROPED_SIDEBAR_LIVE_SHA;
+if (liveOrigin) {
+  assert.equal(mode, "after");
+  assert.ok(["https://neuroped.pages.dev", "https://superneuroped.vercel.app"].includes(liveOrigin));
+  assert.match(liveSha ?? "", /^[a-f0-9]{40}$/);
+}
+async function verifyLiveSha() {
+  if (!liveOrigin) return;
+  const response = await fetch(liveOrigin + "/deploy-check.json", {cache:"no-store",signal:AbortSignal.timeout(15000)});
+  assert.equal(response.ok,true);
+  const proof = await response.json();
+  assert.equal(proof.commit,liveOrigin === "https://neuroped.pages.dev" ? liveSha : liveSha.slice(0,12));
+  if (liveOrigin === "https://neuroped.pages.dev") {
+    const version = await fetch(liveOrigin + "/api/version", {cache:"no-store",signal:AbortSignal.timeout(15000)});
+    assert.equal(version.ok,true);
+    assert.equal((await version.json()).app?.commit,liveSha.slice(0,7));
+  }
+}
+const appOrigin = liveOrigin || server.origin;
 try {
+  await verifyLiveSha();
   for (const [kind,width,height] of [["desktop",1440,900],["mobile",390,844],["mobile-320",320,640],["janela-baixa",974,521]]) {
     if (mode==="before" && !["desktop","mobile"].includes(kind)) continue;
     const context = await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block", colorScheme:"light"});
     await context.addInitScript(v => { for(const [k,value] of Object.entries(v))localStorage.setItem(k,value); localStorage.setItem("neuroped:sidebar-collapsed","0"); },ACCEPTED_FIRST_VISIT_STORAGE);
-    await context.route("**/*",r=>r.request().url().startsWith(server.origin+"/")?r.continue():r.abort());
+    await context.route("**/*",async route=>{
+      const req=route.request();
+      const url=new URL(req.url());
+      if (url.origin!==appOrigin) return route.abort();
+      if (!liveOrigin) return route.continue();
+      // Only GET/HEAD static assets from the live host. APIs, including login,
+      // are always answered by the isolated fixture, never by live services.
+      if (url.pathname.startsWith("/api/")) {
+        const headers = await req.allHeaders();
+        const fixture = await fetch(server.origin+url.pathname+url.search,{
+          method:req.method(), headers:{"content-type":headers["content-type"]||"application/json",...(headers.authorization?{authorization:headers.authorization}:{})},
+          ...(req.postDataBuffer()?{body:req.postDataBuffer()}:{})
+        });
+        return route.fulfill({status:fixture.status,headers:Object.fromEntries(fixture.headers),body:Buffer.from(await fixture.arrayBuffer())});
+      }
+      return ["GET","HEAD"].includes(req.method()) ? route.continue() : route.abort();
+    });
     const page = await context.newPage();
     const errors=[];
     page.on("pageerror",e=>errors.push(e.message));
-    await page.goto(server.origin+"/?next=%2Fajuda#/login");
+    await page.goto(appOrigin+"/?next=%2Fajuda#/login");
     await page.locator("#login-email").fill(SYNTHETIC_CREDENTIALS.email);
     await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
     await page.getByTestId("login-form").locator("button[type=submit]").click();
@@ -63,6 +100,25 @@ try {
       assert.deepEqual(report.clipped,[],kind+": todos os links cabem ao rolar");
       assert.equal(report.overflow,false,kind+": sem rolagem horizontal");
       assert.deepEqual(report.active,["/ajuda"],kind+": um estado ativo");
+      const supportGroup = nav.getByRole("button",{name:"PORTAIS E SUPORTE",exact:true}).locator("..");
+      assert.equal(await supportGroup.count(),1);
+      const linkItem = (href) => supportGroup.locator(`[data-nav-href="${href}"]`);
+      assert.equal(await linkItem("/sobre").innerText(),"Conhecer o Dr. Jadson");
+      assert.equal(await linkItem("/sobre-neuroped").innerText(),"Como funciona o NeuroPed");
+      const access = linkItem("/acessibilidade");
+      assert.equal(await access.getAttribute("data-tone"),"default");
+      assert.equal(await access.getAttribute("data-active"),null);
+      const color = (locator) => locator.evaluate(node => {
+        const style = getComputedStyle(node);
+        return [style.backgroundColor,style.color,style.boxShadow,getComputedStyle(node.querySelector("svg")).color];
+      });
+      assert.deepEqual(await color(access),await color(linkItem("/qualidade")),kind+": acessibilidade segue a aparência neutra dos vizinhos");
+      if (["desktop","mobile"].includes(kind)) {
+        for (const [key,label] of [["documentos","DOCUMENTOS"],["triagem","TRIAGEM E FERRAMENTAS"],["suporte","PORTAIS E SUPORTE"]]) {
+          await nav.getByRole("button",{name:label,exact:true}).evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
+          await side.screenshot({path:out+"/"+mode+"-"+kind+"-"+key+".png",animations:"disabled"});
+        }
+      }
       for(const href of ["/amanda","/direct5"]) {
         assert.equal(await side.locator(`a[href="${href}"] > .np-side-tile:visible`).count(),1,kind+": atalho clínico existente preservado");
       }
@@ -89,14 +145,9 @@ try {
         await page.waitForFunction(()=>!document.querySelector("#main-content")?.hasAttribute("inert"));
       }
     }
-    if (mode==="after" && ["desktop","mobile"].includes(kind)) {
-      if (width<1024) await trigger.click();
-      const documents=nav.getByRole("button",{name:"DOCUMENTOS",exact:true});
-      await documents.evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
-      await side.screenshot({path:out+"/"+mode+"-"+kind+"-grupos.png",animations:"disabled"});
-    }
     await context.close();
   }
+  await verifyLiveSha();
   await writeFile(out+"/"+mode+".json",JSON.stringify(reports,null,2)+"\n");
   console.log(mode,reports.map(r=>({viewport:r.kind,links:r.rows.length,unique:new Set(r.rows.map(x=>x[0])).size,clipped:r.clipped.length})));
 } finally {

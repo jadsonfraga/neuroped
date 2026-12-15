@@ -148,3 +148,11 @@
 - Candidato atualizado sobre `cf8a7856e237ee500b63639341082c1b9966ce10`, sem alterações novas de rota ou conteúdo de outras frentes.
 - O workflow Superpowers falhou no head anterior porque contava três chamadas de filtragem em Layout. A filtragem passou para a projeção compartilhada da barra. A prova agora exige zero links para as quatro edições ocultas, um por edição visível, busca para todas e uso da mesma projeção pelo Layout. Reprodução local: 97/98 antes, 98/98 depois.
 - O #1834 segue separado. Ele propõe mostrar “Triar sem cadastrar” na barra, além de ajustes em destaque e menu mobile. Os dois destinos não são duplicados. Nenhuma alteração naquele PR.
+
+## Aceite dos retoques e integração com #1834
+
+- As páginas de apresentação não são duplicadas: `/sobre` é o perfil médico e aparece como **Conhecer o Dr. Jadson**; `/sobre-neuroped` explica finalidade e limites da ferramenta e aparece como **Como funciona o NeuroPed**. A busca conserva os nomes anteriores.
+- **Acessibilidade** fica logo após **Ajuda**, no grupo **Portais e Suporte**, com a mesma aparência de um link comum. Só recebe o estado ativo padrão quando é o destino aberto.
+- O merge na branch preserva a projeção sem duplicados e a solução do #1834: Amanda na rota de observação por idade, aliases históricos, atalho em destaque que fecha o menu mobile mesmo na rota atual e **Triar sem cadastrar** visível novamente. Não se funde com **Filtro de Escalas**; a pesquisa genérica aponta para o Filtro, e a pesquisa específica acha a triagem efêmera.
+- Contagem reconciliada: **os mesmos 102 destinos + 1 rota existente reexibida**, total **103** no menu autenticado sintético. Nenhuma rota foi criada. O inventário acima representa a etapa anterior e mantém rastreabilidade da deduplicação.
+- Smoke somente do cliente já publicado: definir `NEUROPED_SIDEBAR_LIVE_ORIGIN` e `NEUROPED_SIDEBAR_LIVE_SHA` com o SHA completo, para cada domínio, em `node --import tsx tests/e2e/sidebar-inventory.mjs after <diretório>`. Confere o SHA antes e depois, baixa o frontend dos domínios publicados e intercepta a API com uma sessão fictícia local, sem autenticação nem escrita no backend real.

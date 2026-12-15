@@ -5,7 +5,7 @@
 // achar a ferramenta certa UMA vez — nunca duplicar resultado.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { navigablePages } from "../../client/src/data/navigation";
+import { isMenuVisible, navigablePages } from "../../client/src/data/navigation";
 import { filterAndCap, COMMAND_PALETTE_CAPS } from "../../client/src/lib/commandPaletteSearch";
 
 const paletteText = (page: (typeof navigablePages)[number]) =>
@@ -55,4 +55,15 @@ test("'filtro' mostra um ponto principal: /filtro (Filtro de Escalas)", () => {
   const principal = shown.filter((p) => p.href === "/filtro");
   assert.equal(principal.length, 1);
   assert.equal(principal[0]?.label, "Filtro de Escalas");
+});
+
+test("Amanda não confunde a rota comum com a experiência Circuito 60", () => {
+  const { shown } = search("amanda 60");
+  assert.equal(shown.find(p => p.href === "/amanda")?.label, "Amanda · Observação por idade");
+});
+test("triagem sem cadastro fica no menu e não duplica a busca genérica", () => {
+  const triar = navigablePages.find(page => page.href === "/filtro-escalas");
+  assert.ok(triar && isMenuVisible(triar));
+  assert.equal(search("triar sem cadastrar").shown[0]?.href, "/filtro-escalas");
+  assert.deepEqual(search("filtro de escalas").shown.filter(page => ["/filtro", "/filtro-escalas"].includes(page.href)).map(page => page.href), ["/filtro"]);
 });
