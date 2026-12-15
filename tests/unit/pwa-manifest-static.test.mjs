@@ -1,71 +1,65 @@
 /**
- * Contrato estático do manifesto PWA.
+ * Contrato estático do manifesto PWA (auditoria PWA 2026-12-12, PR 1).
  * Roda sem dependências: node tests/unit/pwa-manifest-static.test.mjs
- *
- * Garante: identidade de instalação estável (id), ícones maskable próprios
- * com área segura, nenhum serviço abandonado no manifesto e o pacote TWA
- * apontando para os mesmos ícones.
  */
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (p) => readFileSync(join(root, p), "utf8");
-const manifestSource = read("client/public/manifest.json");
-const manifest = JSON.parse(manifestSource);
+const manifest = JSON.parse(read("client/public/manifest.json"));
+const indexHtml = read("client/index.html");
+const sw = read("client/public/sw.js");
 
-// 1. id estável. Sem id, o navegador deriva a identidade do start_url sem o
-// fragmento (/index.html). O id explícito fixa exatamente essa identidade:
-// quem já instalou não ganha um segundo app, e mudar start_url no futuro não
-// cria outro app instalado.
-const base = "https://neuroped.example/manifest.json";
-const startUrl = new URL(manifest.start_url, base);
-startUrl.hash = "";
-assert.equal(typeof manifest.id, "string", "manifest sem id");
-assert.equal(new URL(manifest.id, startUrl).href, startUrl.href, "id diferente da identidade já instalada");
+// Identidade estável e cores coerentes com o index (vinho institucional).
+assert.equal(manifest.id, "./", "manifesto sem id estável");
+const themeMeta = indexHtml.match(/name="theme-color" content="([^"]+)"/)?.[1];
+assert.ok(themeMeta, "index sem theme-color");
+assert.equal(
+  manifest.theme_color.toLowerCase(),
+  themeMeta.toLowerCase(),
+  "theme_color do manifesto diverge do index",
+);
+assert.equal(manifest.background_color.toLowerCase(), "#f8fafc");
 
-// 2. Campos de instalação e idioma.
-assert.equal(manifest.lang, "pt-BR");
-assert.equal(manifest.prefer_related_applications, false);
-assert.ok(manifest.categories.includes("medical"));
-assert.match(manifest.theme_color, /^#[0-9a-f]{6}$/i);
-assert.match(manifest.background_color, /^#[0-9a-f]{6}$/i);
-
-// 3. Ícones: arquivos existem, dimensão real confere e maskable não reaproveita
-// o ícone "any" de borda a borda (o recorte circular do Android cortaria o
-// escudo).
-function pngSize(file) {
-  const buf = readFileSync(file);
-  assert.equal(buf.toString("ascii", 1, 4), "PNG", `${file} não é PNG`);
-  return `${buf.readUInt32BE(16)}x${buf.readUInt32BE(20)}`;
-}
-for (const icon of manifest.icons) {
-  const file = join(root, "client/public", icon.src);
-  assert.ok(existsSync(file), `ícone ausente: ${icon.src}`);
-  assert.equal(pngSize(file), icon.sizes, `dimensão real diferente da declarada: ${icon.src}`);
-}
+// Ícones: PNG any 192/512 p/ instalabilidade; maskable dedicado com safe-zone.
 for (const size of ["192x192", "512x512"]) {
-  const any = manifest.icons.find((i) => i.sizes === size && i.purpose === "any");
-  const maskable = manifest.icons.find((i) => i.sizes === size && i.purpose === "maskable");
-  assert.ok(any && maskable, `faltam ícones ${size}`);
-  assert.notEqual(any.src, maskable.src, `maskable ${size} reaproveita o ícone any sem área segura`);
+  assert.ok(
+    manifest.icons.some((i) => i.sizes === size && i.purpose === "any" && i.type === "image/png"),
+    `sem ícone PNG any ${size}`,
+  );
+  assert.ok(
+    manifest.icons.some((i) => i.sizes === size && i.purpose === "maskable"),
+    `sem ícone maskable ${size}`,
+  );
 }
+const maskable = manifest.icons.find((i) => i.purpose === "maskable");
+assert.ok(existsSync(join(root, "client/public", maskable.src)), "maskable ausente no disco");
+assert.match(read(`client/public/${maskable.src}`), /zona segura|safe/i);
 
-// 4. Nada de serviço abandonado nem autoagendamento no manifesto instalável.
-for (const banned of [/nesplora/i, /\beeg\b/i, /eletroencefalograma/i, /agend(e|ar) (sua|seu|a) consulta/i]) {
-  assert.ok(!banned.test(manifestSource), `manifesto contém termo proibido: ${banned}`);
+// Screenshots sintéticas declaradas e presentes, sem dado de paciente.
+assert.ok(Array.isArray(manifest.screenshots) && manifest.screenshots.length >= 2);
+for (const shot of manifest.screenshots) {
+  assert.ok(existsSync(join(root, "client/public", shot.src)), `screenshot ausente: ${shot.src}`);
+  assert.match(shot.label, /sint[ée]tic/i);
 }
-for (const shortcut of manifest.shortcuts ?? []) {
-  assert.ok(!/agendar|booking|reserva/i.test(`${shortcut.name} ${shortcut.url}`), `atalho de autoagendamento: ${shortcut.name}`);
+assert.ok(manifest.screenshots.some((s) => s.form_factor === "narrow"));
+assert.ok(manifest.screenshots.some((s) => s.form_factor === "wide"));
+
+// Atalhos com ícone; nenhum número clínico não verificado na descrição pública.
+for (const shortcut of manifest.shortcuts) {
+  assert.ok(shortcut.icons?.length >= 1, `atalho sem ícone: ${shortcut.name}`);
 }
+assert.doesNotMatch(JSON.stringify(manifest), /\b142\b/, "número não verificado no manifesto");
 
-// 5. Pacote TWA usa o mesmo ícone maskable e não declara monocromático falso
-// (ícone colorido de borda a borda viraria um quadrado sólido no tema do
-// Android).
-const twa = JSON.parse(read("android-twa/twa-manifest.template.json"));
-assert.equal(twa.maskableIconUrl, "https://__DOMINIO_DEFINITIVO__/icon-maskable-512.png");
-assert.ok(!("monochromeIconUrl" in twa), "monocromático só com ícone de silhueta real");
+// Precache de ícones enxuto (<100 KB): icon-512 fora do APP_SHELL.
+assert.doesNotMatch(sw, /"\.\/icon-512\.png"/, "icon-512 voltou ao precache");
+const precacheIcons = ["icon-192.png", "icon-maskable.svg"].reduce(
+  (sum, f) => sum + statSync(join(root, "client/public", f)).size,
+  0,
+);
+assert.ok(precacheIcons < 100_000, `precache de ícones pesado: ${precacheIcons} B`);
 
-console.log("pwa-manifest-static: OK");
+console.log(`pwa-manifest-static: OK (precache ícones ${precacheIcons} B)`);

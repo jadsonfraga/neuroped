@@ -18,8 +18,6 @@ import { dispatchNotificationEmail, loadNotificationContext, type NotificationCo
 
 export interface OperationsEnv extends MailTransportEnv {
   DB?: D1Database;
-  /** "on" reabre marcar/remarcar pelo link público; ausente = só a recepção marca. */
-  PUBLIC_SELF_BOOKING?: string;
   NEUROPED_JWT_SECRET?: string;
   OPERATIONAL_DATA_KEY?: string;
   OPERATIONAL_DATA_KEY_ID?: string;
@@ -244,6 +242,18 @@ export function cleanText(value: unknown, max: number): string {
 export function cleanOptionalText(value: unknown, max: number): string | null {
   const text = cleanText(value, max);
   return text || null;
+}
+
+/** Formato de e-mail de contato (vazio é válido: obrigatoriedade é do chamador). */
+export function contactEmailValid(value: string): boolean {
+  return !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+/** Telefone de contato discável: 10–13 dígitos (DDD + número, com ou sem 55). */
+export function contactPhoneValid(value: string): boolean {
+  if (!value) return false;
+  const digits = value.replace(/\D/g, "");
+  return digits.length >= 10 && digits.length <= 13;
 }
 
 export function slugify(value: string): string {
@@ -897,6 +907,14 @@ export interface NotificationOptions {
    * carimbo que o próprio UPDATE grava, o que amarra o aviso a esta ação.
    */
   guard?: { status: string; startsAtLocal: string; updatedAt: string };
+  /**
+   * Chave de deduplicação gravada em `provider_message_id` (sem dado pessoal:
+   * só ids/horários já presentes na agenda). Com ela, o INSERT só grava se
+   * não existir aviso ativo (`pending_provider`/`manual_sent`/`delivered`)
+   * com a mesma chave no mesmo tenant — duplo clique ou duas recepções não
+   * duplicam; aviso `failed` não bloqueia gerar de novo.
+   */
+  dedupeKey?: string;
 }
 
 /**
@@ -922,21 +940,33 @@ export async function prepareNotification(
     options.template,
     await encryptText(env, options.recipient ?? null, "recipient"),
     await encryptText(env, options.message, "payload"),
+    options.dedupeKey ?? null,
     now,
     now,
   ];
+  const dedupeGuard = options.dedupeKey
+    ? `AND NOT EXISTS (
+              SELECT 1 FROM notification_outbox
+               WHERE provider_user_id = ? AND clinic_id IS ?
+                 AND provider_message_id = ?
+                 AND status IN ('pending_provider', 'manual_sent', 'delivered')
+            )`
+    : "";
+  const dedupeBinds = options.dedupeKey
+    ? [options.providerUserId, options.clinicId, options.dedupeKey]
+    : [];
   const statement = options.guard
     ? db
         .prepare(
           `INSERT INTO notification_outbox
             (id, appointment_id, provider_user_id, clinic_id, channel, template,
-             recipient_encrypted, payload_encrypted, status, created_at, updated_at)
-           SELECT ?, ?, ?, ?, 'manual', ?, ?, ?, 'pending_provider', ?, ?
+             recipient_encrypted, payload_encrypted, status, provider_message_id, created_at, updated_at)
+           SELECT ?, ?, ?, ?, 'manual', ?, ?, ?, 'pending_provider', ?, ?, ?
             WHERE EXISTS (
               SELECT 1 FROM appointments
                WHERE id = ? AND provider_user_id = ? AND clinic_id IS ?
                  AND status = ? AND starts_at_local = ? AND updated_at = ?
-            )`,
+            ) ${dedupeGuard}`,
         )
         .bind(
           ...values,
@@ -946,15 +976,26 @@ export async function prepareNotification(
           options.guard.status,
           options.guard.startsAtLocal,
           options.guard.updatedAt,
+          ...dedupeBinds,
         )
-    : db
-        .prepare(
-          `INSERT INTO notification_outbox
-            (id, appointment_id, provider_user_id, clinic_id, channel, template,
-             recipient_encrypted, payload_encrypted, status, created_at, updated_at)
-           VALUES (?, ?, ?, ?, 'manual', ?, ?, ?, 'pending_provider', ?, ?)`,
-        )
-        .bind(...values);
+    : options.dedupeKey
+      ? db
+          .prepare(
+            `INSERT INTO notification_outbox
+              (id, appointment_id, provider_user_id, clinic_id, channel, template,
+               recipient_encrypted, payload_encrypted, status, provider_message_id, created_at, updated_at)
+             SELECT ?, ?, ?, ?, 'manual', ?, ?, ?, 'pending_provider', ?, ?, ?
+              WHERE 1 = 1 ${dedupeGuard}`,
+          )
+          .bind(...values, ...dedupeBinds)
+      : db
+          .prepare(
+            `INSERT INTO notification_outbox
+              (id, appointment_id, provider_user_id, clinic_id, channel, template,
+               recipient_encrypted, payload_encrypted, status, provider_message_id, created_at, updated_at)
+             VALUES (?, ?, ?, ?, 'manual', ?, ?, ?, 'pending_provider', ?, ?, ?)`,
+          )
+          .bind(...values);
   return {
     id,
     statement,

@@ -44,7 +44,7 @@ const MUST_BE_PUBLIC = [
   // ainda não tem sessão. A tela não exibe dado clínico algum — só consome o
   // token de uso único ou pede reenvio (resposta anti-enumeração).
   "/verificar-email",
-  "/familia", "/agendar", "/marcacao", "/eletroencefalograma", "/pre-consulta", "/pre-retorno", "/efeitos-colaterais", "/verificar",
+  "/familia", "/agendar", "/marcacao", "/pre-consulta", "/pre-retorno", "/efeitos-colaterais", "/verificar",
   "/orientacao-parental", "/glossario", "/portal-familia",
   "/portal-familia/novidades", "/portal-familia/acesso",
   "/marcos-desenvolvimento", "/curvas-crescimento", "/caa",
@@ -53,6 +53,9 @@ const MUST_BE_PUBLIC = [
   // Termos de Uso da assinatura e Política de Privacidade: quem vai se cadastrar
   // precisa lê-los antes de existir uma conta. Texto institucional, sem dado clínico.
   "/termos-de-uso", "/privacidade",
+  // Exclusão de conta: link web público exigido pelo Play; a página só
+  // explica o caminho e a solicitação exige conta autenticada + senha atual.
+  "/exclusao-de-conta",
   // Filtro Clínico de Escalas: recomenda escalas por queixa/idade, sem exibir
   // nem armazenar dado de paciente — aberto por decisão do autor.
   "/filtro", "/filtro-escalas",

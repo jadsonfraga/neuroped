@@ -7,6 +7,7 @@ import {
   ClipboardList, Eye, ListFilter, MessageCircle, MonitorPlay, SlidersHorizontal,
 } from "lucide-react";
 import { AssistantFirstAction } from "@/components/AssistantFirstAction";
+import { brandAssets } from "@/components/BrandAssets";
 import { GuidedSteps } from "@/components/GuidedSteps";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,8 @@ import {
 } from "./bank";
 import { SceneArt, SocialMindChild, type SensoryPreferences } from "./SocialMindChild";
 import { SocialMindReport } from "./SocialMindReport";
+import { PragmaticScenes } from "./PragmaticScenes";
+import { pragmaticScenesEnabled } from "./pragmaticScenes";
 import { mergeChildChoice } from "./reportRows";
 import { leavesSocialMindRoute, readSocialMindRouteParam } from "./routeParams";
 import "./SocialMind.css";
@@ -272,6 +275,7 @@ function SocialMindSession({ initialAge, pragmaticsOnly, patientId, invalidPatie
               {pragmaticsOnly
                 ? <p className="sm-hero-meta"><span><BookOpen aria-hidden="true" /> {minAge} a {maxAge} meses</span></p>
                 : <p className="sm-hero-meta"><span><BookOpen aria-hidden="true" /> 176 tarefas diretas</span><span><Eye aria-hidden="true" /> 8 observações precoces</span></p>}
+              <img src={brandAssets.photography.selfieBrinquedos} alt="Dr. Jadson Fraga sorrindo junto à mesa com brinquedos" loading="lazy" decoding="async" className="mt-4 h-28 w-24 rounded-3xl object-cover object-top shadow-md" />
             </>
           )}
         </div>
@@ -395,6 +399,11 @@ function SocialMindSession({ initialAge, pragmaticsOnly, patientId, invalidPatie
             </section>
           </div>
         </div>
+      )}
+
+      {screen === "setup" && pragmaticsOnly && months !== null && band &&
+        pragmaticScenesEnabled(import.meta.env?.VITE_PRAGMATICA_CENAS, import.meta.env?.PROD) && (
+        <PragmaticScenes months={months} patientId={patientId} />
       )}
 
       {screen === "apply" && current && currentDraft && (

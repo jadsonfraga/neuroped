@@ -2,6 +2,7 @@ import { DESCRIPTIVE_NOTICE } from "@/lib/descriptiveNotice";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pause } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { AdultHoldButton } from "@/components/AdultHoldButton";
 import { useSpeech } from "@/hooks/useSpeech";
 import { useIssuer, issuerCredentials } from "@/lib/issuer";
 import { issuerLines } from "@/features/super-neuropad/pdf";
@@ -249,7 +250,7 @@ export default function DyslexiaGame() {
         <section className="space-y-2" aria-label="Mapa de mundos">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="snp-pixel min-w-0 flex-1 text-base">Mapa · faixa {bank.label}</h2>
-            <button type="button" className="snp-btn snp-btn--paper drx-tap px-3 text-[11px]" onClick={() => { if (window.confirm("Encerrar a partida agora? Mundos não jogados ficam como não aplicados.")) setGame((g) => (g ? { ...g, endedReason: "encerrado" } : g)); }}>Encerrar partida</button>
+            <AdultHoldButton className="snp-btn snp-btn--paper drx-tap px-3 text-[11px]" onHold={() => { if (window.confirm("Encerrar a partida agora? Mundos não jogados ficam como não aplicados.")) setGame((g) => (g ? { ...g, endedReason: "encerrado" } : g)); }}>Encerrar partida</AdultHoldButton>
           </div>
           <ol className="drx-map grid gap-1.5">
             {WORLDS.map((w, i) => {
