@@ -1776,12 +1776,14 @@ export default function SuperNeuroPadGamePage() {
         </section>
       )}
       {/* Circuito clínico obrigatório: fica montado e em memória durante o jogo e aparece na preparação,
-          entre os mundos e nos resultados. A troca de idade ou paciente descarta os registros via key. */}
+          entre os mundos e nos resultados. A troca de idade ou paciente descarta os registros via key.
+          As duas keys têm prefixos próprios: com a mesma key ("7") nos dois irmãos, o React duplicava
+          o cartão da busca visual a cada troca de tela e deixava cópias visíveis durante a partida. */}
       {ageYears !== null && (
-        <VisualSearchBonusPanel key={ageYears} years={ageYears}
+        <VisualSearchBonusPanel key={`busca-visual-${ageYears}`} years={ageYears}
           visible={screen === "setup" || screen === "phase-done" || screen === "results"} />
       )}
-      <ClinicalCircuit key={ageYears ?? "sem-idade"} years={ageYears} visible={screen === "setup" || screen === "phase-done" || screen === "results"} bateria={resumoBateria} onProgresso={setCircuito} onDirtyChange={setCircuitoDirty} />
+      <ClinicalCircuit key={`circuito-${ageYears ?? "sem-idade"}`} years={ageYears} visible={screen === "setup" || screen === "phase-done" || screen === "results"} bateria={resumoBateria} onProgresso={setCircuito} onDirtyChange={setCircuitoDirty} />
     </div>
   );
 }

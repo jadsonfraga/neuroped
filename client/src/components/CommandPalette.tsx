@@ -422,6 +422,9 @@ export function CommandPalette() {
             <CommandItem
               key={`page-${page.href}`}
               value={`pagina ${page.label} ${page.description ?? ""}`}
+              // O cmdk também filtra as opções já pré-filtradas pelo catálogo.
+              keywords={[page.label, page.description ?? "", ...(page.aliases ?? [])]
+                .flatMap(text => [text, normalize(text)])}
               onSelect={() => goPage(page.href)}
             >
               <page.icon

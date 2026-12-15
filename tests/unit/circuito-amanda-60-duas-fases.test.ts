@@ -7,16 +7,19 @@ const { planTwoPhases, startShift, updateShift, phaseMap } = fluxo;
 const min = (n: number) => n * 60_000;
 const person = (key: string, months = 48) => ({ key, label: "Pessoa sintética", months });
 
-test("19 anos completos têm fronteiras exatas; 20 declara lacunas sem atribuir conteúdo de 19", () => {
+test("19 anos completos têm fronteiras exatas; 20 tem rota própria do lote AM20 (aprovado em 2026-12-14)", () => {
   for (let year = 2; year <= 20; year++) {
     for (const months of [year * 12, year * 12 + 11]) {
       const p = planTwoPhases({ months });
       assert.equal(p?.year, year);
-      if (year < 20) assert.equal(p?.source?.months, months);
-      else {
-        assert.equal(p?.source, null);
-        assert.equal(p?.pre.length, 0);
-        assert.equal(p?.gaps.length, 5);
+      assert.equal(p?.source?.months, months);
+      if (year === 20) {
+        // Lote AM20 integrado: 7 pares Pré/Sala; social e motora fina seguem
+        // lacuna/candidata — a prova completa mora em circuito-amanda-60-faixa-20.
+        assert.equal(p?.source?.band, "20 anos");
+        assert.equal(p?.pre.length, 7);
+        assert.equal(p?.room.length, 7);
+        assert.deepEqual([...(p?.gaps ?? [])].sort(), ["motor-fino", "social"]);
       }
     }
   }
@@ -37,7 +40,7 @@ test("Pré prioriza uma âncora por domínio e a Sala não improvisa motor gross
 
 test("esteira sintética preserva observações e separa deslocamento, dois limites e a próxima pessoa", () => {
   let shift = startShift();
-  const a = person("A"), b = person("B", 84), c = person("C", 240);
+  const a = person("A"), b = person("B", 84), c = person("C", 252);
   shift = updateShift(shift, { type: "enroll", person: c });
   assert.equal(shift.entries.size, 0, "faixa sem conteúdo não inicia atendimento");
   shift = updateShift(shift, { type: "enroll", person: a });

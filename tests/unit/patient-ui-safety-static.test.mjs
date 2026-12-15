@@ -78,7 +78,17 @@ assert.ok(
   resultsFetch >= 0 && blobCreation > resultsFetch,
   "o arquivo só pode nascer depois do carregamento de resultados",
 );
-assert.match(patientsPage, /Backup completo de/);
+assert.match(patientsPage, /Backup cifrado de/);
+// O backup exportado sai sempre cifrado por senha: o Blob nasce do envelope
+// cifrado, nunca do JSON em claro (dossiê 11/12/2026, P1).
+const encryptCall = patientsPage.indexOf("await encryptBackup(backup, passphrase)", resultsFetch);
+assert.ok(
+  encryptCall > resultsFetch && blobCreation > encryptCall,
+  "o arquivo exportado só pode nascer do envelope cifrado",
+);
+assert.match(patientsPage, /new Blob\(\[JSON\.stringify\(envelope\)\]/);
+assert.doesNotMatch(patientsPage, /new Blob\(\[JSON\.stringify\(backup/);
+assert.match(patientsPage, /\.cifrado\.json/);
 assert.match(patientsPage, /Nenhum arquivo parcial foi salvo/);
 
 // A importação distingue paciente integral, parcial e não criado; um erro de

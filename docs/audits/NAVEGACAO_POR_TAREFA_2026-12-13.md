@@ -8,7 +8,7 @@ API ou permissão — só rótulo, descrição e aliases de busca.
 |---|---|---|---|---|
 | Agenda & Gestão | Agenda da clínica | Recepção abre o dia da clínica | /agenda | destaques, menu, busca |
 | Pacientes / Prontuário | Prontuários | Médico abre o prontuário longitudinal | /pacientes | destaques, menu, busca |
-| Amanda | Amanda 60 · Circuito de observação | Assistente inicia o roteiro orientado | /amanda | destaques, menu, busca |
+| Amanda | Amanda · Observação por idade | Assistente inicia o roteiro orientado | /amanda | destaques, menu, busca |
 | Avaliar direto | Escolher atividade por idade | Atividade avulsa por idade/objetivo | /avaliar-direto | destaques, menu, busca |
 | Por faixa etária | Leitura e ditado | Ditado e leitura por faixa (a tela é essa) | /por-faixa-etaria | destaques, menu, busca |
 | Secretaria IA | Contato e lista de espera | Família pede contato **sem reservar horário** | /marcacao | destaques (conexões), busca |
@@ -16,7 +16,7 @@ API ou permissão — só rótulo, descrição e aliases de busca.
 | Laudo em um clique | Montar rascunho de laudo | Rascunho para revisão; não é o PDF final | /laudo-um-clique | menu, busca |
 | Renderizador | PANT Studio · Gerar PDF | Gerar PDF a partir de Markdown revisado | /renderizador | destaques, menu, busca |
 | NeuroAcompanhamento | Acompanhamento | Evolução ao longo do tempo | /neuroacompanhamento | menu, busca |
-| Triar sem cadastrar | (sai do menu; rota e busca preservadas) | Mesma FiltroPage em modo efêmero — um ponto principal: /filtro | /filtro-escalas | busca, links legados |
+| Triar sem cadastrar | Triar sem cadastrar | Modo efêmero, sem vínculo | /filtro-escalas | menu, busca, links legados |
 | Social Mind | Social Mind — “Situações sociais” na descrição | Diferenciar de Habilidades Sociais (roteiro de interação), Pragmática (uso no contexto) e Expressões idiomáticas (linguagem figurada) | /social-mind | menu, busca |
 | CAA · Vou Falar | CAA · Vou Falar — “recurso de comunicação, não é teste” | Família encontra comunicação alternativa | /caa | menu, busca |
 
@@ -45,7 +45,7 @@ Destino confirmado = componente que a rota abre em `client/src/App.tsx`
 ### 2. Avaliar
 | Item | URL → destino confirmado | Decisão |
 |---|---|---|
-| Amanda → **Amanda 60 · Circuito de observação** | /amanda → AmandaPage | RENOMEAR (nesta PR); clássica × Circuito seguem na mesma rota, sem fingir jornadas distintas |
+| Amanda → **Amanda · Observação por idade** | /amanda → AmandaPage | RENOMEAR (nesta PR); clássica × Circuito seguem na mesma rota, sem fingir jornadas distintas |
 | Avaliar direto → **Escolher atividade por idade** | /avaliar-direto → AvaliarDireto | RENOMEAR (nesta PR) |
 | EON Digital · Tablet único; DIRECT-5 · Estações digitais; Só tablet; Observação Motora; Exame via assistente; Sonda Dez · Avaliação Direta | /eon-digital, /direct5, /so-tablet, /observacao-motora, /exame-via-assistente, /testes-diretos | MANTER — módulos avulsos distintos, cada um com descrição de quando usar; não viram “Amanda” |
 | Teste de Reconhecimento Visual; Testes cognitivos por faixa etária | /testes-reconhecimento, /testes-cognitivos | **CONFIRMAR** — a palavra “Teste” pode sugerir instrumento validado; descrições atuais falam em figuras/conceitos e domínios por faixa. Renomear exige decisão clínica, fora desta PR de rótulos |
@@ -63,7 +63,7 @@ Destino confirmado = componente que a rota abre em `client/src/App.tsx`
 | Item | URL → destino confirmado | Decisão |
 |---|---|---|
 | Secretaria IA → **Contato e lista de espera** | /marcacao → MarcacaoPage (contato/lista; servidor recusa autoagendamento) | RENOMEAR (nesta PR); “Secretaria IA” segue alias de busca e o link antigo abre a mesma rota |
-| Filtro de Escalas × Triar sem cadastrar | /filtro e /filtro-escalas → **a mesma FiltroPage** (confirmado no roteador) | UM PONTO PRINCIPAL: /filtro no menu; /filtro-escalas `menuHidden`, rota e busca preservadas |
+| Filtro de Escalas × Triar sem cadastrar | /filtro e /filtro-escalas → **a mesma FiltroPage** (confirmado no roteador) | PRESERVAR OS DOIS ACESSOS: /filtro para seleção geral; /filtro-escalas para triagem efêmera sem cadastro |
 | OBS-10 · Pré-Consulta; questionários (inventários) | /avaliacao-pre-consulta-faixa-etaria, /inventarios-auto | MANTER — linguagem de ação já presente (“Observação guiada · guia da assistente”) |
 | CAA · Vou Falar (+ “recurso de comunicação, não é teste”) | /caa → CaaPage | MANTER + finalidade corrigida na descrição (nesta PR) |
 | Orientação parental; Marcos do desenvolvimento; Curvas de crescimento; Portal da Família/Conecta; Glossário/Biblioteca | /orientacao-parental, /marcos-desenvolvimento, /curvas-crescimento, /conecta | MANTER — nomes já dizem a tarefa da família |
@@ -90,7 +90,7 @@ A busca da Home usa o mesmo princípio (normalize sem acento + label/href/aliase
 ## Jornadas exercitadas (rota final conferida no catálogo; sem medir tempo)
 
 1. Recepção: menu/destaque “Agenda da clínica” → `/agenda` (1 toque).
-2. Assistente: “Amanda 60 · Circuito de observação” → `/amanda`; tarefa
+2. Assistente: “Amanda · Observação por idade” → `/amanda`; tarefa
    avulsa: “Escolher atividade por idade” → `/avaliar-direto`.
 3. Médico: “Acompanhamento” → `/neuroacompanhamento`; “Montar rascunho de
    laudo” → `/laudo-um-clique`.
@@ -122,3 +122,7 @@ A busca da Home usa o mesmo princípio (normalize sem acento + label/href/aliase
 
 Reverter o commit desta PR: rótulos e descrições voltam; aliases são campo
 opcional ignorado por versões anteriores. Nenhuma migração, nenhum dado.
+
+## Complemento de reconciliação
+
+Amanda continua a identificar a rota que pode renderizar a experiência clássica ou Circuito. Pesquisar “Amanda 60” ainda encontra a rota. “Triar sem cadastrar” continua no menu e na busca explícita, sem aparecer como segundo “Filtro de Escalas”. Os estados, as permissões e as duas URLs permanecem.
