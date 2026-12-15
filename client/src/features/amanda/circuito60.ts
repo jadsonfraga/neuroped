@@ -109,6 +109,8 @@ export type CircuitoStation = {
   statusReason?: string;
   /** Missão de origem apresentável nesta rota (EON Digital), quando houver. */
   mission?: EonMission;
+  /** Fase designada pela ficha de origem (pares Pré/Sala), quando houver. */
+  phase?: "pre" | "sala";
 };
 
 export type CircuitoSubstitution = { slot: string; title: string; source: string; domain: CircuitoDomain | null; pictureBoard: boolean };
