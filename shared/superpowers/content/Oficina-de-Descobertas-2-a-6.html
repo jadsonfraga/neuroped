@@ -1,29 +1,110 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"><title>Oficina de Descobertas · 2 a 6 anos</title>
 <style>
+
 :root{color-scheme:light;--ink:#173343;--muted:#405b6b;--mint:#d4f0e3;--navy:#15394d;--paper:#fff;--line:#b8d0ca;--go:#086656}
 *{box-sizing:border-box}body{margin:0;background:#f4f7f2;color:var(--ink);font:16px/1.5 system-ui,sans-serif}header{background:var(--navy);color:#fff;padding:2rem max(1rem,calc((100vw - 1060px)/2));border-bottom:6px solid #f1b86b}h1{font-size:clamp(2rem,6vw,3.1rem);line-height:1;margin:.4em 0 .2em}h2,h3{line-height:1.2;margin:.3em 0}.tag{font-weight:800;letter-spacing:.14em;font-size:.79rem;color:#ffe0a8}p{margin:.6em 0}.muted,small{color:var(--muted)}main{max-width:1140px;margin:auto;padding:1rem}section,details.guide{padding:1rem 1.1rem;background:#fff;border:1px solid var(--line);border-radius:18px;margin:0 0 .85rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:.7rem}.pair{display:grid;grid-template-columns:1fr 1fr;gap:.85rem}label{display:grid;gap:.25rem;font-weight:700}button,input,select,textarea{font:inherit;min-height:44px;color:inherit;border:1px solid #6a8992;background:#fff;border-radius:.65rem;padding:.48rem .64rem}input,select,textarea{width:100%}textarea{resize:vertical;min-height:83px}button{font-weight:750;cursor:pointer}button:hover,button[aria-current="true"]{background:var(--mint)}button.primary{background:var(--go);color:#fff}button:disabled{cursor:default;opacity:.55}:focus-visible{outline:3px solid #a04600;outline-offset:3px}.row{display:flex;flex-wrap:wrap;gap:.45rem;margin:.7rem 0}.num{font-size:.78rem;letter-spacing:.08em;font-weight:800;text-transform:uppercase}.sample{background:#edf6f0;border-radius:.8rem;padding:.6rem;margin:.65rem 0}.keybox{border:1px dashed #6a8992;border-radius:10px;padding:.4rem .6rem}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,96px),1fr));gap:.55rem}.tile{min-height:90px;padding:.55rem;display:grid;place-items:center;background:#fff;min-width:0}.tile svg{width:100%;max-width:125px;height:75px}.tile[aria-pressed="true"]{outline:3px solid var(--navy);outline-offset:2px;background:#edf4f8}.targetrow{display:flex;justify-content:center;gap:.5rem;flex-wrap:wrap;margin:.6rem 0}.targetrow .tile{min-width:74px;flex:0 1 110px;border:1px solid #aec8c1;border-radius:10px}.targetrow .tile svg{height:65px}.onlylarge svg{height:clamp(76px,18vmin,140px);max-width:174px}.onlylarge .tile{min-height:clamp(110px,25vmin,186px)}.pill{background:#e2f2e7;border-radius:999px;padding:.28rem .65rem;font-size:.85rem;display:inline-block}dialog{border:3px solid #78b49c;border-radius:22px;color:var(--ink);background:#ecf8ef;width:min(95vw,960px);max-width:none;margin:auto;max-height:94dvh;overflow:auto;padding:clamp(.8rem,3vw,1.6rem)}dialog::backdrop{background:#112e3ceb}dialog [hidden]{display:none!important}.top{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}.playcue{font-weight:800;font-size:clamp(1.2rem,4vw,1.75rem);text-align:center}.notice{background:#fff3da;padding:.55rem;border-radius:.6rem}#report{font:14px/1.5 ui-monospace,monospace;min-height:180px}.attempt{padding:.45rem .65rem;margin:.4rem 0;border-left:4px solid #8fb9ab;overflow-wrap:anywhere}a{color:#005844}@media(max-width:750px){.pair{grid-template-columns:1fr}}
-.square{display:grid;grid-template-columns:repeat(2,minmax(80px,115px));justify-content:center}.square .tile{min-height:70px}.square svg{height:55px}</style>
+.square{display:grid;grid-template-columns:repeat(2,minmax(80px,115px));justify-content:center}.square .tile{min-height:70px}.square svg{height:55px}
+[hidden]{display:none!important}
+.opt{font-weight:400;color:var(--muted);font-size:.86rem}
+.req{font-weight:750;color:#7a3d00;font-size:.86rem}
+.prep{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.5rem;margin:.7rem 0;padding:0}
+.prep>div{background:#f5faf7;border-radius:.6rem;padding:.5rem .6rem;min-width:0}
+.prep dt{font-weight:800}.prep dd{margin:.15rem 0 0}
+.observe{background:#edf6f0;border-radius:.8rem;padding:.6rem .75rem;margin:.6rem 0}
+.missing{font-weight:700;color:#7a3d00;margin:.5rem 0}
+.counts{margin:.4rem 0}
+.notice:empty{display:none}
+[aria-invalid="true"]{outline:3px solid #b3261e;outline-offset:2px}
+.adultbar{position:sticky;top:-1rem;z-index:2;background:#ecf8ef;border-bottom:1px dashed #6a8992;padding:.4rem 0 .6rem;margin:-.4rem 0 .7rem}
+.adultlabel{font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:0 0 .3rem}
+.exitnote{font-size:.9rem;margin:.35rem 0 0;max-width:72ch}
+.route{font-size:.9rem;margin:.2rem 0}
+#childTitle,#closing{outline:none}
+#closing{text-align:center;padding:1rem 0}
+.childctl{margin-top:.9rem}
+.exit{border-color:#7a3d00}
+.step>h2{margin-top:.2rem}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:420px){main{padding:.6rem}section,details.guide{padding:.85rem}}
+</style>
 <header><div class="tag">NEUROPED · PROTÓTIPO AUTORAL</div><h1>Oficina de Descobertas</h1><p>Missões visuais de construção, descoberta de regras e memória · 2 a 6 anos</p></header>
 <main>
 <details class="guide"><summary><strong>Como aplicar e o que este material não mede</strong></summary><p>Combine o direito de parar. Confirme que a criança vê e consegue indicar uma escolha, sem retirar a CAA habitual. Use dois cartões de treino; demonstre a mecânica em estímulo diferente, nunca dando a solução da missão. A fala é opcional: apontar, indicar por CAA ou dirigir o olhar são alternativas quando a indicação pode ser confirmada sem indução. Toque de adulto, sozinho, não é resposta da criança. Não faça avaliação remota desassistida.</p><p>O <a href="https://www.pearsonassessments.com/en-us/Store/Professional-Assessments/Cognition-%26-Neuro/Wechsler-Intelligence-Scale-for-Children-%7C-Fifth-Edition-/p/100000771" target="_blank" rel="noopener noreferrer">WISC‑V da Pearson</a> é padronizado para 6 anos a 16 anos e 11 meses. Esta oficina autoral reúne oportunidades amplas de organização visuoespacial, raciocínio sobre relações novas e memória visual; a busca visual é observada sem cronômetro. Não mede compreensão verbal, velocidade de processamento nem os índices do WISC‑V. As missões não reproduzem itens, materiais, regras de aplicação ou escores daquele instrumento.</p><p><strong>Sem escore, QI, percentis, idade equivalente, classificação ou diagnóstico.</strong> As faixas organizam o cenário e não são normas. Aos 24–29 meses, faça apenas exploração mediada de acesso e engajamento, sem inferência sobre raciocínio ou memória. Em todas as idades, mantenha os apoios de acesso habituais, descreva a tarefa, a autoria e o tipo de ajuda. Documente apresentação sob demonstração separadamente; não interprete como resolução independente.</p></details>
-<section><div class="grid">
-<label>Código local, sem nome<input id="code" maxlength="50" autocomplete="off"></label>
-<label>Idade em meses (24–83)<input id="age" aria-describedby="ageHint" type="number" min="24" max="83" step="1" inputmode="numeric"></label>
-<label>Faixa de apresentação<select id="band"><option value="0">2 anos · 24–35 m</option><option value="1">3 anos · 36–47 m</option><option value="2">4 anos · 48–59 m</option><option value="3">5 anos · 60–71 m</option><option value="4">6 anos · 72–83 m</option></select></label>
-<label>Acesso habitual<input id="access" maxlength="180" placeholder="Ex.: aponta, usa CAA; tablet apoiado"></label>
-</div><p id="ageHint" class="muted" role="status">A faixa pode ser ajustada conforme acesso e familiaridade.</p></section>
-<section><h2>Mapa da sessão</h2><p>Escolha uma missão. Quatro missões por idade: oficina de peças, descoberta de relações, memória visual e busca sem cronômetro. Não há ordem obrigatória.</p><div class="row" id="map"></div><div class="row"><button id="practice">Treinar como indicar</button><button class="primary" id="open">Apresentar missão</button></div></section>
-<div class="pair">
-<section><div class="num" id="domain"></div><h2 id="name"></h2><p class="sample" id="goal"></p><p id="run"></p><p id="limit" class="notice"></p><details class="keybox"><summary>Referência da aplicadora · não mostrar à criança</summary><p id="key"></p></details></section>
-<section><h2>Registrar a tentativa</h2><div class="grid">
-<label>Oportunidade e ajuda<select id="support"><option value="">Selecione</option><option>Oportunidade natural / sem ajuda extra</option><option>Convite ou gesto neutro</option><option>Repetição neutra</option><option>Pista adicional</option><option>Modelo da estratégia ou solução</option><option>Sem oportunidade</option></select></label>
-<label>Como soube da resposta?<select id="actor"><option value="">Não preenchido</option><option>Toque ou apontar da criança</option><option>CAA ou gesto inequívoco da criança</option><option>Olhar confirmado sem indução</option><option>Adulto executou indicação inequívoca da criança</option><option>Adulto respondeu sem indicação clara</option><option>Autoria ou intenção indefinida</option></select></label>
-<label>Fase observada<select id="stage"><option value="">Sem fases</option><option>Reconhecer sem modelo visível</option></select></label><label>O que ocorreu?<select id="result"><option value="">Selecione</option><option>Resolveu como proposto</option><option>Tentou outra estratégia</option><option>Explorou sem concluir nesta tentativa</option><option>Sem oportunidade</option><option>Não acessível</option><option>Recusou ou pausou</option><option>Inconclusivo</option></select></label>
-</div><label>Ação observada e condição<textarea id="note" maxlength="1000" placeholder="Ex.: Comparou dois cartões, apontou para o mesmo símbolo após o convite e mudou a escolha uma vez."></textarea></label><div class="row"><button class="primary" id="add">Registrar tentativa</button></div><p id="warn" class="notice" role="status"></p><div id="attempts"></div></section>
+<section class="step" aria-labelledby="hPrep"><div class="num">Passo 1 · Preparar</div><h2 id="hPrep">Preparar a sessão</h2>
+<div class="grid">
+<label>Código local, sem nome <span class="opt">opcional</span><input id="code" maxlength="50" autocomplete="off"></label>
+<label>Idade em meses (24–83) <span class="opt">opcional; se preenchida, precisa ser válida</span><input id="age" aria-describedby="ageHint" type="number" min="24" max="83" step="1" inputmode="numeric"></label>
+<label>Faixa de apresentação <span class="opt">definida pela idade, se informada</span><select id="band"><option value="0">2 anos · 24–35 m</option><option value="1">3 anos · 36–47 m</option><option value="2">4 anos · 48–59 m</option><option value="3">5 anos · 60–71 m</option><option value="4">6 anos · 72–83 m</option></select></label>
+<label>Acesso habitual <span class="opt">opcional</span><input id="access" maxlength="180" placeholder="Ex.: aponta, usa CAA; tablet apoiado"></label>
 </div>
-<section><h2>Resumo descritivo</h2><label>Próxima oportunidade ou ajuste de acesso<textarea id="nextStep" maxlength="1000"></textarea></label><label>Registro para revisão<textarea id="report" readonly></textarea></label><div class="row"><button id="copy">Copiar registro</button><button id="reset">Limpar sessão</button></div><p id="copyStatus" role="status"></p><small>HTML offline. Nada é enviado ou salvo automaticamente. Fechar pode apagar o preenchimento. Não identifique a criança neste protótipo.</small></section>
+<p id="ageHint" class="muted" role="status"></p>
+<dl class="prep">
+<div><dt>Faixa</dt><dd id="bandText"></dd></div>
+<div><dt>Material</dt><dd>A própria tela, com cartões e peças. A CAA habitual pode ser usada.</dd></div>
+<div><dt>Como a criança responde</dt><dd>Toque, apontar, CAA, olhar confirmado ou gesto. Toque da aplicadora não conta como resposta da criança.</dd></div>
+<div><dt>Pausa</dt><dd>A criança pode pedir pausa a qualquer momento. A missão e a etapa ficam guardadas até continuar.</dd></div>
+</dl>
+<p class="observe"><strong>O que observar nesta missão:</strong> <span id="observeLine"></span></p>
+<h3>Mapa da sessão</h3>
+<p>Escolha uma missão. Quatro missões por idade: oficina de peças, descoberta de relações, memória visual e busca sem cronômetro. Não há ordem obrigatória.</p>
+<div class="row" id="map"></div>
+</section>
+<div class="pair">
+<section class="step" aria-labelledby="hShow"><div class="num">Passo 2 · Mostrar à criança</div><div class="num" id="domain"></div><h2 id="hShow"><span id="name"></span></h2>
+<p class="sample" id="goal"></p>
+<p id="limit" class="notice"></p>
+<details class="keybox"><summary>Referência da aplicadora · não mostrar à criança</summary><p id="key"></p></details>
+<p class="muted">Treinar usa dois cartões de exemplo e não entra no registro.</p>
+<div class="row"><button id="practice">Treinar como indicar</button><button class="primary" id="open">Apresentar missão</button></div>
+<p id="presentState" class="muted" role="status"></p>
+<div class="row"><button id="restart">Recomeçar a apresentação</button></div>
+</section>
+<section class="step" aria-labelledby="hRec"><div class="num">Passo 3 · Registrar</div><h2 id="hRec">Registrar o que aconteceu</h2>
+<p class="muted">Registre só o que foi observado depois da apresentação. Treino e toque da aplicadora não entram no registro.</p>
+<p id="draftState" class="muted" role="status"></p>
+<div class="grid">
+<label><span>Oportunidade e ajuda <span class="req">obrigatório</span></span><select id="support"><option value="">Selecione</option><option>Oportunidade natural / sem ajuda extra</option><option>Convite ou gesto neutro</option><option>Repetição neutra</option><option>Pista adicional</option><option>Modelo da estratégia ou solução</option><option>Sem oportunidade</option></select></label>
+<label><span>Como soube da resposta? <span class="req">obrigatório quando houve resposta</span></span><select id="actor"><option value="">Não preenchido</option><option>Toque ou apontar da criança</option><option>CAA ou gesto inequívoco da criança</option><option>Olhar confirmado sem indução</option><option>Adulto executou indicação inequívoca da criança</option><option>Adulto respondeu sem indicação clara</option><option>Autoria ou intenção indefinida</option></select></label>
+<label id="stageLabel" hidden><span>Fase observada <span class="req">obrigatório na memória</span></span><select id="stage"><option value="">Selecione</option><option>Reconhecer sem modelo visível</option></select></label>
+<label><span>O que ocorreu? <span class="req">obrigatório</span></span><select id="result"><option value="">Selecione</option><option>Resolveu como proposto</option><option>Tentou outra estratégia</option><option>Explorou sem concluir nesta tentativa</option><option>Sem oportunidade</option><option>Não acessível</option><option>Recusou ou pausou</option><option>Inconclusivo</option></select></label>
+</div>
+<label><span>Ação observada e condição <span class="req">obrigatório, exceto em “Sem oportunidade”</span></span><textarea id="note" maxlength="1000" placeholder="Ex.: Comparou dois cartões, apontou para o mesmo símbolo após o convite e mudou a escolha uma vez."></textarea></label>
+<p id="missing" class="missing" role="status"></p>
+<div class="row"><button class="primary" id="add">Registrar tentativa</button><button id="discard">Descartar rascunho desta missão</button></div>
+<p id="warn" class="notice" role="status"></p>
+<p id="counts" class="counts muted" role="status"></p>
+<div id="attempts"></div>
+</section>
+</div>
+<section class="step" aria-labelledby="hSum"><div class="num">Resumo</div><h2 id="hSum">Resumo descritivo</h2>
+<p class="muted">Mostra somente tentativas registradas e o apoio usado. Rascunhos e treino ficam fora do resumo.</p>
+<label>Próxima oportunidade ou ajuste de acesso <span class="opt">opcional</span><textarea id="nextStep" maxlength="1000"></textarea></label>
+<label>Registro para revisão<textarea id="report" readonly></textarea></label>
+<div class="row"><button id="copy">Copiar registro</button><button id="reset">Limpar sessão</button></div>
+<p id="copyStatus" role="status"></p>
+<small>HTML offline. Nada é enviado ou salvo automaticamente. Fechar ou recarregar esta página apaga o preenchimento. Não identifique a criança neste protótipo.</small>
+</section>
 </main>
-<dialog id="child" aria-labelledby="childTitle"><div class="top"><h2 id="childTitle"></h2><button id="returnAdult">Voltar à aplicadora</button></div><div id="show"><p id="cue" class="playcue"></p><p id="phaseLabel" class="pill" hidden></p><div class="targetrow" id="targets"></div><div id="assembly" class="targetrow" hidden aria-label="Estações da construção"></div><div class="cards onlylarge" id="choices"></div></div><p id="paused" role="status" hidden>Podemos continuar quando você quiser.</p><div class="row"><button id="pause">Pausa</button><button id="clearSelection">Limpar escolha</button><button id="phase" hidden title="Controle da aplicadora">Avançar etapa</button></div></dialog>
+<dialog id="child" aria-labelledby="childTitle">
+<div class="adultbar" role="group" aria-label="Controles da aplicadora">
+<p class="adultlabel">Controles da aplicadora</p>
+<div class="row"><button id="returnAdult" class="exit">Voltar à aplicadora</button><button id="phase" data-adult-hold="alternar o modelo" hidden>Aplicadora: ocultar modelo</button><button id="finish" data-adult-hold="encerrar">Encerrar missão</button></div>
+<p class="exitnote">Voltar guarda a etapa e a montagem desta missão; nada é registrado nesta tela. Com mouse ou toque, segure o botão por 1 segundo. Com teclado, Enter ou Espaço voltam direto. Recarregar a página apaga o preenchimento.</p>
+</div>
+<p id="route" class="route pill"></p>
+<h2 id="childTitle" tabindex="-1"></h2>
+<div id="show">
+<p id="cue" class="playcue"></p>
+<div class="row"><button id="listen" hidden>Ouvir a instrução</button></div>
+<p id="phaseLabel" class="pill" hidden></p>
+<div class="targetrow" id="targets"></div>
+<div id="assembly" class="targetrow" hidden aria-label="Lugares da montagem"></div>
+<div class="cards onlylarge" id="choices"></div>
+</div>
+<p id="paused" role="status" hidden>Podemos continuar quando você quiser.</p>
+<div id="closing" tabindex="-1" hidden><p class="playcue">Obrigado pela missão. Vamos guardar isso e continuar em outro momento.</p></div>
+<div class="row childctl"><button id="pause">Pausa</button><button id="clearSelection">Limpar escolha</button></div>
+</dialog>
 <script>
 'use strict';
 // Arte vetorial e tarefas próprias. O registro nunca é preenchido pelo toque.
@@ -58,11 +139,8 @@ const tasks=[
  memory('Três marcas no mapa',['dP','sG@u','cB'],['pair:dP,sG@d,cB','pair:dP,sG@u,cB','pair:cB,sG@u,dP','pair:dP,tG@u,cB'],1,'Descreva quais componentes permaneceram e quais mudaram; não atribua falha de memória sem acesso ao modelo.'),
  search('Painel de arranjos',['pair:tO,xP'],['pair:xP,tO','pair:tO,xG','pair:sO,xP','pair:tO,xP'],3,'Verifique comparação de ordem e atributos, sem medir tempo.')]
 ];
+
 const $=id=>document.getElementById(id), E=(tag,t)=>Object.assign(document.createElement(tag),{textContent:t||''});
-const metas=['code','age','band','access','nextStep'], keys=['support','actor','result','note'];
-keys.push('stage');const form=()=>Object.fromEntries(keys.map(k=>[k,''])); let idx=0, drafts={}, entries={}, currentView='', selection=null, step=0, build=[];
-const useBand=()=>Number($('band').value), bandFor=n=>Number.isInteger(n)&&n>=24&&n<=83?Math.floor((n-24)/12):null;
-const id=()=>useBand()+'-'+idx, spec=()=>tasks[useBand()][idx], itemDraft=()=>drafts[id()]??=form();
 function decode(code){if(code==='arrR'||code==='arrL')return {n:code==='arrR'?'seta para a direita':'seta para a esquerda',arrow:code};if(code.startsWith('pair:')||code.startsWith('quad:'))return {n:code.split(':')[1].split(',').map(x=>decode(x).n).join(', '),parts:code.split(':')[1].split(','),quad:code.startsWith('quad:')};if(code==='gap')return {n:'espaço vazio'};const [shape,ink]=code;const pos=(code.match(/@([udlrm])/)||[])[1], scale=Number((code.match(/:([\d.]+)/)||[])[1]||1);const where={u:'em cima',d:'embaixo',l:'à esquerda',r:'à direita',m:'no centro'};return {shape,ink,pos,scale,n:names[shape]+' '+names[ink]+(scale<1?' pequeno':'')+(pos?', ponto '+where[pos]:'')};}
 const NS='http://www.w3.org/2000/svg';
 function svg(code){const prop=decode(code), out=document.createElementNS(NS,'svg');out.setAttribute('viewBox','0 0 100 76');out.setAttribute('aria-hidden','true');out.setAttribute('focusable','false');
@@ -71,60 +149,202 @@ function svg(code){const prop=decode(code), out=document.createElementNS(NS,'svg
  if(!prop.shape){out.innerHTML='<rect x="14" y="7" width="72" height="62" rx="12" fill="none" stroke="#718d8b" stroke-width="3" stroke-dasharray="6 5"/>';return out;}
  const pts={u:[50,27],d:[50,50],l:[40,38],r:[60,38],m:[50,38]};let d=pts[prop.pos];
  out.innerHTML='<g transform="translate(50 38) scale('+prop.scale+') translate(-50 -38)" fill="'+colors[prop.ink]+'">'+defs[prop.shape]+(d?'<circle cx="'+d[0]+'" cy="'+d[1]+'" r="5" fill="#fff" stroke="#243a45" stroke-width="1.5"/>':'')+'</g>';return out}
+
+const metas=['code','age','band','access'], keys=['support','actor','result','note','stage'];
+const RESPONSE=['Resolveu como proposto','Tentou outra estratégia','Explorou sem concluir nesta tentativa'];
+const FIELD={support:'Oportunidade e ajuda',actor:'Como soube da resposta',stage:'Fase observada',result:'O que ocorreu',note:'Ação observada e condição'};
+const form=()=>Object.fromEntries(keys.map(k=>[k,''])), filled=d=>keys.some(k=>String(d[k]||'').trim()!=='');
+const canSpeak=('speechSynthesis' in window)&&typeof SpeechSynthesisUtterance!=='undefined';
+let idx=0, drafts={}, entries={}, presentations={}, currentView='', selection=null, step=0, build=[], paused=false;
+const useBand=()=>Number($('band').value), bandFor=n=>Number.isInteger(n)&&n>=24&&n<=83?Math.floor((n-24)/12):null;
+const curId=()=>useBand()+'-'+idx, spec=()=>tasks[useBand()][idx], itemDraft=()=>drafts[curId()]??=form();
+const invalidAge=()=>{const f=$('age');return f.validity.badInput||(f.value!==''&&bandFor(Number(f.value))===null)};
 function clearSelection(){if(selection)selection.setAttribute('aria-pressed','false');selection=null;}
-function tiles(holder,codes,interactive){const p=$(holder);p.replaceChildren();codes.forEach((code,i)=>{const tile=E(interactive?'button':'div');tile.className='tile';tile.append(svg(code));if(interactive){tile.type='button';tile.setAttribute('aria-label','Cartão '+(i+1)+': '+decode(code).n);tile.setAttribute('aria-pressed','false');tile.onclick=()=>{const same=selection===tile;clearSelection();if(!same){selection=tile;tile.setAttribute('aria-pressed','true')}};}else{tile.setAttribute('role','img');tile.setAttribute('aria-label',decode(code).n);}p.append(tile)});}
-function map(){const m=$('map');m.replaceChildren();tasks[useBand()].forEach((t,i)=>{const b=E('button',(i+1)+'. '+t[0]);b.type='button';if(i===idx)b.setAttribute('aria-current','true');b.onclick=()=>{idx=i;draw()};m.append(b)});}
-function validity(d){const m=spec()[9];if(m==='memory'&&d.result!=='Sem oportunidade'&&d.stage!=='Reconhecer sem modelo visível')return 'Identifique a fase de reconhecimento sem o modelo.';if(m!=='memory'&&d.stage)return 'Esta missão não tem fase de reconhecimento; escolha Sem fases.';if(!d.support||!d.result)return 'Escolha uma oportunidade e um desfecho.';if((d.support==='Sem oportunidade')!==(d.result==='Sem oportunidade'))return 'Use “Sem oportunidade” nos dois campos, ou registre a oportunidade que aconteceu.';if(d.result==='Sem oportunidade'&&d.actor)return 'Sem oportunidade não deve ter respondente indicado.';if(['Resolveu como proposto','Tentou outra estratégia','Explorou sem concluir nesta tentativa'].includes(d.result)&&(!d.actor||['Adulto respondeu sem indicação clara','Autoria ou intenção indefinida'].includes(d.actor)))return 'Não atribua uma resposta à criança sem indicação identificável; use Inconclusivo.';if(d.result!=='Sem oportunidade'&&!d.note.trim())return 'Descreva o que observou e em qual condição.';return '';}
-function records(){const root=$('attempts');root.replaceChildren();(entries[id()]||[]).forEach((x,i)=>{const d=E('div');d.className='attempt';d.append(E('strong','Tentativa '+(i+1)+' · '+x.result),E('div',x.support+(x.actor?' · '+x.actor:'')),E('div',x.note));const b=E('button','Remover tentativa '+(i+1));b.onclick=()=>{if(confirm('Remover somente esta tentativa?')){entries[id()].splice(i,1);records();report();}};d.append(b);root.append(d)});}
+function tiles(holder,codes,interactive){
+ const p=$(holder);p.replaceChildren();
+ codes.forEach((code,i)=>{
+  const tile=E(interactive?'button':'div');tile.className='tile';tile.append(svg(code));
+  if(interactive){tile.type='button';tile.setAttribute('aria-label','Cartão '+(i+1)+': '+decode(code).n);tile.setAttribute('aria-pressed','false');
+   tile.onclick=()=>{const same=selection===tile;clearSelection();if(!same){selection=tile;tile.setAttribute('aria-pressed','true')}};}
+  else{tile.setAttribute('role','img');tile.setAttribute('aria-label',decode(code).n);}
+  p.append(tile);
+ });
+}
+function modelFor(t){return t[9]==='build'&&t[6].length===4?['quad:'+t[6].join(',')]:t[6]}
+function buildTiles(opt){
+ const root=$('assembly'), row=$('choices'), slots=spec()[6].length;
+ root.replaceChildren();row.replaceChildren();root.hidden=false;root.classList.toggle('square',slots===4);
+ for(let i=0;i<slots;i++){
+  const b=E('button','');b.type='button';b.className='tile';
+  b.setAttribute('aria-label','Lugar '+(i+1)+': '+(build[i]?decode(build[i]).n:'vazio'));
+  b.append(svg(build[i]||'gap'));
+  b.onclick=()=>{if(build[i]){build[i]=null;buildTiles(opt);saveState();root.children[i].focus()}};
+  root.append(b);
+ }
+ opt.forEach((x,j)=>{
+  const b=E('button','');b.type='button';b.className='tile';b.setAttribute('aria-label','Peça '+(j+1)+': '+decode(x).n);b.append(svg(x));
+  b.onclick=()=>{const free=build.indexOf(null);if(free<0)return;build[free]=x;buildTiles(opt);saveState();row.children[j].focus()};
+  row.append(b);
+ });
+}
+function saveState(){if(currentView==='practice')return;const p=presentations[currentView];if(p&&p.open){p.step=step;p.build=build}}
+function refreshPhase(){const t=spec();$('phase').hidden=paused||currentView==='practice'||t[9]!=='memory'||step>0||$('show').hidden}
+function drawPhase(){
+ const t=spec(), mode=t[9];
+ clearSelection();
+ $('phaseLabel').hidden=true;$('assembly').hidden=true;$('assembly').replaceChildren();$('listen').hidden=!canSpeak;
+ if(currentView==='practice'){$('cue').textContent='Escolha qualquer peça, do seu jeito.';tiles('targets',[],false);tiles('choices',['hG','xP'],true);}
+ else if(mode==='build'){$('cue').textContent=t[5];tiles('targets',modelFor(t),false);buildTiles(t[7]);}
+ else if(!mode){$('cue').textContent=t[5];tiles('targets',t[6],false);tiles('choices',t[7],true);}
+ else{
+  $('phaseLabel').hidden=false;$('phaseLabel').textContent=step?'Etapa de escolha':'Etapa de apresentação';
+  $('cue').textContent=step?t[5]:'Veja estes cartões.';
+  tiles('targets',step?[]:t[6],false);tiles('choices',step?t[7]:[],true);
+ }
+ refreshPhase();
+}
+function cancelSpeech(){if(canSpeak){try{speechSynthesis.cancel()}catch(e){}}}
+function speak(){if(!canSpeak)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance($('cue').textContent);u.lang='pt-BR';speechSynthesis.speak(u)}catch(e){}}
+function setPaused(on){paused=on;$('show').hidden=on;$('paused').hidden=!on;$('pause').textContent=on?'Continuar':'Pausa';$('clearSelection').hidden=on;$('listen').hidden=on||!canSpeak;cancelSpeech();refreshPhase()}
+function renderPresentState(){
+ const p=presentations[curId()], open=!!(p&&p.open);
+ $('presentState').textContent=open?'Apresentação em andamento: '+(p.step?'etapa de escolha, modelo oculto':'etapa de apresentação')+'. Voltar à aplicadora guarda essa etapa; Recomeçar apaga só esta apresentação.':'Nenhuma apresentação em andamento nesta missão.';
+ $('restart').disabled=!open;
+}
+function present(practice){
+ if(!practice&&invalidAge())return;
+ currentView=practice?'practice':curId();
+ if(practice){step=0;build=[]}
+ else{let p=presentations[currentView];if(!p||!p.open){p=presentations[currentView]={open:true,step:0,build:Array(spec()[6].length).fill(null)}}step=p.step;build=p.build}
+ paused=false;
+ $('childTitle').textContent=practice?'Experimente os cartões':spec()[0];
+ $('route').textContent=practice?'Treino · nada é registrado':'Missão '+(idx+1)+' de '+tasks[useBand()].length+' · '+(useBand()+2)+' anos';
+ $('show').hidden=false;$('closing').hidden=true;$('paused').hidden=true;$('pause').hidden=false;$('pause').textContent='Pausa';$('clearSelection').hidden=false;$('finish').hidden=practice;
+ drawPhase();renderPresentState();
+ $('child').showModal();$('childTitle').focus();
+}
+function ageHint(){
+ const raw=$('age').value, b=useBand(), k=bandFor(Number(raw));
+ let text;
+ if(invalidAge())text='Idade inválida. Para apresentar ou registrar, informe um número inteiro de meses entre 24 e 83 (ex.: 60 para 5 anos) ou apague o campo. A faixa não muda sozinha enquanto a idade estiver inválida.';
+ else if(!raw)text='A faixa organiza a missão, não define desempenho esperado.';
+ else if(k!==b)text='Atenção: a faixa escolhida não corresponde à idade informada. Confirme a faixa antes de apresentar.';
+ else if(+raw<30)text='24–29 meses: exploração assistida e acesso; sem inferência sobre inteligência.';
+ else text='Faixa ajustada pela idade informada; pode ser alterada conforme acesso e familiaridade.';
+ $('ageHint').textContent=text;
+}
+function checkAge(){const invalid=invalidAge();$('age').setAttribute('aria-invalid',String(invalid));$('open').disabled=invalid;$('add').disabled=invalid;ageHint()}
+function missingFor(d){
+ const m=spec()[9], none=d.result==='Sem oportunidade', out=[];
+ if(!d.support)out.push('support');
+ if(!none&&RESPONSE.includes(d.result)&&!d.actor)out.push('actor');
+ if(m==='memory'&&!none&&!d.stage)out.push('stage');
+ if(!d.result)out.push('result');
+ if(!none&&!d.note.trim())out.push('note');
+ return out;
+}
+function semanticError(d){
+ const m=spec()[9];
+ if(m==='memory'&&d.result!=='Sem oportunidade'&&d.stage!=='Reconhecer sem modelo visível')return 'Identifique a fase de reconhecimento sem o modelo.';
+ if(m!=='memory'&&d.stage)return 'Esta missão não tem fase de reconhecimento; escolha Sem fases.';
+ if((d.support==='Sem oportunidade')!==(d.result==='Sem oportunidade'))return 'Use “Sem oportunidade” nos dois campos, ou registre a oportunidade que aconteceu.';
+ if(d.result==='Sem oportunidade'&&d.actor)return 'Sem oportunidade não deve ter respondente indicado.';
+ if(RESPONSE.includes(d.result)&&(!d.actor||['Adulto respondeu sem indicação clara','Autoria ou intenção indefinida'].includes(d.actor)))return 'Não atribua uma resposta à criança sem indicação identificável; use Inconclusivo.';
+ return '';
+}
+function noteFor(a){
+ if(a.support==='Modelo da estratégia ou solução')return 'Ação após demonstração; não equivale a resolução independente.';
+ if(a.result==='Recusou ou pausou')return 'Recusa ou pausa registrada: informa acesso e disposição, não erro.';
+ if(a.support==='Sem oportunidade'||a.result==='Sem oportunidade')return 'Sem oportunidade de resposta: não é resposta incorreta.';
+ if(a.result==='Não acessível')return 'Não acessível: registra acesso, não desempenho.';
+ return '';
+}
+function renderDraft(){$('draftState').textContent=filled(itemDraft())?'Há rascunho nesta missão: ainda não registrado e fora do resumo.':'Sem rascunho nesta missão.'}
+function renderMissing(){const d=itemDraft(),miss=missingFor(d);$('missing').textContent=miss.length?'Para registrar, falta: '+miss.map(k=>FIELD[k]).join('; ')+'.':(filled(d)?'Campos obrigatórios preenchidos. Confira e registre.':'')}
+function markMissing(list){keys.forEach(k=>{const el=$(k);if(el)el.setAttribute('aria-invalid',String(list.includes(k)))})}
+function renderCounts(list){
+ if(!list.length){$('counts').textContent='Missão não observada: nenhuma tentativa registrada nesta missão. Não é achado negativo.';return}
+ const refusal=list.filter(a=>a.result==='Recusou ou pausou').length, none=list.filter(a=>a.support==='Sem oportunidade'||a.result==='Sem oportunidade').length;
+ $('counts').textContent='Registradas nesta missão: '+list.length+(refusal?' · recusa ou pausa: '+refusal:'')+(none?' · sem oportunidade: '+none:'')+'.';
+}
+function renderRecords(){
+ const root=$('attempts');root.replaceChildren();const list=entries[curId()]||[];
+ list.forEach((x,i)=>{
+  const d=E('div');d.className='attempt';d.append(E('strong','Tentativa '+(i+1)+' · '+x.result),E('div',x.support+(x.actor?' · '+x.actor:'')),E('div',x.note));
+  const b=E('button','Remover tentativa '+(i+1));b.type='button';b.onclick=()=>{if(confirm('Remover somente esta tentativa?')){entries[curId()].splice(i,1);draw()}};
+  d.append(b);root.append(d);
+ });
+ renderCounts(list);
+}
 function report(){
  const age=bandFor(Number($('age').value))!==null?$('age').value+' meses':'idade não registrada no escopo de 24 a 83 meses';
  const lines=['OFICINA DE DESCOBERTAS · 2 A 6 ANOS','Roteiro autoral não validado. Sem QI, normas, escore ou inferência diagnóstica.','Código: '+($('code').value||'não informado')+' | '+age,'Acesso habitual: '+($('access').value||'não informado')];
  let total=0;
- tasks.forEach((row,b)=>row.forEach((x,i)=>{const list=entries[b+'-'+i]||[];if(list.length){lines.push('',(b+2)+' anos · missão '+(i+1)+' · '+x[0]+' ('+x[1]+')');list.forEach((a,j)=>{total++;lines.push('Tentativa '+(j+1)+' · '+(a.stage?a.stage+' · ':'')+a.support+' · '+a.result+(a.actor?' · '+a.actor:'')+(a.note?' | '+a.note:''));if(a.support==='Modelo da estratégia ou solução')lines.push('Ação após demonstração; não equivale a resolução independente.');});}}));
+ tasks.forEach((row,b)=>row.forEach((x,i)=>{const list=entries[b+'-'+i]||[];if(list.length){lines.push('',(b+2)+' anos · missão '+(i+1)+' · '+x[0]+' ('+x[1]+')');list.forEach((a,j)=>{total++;lines.push('Tentativa '+(j+1)+' · '+(a.stage?a.stage+' · ':'')+a.support+' · '+a.result+(a.actor?' · '+a.actor:'')+(a.note?' | '+a.note:''));const n=noteFor(a);if(n)lines.push(n)})}}));
  if(!total)lines.push('','Nenhuma tentativa registrada; isso não é um achado negativo.');
- if(Object.values(drafts).some(d=>keys.some(k=>d[k])))lines.push('','Há rascunho não registrado, excluído do resumo.');
- lines.push('','Próxima oportunidade/ajuste: '+($('nextStep').value||'não registrado'));const summary=lines.join('\n');if($('report').value!==summary)$('copyStatus').textContent='';$('report').value=summary;
+ if(Object.values(drafts).some(filled))lines.push('','Há rascunho não registrado, excluído do resumo.');
+ lines.push('','Próxima oportunidade/ajuste: '+($('nextStep').value||'não registrado'));
+ const summary=lines.join('\n');if($('report').value!==summary)$('copyStatus').textContent='';$('report').value=summary;
 }
-function ageHint(){const k=bandFor(Number($('age').value));$('ageHint').textContent=k===null?(invalidAge()?'Para apresentar ou registrar a missão, informe uma idade inteira entre 24 e 83 meses ou deixe o campo em branco.':'A faixa organiza a missão, não define desempenho esperado.'):(+$('age').value<30?'24–29 meses: exploração assistida e acesso; sem inferência sobre inteligência.':'Faixa sugerida pela idade; pode ser ajustada conforme acesso.');}
-function invalidAge(){const field=$('age');return field.validity.badInput||(field.value!==''&&bandFor(Number(field.value))===null);}
-function checkAge(){const invalid=invalidAge();$('age').setAttribute('aria-invalid',String(invalid));$('open').disabled=invalid;$('add').disabled=invalid;ageHint();}
-function draw(){checkAge();map();const [name,domain,goal,flow,limit,, ,opts,ref]=spec();$('name').textContent=name;$('domain').textContent=domain;$('goal').textContent='Proponha: '+goal;$('run').textContent='Observe: '+flow;$('limit').textContent=limit;$('key').textContent=spec()[9]==='build'?'Compare a construção com o modelo visível. Não converta a correspondência em ponto.':'Referência funcional da cena: cartão '+(ref+1)+' ('+decode(opts[ref]).n+'). Não é um ponto.';for(const k of keys)$(k).value=itemDraft()[k];$('warn').textContent='';records();report();}
-function buildTiles(opt){
- const root=$('assembly'), row=$('choices'), slots=spec()[6].length;root.replaceChildren();row.replaceChildren();root.hidden=false;
- root.classList.toggle?.('square',slots===4);
- for(let i=0;i<slots;i++){const b=E('button','');b.type='button';b.className='tile';
-  b.setAttribute('aria-label','Lugar '+(i+1)+': '+(build[i]?decode(build[i]).n:'vazio'));
-  b.append(svg(build[i]||'gap'));b.onclick=()=>{if(build[i]){build[i]=null;buildTiles(opt);root.children[i].focus()}};root.append(b);
- }
- opt.forEach((x,j)=>{const b=E('button','');b.type='button';b.className='tile';b.setAttribute('aria-label','Peça '+(j+1)+': '+decode(x).n);b.append(svg(x));
- b.onclick=()=>{let available=build.indexOf(null);if(available<0)return;build[available]=x;buildTiles(opt);row.children[j].focus()};row.append(b);});
+function map(){const m=$('map');m.replaceChildren();tasks[useBand()].forEach((t,i)=>{const b=E('button',(i+1)+'. '+t[0]);b.type='button';if(i===idx)b.setAttribute('aria-current','true');b.onclick=()=>{idx=i;draw()};m.append(b)})}
+function draw(){
+ checkAge();map();
+ const t=spec(),[name,domain,goal,flow,limit,,,opts,ref]=t;
+ $('name').textContent=name;$('domain').textContent=domain;$('goal').textContent='Proponha: '+goal;$('observeLine').textContent=flow;$('limit').textContent=limit;
+ $('key').textContent=t[9]==='build'?'Compare a construção com o modelo visível. Não converta a correspondência em ponto.':'Referência funcional da cena: cartão '+(ref+1)+' ('+decode(opts[ref]).n+'). Não é um ponto.';
+ $('stageLabel').hidden=t[9]!=='memory';$('bandText').textContent=$('band').selectedOptions[0].textContent;
+ for(const k of keys)$(k).value=itemDraft()[k];
+ $('warn').textContent='';markMissing([]);renderDraft();renderMissing();renderRecords();renderPresentState();report();
 }
-function modelFor(t){return t[9]==='build'&&t[6].length===4?['quad:'+t[6].join(',')]:t[6]}
-function drawPhase(){
- const t=spec(), mode=t[9];clearSelection();$('phase').hidden=true;$('phaseLabel').hidden=true;$('assembly').hidden=true;$('assembly').replaceChildren();
- if(currentView==='practice'){$('cue').textContent='Escolha qualquer peça, do seu jeito.';tiles('targets',[],false);tiles('choices',['hG','xP'],true);return;}
- if(mode==='build'){$('cue').textContent=t[5];tiles('targets',modelFor(t),false);buildTiles(t[7]);return;}
- if(!mode){$('cue').textContent=t[5];tiles('targets',t[6],false);tiles('choices',t[7],true);return;}
- $('phaseLabel').hidden=false;$('phaseLabel').textContent=step?'Etapa de escolha':'Etapa de apresentação';
- $('cue').textContent=step?t[5]:'Veja estes cartões.';tiles('targets',step?[]:t[6],false);tiles('choices',step?t[7]:[],true);
- $('phase').hidden=step>0;$('phase').textContent='Aplicadora: ocultar modelo';
-}
-function present(p){if(!p&&invalidAge())return;currentView=p?'practice':id();step=0;build=Array(spec()[6].length).fill(null);$('childTitle').textContent=p?'Experimente os cartões':spec()[0];$('show').hidden=false;$('paused').hidden=true;$('pause').textContent='Pausa';$('clearSelection').hidden=false;drawPhase();$('child').showModal();$('returnAdult').focus();}
-$('phase').onclick=()=>{if($('show').hidden||$('phase').hidden||spec()[9]!=='memory')return;step=1;drawPhase();$('clearSelection').focus();};
-$('practice').onclick=()=>present(true);$('open').onclick=()=>present(false);$('returnAdult').onclick=()=>$('child').close();
-$('clearSelection').onclick=()=>{clearSelection();if(currentView!=='practice'&&spec()[9]==='build'){build.fill(null);buildTiles(spec()[7]);}};
-$('child').addEventListener('close',()=>{clearSelection();build=[];$('targets').replaceChildren();$('choices').replaceChildren();$('assembly').replaceChildren();$(currentView==='practice'?'practice':'open').focus()});
-$('pause').onclick=()=>{const stop=!$('show').hidden;$('show').hidden=stop;$('paused').hidden=!stop;$('pause').textContent=stop?'Continuar':'Pausa';$('clearSelection').hidden=stop;$('phase').hidden=stop||currentView==='practice'||spec()[9]!=='memory'||step>0;};
-keys.forEach(k=>$(k).oninput=()=>{itemDraft()[k]=$(k).value;$('warn').textContent='';report()});$('add').onclick=()=>{if(invalidAge())return;const d=itemDraft(),err=validity(d);if(err){$('warn').textContent=err;return}(entries[id()]??=[]).push({...d,note:d.note.trim()});drafts[id()]=form();draw();$('warn').textContent='Tentativa registrada.'};
-metas.forEach(k=>$(k).oninput=()=>{if(k==='age'){const b=bandFor(Number($('age').value));if(b!==null){$('band').value=String(b);idx=0;}draw();}else if(k==='band'){idx=0;draw();}else report();});
-$('copy').onclick=async()=>{
- const output=$('report'), value=output.value;
- const status=$('copyStatus');
- const selectReport=()=>{if(output.value!==value)return;output.focus();output.select();status.textContent='Resumo selecionado. Use a opção Copiar do dispositivo.';};
- // A moldura isolada não solicita acesso à área de transferência.
- if(window.top!==window){selectReport();return;}
- try{await navigator.clipboard.writeText(value);if(output.value===value)status.textContent='Registro copiado.';}catch{selectReport();}
+$('phase').onclick=()=>{if($('phase').hidden||spec()[9]!=='memory'||step>0)return;step=1;saveState();drawPhase();$('clearSelection').focus()};
+$('practice').onclick=()=>present(true);$('open').onclick=()=>present(false);
+$('returnAdult').onclick=()=>$('child').close();
+$('pause').onclick=()=>setPaused(!paused);
+$('listen').onclick=speak;
+$('clearSelection').onclick=()=>{clearSelection();if(currentView!=='practice'&&spec()[9]==='build'){build.fill(null);buildTiles(spec()[7]);saveState()}};
+$('finish').onclick=()=>{
+ if(currentView==='practice')return;
+ const p=presentations[currentView];if(p)p.open=false;
+ paused=false;clearSelection();cancelSpeech();
+ $('show').hidden=true;$('paused').hidden=true;$('closing').hidden=false;$('pause').hidden=true;$('clearSelection').hidden=true;$('listen').hidden=true;$('phase').hidden=true;$('finish').hidden=true;
+ $('closing').focus();renderPresentState();
 };
-$('reset').onclick=()=>{if(!confirm('Apagar todo o preenchimento desta sessão?'))return;for(const k of metas)$(k).value=k==='band'?'0':'';idx=0;drafts={};entries={};$('copyStatus').textContent='';draw();};
+$('restart').onclick=()=>{const p=presentations[curId()];if(!p||!p.open)return;if(!confirm('Recomeçar a apresentação desta missão? Só a etapa e a montagem desta missão são apagadas.'))return;delete presentations[curId()];draw()};
+$('child').addEventListener('close',()=>{
+ saveState();paused=false;clearSelection();cancelSpeech();build=[];
+ $('targets').replaceChildren();$('choices').replaceChildren();$('assembly').replaceChildren();
+ $('closing').hidden=true;$('pause').hidden=false;$('finish').hidden=false;$('phase').hidden=true;$('listen').hidden=true;
+ renderPresentState();(currentView==='practice'?$('practice'):$('open')).focus();
+});
+keys.forEach(k=>$(k).oninput=()=>{itemDraft()[k]=$(k).value;$('warn').textContent='';markMissing([]);renderDraft();renderMissing();report()});
+$('add').onclick=()=>{
+ if(invalidAge())return;
+ const d=itemDraft(),miss=missingFor(d);
+ if(miss.length){markMissing(miss);$('missing').textContent='';$('warn').textContent='Para registrar, selecione ou escreva: '+miss.map(k=>FIELD[k]).join('; ')+'.';return}
+ const err=semanticError(d);
+ if(err){markMissing([]);$('warn').textContent=err;return}
+ (entries[curId()]??=[]).push({...d,note:d.note.trim()});
+ drafts[curId()]=form();
+ draw();$('warn').textContent='Tentativa registrada.';
+};
+$('discard').onclick=()=>{if(!filled(itemDraft()))return;if(!confirm('Descartar o rascunho desta missão? As tentativas já registradas não são apagadas.'))return;drafts[curId()]=form();draw();$('warn').textContent='Rascunho descartado.'};
+metas.forEach(k=>$(k).oninput=()=>{
+ if(k==='age'){const b=bandFor(Number($('age').value));if(b!==null&&String(b)!==$('band').value){$('band').value=String(b);idx=0}draw()}
+ else if(k==='band'){idx=0;draw()}
+ else report();
+});
+$('nextStep').oninput=report;
+$('copy').onclick=async()=>{
+ const output=$('report'), value=output.value, status=$('copyStatus');
+ const selectReport=()=>{if(output.value!==value)return;output.focus();output.select();status.textContent='Resumo selecionado. Toque em Copiar no menu do dispositivo, ou pressione Ctrl+C (Cmd+C no Mac).'};
+ // A moldura isolada não solicita acesso à área de transferência.
+ if(window.top!==window){selectReport();return}
+ try{await navigator.clipboard.writeText(value);if(output.value===value)status.textContent='Registro copiado.'}catch(e){selectReport()}
+};
+$('reset').onclick=()=>{
+ if(!confirm('Apagar todo o preenchimento desta sessão?'))return;
+ for(const k of metas)$(k).value=k==='band'?'0':'';
+ $('nextStep').value='';idx=0;drafts={};entries={};presentations={};$('copyStatus').textContent='';draw();
+};
 draw();
 </script></html>
