@@ -46,13 +46,14 @@ const clinicalFiles = [
   "functions/api/results.ts",
 ];
 
-// Triagem sem cadastro: deve continuar pública, efêmera e sem contaminar o estado persistente.
+// Triagem sem cadastro: efêmera e sem contaminar o estado persistente. Desde a
+// curadoria de 15/12/2026 é da equipe (login), não mais pública.
 assert.match(home, /filtro-escalas\?mode=flash/);
 assert.match(filtro, /Modo efêmero — saia da tela e os dados somem/);
 assert.match(filtro, /sessionStorage\.setItem\(\s*FLASH_STORAGE_KEY/);
 assert.match(filtro, /sessionStorage\.removeItem\(FLASH_STORAGE_KEY/);
 assert.match(filtro, /if \(flashMode\) return;/);
-assert.match(publicRoutes, /"\/filtro-escalas"/);
+assert.doesNotMatch(publicRoutes, /^\s*"\/filtro-escalas",/m);
 
 // Portal familiar não pode reintroduzir CPF-como-senha nem liberar documentos remotos anonimamente.
 assert.doesNotMatch(portalFamilia, /CPF\s+como\s+senha|senha\s*=\s*CPF/i);

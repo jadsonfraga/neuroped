@@ -89,6 +89,10 @@ test("Orientação aos Pais: rótulo associado, nome acessível, foco e busca pe
 
 test("Curvas de Crescimento: rádio com nome, foco, seleção e recálculo por teclado", async (t) => {
   const page = await open(t, "/curvas-crescimento", { width: 1024, height: 768 });
+  // Curadoria de 15/12/2026: curvas são da equipe; sem sessão a rota pede login.
+  await page.locator("#login-email").fill(SYNTHETIC_CREDENTIALS.email);
+  await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
+  await page.locator('[data-testid="login-form"] button[type="submit"]').click();
   await page.getByRole("heading", { name: "Curvas de Crescimento" }).waitFor();
   const group = page.getByRole("group", { name: "Sexo", exact: true });
   assert.equal(await group.count(), 1, "seletor Sexo é um grupo de opções nomeado");
