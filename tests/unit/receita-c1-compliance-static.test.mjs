@@ -37,4 +37,15 @@ assert.doesNotMatch(expressPdf, /CID-10: \$\{f\.cid\}/);
 assert.match(expressPdf, /CID-10: \$\{pdfSafe\(f\.cid\)\}/);
 assert.doesNotMatch(expressPdf, /function _buildC1PdfBytes|function _canonicalExpressPayload/);
 
+// HTML da prévia e de imprimir duas vias não é assinado e não é um PDF eletrônico.
+const printHtml = expressPdf.slice(
+  expressPdf.indexOf("function buildC1PrintHtml("),
+  expressPdf.indexOf('export default function ReceitaC1Express'),
+);
+assert.match(printHtml, /Campo para assinatura manuscrita do prescritor/);
+assert.match(printHtml, /Sem assinatura eletrônica/);
+assert.doesNotMatch(printHtml, /PAdES|ICP-Brasil|validar\.iti|qrCode|qrcode/i);
+assert.match(expressPdf, /document\.write\(buildC1PrintHtml\(form, issuer\)\)/);
+assert.match(expressPdf, /srcDoc=\{buildC1PrintHtml\(form, issuer\)\}/);
+
 console.log("[receita-c1-compliance] ✓ CPF, layout do emitente, metadados ITI e trava SNCR conectados.");

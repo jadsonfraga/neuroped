@@ -1,4 +1,3 @@
-import { printCurrentPageWithOwnerFacsimile } from "@/lib/printDocument";
 import { useMemo, useState } from "react";
 import { ClipboardCheck, Copy, MessageCircle, Printer, Save, ShieldAlert, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -219,7 +218,9 @@ export default function PreRetornoPage() {
 
   function imprimir() {
     if (!ageValidation.isValid) return;
-    void printCurrentPageWithOwnerFacsimile();
+    // Resumo preenchido pela família: imprime sem a imagem manuscrita do médico
+    // (curadoria de 15/12/2026), mesmo quando a equipe está logada.
+    window.print();
   }
 
   return (

@@ -15,6 +15,8 @@ export const PUBLISHED_HEALTH_CHECKS = Object.freeze([
   // manter a identidade estável e os ícones maskable que o Android recorta.
   { platform: "cloudflare", kind: "pwa-manifest", url: "https://neuroped.pages.dev/manifest.json" },
   { platform: "cloudflare", kind: "pwa-maskable-icon", url: "https://neuroped.pages.dev/icon-maskable-512.png" },
+  // Microsite retirado: o endereço antigo precisa cair na página inicial.
+  { platform: "cloudflare", kind: "retired-microsite", url: "https://neuroped.pages.dev/nesplora/" },
   { platform: "vercel", kind: "deploy-sentinel", url: "https://superneuroped.vercel.app/deploy-check.json" },
   { platform: "vercel", kind: "public-shell", url: "https://superneuroped.vercel.app/" },
   { platform: "github-pages", kind: "canonical-redirector", url: "https://jadsonfraga.github.io/neuroped/" },
@@ -101,6 +103,11 @@ export function evaluatePublishedHealthCheck(check, body, expectedCommit) {
     // fetch().text() troca o byte 0x89 da assinatura PNG por U+FFFD; o resto
     // da assinatura continua legível.
     if (body.slice(1, 4) !== "PNG") throw new Error("ícone maskable não é PNG");
+    return true;
+  }
+  if (check.kind === "retired-microsite") {
+    if (/nesplora/i.test(body)) throw new Error("endereço retirado ainda serve o microsite antigo");
+    if (!/neuroped/i.test(body)) throw new Error("endereço retirado não caiu na página inicial");
     return true;
   }
   if (!/neuroped|NeuroPed|canonical/i.test(body)) {
