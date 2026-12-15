@@ -128,3 +128,6 @@ Legenda: **[eu]** = Muse prepara/executa · **[Dr.]** = só o Dr. Jadson faz ·
 Decidir o domínio definitivo e o tipo de conta (organização recomendada) e
 criar a conta no Play Console pagando os US$ 25. Com isso, eu gero o pacote,
 os fingerprints reais, o AAB e as capturas sintéticas.
+
+Todos os atos dele, com custo e passo exato, estão em
+`atos-do-dr-jadson.md`.
