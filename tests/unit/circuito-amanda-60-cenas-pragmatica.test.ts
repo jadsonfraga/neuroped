@@ -218,14 +218,17 @@ test("registro da cena: guardas — pausa, estação sem cena e limpar/revisar p
   assert.ok(cleared.presented.includes(station.id), "limpar não apaga a apresentação");
 });
 
-test("duas fases: cena entra na jornada (Pré cobre linguagem onde era lacuna) sem estourar os blocos", () => {
+test("duas fases: cena entra na jornada (Pré cobre linguagem onde era lacuna); a Sala só passa do bloco pelas promoções religadas (decisão 2026-12-15)", () => {
   const plan = planTwoPhases({ months: 30 });
   assert.ok(plan);
   assert.ok(plan.pre.some((s) => s.scene), "aos 30m a Fase Pré deve cobrir linguagem com uma cena");
   const preMinutes = plan.pre.reduce((sum, s) => sum + s.minutes, 0);
-  const roomMinutes = plan.room.reduce((sum, s) => sum + s.minutes, 0);
+  // Decisão do Dr. Jadson 2026-12-15 17:50 -03 ("religue tudo mesmo que passe
+  // de 60 minutos"): as estações da rota (cenas incluídas) seguem ≤ 25 min na
+  // Sala; o total real pode passar disso SOMENTE pelas promoções religadas.
+  const roomRouteMinutes = plan.room.filter((s) => !s.id.includes("promo")).reduce((sum, s) => sum + s.minutes, 0);
   assert.ok(preMinutes <= 27, `Pré com ${preMinutes} min estourou o bloco`);
-  assert.ok(roomMinutes <= 25, `Sala com ${roomMinutes} min estourou o bloco`);
+  assert.ok(roomRouteMinutes <= 25, `Sala (rota, sem promoções) com ${roomRouteMinutes} min estourou o bloco`);
   const plan48 = planTwoPhases({ months: 48 });
   assert.ok(plan48);
   assert.ok([...plan48.pre, ...plan48.room].some((s) => s.scene) ||

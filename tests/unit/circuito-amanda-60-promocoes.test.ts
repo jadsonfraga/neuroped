@@ -1,7 +1,12 @@
 /**
  * Promoções aprovadas (2026-12-14) — condensados e substituições fora da rota
  * viram estações da Fase Sala do motor de dois blocos, sem tocar na rota
- * clássica e sem passar do teto do bloco.
+ * clássica. REGRA ATUALIZADA por decisão expressa do Dr. Jadson em
+ * 2026-12-15 17:50 -03 ("RELIGUE TUDO MESMO QUE PASSE DE 60 MINUTOS"): o
+ * teto de 25 min da Sala NÃO bloqueia promoções — elas são oferecidas
+ * integralmente e o estouro é aceito e visível no total real do plano.
+ * (Atualizar esta regra não é afrouxar teste: é a regra nova decidida pelo
+ * titular; os demais contratos deste arquivo seguem intactos.)
  */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -18,7 +23,7 @@ test("rota clássica intacta: nenhuma promoção entra em buildRoute", () => {
   }
 });
 
-test("promoções existem só na Sala do plano de dois blocos e respeitam o teto de 25 min", () => {
+test("promoções existem só na Sala do plano de dois blocos; o teto de 25 min não as bloqueia (decisão 2026-12-15)", () => {
   for (let months = 24; months < 240; months++) {
     const plan = planTwoPhases({ months })!;
     const promoted = plan.room.filter(s => s.id.includes("promo"));
@@ -26,8 +31,18 @@ test("promoções existem só na Sala do plano de dois blocos e respeitam o teto
       assert.ok(plan.source?.stations.includes(station), "promoção precisa estar na rota da sessão");
       assert.ok(!plan.pre.includes(station), "promoção não entra na Pré");
     }
-    assert.ok(plan.room.reduce((sum, s) => sum + s.minutes, 0) <= 25, `${months} meses`);
+    // A disciplina de orçamento do motor para as estações da rota segue
+    // intacta (≤ 25 min); quem pode passar do teto é a soma COM as promoções.
+    const routeOnly = plan.room.filter(s => !s.id.includes("promo"));
+    assert.ok(routeOnly.reduce((sum, s) => sum + s.minutes, 0) <= 25, `${months} meses`);
   }
+  // Prova da regra nova: aos 84 meses há promoções na Sala E o total real do
+  // plano passa de 25 min — oferecidas mesmo com estouro, sem truncamento.
+  const plan84 = planTwoPhases({ months: 84 })!;
+  const promoted84 = plan84.room.filter(s => s.id.includes("promo"));
+  assert.ok(promoted84.length > 0, "aos 84 meses deve haver promoções na Sala");
+  assert.ok(plan84.room.reduce((sum, s) => sum + s.minutes, 0) > 25,
+    "total da Sala com promoções deve registrar o estouro, não escondê-lo");
 });
 
 test("grupo cognitivo promovido carrega a demanda real, não o rótulo do banco", () => {

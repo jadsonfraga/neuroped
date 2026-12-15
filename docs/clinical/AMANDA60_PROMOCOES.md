@@ -1,6 +1,6 @@
 # Amanda 60 — Promoções aprovadas (condensado/substituição → estação da Fase Sala)
 
-Gerado de `circuito60Promocoes.ts` (mesma fonte do motor de dois blocos). Aprovação: Dr. Jadson, 2026-12-14. A seleção final por faixa depende do orçamento restante da Sala (teto de 25 min de estações); a tabela lista o que `promotionsFor` devolve com o orçamento integral de 25 min, antes do desconto das estações da rota já alocadas na Sala.
+Gerado de `circuito60Promocoes.ts` (mesma fonte do motor de dois blocos). Aprovação: Dr. Jadson, 2026-12-14. Atualização 2026-12-15 (decisão expressa do titular, 17:50 -03: "religue tudo mesmo que passe de 60 minutos"): o motor oferece TODAS as promoções da faixa na Fase Sala, sem corte pelo teto de 25 min — a tabela abaixo lista o conjunto integral por faixa, e um eventual estouro do bloco é exibido no total real do painel, nunca truncado em silêncio.
 
 ## 2 anos
 - `visual-promo` · origem: substituicao-amanda · domínio do circuito: — (área sem domínio no circuito) · Prancha de figuras

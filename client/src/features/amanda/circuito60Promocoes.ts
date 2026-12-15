@@ -13,11 +13,17 @@
  *    prancha ilustrada fora da rota sorteada), construídas com o MESMO
  *    construtor da rota clássica (stationFromAmandaStep).
  *
- * Cada promoção carrega fase "sala" e entra até o teto do bloco (25 min de
- * estações na Sala, como no restante do motor). A enumeração completa por
- * faixa está em docs/clinical/AMANDA60_PROMOCOES.md, gerada desta mesma fonte.
- * Cenas pragmáticas NÃO viram estação aqui: a apresentação delas permanece no
- * módulo de pragmática (ver o documento de promoções) — nada é fingido.
+ * Cada promoção carrega fase "sala". ATUALIZAÇÃO 2026-12-15: por decisão
+ * expressa do Dr. Jadson (17:50 -03, "RELIGUE TUDO MESMO QUE PASSE DE 60
+ * MINUTOS"), o motor de dois blocos chama promotionsFor SEM teto de
+ * orçamento — as promoções são oferecidas integralmente na Sala, junto com
+ * as cenas, e um eventual estouro do bloco aparece no total real do painel,
+ * sem truncamento silencioso. O parâmetro de orçamento de promotionsFor
+ * permanece para uso direto/testes. A enumeração completa por faixa está em
+ * docs/clinical/AMANDA60_PROMOCOES.md, gerada desta mesma fonte.
+ * Cenas pragmáticas NÃO viram estação aqui: elas entram no circuito pela
+ * integração própria (#1874); este módulo cobre só condensados e
+ * substituições — nada é fingido.
  */
 import {
   defaultCircuitoResources, stationFromStep as stationFromAmandaStep,
@@ -102,7 +108,9 @@ function swapPromotions(months: number, resources: CircuitoResources): Promotion
 
 /**
  * Promoções da Fase Sala para a idade, na ordem: substituições da Amanda,
- * depois grupos do banco cognitivo; cortadas pelo teto de minutos informado.
+ * depois grupos do banco cognitivo; cortadas pelo teto de minutos informado
+ * (o motor de dois blocos passa Infinity desde a decisão de 2026-12-15:
+ * nenhuma promoção é bloqueada por orçamento na Sala).
  */
 export function promotionsFor(input: CircuitoRouteInput, budgetMinutes: number): Promotion[] {
   const resources: CircuitoResources = { ...defaultCircuitoResources, ...input.resources };
