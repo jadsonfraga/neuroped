@@ -102,3 +102,15 @@ test("saída sem o atributo mantém a instrução de voltar nas outras abas", ()
   h.fire("click", 1);
   assert.match(h.hint() ?? "", /segure o botão por 1 segundo para voltar\./);
 });
+
+test("ocultar modelo é controle de adulto em todo roteiro: exige segurar", () => {
+  const dir = "shared/superpowers/content";
+  let checked = 0;
+  for (const file of readdirSync(dir).filter((name) => name.endsWith(".html"))) {
+    const html = readFileSync(`${dir}/${file}`, "utf8");
+    if (!html.includes('id="phase"')) continue;
+    checked += 1;
+    assert.match(html, /<button id="phase" data-adult-hold="alternar o modelo"/, `${file}: ocultar modelo fora da proteção`);
+  }
+  assert.ok(checked >= 4, "ao menos quatro roteiros usam o controle de ocultar modelo");
+});
