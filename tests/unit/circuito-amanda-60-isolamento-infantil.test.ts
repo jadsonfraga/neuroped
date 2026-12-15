@@ -6,19 +6,24 @@ import { CIRCUITO60_PILOT_SUSPENDED, circuito60Enabled } from "../../client/src/
 // Alerta crítico 2026-12-14 (Dr. Jadson): em "História em três cenas" no
 // commit be77009, DOIS TOQUES COMUNS saíram da tela infantil e abriram o
 // painel da assistente. Estes testes travam a correção:
-// 1) piloto suspenso por código até nova autorização expressa;
+// 1) piloto suspenso por código até nova autorização expressa — autorização
+//    dada por ordem direta do Dr. Jadson em 2026-12-14 às 20:44 -03
+//    ("DESTRAVE O AMANDA 60 E COLOQUE ELE NO AR IMEDIATAMENTE"), que
+//    dispensou o novo teste fictício prévio; a trava viva passa a ser a
+//    flag do build, com a suspensão desligada e declarada no código;
 // 2) saída da tela infantil só por gesto deliberado do adulto (segurar),
 //    reutilizando o AdultHoldButton da casa — nunca por toque comum.
+// A trava 2 é permanente e NÃO depende do estado do piloto.
 
 const circuitoSource = readFileSync(
   new URL("../../client/src/features/amanda/Circuito60.tsx", import.meta.url), "utf8");
 
-test("piloto suspenso: flag do ambiente não liga o Circuito enquanto durar a suspensão", () => {
-  assert.equal(CIRCUITO60_PILOT_SUSPENDED, true,
-    "a suspensão do piloto precisa estar declarada no código");
-  assert.equal(circuito60Enabled("1"), false,
-    "VITE_CIRCUITO_AMANDA_60=1 não pode reativar o piloto durante a suspensão");
-  assert.equal(circuito60Enabled("true"), false);
+test("piloto reativado por ordem expressa: suspensão desligada e flag do build volta a valer", () => {
+  assert.equal(CIRCUITO60_PILOT_SUSPENDED, false,
+    "a reativação do piloto precisa estar declarada no código (ordem direta de 2026-12-14)");
+  assert.equal(circuito60Enabled("1"), true,
+    "VITE_CIRCUITO_AMANDA_60=1 liga o Circuito com o piloto reativado");
+  assert.equal(circuito60Enabled("true"), true);
   assert.equal(circuito60Enabled("0"), false);
   assert.equal(circuito60Enabled(undefined), false);
 });

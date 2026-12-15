@@ -29,16 +29,21 @@ export const CIRCUITO_VERSION = "Circuito Amanda 60 · roteiro observacional aut
 export const CIRCUITO_LIMIT_MINUTES = 60;
 
 /**
- * SUSPENSÃO DO PILOTO (2026-12-14, ordem expressa do Dr. Jadson): defeito
+ * PILOTO REATIVADO (2026-12-14, ordem direta expressa do Dr. Jadson às
+ * 20:44 -03: "DESTRAVE O AMANDA 60 E COLOQUE ELE NO AR IMEDIATAMENTE").
+ * Histórico: o piloto foi suspenso por código em 2026-12-14 após o defeito
  * crítico de isolamento da tela infantil em be77009 — dois toques comuns
- * saíam da apresentação e abriam o painel da assistente. Enquanto esta
- * constante for `true`, o Circuito Amanda 60 fica DESLIGADO em qualquer
- * ambiente, mesmo com VITE_CIRCUITO_AMANDA_60=1 no build. Reativar só com
- * autorização expressa do Dr. Jadson, após a correção provada em produção.
+ * saíam da apresentação e abriam o painel da assistente. A correção desse
+ * isolamento (PR 1842: saída só por gesto deliberado do adulto, segurando
+ * ~1s) está provada em produção desde 798db457 e é a base de segurança
+ * desta reativação. A ordem direta dispensou expressamente o novo teste
+ * fictício prévio que havia sido combinado. Enquanto esta constante for
+ * `false`, vale a flag do build (VITE_CIRCUITO_AMANDA_60). Voltar a
+ * suspender é trocar para `true` (rollback de uma linha).
  */
-export const CIRCUITO60_PILOT_SUSPENDED = true;
+export const CIRCUITO60_PILOT_SUSPENDED = false;
 
-/** Flag desligada por padrão; só "1"/"true" (VITE_CIRCUITO_AMANDA_60) ligam — e nunca durante a suspensão do piloto. */
+/** Flag desligada por padrão; só "1"/"true" (VITE_CIRCUITO_AMANDA_60) ligam — e nunca durante uma suspensão do piloto. */
 export function circuito60Enabled(value: unknown): boolean {
   if (CIRCUITO60_PILOT_SUSPENDED) return false;
   return value === "1" || value === "true";

@@ -180,5 +180,21 @@ assert.ok(PUBLISHED_HEALTH_CHECKS.some((check) => check.kind === "pwa-maskable-i
   const real = readFileSync(new URL("../../client/public/manifest.json", import.meta.url), "utf8");
   assert.equal(evaluatePublishedHealthCheck(manifestCheck, real, ""), true);
 }
+// Microsite retirado: o endereço antigo cai na página inicial, nunca no conteúdo antigo.
+{
+  const retired = { platform: "cloudflare", kind: "retired-microsite" };
+  assert.ok(PUBLISHED_HEALTH_CHECKS.some((check) => check.kind === "retired-microsite" && check.url === "https://neuroped.pages.dev/nesplora/"));
+  assert.equal(evaluatePublishedHealthCheck(retired, "<!doctype html><title>NeuroPed</title>", ""), true);
+  assert.throws(() => evaluatePublishedHealthCheck(retired, "<!doctype html><title>Nesplora · NeuroPed</title>", ""), /microsite antigo/);
+  assert.throws(() => evaluatePublishedHealthCheck(retired, "<!doctype html><title>Outra</title>", ""), /página inicial/);
+  const { readFileSync, existsSync } = await import("node:fs");
+  const publicDir = new URL("../../client/public/", import.meta.url);
+  assert.equal(existsSync(new URL("nesplora", publicDir)), false, "pasta do microsite retirado voltou");
+  const redirects = readFileSync(new URL("_redirects", publicDir), "utf8");
+  assert.match(redirects, /^\/nesplora\s+\/\s+301$/m);
+  assert.match(redirects, /^\/nesplora\/\*\s+\/\s+301$/m);
+  assert.doesNotMatch(readFileSync(new URL("robots.txt", publicDir), "utf8"), /nesplora/i);
+  assert.doesNotMatch(readFileSync(new URL("index.html", new URL("../", publicDir)), "utf8"), /nesplora/i);
+}
 
 console.log("✅ published-health core: SHA canônico, espelho e rotas críticas, PWA publicado.");

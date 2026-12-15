@@ -102,8 +102,10 @@ try {
   await page.locator('[data-testid="login-form"] button[type="submit"]').click();
   await page.getByRole("heading", { name: "Renderizador" }).waitFor({ timeout: 20000 });
   // O título da rota pode chegar antes de a sessão abrir o grupo Documentos.
-  // Aguarde o link real da barra; a ausência continua reprovando o teste.
-  await page.locator('#sidebar-nav a[href$="/renderizador"]').waitFor({ state: "attached" });
+  // Aguarde o link da barra lateral; a ausência continua reprovando o teste.
+  const renderizadorNav = page.locator('#sidebar-nav a[href$="/renderizador"]');
+  await renderizadorNav.first().waitFor({ state: "attached", timeout: 20000 });
+  assert.ok(await renderizadorNav.count());
   // O painel da assinatura aparece desde o início, avisando que não há assinatura neste navegador.
   await page.getByTestId("signature-panel").getByText("Sem assinatura manuscrita neste navegador").waitFor();
 

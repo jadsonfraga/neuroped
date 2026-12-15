@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { startStaticServer, auditBrowserLaunchOptions, ACCEPTED_FIRST_VISIT_STORAGE } from "../../scripts/lib/browser-audit-runtime.mjs";
-import { createSyntheticClinicalApi } from "../../scripts/lib/synthetic-clinical-api.mjs";
+import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts/lib/synthetic-clinical-api.mjs";
 
 const dir = process.env.FERRAMENTAS_ARTIFACT_DIR || "/tmp/dossie-ferramentas";
 await mkdir(dir, { recursive: true });
@@ -22,6 +22,13 @@ try {
   // ── Item 12: extremos bloqueados ────────────────────────────────────────
   await page.goto(`${server.origin}/#/curvas-crescimento`);
   await page.waitForLoadState("networkidle");
+  // Curadoria de 15/12/2026: curvas são da equipe; no build com login, entra antes.
+  if (await page.locator("#login-email").count()) {
+    await page.locator("#login-email").fill(SYNTHETIC_CREDENTIALS.email);
+    await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
+    await page.locator('[data-testid="login-form"] button[type="submit"]').click();
+    await page.getByTestId("input-age-years").waitFor();
+  }
   await page.getByTestId("input-age-years").fill("25");
   await page.getByTestId("input-age-months").fill("99");
   await page.getByTestId("input-weight-growth").fill("999");
