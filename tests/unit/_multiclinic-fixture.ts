@@ -86,7 +86,7 @@ export async function fixture() {
   let n = 0;
   async function call(user: string, handler: (c: never) => Promise<Response> | Response, path: string, method = "GET", body?: unknown, tenantHeader?: string) {
     const url = new URL(path, "https://neuroped.test");
-    const match = /^\/api\/tenants\/([^/]+)/.exec(url.pathname);
+    const match = /^\/api\/(?:tenants|live\/patients)\/([^/]+)/.exec(url.pathname);
     const context = {
       request: new Request(url, {
         method,
