@@ -118,8 +118,9 @@ await scenario("C · Arena: trilha das brincadeiras da missão", async page => {
   const game = page.getByTestId("missao-jogo");
   await game.waitFor();
   const steps = game.getByTestId("missao-trilha").locator("span");
-  const label = await game.locator(".arena-label").first().innerText();
-  const total = Number(label.match(/de (\d+)$/)?.[1]);
+  // .arena-label é uppercase no CSS: textContent lê o texto real, sem o "DE".
+  const label = (await game.locator(".arena-label").first().textContent()) ?? "";
+  const total = Number(label.trim().match(/de (\d+)$/i)?.[1]);
   assert.ok(total >= 2, "missão com mais de uma brincadeira");
   assert.equal(await steps.count(), total);
   assert.deepEqual(await steps.evaluateAll(nodes => nodes.map(n => n.dataset.etapa)),
