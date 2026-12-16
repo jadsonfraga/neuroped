@@ -68,3 +68,48 @@ Regras que nenhum item pode quebrar:
 - Regra de 24 meses: mesma convenção já usada no OBS-10 deste repositório.
 - Teste: `tests/unit/idade-corrigida.test.ts` (em `npm run test:filter`).
 - **Rollback:** retirar a flag do build.
+
+## Lacunas 5 e 19 — Resumo para outros profissionais e versão família da revisão
+
+- **Flag (build do frontend):** `VITE_CIRCUITO_COMPARTILHAVEL="1"` (ausente = desligada).
+- **Com a flag desligada:** a tela de revisão do Circuito Amanda 60 fica idêntica.
+- **Com a flag ligada:** abaixo da "Revisão de uma página para o médico" aparece
+  o painel "Textos para entregar". Primeiro o médico aprova a revisão; a
+  aprovação fica presa ao texto exato, e qualquer registro novo a desfaz.
+  Depois nascem dois rascunhos, derivados dos mesmos registros:
+  - **Versão para a família** (lacuna 19): linguagem simples ("fez sozinha",
+    "fez com ajuda", "vamos observar de novo"), sem nota e sem conclusão;
+  - **Resumo para outros profissionais** (lacuna 5): neutro, com a ressalva
+    de roteiro autoral não validado e "ausência de registro não é ausência
+    de habilidade".
+- Cada texto passa por rascunho → revisão → aprovação → liberação
+  (`consultaProsa`). Editar volta a rascunho e desfaz a aprovação. O
+  validador de textos entregues barra diagnóstico, classificação, escore,
+  promessa e dose. Título de estação com termo barrado precisa ser reescrito
+  pelo médico antes de liberar.
+- Liberar não envia nada: só destrava **Copiar** e **Baixar texto**. Nada é
+  guardado no servidor (a sessão do Circuito já é só em memória).
+- Teste: `tests/unit/circuito-amanda-60-textos-entrega.test.ts` (em `npm run test:amanda`).
+- **Rollback:** retirar a flag do build.
+
+## Lacunas 3, 20 e 18 — Plano do dia, rotina visual e trilha dos pais
+
+- **Flag (build do frontend):** `VITE_PLANO_FAMILIA="1"` (ausente = desligada).
+- **Com a flag desligada:** o Portal da família fica idêntico; o componente
+  nem é carregado (import sob demanda; a capa só importa um arquivo de flag).
+- **Com a flag ligada:** o Portal da família ganha a seção "Plano do dia da família":
+  - **Missão do dia** (lacuna 3): reaproveita as 30 missões de "Do som à
+    leitura", uma por vez, com avanço manual ("Já fizemos: ir para a próxima");
+  - **Rotina visual** (lacuna 20): a família monta, reordena e marca os passos
+    do dia, com modo grande "Mostrar para a criança"; o feito vale só para hoje;
+  - **Trilha dos pais** (lacuna 18): escolhe um tema da orientação parental
+    existente e marca as etapas lidas (faça → evite → quando procurar a clínica).
+- Sem nota, sem avaliação, sem promessa. Não há conteúdo clínico novo: só
+  textos que o app já publica. Os jogos Sonda 10/OBS-10 da família ficaram de
+  fora de propósito (a própria página pede para não repetir para treinar).
+- Nada é enviado. Guardar no aparelho só com a caixa marcada pela família
+  (aviso de que quem usar o aparelho pode ver); desmarcar apaga.
+- Limite: a matriz citava plano adaptativo para 0–3 anos com vídeo por
+  atividade; o app não tem esse conteúdo, e nada foi inventado.
+- Teste: `tests/unit/plano-familia.test.ts` (em `npm run test:quick-wins`).
+- **Rollback:** retirar a flag do build.
