@@ -49,7 +49,6 @@ const MUST_BE_PUBLIC = [
   "/familia", "/agendar", "/marcacao", "/pre-retorno", "/efeitos-colaterais", "/verificar",
   "/orientacao-parental", "/glossario", "/portal-familia",
   "/portal-familia/novidades", "/portal-familia/acesso",
-  "/portal-familia/alfabetizacao", // Material educativo para famílias, apenas em memória
   "/marcos-desenvolvimento", "/caa",
   "/brincando-e-aprendendo", "/missao-saude",
   "/sobre", "/sobre-neuroped", "/servicos-clinica", "/termos", "/ajuda", "/acessibilidade", "/consentimento-lgpd",
@@ -67,6 +66,8 @@ const MUST_BE_PUBLIC = [
   // produto é e quanto custa antes de existir uma conta. Nenhum dado clínico.
   "/planos",
   "/cadastro", "/invite", "/billing/retorno",
+  // Material educativo para famílias, apenas em memória.
+  "/portal-familia/alfabetizacao",
 ];
 
 const errors = [];
