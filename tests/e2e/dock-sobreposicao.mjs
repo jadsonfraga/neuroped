@@ -1,6 +1,8 @@
 /**
- * Dock mobile sobre o conteúdo: em 320, 360, 390, 430 e 820 px, rola até o fim da página e mede se o
- * controle mais baixo fica coberto pela barra inferior. Sem login: só rotas públicas com dock.
+ * Sem barra inferior (ordem do titular, 16/12/2026): em 320, 360, 390, 430 e
+ * 820 px, prova que nenhuma barra de navegação inferior é renderizada, que o
+ * conteúdo não reserva espaço embaixo para ela e que o controle mais baixo
+ * da página fica visível ao rolar até o fim. Sem login: rotas públicas.
  */
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -31,30 +33,35 @@ try {
       await page.waitForTimeout(600);
       const result = await page.evaluate(() => {
         const dock = document.querySelector('[data-testid="mobile-primary-dock"]');
-        if (!dock) return { dock: false };
         for (const s of [document.scrollingElement, document.querySelector("#main-content")]) {
           if (s) s.scrollTop = s.scrollHeight;
         }
         window.scrollTo(0, document.documentElement.scrollHeight);
-        const dockTop = dock.getBoundingClientRect().top;
+        const main = document.querySelector("#main-content");
+        const mainPaddingBottom = main ? Number.parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
         const controls = [...document.querySelectorAll("#main-content a[href], #main-content button, #main-content input, #main-content select, #main-content textarea")]
           .filter((el) => {
             const r = el.getBoundingClientRect();
             const cs = getComputedStyle(el);
-            return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none";
+            // checkVisibility exclui o que não é pintado (ex.: conteúdo de um
+            // <details> fechado, cujo retângulo residual não é controle real).
+            const painted = typeof el.checkVisibility === "function"
+              ? el.checkVisibility({ checkVisibilityCSS: true })
+              : cs.visibility !== "hidden" && cs.display !== "none";
+            return r.width > 0 && r.height > 0 && painted;
           });
         let lowest = null;
         for (const el of controls) {
           if (!lowest || el.getBoundingClientRect().bottom > lowest.getBoundingClientRect().bottom) lowest = el;
         }
-        if (!lowest) return { dock: true, dockTop: Math.round(dockTop), lowest: null, overlapPx: 0 };
-        const r = lowest.getBoundingClientRect();
+        const r = lowest?.getBoundingClientRect();
         return {
-          dock: true,
-          dockTop: Math.round(dockTop),
-          lowestBottom: Math.round(r.bottom),
-          lowestLabel: (lowest.getAttribute("aria-label") || lowest.textContent || lowest.tagName).trim().slice(0, 60),
-          overlapPx: Math.max(0, Math.round(r.bottom - dockTop)),
+          dock: Boolean(dock),
+          bodyDockClass: document.body.classList.contains("np-mobile-dock-active"),
+          mainPaddingBottom,
+          lowestBottom: r ? Math.round(r.bottom) : null,
+          viewportHeight: window.innerHeight,
+          lowestLabel: lowest ? (lowest.getAttribute("aria-label") || lowest.textContent || lowest.tagName).trim().slice(0, 60) : null,
         };
       });
       report.push({ width, route, ...result });
@@ -66,9 +73,12 @@ try {
   await server.close();
 }
 console.log(JSON.stringify(report, null, 1));
-const withDock = report.filter((item) => item.dock);
-assert.ok(withDock.length > 0, "nenhuma rota pública exibiu o dock; a prova não se aplica");
-for (const item of withDock) {
-  assert.equal(item.overlapPx, 0, `${item.width}px ${item.route}: controle "${item.lowestLabel}" coberto pelo dock em ${item.overlapPx}px`);
+for (const item of report) {
+  assert.equal(item.dock, false, `${item.width}px ${item.route}: a barra inferior não pode ser renderizada`);
+  assert.equal(item.bodyDockClass, false, `${item.width}px ${item.route}: a classe de reserva do dock não pode voltar ao body`);
+  assert.ok(item.mainPaddingBottom <= 1, `${item.width}px ${item.route}: #main-content reservou ${item.mainPaddingBottom}px embaixo para a barra removida`);
+  if (item.lowestBottom != null) {
+    assert.ok(item.lowestBottom <= item.viewportHeight + 1, `${item.width}px ${item.route}: controle "${item.lowestLabel}" fora da tela em ${item.lowestBottom}px`);
+  }
 }
-console.log(`dock-sobreposicao: OK em ${withDock.length} combinações de largura e rota`);
+console.log(`dock-sobreposicao: OK — sem barra inferior em ${report.length} combinações de largura e rota`);
