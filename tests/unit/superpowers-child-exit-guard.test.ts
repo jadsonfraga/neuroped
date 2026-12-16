@@ -23,7 +23,7 @@ function harness(options: { id?: string; holdLabel?: string } = {}) {
   const timers: Array<() => void> = [];
   const document = {
     addEventListener: (name: string, fn: Handler) => { (handlers[name] ??= []).push(fn); },
-    getElementById: (elementId: string) => nodes[elementId] ?? null,
+    getElementById: (elementId: string) => (elementId === id ? button : nodes[elementId] ?? null),
     createElement: () => ({ id: "", textContent: "", style: {}, attrs: {} as Record<string, string>, setAttribute(n: string, v: string) { this.attrs[n] = v; } }),
   };
   const body = childExitGuardScript().replace(/^<script[^>]*>/, "").replace(/<\/script>$/, "");
@@ -35,7 +35,7 @@ function harness(options: { id?: string; holdLabel?: string } = {}) {
     if (name === "click" && !event.stopped) clicked += 1;
     return event;
   };
-  return { fire, runTimers: () => timers.splice(0).forEach((fn) => fn()), clicks: () => clicked, hint: () => nodes[`${id}-adult-hint`]?.textContent };
+  return { fire, runTimers: () => timers.splice(0).forEach((fn) => fn()), clicks: () => clicked, hint: () => nodes[`${id}-adult-hint`]?.textContent, note: () => nodes[`${id}-adult-note`]?.textContent };
 }
 
 test("saída da criança: toque rápido não devolve a tela ao adulto e mostra a instrução", () => {
@@ -113,4 +113,23 @@ test("ocultar modelo é controle de adulto em todo roteiro: exige segurar", () =
     assert.match(html, /<button id="phase" data-adult-hold="alternar o modelo"/, `${file}: ocultar modelo fora da proteção`);
   }
   assert.ok(checked >= 4, "ao menos quatro roteiros usam o controle de ocultar modelo");
+});
+
+test("tela da criança sem nota fixa: a orientação ao adulto aparece só ao toque na saída", () => {
+  const h = harness();
+  assert.equal(h.note(), undefined, "nota persistente não deve ficar na tela da criança");
+  h.fire("pointerdown");
+  h.fire("pointerup");
+  h.fire("click", 1);
+  assert.match(h.hint() ?? "", /segure o botão por 1 segundo para voltar\./);
+  assert.match(h.hint() ?? "", /Isso não registra uma resposta/);
+  assert.match(h.hint() ?? "", /Se recarregar ou sair da página/);
+});
+
+test("ação com data-adult-hold não recebe o texto de saída da aplicadora", () => {
+  const h = harness({ id: "finish", holdLabel: "encerrar" });
+  h.fire("pointerdown");
+  h.fire("pointerup");
+  h.fire("click", 1);
+  assert.doesNotMatch(h.hint() ?? "", /Isso não registra uma resposta/);
 });
