@@ -33,6 +33,9 @@ import { AgendaUnifiedDay } from "@/components/AgendaUnifiedDay";
 import { AgendaClinicDay } from "@/components/AgendaClinicDay";
 import { AgendaFinancialReport } from "@/components/AgendaFinancialReport";
 import { AgendaReceptionDay } from "@/components/AgendaReceptionDay";
+import { ReceptionWeekView } from "@/components/reception-agenda/ReceptionWeekView";
+import { ReceptionConfirmations } from "@/components/reception-agenda/ReceptionConfirmations";
+import { whatsappLink } from "@shared/receptionAgenda";
 import { AgendaDashboardTab, AgendaTabBoundary, type DashboardTabState } from "@/components/AgendaTabGuard";
 import { useClinic } from "@/contexts/ClinicContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -459,8 +462,12 @@ export default function AgendaPage() {
   const clinicDayAvailable = !data.access.delegated && canViewClinicDay(activeClinic?.role);
   // Aba controlada: se o direito à visão da clínica ou do dia de todos cair
   // com a aba aberta, volta para a agenda.
+  // Agenda da recepção (substituição do BoaConsulta): chave por clínica,
+  // desligada por padrão; resposta antiga sem `features` = desligada.
+  const receptionAgenda = data.features?.receptionAgenda === true;
   const activeTab =
     (tab === "dia" && !unifiedAvailable) || (tab === "clinica" && !clinicDayAvailable)
+      || ((tab === "semana" || tab === "confirmar") && !receptionAgenda)
       ? "agenda"
       : tab;
   // S13: o link compartilhado pela clínica já sai com `clinic=<slug da
@@ -596,6 +603,8 @@ export default function AgendaPage() {
         >
           <TabsTrigger value="agenda">Agenda</TabsTrigger>
           <TabsTrigger value="recepcao" data-testid="tab-reception-day">Recepção do dia</TabsTrigger>
+          {receptionAgenda && <TabsTrigger value="semana" data-testid="tab-reception-week">Semana</TabsTrigger>}
+          {receptionAgenda && <TabsTrigger value="confirmar" data-testid="tab-reception-confirm">Confirmar</TabsTrigger>}
           {unifiedAvailable && <TabsTrigger value="dia">Dia de todos</TabsTrigger>}
           {clinicDayAvailable && <TabsTrigger value="clinica" data-testid="tab-clinic-day">Clínica</TabsTrigger>}
           <TabsTrigger value="espera">Espera</TabsTrigger>
@@ -790,6 +799,33 @@ export default function AgendaPage() {
           </AgendaTabBoundary>
         </TabsContent>
 
+        {receptionAgenda && (
+          <TabsContent value="semana" className="space-y-4">
+            <AgendaTabBoundary label="a semana" onRetry={refreshOperations}>
+              <ReceptionWeekView
+                today={localDateInput()}
+                providerId={providerId}
+                onOpenDay={(date) => { setAgendaDate(date); setTab("agenda"); }}
+              />
+            </AgendaTabBoundary>
+          </TabsContent>
+        )}
+
+        {receptionAgenda && (
+          <TabsContent value="confirmar" className="space-y-4">
+            <AgendaTabBoundary label="as confirmações" onRetry={refreshOperations}>
+              <ReceptionConfirmations
+                timezone={data.profile.timezone}
+                appointments={data.appointments}
+                notifications={data.notifications}
+                busy={busy}
+                agendaOf={agendaOf}
+                mutate={mutate}
+              />
+            </AgendaTabBoundary>
+          </TabsContent>
+        )}
+
         {unifiedAvailable && (
           <TabsContent value="dia" className="space-y-4">
             <AgendaTabBoundary label="o dia de todos" onRetry={refreshOperations}>
@@ -910,6 +946,10 @@ export default function AgendaPage() {
                     )}
                     <div className="mt-3 flex flex-wrap gap-2">
                       {!outcomeUnknown && <Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(item.message)}><Copy className="mr-2 h-3.5 w-3.5" />Copiar</Button>}
+                      {receptionAgenda && item.channel !== "email" && (item.status === "pending_provider" || item.status === "failed") && (() => {
+                        const link = whatsappLink(item.recipient, item.message);
+                        return link ? <Button size="sm" variant="outline" asChild><a href={link} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" data-testid="notification-whatsapp">Abrir no WhatsApp</a></Button> : null;
+                      })()}
                       {canEmail && <Button size="sm" variant="outline" disabled={busy} onClick={() => mutate({ action: "notification_retry_email", id: item.id }, "Envio por e-mail solicitado.")}><Mail className="mr-2 h-3.5 w-3.5" />{attempts > 0 ? "Tentar e-mail novamente" : "Enviar por e-mail"}</Button>}
                       {!outcomeUnknown && (item.status === "pending_provider" || item.status === "failed") && <Button size="sm" onClick={() => mutate({ action: "notification_status", id: item.id, status: "manual_sent" }, "Marcada como enviada manualmente.")}>Marcar enviada</Button>}
                     </div>

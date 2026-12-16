@@ -67,6 +67,7 @@ import {
   type AppointmentStatus,
 } from "../../../shared/operations";
 import { readJsonBody as readBody, nowInProviderTimezone as localNow } from "./_core";
+import { isClinicFeatureEnabled } from "../tenant/_features";
 
 function canConfigure(role: string): boolean {
   return role === "admin" || role === "professional";
@@ -277,6 +278,64 @@ async function getReceptionDay(
   };
 }
 
+const RECEPTION_WEEK_LIMIT = 400;
+
+/**
+ * Semana da agenda da recepção (chave `reception_agenda`): consultas e
+ * bloqueios de 7 dias a partir de `start`, do mesmo par (profissional,
+ * clínica) já resolvido. Mesma redação do resto da agenda para a recepção.
+ */
+async function getReceptionWeek(
+  db: D1Database,
+  env: OperationsEnv,
+  provider: { id: string; name: string },
+  principal: OperationsPrincipal,
+  clinicId: string,
+  start: string,
+) {
+  const profile = await ensureProviderProfile(db, provider);
+  const from = `${start}T00:00`;
+  const to = addMinutesLocal(from, 7 * 24 * 60);
+  const { results } = await db
+    .prepare(
+      `SELECT a.*, s.name AS service_name, s.modality AS service_modality
+         FROM appointments a
+         JOIN booking_services s ON s.id = a.service_id
+        WHERE a.provider_user_id = ? AND a.clinic_id = ?
+          AND a.starts_at_local >= ? AND a.starts_at_local < ?
+        ORDER BY a.starts_at_local ASC, a.id ASC
+        LIMIT ${RECEPTION_WEEK_LIMIT + 1}`,
+    )
+    .bind(provider.id, clinicId, from, to)
+    .all<AppointmentRow>();
+  const blocks = await db
+    .prepare(
+      `SELECT * FROM booking_blocks
+        WHERE provider_user_id = ? AND clinic_id = ?
+          AND starts_at_local < ? AND ends_at_local > ?
+        ORDER BY starts_at_local ASC
+        LIMIT 100`,
+    )
+    .bind(provider.id, clinicId, to, from)
+    .all<any>();
+  const rows = results ?? [];
+  return {
+    start,
+    timezone: profile.timezone,
+    nowLocal: localNow(profile.timezone),
+    appointments: await appointmentsForPrincipal(env, principal, rows.slice(0, RECEPTION_WEEK_LIMIT)),
+    blocks: (blocks.results ?? []).map((row) => ({
+      id: row.id,
+      providerUserId: row.provider_user_id,
+      startsAtLocal: row.starts_at_local,
+      endsAtLocal: row.ends_at_local,
+      reason: row.reason,
+      createdAt: row.created_at,
+    })),
+    truncated: rows.length > RECEPTION_WEEK_LIMIT,
+  };
+}
+
 async function getDashboard(
   db: D1Database,
   env: OperationsEnv,
@@ -469,6 +528,9 @@ async function getDashboard(
     reviews: principal.canConfigure ? fullReviews : [],
     notifications,
     emailDelivery: { active: emailDeliveryActive(env), maxAttempts: MAX_EMAIL_ATTEMPTS },
+    // Chave por clínica, desligada por padrão (fail-closed): só a decisão
+    // gravada da clínica liga as somas da agenda da recepção.
+    features: { receptionAgenda: await isClinicFeatureEnabled(db, clinicId, "reception_agenda") },
     metrics,
     // `availableProviders`: só a recepção escolhe de qual profissional opera; o
     // profissional não recebe a chave (payload inalterado).
@@ -587,6 +649,16 @@ export const onRequestGet: PagesFunction<OperationsEnv> = async (context) => {
       const clinicDayResult = await getClinicDay(env.DB!, env, prepared.authUser, prepared.clinicId, date);
       if (clinicDayResult instanceof Response) return clinicDayResult;
       return jsonResponse(clinicDayResult);
+    }
+    if (url.searchParams.get("resource") === "week") {
+      if (!(await isClinicFeatureEnabled(env.DB, prepared.clinicId, "reception_agenda"))) {
+        return errorResponse("Agenda da recepção desligada nesta clínica.", "RECEPTION_AGENDA_DISABLED", 403);
+      }
+      const start = (url.searchParams.get("start") ?? "").trim();
+      if (!isValidLocalDate(start)) return errorResponse("Data inválida.", "VALIDATION_ERROR", 400);
+      return jsonResponse(
+        await getReceptionWeek(env.DB, env, prepared.provider, prepared.principal, prepared.clinicId, start),
+      );
     }
     if (url.searchParams.get("resource") === "financial_report") {
       return await financialReportResponse(env, url, prepared.principal, prepared.provider, prepared.clinicId);
