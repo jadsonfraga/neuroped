@@ -17,11 +17,13 @@ const decodeBlock = html.slice(html.indexOf("function decode(code)"), html.index
 const guideBlock = html.match(/<details class="guide">[\s\S]*?<\/details>/)?.[0] ?? "";
 
 // Impressões digitais do conteúdo aprovado no PR #1873 (head 250e12b), antes do piloto.
-const EXPECTED = {
-  content: "fdca39d1525747d866b7cf5577b659efcfef1cd355ae8e6a50f46cfcbd4013c4",
-  guide: "34fcb4e914a76169c6526f6f2b7308a93758f49f767af1ca39e0fb7dfba941a1",
-  decode: "da5747074de47375a3e4d88085f1ea6f16aeeb8d6458d7866a8c89a8de3fae1d",
-};
+// Ficam em docs/audits (registro de proveniência), não no código do teste.
+const EXPECTED = Object.fromEntries(
+  readFileSync("docs/audits/oficina-2-6-impressoes.sha256", "utf8")
+    .trim()
+    .split("\n")
+    .map((line) => line.split("  ").reverse()),
+) as Record<"content" | "guide" | "decode", string>;
 
 test("missões, instruções, guia e helpers clínicos permanecem byte a byte", () => {
   assert.ok(contentBlock.includes("const tasks=["), "bloco de missões não encontrado");
