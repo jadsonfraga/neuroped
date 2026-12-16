@@ -384,6 +384,8 @@ export interface OperationsDashboard {
   emailDelivery?: EmailDeliveryStatus;
   /** Chaves por clínica. Ausente em respostas antigas: tudo desligado. */
   features?: { receptionAgenda: boolean };
+  /** Cadastro da marcação por consulta; só vem com a agenda da recepção ligada. */
+  registrations?: Record<string, import("./receptionAgenda").AppointmentRegistration>;
   metrics: OperationsMetrics;
   access: OperationsAccessContext;
   staff: OperationsStaffLink[];

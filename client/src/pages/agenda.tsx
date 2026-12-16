@@ -35,6 +35,8 @@ import { AgendaFinancialReport } from "@/components/AgendaFinancialReport";
 import { AgendaReceptionDay } from "@/components/AgendaReceptionDay";
 import { ReceptionWeekView } from "@/components/reception-agenda/ReceptionWeekView";
 import { ReceptionConfirmations } from "@/components/reception-agenda/ReceptionConfirmations";
+import { ReceptionReturnsDue } from "@/components/reception-agenda/ReceptionReturnsDue";
+import { AppointmentExtras } from "@/components/reception-agenda/AppointmentExtras";
 import { whatsappLink } from "@shared/receptionAgenda";
 import { AgendaDashboardTab, AgendaTabBoundary, type DashboardTabState } from "@/components/AgendaTabGuard";
 import { useClinic } from "@/contexts/ClinicContext";
@@ -467,7 +469,7 @@ export default function AgendaPage() {
   const receptionAgenda = data.features?.receptionAgenda === true;
   const activeTab =
     (tab === "dia" && !unifiedAvailable) || (tab === "clinica" && !clinicDayAvailable)
-      || ((tab === "semana" || tab === "confirmar") && !receptionAgenda)
+      || ((tab === "semana" || tab === "confirmar" || tab === "retornos") && !receptionAgenda)
       ? "agenda"
       : tab;
   // S13: o link compartilhado pela clínica já sai com `clinic=<slug da
@@ -605,6 +607,7 @@ export default function AgendaPage() {
           <TabsTrigger value="recepcao" data-testid="tab-reception-day">Recepção do dia</TabsTrigger>
           {receptionAgenda && <TabsTrigger value="semana" data-testid="tab-reception-week">Semana</TabsTrigger>}
           {receptionAgenda && <TabsTrigger value="confirmar" data-testid="tab-reception-confirm">Confirmar</TabsTrigger>}
+          {receptionAgenda && <TabsTrigger value="retornos" data-testid="tab-reception-returns">Retornos</TabsTrigger>}
           {unifiedAvailable && <TabsTrigger value="dia">Dia de todos</TabsTrigger>}
           {clinicDayAvailable && <TabsTrigger value="clinica" data-testid="tab-clinic-day">Clínica</TabsTrigger>}
           <TabsTrigger value="espera">Espera</TabsTrigger>
@@ -760,6 +763,15 @@ export default function AgendaPage() {
                       {(nextStatuses[apt.status] ?? []).map((status) => <Button key={status} size="sm" variant={status === "cancelled" || status === "no_show" ? "outline" : "default"} disabled={busy} title={agendaOf ? `${statusLabel[status]}${agendaOf}` : undefined} onClick={() => mutate({ action: "appointment_status", id: apt.id, status }, `Consulta: ${statusLabel[status]}${agendaOf}.`)}>{statusLabel[status]}</Button>)}
                     </div>
                   </div>
+                  {receptionAgenda && (
+                    <AppointmentExtras
+                      appointmentId={apt.id}
+                      providerId={providerId}
+                      registration={data.registrations?.[apt.id]}
+                      busy={busy}
+                      mutate={mutate}
+                    />
+                  )}
                   {rescheduling?.id === apt.id && (
                     <div className="mt-3 flex flex-col gap-2 rounded-xl border border-primary/20 bg-primary/[0.04] p-3 sm:flex-row sm:items-end" data-testid="reschedule-form">
                       <div className="flex-1">
@@ -821,6 +833,27 @@ export default function AgendaPage() {
                 busy={busy}
                 agendaOf={agendaOf}
                 mutate={mutate}
+              />
+            </AgendaTabBoundary>
+          </TabsContent>
+        )}
+
+        {receptionAgenda && (
+          <TabsContent value="retornos" className="space-y-4">
+            <AgendaTabBoundary label="os retornos" onRetry={refreshOperations}>
+              <ReceptionReturnsDue
+                providerId={providerId}
+                onSchedule={(prefill) => {
+                  setManual((current) => ({
+                    ...current,
+                    // Vínculo ao prontuário só para quem configura (como no formulário).
+                    patientId: canConfigure ? prefill.patientId ?? "" : "",
+                    patientName: prefill.patientName,
+                    guardianName: prefill.guardianName,
+                    phone: prefill.phone,
+                  }));
+                  setTab("agenda");
+                }}
               />
             </AgendaTabBoundary>
           </TabsContent>

@@ -68,6 +68,15 @@ import {
 } from "../../../shared/operations";
 import { readJsonBody as readBody, nowInProviderTimezone as localNow } from "./_core";
 import { isClinicFeatureEnabled } from "../tenant/_features";
+import {
+  RECEPTION_AGENDA_DISABLED,
+  parseRegistrationInput,
+  readAppointmentHistory,
+  readRegistrations,
+  readReturnsDue,
+  receptionAgendaEnabled,
+  saveRegistration,
+} from "./_receptionAgenda";
 
 function canConfigure(role: string): boolean {
   return role === "admin" || role === "professional";
@@ -502,6 +511,7 @@ async function getDashboard(
     noShow30d: appointmentMetrics?.no_show_30d ?? 0,
   };
 
+  const receptionAgenda = await isClinicFeatureEnabled(db, clinicId, "reception_agenda");
   return {
     profile: profileToApi(profile),
     services,
@@ -530,7 +540,11 @@ async function getDashboard(
     emailDelivery: { active: emailDeliveryActive(env), maxAttempts: MAX_EMAIL_ATTEMPTS },
     // Chave por clínica, desligada por padrão (fail-closed): só a decisão
     // gravada da clínica liga as somas da agenda da recepção.
-    features: { receptionAgenda: await isClinicFeatureEnabled(db, clinicId, "reception_agenda") },
+    features: { receptionAgenda },
+    // Cadastro da marcação (nascimento, particular/convênio, cidade): só com a chave.
+    ...(receptionAgenda
+      ? { registrations: await readRegistrations(db, env, provider.id, clinicId, appointments.map((item) => item.id)) }
+      : {}),
     metrics,
     // `availableProviders`: só a recepção escolhe de qual profissional opera; o
     // profissional não recebe a chave (payload inalterado).
@@ -650,10 +664,27 @@ export const onRequestGet: PagesFunction<OperationsEnv> = async (context) => {
       if (clinicDayResult instanceof Response) return clinicDayResult;
       return jsonResponse(clinicDayResult);
     }
-    if (url.searchParams.get("resource") === "week") {
-      if (!(await isClinicFeatureEnabled(env.DB, prepared.clinicId, "reception_agenda"))) {
-        return errorResponse("Agenda da recepção desligada nesta clínica.", "RECEPTION_AGENDA_DISABLED", 403);
-      }
+    const resource = url.searchParams.get("resource");
+    if (
+      (resource === "week" || resource === "appointment_history" || resource === "returns_due")
+      && !(await receptionAgendaEnabled(env.DB, prepared.clinicId))
+    ) {
+      return errorResponse(RECEPTION_AGENDA_DISABLED.error, RECEPTION_AGENDA_DISABLED.code, 403);
+    }
+    if (resource === "appointment_history") {
+      const id = (url.searchParams.get("id") ?? "").trim().slice(0, 80);
+      if (!id) return errorResponse("Consulta inválida.", "VALIDATION_ERROR", 400);
+      const history = await readAppointmentHistory(env.DB, prepared.provider.id, prepared.clinicId, id);
+      if (!history) return errorResponse("Consulta não encontrada.", "NOT_FOUND", 404);
+      return jsonResponse({ appointmentId: id, entries: history });
+    }
+    if (resource === "returns_due") {
+      const profile = await ensureProviderProfile(env.DB, prepared.provider);
+      const nowLocal = localNow(profile.timezone);
+      const returns = await readReturnsDue(env.DB, env, prepared.provider.id, prepared.clinicId, nowLocal);
+      return jsonResponse({ nowLocal, ...returns });
+    }
+    if (resource === "week") {
       const start = (url.searchParams.get("start") ?? "").trim();
       if (!isValidLocalDate(start)) return errorResponse("Data inválida.", "VALIDATION_ERROR", 400);
       return jsonResponse(
@@ -1374,6 +1405,30 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       auditTargetType = "notification";
       auditTargetId = id;
       auditMetadata = { status };
+    } else if (action === "appointment_registration") {
+      // Cadastro da marcação (agenda da recepção): nascimento, particular ou
+      // convênio e cidade. Recepção e profissional; chave por clínica.
+      if (!(await receptionAgendaEnabled(env.DB, clinicId))) {
+        return errorResponse(RECEPTION_AGENDA_DISABLED.error, RECEPTION_AGENDA_DISABLED.code, 403);
+      }
+      const id = cleanText(body.id, 80);
+      if (!id) return errorResponse("Cadastro inválido: informe a consulta.", "VALIDATION_ERROR", 400);
+      const input = parseRegistrationInput(body, localNow(profile.timezone).slice(0, 10));
+      if (!input.ok) return errorResponse(input.error, "VALIDATION_ERROR", 400);
+      const saved = await saveRegistration(
+        env.DB,
+        env,
+        { providerUserId: user.id, clinicId, actorUserId: principal.actorUserId },
+        id,
+        input,
+      );
+      if (saved === "not_found") return errorResponse("Consulta não encontrada.", "NOT_FOUND", 404);
+      auditTargetType = "appointment";
+      auditTargetId = id;
+      // Só quantos campos têm valor; nunca o conteúdo (lista permitida da trilha).
+      auditMetadata = {
+        count: [input.birthDate, input.payerKind, input.payerName, input.city].filter(Boolean).length,
+      };
     } else if (action === "appointment_reminder") {
       // Lembrete da consulta próxima, gerado pela recepção autenticada (ou
       // pelo profissional). Nasce pendente/manual na caixa de saída: o
