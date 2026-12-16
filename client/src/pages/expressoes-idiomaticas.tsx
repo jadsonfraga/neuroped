@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ListenButton } from "@/components/aventura";
 
 const bands = [
   { id: "0-3", label: "Até 3 anos", scenes: [] },
@@ -96,7 +97,13 @@ export default function ExpressoesIdiomaticas() {
       {phase === "present" && scene && (
         <Card className="space-y-5 p-4 sm:p-6">
           <h2 ref={phaseTitle} tabIndex={-1} className="text-lg font-semibold">Cena {index + 1} de {scenes.length}</h2>
+          <div data-testid="expressoes-trilha" className="flex gap-2" aria-hidden="true">
+            {scenes.map(([story], i) => (
+              <span key={story} className={`h-3 flex-1 rounded-full ${i <= index ? "bg-amber-300" : "bg-muted"}`} />
+            ))}
+          </div>
           <p className="break-words text-xl leading-relaxed sm:text-2xl">{scene[0]}</p>
+          <ListenButton text={scene[0]} label="Ouvir a história" />
           <p className="font-semibold">O que essa expressão quis dizer nessa história?</p>
           <div className="flex flex-wrap gap-2">
             <Button className="min-h-11" variant="outline" disabled={index === 0} onClick={() => setIndex(index - 1)}>Cena anterior</Button>

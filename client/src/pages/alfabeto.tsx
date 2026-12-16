@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Shuffle } from "lucide-react";
+import { PartDone } from "@/components/aventura";
 import "./alfabeto.css";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -69,6 +70,19 @@ export default function Alfabeto() {
           {fontState === "loading" ? "Carregando a escrita cursiva…" : "A escrita cursiva não carregou. Recarregue esta página para tentar novamente."}
         </p>
       )}
+
+      <div className="space-y-1">
+        <progress
+          data-testid="alfabeto-progresso"
+          className="h-3 w-full overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-amber-300 [&::-moz-progress-bar]:bg-amber-300"
+          max={letters.length}
+          value={cursive.size}
+          aria-label={`Letras em cursiva: ${cursive.size} de ${letters.length}`}
+        />
+        <p className="text-sm text-muted-foreground" aria-hidden="true">{cursive.size} de {letters.length} letras em cursiva</p>
+      </div>
+
+      <PartDone show={cursive.size === letters.length} message="Todas as letras viraram cursiva!" />
 
       <div role="group" aria-label="Letras do alfabeto" className="grid grid-cols-4 gap-2 sm:grid-cols-6 sm:gap-3 lg:grid-cols-8">
         {letters.map(letter => {
