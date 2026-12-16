@@ -39,7 +39,7 @@ import { Input } from "@/components/ui/input";
 import { FilterAgeInputs } from "@/components/FilterAgeInputs";
 import { FilterReportInput } from "@/components/FilterReportInput";
 import { SocialMindEntry } from "@/components/SocialMindEntry";
-import { resolveFilterAge, inferComplaintIds, filterComplaintOptions, parseFilterQueryIntent, type ExactFilterAge, type FilterQueryRespondent } from "@/lib/filterClinicalInput";
+import { resolveFilterAge, inferComplaintIds, analyzeComplaintMentions, filterComplaintOptions, parseFilterQueryIntent, type ExactFilterAge, type FilterQueryRespondent } from "@/lib/filterClinicalInput";
 import {
   searchScaleCatalog,
   suggestSearchCorrections,
@@ -1523,6 +1523,15 @@ export default function FiltroPage() {
   // Intenção lida do texto livre (respondente, tempo, finalidade, comunicação,
   // alfabetização). Só vira filtro com um toque da pessoa.
   const queryIntent = useMemo(() => parseFilterQueryIntent(search), [search]);
+  // Polaridade das menções de queixa no texto: negado/passado/familiar NÃO
+  // entram na busca e são explicados; incerto (dúvida/suspeita) só entra com
+  // a confirmação da pessoa. Sem queixa inferida não há o que explicar.
+  const complaintMentions = useMemo(
+    () => (selectedQueixas.length === 0 ? analyzeComplaintMentions(search, queixas) : []),
+    [search, selectedQueixas],
+  );
+  const excludedMentions = complaintMentions.filter((m) => m.status === "negated" || m.status === "past" || m.status === "family");
+  const uncertainMentions = complaintMentions.filter((m) => m.status === "uncertain");
   const pendingIntents = useMemo(() => {
     const items: Array<{ id: string; label: string; apply: () => void }> = [];
     if (queryIntent.respondent && selectedRespondente !== queryIntent.respondent) {
@@ -2290,6 +2299,38 @@ export default function FiltroPage() {
                     Aplicar tudo
                   </button>
                 )}
+              </div>
+            )}
+
+            {(excludedMentions.length > 0 || uncertainMentions.length > 0) && (
+              <div
+                className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-muted/40 px-2.5 py-2"
+                data-testid="filter-mention-notes"
+                role="group"
+                aria-label="O que foi entendido do texto e o que ficou fora da busca"
+              >
+                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  Entendi do texto
+                </span>
+                {excludedMentions.map((mention) => (
+                  <span key={mention.id} className="text-[11px] text-muted-foreground">
+                    {mention.label}: {mention.explanation}
+                  </span>
+                ))}
+                {uncertainMentions.map((mention) => (
+                  <button
+                    key={mention.id}
+                    type="button"
+                    title={mention.explanation}
+                    onClick={() => {
+                      softTick();
+                      setSelectedQueixas((prev) => (prev.includes(mention.id) ? prev : [...prev, mention.id]));
+                    }}
+                    className="rounded-full border border-dashed border-primary/50 bg-background px-2.5 py-1 text-[11px] font-bold text-primary transition hover:bg-primary hover:text-primary-foreground"
+                  >
+                    + Confirmar: {mention.label}
+                  </button>
+                ))}
               </div>
             )}
 
