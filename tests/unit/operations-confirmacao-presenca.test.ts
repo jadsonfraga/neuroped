@@ -134,12 +134,6 @@ function dayOffset(days: number): string {
 const D1 = dayOffset(2);
 
 type Row = Record<string, any>;
-const appointmentsAt = (starts: string) =>
-  raw.prepare(`SELECT * FROM appointments WHERE starts_at_local = ?`).all(starts) as Row[];
-const remindersFor = (appointmentId: string) =>
-  raw.prepare(
-    `SELECT * FROM notification_outbox WHERE appointment_id = ? AND template = 'appointment_reminder' ORDER BY created_at, id`,
-  ).all(appointmentId) as Row[];
 
 // ── Preparação ───────────────────────────────────────────────────────────────
 
@@ -205,7 +199,7 @@ flagOn = true;
 
 // ── 2. Flag LIGADA, consulta confirmada: link no lembrete, token só como hash ─
 const aptId = await createAppointment(`${D1}T10:00`, "Criança Sintética Um");
-let token = "";
+let token: string;
 {
   const res = await sec({ action: "appointment_reminder", id: aptId });
   assert.equal(res.status, 200, JSON.stringify(res.body));
