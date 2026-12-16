@@ -68,3 +68,26 @@ Regras que nenhum item pode quebrar:
 - Regra de 24 meses: mesma convenção já usada no OBS-10 deste repositório.
 - Teste: `tests/unit/idade-corrigida.test.ts` (em `npm run test:filter`).
 - **Rollback:** retirar a flag do build.
+
+## Lacunas 5 e 19 — Resumo para outros profissionais e versão família da revisão
+
+- **Flag (build do frontend):** `VITE_CIRCUITO_COMPARTILHAVEL="1"` (ausente = desligada).
+- **Com a flag desligada:** a tela de revisão do Circuito Amanda 60 fica idêntica.
+- **Com a flag ligada:** abaixo da "Revisão de uma página para o médico" aparece
+  o painel "Textos para entregar". Primeiro o médico aprova a revisão; a
+  aprovação fica presa ao texto exato, e qualquer registro novo a desfaz.
+  Depois nascem dois rascunhos, derivados dos mesmos registros:
+  - **Versão para a família** (lacuna 19): linguagem simples ("fez sozinha",
+    "fez com ajuda", "vamos observar de novo"), sem nota e sem conclusão;
+  - **Resumo para outros profissionais** (lacuna 5): neutro, com a ressalva
+    de roteiro autoral não validado e "ausência de registro não é ausência
+    de habilidade".
+- Cada texto passa por rascunho → revisão → aprovação → liberação
+  (`consultaProsa`). Editar volta a rascunho e desfaz a aprovação. O
+  validador de textos entregues barra diagnóstico, classificação, escore,
+  promessa e dose. Título de estação com termo barrado precisa ser reescrito
+  pelo médico antes de liberar.
+- Liberar não envia nada: só destrava **Copiar** e **Baixar texto**. Nada é
+  guardado no servidor (a sessão do Circuito já é só em memória).
+- Teste: `tests/unit/circuito-amanda-60-textos-entrega.test.ts` (em `npm run test:amanda`).
+- **Rollback:** retirar a flag do build.
