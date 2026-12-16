@@ -78,6 +78,9 @@ import { readJsonBody as readBody, nowInProviderTimezone as localNow } from "./_
 import { isClinicFeatureEnabled } from "../tenant/_features";
 import {
   RECEPTION_AGENDA_DISABLED,
+  buildMonthlyReport,
+  importAppointments,
+  isValidMonth,
   parseRegistrationInput,
   readAppointmentHistory,
   readRegistrations,
@@ -698,7 +701,7 @@ export const onRequestGet: PagesFunction<OperationsEnv> = async (context) => {
     }
     const resource = url.searchParams.get("resource");
     if (
-      (resource === "week" || resource === "appointment_history" || resource === "returns_due")
+      (resource === "week" || resource === "appointment_history" || resource === "returns_due" || resource === "monthly_report")
       && !(await receptionAgendaEnabled(env.DB, prepared.clinicId))
     ) {
       return errorResponse(RECEPTION_AGENDA_DISABLED.error, RECEPTION_AGENDA_DISABLED.code, 403);
@@ -709,6 +712,11 @@ export const onRequestGet: PagesFunction<OperationsEnv> = async (context) => {
       const history = await readAppointmentHistory(env.DB, prepared.provider.id, prepared.clinicId, id);
       if (!history) return errorResponse("Consulta não encontrada.", "NOT_FOUND", 404);
       return jsonResponse({ appointmentId: id, entries: history });
+    }
+    if (resource === "monthly_report") {
+      const month = (url.searchParams.get("month") ?? "").trim();
+      if (!isValidMonth(month)) return errorResponse("Mês inválido: use AAAA-MM.", "VALIDATION_ERROR", 400);
+      return jsonResponse(await buildMonthlyReport(env.DB, prepared.provider.id, prepared.clinicId, month));
     }
     if (resource === "returns_due") {
       const profile = await ensureProviderProfile(env.DB, prepared.provider);
@@ -1437,6 +1445,25 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       auditTargetType = "notification";
       auditTargetId = id;
       auditMetadata = { status };
+    } else if (action === "appointment_import") {
+      // Importação de agendamentos do BoaConsulta (agenda da recepção): só
+      // quem configura a agenda, com a chave ligada. Resposta própria (o
+      // relatório da importação); cada consulta criada vai à trilha.
+      if (!principal.canConfigure) {
+        return errorResponse("Importação restrita ao profissional responsável.", "FORBIDDEN", 403);
+      }
+      if (!(await receptionAgendaEnabled(env.DB, clinicId))) {
+        return errorResponse(RECEPTION_AGENDA_DISABLED.error, RECEPTION_AGENDA_DISABLED.code, 403);
+      }
+      const report = await importAppointments(
+        env.DB,
+        env,
+        principal,
+        { providerUserId: user.id, clinicId, timezone: profile.timezone, nowLocal: localNow(profile.timezone) },
+        body,
+      );
+      if ("error" in report) return errorResponse(report.error, "VALIDATION_ERROR", 400);
+      return jsonResponse(report);
     } else if (action === "appointment_registration") {
       // Cadastro da marcação (agenda da recepção): nascimento, particular ou
       // convênio e cidade. Recepção e profissional; chave por clínica.

@@ -37,6 +37,8 @@ import { ReceptionWeekView } from "@/components/reception-agenda/ReceptionWeekVi
 import { ReceptionConfirmations } from "@/components/reception-agenda/ReceptionConfirmations";
 import { ReceptionReturnsDue } from "@/components/reception-agenda/ReceptionReturnsDue";
 import { AppointmentExtras } from "@/components/reception-agenda/AppointmentExtras";
+import { ReceptionImport } from "@/components/reception-agenda/ReceptionImport";
+import { ReceptionMonthlyReport } from "@/components/reception-agenda/ReceptionMonthlyReport";
 import { whatsappLink } from "@shared/receptionAgenda";
 import { AgendaDashboardTab, AgendaTabBoundary, type DashboardTabState } from "@/components/AgendaTabGuard";
 import { useClinic } from "@/contexts/ClinicContext";
@@ -469,7 +471,8 @@ export default function AgendaPage() {
   const receptionAgenda = data.features?.receptionAgenda === true;
   const activeTab =
     (tab === "dia" && !unifiedAvailable) || (tab === "clinica" && !clinicDayAvailable)
-      || ((tab === "semana" || tab === "confirmar" || tab === "retornos") && !receptionAgenda)
+      || ((tab === "semana" || tab === "confirmar" || tab === "retornos" || tab === "relatorio") && !receptionAgenda)
+      || (tab === "importar" && !(receptionAgenda && canConfigure))
       ? "agenda"
       : tab;
   // S13: o link compartilhado pela clínica já sai com `clinic=<slug da
@@ -608,6 +611,8 @@ export default function AgendaPage() {
           {receptionAgenda && <TabsTrigger value="semana" data-testid="tab-reception-week">Semana</TabsTrigger>}
           {receptionAgenda && <TabsTrigger value="confirmar" data-testid="tab-reception-confirm">Confirmar</TabsTrigger>}
           {receptionAgenda && <TabsTrigger value="retornos" data-testid="tab-reception-returns">Retornos</TabsTrigger>}
+          {receptionAgenda && <TabsTrigger value="relatorio" data-testid="tab-reception-report">Relatório</TabsTrigger>}
+          {receptionAgenda && canConfigure && <TabsTrigger value="importar" data-testid="tab-reception-import">Importar</TabsTrigger>}
           {unifiedAvailable && <TabsTrigger value="dia">Dia de todos</TabsTrigger>}
           {clinicDayAvailable && <TabsTrigger value="clinica" data-testid="tab-clinic-day">Clínica</TabsTrigger>}
           <TabsTrigger value="espera">Espera</TabsTrigger>
@@ -855,6 +860,22 @@ export default function AgendaPage() {
                   setTab("agenda");
                 }}
               />
+            </AgendaTabBoundary>
+          </TabsContent>
+        )}
+
+        {receptionAgenda && (
+          <TabsContent value="relatorio" className="space-y-4">
+            <AgendaTabBoundary label="o relatório do mês" onRetry={refreshOperations}>
+              <ReceptionMonthlyReport providerId={providerId} currentMonth={localDateInput().slice(0, 7)} />
+            </AgendaTabBoundary>
+          </TabsContent>
+        )}
+
+        {receptionAgenda && canConfigure && (
+          <TabsContent value="importar" className="space-y-4">
+            <AgendaTabBoundary label="a importação" onRetry={refreshOperations}>
+              <ReceptionImport services={data.services} operationsUrl={operationsUrlFor(providerId)} onImported={refreshOperations} />
             </AgendaTabBoundary>
           </TabsContent>
         )}
