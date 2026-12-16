@@ -22,7 +22,11 @@ let browser;
 try {
   browser = await chromium.launch(auditBrowserLaunchOptions());
   const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, serviceWorkers: "block" });
-  await context.addInitScript(storage => { for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value); }, ACCEPTED_FIRST_VISIT_STORAGE);
+  // Só o documento principal: os iframes em sandbox das atividades guiadas não têm localStorage.
+  await context.addInitScript(storage => {
+    if (window.top !== window) return;
+    for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
+  }, ACCEPTED_FIRST_VISIT_STORAGE);
   // Wake Lock sintético: conta pedidos e liberações da tela acesa.
   await context.addInitScript(() => {
     window.__wake = { requested: 0, released: 0 };
