@@ -54,6 +54,14 @@ import {
 } from "./_access";
 import { resolveOperationsContext, type OperationsContextFailure } from "./_context";
 import {
+  attendanceBaseUrl,
+  attendanceConfirmationEnabled,
+  attendanceConfirmationsFor,
+  attendanceUrl,
+  newAttendanceToken,
+  prepareAttendanceConfirmation,
+} from "./_attendance";
+import {
   buildFinancialReport,
   financialReportCsv,
   financialReportFilename,
@@ -145,6 +153,28 @@ async function appointmentsForPrincipal(env: OperationsEnv, principal: Operation
         paymentStatus: "pending" as const,
         paymentMethod: null,
       }));
+}
+
+/**
+ * Confirmação de presença registrada pela família (lacuna 8). Só com
+ * ATTENDANCE_CONFIRMATION_ENABLED: com a flag desligada a lista volta
+ * idêntica, sem consulta extra. Falha de leitura nunca derruba a agenda.
+ */
+async function withAttendance<T extends { id: string; startsAtLocal: string }>(
+  env: OperationsEnv,
+  db: D1Database,
+  providerUserId: string,
+  clinicId: string,
+  appointments: T[],
+): Promise<Array<T & { attendanceConfirmedAt?: string | null }>> {
+  if (!attendanceConfirmationEnabled(env)) return appointments;
+  try {
+    const confirmed = await attendanceConfirmationsFor(db, providerUserId, clinicId, appointments);
+    return appointments.map((item) => ({ ...item, attendanceConfirmedAt: confirmed.get(item.id) ?? null }));
+  } catch (error) {
+    console.error("[operations.attendance]", error instanceof Error ? error.name : "unknown");
+    return appointments;
+  }
 }
 
 const RECEPTION_DAY_LIMIT = 200;
@@ -273,7 +303,8 @@ async function getReceptionDay(
     timezone: profile.timezone,
     nowLocal: localNow(profile.timezone),
     providerName: principal.providerName,
-    appointments: await appointmentsForPrincipal(env, principal, rows.slice(0, RECEPTION_DAY_LIMIT)),
+    appointments: await withAttendance(env, db, provider.id, clinicId,
+      await appointmentsForPrincipal(env, principal, rows.slice(0, RECEPTION_DAY_LIMIT))),
     truncated: rows.length > RECEPTION_DAY_LIMIT,
   };
 }
@@ -416,7 +447,8 @@ async function getDashboard(
   const services = principal.canConfigure
     ? fullServices
     : fullServices.map((item) => ({ ...item, priceCents: null }));
-  const appointments = await appointmentsForPrincipal(env, principal, appointmentsResult.results ?? []);
+  const appointments = await withAttendance(env, db, provider.id, clinicId,
+    await appointmentsForPrincipal(env, principal, appointmentsResult.results ?? []));
   const waitlist = await Promise.all(
     (waitlistResult.results ?? []).map(async (row) => ({
       id: row.id,
@@ -1402,6 +1434,13 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
         return errorResponse("Consulta já realizada ou em andamento não recebe lembrete.", "INVALID_TRANSITION", 409);
       }
       const reminderContext = await loadNotificationContext(env.DB, user.id, clinicId);
+      // Lacuna 8 (flag desligada por padrão): consulta CONFIRMADA ganha no
+      // lembrete um link que só registra "confirmo que vou". Sem a flag, sem
+      // base HTTPS ou para pedido ainda não confirmado, o texto é o de sempre.
+      const attendanceBase = attendanceConfirmationEnabled(env) && current.status === "confirmed"
+        ? attendanceBaseUrl(env, context.request.url)
+        : null;
+      const attendanceToken = attendanceBase ? newAttendanceToken() : null;
       const reminder = await prepareNotification(env.DB, env, {
         appointmentId: id,
         providerUserId: user.id,
@@ -1416,11 +1455,23 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
           timezone: current.timezone,
           status: current.status,
           context: reminderContext,
+          ...(attendanceBase && attendanceToken ? { confirmUrl: attendanceUrl(attendanceBase, attendanceToken) } : {}),
         }),
         guard: { status: current.status, startsAtLocal: current.starts_at_local, updatedAt: current.updated_at },
         dedupeKey: `reminder:${id}:${nowLocal.slice(0, 10)}:${current.starts_at_local}`,
       });
-      const inserted = await reminder.statement.run();
+      const inserted = attendanceToken
+        ? (await env.DB.batch([
+            reminder.statement,
+            await prepareAttendanceConfirmation(env.DB, attendanceToken, {
+              appointmentId: id,
+              providerUserId: user.id,
+              clinicId,
+              notificationId: reminder.id,
+              startsAtLocal: current.starts_at_local,
+            }),
+          ]))[0]
+        : await reminder.statement.run();
       if ((inserted.meta?.changes ?? 0) !== 1) {
         return errorResponse(
           "Já existe lembrete ativo desta consulta para hoje (ou a consulta mudou). Confira a caixa de saída.",
@@ -1434,6 +1485,7 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
         template: "appointment_reminder",
         source: principal.delegated ? "operator" : "professional",
         startsAtLocal: current.starts_at_local,
+        ...(attendanceToken ? { attendanceLink: true } : {}),
       };
     } else {
       return errorResponse("Ação operacional desconhecida.", "UNKNOWN_ACTION", 400);

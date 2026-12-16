@@ -867,3 +867,15 @@
   }
 
 }
+
+/* Modo criança (KidActivityFrame): retorno visual imediato a cada toque nas
+   abas de teste. Usa a propriedade `scale`, que soma com qualquer `transform`
+   já aplicado ao botão, e não anima nada (vale também com movimento reduzido). */
+[data-kid-frame="on"] :is(button, [role="button"], [role="radio"], [role="checkbox"], [role="option"]) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+[data-kid-frame="on"] :is(button, [role="button"], [role="radio"], [role="checkbox"], [role="option"]):not(:disabled):not([aria-disabled="true"]):active {
+  scale: 0.96;
+  filter: brightness(0.95);
+}

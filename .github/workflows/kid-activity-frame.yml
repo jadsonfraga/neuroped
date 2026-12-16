@@ -1,0 +1,69 @@
+name: Modo criança nas abas de teste
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'client/src/components/kid/**'
+      - 'client/src/components/aventura/**'
+      - 'client/src/components/jogo-facil/**'
+      - 'client/src/lib/kidActivityRoutes.ts'
+      - 'client/src/hooks/useScreenWakeLock.ts'
+      - 'client/src/hooks/useSpeech.ts'
+      - 'client/src/index.css'
+      - 'client/src/App.tsx'
+      - 'client/src/features/atividades-guiadas/**'
+      - 'client/src/pages/numeros.tsx'
+      - 'client/src/pages/alfabeto.tsx'
+      - 'client/src/pages/testes-cognitivos-faixa-etaria.tsx'
+      - 'client/src/pages/por-faixa-etaria.tsx'
+      - 'tests/unit/kid-*.test.ts'
+      - 'tests/e2e/kid-*.mjs'
+      - '.github/workflows/kid-activity-frame.yml'
+      - 'package.json'
+      - 'package-lock.json'
+  push:
+    branches: [main]
+    paths:
+      - 'client/src/components/kid/**'
+      - 'client/src/components/aventura/**'
+      - 'client/src/components/jogo-facil/**'
+      - 'client/src/lib/kidActivityRoutes.ts'
+      - 'client/src/hooks/useScreenWakeLock.ts'
+      - 'client/src/hooks/useSpeech.ts'
+      - 'client/src/index.css'
+      - 'client/src/App.tsx'
+      - 'client/src/features/atividades-guiadas/**'
+      - 'client/src/pages/numeros.tsx'
+      - 'client/src/pages/alfabeto.tsx'
+      - 'client/src/pages/testes-cognitivos-faixa-etaria.tsx'
+      - 'client/src/pages/por-faixa-etaria.tsx'
+      - 'tests/unit/kid-*.test.ts'
+      - 'tests/e2e/kid-*.mjs'
+      - '.github/workflows/kid-activity-frame.yml'
+      - 'package.json'
+      - 'package-lock.json'
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  kid-activity-frame-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      - run: npm run test:kid-activities
+      - run: npm run check
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/e2e/kid-activity-frame.mjs
