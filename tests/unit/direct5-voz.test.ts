@@ -22,3 +22,9 @@ test("toque mostra só qual opção foi escolhida, sem indicar acerto", () => {
   assert.match(src, /data-last-tap=\{lastTap === choice \? "true" : undefined\}/);
   assert.doesNotMatch(src, /lastTap === task\.(answer|correct)/);
 });
+
+test("o indicador de regra na tela da criança não escreve a cor-alvo", () => {
+  const line = src.split("\n").find((l) => l.includes('data-testid="direct5-rule"')) ?? "";
+  assert.match(line, /Regra \{rule\.current\}<\/p>/);
+  assert.doesNotMatch(line, /vermelho|azul/i);
+});
