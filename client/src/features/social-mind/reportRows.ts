@@ -4,6 +4,7 @@ import {
   SOCIAL_MIND_VERSION, subdomainLabels, tasksForAge,
 } from "./bank";
 import type { AssessmentEntry, PatientProfile } from "./taskTypes";
+import type { ScaleResponseItemKind } from "@/lib/scaleResponseReport";
 
 export const socialMindTitle = "NeuroPed Social Mind";
 /** Nome do registro quando a sessão foi feita em /pragmatica (recorte do Social Mind). */
@@ -48,7 +49,14 @@ function observedText(label: string, value: string): string {
   return `${label}: ${value.trim() || "Não registrado"}`;
 }
 
-export function buildSocialMindRows(months: number, entries: readonly AssessmentEntry[], profile?: PatientProfile, pragmaticsOnly = false) {
+export interface SocialMindRow {
+  id: string;
+  question: string;
+  answer: string;
+  kind?: ScaleResponseItemKind;
+}
+
+export function buildSocialMindRows(months: number, entries: readonly AssessmentEntry[], profile?: PatientProfile, pragmaticsOnly = false): SocialMindRow[] {
   if (!isSocialMindAge(months)) throw new Error("Idade do registro Social Mind fora do catálogo.");
   const tasks = new Map(tasksForAge(months).filter(task => !pragmaticsOnly || task.domain === "pragmatics").map(task => [task.id, task]));
   const seen = new Set<string>();
@@ -75,6 +83,8 @@ export function buildSocialMindRows(months: number, entries: readonly Assessment
         observedText("Observações", observation.notes),
         ...controls,
       ].join("\n"),
+      // "Marcar como não aplicada" é registro de que a tarefa não foi aplicada, não uma resposta.
+      ...(observation.outcome === "not-administered" ? { kind: "not_applied" as const } : {}),
     };
   });
   const omitted = [...tasks.values()].filter(task => !seen.has(task.id)).map(task => ({
@@ -82,10 +92,17 @@ export function buildSocialMindRows(months: number, entries: readonly Assessment
     subdomain: task.subdomain,
     question: `${subdomainLabels[task.subdomain]} · ${task.skill} · ${task.id}`,
     answer: "Não aplicado nesta sessão. Sem resposta registrada.",
+    kind: "not_applied" as const,
   }));
-  const details = [...recorded, ...omitted];
+  const details: Array<SocialMindRow & { subdomain: string }> = [...recorded, ...omitted];
   const grouped = Object.keys(subdomainLabels).flatMap(subdomain =>
-    details.filter(item => item.subdomain === subdomain).map(({ id, question, answer }) => ({ id, question, answer })),
+    details.filter(item => item.subdomain === subdomain).map((item): SocialMindRow => ({
+      id: item.id,
+      question: item.question,
+      answer: item.answer,
+      // Só tarefas omitidas carregam natureza: ficam fora do total e aparecem como "Não aplicado".
+      ...(item.kind ? { kind: item.kind } : {}),
+    })),
   );
-  return [{ id: "social-mind-context", question: "Contexto do registro", answer: reportMetadata(months, profile, pragmaticsOnly) }, ...grouped];
+  return [{ id: "social-mind-context", kind: "context", question: "Contexto do registro", answer: reportMetadata(months, profile, pragmaticsOnly) }, ...grouped];
 }
