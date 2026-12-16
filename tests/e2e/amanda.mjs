@@ -276,13 +276,13 @@ try {
   const direct = page.getByTestId("direct5-child");
   await direct.getByTestId("direct5-choice").first().tap();
   await direct.getByText("Toque registrado. Continue quando desejar.").waitFor();
-  await direct.getByTestId("direct5-rule").getByText("Regra 1 · vermelho").waitFor();
+  await direct.getByTestId("direct5-rule").getByText("Regra 1", { exact: true }).waitFor();
   const secondRule = direct.getByRole("button", { name: "Iniciar segunda regra" });
   await secondRule.tap();
   await direct.getByText("Segure o botão por 1 segundo.", { exact: true }).waitFor();
-  await direct.getByTestId("direct5-rule").getByText("Regra 1 · vermelho").waitFor();
+  await direct.getByTestId("direct5-rule").getByText("Regra 1", { exact: true }).waitFor();
   await secondRule.press("Enter");
-  await direct.getByTestId("direct5-rule").getByText("Regra 2 · azul").waitFor();
+  await direct.getByTestId("direct5-rule").getByText("Regra 2", { exact: true }).waitFor();
   await direct.getByRole("button", { name: "🔵", exact: true }).tap();
   await direct.getByRole("button", { name: "Voltar à aplicadora" }).tap();
   await direct.getByText("Segure o botão por 1 segundo.", { exact: true }).waitFor();
@@ -293,7 +293,7 @@ try {
   await direct.getByRole("button", { name: "Retomar", exact: true }).press("Enter");
   await direct.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await current.getByRole("button", { name: "Abrir tarefa DIRECT-5" }).click();
-  await direct.getByTestId("direct5-rule").getByText("Regra 1 · vermelho").waitFor();
+  await direct.getByTestId("direct5-rule").getByText("Regra 1", { exact: true }).waitFor();
   await direct.getByRole("button", { name: "🟡", exact: true }).tap();
   await direct.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await choose(current, "Preferiu parar ou não realizar");
