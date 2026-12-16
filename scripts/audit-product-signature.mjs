@@ -82,17 +82,13 @@ try {
           if (await page.locator("#login-password").getAttribute("type") !== "password") failures.push("senha-nao-ocultada");
         }
 
+        // Barra inferior removida por ordem do titular (16/12/2026):
+        // navegação só pela sidebar — a barra não pode aparecer em rota alguma.
         const dock = page.getByTestId("mobile-primary-dock");
         const dockVisible = await dock.isVisible().catch(() => false);
-        // O dock nativo usa `lg:hidden`: portanto celular e tablet <1024 px
-        // pertencem à mesma família responsiva para esta prova.
-        const clinicalDockExpected = !route.anonymous && route.id !== "familia" && size.width < 1024;
-        if (clinicalDockExpected && !dockVisible) failures.push("dock-mobile-ausente");
-        if (!clinicalDockExpected && dockVisible) failures.push("dock-mobile-fora-do-contexto");
-        if (clinicalDockExpected) {
-          const dockCount = await page.locator('[data-testid="mobile-primary-dock"]').count();
-          if (dockCount !== 1) failures.push(`dock-mobile-duplicado:${dockCount}`);
-        }
+        if (dockVisible) failures.push("barra-inferior-presente");
+        const dockCount = await page.locator('[data-testid="mobile-primary-dock"]').count();
+        if (dockCount !== 0) failures.push(`barra-inferior-no-dom:${dockCount}`);
         if (route.id === "inicio" && size.width >= 1024) {
           const utilityVisible = await page.getByTestId("product-utility-bar").isVisible().catch(() => false);
           if (!utilityVisible) failures.push("barra-utilitaria-desktop-ausente");
