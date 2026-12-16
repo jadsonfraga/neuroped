@@ -51,3 +51,20 @@ Regras que nenhum item pode quebrar:
 - Banco: migração aditiva `0050_scale_invitation_reminders.sql`, aplicada fail-closed no deploy.
 - Teste: `tests/unit/remote-scale-reminder.test.ts` (em `npm run test:operations`).
 - **Rollback:** retirar a flag.
+
+## Lacuna 4 — Idade corrigida nos marcos e no Filtro
+
+- **Flag (build do frontend):** `VITE_IDADE_CORRIGIDA="1"` no passo de compilação do deploy (ausente = desligada).
+- **Com a flag desligada:** a página de marcos e o Filtro de Escalas ficam idênticos.
+- **Marcos do desenvolvimento (família):** a família informa a data de nascimento
+  e, se nasceu antes de 37 semanas, as semanas de gestação. Até os 24 meses a
+  idade corrigida conta a partir da data em que a gestação completaria 40
+  semanas. A tela sugere a faixa de marcos (a maior que não passa da idade).
+  Nada é guardado nem enviado; não avalia, não pontua, não classifica.
+- **Filtro de Escalas (equipe):** campo opcional de semanas ao nascer. Com idade
+  exata menor que 24 meses e menos de 37 semanas, a idade corrigida
+  **aproximada** passa a ser a usada nos resultados; a tela mostra as duas.
+  Semanas inválidas falham fechado. Não cria corte nem norma.
+- Regra de 24 meses: mesma convenção já usada no OBS-10 deste repositório.
+- Teste: `tests/unit/idade-corrigida.test.ts` (em `npm run test:filter`).
+- **Rollback:** retirar a flag do build.
