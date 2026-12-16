@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
 import {
   ACCEPTED_FIRST_VISIT_STORAGE,
@@ -7,6 +8,7 @@ import {
   startStaticServer,
 } from "../../scripts/lib/browser-audit-runtime.mjs";
 
+const { escalas } = JSON.parse(readFileSync("data/neuroped_escalas_neuropsiquiatria_infantil_100.json", "utf8"));
 const server = await startStaticServer(ensureClientBuild(process.cwd()), 0);
 const browser = await chromium.launch(auditBrowserLaunchOptions());
 try {
@@ -60,9 +62,9 @@ try {
       assert.equal(await cards.count(), 0, "limpar não oferece o catálogo sem recorte");
       assert.equal(await more.count(), 0);
 
-      const loaded = page.waitForResponse(response => response.url().endsWith("/data/neuroped_escalas_neuropsiquiatria_infantil_100.json") && response.ok());
+      // Catálogo fora da pasta pública (curadoria 15/12/2026): o build sem
+      // backend o leva no próprio pacote; o total esperado vem da fonte única.
       await page.goto(server.origin + "/#/escalas-neuropsiquiatria");
-      const { escalas } = await (await loaded).json();
       const catalogTitle = page.getByRole("heading", { level: 1, name: new RegExp(`^${escalas.length} escalas`) });
       await catalogTitle.waitFor();
       const totals = page.getByRole("group", { name: "Totais globais do catálogo" });

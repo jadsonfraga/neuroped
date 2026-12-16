@@ -109,7 +109,6 @@ const DiarioDesregulacaoPage = lazy(() => import("@/pages/diario-desregulacao"))
 const DiarioDietaSensorialPage = lazy(() => import("@/pages/diario-dieta-sensorial"));
 const SobrePage = lazy(() => import("@/pages/sobre"));
 const ServicosClinicaPage = lazy(() => import("@/pages/servicos-clinica"));
-const EletroencefalogramaPage = lazy(() => import("@/pages/eletroencefalograma"));
 const TermosPage = lazy(() => import("@/pages/termos"));
 const TermosDeUsoPage = lazy(() => import("@/pages/termos-de-uso"));
 const PrivacidadePage = lazy(() => import("@/pages/privacidade"));
@@ -309,16 +308,6 @@ function AppRouter() {
     );
   }
 
-  // O Vídeo-EEG é um handoff institucional para famílias, sem dados clínicos
-  // nem redirecionamento externo. Ele não deve herdar o layout ou o gate médico.
-  if (location === "/eletroencefalograma") {
-    return (
-      <Suspense fallback={<LoadingSpinner />}>
-        <EletroencefalogramaPage />
-      </Suspense>
-    );
-  }
-
   const isGuidedCatalogue = isGuidedCatalogueJourney(location);
   const guardedRoutes = (
           <RouteGuard>
@@ -379,7 +368,6 @@ function AppRouter() {
             <Route path="/diario-dieta-sensorial" component={DiarioDietaSensorialPage} />
             <Route path="/sobre" component={SobrePage} />
             <Route path="/servicos-clinica" component={ServicosClinicaPage} />
-            <Route path="/eletroencefalograma" component={EletroencefalogramaPage} />
             <Route path="/termos" component={TermosPage} />
             <Route path="/termos-de-uso" component={TermosDeUsoPage} />
             <Route path="/privacidade" component={PrivacidadePage} />

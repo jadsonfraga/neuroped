@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fixture, ALFA, BETA } from "./_multiclinic-fixture";
 import { onRequestPost as privateSearch } from "../../functions/api/live/patients/search";
-import { onRequestGet } from "../../functions/api/live/patients/index";
+import { onRequestGet, onRequestPost } from "../../functions/api/live/patients/index";
+import { onRequestPatch } from "../../functions/api/live/patients/[id]";
 import { encryptClinicalJson } from "../../functions/api/tenant/_crypto";
 
 async function catalog() {
@@ -37,6 +38,47 @@ test("busca acha cadastro fora dos 100 mais recentes sem retornar outras fichas"
   try {
     const result = await page(await f.get("  SINTÉTICO DISTANTE "));
     assert.deepEqual(result.data.map(row => row.id), ["fake-040"]);
+  } finally { f.raw.close(); }
+});
+
+test("cadastro e edição LIVE rejeitam nascimento futuro antes de gravar", async () => {
+  const f = await fixture();
+  try {
+    const count = () => Number((f.raw.prepare("SELECT COUNT(*) AS count FROM live_patients").get() as { count: number }).count);
+    const before = count();
+    const future = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    const create = await f.call("owner-a", onRequestPost as never, "/api/live/patients", "POST", { clinicId: ALFA, name: "Paciente sintético futuro", birthDate: future }, ALFA);
+    assert.equal(create.status, 400);
+    assert.equal(count(), before);
+    const valid = await f.call("owner-a", onRequestPost as never, "/api/live/patients", "POST", { clinicId: ALFA, name: "Paciente sintético válido", birthDate: "2020-01-01" }, ALFA);
+    assert.equal(valid.status, 201);
+    const { id } = await valid.json() as { id: string };
+    const edit = await f.call("owner-a", onRequestPatch as never, `/api/live/patients/${id}?clinicId=${ALFA}`, "PATCH", { clinicId: ALFA, birthDate: future }, ALFA);
+    assert.equal(edit.status, 400);
+  } finally { f.raw.close(); }
+});
+
+test("paciente arquivado não aparece na lista nem na busca privada", async () => {
+  const f = await catalog();
+  try {
+    f.raw.prepare("UPDATE live_patients SET status = 'archived' WHERE id = 'fake-040'").run();
+    const result = await page(await f.get("registro sintético distante"));
+    assert.deepEqual(result.data, []);
+    const listed = await page(await f.get());
+    assert.equal(listed.data.some(row => row.id === "fake-040"), false);
+  } finally { f.raw.close(); }
+});
+
+test("cadastro legado com nascimento futuro não é apresentado nem buscável", async () => {
+  const f = await catalog();
+  try {
+    const profile = await encryptClinicalJson(f.env, ALFA, "patient-profile:fake-future", {
+      name: "Paciente sintético legado futuro", birthDate: "2099-01-01",
+    });
+    f.raw.prepare("INSERT INTO live_patients(id,clinic_id,created_by_user_id,profile_encrypted,created_at) VALUES(?,?,?,?,?)")
+      .run("fake-future", ALFA, "owner-a", profile, "2025-01-03 00:00:00");
+    assert.deepEqual((await page(await f.get("legado futuro"))).data, []);
+    assert.equal((await page(await f.get())).data.some(row => row.id === "fake-future"), false);
   } finally { f.raw.close(); }
 });
 

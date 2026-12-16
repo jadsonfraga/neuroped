@@ -86,6 +86,11 @@ const CLINICAL_ROUTE_SENTINELS = [
   "/calculadora-dose",
   "/pant",
   "/rota-clinica-inventada-no-futuro",
+  // Curadoria de 15/12/2026: exigem login da equipe.
+  "/pre-consulta",
+  "/filtro",
+  "/filtro-escalas",
+  "/curvas-crescimento",
 ];
 const PUBLIC_ROUTE_SENTINELS = [
   "/login",
@@ -94,7 +99,6 @@ const PUBLIC_ROUTE_SENTINELS = [
   "/verificar",
   "/brincando-e-aprendendo",
   "/missao-saude",
-  "/filtro-escalas",
 ];
 await check("rotas clínicas permanecem fechadas por padrão", () => {
   for (const path of CLINICAL_ROUTE_SENTINELS) {

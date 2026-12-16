@@ -1,6 +1,7 @@
 import "./filter-visual-pilot.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
+import { loadNeuropsychRegistry } from "@/lib/neuropsychRegistry";
 import {
   Activity,
   ArrowRight,
@@ -38,7 +39,7 @@ import { Input } from "@/components/ui/input";
 import { FilterAgeInputs } from "@/components/FilterAgeInputs";
 import { FilterReportInput } from "@/components/FilterReportInput";
 import { SocialMindEntry } from "@/components/SocialMindEntry";
-import { resolveFilterAge, inferComplaintIds, filterComplaintOptions, parseFilterQueryIntent, type ExactFilterAge, type FilterQueryRespondent } from "@/lib/filterClinicalInput";
+import { resolveFilterAge, inferComplaintIds, analyzeComplaintMentions, filterComplaintOptions, parseFilterQueryIntent, type ExactFilterAge, type FilterQueryRespondent } from "@/lib/filterClinicalInput";
 import {
   searchScaleCatalog,
   suggestSearchCorrections,
@@ -167,9 +168,8 @@ type Row =
 // requisição falha (reprovava a auditoria errors-in-console e derrubava
 // best-practices para 96). A cópia local tem as mesmas 100 linhas e a mesma
 // version; só troca travessão por hífen na faixa etária, e ageMonths aceita [–-].
-// NOTA: client/public/data/ e data/ na raiz são cópias independentes, sem script
-// que as sincronize — quem editar uma precisa editar a outra.
-const REGISTRY_URL = `${import.meta.env.BASE_URL}data/neuroped_escalas_neuropsiquiatria_infantil_100.json`;
+// Fonte única: data/neuroped_escalas_neuropsiquiatria_infantil_100.json, servido
+// só com login (ver @/lib/neuropsychRegistry; curadoria de 15/12/2026).
 // EUSM-10 agora vive no catálogo canônico (filterableCatalog, id "eusm10") — sem
 // duplicata. CORE_FILTERABLE_CATALOG já o inclui.
 const CORE_FILTERABLE_CATALOG = mergeFilterableCatalog(allScales);
@@ -1367,9 +1367,8 @@ export default function FiltroPage() {
 
   useEffect(() => {
     let alive = true;
-    fetch(REGISTRY_URL, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(r)))
-      .then((data: { escalas?: Row[] }) => {
+    loadNeuropsychRegistry<Row>()
+      .then((data) => {
         const parsed: ScaleEntry[] = [];
         for (const row of data.escalas || []) {
           // Fail-closed por LINHA: dado ilegível sai do ranking em silêncio
@@ -1524,6 +1523,15 @@ export default function FiltroPage() {
   // Intenção lida do texto livre (respondente, tempo, finalidade, comunicação,
   // alfabetização). Só vira filtro com um toque da pessoa.
   const queryIntent = useMemo(() => parseFilterQueryIntent(search), [search]);
+  // Polaridade das menções de queixa no texto: negado/passado/familiar NÃO
+  // entram na busca e são explicados; incerto (dúvida/suspeita) só entra com
+  // a confirmação da pessoa. Sem queixa inferida não há o que explicar.
+  const complaintMentions = useMemo(
+    () => (selectedQueixas.length === 0 ? analyzeComplaintMentions(search, queixas) : []),
+    [search, selectedQueixas],
+  );
+  const excludedMentions = complaintMentions.filter((m) => m.status === "negated" || m.status === "past" || m.status === "family");
+  const uncertainMentions = complaintMentions.filter((m) => m.status === "uncertain");
   const pendingIntents = useMemo(() => {
     const items: Array<{ id: string; label: string; apply: () => void }> = [];
     if (queryIntent.respondent && selectedRespondente !== queryIntent.respondent) {
@@ -2291,6 +2299,38 @@ export default function FiltroPage() {
                     Aplicar tudo
                   </button>
                 )}
+              </div>
+            )}
+
+            {(excludedMentions.length > 0 || uncertainMentions.length > 0) && (
+              <div
+                className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-muted/40 px-2.5 py-2"
+                data-testid="filter-mention-notes"
+                role="group"
+                aria-label="O que foi entendido do texto e o que ficou fora da busca"
+              >
+                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  Entendi do texto
+                </span>
+                {excludedMentions.map((mention) => (
+                  <span key={mention.id} className="text-[11px] text-muted-foreground">
+                    {mention.label}: {mention.explanation}
+                  </span>
+                ))}
+                {uncertainMentions.map((mention) => (
+                  <button
+                    key={mention.id}
+                    type="button"
+                    title={mention.explanation}
+                    onClick={() => {
+                      softTick();
+                      setSelectedQueixas((prev) => (prev.includes(mention.id) ? prev : [...prev, mention.id]));
+                    }}
+                    className="rounded-full border border-dashed border-primary/50 bg-background px-2.5 py-1 text-[11px] font-bold text-primary transition hover:bg-primary hover:text-primary-foreground"
+                  >
+                    + Confirmar: {mention.label}
+                  </button>
+                ))}
               </div>
             )}
 

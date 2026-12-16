@@ -149,9 +149,15 @@ test("aplicar fora da tela: apresentação só com confirmação explícita da a
   const entryAfter = buildDomainMap(session).find((e) => e.domain === "cognicao")!;
   assert.ok(entryAfter.presentedNoRecord.includes(direct.title));
 
-  // Lacuna clínica nunca é "apresentada".
-  const gap = route.stations.find((s) => s.status === "aguardando-decisao")!;
-  const afterGap = confirmOffScreenPresentation(session, gap.id);
-  assert.equal(afterGap.presented.includes(gap.id), false,
-    "estação aguardando decisão clínica não oferece aplicação simulada");
+  // Estação sem oportunidade nunca é "apresentada": a cobertura social dos
+  // 4 anos sem a caixa de material declara sem-oportunidade e não oferece
+  // aplicação simulada (desde 2026-12-15 20:00 não há mais estação
+  // "aguardando decisão" nesta rota — as lacunas viraram cobertura autoral).
+  const noBox = routeFor(48, { tablet: true, materialBox: false, grossSpace: true, caregiver: true });
+  const blocked = noBox.stations.find((s) => s.status === "sem-oportunidade")!;
+  assert.ok(blocked, "rota sem caixa deveria ter estação sem oportunidade");
+  const noBoxSession = createSession(noBox, 0);
+  const afterBlocked = confirmOffScreenPresentation(noBoxSession, blocked.id);
+  assert.equal(afterBlocked.presented.includes(blocked.id), false,
+    "estação sem oportunidade não oferece aplicação simulada");
 });

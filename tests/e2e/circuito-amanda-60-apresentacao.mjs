@@ -52,25 +52,23 @@ try {
     await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
     await page.getByTestId("login-form").locator('button[type="submit"]').click();
     await page.waitForURL(url => url.hash === "#/amanda");
-    // Piloto suspenso desde 2026-12-14 (ordem do Dr. Jadson): mesmo com a
-    // flag do build ligada, quem abre é a Amanda clássica e o Circuito não
-    // monta. A jornada abaixo volta a rodar quando a reativação for
-    // autorizada (CIRCUITO60_PILOT_SUSPENDED=false).
+    // Piloto REATIVADO em 2026-12-14 por ordem direta expressa do Dr.
+    // Jadson (CIRCUITO60_PILOT_SUSPENDED=false): com a flag do build
+    // ligada, o Circuito TEM que montar — se não montar, a reativação
+    // regrediu e este E2E falha. A jornada abaixo é a prova.
     const pilotActive = await page.getByRole("heading", { name: "Circuito Amanda 60" })
       .waitFor({ timeout: 8000 }).then(() => true, () => false);
-    if (!pilotActive) {
-      await page.getByRole("heading", { name: "Amanda", exact: true }).waitFor();
-      assert.equal(await page.getByTestId("circuito60").count(), 0,
-        "piloto suspenso: o Circuito não pode montar com a flag do build ligada");
-      console.log(`Apresentação Amanda 60: piloto suspenso confirmado em ${width}px (Amanda clássica aberta)`);
-      await context.close();
-      continue;
-    }
+    assert.equal(pilotActive, true,
+      "piloto reativado: o Circuito precisa montar com a flag do build ligada");
     await page.getByLabel("Idade em meses completos").fill("48");
     await page.getByRole("button", { name: "Iniciar circuito" }).click();
 
-    // Painel adulto: estação de abertura → próxima é a História (EON).
+    // Painel adulto: abertura → cobertura social autoral (2026-12-15 20:00:
+    // a lacuna dos 4 anos virou a estação "Faz de conta a dois", essencial
+    // logo após a abertura) → próxima é a História (EON).
     await page.getByRole("article", { name: "Painel da assistente" }).waitFor();
+    await page.getByRole("button", { name: "Próxima estação" }).click();
+    await page.getByRole("heading", { name: "Faz de conta a dois: cuidar e conversar" }).waitFor();
     await page.getByRole("button", { name: "Próxima estação" }).click();
     await page.getByRole("heading", { name: "História em três cenas" }).waitFor();
 
@@ -116,11 +114,17 @@ try {
     await page.keyboard.press("Escape");
     assert.equal(await page.getByTestId("circuito60-presentation").count(), 1, "Escape fechou a apresentação");
     await holdAdultButton(page, presentation.getByRole("button", { name: /Chamar a assistente/ }));
-    // Um toque comum em "Voltar ao painel" também não sai.
-    await presentation.getByRole("button", { name: /Voltar ao painel/ }).click();
+    // Um toque comum não sai e não deve mover o alvo do próximo gesto.
+    const returnButton = presentation.getByRole("button", { name: /Voltar ao painel/ });
+    await returnButton.scrollIntoViewIfNeeded();
+    const returnBox = await returnButton.boundingBox();
+    assert.ok(returnBox, "botão de retorno deve estar visível");
+    await returnButton.click();
     assert.equal(await page.getByTestId("circuito60-presentation").count(), 1,
       "um toque comum em 'Voltar ao painel' saiu da apresentação infantil");
-    await holdAdultButton(page, presentation.getByRole("button", { name: /Voltar ao painel/ }));
+    assert.deepEqual(await returnButton.boundingBox(), returnBox,
+      "a dica de segurar não pode deslocar nem redimensionar o alvo do gesto");
+    await holdAdultButton(page, returnButton);
     await page.getByRole("heading", { name: "História em três cenas" }).waitFor();
 
     // Reabrir preserva ordem e toques — sem reiniciar a estação.

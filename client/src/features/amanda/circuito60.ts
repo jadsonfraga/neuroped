@@ -4,9 +4,12 @@
  * Roteiro observacional autoral NÃO validado: sem diagnóstico, escore, norma,
  * percentil, corte, classificação ou idade equivalente. Usa somente atividades
  * já existentes/aprovadas no repo (plano Amanda: EON, DIRECT-5, Reconhecimento
- * Visual, Só tablet, observação motora/mediada). Domínio sem atividade aprovada
- * na faixa vira lacuna explícita "aguardando decisão clínica", pulável, sem
- * roteiro inventado. Nada persiste: sem API, sem storage, sem mídia — a sessão
+ * Visual, Só tablet, observação motora/mediada). Domínio sem atividade do
+ * plano na faixa recebe a cobertura autoral de lacuna (circuito60Lacunas.ts,
+ * decisão do Dr. Jadson de 2026-12-15 20:00: preencher as lacunas de forma
+ * automática); só resta "aguardando decisão clínica" se nem o plano nem a
+ * cobertura alcançarem o domínio — pulável, sem roteiro inventado além das
+ * coberturas criadas. Nada persiste: sem API, sem storage, sem mídia — a sessão
  * vive só na memória da aba até o Dr. Jadson decidir o destino do registro.
  */
 import {
@@ -24,21 +27,27 @@ import {
   pragmaticScenesForAge, type Comprehension, type PragmaticScene,
 } from "../social-mind/pragmaticScenes";
 import { pragmaticSceneNexus } from "../social-mind/pragmaticNexus";
+import { COVERAGE_SOURCE, gapFillerFor, type GapFillerSpec } from "./circuito60Lacunas";
 
 export const CIRCUITO_VERSION = "Circuito Amanda 60 · roteiro observacional autoral não validado";
 export const CIRCUITO_LIMIT_MINUTES = 60;
 
 /**
- * SUSPENSÃO DO PILOTO (2026-12-14, ordem expressa do Dr. Jadson): defeito
+ * PILOTO REATIVADO (2026-12-14, ordem direta expressa do Dr. Jadson às
+ * 20:44 -03: "DESTRAVE O AMANDA 60 E COLOQUE ELE NO AR IMEDIATAMENTE").
+ * Histórico: o piloto foi suspenso por código em 2026-12-14 após o defeito
  * crítico de isolamento da tela infantil em be77009 — dois toques comuns
- * saíam da apresentação e abriam o painel da assistente. Enquanto esta
- * constante for `true`, o Circuito Amanda 60 fica DESLIGADO em qualquer
- * ambiente, mesmo com VITE_CIRCUITO_AMANDA_60=1 no build. Reativar só com
- * autorização expressa do Dr. Jadson, após a correção provada em produção.
+ * saíam da apresentação e abriam o painel da assistente. A correção desse
+ * isolamento (PR 1842: saída só por gesto deliberado do adulto, segurando
+ * ~1s) está provada em produção desde 798db457 e é a base de segurança
+ * desta reativação. A ordem direta dispensou expressamente o novo teste
+ * fictício prévio que havia sido combinado. Enquanto esta constante for
+ * `false`, vale a flag do build (VITE_CIRCUITO_AMANDA_60). Voltar a
+ * suspender é trocar para `true` (rollback de uma linha).
  */
-export const CIRCUITO60_PILOT_SUSPENDED = true;
+export const CIRCUITO60_PILOT_SUSPENDED = false;
 
-/** Flag desligada por padrão; só "1"/"true" (VITE_CIRCUITO_AMANDA_60) ligam — e nunca durante a suspensão do piloto. */
+/** Flag desligada por padrão; só "1"/"true" (VITE_CIRCUITO_AMANDA_60) ligam — e nunca durante uma suspensão do piloto. */
 export function circuito60Enabled(value: unknown): boolean {
   if (CIRCUITO60_PILOT_SUSPENDED) return false;
   return value === "1" || value === "true";
@@ -183,7 +192,7 @@ function materialOf(step: AmandaStep, domain: CircuitoDomain | null, resources?:
   return { material: "Sem material — interação mediada", needsMaterialBox: false };
 }
 
-function stationFromStep(step: AmandaStep, months: number, resources: CircuitoResources): CircuitoStation {
+export function stationFromStep(step: AmandaStep, months: number, resources: CircuitoResources): CircuitoStation {
   const domain = circuitoDomainOf(step);
   const { material, needsMaterialBox, appliedMedium } = materialOf(step, domain, resources);
   let status: CircuitoStationStatus = "ativa";
@@ -222,6 +231,38 @@ function gapStation(domain: CircuitoDomain, band: string): CircuitoStation {
     material: "A definir após decisão clínica", needsMaterialBox: false,
     essential: false, skippable: true, status: "aguardando-decisao",
     statusReason: `Sem atividade aprovada de ${circuitoDomainLabels[domain].toLowerCase()} na faixa ${band} no repo. Estação pulável; proposta descritiva separada aguarda o Dr. Jadson.`,
+  };
+}
+
+/**
+ * Estação de cobertura autoral de lacuna (decisão do Dr. Jadson, 2026-12-15
+ * 20:00): atividade completa criada para o domínio/faixa que o plano não
+ * cobre. Nunca é de tela (childScreen false) e abaixo de 24 meses é mediada
+ * pelo cuidador. A honestidade de recurso vale como nas demais: sem a caixa
+ * de material (quando a atividade depende dela) ou sem cuidador (<24m), ela
+ * declara sem-oportunidade com o motivo — não some nem finge aplicação.
+ */
+function coverageStation(spec: GapFillerSpec, months: number, resources: CircuitoResources): CircuitoStation {
+  let status: CircuitoStationStatus = "ativa";
+  let statusReason: string | undefined;
+  if (spec.needsMaterialBox && !resources.materialBox) {
+    status = "sem-oportunidade";
+    statusReason = "Sem a caixa de material da faixa nesta sessão: a atividade de cobertura precisa do material indicado. Alternativa acessível registrada no preparo da estação.";
+  } else if (months < 24 && !resources.caregiver) {
+    status = "sem-oportunidade";
+    statusReason = "Sem cuidador disponível: abaixo de 24 meses a observação é mediada pelo cuidador.";
+  }
+  return {
+    id: `cobertura-${spec.domain}-${spec.minMonths}`,
+    domain: spec.domain,
+    title: spec.title,
+    source: COVERAGE_SOURCE,
+    minutes: spec.minutes, maxMinutes: spec.minutes + 3,
+    mode: "mediated", childScreen: false,
+    prompt: spec.prompt, observe: spec.observe, limit: spec.limit,
+    setup: `${spec.setup} Alternativa acessível: ${spec.alternative}`,
+    material: spec.material, needsMaterialBox: spec.needsMaterialBox,
+    essential: false, skippable: true, status, statusReason,
   };
 }
 
@@ -311,9 +352,27 @@ export function buildRoute(input: CircuitoRouteInput): CircuitoRoute | null {
       }
     }
   }
-  // Lacuna explícita para todo domínio sem estação ativa nem sem-oportunidade declarada.
+  // Cobertura autoral para todo domínio sem nenhuma estação na rota
+  // (decisão de 2026-12-15 20:00: preencher as lacunas automaticamente).
+  // Só permanece "aguardando decisão clínica" o domínio que nem o plano nem
+  // a cobertura alcançam. A cobertura ativa vira a âncora essencial do
+  // domínio, como acontece com as cenas da Pragmática.
+  const coverageStations: CircuitoStation[] = [];
   for (const domain of CIRCUITO_DOMAINS) {
-    if (!stations.some((s) => s.domain === domain)) stations.push(gapStation(domain, plan.band));
+    if (stations.some((s) => s.domain === domain)) continue;
+    const filler = gapFillerFor(domain, months);
+    if (filler) {
+      const coverage = coverageStation(filler, months, resources);
+      coverageStations.push(coverage.status === "ativa" ? { ...coverage, essential: true } : coverage);
+    } else {
+      stations.push(gapStation(domain, plan.band));
+    }
+  }
+  if (coverageStations.length) {
+    // Cobertura é essencial-primeiro: entra logo após a abertura, antes do
+    // aprofundamento — nunca como sobra no fim da rota.
+    const openingIndex = stations.findIndex((s) => s.domain === null);
+    stations.splice(openingIndex >= 0 ? openingIndex + 1 : 0, 0, ...coverageStations);
   }
   // Reorganização: abertura primeiro, foco do médico em seguida, ativas antes de
   // sem-oportunidade e lacunas por último — sem remover cobertura de domínio.
@@ -956,7 +1015,7 @@ export function renderDomainMapText(session: CircuitoSession): string {
   const { route } = session;
   const lines: string[] = [
     `${CIRCUITO_VERSION}`,
-    `Faixa: ${route.band} (${route.months} meses completos) · tempo ativo planejado: ${route.plannedMinutes} min (+${route.transitionMinutes} min de transições; teto de ${CIRCUITO_LIMIT_MINUTES} min)`,
+    `Faixa: ${route.band} (${route.months} meses completos) · tempo ativo planejado: ${route.plannedMinutes} min (+${route.transitionMinutes} min de transições; total da rota: ${route.totalWithTransitions} min; a sessão registra até ${CIRCUITO_LIMIT_MINUTES} min de tempo ativo)`,
     route.context.length ? `Contexto de hoje: ${route.context.join("; ")}.` : "Contexto de hoje: não informado.",
     "Mapa descritivo do que foi observado, com o apoio usado. Sem escore, sem classificação e sem conclusão automática; não é diagnóstico. Quem interpreta é o médico.",
   ];
@@ -1058,6 +1117,91 @@ export function renderSessionSummaryText(session: CircuitoSession): string {
       parts.push(`sem oportunidade: ${entry.noOpportunity.map((d) => d.title).join("; ")}`);
     }
     lines.push(`${entry.label}: ${parts.length ? parts.join(" · ") : "sem registro nesta sessão"}`);
+  }
+  return lines.join("\n");
+}
+
+/**
+ * Próxima ação evidente no painel da assistente: derivada só do estado real
+ * da sessão (pausa, apresentação, registro, posição na fila) — a assistente
+ * não precisa decorar o fluxo. Nunca sugere insistir após recusa: estação
+ * registrada, qualquer que seja o desfecho, libera o avanço.
+ */
+export function nextActionHint(
+  session: CircuitoSession, orderedActive: CircuitoStation[], index: number,
+): string {
+  if (session.runningSince === null) {
+    return "Sessão em pausa — o relógio está congelado. Próxima ação: retomar do mesmo ponto quando houver clima; nada do que foi registrado se perde.";
+  }
+  const current = orderedActive[index];
+  if (!current) return "Próxima ação: encerrar e revisar o mapa para o médico.";
+  const record = session.records[current.id];
+  if (!record) {
+    return session.presented.includes(current.id)
+      ? `Próxima ação: registrar o desfecho de “${current.title}” (o que aconteceu e o apoio usado), em até 3 toques.`
+      : `Próxima ação: apresentar “${current.title}” (preparar → dizer → observar) e registrar o desfecho em até 3 toques. Se faltar material ou houver recusa, registre o motivo e siga — nada se perde.`;
+  }
+  const next = orderedActive[index + 1];
+  return next
+    ? `Registrado. Próxima ação: avançar para “${next.title}”.`
+    : "Última estação registrada. Próxima ação: encerrar e revisar o mapa para o médico.";
+}
+
+/**
+ * Revisão de uma página para o médico, por domínio: cobertura prevista ×
+ * oferecida × observada, o que fez sozinho, o que fez com cada tipo de
+ * apoio, o que não demonstrou nesta oportunidade, recusas respeitadas e o
+ * que não pôde ser observado — com o motivo. Exemplo concreto = a nota
+ * literal da estação, quando a assistente escreveu uma. Sem escore, sem
+ * conclusão automática e sem transformar ausência de observação em
+ * ausência de habilidade.
+ */
+export function renderDoctorReviewText(session: CircuitoSession): string {
+  const lines: string[] = [
+    `Revisão para o médico — ${session.route.band} (${session.route.months} meses) · ${session.route.plannedMinutes} min planejados`,
+    "Mapa descritivo da sessão: não pontua, não conclui e não substitui o exame clínico.",
+  ];
+  for (const entry of buildDomainMap(session)) {
+    const domainStations = session.route.stations.filter((s) => s.domain === entry.domain);
+    const prevista = domainStations.filter((s) => s.status === "ativa").length;
+    const oferecida = domainStations.filter((s) => session.presented.includes(s.id)).length;
+    const observada = entry.demonstrated.length + entry.notDemonstrated.length;
+    lines.push("");
+    lines.push(`${entry.label} — cobertura: prevista ${prevista} · oferecida ${oferecida} · observada ${observada}`);
+    const solo = entry.demonstrated.filter((d) => d.outcome === "Demonstrou espontaneamente");
+    const supported = entry.demonstrated.filter((d) => d.outcome !== "Demonstrou espontaneamente");
+    if (solo.length) lines.push(`  Fez sozinho: ${solo.map((d) => d.title).join("; ")}`);
+    for (const d of supported) {
+      const support = d.outcome.replace(/^Demonstrou /, "");
+      lines.push(`  Fez ${support.charAt(0).toLowerCase()}${support.slice(1)}: ${d.title}`);
+    }
+    if (entry.notDemonstrated.length) {
+      lines.push(`  Não demonstrou nesta oportunidade: ${entry.notDemonstrated.map((d) => d.title).join("; ")}`);
+    }
+    if (entry.refused.length) lines.push(`  Recusou (respeitado): ${entry.refused.join("; ")}`);
+    const notObserved: string[] = [
+      ...entry.noOpportunity.map((d) => `${d.title} — ${d.reason}`),
+      ...entry.presentedNoRecord.map((title) => `${title} — apresentada, sem desfecho registrado`),
+      ...entry.visitedNoRecord.map((title) => `${title} — cartão aberto, sem apresentação nesta sessão`),
+      ...entry.notVisited.map((title) => `${title} — não alcançada nesta sessão`),
+      ...entry.awaitingDecision.map((reason) => reason),
+    ];
+    if (notObserved.length) lines.push(`  Não pôde ser observado: ${notObserved.join("; ")}`);
+    const examples = [...entry.demonstrated, ...entry.notDemonstrated].filter((d) => d.note.trim());
+    for (const d of examples) lines.push(`  Exemplo concreto (${d.title}): “${d.note}”`);
+    for (const adaptation of entry.adaptations) {
+      lines.push(`  Adaptação feita: ${adaptation.reason} ${adaptation.suggestion}`);
+    }
+    const watch: string[] = [];
+    if (entry.notDemonstrated.length) {
+      watch.push(`reobservar ${entry.notDemonstrated.map((d) => d.title).join(", ")} em outra oportunidade`);
+    }
+    if (entry.presentedNoRecord.length || entry.visitedNoRecord.length || entry.notVisited.length) {
+      watch.push("estações oferecidas/abertas sem desfecho seguem pendentes de observação — ausência de registro não é ausência de habilidade");
+    }
+    if (entry.noOpportunity.length) watch.push("domínio ficou sem oportunidade hoje pelo motivo declarado acima");
+    if (watch.length) lines.push(`  Vale observar depois: ${watch.join("; ")}.`);
+    if (!prevista && !entry.awaitingDecision.length) lines.push("  Sem estação prevista para este domínio nesta faixa.");
   }
   return lines.join("\n");
 }

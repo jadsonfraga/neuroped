@@ -9,6 +9,10 @@
 // conteúdo já está no bundle. Isolamento REAL exige autenticação no servidor
 // (ex.: Cloudflare Access num subdomínio médico). Ver docs/SEGURANCA-ACESSO.md.
 
+// Curadoria de 15/12/2026 (decisão do autor): pré-consulta, filtro de escalas
+// (/filtro e /filtro-escalas) e curvas de crescimento saíram desta lista e
+// passaram a exigir login da equipe. Voltar qualquer uma delas exige nova
+// decisão clínica, não só mudança de código (trava: public-curadoria-static).
 export const PUBLIC_ROUTES = [
   "/login", // Entrada da autenticação remota
   "/esqueci-senha", // Solicita link de redefinição — por definição, sem sessão
@@ -24,12 +28,9 @@ export const PUBLIC_ROUTES = [
   "/missao-saude", // Percurso educativo em três estações, sem dados nem avaliação clínica
   "/agendar", // Contato/lista de espera; agendamento exclusivamente pela recepção; consultar/cancelar reserva existente
   "/marcacao", // Mesma página de contato com a recepção
-  "/pre-consulta", // Formulário pré-consulta para família/recepção
   "/pre-retorno", // Atualização familiar antes do retorno
   "/efeitos-colaterais", // Alias familiar seguro do pré-retorno
   "/verificar", // Validação pública de documento/QR; processamento somente local
-  "/filtro", // Filtro Clínico de Escalas — recomenda escalas por queixa/idade;
-  "/filtro-escalas", // não exibe/armazena dado de paciente (aberto por decisão do autor)
   "/orientacao-parental", // Orientação aos Pais
   "/glossario", // Glossário (linguagem acessível)
   "/portal-familia", // Portal da Família (home pública)
@@ -37,7 +38,6 @@ export const PUBLIC_ROUTES = [
   "/portal-familia/novidades", // Conteúdo editorial público do portal
   "/portal-familia/acesso", // Orientação pública de acesso ao portal
   "/marcos-desenvolvimento", // Marcos do Desenvolvimento
-  "/curvas-crescimento", // Curvas de Crescimento (OMS)
   "/caa", // CAA · Vou Falar
   "/sobre", // Sobre
   "/servicos-clinica", // Serviços institucionais do NeuroPed SDG

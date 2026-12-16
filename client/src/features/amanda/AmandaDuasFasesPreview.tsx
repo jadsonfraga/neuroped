@@ -154,6 +154,7 @@ export function AmandaDuasFasesPreview() {
     </section>}
     {active && <section aria-label="Painel da assistente" className="space-y-3">
       <h2 className="text-xl font-semibold">{active.phase === "pre" ? "Fase Pré" : "Fase Sala"} · {active.person.label}</h2>
+      <p>Tempo planejado das estações desta fase: {stations.reduce((sum, s) => sum + s.minutes, 0)} min{active.phase === "sala" && stations.reduce((sum, s) => sum + s.minutes, 0) > 25 ? " — acima dos 25 min do bloco: promoções religadas por decisão do Dr. Jadson (2026-12-15), oferecidas integralmente, sem corte" : ""}</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={button} onClick={() => send({ type: "pause", key: active.person.key, now: Date.now() })}>Pausar</button>
         <button type="button" className={button} onClick={() => send({ type: "episode", key: active.person.key, now: Date.now() })}>Marcar episódio</button>

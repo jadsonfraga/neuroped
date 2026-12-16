@@ -30,7 +30,10 @@ test("Pré prioriza uma âncora por domínio e a Sala não improvisa motor gross
   for (let months = 24; months < 240; months++) {
     const plan = planTwoPhases({ months })!;
     assert.ok(plan.pre.reduce((sum, s) => sum + s.minutes, 0) <= 27);
-    assert.ok(plan.room.reduce((sum, s) => sum + s.minutes, 0) <= 25);
+    // Decisão do Dr. Jadson 2026-12-15 17:50 -03 ("religue tudo mesmo que
+    // passe de 60 minutos"): o teto de 25 min vale para as estações da rota;
+    // as promoções religadas entram além dele, com o estouro visível no total.
+    assert.ok(plan.room.filter(s => !s.id.includes("promo")).reduce((sum, s) => sum + s.minutes, 0) <= 25);
     assert.equal(new Set(plan.pre.map(s => s.domain)).size, plan.pre.length);
     assert.ok(plan.room.every(s => s.domain !== "motor-grosso"));
     assert.equal(new Set([...plan.pre, ...plan.room].map(s => s.id)).size, plan.pre.length + plan.room.length);
@@ -71,7 +74,12 @@ test("esteira sintética preserva observações e separa deslocamento, dois limi
   assert.equal(shift.selectedKey, "B");
   assert.deepEqual(shift.entries.get("B")!.session.records, {});
   assert.deepEqual(shift.entries.get("A")!.session.records,before.entries.get("A")!.session.records);
-  assert.equal(circuito.CIRCUITO60_PILOT_SUSPENDED,true);
+  // Piloto reativado por ordem direta expressa do Dr. Jadson em 2026-12-14
+  // às 20:44 -03 ("DESTRAVE O AMANDA 60 E COLOQUE ELE NO AR IMEDIATAMENTE"),
+  // que dispensou o teste fictício prévio: a suspensão declarada neste
+  // núcleo passa a ser `false` — o motor de dois blocos segue isolado e
+  // sem escrita clínica, mas o piloto do Circuito não está mais suspenso.
+  assert.equal(circuito.CIRCUITO60_PILOT_SUSPENDED,false);
 });
 
 test("pedido do médico não troca a estação; só responde com estação registrada do domínio pedido", () => {
