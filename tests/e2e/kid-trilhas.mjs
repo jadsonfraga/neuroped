@@ -2,6 +2,7 @@
 // Fixtures 100% sintéticas, sem rede externa e sem gravação clínica.
 //   A · Alfabeto: barra de letras em cursiva e comemoração neutra ao virar as 26.
 //   B · Expressões: trilha de cenas e "Ouvir a história" lê só a história, nunca o significado.
+//   C · Arena: trilha das brincadeiras da missão, com a atual marcada.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
@@ -109,6 +110,21 @@ await scenario("B · Expressões: trilha de cenas e Ouvir lê só a história", 
   assert.equal(await filled(), 2);
   await page.getByRole("button", { name: "Cena anterior" }).click();
   assert.equal(await filled(), 1);
+});
+
+await scenario("C · Arena: trilha das brincadeiras da missão", async page => {
+  await open(page, "/neuropad-arena", "Arena");
+  await page.getByTestId("comecar-missao").click();
+  const game = page.getByTestId("missao-jogo");
+  await game.waitFor();
+  const steps = game.getByTestId("missao-trilha").locator("span");
+  const label = await game.locator(".arena-label").first().innerText();
+  const total = Number(label.match(/de (\d+)$/)?.[1]);
+  assert.ok(total >= 2, "missão com mais de uma brincadeira");
+  assert.equal(await steps.count(), total);
+  assert.deepEqual(await steps.evaluateAll(nodes => nodes.map(n => n.dataset.etapa)),
+    ["atual", ...Array(total - 1).fill("falta")]);
+  assert.equal(await page.getByTestId("kid-part-done").count(), 0, "sem comemoração no começo");
 });
 
 await browser.close();

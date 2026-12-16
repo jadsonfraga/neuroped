@@ -61,6 +61,7 @@ import {
   type MissionMode,
   type Play,
 } from "@/features/arena/engine";
+import { PartDone } from "@/components/aventura";
 import "@/styles/arena.css";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -250,6 +251,7 @@ function ArenaWorkspace({ persistLocally }: { persistLocally: boolean }) {
 
           {finished ? (
             <div className="arena-panel">
+              <PartDone show message="Você chegou ao fim da missão!" />
               <p>O céu desta rodada fechou.</p>
               <div className="arena-actions">
                 <button type="button" className="arena-primary" onClick={() => setFicha((current) => openTab(current, "leitura"))}>Ver a leitura</button>
@@ -264,6 +266,15 @@ function ArenaWorkspace({ persistLocally }: { persistLocally: boolean }) {
           {play ? (
             <div className="arena-panel" data-testid="missao-jogo">
               <p className="arena-label">{GAME_LABEL[play.game]} · {Math.min(ficha.cursor + 1, ficha.queue.length)} de {ficha.queue.length}</p>
+              <div data-testid="missao-trilha" className="my-2 flex gap-2" aria-hidden="true">
+                {ficha.queue.map((game, i) => (
+                  <span
+                    key={`${game}-${i}`}
+                    data-etapa={i < ficha.cursor ? "feita" : i === ficha.cursor ? "atual" : "falta"}
+                    className={`h-3 flex-1 rounded-full ${i < ficha.cursor ? "bg-amber-300" : i === ficha.cursor ? "bg-amber-300/50 ring-2 ring-amber-300" : "bg-muted"}`}
+                  />
+                ))}
+              </div>
               {play.settled ? (
                 <Closing play={play} onNext={() => setFicha((current) => completeCurrent(current))} />
               ) : (

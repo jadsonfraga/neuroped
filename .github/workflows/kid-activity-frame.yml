@@ -17,6 +17,7 @@ on:
       - 'client/src/pages/testes-cognitivos-faixa-etaria.tsx'
       - 'client/src/pages/por-faixa-etaria.tsx'
       - 'client/src/pages/expressoes-idiomaticas.tsx'
+      - 'client/src/pages/neuropad-arena.tsx'
       - 'tests/unit/kid-*.test.ts'
       - 'tests/e2e/kid-*.mjs'
       - '.github/workflows/kid-activity-frame.yml'
@@ -39,6 +40,7 @@ on:
       - 'client/src/pages/testes-cognitivos-faixa-etaria.tsx'
       - 'client/src/pages/por-faixa-etaria.tsx'
       - 'client/src/pages/expressoes-idiomaticas.tsx'
+      - 'client/src/pages/neuropad-arena.tsx'
       - 'tests/unit/kid-*.test.ts'
       - 'tests/e2e/kid-*.mjs'
       - '.github/workflows/kid-activity-frame.yml'
@@ -71,5 +73,5 @@ jobs:
       - run: node tests/e2e/kid-activity-frame.mjs
       - name: E2E voz, progresso e comemoração
         run: node tests/e2e/kid-voz-e-progresso.mjs
-      - name: E2E trilhas de Alfabeto e Expressões
+      - name: E2E trilhas de Alfabeto, Expressões e Arena
         run: node tests/e2e/kid-trilhas.mjs

@@ -16,3 +16,10 @@ test("Expressões lê a história, nunca o significado de referência", () => {
   assert.doesNotMatch(expressoes, /<ListenButton text=\{scene\[1\]\}/);
   assert.match(expressoes, /data-testid="expressoes-trilha"/);
 });
+
+test("Arena mostra a trilha das brincadeiras e celebra o fim da missão sem falar de acerto", () => {
+  const arena = readFileSync("client/src/pages/neuropad-arena.tsx", "utf8");
+  assert.match(arena, /data-testid="missao-trilha"/);
+  assert.match(arena, /<PartDone show message="Você chegou ao fim da missão!" \/>/);
+  assert.match(arena, /O céu desta rodada fechou\./, "texto anterior preservado");
+});
