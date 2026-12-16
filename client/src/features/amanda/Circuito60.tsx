@@ -25,6 +25,8 @@ import {
   ASSISTANT_TRAINING, PARTIAL_CRITERIA, PROTOCOL, auditTrail, calibrationFor, qualityControl,
 } from "./circuito60Rigor";
 import { renderCuradoriaText } from "./curadoria60";
+import { Circuito60Compartilhavel } from "./Circuito60Compartilhavel";
+import { circuitoCompartilhavelEnabled } from "./circuito60TextosEntrega";
 import {
   EPISODE_INTENSITIES, EPISODE_RECOVERIES, EPISODE_TRIGGERS, completeEpisode,
   episodeComplete, episodeIntensityLabels, episodeRecoveryLabels, episodeTriggerLabels,
@@ -697,6 +699,9 @@ export default function Circuito60() {
           <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border p-3 text-sm">
             {renderDoctorReviewText(session)}
           </pre>
+          {circuitoCompartilhavelEnabled(import.meta.env?.VITE_CIRCUITO_COMPARTILHAVEL) && (
+            <Circuito60Compartilhavel session={session} />
+          )}
           <h3 className="font-semibold">Mapa descritivo por domínio</h3>
           <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border p-3 text-sm">
             {renderDomainMapText(session)}
