@@ -30,7 +30,7 @@ function SceneArt({ step }: { step: ParentTourStep }) {
           <ellipse className="pt-cloud" cx="60" cy="30" rx="30" ry="11" fill="var(--tour-white)" opacity="0.85" />
           <ellipse className="pt-cloud pt-cloud--b" cx="215" cy="20" rx="22" ry="9" fill="var(--tour-white)" opacity="0.7" />
           <rect x="0" y="146" width="320" height="34" fill="hsl(var(--primary) / 0.12)" />
-          <image href={MASCOT_SRC} x="118" y="38" width="84" height="112" aria-label="Mascote do Dr. Jadson Fraga" />
+          <image href={MASCOT_SRC} x="118" y="38" width="84" height="112" aria-hidden="true" />
           <g stroke="var(--tour-amber)" strokeWidth="3" strokeLinecap="round">
             <path className="pt-heart" d="M96 62 l0 -8" />
             <path className="pt-heart pt-heart--2" d="M86 74 l-7 -5" />
@@ -142,7 +142,7 @@ function SceneArt({ step }: { step: ParentTourStep }) {
               <rect x="12" y="74" width="38" height="18" rx="8" fill="var(--tour-slate-200)" />
             </g>
           </g>
-          <image href={MASCOT_SRC} x="196" y="34" width="76" height="102" aria-label="Mascote do Dr. Jadson Fraga" />
+          <image href={MASCOT_SRC} x="196" y="34" width="76" height="102" aria-hidden="true" />
           <g fill="var(--tour-pink)">
             <path className="pt-heart" transform="translate(176 44) scale(0.6)" d="M0 6 C-8 -4 -22 2 0 16 C22 2 8 -4 0 6 Z" />
           </g>

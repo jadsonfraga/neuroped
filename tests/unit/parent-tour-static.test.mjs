@@ -71,5 +71,8 @@ for (const scene of ["welcome", "growth", "checklist", "documents", "chart", "ch
 }
 assert.match(component, /neuroped-logo/, "a logo do Dr. Jadson Fraga aparece nas cenas da tour");
 assert.match(component, /mascot/i, "o mascote aparece nas cenas da tour");
+// O <image> do SVG não tem papel ARIA: rótulo nele é atributo proibido
+// (axe aria-prohibited-attr). O nome acessível fica no <svg role="img">.
+assert.doesNotMatch(component, /<image\b[^>]*aria-label/, "<image> dentro do SVG não pode levar aria-label");
 
 console.log("parent-tour-static: OK (6 passos, travas e comportamento conferidos)");
