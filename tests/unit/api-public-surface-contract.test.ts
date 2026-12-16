@@ -39,6 +39,7 @@ const APPROVED_PUBLIC = [
   "/api/billing/webhook",
   "/api/cert",
   "/api/health",
+  "/api/public-attendance",
   "/api/public-booking",
   "/api/public-family-portal",
   "/api/public-followup",

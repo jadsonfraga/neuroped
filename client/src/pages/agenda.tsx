@@ -711,7 +711,7 @@ export default function AgendaPage() {
                 <div key={apt.id} className="rounded-2xl border p-4">
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2"><strong>{apt.patientName || "Paciente não informado"}</strong><Badge variant="outline">{statusLabel[apt.status]}</Badge></div>
+                      <div className="flex flex-wrap items-center gap-2"><strong>{apt.patientName || "Paciente não informado"}</strong><Badge variant="outline">{statusLabel[apt.status]}</Badge>{apt.attendanceConfirmedAt && <Badge variant="secondary" data-testid="attendance-confirmed" title="A família tocou em “Confirmo que vou” no link do lembrete. Remarcar ou cancelar continua com a recepção.">Família confirmou presença</Badge>}</div>
                       <p className="mt-1 text-sm text-muted-foreground">{dateTimeLabel(apt.startsAtLocal)} · {apt.serviceName || "Serviço"}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{apt.guardianName || "Responsável não informado"}{apt.guardianPhone ? ` · ${apt.guardianPhone}` : ""}</p>
                     </div>

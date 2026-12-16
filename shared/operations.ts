@@ -240,6 +240,12 @@ export interface Appointment {
   updatedAt: string;
   serviceName?: string;
   serviceModality?: BookingModality;
+  /**
+   * Quando a família tocou em "Confirmo que vou" no link do lembrete (lacuna
+   * 8). Só presente com ATTENDANCE_CONFIRMATION_ENABLED; vale para o horário
+   * atual da consulta. Não remarca nem cancela nada.
+   */
+  attendanceConfirmedAt?: string | null;
 }
 
 export interface WaitlistEntry {
