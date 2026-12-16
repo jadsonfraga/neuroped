@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   CIRCUITO_DOMAINS, buildRoute, circuitMatrix, createSession, recordOutcome,
-  renderMatrixText, renderSessionSummaryText,
+  renderMatrixText, renderSessionSummaryText, markStationPresented, renderDoctorReviewText,
 } from "../../client/src/features/amanda/circuito60";
 
 test("matriz tem exatamente 17 faixas, na ordem etária, com os 5 domínios por linha", () => {
@@ -73,4 +73,38 @@ test("resumo legível: curto, por domínio, com apoio e cobertura declarados, se
   assert.match(summary, /Cognição e conhecimento: não demonstrou nesta oportunidade Mude a regra/);
   assert.match(summary, /Interação social: sem registro nesta sessão/);
   assert.doesNotMatch(summary, /escore|score|percentil|diagnóstico:/i);
+});
+
+function socialRoute() {
+  const route = buildRoute({ months: 48 });
+  assert.ok(route);
+  const station = route.stations.find((item) => item.domain === "social" && item.status === "ativa");
+  assert.ok(station);
+  return { route, station };
+}
+
+test("falta de material registrada sem oferta não conta como observação", () => {
+  const { route, station } = socialRoute();
+  const session = recordOutcome(createSession({ ...route, stations: [station] }, 0),
+    station.id, "sem-oportunidade", 0);
+  const review = renderDoctorReviewText(session);
+  assert.match(review, /Não pôde ser observado: .*Sem oportunidade/);
+  assert.match(review, /Interação social — cobertura: prevista 1 · oferecida 0 · observada 0/);
+});
+
+test("revisão separa recusa, falta de oportunidade e não alcançada de desfechos observacionais", () => {
+  const { route, station } = socialRoute();
+  const outcomes = ["demonstrou-com-apoio-verbal", "nao-demonstrou-nesta-oportunidade", "recusou",
+    "sem-oportunidade", "nao-alcancado"] as const;
+  const stations = outcomes.map((outcome) => ({ ...station, id: outcome, title: outcome }));
+  let session = createSession({ ...route, stations }, 0);
+  for (const id of outcomes.slice(1, 3)) session = markStationPresented(session, id);
+  // Observação mediada registrada sem abrir uma apresentação digital.
+  for (const outcome of outcomes) session = recordOutcome(session, outcome, outcome, 0);
+  const review = renderDoctorReviewText(session);
+  assert.match(review, /Fez com apoio verbal: demonstrou-com-apoio-verbal/);
+  assert.match(review, /Não demonstrou nesta oportunidade: nao-demonstrou-nesta-oportunidade/);
+  assert.match(review, /Recusou \(respeitado\): recusou/);
+  assert.match(review, /sem-oportunidade — Sem oportunidade.*nao-alcancado — não alcançada/);
+  assert.match(review, /Interação social — cobertura: prevista 5 · oferecida 2 · observada 2/);
 });

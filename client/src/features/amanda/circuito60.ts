@@ -1165,7 +1165,7 @@ export function renderDoctorReviewText(session: CircuitoSession): string {
     const domainStations = session.route.stations.filter((s) => s.domain === entry.domain);
     const prevista = domainStations.filter((s) => s.status === "ativa").length;
     const oferecida = domainStations.filter((s) => session.presented.includes(s.id)).length;
-    const observada = domainStations.filter((s) => session.records[s.id]).length;
+    const observada = entry.demonstrated.length + entry.notDemonstrated.length;
     lines.push("");
     lines.push(`${entry.label} — cobertura: prevista ${prevista} · oferecida ${oferecida} · observada ${observada}`);
     const solo = entry.demonstrated.filter((d) => d.outcome === "Demonstrou espontaneamente");
