@@ -15,7 +15,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronRight, Copy, Download, Play, RotateCcw, SkipForward, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { adultHoldHint, useAdultHold } from "@/hooks/useAdultHold";
-import { DEFAULT_HERO, HeroGrid, NEUTRAL_CHEERS, StarCounter, type Hero } from "@/components/aventura";
+import { DEFAULT_HERO, HeroGrid, NEUTRAL_CHEERS, StarCounter, type Hero, ListenButton } from "@/components/aventura";
 import { EASY_OUTCOME_LABEL, OBJECTIVE_OUTCOME_LABEL, acceptManualTap, buildEasyReport, easyCounts, type EasyAnswerDetail, type EasyAudience, type EasyOutcome, type EasyRecord } from "./easyReport";
 export { EASY_OUTCOME_LABEL, OBJECTIVE_OUTCOME_LABEL, buildEasyReport, buildFamilyReport, easyCounts, type EasyAnswerDetail, type EasyAudience, type EasyOutcome, type EasyRecord } from "./easyReport";
 
@@ -56,6 +56,11 @@ export interface EasyGameProps {
    * esperada. Padrão "equipe" mantém a versão original intacta.
    */
   audience?: EasyAudience;
+  /**
+   * Botão "Ouvir" ao lado da fala do adulto (step.say). Lê só a instrução que o
+   * adulto já diria; desligado por padrão (ex.: nomeação não usa voz).
+   */
+  voice?: boolean;
 }
 
 function download(text: string, name: string) {
@@ -88,7 +93,7 @@ function ResultsHandoverButton({ testid, onOpen }: { testid: string; onOpen: () 
   );
 }
 
-export default function EasyGame({ title, ageLabel, nature, steps, testid = "jogo-facil", onProgress, onRestart, footer, objective = false, audience = "equipe" }: EasyGameProps) {
+export default function EasyGame({ title, ageLabel, nature, steps, testid = "jogo-facil", onProgress, onRestart, footer, objective = false, audience = "equipe", voice = false }: EasyGameProps) {
   const family = audience === "familia";
   const [index, setIndex] = useState(0);
   const [records, setRecords] = useState<EasyRecord[]>([]);
@@ -255,10 +260,13 @@ export default function EasyGame({ title, ageLabel, nature, steps, testid = "jog
               <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{step.group}</p>
               <h2 id={`${testid}-step-title`} className={childOpen ? "sr-only" : "mt-1 text-2xl font-black tracking-tight sm:text-3xl"}>{step.title}</h2>
               {!(objective && childOpen) && (
-                <p className="mt-4 rounded-2xl bg-primary/10 p-4 text-xl font-semibold leading-relaxed sm:text-2xl">
-                  <span className="mr-2" aria-hidden="true">🗣️</span>
-                  {step.say}
-                </p>
+                <div className="mt-4 space-y-3 rounded-2xl bg-primary/10 p-4">
+                  <p className="text-xl font-semibold leading-relaxed sm:text-2xl">
+                    <span className="mr-2" aria-hidden="true">🗣️</span>
+                    {step.say}
+                  </p>
+                  {voice && <ListenButton text={step.say} />}
+                </div>
               )}
               {/* Dica e ilustração são do aplicador (trazem o esperado): somem enquanto a tela da criança está aberta. */}
               {step.hint && !childOpen && <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{step.hint}</p>}

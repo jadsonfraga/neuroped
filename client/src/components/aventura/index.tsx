@@ -181,8 +181,8 @@ export function ListenButton({ text, label = "Ouvir", className = "" }: { text: 
  * Comemoração curta ao fim de uma parte: celebra ter chegado ao fim, nunca o
  * acerto. Só CSS (motion-safe) e som suave quando o som está ligado.
  */
-export function PartDone({ show, message = "Você chegou ao fim desta parte!" }: { show: boolean; message?: string }) {
-  useEffect(() => { if (show) softSuccess(); }, [show]);
+export function PartDone({ show, message = "Você chegou ao fim desta parte!", sound = true }: { show: boolean; message?: string; sound?: boolean }) {
+  useEffect(() => { if (show && sound) softSuccess(); }, [show, sound]);
   if (!show) return null;
   return (
     <div

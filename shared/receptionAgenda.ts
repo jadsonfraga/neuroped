@@ -185,3 +185,76 @@ export function checkReceptionWeek(value: unknown, start: string): ReceptionWeek
   }
   return body as ReceptionWeek;
 }
+
+/**
+ * Chave para reconhecer a mesma criança sem vínculo de prontuário: nome sem
+ * acento/caixa/espaços extras + os 8 últimos dígitos do telefone do
+ * responsável. Sem nome e sem telefone → "" (não reconhecível).
+ */
+export function normalizePersonKey(name: string | null | undefined, phone: string | null | undefined): string {
+  const cleanName = String(name ?? "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLocaleLowerCase("pt-BR")
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const digits = String(phone ?? "").replace(/\D/g, "").slice(-8);
+  if (!cleanName && !digits) return "";
+  return `${cleanName}|${digits}`;
+}
+
+export interface AppointmentRegistration {
+  appointmentId: string;
+  birthDate: string | null;
+  payerKind: "particular" | "convenio" | null;
+  payerName: string | null;
+  city: string | null;
+  updatedAt: string;
+}
+
+export interface AppointmentHistoryEntry {
+  actorName: string;
+  action: string;
+  status: string | null;
+  previousStatus: string | null;
+  createdAt: string;
+}
+
+export interface ReturnDueItem {
+  key: string;
+  patientId: string | null;
+  patientName: string | null;
+  guardianName: string | null;
+  guardianPhone: string | null;
+  lastVisitAt: string;
+  lastServiceName: string | null;
+  visits: number;
+}
+
+/** Dias inteiros entre duas datas AAAA-MM-DD (b − a). */
+export function daysBetween(a: string, b: string): number {
+  return Math.round((Date.parse(`${b.slice(0, 10)}T00:00:00Z`) - Date.parse(`${a.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
+}
+
+/** Rótulo de quem mexeu na consulta, a partir da ação da trilha. */
+export function historyActionLabel(entry: Pick<AppointmentHistoryEntry, "action" | "status">): string {
+  switch (entry.action) {
+    case "create_appointment": return "Marcou a consulta";
+    case "waitlist_book": return "Encaixou a partir da lista de espera";
+    case "appointment_reschedule": return "Remarcou";
+    case "appointment_link_patient": return "Vinculou ao prontuário";
+    case "appointment_payment": return "Registrou pagamento";
+    case "appointment_reminder": return "Preparou o lembrete";
+    case "appointment_registration": return "Atualizou o cadastro";
+    case "appointment_import": return "Importou do BoaConsulta";
+    case "appointment_status": {
+      const labels: Record<string, string> = {
+        requested: "Voltou para solicitada", confirmed: "Confirmou", checked_in: "Registrou a chegada",
+        in_care: "Chamou para atendimento", completed: "Marcou como atendida", cancelled: "Cancelou", no_show: "Marcou falta",
+      };
+      return labels[entry.status ?? ""] ?? "Mudou a situação";
+    }
+    default: return "Alterou a consulta";
+  }
+}
