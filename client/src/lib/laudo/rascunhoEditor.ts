@@ -108,7 +108,7 @@ export function lerRascunhoEditorLaudo(bruto: string | null): RascunhoEditorLaud
   if (rascunho.versao !== 1) return null;
   if (typeof rascunho.salvoEm !== "string" || typeof rascunho.texto !== "string") return null;
   if (!rascunho.entrada || typeof rascunho.entrada !== "object") return null;
-  const brutoEntrada = rascunho.entrada as Record<string, unknown>;
+  const brutoEntrada = rascunho.entrada as unknown as Record<string, unknown>;
   const entrada = {} as EntradaLaudo;
   for (const campo of CAMPOS_TEXTO) {
     const valor = brutoEntrada[campo];

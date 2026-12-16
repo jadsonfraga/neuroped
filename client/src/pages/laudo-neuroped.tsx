@@ -236,7 +236,7 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, appointm
   const chaveRascunho = useMemo(
     () => chaveRascunhoEditorLaudo({
       usuarioId: userId,
-      clinicaId,
+      clinicaId: clinicId,
       pacienteId: patientId,
       atendimentoId: appointment?.id ?? null,
     }),
