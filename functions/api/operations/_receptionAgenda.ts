@@ -12,8 +12,26 @@
  * - retornos sem próxima consulta: crianças atendidas sem consulta futura.
  */
 import { isClinicFeatureEnabled } from "../tenant/_features";
-import { decryptText, encryptText, type OperationsEnv } from "./_core";
-import { isValidLocalDate } from "../../../shared/operations";
+import {
+  contactEmailValid,
+  contactPhoneValid,
+  decryptText,
+  encryptText,
+  randomAccessToken,
+  sha256,
+  slotLockStatements,
+  type OperationsEnv,
+  type ServiceRow,
+} from "./_core";
+import { logOperationsAudit, type OperationsPrincipal } from "./_access";
+import {
+  addMinutesLocal,
+  appointmentStatuses,
+  isValidLocalDate,
+  isValidLocalDateTime,
+  type AppointmentStatus,
+} from "../../../shared/operations";
+import { IMPORT_BATCH_SIZE, normalizeHeader } from "../../../shared/receptionImport";
 import {
   normalizePersonKey,
   type AppointmentHistoryEntry,
@@ -314,4 +332,239 @@ function parseMetadata(value: string | null): Record<string, unknown> {
   } catch {
     return {};
   }
+}
+
+// ── Importação de agendamentos do BoaConsulta ──────────────────────────────
+
+export interface ImportReport {
+  imported: number;
+  duplicates: number;
+  rejected: Array<{ ref: number; reason: string }>;
+}
+
+const ACTIVE: ReadonlySet<string> = new Set(["requested", "confirmed", "checked_in", "in_care"]);
+const PAST_ONLY: ReadonlySet<string> = new Set(["completed", "no_show"]);
+
+function text(value: unknown, max: number): string {
+  return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
+}
+
+/**
+ * Importa até IMPORT_BATCH_SIZE linhas já mapeadas no navegador. Cada linha é
+ * validada de novo aqui e gravada no próprio batch (uma linha ruim não
+ * derruba as outras). Regras:
+ * - consulta futura sem situação entra como "solicitada" (a recepção confirma);
+ * - consulta passada precisa de situação final (atendida, faltou, cancelada):
+ *   sem ela a linha é recusada, nunca presumida;
+ * - mesma data/hora + mesma criança já existente nesta agenda = duplicada;
+ * - horário ativo já ocupado = recusada;
+ * - nenhuma mensagem é gerada para a família (não há aviso de importação).
+ */
+export async function importAppointments(
+  db: D1Database,
+  env: OperationsEnv,
+  principal: OperationsPrincipal,
+  scope: { providerUserId: string; clinicId: string; timezone: string; nowLocal: string },
+  body: Record<string, unknown>,
+): Promise<ImportReport | { error: string }> {
+  const rows = Array.isArray(body.rows) ? body.rows : null;
+  if (!rows || rows.length === 0) return { error: "Nenhuma linha para importar." };
+  if (rows.length > IMPORT_BATCH_SIZE) return { error: `Envie no máximo ${IMPORT_BATCH_SIZE} linhas por vez.` };
+  const { results: serviceRows } = await db
+    .prepare(`SELECT * FROM booking_services WHERE provider_user_id = ? AND clinic_id = ?`)
+    .bind(scope.providerUserId, scope.clinicId)
+    .all<ServiceRow>();
+  const services = serviceRows ?? [];
+  const defaultService = services.find((item) => item.id === text(body.defaultServiceId, 80)) ?? null;
+  const byName = new Map(services.map((item) => [normalizeHeader(item.name), item] as const));
+  await ensureRegistrationSchema(db);
+
+  const report: ImportReport = { imported: 0, duplicates: 0, rejected: [] };
+  const seen = new Set<string>();
+  for (const raw of rows) {
+    const row = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+    const ref = Number.isInteger(row.ref) ? Number(row.ref) : 0;
+    const reject = (reason: string) => report.rejected.push({ ref, reason });
+    const starts = text(row.startsAtLocal, 16);
+    if (!isValidLocalDateTime(starts)) { reject("data/hora inválida"); continue; }
+    const patientName = text(row.patientName, 120);
+    if (!patientName) { reject("nome da criança ausente"); continue; }
+    const guardianName = text(row.guardianName, 120);
+    const guardianPhone = text(row.guardianPhone, 40);
+    const guardianEmail = text(row.guardianEmail, 180).toLocaleLowerCase("pt-BR");
+    if (guardianPhone && !contactPhoneValid(guardianPhone)) { reject("telefone inválido"); continue; }
+    if (guardianEmail && !contactEmailValid(guardianEmail)) { reject("e-mail inválido"); continue; }
+    const rawStatus = row.status === null || row.status === undefined || row.status === "" ? null : String(row.status);
+    if (rawStatus !== null && !(appointmentStatuses as readonly string[]).includes(rawStatus)) { reject("situação inválida"); continue; }
+    const future = starts > scope.nowLocal;
+    let status: AppointmentStatus;
+    if (future) {
+      if (rawStatus && PAST_ONLY.has(rawStatus)) { reject("consulta futura marcada como atendida ou falta"); continue; }
+      status = (rawStatus as AppointmentStatus | null) ?? "requested";
+    } else {
+      if (!rawStatus) { reject("consulta passada sem situação (atendida, faltou ou cancelada)"); continue; }
+      if (ACTIVE.has(rawStatus)) { reject("consulta passada ainda marcada como em aberto"); continue; }
+      status = rawStatus as AppointmentStatus;
+    }
+    const serviceName = text(row.serviceName, 80);
+    const service = (serviceName ? byName.get(normalizeHeader(serviceName)) : undefined) ?? defaultService;
+    if (!service) { reject(serviceName ? `tipo de consulta sem serviço correspondente: "${serviceName}"` : "sem tipo de consulta e sem serviço padrão"); continue; }
+    const birthDate = text(row.birthDate, 10);
+    if (birthDate && (!isValidLocalDate(birthDate) || birthDate > scope.nowLocal.slice(0, 10))) { reject("data de nascimento inválida"); continue; }
+    const payerKind = row.payerKind === "particular" || row.payerKind === "convenio" ? row.payerKind : null;
+    const payerName = payerKind === "convenio" ? text(row.payerName, 80) : "";
+    const city = text(row.city, 80);
+
+    const personKey = `${starts}|${normalizePersonKey(patientName, null)}`;
+    if (seen.has(personKey)) { report.duplicates += 1; continue; }
+    seen.add(personKey);
+    const { results: sameStart } = await db
+      .prepare(
+        `SELECT patient_name_encrypted FROM appointments
+          WHERE provider_user_id = ? AND clinic_id = ? AND starts_at_local = ?`,
+      )
+      .bind(scope.providerUserId, scope.clinicId, starts)
+      .all<{ patient_name_encrypted: string | null }>();
+    let duplicate = false;
+    for (const candidate of sameStart ?? []) {
+      const name = await decryptText(env, candidate.patient_name_encrypted, "patient_name");
+      if (normalizePersonKey(name, null) === normalizePersonKey(patientName, null)) duplicate = true;
+    }
+    if (duplicate) { report.duplicates += 1; continue; }
+
+    const appointmentId = `apt-${crypto.randomUUID()}`;
+    const endsAtLocal = addMinutesLocal(starts, service.duration_minutes);
+    const nowIso = new Date().toISOString();
+    const statements: D1PreparedStatement[] = [
+      db.prepare(
+        `INSERT INTO appointments
+          (id, provider_user_id, clinic_id, service_id, patient_id, starts_at_local, ends_at_local, timezone,
+           status, source, booking_token_hash, guardian_name_encrypted, guardian_email_encrypted,
+           guardian_phone_encrypted, patient_name_encrypted, amount_cents, payment_status,
+           completed_at, cancelled_at, cancel_reason, created_at, updated_at)
+         VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, 'professional', ?, ?, ?, ?, ?, NULL, 'pending', ?, ?, ?, ?, ?)`,
+      ).bind(
+        appointmentId, scope.providerUserId, scope.clinicId, service.id, starts, endsAtLocal, scope.timezone,
+        status, await sha256(randomAccessToken()),
+        await encryptText(env, guardianName || null, "guardian_name"),
+        await encryptText(env, guardianEmail || null, "guardian_email"),
+        await encryptText(env, guardianPhone || null, "guardian_phone"),
+        await encryptText(env, patientName, "patient_name"),
+        status === "completed" ? nowIso : null,
+        status === "cancelled" ? nowIso : null,
+        status === "cancelled" ? "Importado do BoaConsulta" : null,
+        nowIso, nowIso,
+      ),
+    ];
+    if (ACTIVE.has(status)) {
+      statements.push(...slotLockStatements(db, scope.providerUserId, appointmentId, starts, endsAtLocal));
+    }
+    if (birthDate || payerKind || city) {
+      statements.push(
+        db.prepare(
+          `INSERT INTO appointment_registrations
+             (appointment_id, clinic_id, provider_user_id, birth_date_encrypted, payer_kind,
+              payer_name_encrypted, city_encrypted, updated_by_user_id, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ).bind(
+          appointmentId, scope.clinicId, scope.providerUserId,
+          await encryptText(env, birthDate || null, "patient_birth_date"), payerKind,
+          await encryptText(env, payerName || null, "payer_name"),
+          await encryptText(env, city || null, "city"),
+          principal.actorUserId, nowIso,
+        ),
+      );
+    }
+    try {
+      await db.batch(statements);
+    } catch (error) {
+      const message = String(error).toLowerCase();
+      if (message.includes("unique") || message.includes("constraint")) { reject("horário já ocupado nesta agenda"); continue; }
+      throw error;
+    }
+    report.imported += 1;
+    await logOperationsAudit(db, principal, scope.clinicId, {
+      action: "appointment_import",
+      targetType: "appointment",
+      targetId: appointmentId,
+      metadata: { source: "boaconsulta", status },
+    });
+  }
+  return report;
+}
+
+// ── Relatório mensal (sem valores) ─────────────────────────────────────────
+
+export interface MonthlyReport {
+  month: string;
+  total: number;
+  byStatus: Record<AppointmentStatus, number>;
+  attendanceRate: number | null;
+  remindersSent: number;
+  remindersRate: number | null;
+  byService: Array<{ serviceName: string; total: number; completed: number; noShow: number; cancelled: number }>;
+}
+
+export function isValidMonth(value: string): boolean {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+}
+
+/**
+ * Consultas do mês (pela data da consulta, no fuso da clínica), por situação
+ * atual. Comparecimento = atendidas ÷ (atendidas + faltas). Lembretes
+ * enviados = consultas não canceladas do mês com lembrete marcado como
+ * enviado ÷ consultas não canceladas. Sem valores financeiros: a recepção
+ * pode ver.
+ */
+export async function buildMonthlyReport(
+  db: D1Database,
+  providerUserId: string,
+  clinicId: string,
+  month: string,
+): Promise<MonthlyReport> {
+  const from = `${month}-01T00:00`;
+  const [year, monthNumber] = month.split("-").map(Number);
+  const next = monthNumber === 12 ? `${year + 1}-01` : `${year}-${String(monthNumber + 1).padStart(2, "0")}`;
+  const to = `${next}-01T00:00`;
+  const { results } = await db
+    .prepare(
+      `SELECT a.status, s.name AS service_name,
+              EXISTS (
+                SELECT 1 FROM notification_outbox n
+                 WHERE n.appointment_id = a.id AND n.clinic_id = a.clinic_id
+                   AND n.template = 'appointment_reminder' AND n.status IN ('manual_sent','delivered')
+              ) AS reminded
+         FROM appointments a
+         LEFT JOIN booking_services s ON s.id = a.service_id
+        WHERE a.provider_user_id = ? AND a.clinic_id = ?
+          AND a.starts_at_local >= ? AND a.starts_at_local < ?`,
+    )
+    .bind(providerUserId, clinicId, from, to)
+    .all<{ status: AppointmentStatus; service_name: string | null; reminded: number }>();
+  const rows = results ?? [];
+  const byStatus = Object.fromEntries(appointmentStatuses.map((status) => [status, 0])) as Record<AppointmentStatus, number>;
+  const services = new Map<string, { serviceName: string; total: number; completed: number; noShow: number; cancelled: number }>();
+  let reminded = 0;
+  for (const row of rows) {
+    byStatus[row.status] = (byStatus[row.status] ?? 0) + 1;
+    if (row.status !== "cancelled" && Number(row.reminded) === 1) reminded += 1;
+    const name = row.service_name ?? "Serviço";
+    const entry = services.get(name) ?? { serviceName: name, total: 0, completed: 0, noShow: 0, cancelled: 0 };
+    entry.total += 1;
+    if (row.status === "completed") entry.completed += 1;
+    if (row.status === "no_show") entry.noShow += 1;
+    if (row.status === "cancelled") entry.cancelled += 1;
+    services.set(name, entry);
+  }
+  const attended = byStatus.completed + byStatus.no_show;
+  const notCancelled = rows.length - byStatus.cancelled;
+  return {
+    month,
+    total: rows.length,
+    byStatus,
+    attendanceRate: attended > 0 ? byStatus.completed / attended : null,
+    remindersSent: reminded,
+    remindersRate: notCancelled > 0 ? reminded / notCancelled : null,
+    byService: [...services.values()].sort((a, b) => b.total - a.total || a.serviceName.localeCompare(b.serviceName)),
+  };
 }
