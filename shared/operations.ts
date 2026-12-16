@@ -382,6 +382,8 @@ export interface OperationsDashboard {
   notifications: NotificationOutboxItem[];
   /** Ausente em respostas antigas: tratar como envio manual. */
   emailDelivery?: EmailDeliveryStatus;
+  /** Chaves por clínica. Ausente em respostas antigas: tudo desligado. */
+  features?: { receptionAgenda: boolean };
   metrics: OperationsMetrics;
   access: OperationsAccessContext;
   staff: OperationsStaffLink[];
