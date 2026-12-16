@@ -91,11 +91,15 @@ test("curadoria: aritmética — quantidade condensada aos 2; na rota a partir d
   assert.ok(a7.stations.some(s => s.inRoute && s.title === "Quantos, não qual número"));
 });
 
-test("curadoria: motora aos 7 — grossa na rota, fina segue lacuna declarada na nota (sem inventar estação)", () => {
+test("curadoria: motora aos 7 — grossa na rota pela Observação Motora; fina coberta pela atividade autoral de lacuna (2026-12-15)", () => {
   const motora = area(84, "motora");
   assert.equal(motora.status, "coberta");
   assert.ok(motora.stations.some(s => s.inRoute && s.source === "Observação Motora"));
-  assert.match(motora.note ?? "", /fina/);
+  // A fina não é mais lacuna: a estação que a cobre é a cobertura autoral
+  // criada por ordem do titular, com origem explícita na curadoria.
+  assert.ok(motora.stations.some(s => s.inRoute && s.subfield === "fina" &&
+    s.source === "Circuito Amanda 60 · cobertura autoral de lacuna (2026-12-15)"));
+  assert.match(motora.note ?? "", /não é exame médico/);
 });
 
 test("curadoria: comportamento é transversal em toda faixa com rota (contexto + botão de episódio)", () => {
@@ -179,12 +183,16 @@ test("curadoria: 20 anos — sem rota (não 'não existe no app'): candidatas 20
   }
 });
 
-test("curadoria: 4 anos — abertura é acolhimento, não fecha a lacuna social; História em três cenas é linguagem", () => {
+test("curadoria: 4 anos — abertura é acolhimento e não cobre o social; quem cobre é a atividade autoral; História em três cenas é linguagem", () => {
   const gerais = area(48, "habilidades-gerais");
   const abertura = gerais.stations.find(s => s.title === "Combinar como responder");
   assert.ok(abertura?.opening, "a estação de abertura deve vir marcada como abertura");
-  // Sem a abertura, a área social aos 4 anos só entra por substituição EON existente.
-  assert.equal(gerais.status, "via-substituicao");
+  // A área social aos 4 anos é coberta pela observação direta criada em
+  // 2026-12-15 (faz de conta a dois) — a abertura continua fora da cobertura.
+  assert.equal(gerais.status, "coberta");
+  assert.ok(gerais.stations.some(s => s.inRoute &&
+    s.source === "Circuito Amanda 60 · cobertura autoral de lacuna (2026-12-15)"),
+    "a cobertura social vem da atividade autoral de lacuna, não da abertura");
   assert.match(gerais.note ?? "", /abertura|acolhimento/i);
   assert.match(gerais.note ?? "", /não fecha a lacuna social/i);
   assert.ok(!gerais.stations.some(s => s.title === "História em três cenas"),
@@ -228,7 +236,8 @@ test("curadoria: motora tem subcampos grossa/fina separados e não é exame méd
   assert.equal(m4.subareas?.find(s => s.id === "fina")?.status, "coberta");
   const m7 = area(84, "motora");
   assert.equal(m7.subareas?.find(s => s.id === "grossa")?.status, "coberta");
-  assert.equal(m7.subareas?.find(s => s.id === "fina")?.status, "lacuna");
+  // Desde 2026-12-15 a fina aos 7 é coberta pela atividade autoral de lacuna.
+  assert.equal(m7.subareas?.find(s => s.id === "fina")?.status, "coberta");
   assert.match(m7.note ?? "", /não é exame médico/i);
   assert.match(renderCuradoriaText(84), /Motora fina:/);
 });

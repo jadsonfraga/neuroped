@@ -623,6 +623,18 @@ export function createSyntheticClinicalApi(scenario = {}) {
       return true;
     }
 
+    // Bilhete do histórico local da BoaConsulta (functions/api/tools/
+    // boaconsulta-history-ticket.ts): o servidor de auditoria não tranca a
+    // pasta estática; aqui só se confirma que o app pede o bilhete com sessão.
+    if (pathname === "/api/tools/boaconsulta-history-ticket" && request.method === "GET") {
+      if (!["admin", "professional", "operator"].includes(user.role)) {
+        send(response, 403, { error: "Perfil sem acesso ao histórico.", code: "FORBIDDEN" });
+        return true;
+      }
+      send(response, 200, { ok: true, path: "/historico-boaconsulta/index.html" });
+      return true;
+    }
+
     if (pathname === "/api/tenants") {
       send(response, 200, { data: clinics });
       return true;

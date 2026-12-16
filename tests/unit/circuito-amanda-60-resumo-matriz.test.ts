@@ -39,12 +39,15 @@ test("matriz confere com buildRoute da idade representativa de cada faixa", () =
   }
 });
 
-test("matriz: 4 anos tem História em três cenas ativa em Linguagem e social aguardando decisão", () => {
+test("matriz: 4 anos tem História em três cenas ativa em Linguagem e social coberto pela atividade autoral (2026-12-15 20:00)", () => {
   const row = circuitMatrix().find((r) => r.band === "4 anos");
   assert.ok(row);
   assert.equal(row.cells.linguagem.status, "ativa");
   assert.ok(row.cells.linguagem.titles.some((t) => t.includes("História em três cenas")));
-  assert.equal(row.cells.social.status, "aguardando-decisao");
+  assert.equal(row.cells.social.status, "ativa");
+  assert.ok(row.cells.social.titles.some((t) => t.includes("Faz de conta a dois")),
+    "a cobertura social é a observação direta criada — nunca a História em três cenas");
+  assert.ok(!row.cells.social.titles.some((t) => t.includes("História em três cenas")));
 });
 
 test("texto da matriz é tabela markdown com 17 linhas de faixa", () => {
@@ -56,7 +59,7 @@ test("texto da matriz é tabela markdown com 17 linhas de faixa", () => {
   assert.match(text, /História em três cenas \(EON Digital\)/);
 });
 
-test("resumo legível: curto, por domínio, com apoio e lacuna declarados, sem escore", () => {
+test("resumo legível: curto, por domínio, com apoio e cobertura declarados, sem escore", () => {
   const route = buildRoute({ months: 48 });
   assert.ok(route);
   let session = createSession(route, 0);
@@ -68,6 +71,6 @@ test("resumo legível: curto, por domínio, com apoio e lacuna declarados, sem e
   assert.match(summary, /Resumo da sessão — 4 anos \(48 meses\)/);
   assert.match(summary, /Linguagem: demonstrou História em três cenas \(com apoio verbal\)/);
   assert.match(summary, /Cognição e conhecimento: não demonstrou nesta oportunidade Mude a regra/);
-  assert.match(summary, /Interação social: não avaliado nesta sessão \(aguardando decisão clínica\)/);
+  assert.match(summary, /Interação social: sem registro nesta sessão/);
   assert.doesNotMatch(summary, /escore|score|percentil|diagnóstico:/i);
 });

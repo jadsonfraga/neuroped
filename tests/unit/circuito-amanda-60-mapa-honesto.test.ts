@@ -11,15 +11,19 @@ import {
   buildRoute, createSession, renderDomainMapText, routeCoverage,
 } from "../../client/src/features/amanda/circuito60";
 
-test("cobertura de 48 meses: 4 domínios ativos e social aguardando decisão — nunca 'avaliado'", () => {
+test("cobertura de 48 meses: 5 domínios ativos — social coberto pela atividade autoral (2026-12-15 20:00), nunca 'avaliado' pela rota", () => {
   const route = buildRoute({ months: 48 });
   assert.ok(route);
   const coverage = routeCoverage(route);
   assert.deepEqual([...coverage.active].sort(),
-    ["cognicao", "linguagem", "motor-fino", "motor-grosso"]);
-  assert.deepEqual(coverage.awaitingDecision, ["social"]);
+    ["cognicao", "linguagem", "motor-fino", "motor-grosso", "social"]);
+  assert.deepEqual(coverage.awaitingDecision, []);
   assert.deepEqual(coverage.noOpportunity, []);
-  assert.deepEqual(coverage.notEvaluated, ["social"]);
+  assert.deepEqual(coverage.notEvaluated, []);
+  // Cobertura de rota não é avaliação: a estação social existe e é autoral,
+  // mas nada foi "avaliado" até a sessão registrar desfecho.
+  const social = route.stations.find((s) => s.domain === "social" && s.status === "ativa");
+  assert.equal(social?.source, "Circuito Amanda 60 · cobertura autoral de lacuna (2026-12-15)");
 });
 
 test("cobertura sem tablet: domínios de tablet viram sem oportunidade, não lacuna nem avaliação", () => {
@@ -49,8 +53,10 @@ test("mapa de texto declara a cobertura honesta e o que não foi avaliado", () =
   assert.ok(route);
   const session = createSession(route, 0);
   const text = renderDomainMapText(session);
-  assert.match(text, /Cobertura honesta desta rota: 4 de 5 domínios com estação ativa/);
-  assert.match(text, /aguardando decisão clínica: Interação social/);
-  assert.match(text, /não foi avaliado nesta sessão/);
-  assert.doesNotMatch(text, /Interação social \(tempo planejado: [1-9]/);
+  assert.match(text, /Cobertura honesta desta rota: 5 de 5 domínios com estação ativa/);
+  assert.doesNotMatch(text, /aguardando decisão clínica/);
+  // Social tem tempo planejado da estação de cobertura — e, sem desfecho,
+  // ela aparece como não visitada/não alcançada, nunca como avaliada.
+  assert.match(text, /Interação social \(tempo planejado: 4 min\)/);
+  assert.match(text, /Não visitada\/não alcançada:\n- Faz de conta a dois: cuidar e conversar/);
 });

@@ -8,6 +8,7 @@ import {
 } from "./circuito60";
 import type { InteractionEvent } from "./interaction";
 import { buildRoute20 } from "./circuito60Faixa20";
+import { promotionsFor } from "./circuito60Promocoes";
 
 const BLOCK_MS = 30 * 60_000;
 const ROOM_WRAP_MS = 25 * 60_000;
@@ -82,6 +83,24 @@ export function planTwoPhases(input: CircuitoRouteInput): TwoPhasePlan | null {
     if (room.includes(station) || station.minutes > available) continue;
     room.push(station);
     available -= station.minutes;
+  }
+  // Promoções aprovadas da curadoria (2026-12-14) RELIGADAS por decisão
+  // expressa do Dr. Jadson em 2026-12-15 17:50 -03: "RELIGUE TUDO MESMO QUE
+  // PASSE DE 60 MINUTOS". As promoções entram na Sala junto com as demais
+  // estações (inclusive as cenas da Pragmática), SEM corte por orçamento:
+  // se a soma passar do teto de 25 min da Sala, o estouro é aceito por
+  // decisão do titular e fica visível no total real exibido no painel —
+  // nunca truncado em silêncio. A rota clássica não muda: as promoções
+  // existem só no plano desta sessão de dois blocos.
+  if (source) {
+    const promoted = promotionsFor(input, Number.POSITIVE_INFINITY);
+    if (promoted.length) {
+      return {
+        year,
+        source: { ...source, stations: [...source.stations, ...promoted] },
+        pre, room: [...room, ...promoted], gaps,
+      };
+    }
   }
   return { year, source, pre, room, gaps };
 }

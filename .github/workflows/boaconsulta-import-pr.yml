@@ -12,6 +12,11 @@ on:
       - "shared/history-provenance.ts"
       - "tests/unit/conciliacao-virada.test.ts"
       - "client/public/historico-boaconsulta/**"
+      - "functions/historico-boaconsulta/**"
+      - "functions/api/tools/**"
+      - "client/src/lib/boaconsultaHistoryLink.ts"
+      - "tests/unit/boaconsulta-history-login.test.ts"
+      - "vercel.json"
       - "client/src/pages/resumo-pre-consulta.tsx"
       - "tests/unit/boaconsulta-history-preview.test.mjs"
       - "tests/e2e/boaconsulta-history-preview.mjs"
@@ -60,6 +65,9 @@ jobs:
 
       - name: Testar critérios do histórico local
         run: node --test tests/unit/boaconsulta-history-preview.test.mjs
+
+      - name: Testar a tranca do histórico local (só equipe logada)
+        run: node --import tsx tests/unit/boaconsulta-history-login.test.ts
 
       - name: Instalar Chromium
         run: npx playwright install --with-deps chromium
