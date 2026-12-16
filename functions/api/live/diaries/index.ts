@@ -33,7 +33,18 @@ import {
   decryptClinicalJson,
   encryptClinicalJson,
 } from "../../tenant/_crypto";
-import { isLiveDiaryId, LIVE_DIARY_LIMITS, validateLiveDiaryEntry } from "../../../../shared/live-diaries";
+import {
+  DIARY_COMMENT_FAMILY_KEY,
+  DIARY_COMMENT_MAX,
+  DIARY_COMMENT_TEXT_KEY,
+  diaryReportFingerprint,
+  hasDiaryComment,
+  isLiveDiaryId,
+  LIVE_DIARY_LIMITS,
+  validateLiveDiaryEntry,
+  type LiveDiaryEntryInput,
+} from "../../../../shared/live-diaries";
+import { findForbiddenInterpretation, findForbiddenPromiseOrDose } from "../../../../shared/family-portal";
 
 import { PREVISIT_SUMMARY_VIEW, type LatestDiaryMetadata, type PrevisitDiarySummary } from "../../../../shared/previsit-summary";
 import { DIARY_RETURN_LIMIT, DIARY_RETURN_VIEW, projectDiaryReturn } from "../../../../shared/diary-return";
@@ -108,6 +119,56 @@ async function present(env: TenantEnv, row: DiaryRow) {
     status: row.status,
     createdAt: row.created_at,
   };
+}
+
+interface DiaryEnv extends TenantEnv {
+  DIARY_COMMENTS_ENABLED?: string;
+}
+
+/**
+ * Comentário do clínico (lacuna 16). Sem comentário nos campos: null (fluxo
+ * de sempre). Com comentário: só com DIARY_COMMENTS_ENABLED, só por sucessão
+ * de registro ativo e sem mudar uma vírgula do relato; o que vai para a
+ * família passa pela mesma trava de termos do Portal da família.
+ */
+async function checkDiaryComment(env: DiaryEnv, db: D1Database, input: LiveDiaryEntryInput): Promise<Response | null> {
+  if (!hasDiaryComment(input.fields)) return null;
+  if (env.DIARY_COMMENTS_ENABLED !== "true") {
+    return tenantError("Comentário do clínico no diário está desligado.", "DIARY_COMMENT_DISABLED", 400);
+  }
+  const text = input.fields[DIARY_COMMENT_TEXT_KEY];
+  const forFamily = input.fields[DIARY_COMMENT_FAMILY_KEY];
+  if (typeof text !== "string" || !text.trim() || text.length > DIARY_COMMENT_MAX) {
+    return tenantError(`Comentário vazio ou acima de ${DIARY_COMMENT_MAX} caracteres.`, "VALIDATION_ERROR", 400);
+  }
+  if (forFamily !== undefined && typeof forFamily !== "boolean") {
+    return tenantError("Marcação para a família inválida.", "VALIDATION_ERROR", 400);
+  }
+  if (!input.supersedesEntryId) {
+    return tenantError("O comentário precisa apontar o registro comentado.", "VALIDATION_ERROR", 400);
+  }
+  const previous = await db
+    .prepare(`SELECT ${COLUMNS} FROM ${TABLE}
+               WHERE id = ? AND clinic_id = ? AND patient_id = ? AND diary_id = ? AND status = 'active' LIMIT 1`)
+    .bind(input.supersedesEntryId, input.clinicId, input.patientId, input.diaryId)
+    .first<DiaryRow>();
+  if (!previous) return tenantError("O registro mudou ou não está mais ativo. Recarregue o diário.", "STALE_SUPERSESSION", 409);
+  const previousFields = await decryptClinicalJson<Record<string, unknown>>(env, previous.clinic_id, purpose(previous.id), previous.payload_encrypted);
+  if (
+    previous.entry_date !== input.entryDate ||
+    previous.reported_by !== input.reportedBy ||
+    diaryReportFingerprint(previousFields ?? {}) !== diaryReportFingerprint(input.fields)
+  ) {
+    return tenantError("O comentário não pode alterar o relato. Use a correção para isso.", "DIARY_COMMENT_MUST_KEEP_REPORT", 400);
+  }
+  if (forFamily === true && (findForbiddenInterpretation(text) || findForbiddenPromiseOrDose(text))) {
+    return tenantError(
+      "Comentário para a família não pode trazer diagnóstico, classificação, escore, promessa ou dose.",
+      "DIARY_COMMENT_FAMILY_TERMS",
+      400,
+    );
+  }
+  return null;
 }
 
 export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
@@ -194,7 +255,7 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
   }
 };
 
-export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
+export const onRequestPost: PagesFunction<DiaryEnv> = async (context) => {
   const db = context.env.DB;
   const user = getContextUser(context);
   if (!db) return tenantError("Banco LIVE não configurado.", "SAAS_DB_NOT_CONFIGURED", 503);
@@ -212,6 +273,16 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   const billingError = await requireBillingEntitlement(db, user.id, input.clinicId, "clinical");
   if (billingError) return billingError;
   if (!(await patientInClinic(db, input.clinicId, input.patientId))) return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
+  let commentError: Response | null;
+  try {
+    commentError = await checkDiaryComment(context.env, db, input);
+  } catch (error) {
+    if (isMissingExportTable(error, TABLE)) return pending();
+    console.error("[live.diaries.POST] comment check", error instanceof Error ? error.name : "unknown");
+    return tenantError("Não foi possível registrar no diário.", "DB_ERROR", 500);
+  }
+  if (commentError) return commentError;
+  const commented = hasDiaryComment(input.fields);
 
   const id = crypto.randomUUID();
   const encryptionVersion = currentClinicalEncryptionVersion(context.env);
@@ -232,7 +303,10 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
       targetType: "live_diary_entry",
       targetId: id,
       // só enums: sem texto relatado, sem paciente, sem data
-      metadata: { diaryId: input.diaryId, reportedBy: input.reportedBy, fieldCount: Object.keys(input.fields).length, encryptionVersion },
+      metadata: {
+        diaryId: input.diaryId, reportedBy: input.reportedBy, fieldCount: Object.keys(input.fields).length, encryptionVersion,
+        ...(commented ? { clinicianComment: true, forFamily: input.fields[DIARY_COMMENT_FAMILY_KEY] === true } : {}),
+      },
     },
     true,
   );
