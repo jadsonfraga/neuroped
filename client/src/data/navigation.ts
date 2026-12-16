@@ -472,14 +472,17 @@ const sidebarTaskLabels: Readonly<Record<string, string>> = {
 
 /**
  * Ordem dos atalhos em destaque na barra lateral (reorganização 16/12/2026):
- * os cartões-herói seguem sendo os jogos (Super NeuroPad + Dyslexia, este por
- * `hero`), e os blocos seguintes sobem os fluxos de maior impacto do dia —
- * Amanda/Circuito, Agenda e Filtro de Escalas — sem tirar nenhum destino.
- * /amanda, /direct5, /marcacao e /conecta já são contratos dos E2E respectivos.
+ * a sequência é a do trilho recolhido (contrato do E2E featured-navigation:
+ * jogo, Sonda e OBS no topo; Secretaria e Conecta no fim). No modo expandido
+ * os cartões-herói são o primeiro atalho + os marcados com `hero` (Super
+ * NeuroPad e Dyslexia), e os blocos seguintes sobem os fluxos de maior
+ * impacto do dia — Amanda/Circuito, Agenda e Filtro de Escalas — sem tirar
+ * nenhum destino. /amanda, /direct5, /marcacao e /conecta já são contratos
+ * dos E2E respectivos.
  */
 const sidebarShortcutOrder = [
-  "/super-neuropad-game", "/dyslexia-risk",
-  "/testes-diretos", "/avaliacao-pre-consulta-faixa-etaria",
+  "/super-neuropad-game", "/testes-diretos", "/avaliacao-pre-consulta-faixa-etaria",
+  "/dyslexia-risk",
   "/amanda", "/agenda", "/filtro", "/pacientes", "/direct5",
   "/marcacao", "/conecta",
 ];
