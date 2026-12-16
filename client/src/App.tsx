@@ -17,6 +17,7 @@ import {
   AvisoLegalGate,
   hasAcceptedLegalNotice,
 } from "@/components/AvisoLegalGate";
+import { hasDismissedEntryCover } from "@/data/entryCover";
 import { ToastProvider } from "@/components/Toast";
 import { SkeletonShimmer } from "@/components/SkeletonShimmer";
 
@@ -68,6 +69,11 @@ const MissaoSaudePage = lazy(() => import("@/pages/missao-saude"));
 const SplashScreen = lazy(() =>
   import("@/components/SplashScreen").then(({ SplashScreen }) => ({
     default: SplashScreen,
+  })),
+);
+const EntryCover = lazy(() =>
+  import("@/components/EntryCover").then(({ EntryCover }) => ({
+    default: EntryCover,
   })),
 );
 const SnapPage = lazy(() => import("@/pages/snap"));
@@ -654,6 +660,10 @@ function shouldShowOnboarding(): boolean {
 function App() {
   const [showOnboarding, setShowOnboarding] = useState(shouldShowOnboarding);
   const [splashComplete, setSplashComplete] = useState(canSkipSplash);
+  const [coverDismissed, setCoverDismissed] = useState(hasDismissedEntryCover);
+  // A porta de entrada é a rota inicial: a raiz redireciona ao login em
+  // ~1s, então a decisão da capa congela o caminho de ENTRADA, não o atual.
+  const [enteredAtRoot] = useState(() => getCurrentHashPath() === "/");
   const [appReady, setAppReady] = useState(false);
   const [legalAccepted, setLegalAccepted] = useState(hasAcceptedLegalNotice);
   const [currentPath, setCurrentPath] = useState(getCurrentHashPath);
@@ -688,6 +698,10 @@ function App() {
   // O hash real também entra na condição para que o clique em "Ler Termos"
   // esconda o onboarding já no mesmo render em que registra o aceite.
   const isRootRoute = currentPath === "/" && getCurrentHashPath() === "/";
+  // Capa de entrada obrigatória: só para quem entra pela porta da frente
+  // (raiz), uma vez por sessão, depois do splash — links profundos nunca
+  // passam por ela.
+  const coverVisible = splashComplete && enteredAtRoot && !coverDismissed;
   const onboardingVisible =
     splashComplete && legalAccepted && showOnboarding && isRootRoute;
   const auxiliarySurfacesVisible =
@@ -712,6 +726,11 @@ function App() {
                       awaiting={!appReady}
                       onComplete={() => setSplashComplete(true)}
                     />
+                  </Suspense>
+                )}
+                {coverVisible && (
+                  <Suspense fallback={null}>
+                    <EntryCover onEnter={() => setCoverDismissed(true)} />
                   </Suspense>
                 )}
                 {onboardingVisible && (

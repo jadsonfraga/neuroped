@@ -61,8 +61,45 @@ Texto integral de cada passo: `client/src/data/parentTour.ts`.
 - A tour da equipe (`WelcomeTour`) e o `Onboarding` profissional não foram
   tocados: esta tour é exclusiva do Espaço das Famílias.
 
+## Capa de entrada obrigatória (adição de 2026-12-16, mesma PR)
+
+Tela cheia ao entrar no app, com a identidade NeuroPed SDG: escudo do
+Dr. Jadson Fraga, nome, credenciais (CRM-PE 25227 · RQE 17756), o lema
+"Soli Deo Gloria" e um único botão **Entrar**. Paleta e malha neural são
+as da abertura já aprovada (variáveis `--splash-*`).
+
+Comportamento (escolhas registradas):
+
+- **Uma vez por sessão** — a dispensa fica em `sessionStorage`
+  (`np_capa_entrada_v1_done`); fechar e reabrir o app mostra a capa de
+  novo, navegar na mesma sessão não. (A leitura também honra a chave em
+  `localStorage` apenas porque as suítes de navegador do repositório
+  pré-semeiam as travas de primeira visita por lá; o app nunca escreve
+  essa chave em `localStorage`.)
+- **Só na porta de entrada** — a decisão congela a rota de ENTRADA: quem
+  chega pela raiz vê a capa (a raiz redireciona ao login em ~1s, e a capa
+  permanece até a dispensa); quem chega por link profundo (convite,
+  WhatsApp, escala) nunca é bloqueado por ela — o mesmo critério que o
+  splash e o onboarding já usam.
+- **Saída só deliberada** — botão Entrar ou tecla ESC; foco inicial no
+  botão, diálogo modal acessível, animações desligadas em
+  `prefers-reduced-motion`, conferida em 320px, 390px e desktop.
+- **Ordem das camadas** — splash → capa → aviso legal → onboarding/tour:
+  a capa é a camada mais externa (z-index 500) e, dispensada, todos os
+  fluxos seguem exatamente como antes. A tour dos pais continua na
+  primeira visita de `/familia`, depois da capa.
+
+Arquivos: `client/src/components/EntryCover.tsx` + `EntryCover.css`,
+`client/src/data/entryCover.ts`, montagem em `client/src/App.tsx`,
+contrato em `tests/unit/entry-cover-static.test.mjs` e prova de
+comportamento em `tests/e2e/entry-cover-preview.mjs` (7 provas: abre na
+entrada, foco no Entrar, dispensa pelo botão, não reaparece na sessão,
+link profundo livre, sessão nova mostra de novo, ESC dispensa).
+
 ## Rollback
 
 Reverter o commit da PR: a tour some por completo (componente, dados,
 CSS, teste e o botão em `/familia`); nenhuma migração, nenhum dado e
-nenhuma rota são afetados.
+nenhuma rota são afetados. A capa de entrada sai junto no mesmo revert
+(componente, dados, CSS, montagem no `App.tsx` e a chave semeada em
+`scripts/lib/browser-audit-runtime.mjs`).
