@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
+import { auditBrowserLaunchOptions } from "../../scripts/lib/browser-audit-runtime.mjs";
 
 const PORT = Number(process.argv[2] || 4321);
 const DIST = join(process.cwd(), "dist", "public");
@@ -31,7 +32,7 @@ const server = createServer(async (req, res) => {
 });
 
 await new Promise((r) => server.listen(PORT, r));
-const browser = await chromium.launch();
+const browser = await chromium.launch(auditBrowserLaunchOptions());
 const cover = (page) => page.locator('[data-testid="entry-cover"]');
 
 try {
