@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { ClinicalReport } from "@/components/ClinicalReport";
 import { SaveToPatient } from "@/components/SaveToPatient";
 import { BrandMark } from "@/components/BrandAssets";
+import { ListenButton } from "@/components/aventura";
 import { celebrate } from "@/lib/confetti";
 import { softSuccess, softWhoosh } from "@/lib/softSounds";
 import { useAuth } from "@/contexts/AuthContext";
@@ -374,6 +375,7 @@ function ItemStage({
           {domainLabel(run.meta.domain, age)} · {item.kind === "say" ? "a criança responde falando" : item.kind === "build" ? "a criança monta com as letras" : "a criança toca na resposta"}
         </p>
         <p className="relative mt-1 whitespace-pre-line text-base font-semibold leading-relaxed text-foreground sm:text-lg">{item.say}</p>
+        <ListenButton text={item.say} className="relative mt-3" />
       </div>
 
       {item.kind === "tap" && <TapBody key={item.id} item={item} selected={record.touch} onPick={onTouch} />}

@@ -67,3 +67,5 @@ jobs:
       - run: npm run check
       - run: npx playwright install --with-deps chromium
       - run: node tests/e2e/kid-activity-frame.mjs
+      - name: E2E voz, progresso e comemoração
+        run: node tests/e2e/kid-voz-e-progresso.mjs
