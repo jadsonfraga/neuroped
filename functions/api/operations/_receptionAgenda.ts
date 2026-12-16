@@ -7,7 +7,7 @@
  * chave é conferida no servidor em cada chamada: desligada = 403, nada lido.
  *
  * - cadastro da marcação: data de nascimento, particular/convênio e cidade,
- *   cifrados (migração 0050, espelhada no bootstrap abaixo);
+ *   cifrados (migração 0051, espelhada no bootstrap abaixo);
  * - histórico da consulta: quem mudou o quê e quando, da trilha operacional;
  * - retornos sem próxima consulta: crianças atendidas sem consulta futura.
  */
@@ -30,7 +30,7 @@ export function receptionAgendaEnabled(db: D1Database, clinicId: string): Promis
   return isClinicFeatureEnabled(db, clinicId, "reception_agenda");
 }
 
-/** Mesmo SQL da 0050: as rotas funcionam antes de a migração rodar. */
+/** Mesmo SQL da 0051: as rotas funcionam antes de a migração rodar. */
 const REGISTRATION_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS appointment_registrations (
   appointment_id TEXT PRIMARY KEY REFERENCES appointments(id) ON DELETE CASCADE,
