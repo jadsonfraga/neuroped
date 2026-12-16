@@ -147,6 +147,7 @@ self.addEventListener("fetch", (event) => {
 
   // Documentos independentes/microsites: nunca shell offline nem cache.
   if (url.pathname === "/combinado.html" || url.pathname === "/combinado.js") return;
+  if (url.pathname === "/presenca.html" || url.pathname === "/presenca" || url.pathname === "/presenca.js") return;
   if (/(?:^|\/)historico-boaconsulta(?:\/|$)/.test(url.pathname)) return;
   if (url.pathname === "/superpowers/frame.html") return;
   // URL limpa servida pelo Cloudflare Pages após o 308 de /superpowers/frame.html.

@@ -295,6 +295,8 @@ export function buildPatientMessage(
     status?: string | null;
     context: NotificationContext;
     manageUrl?: string | null;
+    /** Link de "confirmo que vou" (lacuna 8, flag desligada por padrão). Só no lembrete de consulta confirmada. */
+    confirmUrl?: string | null;
   },
 ): string {
   const when = formatPatientDateTime(input.startsAtLocal, input.timezone ?? PATIENT_TIMEZONE);
@@ -327,7 +329,9 @@ export function buildPatientMessage(
       // como confirmada; remarcar/cancelar é sempre com a recepção.
       return input.status === "requested"
         ? `Lembrete: sua solicitação de consulta${whom} para ${when} ainda aguarda confirmação da clínica. Se precisar mudar, fale com a recepção.`
-        : `Lembrete: sua consulta${whom} é em ${when}. Se precisar remarcar ou cancelar, fale com a recepção.`;
+        : input.confirmUrl
+          ? `Lembrete: sua consulta${whom} é em ${when}. Para avisar que vai comparecer, abra ${input.confirmUrl} e toque em "Confirmo que vou". Se precisar remarcar ou cancelar, fale com a recepção.`
+          : `Lembrete: sua consulta${whom} é em ${when}. Se precisar remarcar ou cancelar, fale com a recepção.`;
     default:
       return `Atualização da consulta${whom} de ${when}: status ${input.status ?? template}.`;
   }

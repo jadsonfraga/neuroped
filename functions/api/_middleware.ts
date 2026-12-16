@@ -83,6 +83,10 @@ const PUBLIC_API_PATHS = new Set([
   "/api/public-scale",
   "/api/public-family-portal",
   "/api/public-followup",
+  // Confirmação de presença a partir do lembrete (desligada por padrão por
+  // ATTENDANCE_CONFIRMATION_ENABLED; sem a flag responde 404). O handler valida
+  // o token de 256 bits do link; só registra presença, nunca remarca/cancela.
+  "/api/public-attendance",
   // O webhook do provedor de cobrança se autentica sozinho por
   // `asaas-access-token` (comparação em tempo constante, ≥32 caracteres,
   // functions/api/billing/_provider.ts validateAsaasWebhook) e falha fechado
