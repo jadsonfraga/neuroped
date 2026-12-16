@@ -36,13 +36,11 @@ export const CHILD_EXIT_HOLD_MS = 900;
  */
 export function childExitGuardScript(): string {
   return `<script data-neuroped-child-exit-guard>(function(){"use strict";var ids=${JSON.stringify(CHILD_EXIT_BUTTON_IDS)},hold=${CHILD_EXIT_HOLD_MS},down=null,armed=null;
-function target(e){var t=e.target;return t&&t.closest?t.closest(ids.map(function(i){return"#"+i}).join(",")):null}
-function hint(b,text){var id=b.id+"-adult-hint",h=document.getElementById(id);if(!h){h=document.createElement("span");h.id=id;h.setAttribute("aria-live","polite");h.style.cssText="display:block;font-size:.8rem;margin-top:.25rem";b.insertAdjacentElement("afterend",h);b.setAttribute("aria-describedby",id)}h.textContent=text}
-function note(b){var id=b.id+"-adult-note",n=document.getElementById(id);if(!n){n=document.createElement("span");n.id=id;n.style.cssText="display:block;font-size:.8rem;margin-top:.25rem";b.insertAdjacentElement("afterend",n)}n.textContent="Adulto: segure este botão por 1 segundo para voltar. Isso não registra uma resposta e mantém a atividade aberta. Se recarregar ou sair da página, o preenchimento local pode ser perdido."}
-ids.forEach(function(id){var b=document.getElementById(id);if(b)note(b)});
+function target(e){var t=e.target;return t&&t.closest?t.closest(ids.map(function(i){return"#"+i}).concat("[data-adult-hold]").join(",")):null}
+function hint(b,text){var id=b.id+"-adult-hint",h=document.getElementById(id);if(!h){h=document.createElement("span");h.id=id;h.setAttribute("aria-live","polite");h.style.cssText="position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);max-width:90vw;padding:.4rem .7rem;border-radius:.6rem;background:CanvasText;color:Canvas;font-size:.9rem;z-index:10;pointer-events:none";b.insertAdjacentElement("afterend",h);b.setAttribute("aria-describedby",id)}h.hidden=!text;h.textContent=text}
 document.addEventListener("pointerdown",function(e){var b=target(e);if(!b)return;down=b;armed=null;hint(b,"Adulto: continue segurando…");setTimeout(function(){if(down===b){armed=b;hint(b,"Pode soltar.")}},hold)},true);
 ["pointerup","pointercancel"].forEach(function(n){document.addEventListener(n,function(){down=null},true)});
-document.addEventListener("click",function(e){var b=target(e);if(!b)return;if(e.detail===0||armed===b){armed=null;var h=document.getElementById(b.id+"-adult-hint");if(h)h.textContent="";return}e.preventDefault();e.stopImmediatePropagation();hint(b,"Adulto: segure o botão por 1 segundo para voltar.")},true);
+document.addEventListener("click",function(e){var b=target(e);if(!b)return;if(e.detail===0||armed===b){armed=null;var h=document.getElementById(b.id+"-adult-hint");if(h)h.textContent="";return}e.preventDefault();e.stopImmediatePropagation();hint(b,"Adulto: segure o botão por 1 segundo para "+(b.getAttribute&&b.getAttribute("data-adult-hold")||"voltar")+"."+(ids.indexOf(b.id)>=0?" Isso não registra uma resposta e mantém a atividade aberta. Se recarregar ou sair da página, o preenchimento local pode ser perdido.":""))},true);
 })();</script>`;
 }
 
