@@ -12,10 +12,10 @@ import {
   CIRCUITO_CONTEXT_OPTIONS, CIRCUITO_DOMAINS, CIRCUITO_LIMIT_MINUTES, CIRCUITO_OUTCOMES, CIRCUITO_VERSION,
   applySubstitution, buildRoute, childJourney, circuitoDomainLabels, circuitoOutcomeLabels,
   applyPresentationEvent, clearOutcome, confirmOffScreenPresentation, createSession, elapsedMs, markStationOpened, materialBox, pauseSession,
-  presentStation, presentationBlockReason, recordOutcome, recordSceneOutcome, renderDomainMapText, renderSessionSummaryText,
+  presentStation, presentationBlockReason, recordOutcome, recordSceneOutcome, renderDomainMapText, renderDoctorReviewText, renderSessionSummaryText, nextActionHint,
   resumeSession, reviseOutcome, routeCoverage, stationCard,
   type CircuitoDomain, type CircuitoOutcome, type CircuitoResources, type CircuitoRoute,
-  type CircuitoSession,
+  type CircuitoSession, type CircuitoStation,
 } from "./circuito60";
 import {
   comprehensionLabels, comprehensionReading, sceneStyleForAge, type Comprehension,
@@ -88,9 +88,9 @@ export default function Circuito60() {
   );
   // Fila de APLICAÇÃO: só estações ativas. Lacunas e indisponibilidades ficam
   // na preparação e na revisão, com o motivo — nunca como cartão a aplicar.
-  const ordered = session
+  const ordered: CircuitoStation[] = session
     ? session.order.map((id) => session.route.stations.find((s) => s.id === id))
-      .filter((s) => s?.status === "ativa")
+      .filter((s): s is CircuitoStation => s?.status === "ativa")
     : [];
   const station = ordered[index];
   // Exibir o cartão da estação no painel adulto marca a visita (nunca a
@@ -349,9 +349,9 @@ export default function Circuito60() {
       <header className="space-y-2 rounded-3xl border p-5">
         <h1 className="text-2xl font-bold sm:text-3xl">Circuito Amanda 60</h1>
         <p className="text-sm text-muted-foreground">
-          {CIRCUITO_VERSION}. Rota observacional de até 60 minutos nos cinco domínios, usando só
-          atividades já existentes na Amanda. Lacuna sem atividade aprovada aparece como
-          “aguardando decisão clínica” e é pulável.
+          {CIRCUITO_VERSION}. Rota observacional nos cinco domínios, com as atividades da Amanda
+          e, onde a faixa não tinha estação de um domínio, a cobertura autoral de lacuna criada
+          por decisão do Dr. Jadson (2026-12-15) — os cinco domínios têm estação em toda faixa.
         </p>
         <p role="note" className="rounded-xl border p-3 text-sm">
           Registro temporário nesta aba, sem identificador: nada é enviado, salvo ou gravado.
@@ -432,7 +432,9 @@ export default function Circuito60() {
             <div className="space-y-3">
               <h2 className="font-semibold">
                 {preview.band} · {preview.plannedMinutes} min ativos + {preview.transitionMinutes} min de
-                transições (teto de 60)
+                transições = {preview.totalWithTransitions} min no total
+                {preview.totalWithTransitions > 60 &&
+                  " — a cobertura completa pode passar de 60 min (decisão do Dr. Jadson, 2026-12-15): vale o tempo real da rota, sem travar a sessão; o que não couber fica declarado como não alcançado, nunca some."}
               </h2>
               {preview.mediatedOnly && (
                 <p className="text-sm">Abaixo de 24 meses: somente observação mediada com o cuidador, sem estímulo digital ao bebê.</p>
@@ -534,6 +536,9 @@ export default function Circuito60() {
               : " — todos completos."}
           </p>}
           {paused && <p role="status">Sessão em pausa — o relógio está congelado. Retome do mesmo ponto quando houver clima.</p>}
+          <p role="status" className="rounded-lg border bg-muted/40 p-2 text-sm font-medium">
+            {nextActionHint(session, ordered, index)}
+          </p>
 
           {!session.route.mediatedOnly && <Button variant="outline" className="min-h-11" onClick={() => setChildOpen(true)}>Mostrar mapa à criança</Button>}
 
@@ -687,6 +692,10 @@ export default function Circuito60() {
           <h3 className="font-semibold">Resumo legível da sessão</h3>
           <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border p-3 text-sm">
             {renderSessionSummaryText(session)}
+          </pre>
+          <h3 className="font-semibold">Revisão de uma página para o médico</h3>
+          <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border p-3 text-sm">
+            {renderDoctorReviewText(session)}
           </pre>
           <h3 className="font-semibold">Mapa descritivo por domínio</h3>
           <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border p-3 text-sm">

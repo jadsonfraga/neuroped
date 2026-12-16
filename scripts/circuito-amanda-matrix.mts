@@ -5,14 +5,14 @@ const months = [0, 1, 3, 6, 9, 12, 15, 18, 24, 36, 48, 60, 72, 108, 144, 180, 21
 const out = [
   "# Circuito Amanda 60 · matriz de curadoria", "",
   "Gerado de `buildRoute`. Roteiro observacional experimental; esta matriz não valida conteúdo clínico.",
-  "A flag `VITE_CIRCUITO_AMANDA_60` está desligada por padrão. Ativar apenas após decisão clínica. A Amanda atual permanece na rota `/amanda`.", "",
+  "O piloto do Circuito Amanda 60 está LIGADO em produção desde 2026-12-15 (prova por SHA servido). A Amanda clássica permanece acessível na rota `/amanda`. Desde 2026-12-15 20:00, por decisão expressa do Dr. Jadson, as lacunas da matriz são preenchidas automaticamente com atividades autorais de cobertura (`circuito60Lacunas.ts`), sem escore, corte ou diagnóstico.", "",
   "## Inventário preservado", "",
   "Amanda v1.8 já oferece 17 faixas, preparação, EON, DIRECT-5, Reconhecimento Visual, Só tablet, TabletExamCard, pausa, revisão e prévia temporária. A rota `/amanda` e seus contratos de navegação permanecem. Escalas, prontuário, agenda, documentos/PDF, perfis e permissões não são modificados por este incremento. Não foram adicionados API, schema ou IDs persistidos.",
   "A classificação abaixo é apenas leitura da atividade de origem existente. Uma via de resposta por desenho não comprova, por si, observação de motricidade fina. Onde há ambiguidade, o domínio fica pendente.", "",
   "| Faixa | Minutos ativos atuais | Linguagem | Interação social | Cognição/conhecimento | Motricidade grossa | Motricidade fina |", "|---|---:|---|---|---|---|---|",
 ];
 const pending: string[] = [];
-const details: string[] = ["", "## Cartões existentes por faixa", "", "Cada linha reproduz o texto da atividade existente; não acrescenta critério clínico. Tempo máximo individual e variação de apoio ainda precisam de decisão clínica.", ""];
+const details: string[] = ["", "## Cartões existentes por faixa", "", "Cada linha reproduz o texto da atividade de origem; as estações de cobertura autoral de lacuna reproduzem o cartão criado em 2026-12-15. Nenhuma linha acrescenta critério clínico, escore ou corte.", ""];
 for (const month of months) {
   const route = buildRoute({ months: month, neonatal: month === 0 ? "early" : "" });
   if (!route) throw new Error(`Sem rota para ${month} meses`);

@@ -17,6 +17,7 @@ import {
   type CircuitoRoute, type CircuitoSession,
 } from "../../client/src/features/amanda/circuito60";
 import { planTwoPhases } from "../../client/src/features/amanda/circuito60DuasFases";
+import { COVERAGE_SOURCE } from "../../client/src/features/amanda/circuito60Lacunas";
 import {
   comprehensionLabels, comprehensionReading, pragmaticScenesForAge,
 } from "../../client/src/features/social-mind/pragmaticScenes";
@@ -84,11 +85,20 @@ test("sem tablet: estação de cena declara sem oportunidade (recurso), nunca so
     "cena sem oportunidade não pode contar no tempo planejado");
 });
 
-test("orçamento: com as cenas, planejado e total com transições seguem ≤ 60 em 0–239 meses", () => {
+test("orçamento: planejado ≤ 60 sempre; o total só passa de 60 pela cobertura autoral de lacuna (decisões 17:50 e 20:00 de 2026-12-15)", () => {
   for (let months = 0; months <= 239; months += 1) {
     const route = routeFor(months);
     assert.ok(route.plannedMinutes <= 60, `${months}m: planejado ${route.plannedMinutes} > 60`);
-    assert.ok(route.totalWithTransitions <= 60, `${months}m: total ${route.totalWithTransitions} > 60`);
+    // Sem as estações de cobertura de lacuna, o conteúdo aprovado (plano +
+    // cenas) segue cabendo nos 60 — ele nunca cresceu. O excesso, quando
+    // existe, é exatamente a cobertura que o titular mandou criar e religar
+    // "mesmo que passe de 60 minutos", com o total real visível no painel.
+    const coverage = route.stations.filter((s) => s.source === COVERAGE_SOURCE && s.status === "ativa");
+    const coverageCost = coverage.reduce((sum, s) => sum + s.minutes + 1, 0);
+    assert.ok(route.totalWithTransitions <= 60 + coverageCost,
+      `${months}m: total ${route.totalWithTransitions} > 60 + cobertura ${coverageCost}`);
+    const withoutCoverage = route.totalWithTransitions - coverageCost;
+    assert.ok(withoutCoverage <= 60, `${months}m: sem a cobertura, o total seria ${withoutCoverage} > 60`);
   }
 });
 

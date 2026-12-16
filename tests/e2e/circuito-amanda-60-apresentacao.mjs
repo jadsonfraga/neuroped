@@ -63,8 +63,12 @@ try {
     await page.getByLabel("Idade em meses completos").fill("48");
     await page.getByRole("button", { name: "Iniciar circuito" }).click();
 
-    // Painel adulto: estação de abertura → próxima é a História (EON).
+    // Painel adulto: abertura → cobertura social autoral (2026-12-15 20:00:
+    // a lacuna dos 4 anos virou a estação "Faz de conta a dois", essencial
+    // logo após a abertura) → próxima é a História (EON).
     await page.getByRole("article", { name: "Painel da assistente" }).waitFor();
+    await page.getByRole("button", { name: "Próxima estação" }).click();
+    await page.getByRole("heading", { name: "Faz de conta a dois: cuidar e conversar" }).waitFor();
     await page.getByRole("button", { name: "Próxima estação" }).click();
     await page.getByRole("heading", { name: "História em três cenas" }).waitFor();
 
