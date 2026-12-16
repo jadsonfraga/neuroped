@@ -113,3 +113,23 @@ Regras que nenhum item pode quebrar:
   atividade; o app não tem esse conteúdo, e nada foi inventado.
 - Teste: `tests/unit/plano-familia.test.ts` (em `npm run test:quick-wins`).
 - **Rollback:** retirar a flag do build.
+
+## Lacuna 16 — Comentário do clínico no diário
+
+- **Flags:** `DIARY_COMMENTS_ENABLED="true"` (servidor) e `VITE_DIARIO_COMENTARIO="1"` (tela). Ausentes = desligadas.
+- **Com as flags desligadas:** diários, correção e anulação ficam idênticos; o
+  servidor recusa campos de comentário (`DIARY_COMMENT_DISABLED`).
+- **Com as flags ligadas:** cada registro do diário (sessão LIVE) ganha
+  "Comentar este registro". O comentário entra por **sucessão** do registro,
+  o mesmo caminho da correção. Assim herda cifragem, histórico, exportação e
+  eliminação LGPD sem tabela nova. O servidor exige que campos, data e origem
+  do relato fiquem idênticos (`DIARY_COMMENT_MUST_KEEP_REPORT`).
+- "Para a família": o comentário passa pela mesma trava de termos do Portal
+  (sem diagnóstico, classificação, escore, promessa ou dose) e pode ser
+  copiado para as orientações do próximo link do Portal da família. Nada é
+  enviado automaticamente.
+- Limite honesto: a família ainda não escreve no diário pelo app (os registros
+  são lançados pela equipe), então o "diário bidirecional" completo depende
+  de uma decisão de produto sobre acesso da família.
+- Teste: `tests/unit/live-diary-comments.test.ts` (em `npm run test:live-diaries`).
+- **Rollback:** retirar as flags.
