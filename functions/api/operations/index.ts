@@ -53,6 +53,7 @@ import {
   type OperationsProviderChoice,
 } from "./_access";
 import { resolveOperationsContext, type OperationsContextFailure } from "./_context";
+import { scaleReminderEnabled, sweepDueScaleReminders, type ScaleReminderEnv } from "../scale/_reminders";
 import {
   attendanceBaseUrl,
   attendanceConfirmationEnabled,
@@ -665,6 +666,13 @@ export const onRequestGet: PagesFunction<OperationsEnv> = async (context) => {
       return deniedResponse(getContextUser(context), prepared?.failure);
     }
     const url = new URL(context.request.url);
+    // Lacuna 7 (flag desligada por padrão): abrir a agenda também libera os
+    // lembretes de questionário vencidos da clínica, fora do caminho da
+    // resposta (waitUntil). Sem a flag, nada é agendado; falha nunca afeta a agenda.
+    const reminderEnv = env as OperationsEnv & ScaleReminderEnv;
+    if (scaleReminderEnabled(reminderEnv) && typeof context.waitUntil === "function") {
+      context.waitUntil(sweepDueScaleReminders(env.DB, reminderEnv, prepared.clinicId).then(() => undefined));
+    }
     if (url.searchParams.get("resource") === "day") {
       const date = (url.searchParams.get("date") ?? "").trim();
       if (!isValidLocalDate(date)) return errorResponse("Data inválida.", "VALIDATION_ERROR", 400);
