@@ -113,12 +113,12 @@ const fmt = (v: number | null | undefined, digits = 0): string =>
 function FaceStimulus() {
   return (
     <svg viewBox="0 0 200 200" className="h-full w-full" aria-label="Rosto esquemático">
-      <circle cx="100" cy="100" r="78" fill="#f6d9b8" stroke="#b98a5a" strokeWidth="3" />
-      <circle cx="70" cy="88" r="10" fill="#263238" />
-      <circle cx="130" cy="88" r="10" fill="#263238" />
-      <path d="M100 96 q6 14 -2 20" stroke="#b98a5a" strokeWidth="4" fill="none" strokeLinecap="round" />
-      <path d="M66 138 q34 24 68 0" stroke="#8d5a3a" strokeWidth="5" fill="none" strokeLinecap="round" />
-      <path d="M52 62 q14 -12 30 -4 M118 58 q16 -8 30 4" stroke="#6d4c2f" strokeWidth="5" fill="none" strokeLinecap="round" />
+      <circle cx="100" cy="100" r="78" className="fill-amber-200 stroke-amber-700" strokeWidth="3" />
+      <circle cx="70" cy="88" r="10" className="fill-slate-800" />
+      <circle cx="130" cy="88" r="10" className="fill-slate-800" />
+      <path d="M100 96 q6 14 -2 20" className="fill-none stroke-amber-700" strokeWidth="4" strokeLinecap="round" />
+      <path d="M66 138 q34 24 68 0" className="fill-none stroke-amber-900" strokeWidth="5" strokeLinecap="round" />
+      <path d="M52 62 q14 -12 30 -4 M118 58 q16 -8 30 4" className="fill-none stroke-yellow-900" strokeWidth="5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -126,7 +126,7 @@ function FaceStimulus() {
 function GeometricStimulus() {
   return (
     <svg viewBox="0 0 200 200" className="h-full w-full" aria-label="Padrão geométrico">
-      <rect x="10" y="10" width="180" height="180" fill="#eceff1" />
+      <rect x="10" y="10" width="180" height="180" className="fill-slate-100" />
       {Array.from({ length: 6 }, (_, r) =>
         Array.from({ length: 6 }, (_, c) => (
           <rect
@@ -135,11 +135,11 @@ function GeometricStimulus() {
             y={16 + r * 30}
             width="24"
             height="24"
-            fill={(r + c) % 2 === 0 ? "#37474f" : "#90a4ae"}
+            className={(r + c) % 2 === 0 ? "fill-slate-700" : "fill-slate-400"}
           />
         )),
       )}
-      <circle cx="100" cy="100" r="20" fill="#c62828" />
+      <circle cx="100" cy="100" r="20" className="fill-red-700" />
     </svg>
   );
 }
@@ -164,10 +164,10 @@ function TrajectorySvg({ trial }: { trial: TrialResult }) {
     .join(" ");
   return (
     <svg viewBox="0 0 100 62.5" className="w-full rounded border border-slate-200 bg-white" role="img" aria-label="Trajetória do olhar">
-      <rect x="0" y="0" width="100" height="62.5" fill="#fafafa" />
-      {pts && <polyline points={pts} fill="none" stroke="#1565c0" strokeWidth="0.35" opacity="0.75" />}
+      <rect x="0" y="0" width="100" height="62.5" className="fill-slate-50" />
+      {pts && <polyline points={pts} className="fill-none stroke-sky-700" strokeWidth="0.35" opacity="0.75" />}
       {valid.length > 0 && (
-        <circle cx={(valid[0].x as number) / trial.stage.widthPx * 100} cy={(valid[0].y as number) / trial.stage.heightPx * 62.5} r="1.1" fill="#2e7d32" />
+        <circle cx={(valid[0].x as number) / trial.stage.widthPx * 100} cy={(valid[0].y as number) / trial.stage.heightPx * 62.5} r="1.1" className="fill-emerald-700" />
       )}
     </svg>
   );
@@ -192,8 +192,6 @@ function HeatmapCanvas({ trial }: { trial: TrialResult }) {
       if (grid[r * COLS + c] > max) max = grid[r * COLS + c];
     }
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#fafafa";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (max === 0) return;
     const cw = canvas.width / COLS;
     const ch = canvas.height / ROWS;
@@ -201,7 +199,8 @@ function HeatmapCanvas({ trial }: { trial: TrialResult }) {
       for (let c = 0; c < COLS; c++) {
         const v = grid[r * COLS + c] / max;
         if (v <= 0) continue;
-        ctx.fillStyle = `rgba(${Math.round(255 * v)}, ${Math.round(120 * (1 - v))}, 30, ${0.25 + 0.75 * v})`;
+        // Escala verde -> vermelho conforme a densidade (notação HSL padrão).
+        ctx.fillStyle = `hsl(${Math.round(120 * (1 - v))} 80% 45% / ${0.25 + 0.75 * v})`;
         ctx.fillRect(c * cw, r * ch, cw, ch);
       }
     }
@@ -267,7 +266,7 @@ export default function EyeLabPage() {
     // Indicadores ao vivo por DOM direto (sem re-render a cada quadro).
     if (faceBadgeRef.current) {
       faceBadgeRef.current.textContent = s.face ? "Rosto detectado" : "Rosto não detectado";
-      faceBadgeRef.current.style.color = s.face ? "#2e7d32" : "#c62828";
+      faceBadgeRef.current.className = `pb-1 text-sm font-semibold ${s.face ? "text-emerald-700" : "text-red-700"}`;
     }
     const model = modelRef.current;
     const stage = stageSizeRef.current;
