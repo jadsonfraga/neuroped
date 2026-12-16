@@ -185,6 +185,7 @@ const AgendaPage = lazy(() => import("@/pages/agenda"));
 const MemoriaClinicaPage = lazy(() => import("@/pages/memoria-clinica"));
 const AgendarPage = lazy(() => import("@/pages/agendar"));
 const MarcacaoPage = lazy(() => import("@/pages/marcacao"));
+const EyeLabPage = lazy(() => import("@/pages/eye-lab"));
 const RecepcaoPage = lazy(() => import("@/pages/recepcao"));
 const ExamePorIdade = lazy(() => import("@/pages/exame-por-idade"));
 const HabilidadesSociais = lazy(() => import("@/pages/habilidades-sociais"));
@@ -343,6 +344,7 @@ function AppRouter() {
             <Route path="/observa-tea-2a6" component={TrilhaTeaPage} />
             <Route path="/psiquiatria" component={PsiquiatriaGuiaPage} />
             <Route path="/bateria-jadson" component={BateriaJadsonPage} />
+            <Route path="/eye-lab" component={EyeLabPage} />
             <Route path="/emdi" component={EmdiPage} />
             <Route path="/eaf" component={EafPage} />
             <Route path="/ecsm" component={EcsmPage} />
