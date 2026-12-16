@@ -94,7 +94,12 @@ async function play(age) {
   await nextWorld().click();
   await page.getByTestId("drx-world-ditado").waitFor();
   for (let i = 0; i < 8; i++) {
-    await btn("Aplicador: mostrar palavra").click();
+    if (i === 0) {
+      await btn("Aplicador: mostrar palavra").click();
+      await page.waitForTimeout(300);
+      assert.equal(await page.getByTestId("drx-ditado-reveal").count(), 0, "um toque rápido não mostra a palavra do ditado");
+    }
+    await btn("Aplicador: mostrar palavra").press("Enter"); // segurar é o gesto do adulto; teclado ativa direto
     const reveal = (await page.getByTestId("drx-ditado-reveal").textContent()) ?? "";
     const target = /“([^”]+)”/.exec(reveal)?.[1] ?? "";
     if (i === 0) await shot("04-ditado");

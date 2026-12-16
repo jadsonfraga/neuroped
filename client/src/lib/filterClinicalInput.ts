@@ -1,5 +1,6 @@
 ﻿/** Entrada de navegação; não define normas nem diagnósticos. */
 import { searchSynonymGroups } from "@/data/scaleSearchAliases";
+import { approximateCorrectedMonths, parseGestationalWeeks } from "@shared/correctedAge";
 export interface ExactFilterAge { years: string; months: string }
 export interface FilterAgeBand { id: string; label: string; min: number; max: number }
 export interface ResolvedFilterAge {
@@ -91,6 +92,30 @@ export function resolveFilterAge(fields: ExactFilterAge | undefined, selectedBan
     ageBand: { min: band.min, max: band.max }, label: band.label,
     message: "Busca por faixa: alguns instrumentos atendem apenas parte dela. Confirme a idade exata antes de aplicar." };
 }
+/**
+ * Idade corrigida no Filtro (lacuna 4, VITE_IDADE_CORRIGIDA desligada por
+ * padrão). Só age sobre idade EXATA menor que 24 meses e semanas < 37; o
+ * resultado continua "exact" e passa a ser a idade usada na elegibilidade,
+ * mostrando sempre as duas idades. Não cria corte nem norma: só desloca a
+ * idade de navegação. Semanas inválidas falham fechado (idade a conferir).
+ */
+export function applyCorrectedFilterAge(resolved: ResolvedFilterAge, weeksText: string): ResolvedFilterAge {
+  const weeks = parseGestationalWeeks(weeksText);
+  if (weeks === "invalid") {
+    return invalidAge("Confira as semanas de gestação ao nascer: número inteiro entre 22 e 42, ou deixe em branco.");
+  }
+  if (resolved.status !== "exact" || resolved.ageMonths === null || weeks === null) return resolved;
+  const corrected = approximateCorrectedMonths(resolved.ageMonths, weeks);
+  if (corrected === null) return resolved;
+  return {
+    status: "exact",
+    ageMonths: corrected,
+    ageBand: null,
+    label: `${formatFilterAge(corrected)} (idade corrigida)`,
+    message: `Idade cronológica ${formatFilterAge(resolved.ageMonths)}; nasceu com ${weeks} semanas. A idade corrigida aproximada (desconta as semanas que faltaram para 40) é a usada nos resultados até os 24 meses. Confira com a data de nascimento.`,
+  };
+}
+
 /** Vocabulário de navegação, sem converter sintomas em diagnósticos. */
 export const COMPLAINT_SEARCH_TERMS: Readonly<Record<string, readonly string[]>> = {
   atraso: ["desenvolvimento", "marcos", "bebe", "lactente", "prematuro"],

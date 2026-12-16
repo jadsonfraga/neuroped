@@ -38,7 +38,6 @@
      deliberadamente mais específicos. Assim a mitigação touch permanece
      soberana mesmo se uma camada estética for carregada depois. */
   body header.fixed.lg\:hidden,
-  body [data-testid="mobile-primary-dock"] > nav,
   body #main-content:has(header a[href="/recepcao"]) [role="tablist"] {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;

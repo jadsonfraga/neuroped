@@ -69,7 +69,8 @@ export function Direct5ChildView({ task, taps, onTap, onBack, onPauseChange, adu
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-5 py-5 text-center">
           <Dialog.Title ref={heading} tabIndex={-1} className="text-2xl font-semibold">{paused ? "Atividade em pausa" : "Sua vez"}</Dialog.Title>
           {!paused && <ActivityPath label="Passos da oportunidade" steps={["Ver ou ouvir", "Sua vez", "Devolver a tela"]} current={!hidden && task.preview ? 0 : 1} />}
-          {!paused && rule && <p role="status" data-testid="direct5-rule" className="font-semibold">Regra {rule.current} · {rule.current === 1 ? "vermelho" : "azul"}</p>}
+          {/* A cor de cada regra é dita pela aplicadora; escrita na tela, viraria pista visual permanente para a criança. */}
+          {!paused && rule && <p role="status" data-testid="direct5-rule" className="font-semibold">Regra {rule.current}</p>}
           {!paused && rule?.current === 1 && taps.length < 24 && <Button type="button" variant="outline" aria-describedby={adultHold ? hintId : undefined} {...advanceRule.props}>Iniciar segunda regra</Button>}
           {!paused && <p data-testid="direct5-child-cue" className="mx-auto max-w-lg rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 text-base font-semibold sm:text-xl">
             {cueText}

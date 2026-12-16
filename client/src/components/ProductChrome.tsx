@@ -5,8 +5,8 @@ import { isPublicRoute, normalizePath } from "@/lib/publicRoutes";
 
 /**
  * Acabamento global que complementa, sem duplicar, o shell existente.
- * A navegação móvel continua pertencendo ao MobilePrimaryDock — que já aplica
- * RBAC, ocultação por rota e contratos de acessibilidade do NeuroPed.
+ * A navegação — também no celular — pertence só à sidebar (ordem do titular
+ * de 16/12/2026: sem barra de navegação inferior).
  */
 export function ProductChrome() {
   const [location] = useLocation();

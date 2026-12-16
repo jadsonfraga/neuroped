@@ -240,6 +240,12 @@ export interface Appointment {
   updatedAt: string;
   serviceName?: string;
   serviceModality?: BookingModality;
+  /**
+   * Quando a família tocou em "Confirmo que vou" no link do lembrete (lacuna
+   * 8). Só presente com ATTENDANCE_CONFIRMATION_ENABLED; vale para o horário
+   * atual da consulta. Não remarca nem cancela nada.
+   */
+  attendanceConfirmedAt?: string | null;
 }
 
 export interface WaitlistEntry {
@@ -382,6 +388,10 @@ export interface OperationsDashboard {
   notifications: NotificationOutboxItem[];
   /** Ausente em respostas antigas: tratar como envio manual. */
   emailDelivery?: EmailDeliveryStatus;
+  /** Chaves por clínica. Ausente em respostas antigas: tudo desligado. */
+  features?: { receptionAgenda: boolean };
+  /** Cadastro da marcação por consulta; só vem com a agenda da recepção ligada. */
+  registrations?: Record<string, import("./receptionAgenda").AppointmentRegistration>;
   metrics: OperationsMetrics;
   access: OperationsAccessContext;
   staff: OperationsStaffLink[];
