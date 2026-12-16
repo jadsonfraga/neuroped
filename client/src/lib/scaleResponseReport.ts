@@ -54,7 +54,7 @@ export function scaleResponseAnswerLabel(kind: ScaleResponseItemKind | undefined
 /** Texto da linha: um item não aplicado sempre se declara como tal, sem repetir o rótulo. */
 export function scaleResponseAnswerText(item: { answer: string; kind?: ScaleResponseItemKind }): string {
   const answer = clean(item.answer, "Não respondida");
-  if (item.kind === "not_applied" && !/^n[ãa]o aplicad/i.test(answer)) return `Não aplicado — ${answer}`;
+  if (item.kind === "not_applied" && !/^(registro:\s*)?n[ãa]o aplicad/i.test(answer)) return `Não aplicado — ${answer}`;
   return answer;
 }
 

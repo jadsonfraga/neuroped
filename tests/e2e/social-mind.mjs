@@ -139,6 +139,11 @@ try {
   await workspace.getByRole("button", { name: "Descartar rascunho", exact: true }).click();
   await page.getByRole("button", { name: "Descartar alterações", exact: true }).click();
   await report.waitFor();
+  // Uma tarefa registrada: as omitidas ficam fora do total e aparecem rotuladas como não aplicadas.
+  assert.match(await report.getByTestId("clinical-report-count").innerText(), /^1 item registrado · \d+ não aplicados?$/);
+  assert.equal(await report.locator('[data-item-kind="answer"]').count(), 1);
+  assert.equal(await report.locator('[data-item-kind="context"]').count(), 1);
+  assert.ok(await report.locator('[data-item-kind="not_applied"]').count() > 0);
   await workspace.getByRole("button", { name: "Reabrir tarefa", exact: true }).click();
   assert.equal(await workspace.getByRole("combobox", { name: "Resultado da tarefa" }).inputValue(), "not-evaluable");
   assert.deepEqual(errors, []);

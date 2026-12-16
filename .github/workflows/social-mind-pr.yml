@@ -13,6 +13,8 @@ on:
       - 'client/src/data/socialMindDiscovery.ts'
       - 'shared/social-mind-contract.ts'
       - 'tests/**/*social-mind*'
+      - 'tests/unit/clinical-report-not-applied.test.ts'
+      - 'client/src/lib/scaleResponseReport.ts'
       - 'tests/e2e/prontuario-release-gate.mjs'
       - 'tests/e2e/fixtures/run-live-scale-save-retry.mjs'
       - '.github/workflows/social-mind-pr.yml'
@@ -26,6 +28,8 @@ on:
       - 'client/src/components/SaveToPatient.tsx'
       - 'shared/social-mind-contract.ts'
       - 'tests/**/*social-mind*'
+      - 'tests/unit/clinical-report-not-applied.test.ts'
+      - 'client/src/lib/scaleResponseReport.ts'
       - '.github/workflows/social-mind-pr.yml'
 permissions:
   contents: read
