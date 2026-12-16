@@ -26,17 +26,17 @@ function SceneArt({ step }: { step: ParentTourStep }) {
     case "welcome":
       return (
         <svg viewBox="0 0 320 180" className="h-full w-full" role="img" aria-label="Mascote do NeuroPed acenando para a família">
-          <circle className="pt-sun" cx="278" cy="34" r="16" fill="#fbbf24" opacity="0.9" />
-          <ellipse className="pt-cloud" cx="60" cy="30" rx="30" ry="11" fill="#ffffff" opacity="0.85" />
-          <ellipse className="pt-cloud pt-cloud--b" cx="215" cy="20" rx="22" ry="9" fill="#ffffff" opacity="0.7" />
+          <circle className="pt-sun" cx="278" cy="34" r="16" fill="var(--tour-yellow)" opacity="0.9" />
+          <ellipse className="pt-cloud" cx="60" cy="30" rx="30" ry="11" fill="var(--tour-white)" opacity="0.85" />
+          <ellipse className="pt-cloud pt-cloud--b" cx="215" cy="20" rx="22" ry="9" fill="var(--tour-white)" opacity="0.7" />
           <rect x="0" y="146" width="320" height="34" fill="hsl(var(--primary) / 0.12)" />
           <image href={MASCOT_SRC} x="118" y="38" width="84" height="112" aria-label="Mascote do Dr. Jadson Fraga" />
-          <g stroke="#f59e0b" strokeWidth="3" strokeLinecap="round">
+          <g stroke="var(--tour-amber)" strokeWidth="3" strokeLinecap="round">
             <path className="pt-heart" d="M96 62 l0 -8" />
             <path className="pt-heart pt-heart--2" d="M86 74 l-7 -5" />
             <path className="pt-heart pt-heart--3" d="M228 66 l0 -8" />
           </g>
-          <g fill="#f472b6">
+          <g fill="var(--tour-pink)">
             <path className="pt-heart" transform="translate(226 96) scale(0.9)" d="M0 6 C-8 -4 -22 2 0 16 C22 2 8 -4 0 6 Z" />
             <path className="pt-heart pt-heart--2" transform="translate(86 108) scale(0.65)" d="M0 6 C-8 -4 -22 2 0 16 C22 2 8 -4 0 6 Z" />
             <path className="pt-heart pt-heart--3" transform="translate(248 128) scale(0.5)" d="M0 6 C-8 -4 -22 2 0 16 C22 2 8 -4 0 6 Z" />
@@ -46,39 +46,39 @@ function SceneArt({ step }: { step: ParentTourStep }) {
     case "growth":
       return (
         <svg viewBox="0 0 320 180" className="h-full w-full" role="img" aria-label="Escadinha de crescimento: bebê, criança pequena, criança maior e adolescente">
-          <ellipse className="pt-cloud" cx="52" cy="28" rx="26" ry="10" fill="#ffffff" opacity="0.8" />
+          <ellipse className="pt-cloud" cx="52" cy="28" rx="26" ry="10" fill="var(--tour-white)" opacity="0.8" />
           <g>
             <rect className="pt-step-dot" x="36" y="118" width="52" height="30" rx="8" fill="hsl(var(--primary) / 0.35)" />
             <rect className="pt-step-dot pt-step-dot--2" x="102" y="94" width="52" height="54" rx="8" fill="hsl(var(--primary) / 0.5)" />
             <rect className="pt-step-dot pt-step-dot--3" x="168" y="70" width="52" height="78" rx="8" fill="hsl(var(--primary) / 0.65)" />
             <rect className="pt-step-dot pt-step-dot--4" x="234" y="46" width="52" height="102" rx="8" fill="hsl(var(--primary) / 0.85)" />
           </g>
-          <g fill="#0f172a">
-            <circle className="pt-step-dot" cx="62" cy="102" r="9" fill="#f59e0b" />
-            <circle className="pt-step-dot pt-step-dot--2" cx="128" cy="74" r="10" fill="#10b981" />
-            <circle className="pt-step-dot pt-step-dot--3" cx="194" cy="48" r="11" fill="#0ea5e9" />
-            <circle className="pt-step-dot pt-step-dot--4" cx="260" cy="22" r="12" fill="#8b5cf6" />
+          <g fill="var(--tour-ink)">
+            <circle className="pt-step-dot" cx="62" cy="102" r="9" fill="var(--tour-amber)" />
+            <circle className="pt-step-dot pt-step-dot--2" cx="128" cy="74" r="10" fill="var(--tour-green)" />
+            <circle className="pt-step-dot pt-step-dot--3" cx="194" cy="48" r="11" fill="var(--tour-sky)" />
+            <circle className="pt-step-dot pt-step-dot--4" cx="260" cy="22" r="12" fill="var(--tour-violet)" />
           </g>
-          <path d="M62 92 Q128 52 194 34 T292 8" stroke="#f472b6" strokeWidth="3" strokeDasharray="6 7" fill="none" strokeLinecap="round" />
+          <path d="M62 92 Q128 52 194 34 T292 8" stroke="var(--tour-pink)" strokeWidth="3" strokeDasharray="6 7" fill="none" strokeLinecap="round" />
         </svg>
       );
     case "checklist":
       return (
         <svg viewBox="0 0 320 180" className="h-full w-full" role="img" aria-label="Prancheta de questionário sendo preenchida em casa, com itens marcados">
-          <path d="M52 66 L96 34 L140 66 V140 a8 8 0 0 1 -8 8 H60 a8 8 0 0 1 -8 -8 Z" fill="#ffffff" opacity="0.65" />
+          <path d="M52 66 L96 34 L140 66 V140 a8 8 0 0 1 -8 8 H60 a8 8 0 0 1 -8 -8 Z" fill="var(--tour-white)" opacity="0.65" />
           <g transform="translate(168 22)">
-            <rect x="0" y="0" width="104" height="136" rx="12" fill="#ffffff" stroke="hsl(var(--primary) / 0.4)" strokeWidth="2" />
+            <rect x="0" y="0" width="104" height="136" rx="12" fill="var(--tour-white)" stroke="hsl(var(--primary) / 0.4)" strokeWidth="2" />
             <rect x="30" y="-8" width="44" height="18" rx="8" fill="hsl(var(--primary))" />
             {[0, 1, 2].map((i) => (
               <g key={i} transform={`translate(16 ${34 + i * 34})`}>
                 <rect x="0" y="0" width="18" height="18" rx="5" fill="hsl(var(--primary) / 0.12)" />
-                <path className={`pt-check${i > 0 ? ` pt-check--${i + 1}` : ""}`} d="M4 9 l4 4 l7 -8" stroke="#10b981" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                <rect x="26" y="3" width="46" height="5" rx="2.5" fill="#cbd5e1" />
-                <rect x="26" y="12" width="34" height="5" rx="2.5" fill="#e2e8f0" />
+                <path className={`pt-check${i > 0 ? ` pt-check--${i + 1}` : ""}`} d="M4 9 l4 4 l7 -8" stroke="var(--tour-green)" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                <rect x="26" y="3" width="46" height="5" rx="2.5" fill="var(--tour-slate-300)" />
+                <rect x="26" y="12" width="34" height="5" rx="2.5" fill="var(--tour-slate-200)" />
               </g>
             ))}
           </g>
-          <g fill="#f472b6">
+          <g fill="var(--tour-pink)">
             <path className="pt-heart pt-heart--2" transform="translate(120 130) scale(0.6)" d="M0 6 C-8 -4 -22 2 0 16 C22 2 8 -4 0 6 Z" />
           </g>
         </svg>
@@ -87,63 +87,63 @@ function SceneArt({ step }: { step: ParentTourStep }) {
       return (
         <svg viewBox="0 0 320 180" className="h-full w-full" role="img" aria-label="Pasta com documentos organizados e um cadeado de proteção">
           <g transform="translate(66 44)">
-            <path d="M0 14 a10 10 0 0 1 10 -10 h52 l14 16 h104 a10 10 0 0 1 10 10 v74 a10 10 0 0 1 -10 10 H10 a10 10 0 0 1 -10 -10 Z" fill="#f59e0b" opacity="0.85" />
+            <path d="M0 14 a10 10 0 0 1 10 -10 h52 l14 16 h104 a10 10 0 0 1 10 10 v74 a10 10 0 0 1 -10 10 H10 a10 10 0 0 1 -10 -10 Z" fill="var(--tour-amber)" opacity="0.85" />
             <g className="pt-paper">
-              <rect x="26" y="-16" width="66" height="84" rx="7" fill="#ffffff" stroke="#e2e8f0" strokeWidth="2" />
-              <rect x="38" y="0" width="42" height="5" rx="2.5" fill="#94a3b8" />
-              <rect x="38" y="12" width="42" height="5" rx="2.5" fill="#cbd5e1" />
-              <rect x="38" y="24" width="30" height="5" rx="2.5" fill="#cbd5e1" />
+              <rect x="26" y="-16" width="66" height="84" rx="7" fill="var(--tour-white)" stroke="var(--tour-slate-200)" strokeWidth="2" />
+              <rect x="38" y="0" width="42" height="5" rx="2.5" fill="var(--tour-slate-400)" />
+              <rect x="38" y="12" width="42" height="5" rx="2.5" fill="var(--tour-slate-300)" />
+              <rect x="38" y="24" width="30" height="5" rx="2.5" fill="var(--tour-slate-300)" />
             </g>
             <g className="pt-paper pt-paper--2">
-              <rect x="104" y="-8" width="66" height="84" rx="7" fill="#ffffff" stroke="#e2e8f0" strokeWidth="2" />
-              <rect x="116" y="8" width="42" height="5" rx="2.5" fill="#94a3b8" />
-              <rect x="116" y="20" width="42" height="5" rx="2.5" fill="#cbd5e1" />
-              <rect x="116" y="32" width="30" height="5" rx="2.5" fill="#cbd5e1" />
+              <rect x="104" y="-8" width="66" height="84" rx="7" fill="var(--tour-white)" stroke="var(--tour-slate-200)" strokeWidth="2" />
+              <rect x="116" y="8" width="42" height="5" rx="2.5" fill="var(--tour-slate-400)" />
+              <rect x="116" y="20" width="42" height="5" rx="2.5" fill="var(--tour-slate-300)" />
+              <rect x="116" y="32" width="30" height="5" rx="2.5" fill="var(--tour-slate-300)" />
             </g>
-            <path d="M0 34 h190 v70 a10 10 0 0 1 -10 10 H10 a10 10 0 0 1 -10 -10 Z" fill="#fbbf24" />
+            <path d="M0 34 h190 v70 a10 10 0 0 1 -10 10 H10 a10 10 0 0 1 -10 -10 Z" fill="var(--tour-yellow)" />
           </g>
           <g transform="translate(238 108)">
             <circle r="24" fill="hsl(var(--primary))" />
-            <rect x="-9" y="-2" width="18" height="14" rx="3" fill="#ffffff" />
-            <path d="M-5 -2 v-5 a5 5 0 0 1 10 0 v5" stroke="#ffffff" strokeWidth="3" fill="none" />
+            <rect x="-9" y="-2" width="18" height="14" rx="3" fill="var(--tour-white)" />
+            <path d="M-5 -2 v-5 a5 5 0 0 1 10 0 v5" stroke="var(--tour-white)" strokeWidth="3" fill="none" />
           </g>
         </svg>
       );
     case "chart":
       return (
         <svg viewBox="0 0 320 180" className="h-full w-full" role="img" aria-label="Gráfico de evolução subindo, consulta após consulta">
-          <g stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round">
+          <g stroke="var(--tour-slate-300)" strokeWidth="2" strokeLinecap="round">
             <line x1="44" y1="18" x2="44" y2="146" />
             <line x1="44" y1="146" x2="292" y2="146" />
           </g>
           <path className="pt-line" d="M56 128 L124 106 L188 78 L262 40" stroke="hsl(var(--primary))" strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          <g fill="#ffffff" stroke="hsl(var(--primary))" strokeWidth="4">
+          <g fill="var(--tour-white)" stroke="hsl(var(--primary))" strokeWidth="4">
             <circle className="pt-chart-dot" cx="56" cy="128" r="8" />
             <circle className="pt-chart-dot pt-chart-dot--2" cx="124" cy="106" r="8" />
             <circle className="pt-chart-dot pt-chart-dot--3" cx="188" cy="78" r="8" />
             <circle className="pt-chart-dot pt-chart-dot--4" cx="262" cy="40" r="8" />
           </g>
-          <path transform="translate(262 14) scale(0.75)" fill="#f472b6" d="M0 6 C-8 -4 -22 2 0 16 C22 2 8 -4 0 6 Z" />
+          <path transform="translate(262 14) scale(0.75)" fill="var(--tour-pink)" d="M0 6 C-8 -4 -22 2 0 16 C22 2 8 -4 0 6 Z" />
         </svg>
       );
     case "chat":
       return (
         <svg viewBox="0 0 320 180" className="h-full w-full" role="img" aria-label="Conversa simples com a recepção da clínica pelo celular">
           <g transform="translate(52 18)">
-            <rect x="0" y="0" width="86" height="144" rx="14" fill="#0f172a" />
-            <rect x="6" y="10" width="74" height="124" rx="9" fill="#f8fafc" />
+            <rect x="0" y="0" width="86" height="144" rx="14" fill="var(--tour-ink)" />
+            <rect x="6" y="10" width="74" height="124" rx="9" fill="var(--tour-paper)" />
             <g className="pt-bubble">
-              <rect x="12" y="22" width="44" height="18" rx="8" fill="#e2e8f0" />
+              <rect x="12" y="22" width="44" height="18" rx="8" fill="var(--tour-slate-200)" />
             </g>
             <g className="pt-bubble pt-bubble--2">
               <rect x="30" y="48" width="44" height="18" rx="8" fill="hsl(var(--primary) / 0.75)" />
             </g>
             <g className="pt-bubble pt-bubble--3">
-              <rect x="12" y="74" width="38" height="18" rx="8" fill="#e2e8f0" />
+              <rect x="12" y="74" width="38" height="18" rx="8" fill="var(--tour-slate-200)" />
             </g>
           </g>
           <image href={MASCOT_SRC} x="196" y="34" width="76" height="102" aria-label="Mascote do Dr. Jadson Fraga" />
-          <g fill="#f472b6">
+          <g fill="var(--tour-pink)">
             <path className="pt-heart" transform="translate(176 44) scale(0.6)" d="M0 6 C-8 -4 -22 2 0 16 C22 2 8 -4 0 6 Z" />
           </g>
         </svg>
