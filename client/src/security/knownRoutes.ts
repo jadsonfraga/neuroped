@@ -84,6 +84,7 @@ export const KNOWN_ROUTE_PATTERNS: readonly string[] = [
   "/esqueci-senha",
   "/exclusao-de-conta",
   "/etare",
+  "/eye-lab",
   "/exame-neurologico-mental",
   "/exame-via-assistente",
   "/avaliar-direto",
