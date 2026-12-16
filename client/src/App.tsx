@@ -1,5 +1,6 @@
 import { isGuidedCatalogueJourney } from "@/features/atividades-guiadas/manifest";
 import { GuidedCatalogueFilterScope } from "@/features/atividades-guiadas/CatalogueFilters";
+import { KidActivityFrame } from "@/components/kid/KidActivityFrame";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { Switch, Route, Router, Redirect, useLocation } from "wouter";
 import {
@@ -311,6 +312,7 @@ function AppRouter() {
   const isGuidedCatalogue = isGuidedCatalogueJourney(location);
   const guardedRoutes = (
           <RouteGuard>
+          <KidActivityFrame>
             <PageTransition>
           <Switch>
             <Route path="/login" component={LoginPage} />
@@ -614,6 +616,7 @@ function AppRouter() {
             <Route component={NotFound} />
           </Switch>
             </PageTransition>
+          </KidActivityFrame>
           </RouteGuard>
   );
   return (
