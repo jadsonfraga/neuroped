@@ -390,7 +390,7 @@ assert.match(
 );
 assert.match(
   css,
-  /\[data-testid="button-floating-help"\][\s\S]*?bottom:\s*calc\(4\.6rem \+ env\(safe-area-inset-bottom\)\)/,
+  /\[data-testid="button-floating-help"\][\s\S]*?bottom:\s*var\(--np-dock-clearance\)/,
   "ajuda flutuante única deve ficar acima do dock no shell compacto",
 );
 // O dock raso é contrato: nenhuma pastilha elevada pode voltar a cobrar quase
@@ -538,6 +538,10 @@ assert.doesNotMatch(
   /localStorage.*patient/i,
   "paleta não deve persistir nomes de pacientes em recentes",
 );
+
+// Dossiê 11/12/2026, P1: a marca da barra lateral não disputa o h1 com a página.
+assert.doesNotMatch(layout, /<h1[\s>]/, "Layout não pode renderizar h1; o título é de cada página");
+assert.match(layout, /data-testid="sidebar-brand-name"/);
 
 console.log(
   "[flow-os] ✓ shell compacto, ajuda única, impressão, fronteira pública, stacking, busca clínica real e privacidade aprovados.",

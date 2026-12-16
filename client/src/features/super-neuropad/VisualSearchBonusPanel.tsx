@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { AdultHoldButton } from "@/components/AdultHoldButton";
 import type { AnswerRecord } from "./model";
 import { recordTouch, STATUS_LABELS } from "./model";
 import type { TouchItem } from "./items";
@@ -89,11 +90,11 @@ export function VisualSearchBonusPanel({ years, visible }: { years: number; visi
         <div className="flex flex-wrap gap-2">
           {running ? (
             <>
-              <button type="button" className="snp-option min-h-[44px] px-4 py-2 font-bold"
-                aria-pressed={paused || !visible} onClick={() => setPaused((value) => !value)}>
+              <AdultHoldButton className="snp-option min-h-[44px] px-4 py-2 font-bold"
+                aria-pressed={paused || !visible} onHold={() => setPaused((value) => !value)}>
                 {paused || !visible ? "▶ Continuar" : "⏸ Pausar"}
-              </button>
-              <button type="button" className="snp-option min-h-[44px] px-4 py-2 font-bold" onClick={() => setRunning(false)}>Encerrar sem registro</button>
+              </AdultHoldButton>
+              <AdultHoldButton className="snp-option min-h-[44px] px-4 py-2 font-bold" onHold={() => setRunning(false)}>Encerrar sem registro</AdultHoldButton>
             </>
           ) : <button type="button" className="snp-option min-h-[48px] bg-[var(--snp-sun)] px-5 py-3 font-black" onClick={start}>
             {record ? "Nova tentativa" : "Iniciar busca"}

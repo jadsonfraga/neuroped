@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { ConfirmClearDraftButton } from "@/components/ScaleDraftLoading";
 import { motion } from "framer-motion";
 import {
   ClipboardCheck,
@@ -296,17 +297,13 @@ export function InteractiveScaleRunner({ def }: { def: InteractiveScaleDef }) {
             Respostas anteriores foram restauradas com segurança. Novo paciente?
             Comece do zero.
           </p>
-          <button
-            type="button"
-            data-testid="button-clear-draft"
-            onClick={() => {
+          <ConfirmClearDraftButton
+            answerCount={answered}
+            onClear={() => {
               setShowResult(false);
               void clearDraft();
             }}
-            className="shrink-0 rounded-lg border border-amber-400/70 px-2.5 py-1 text-xs font-bold text-amber-800 transition hover:bg-amber-100 dark:text-amber-200 dark:hover:bg-amber-900/40"
-          >
-            Começar do zero
-          </button>
+          />
         </div>
       )}
 

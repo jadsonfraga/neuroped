@@ -17,9 +17,7 @@ try {
         for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
       }, ACCEPTED_FIRST_VISIT_STORAGE);
       const page = await context.newPage();
-      const loaded = page.waitForResponse(r => r.url().endsWith("/data/neuroped_escalas_neuropsiquiatria_infantil_100.json") && r.ok());
       await page.goto(server.origin + "/#/escalas-neuropsiquiatria");
-      await loaded;
       const card = name => page.locator("article").filter({ has: page.getByRole("heading", { name, exact: true }) });
       await card("TOWRE-2").waitFor();
       await card("EVGS").waitFor();

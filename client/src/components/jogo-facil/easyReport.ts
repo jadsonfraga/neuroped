@@ -44,6 +44,40 @@ export function easyCounts(records: EasyRecord[]) {
   };
 }
 
+/** Quem conduz: equipe (versão original) ou família (versão para os pais). */
+export type EasyAudience = "equipe" | "familia";
+
+/**
+ * Relatório da versão para os pais: o que a criança tocou em cada item, sem
+ * certo/errado, sem contagem de acertos e sem a resposta esperada. O médico
+ * confere cada toque contra o banco de itens pelo código do item.
+ */
+export function buildFamilyReport(input: {
+  title: string;
+  ageLabel: string;
+  records: EasyRecord[];
+  totalSteps: number;
+  footer?: string;
+  date?: string;
+}): string {
+  const answered = input.records.filter((r) => r.outcome !== "pulou").length;
+  const skipped = input.records.length - answered;
+  const lines = [
+    `${input.title} · Versão para os pais`,
+    `Idade: ${input.ageLabel} · Data: ${input.date ?? localIsoDate()}`,
+    "REGISTRO PARA O MÉDICO — NÃO É NOTA, ESCORE NEM DIAGNÓSTICO",
+    "Mostra o que a criança tocou em cada item. Quem confere e interpreta é o médico.",
+    `Itens previstos: ${input.totalSteps} · Com resposta: ${answered} · Sem resposta: ${skipped}`,
+    "",
+    "Por item:",
+    ...input.records.map((r, i) => `${i + 1}. [${r.group}] ${r.title} (item ${r.id}) — ${r.outcome === "pulou" || r.chosen === undefined ? "sem resposta" : `tocou: ${r.chosen}`}`),
+    "",
+    "Aplicado em casa por um adulto da família, sem ajuda nem dica, como orientado na tela.",
+    ...(input.footer ? [input.footer] : []),
+  ];
+  return lines.join("\n");
+}
+
 export function buildEasyReport(input: {
   title: string;
   ageLabel: string;
@@ -54,7 +88,10 @@ export function buildEasyReport(input: {
   date?: string;
   /** Modo objetivo: certo/errado julgado pelo aplicativo a partir do toque. */
   objective?: boolean;
+  /** "familia": versão para os pais, sem certo/errado nem gabarito (o médico confere). */
+  audience?: EasyAudience;
 }): string {
+  if (input.audience === "familia") return buildFamilyReport(input);
   const counts = easyCounts(input.records);
   const label = input.objective ? OBJECTIVE_OUTCOME_LABEL : EASY_OUTCOME_LABEL;
   const lines = [

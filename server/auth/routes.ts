@@ -1,12 +1,12 @@
 /**
  * Rotas de autenticacao:
- *  POST /api/auth/register  â€” cria conta (apenas admin pode em producao)
- *  POST /api/auth/login     â€” emite access + refresh token
- *  POST /api/auth/refresh   â€” rotaciona refresh token e emite novo access
- *  POST /api/auth/logout    â€” revoga refresh token
- *  GET  /api/auth/me        â€” retorna usuario atual
- *  POST /api/auth/change-password â€” troca senha do usuario logado
- *  POST /api/auth/forgot-password | /reset-password â€” contrato explicito:
+ *  POST /api/auth/register  — cria conta (apenas admin pode em producao)
+ *  POST /api/auth/login     — emite access + refresh token
+ *  POST /api/auth/refresh   — rotaciona refresh token e emite novo access
+ *  POST /api/auth/logout    — revoga refresh token
+ *  GET  /api/auth/me        — retorna usuario atual
+ *  POST /api/auth/change-password — troca senha do usuario logado
+ *  POST /api/auth/forgot-password | /reset-password — contrato explicito:
  *       fluxo atendido apenas em producao (Cloudflare); aqui responde 503.
  */
 
@@ -405,7 +405,7 @@ export function registerAuthRoutes(app: Express): void {
     });
   });
 
-  // ----- Verify PIN (bridge PIN â†’ JWT para legado mobile/offline) -----
+  // ----- Verify PIN (bridge PIN → JWT para legado mobile/offline) -----
   app.post("/api/auth/verify-pin", loginRateLimit, async (req: Request, res: Response) => {
     const ctx = getAuditContextFromRequest(req);
     await logAudit({

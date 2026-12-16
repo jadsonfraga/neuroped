@@ -327,7 +327,8 @@ function buildC1PrintHtml(f: FormFields, issuer: DocumentIssuer): string {
       <div class="sig-line"></div>
       <div class="sig-nm">${escHtml(issuer.doctorName)}</div>
       <div class="sig-info">${escHtml(issuerCredentials(issuer))}</div>
-      <div class="sig-digital">Assinatura digital ICP-Brasil PAdES-BES</div>
+      <div class="sig-paper">Campo para assinatura manuscrita do prescritor</div>
+      <div class="sig-paper">Sem assinatura eletrônica.</div>
     </div>
   </div>
 
@@ -399,7 +400,7 @@ table.dados{width:100%;border-collapse:collapse;font-size:8pt}
 .sig-line{width:48mm;border-top:.6pt solid var(--charcoal);margin:0 auto 1mm}
 .sig-nm{font-size:8pt;font-weight:700;font-family:'Cormorant Garamond',Georgia,serif}
 .sig-info{font-size:6.5pt;color:var(--ink)}
-.sig-digital{font-size:6pt;color:var(--silver);font-style:italic}
+.sig-paper{font-size:6pt;color:var(--ink);font-style:italic}
 
 .disp{display:grid;grid-template-columns:1fr 1fr;gap:2mm;font-size:6.5pt;color:var(--ink)}
 .disp-box{border:.4pt solid var(--taupe);border-radius:1mm;padding:1.5mm 2mm}
@@ -724,10 +725,11 @@ export default function ReceitaC1ExpressPage() {
         {/* O PFX é lido localmente e só é enviado como envelope cifrado após validar a senha. */}
         {(showUpload || certStatus === "missing") && (
           <div className="mb-4 rounded-xl border border-border bg-background/50 p-3 space-y-2">
-            <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+            <Label htmlFor="c1x-certificado" className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
               <Upload className="h-3.5 w-3.5" /> Selecionar certificado .p12 / .pfx
             </Label>
             <Input
+              id="c1x-certificado"
               type="file"
               accept=".p12,.pfx"
               onChange={onUploadP12}
@@ -833,8 +835,9 @@ export default function ReceitaC1ExpressPage() {
             />
           </div>
           <div>
-            <Label className="text-xs font-semibold text-muted-foreground">Data de nascimento</Label>
+            <Label htmlFor="c1x-data-nascimento" className="text-xs font-semibold text-muted-foreground">Data de nascimento</Label>
             <Input
+              id="c1x-data-nascimento"
               type="date"
               value={form.dataNasc}
               onChange={set("dataNasc")}

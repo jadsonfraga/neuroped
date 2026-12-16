@@ -89,6 +89,10 @@ test("Orientação aos Pais: rótulo associado, nome acessível, foco e busca pe
 
 test("Curvas de Crescimento: rádio com nome, foco, seleção e recálculo por teclado", async (t) => {
   const page = await open(t, "/curvas-crescimento", { width: 1024, height: 768 });
+  // Curadoria de 15/12/2026: curvas são da equipe; sem sessão a rota pede login.
+  await page.locator("#login-email").fill(SYNTHETIC_CREDENTIALS.email);
+  await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
+  await page.locator('[data-testid="login-form"] button[type="submit"]').click();
   await page.getByRole("heading", { name: "Curvas de Crescimento" }).waitFor();
   const group = page.getByRole("group", { name: "Sexo", exact: true });
   assert.equal(await group.count(), 1, "seletor Sexo é um grupo de opções nomeado");
@@ -97,8 +101,14 @@ test("Curvas de Crescimento: rádio com nome, foco, seleção e recálculo por t
   assert.equal(await group.getByRole("radio").count(), 2);
   assert.equal(await male.isChecked(), true, "opção inicial anunciada como marcada");
   assert.equal(await female.isChecked(), false);
-  await page.getByRole("spinbutton", { name: "Idade (anos)" }).fill("4");
-  await page.getByRole("spinbutton", { name: "Peso (kg)" }).fill("18");
+  // As curvas preservam texto bruto para explicar valores inválidos.
+  // Os campos continuam com nome acessível e teclado numérico adequado.
+  const age = page.getByRole("textbox", { name: "Idade (anos)", exact: true });
+  const weight = page.getByRole("textbox", { name: "Peso (kg)", exact: true });
+  assert.equal(await age.getAttribute("inputmode"), "numeric");
+  assert.equal(await weight.getAttribute("inputmode"), "decimal");
+  await age.fill("4");
+  await weight.fill("18");
   await page.getByRole("heading", { name: /Resultados — Masculino/ }).waitFor();
   await male.focus();
   await focused(male);
@@ -110,7 +120,7 @@ test("Curvas de Crescimento: rádio com nome, foco, seleção e recálculo por t
   assert.equal(await male.isChecked(), false);
   await page.getByRole("heading", { name: /Resultados — Feminino/ }).waitFor();
   await page.keyboard.press("Tab");
-  await focused(page.getByRole("spinbutton", { name: "Idade (anos)" }));
+  await focused(age);
   await page.keyboard.press("Shift+Tab");
   await focused(female);
   await page.keyboard.press("ArrowLeft");

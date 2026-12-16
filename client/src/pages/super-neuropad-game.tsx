@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { ArrowRight, Ban, Check, ClipboardList, Copy, Delete, Download, Eraser, Eye, Flag, Hand, Music, Music2, Pause, Play, Repeat, RotateCcw, ShieldCheck, SkipForward, Smartphone, Sparkles, Undo2, Volume2, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
+import { adultHoldHint, useAdultHold } from "@/hooks/useAdultHold";
 import { acceptManualTap } from "@/components/jogo-facil/easyReport";
 import { celebrate } from "@/lib/confetti";
 import { formatClinicalDateTime, localIsoDate } from "@/lib/clinicalDate";
@@ -152,6 +153,30 @@ function ArcadeButton({ tone = "sun", className = "", children, ...rest }: React
   );
 }
 
+/**
+ * Botão de comando da aplicadora (pausar, desfazer, encerrar, reiniciar): usa o mesmo gesto das
+ * demais telas (`useAdultHold`). O ponteiro precisa segurar o botão; teclado e leitor de tela
+ * ativam direto. Um toque rápido de criança só mostra a instrução e não age.
+ */
+function AdultHoldButton({ onHold, tone, className = "", children, disabled, title, ...rest }: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> & { tone?: Tone; onHold: () => void }) {
+  const hold = useAdultHold(onHold, true);
+  return (
+    <ArcadeButton
+      {...rest}
+      {...hold.props}
+      tone={tone}
+      disabled={disabled}
+      className={`${className} ${hold.state === "holding" ? "ring-2 ring-offset-1" : ""}`}
+      title={title ? `${title} · ${adultHoldHint(hold.state)}` : adultHoldHint(hold.state)}
+      data-adult-hold="true"
+      style={{ touchAction: "none", userSelect: "none" }}
+    >
+      {children}
+      {hold.state === "tapped" && <span role="status" className="text-[10px] font-black">Segure 1 s</span>}
+    </ArcadeButton>
+  );
+}
+
 function ShapeArt({ shape }: { shape: ShapeId }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 6, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
   return (
@@ -261,20 +286,26 @@ function Hud({ years, character, answered, total, phaseIndex, done, musicOn, pau
           <ArcadeButton tone={musicOn ? "sky" : "paper"} className="px-3 py-1.5 text-xs" aria-pressed={musicOn} onClick={onToggleMusic} aria-label={musicOn ? "Música ligada" : "Música desligada"}>
             {musicOn ? <Music2 className="h-4 w-4" /> : <Music className="h-4 w-4" />} Música
           </ArcadeButton>
-          <ArcadeButton tone="paper" className="px-3 py-1.5 text-xs" onClick={onPause} aria-pressed={paused} disabled={!canPause} aria-keyshortcuts="P" title="Pausa o desafio e o cronômetro (tecla P)">
-            {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />} {paused ? "Continuar" : "Pausa"}
-          </ArcadeButton>
-          <ArcadeButton tone="slate" className="px-3 py-1.5 text-xs" onClick={onUndo} disabled={!canUndo} title="Volta um desafio e apaga o último registro">
-            <Undo2 className="h-4 w-4" /> Desfazer último
-          </ArcadeButton>
-          {canFinish && (
-            <ArcadeButton tone="slate" className="px-3 py-1.5 text-xs" onClick={onFinish} title="Encerra agora e mostra o resultado parcial">
-              <Flag className="h-4 w-4" /> Encerrar
+          {paused ? (
+            <ArcadeButton tone="paper" className="px-3 py-1.5 text-xs" onClick={onPause} aria-pressed={paused} disabled={!canPause} aria-keyshortcuts="P" title="Retoma o desafio e o cronômetro (tecla P)">
+              <Play className="h-4 w-4" /> Continuar
             </ArcadeButton>
+          ) : (
+            <AdultHoldButton tone="paper" className="px-3 py-1.5 text-xs" onHold={onPause} aria-pressed={paused} disabled={!canPause} aria-keyshortcuts="P" title="Pausa o desafio e o cronômetro (tecla P)">
+              <Pause className="h-4 w-4" /> Pausa
+            </AdultHoldButton>
           )}
-          <ArcadeButton tone="paper" className="px-3 py-1.5 text-xs" onClick={onRestart} title="Recomeça do mundo 1 com a mesma idade e o mesmo herói">
+          <AdultHoldButton tone="slate" className="px-3 py-1.5 text-xs" onHold={onUndo} disabled={!canUndo} title="Volta um desafio e apaga o último registro">
+            <Undo2 className="h-4 w-4" /> Desfazer último
+          </AdultHoldButton>
+          {canFinish && (
+            <AdultHoldButton tone="slate" className="px-3 py-1.5 text-xs" onHold={onFinish} title="Encerra agora e mostra o resultado parcial">
+              <Flag className="h-4 w-4" /> Encerrar
+            </AdultHoldButton>
+          )}
+          <AdultHoldButton tone="paper" className="px-3 py-1.5 text-xs" onHold={onRestart} title="Recomeça do mundo 1 com a mesma idade e o mesmo herói">
             <RotateCcw className="h-4 w-4" /> Reiniciar
-          </ArcadeButton>
+          </AdultHoldButton>
         </div>
       </div>
       <XpBar answered={answered} total={total} />
@@ -641,9 +672,15 @@ function OpcionaisPanel({ years, registros, copiados, seed, onRegistrar, onCopia
             {mostrarVariacoes ? "✓ Todas as variações (inclui conceitos repetidos)" : `🧩 Sem repetição · ${quantidadeSemRepetir} tarefas`}
           </button>
           {aberto && (
-            <ArcadeButton tone="paper" aria-pressed={pausado} onClick={() => { softTap(); setPausado((current) => !current); }}>
-              {pausado ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />} {pausado ? "Retomar opcionais" : "Pausar opcionais"}
-            </ArcadeButton>
+            pausado ? (
+              <ArcadeButton tone="paper" aria-pressed={pausado} onClick={() => { softTap(); setPausado(false); }}>
+                <Play className="h-4 w-4" /> Retomar opcionais
+              </ArcadeButton>
+            ) : (
+              <AdultHoldButton tone="paper" aria-pressed={pausado} onHold={() => { softTap(); setPausado(true); }}>
+                <Pause className="h-4 w-4" /> Pausar opcionais
+              </AdultHoldButton>
+            )
           )}
           <ArcadeButton tone={aberto ? "slate" : "sky"} aria-expanded={aberto} onClick={() => { softTap(); setAberto((current) => !current); setPausado(false); }}>
             {aberto ? "Recolher opcionais" : "Abrir opcionais"}
@@ -775,10 +812,12 @@ export default function SuperNeuroPadGamePage() {
     return () => window.removeEventListener("beforeunload", handler);
   }, [leaveGuard]);
   const [observations, setObservations] = useState("");
-  /** Encaminhamento automático à família: e-mail/WhatsApp cadastrados na 1ª página do teste.
-   *  Fica somente em memória da aba (nenhum dado sai sem o gesto de envio do cliente). */
+  /** Encaminhamento à família: e-mail/WhatsApp cadastrados na 1ª página do teste.
+   *  Fica somente em memória da aba. Ao encerrar, o resumo espera a revisão da aplicadora;
+   *  PDF, WhatsApp e e-mail só abrem depois que ela confirma. */
   const [familyContact, setFamilyContact] = useState<FamilyContact | null>(null);
   const [familyDeliveryStatus, setFamilyDeliveryStatus] = useState<"" | "ready" | "done">("");
+  const [familyReview, setFamilyReview] = useState<GameSession | null>(null);
   const startedAt = useRef<string>("");
   const finishedAt = useRef<string | null>(null);
   const itemStart = useRef<number>(0);
@@ -906,6 +945,7 @@ export default function SuperNeuroPadGamePage() {
     // Repetir com a mesma criança deve rearmar o envio; "done" vale só para a partida anterior.
     const contactValid = Boolean(familyContact && (isValidFamilyEmail(familyContact.email) || isValidPhone(familyContact.phone)));
     setFamilyDeliveryStatus(contactValid ? "ready" : "");
+    setFamilyReview(null);
     setAnswers([]);
     setPhaseIndex(0);
     setItemIndex(0);
@@ -956,6 +996,7 @@ export default function SuperNeuroPadGamePage() {
     setObservations("");
     setPaused(false);
     setFamilyDeliveryStatus("");
+    setFamilyReview(null);
     setFamilyContact(null);
     finishedAt.current = null;
     lastAnswerAt.current = Number.NEGATIVE_INFINITY;
@@ -988,11 +1029,12 @@ export default function SuperNeuroPadGamePage() {
     music.current?.stop();
     setPaused(false);
     setScreen("results");
-    if (familyContact && familyDeliveryStatus === "ready" && deliverySnapshot) void deliverToFamily(familyContact, deliverySnapshot);
+    // Nada sai sozinho: o retrato final espera a revisão da aplicadora na tela de resultado.
+    setFamilyReview(familyContact && familyDeliveryStatus === "ready" && deliverySnapshot ? deliverySnapshot : null);
   }
 
-  /** Encaminhamento automático ao encerrar: PDF familiar baixa, WhatsApp abre com o resumo e o e-mail abre em rascunho.
-   *  Nada é transmitido a servidor: o envio final é confirmado pela aplicadora no próprio cliente. */
+  /** Encaminhamento à família depois da revisão: PDF familiar baixa, WhatsApp abre com o resumo e o e-mail abre em rascunho.
+   *  Só roda pelo botão "Revisei, preparar envio". Nada é transmitido a servidor. */
   async function deliverToFamily(contact: FamilyContact, deliveredSession: GameSession) {
     const appliedAt = formatClinicalDateTime(new Date(deliveredSession.finishedAt ?? deliveredSession.startedAt));
     const baseName = `super-neuropad-familia-${deliveredSession.bandId}-${localIsoDate(new Date(deliveredSession.startedAt))}`;
@@ -1338,7 +1380,7 @@ export default function SuperNeuroPadGamePage() {
 
           <div className="snp-panel p-5" data-testid="super-neuropad-family-delivery">
             <h2 className="snp-pixel text-base">4 · Enviar o resultado para a família (opcional)</h2>
-            <p className="text-xs font-bold opacity-70">Cadastre e-mail e/ou WhatsApp: ao encerrar, o app gera o PDF em linguagem simples e prepara o envio automático. Os dados ficam só nesta tela e nada é enviado a servidor.</p>
+            <p className="text-xs font-bold opacity-70">Cadastre e-mail e/ou WhatsApp: ao encerrar, o resumo em linguagem simples fica pronto para você revisar. O PDF e o envio só abrem depois que você confirmar. Os dados ficam só nesta tela e nada é enviado a servidor.</p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="block">
                 <span className="text-xs font-black">E-mail da família</span>
@@ -1383,7 +1425,7 @@ export default function SuperNeuroPadGamePage() {
               {familyContact && (isValidFamilyEmail(familyContact.email) || isValidPhone(familyContact.phone))
                 ? familyDeliveryStatus === "done"
                   ? "Encaminhamento da partida anterior concluído."
-                  : "Ativo: ao encerrar a partida, o resumo e o PDF serão preparados automaticamente."
+                  : "Ativo: ao encerrar a partida, o resumo fica pronto para sua revisão antes do envio."
                 : "Sem cadastro: o resultado continua disponível para baixar, copiar e salvar no prontuário."}
             </p>
           </div>
@@ -1592,6 +1634,21 @@ export default function SuperNeuroPadGamePage() {
             </ul>
           </div>)}
 
+          {familyReview && familyContact && (
+            <div className="snp-panel p-5" data-testid="super-neuropad-family-review">
+              <div className="snp-pixel text-xs">Revisar antes de enviar à família</div>
+              <p className="mt-1 text-xs font-bold opacity-80">Nada foi enviado. Leia o resumo; o PDF, o WhatsApp e o e-mail só abrem quando você confirmar.</p>
+              <p className="mt-1 text-xs font-semibold opacity-80">Para: {[isValidPhone(familyContact.phone) ? `WhatsApp ${formatPhoneNumber(familyContact.phone)}` : "", isValidFamilyEmail(familyContact.email) ? familyContact.email : ""].filter(Boolean).join(" · ")}</p>
+              <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-[var(--snp-paper-fixed)] p-3 text-xs font-semibold" data-testid="super-neuropad-family-review-text">{buildFamilySummary(familyReview, familyContact)}</pre>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <ArcadeButton tone="grass" data-testid="super-neuropad-family-send" disabled={familyDeliveryStatus === "done"} onClick={() => { void deliverToFamily(familyContact, familyReview); }}>
+                  Revisei, preparar envio
+                </ArcadeButton>
+                {familyDeliveryStatus === "done" && <p className="text-xs font-black" role="status">Envio preparado. Confirme no WhatsApp ou no e-mail.</p>}
+              </div>
+            </div>
+          )}
+
           {summary.domains.length > 0 && (
             <div className="snp-panel snp-panel--soft p-4" data-testid="super-neuropad-toddler-domains">
               <div className="snp-pixel text-xs">Contagem por domínio (bateria 2–3 anos)</div>
@@ -1719,12 +1776,14 @@ export default function SuperNeuroPadGamePage() {
         </section>
       )}
       {/* Circuito clínico obrigatório: fica montado e em memória durante o jogo e aparece na preparação,
-          entre os mundos e nos resultados. A troca de idade ou paciente descarta os registros via key. */}
+          entre os mundos e nos resultados. A troca de idade ou paciente descarta os registros via key.
+          As duas keys têm prefixos próprios: com a mesma key ("7") nos dois irmãos, o React duplicava
+          o cartão da busca visual a cada troca de tela e deixava cópias visíveis durante a partida. */}
       {ageYears !== null && (
-        <VisualSearchBonusPanel key={ageYears} years={ageYears}
+        <VisualSearchBonusPanel key={`busca-visual-${ageYears}`} years={ageYears}
           visible={screen === "setup" || screen === "phase-done" || screen === "results"} />
       )}
-      <ClinicalCircuit key={ageYears ?? "sem-idade"} years={ageYears} visible={screen === "setup" || screen === "phase-done" || screen === "results"} bateria={resumoBateria} onProgresso={setCircuito} onDirtyChange={setCircuitoDirty} />
+      <ClinicalCircuit key={`circuito-${ageYears ?? "sem-idade"}`} years={ageYears} visible={screen === "setup" || screen === "phase-done" || screen === "results"} bateria={resumoBateria} onProgresso={setCircuito} onDirtyChange={setCircuitoDirty} />
     </div>
   );
 }

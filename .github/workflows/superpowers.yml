@@ -17,6 +17,7 @@ on:
       - scripts/lib/synthetic-clinical-api.mjs
       - tests/unit/superpowers-*.test.ts
       - tests/e2e/superpowers.mjs
+      - tests/e2e/superpowers-*.mjs
       - .github/workflows/superpowers.yml
 permissions:
   contents: read

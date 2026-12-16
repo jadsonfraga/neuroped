@@ -10,6 +10,7 @@
  * Capturas opcionais: SUPERPOWERS_E2E_SHOTS=<pasta> npm run test:e2e:superpowers
  */
 import assert from "node:assert/strict";
+import { assertSuperpowersReport } from "./superpowers-report-checks.mjs";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright";
@@ -45,7 +46,7 @@ assert.deepEqual(TOOL_ROUTES.map((tool) => tool.id).sort(), expectedIds, "uma ro
 const shotsDir = process.env.SUPERPOWERS_E2E_SHOTS ?? "";
 const browser = await chromium.launch(auditBrowserLaunchOptions());
 
-async function open(role) {
+async function open(role, isFrameUnavailable = () => false) {
   const server = await startStaticServer(dist, {
     port: 0,
     emulateHeaders: true,
@@ -57,9 +58,14 @@ async function open(role) {
     if (window.top !== window) return;
     for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
   }, ACCEPTED_FIRST_VISIT_STORAGE);
-  await context.route("**/*", (route) =>
-    new URL(route.request().url()).origin === server.origin ? route.continue() : route.abort(),
-  );
+  await context.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== server.origin) return route.abort();
+    if (url.pathname === "/superpowers/frame.html" && isFrameUnavailable()) {
+      return route.fulfill({ status: 503, contentType: "text/html", body: "<p>Indisponível</p>" });
+    }
+    return route.continue();
+  });
   const page = await context.newPage();
   const requests = [];
   const consoleErrors = [];
@@ -117,8 +123,10 @@ try {
     tabIds.push(id);
     const frame = page.frameLocator(`iframe[data-superpowers-id="${id}"]`);
     await frame.locator("h1, h2").first().waitFor({ state: "visible", timeout: 20000 });
+    await assertSuperpowersReport({ page, frame, id });
   }
   assert.deepEqual([...tabIds].sort(), expectedIds, "abas correspondem aos arquivos-fonte");
+  console.log(`superpowers e2e · ${tabIds.length} resumos selecionados integralmente, sem solicitar a área de transferência`);
 
   // 2) Rascunho sobrevive à troca de aba (a moldura permanece montada). O passo 1 deixou a última
   // aba ativa; a Edição 1 precisa ser selecionada antes de preencher, senão o campo está oculto.
@@ -130,6 +138,27 @@ try {
   await page.getByRole("tab", { name: /Circuito Visual/ }).click();
   await trilhaTab.click();
   assert.equal(await note.inputValue(), "rascunho sintético 1", "rascunho preservado ao voltar à aba");
+
+  // A primeira edição não pode atribuir um rascunho a outra faixa ou modo de resposta.
+  const trilha = page.frameLocator(`iframe[data-superpowers-id="${trilhaId}"]`);
+  const faixa = trilha.getByLabel("Faixa do cenário");
+  const modo = trilha.getByLabel("Modo de resposta");
+  await trilha.getByLabel("Oportunidade ou apoio").selectOption({ label: "Convite inicial" });
+  await trilha.getByLabel("Desfecho").selectOption({ label: "Ocorreu" });
+  const registro = trilha.getByRole("button", { name: "Registrar tentativa", exact: true });
+  await faixa.selectOption("1");
+  await registro.click();
+  assert.equal(await trilha.locator("#attempts fieldset").count(), 0, "mudança de faixa não reatribui o rascunho");
+  assert.match(await trilha.locator("#warn").innerText(), /configuração original/);
+  assert.equal(await note.inputValue(), "rascunho sintético 1", "o bloqueio não descarta o rascunho");
+  await faixa.selectOption("0");
+  await modo.selectOption({ label: "Gestos, figuras ou CAA" });
+  await registro.click();
+  assert.equal(await trilha.locator("#attempts fieldset").count(), 0, "mudança de modo não reatribui o rascunho");
+  await modo.selectOption({ label: "Sem preferência registrada" });
+  await registro.click();
+  assert.equal(await trilha.locator("#attempts fieldset").count(), 1, "restaurar contexto permite registrar");
+  assert.match(await trilha.locator("#preview").inputValue(), /6–7 anos · Sem preferência registrada[^\n]*rascunho sintético 1/);
 
   // 3) Isolamento: nenhuma moldura do hub alcança a origem do app.
   const shellFrames = page.frames().filter((frame) => frame.url().endsWith("/superpowers/frame.html"));
@@ -191,6 +220,17 @@ try {
   console.log(`superpowers e2e · bloqueios de foco conhecidos: ${permissionNotes.length}`);
 
   if (shotsDir) await page.screenshot({ path: join(shotsDir, "superpowers-trilha.png") });
+  // 8b) Menu enxuto (por último: trocar de rota desmonta as molduras do hub): só a Edição 1 da Trilha 6–12 aparece no menu lateral;
+  // as Edições 2 a 5 saem do menu e continuam abrindo por link direto.
+  const sidebar = page.locator(".np-app-sidebar");
+  assert.ok(await sidebar.locator('a[href="/superpowers-trilha-6-12-ed1"]').count() >= 1, "Edição 1 segue no menu");
+  for (const edition of [2, 3, 4, 5]) {
+    assert.equal(await sidebar.locator(`a[href="/superpowers-trilha-6-12-ed${edition}"]`).count(), 0, `Edição ${edition} fora do menu`);
+  }
+  await page.evaluate(() => { window.location.hash = "/superpowers-trilha-6-12-ed3"; });
+  await page.getByRole("heading", { name: "Trilha 6–12 · Edição 3 · Superpowers", level: 1, exact: true }).waitFor({ timeout: 15000 });
+  assert.equal(await sidebar.locator('a[href="/superpowers-trilha-6-12-ed3"]').count(), 0, "abrir por link não recoloca a edição no menu");
+
   console.log("superpowers e2e · profissional: ok");
 
   // 9) Operador: liberado por decisão do responsável. Hub, primeira aba e uma rota própria.
@@ -209,6 +249,19 @@ try {
     .locator("h1, h2").first().waitFor({ timeout: 20000 });
   console.log("superpowers e2e · operator: liberado no hub e em rota própria");
 
+  // Moldura indisponível: onLoad sozinho não prova que o roteiro abriu.
+  // A API continua funcionando; a equipe precisa poder recuperar a aba sem recarregar o hub.
+  let frameUnavailable = true;
+  const interrupted = await open("professional", () => frameUnavailable);
+  extraSessions.push(interrupted);
+  const recovery = interrupted.page.getByRole("alert").filter({ hasText: "Não foi possível abrir o roteiro na tela." });
+  await recovery.waitFor({ timeout: 15000 });
+  frameUnavailable = false;
+  await recovery.getByRole("button", { name: "Tentar novamente" }).click();
+  await interrupted.page.frameLocator(`iframe[data-superpowers-id="${FIRST_TAB_ID}"]`)
+    .locator("h1, h2").first().waitFor();
+  assert.equal(await recovery.count(), 0, "repetir abre o roteiro sem recarregar o hub");
+
   // 10) Reader: negado no hub e em rota própria, sem moldura montada.
   const denied = await open("reader");
   extraSessions.push(denied);
@@ -220,7 +273,6 @@ try {
   await denied.page.getByRole("heading", { name: "Acesso não autorizado" }).waitFor({ timeout: 15000 });
   assert.equal(await denied.page.locator("iframe[data-superpowers-id]").count(), 0, "reader sem moldura em rota própria");
   console.log("superpowers e2e · reader: negado no hub e em rota própria");
-  console.log("superpowers e2e: todas as verificações passaram");
 } finally {
   for (const session of [main, ...extraSessions]) {
     if (!session) continue;
@@ -229,3 +281,10 @@ try {
   }
   await browser.close();
 }
+
+const { verifyCircuitAge } = await import("./superpowers-circuitos-idade.mjs");
+await verifyCircuitAge();
+await import("./superpowers-oficinas.mjs");
+const { verifySuperpowersResponsive } = await import("./superpowers-responsive.mjs");
+await verifySuperpowersResponsive();
+console.log("superpowers e2e: todas as verificações passaram");

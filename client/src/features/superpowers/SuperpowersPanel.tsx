@@ -13,7 +13,10 @@ type DocState =
   | { status: "loading" }
   | { status: "ready"; html: string; sha256: string }
   | { status: "forbidden" }
-  | { status: "error" };
+  | { status: "error" }
+  | { status: "frame-error" };
+
+const FRAME_READY_DEADLINE_MS = 8_000;
 
 /**
  * Um roteiro na moldura isolada. A busca acontece na montagem: quem monta este componente
@@ -69,6 +72,14 @@ export function SuperpowersPanel({ tab }: { tab: SuperpowersTab }) {
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
+  // "load" também ocorre numa página de erro; só a confirmação do shell prova
+  // que há um roteiro a quem entregar o HTML.
+  useEffect(() => {
+    if (doc.status !== "ready" || frameReady) return;
+    const timer = window.setTimeout(() => setDoc({ status: "frame-error" }), FRAME_READY_DEADLINE_MS);
+    return () => window.clearTimeout(timer);
+  }, [doc, frameReady]);
+
   // Entrega o HTML uma única vez por carregamento da moldura.
   useEffect(() => {
     if (doc.status !== "ready" || !frameReady || postedRef.current) return;
@@ -85,10 +96,10 @@ export function SuperpowersPanel({ tab }: { tab: SuperpowersTab }) {
       </p>
     );
   }
-  if (doc.status === "error") {
+  if (doc.status === "error" || doc.status === "frame-error") {
     return (
       <div role="alert" className="flex flex-col items-start gap-2 rounded-lg border border-border p-4 text-sm">
-        <p>Não foi possível carregar este roteiro.</p>
+        <p>{doc.status === "frame-error" ? "Não foi possível abrir o roteiro na tela." : "Não foi possível carregar este roteiro."}</p>
         <button
           type="button"
           className="rounded-md border border-border px-3 py-1 font-medium hover:bg-muted"
@@ -108,6 +119,7 @@ export function SuperpowersPanel({ tab }: { tab: SuperpowersTab }) {
   }
   return (
     <>
+      {!frameReady && <p role="status" className="p-4 text-sm text-muted-foreground">Abrindo roteiro na tela…</p>}
       <iframe
         ref={frameRef}
         title={`Roteiro ${tab.groupLabel} · ${tab.label}`}
@@ -116,12 +128,11 @@ export function SuperpowersPanel({ tab }: { tab: SuperpowersTab }) {
         allow={SUPERPOWERS_FRAME_ALLOW}
         referrerPolicy="no-referrer"
         data-superpowers-id={tab.id}
-        onLoad={() => setFrameReady(true)}
-        className="h-[75vh] min-h-[560px] w-full rounded-xl border border-border bg-white"
+        className={frameReady ? "h-[75vh] min-h-[560px] w-full rounded-xl border border-border bg-white" : "hidden"}
       />
-      <p className="text-xs text-muted-foreground">
+      {frameReady && <p className="text-xs text-muted-foreground">
         Versão do arquivo {doc.sha256.slice(0, 12)} · os campos existem só nesta tela; o app não grava o conteúdo.
-      </p>
+      </p>}
     </>
   );
 }

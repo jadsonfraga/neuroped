@@ -16,6 +16,7 @@ import {
   gradeBolt,
   gradeLetters,
   gradeMemory,
+  memoryReturnOrder,
   gradePhrase,
   guessLetter,
   hearDictation,
@@ -243,4 +244,19 @@ test("a missão percorre os cinco jogos e a ficha não sai do aparelho", () => {
   assert.equal(navSections.find((section) => section.title === "PRÉ-CONSULTA GUIADA")?.items[1]?.href, ARENA_ROUTE);
   assert.equal(featuredNavigation.slice(0, 9).some((item) => item.href === ARENA_ROUTE), false);
   assert.equal(navigablePages.filter((item) => item.href === ARENA_ROUTE).length, 1);
+});
+
+test("Baú da memória: botões de devolução nunca seguem a ordem mostrada e ficam estáveis na mesma rodada", () => {
+  for (const band of ["5-6", "7-8", "9-11"] as const) {
+    const play = openPlay("bau", band);
+    assert.ok(play && play.game === "bau");
+    for (const seed of ["a", "b", "c", "2026-12-12T10:00:00.000Z|bau-2", "x|y"]) {
+      const order = memoryReturnOrder(play.sequence, seed);
+      assert.deepEqual([...order.map((p) => p.id)].sort(), [...play.sequence.map((p) => p.id)].sort(), "mesmas peças");
+      assert.notDeepEqual(order.map((p) => p.id), play.sequence.map((p) => p.id), `${band}/${seed}: ordem diferente da mostrada`);
+      assert.deepEqual(memoryReturnOrder(play.sequence, seed), order, "estável ao re-renderizar");
+    }
+  }
+  const page = readFileSync("client/src/pages/neuropad-arena.tsx", "utf8");
+  assert.match(page, /memoryReturnOrder\(play\.sequence, `\$\{props\.ficha\.startedAt\}\|\$\{play\.itemId\}`\)\.map/);
 });
