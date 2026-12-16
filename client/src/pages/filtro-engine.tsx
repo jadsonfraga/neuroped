@@ -37,9 +37,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FilterAgeInputs } from "@/components/FilterAgeInputs";
+import { idadeCorrigidaEnabled } from "@shared/correctedAge";
 import { FilterReportInput } from "@/components/FilterReportInput";
 import { SocialMindEntry } from "@/components/SocialMindEntry";
-import { resolveFilterAge, inferComplaintIds, analyzeComplaintMentions, filterComplaintOptions, parseFilterQueryIntent, type ExactFilterAge, type FilterQueryRespondent } from "@/lib/filterClinicalInput";
+import { applyCorrectedFilterAge, resolveFilterAge, inferComplaintIds, analyzeComplaintMentions, filterComplaintOptions, parseFilterQueryIntent, type ExactFilterAge, type FilterQueryRespondent } from "@/lib/filterClinicalInput";
 import {
   searchScaleCatalog,
   suggestSearchCorrections,
@@ -1427,9 +1428,15 @@ export default function FiltroPage() {
     return item ? [item] : [];
   });
 
+  // Lacuna 4: semanas de gestação só existem com a flag ligada; desligada, a idade é a de sempre.
+  const correctedAgeOn = idadeCorrigidaEnabled(import.meta.env?.VITE_IDADE_CORRIGIDA);
+  const [gestationalWeeks, setGestationalWeeks] = useState("");
   const resolvedAge = useMemo(
-    () => resolveFilterAge(exactAge, selectedAge, search, faixasEtarias),
-    [exactAge, selectedAge, search],
+    () => {
+      const base = resolveFilterAge(exactAge, selectedAge, search, faixasEtarias);
+      return correctedAgeOn ? applyCorrectedFilterAge(base, gestationalWeeks) : base;
+    },
+    [exactAge, selectedAge, search, correctedAgeOn, gestationalWeeks],
   );
   const effectiveAgeRange = useMemo(
     () =>
@@ -2409,7 +2416,8 @@ export default function FiltroPage() {
                 </span>
               </div>
               <FilterAgeInputs value={exactAge} resolved={resolvedAge}
-                onChange={(value) => { setExactAge(value); setSelectedAge(null); }} />
+                onChange={(value) => { setExactAge(value); setSelectedAge(null); }}
+                gestationalWeeks={correctedAgeOn ? { value: gestationalWeeks, onChange: setGestationalWeeks } : undefined} />
               <div className="np-horizontal-chips flex gap-1 sm:gap-2 overflow-x-auto pb-1" data-testid="age-band-scroll" aria-label="Faixas etárias; deslize horizontalmente para ver todas">
                 {faixasEtarias.map((age) => (
                   <button
