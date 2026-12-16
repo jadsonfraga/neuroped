@@ -298,3 +298,11 @@ test("página: ICED-8 preservado na mesma chave, jogo em chave própria, dock n�
   assert.match(ui, /Pausar/);
   assert.match(ui, /DESCRIPTIVE_NOTICE/);
 });
+
+test("a palavra do ditado só abre com o gesto do adulto", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../../client/src/features/dyslexia-risk/game/DyslexiaGame.tsx", import.meta.url), "utf8");
+  const view = src.slice(src.indexOf("function DitadoView"), src.indexOf("function DecodeView"));
+  assert.match(view, /<AdultHoldButton aria-pressed=\{reveal\}[^>]*onHold=\{\(\) => setReveal/);
+  assert.doesNotMatch(view, /onClick=\{\(\) => setReveal/);
+});
