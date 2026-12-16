@@ -37,12 +37,10 @@ function TabletReference({ tool }: { tool: "motor" | "neuro" }) {
       if (!target) return;
       target.focus({ preventScroll: true });
       target.scrollIntoView({ block: "center", behavior: "instant" });
-      // Em zoom alto as barras fixas reduzem a área realmente visível.
+      // Em zoom alto o cabeçalho fixo reduz a área realmente visível.
       const header = document.querySelector<HTMLElement>(".np-app-mobile-header");
-      const dock = document.querySelector<HTMLElement>('[data-testid="mobile-primary-dock"]');
       const top = header?.getBoundingClientRect().bottom || 0;
-      const dockRect = dock?.getBoundingClientRect();
-      const bottom = dockRect?.height ? Math.min(window.innerHeight, dockRect.top) : window.innerHeight;
+      const bottom = window.innerHeight;
       if (bottom <= top) return;
       const rect = target.getBoundingClientRect();
       const adjustment = rect.height > bottom - top || rect.top < top

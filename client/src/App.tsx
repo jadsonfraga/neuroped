@@ -24,7 +24,6 @@ import { PrivateGate } from "@/components/PrivateGate";
 import { RouteGuard } from "@/components/RouteGuard";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { ServiceWorkerManager } from "@/components/ServiceWorkerManager";
-import { MobilePrimaryDock } from "@/components/MobilePrimaryDock";
 
 import NotFound from "@/pages/not-found";
 // O shell reúne ícones, menu longo e animações. Carregá-lo junto à rota ativa
@@ -749,7 +748,6 @@ function App() {
                   </>
                 )}
                 <ServiceWorkerManager />
-                <MobilePrimaryDock />
               </ToastProvider>
             </TooltipProvider>
             </ClinicProvider>

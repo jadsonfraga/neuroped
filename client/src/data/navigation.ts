@@ -431,6 +431,13 @@ export const navSections: NavSection[] = [
     ],
   },
   {
+    title: "FAMÍLIAS",
+    items: [
+      { href: "/familia", label: "Espaço das Famílias", icon: Users, tone: "priority", description: "Início das famílias · tour do app, marcos e orientações" },
+      { href: "/portal-familia/alfabetizacao", label: "Alfabetização · Do som à leitura", icon: BookOpen, tone: "priority", description: "Cartilha fônica e missões diárias para praticar em casa" },
+    ],
+  },
+  {
     title: "PORTAIS E SUPORTE",
     items: [
       { href: "/brincando-e-aprendendo", label: "Brincando e Aprendendo", icon: Sparkles },
@@ -463,12 +470,20 @@ const sidebarTaskLabels: Readonly<Record<string, string>> = {
   "/sobre-neuroped": "Como funciona o NeuroPed",
 };
 
-const sidebarPinned = new Set([
-  "/super-neuropad-game", "/testes-diretos", "/avaliacao-pre-consulta-faixa-etaria",
-  "/dyslexia-risk", "/pacientes", "/agenda",
-  // Estes atalhos de aplicação já são contratos dos E2E respectivos.
-  "/amanda", "/direct5", "/marcacao", "/conecta",
-]);
+/**
+ * Ordem dos atalhos em destaque na barra lateral (reorganização 16/12/2026):
+ * os cartões-herói seguem sendo os jogos (Super NeuroPad + Dyslexia, este por
+ * `hero`), e os blocos seguintes sobem os fluxos de maior impacto do dia —
+ * Amanda/Circuito, Agenda e Filtro de Escalas — sem tirar nenhum destino.
+ * /amanda, /direct5, /marcacao e /conecta já são contratos dos E2E respectivos.
+ */
+const sidebarShortcutOrder = [
+  "/super-neuropad-game", "/dyslexia-risk",
+  "/testes-diretos", "/avaliacao-pre-consulta-faixa-etaria",
+  "/amanda", "/agenda", "/filtro", "/pacientes", "/direct5",
+  "/marcacao", "/conecta",
+];
+const sidebarPinned = new Set(sidebarShortcutOrder);
 const sidebarDocuments = new Set([
   "/laudo-neuroped", "/renderizador", "/laudo-um-clique",
   "/receita-c1", "/receita-a1", "/receita-b1", "/laudo-super",
@@ -487,7 +502,9 @@ export function buildSidebarNavigation(canShow: (href: string) => boolean, publi
   }
 
   const featured = featuredNavigation.filter(filter);
-  const shortcuts = featured.filter(item => sidebarPinned.has(item.href));
+  const shortcuts = featured
+    .filter(item => sidebarPinned.has(item.href))
+    .sort((a, b) => sidebarShortcutOrder.indexOf(a.href) - sidebarShortcutOrder.indexOf(b.href));
   const seen = new Set(shortcuts.map(item => item.href));
   const sections = navSections.map(section => ({
     ...section,
@@ -520,11 +537,12 @@ export function buildSidebarNavigation(canShow: (href: string) => boolean, publi
     attendance,
     sections.find(section => section.title === "PRÉ-CONSULTA GUIADA"),
     {title:"DOCUMENTOS",items:docs},
+    sections.find(section => section.title === "FAMÍLIAS"),
     triage,
     sections.find(section => section.title === SOCIAL_NAV_SECTION_TITLE),
     clinical,
     ...sections.filter(section => !["", "ATENDIMENTO", "PRÉ-CONSULTA GUIADA", "TRIAGEM E FERRAMENTAS",
-      SOCIAL_NAV_SECTION_TITLE, "ACOMPANHAMENTO CLÍNICO"].includes(section.title)),
+      SOCIAL_NAV_SECTION_TITLE, "ACOMPANHAMENTO CLÍNICO", "FAMÍLIAS"].includes(section.title)),
     {title:"OUTRAS ATIVIDADES GUIADAS",items:ungrouped.filter(item => !["/filtro","/escuta-clinica"].includes(item.href))},
   ].filter((section): section is NavSection => !!section && section.items.length > 0);
   return { shortcuts: shortcuts.map(display), sections: ordered.map(section => ({
