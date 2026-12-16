@@ -141,6 +141,7 @@ try {
     await report.waitFor();
     assert.equal(await report.getByTestId("direct5-report-item").count(), 10);
     assert.doesNotMatch(await report.innerText(), /Não aplicado nesta sessão/);
+    assert.equal(await page.getByTestId("clinical-report-count").innerText(), "10 itens registrados");
     const header = page.getByTestId("clinical-session-header");
     assert.match(await header.innerText(), /Situação: concluída \(10 de 10\)/);
     assert.match(await header.innerText(), /Conduzido por: (Aplicadora sintética|Não informado)/);
@@ -169,6 +170,7 @@ try {
     assert.equal(typeof exported, "string");
     for (const title of titles[i]) assert.ok(exported.includes(title), "exportação inclui " + title);
     assert.match(exported, /sem validação psicométrica/i);
+    assert.match(exported, /\nItens registrados: 10\n/);
     await button("Nova sessão").click();
     await age.waitFor();
   }
@@ -185,6 +187,11 @@ try {
   const review = panel.getByTestId("direct5-review");
   await review.waitFor();
   assert.equal(await review.getByText("Não aplicado nesta sessão", { exact: true }).count(), 8);
+  // Não aplicados ficam fora do denominador e aparecem rotulados no relatório.
+  assert.equal(await page.getByTestId("clinical-report-count").innerText(), "2 itens registrados · 8 não aplicados");
+  assert.equal(await page.locator('[data-item-kind="not_applied"]').count(), 8);
+  assert.equal(await page.locator('[data-item-kind="context"]').count(), 1);
+  assert.equal(await page.locator('[data-item-kind="answer"]').count(), 2);
   await button("Voltar às estações").click();
   const social = stations.filter({ has: page.getByRole("heading", { name: "Social", exact: true }) });
   await social.getByRole("button", { name: "Aplicar estação", exact: true }).click();
@@ -203,6 +210,7 @@ try {
   await button("Encerrar parcialmente").click();
   await review.waitFor();
   assert.equal(await review.getByText("Não aplicado nesta sessão", {exact:true}).count(), 7);
+  assert.equal(await page.getByTestId("clinical-report-count").innerText(), "3 itens registrados · 7 não aplicados");
   assert.match(await review.innerText(), /Preferiu não realizar ou parar; Estímulo aberto: não/);
   assert.match(await review.innerText(), /Criança sintética preferiu parar antes da apresentação/);
   assert.match(await page.getByTestId("clinical-session-header").innerText(), /Situação: encerrada antes do fim, parou em 3 de 10/);
