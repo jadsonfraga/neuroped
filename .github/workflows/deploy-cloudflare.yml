@@ -436,6 +436,32 @@ jobs:
             exit 1
           fi
           echo "✅ 0050 verificada: tabela de lembretes de questionário e índice presentes."
+      - name: Migrar D1 — Pesquisa pós-consulta (0052)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx wrangler@4 d1 execute neuroped-db --remote \
+            --command "SELECT COUNT(*) AS prerequisitos FROM sqlite_master WHERE type='table' AND name IN ('users','appointments','notification_outbox');" \
+            > /tmp/satisfaction-prereq.txt 2>&1
+          cat /tmp/satisfaction-prereq.txt
+          if ! grep -qE '(prerequisitos[^0-9]*3[^0-9]|"prerequisitos":\s*3)' /tmp/satisfaction-prereq.txt; then
+            echo "::error::users, appointments e notification_outbox precisam existir antes da 0052."
+            exit 1
+          fi
+          npx wrangler@4 d1 execute neuroped-db --remote --yes \
+            --file=./db/migrations/0052_appointment_satisfaction.sql
+          npx wrangler@4 d1 execute neuroped-db --remote \
+            --command "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='appointment_satisfaction_surveys') AS tabela, (SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='idx_satisfaction_surveys_clinic') AS indice;" \
+            > /tmp/satisfaction-verify.txt 2>&1
+          cat /tmp/satisfaction-verify.txt
+          if ! grep -qE '(tabela[^0-9]*1[^0-9]|"tabela":\s*1)' /tmp/satisfaction-verify.txt \
+            || ! grep -qE '(indice[^0-9]*1[^0-9]|"indice":\s*1)' /tmp/satisfaction-verify.txt; then
+            echo "::error::appointment_satisfaction_surveys ou seu índice ausente após a 0052."
+            exit 1
+          fi
+          echo "✅ 0052 verificada: tabela da pesquisa pós-consulta e índice presentes."
 
       - name: Configurar secrets/vars de auth no Pages
         env:

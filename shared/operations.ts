@@ -396,6 +396,19 @@ export interface OperationsDashboard {
   access: OperationsAccessContext;
   staff: OperationsStaffLink[];
   audit: OperationsAuditEntry[];
+  /**
+   * Pesquisa curta pós-consulta (lacuna 21): só com SATISFACTION_SURVEY_ENABLED
+   * e só para o profissional. Interna: nunca vira avaliação pública. `null`
+   * quando a leitura falhou.
+   */
+  satisfaction?: {
+    sent: number;
+    answered: number;
+    receptionAverage: number | null;
+    clarityAverage: number | null;
+    recommendCounts: number[];
+    recentComments: Array<{ answeredAt: string; comment: string }>;
+  } | null;
 }
 
 export interface PublicProviderProfile {

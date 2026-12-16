@@ -44,6 +44,7 @@ const APPROVED_PUBLIC = [
   "/api/public-family-portal",
   "/api/public-followup",
   "/api/public-intake",
+  "/api/public-satisfaction",
   "/api/public-scale",
   "/api/version",
 ].sort();
