@@ -134,3 +134,34 @@ export function validateLiveDiaryEntry(body: Record<string, unknown>, now: Date 
     value: { clinicId, patientId, diaryId: body.diaryId, entryDate, reportedBy: reportedBy as LiveDiaryReporter, fields, supersedesEntryId },
   };
 }
+
+/**
+ * Comentário do clínico num registro do diário (lacuna 16 da matriz de
+ * 16/12/2026), desligado por padrão (DIARY_COMMENTS_ENABLED no servidor e
+ * VITE_DIARIO_COMENTARIO na tela). O comentário entra por SUCESSÃO do
+ * registro (mesmo caminho da correção), então herda cifragem, exportação,
+ * eliminação LGPD e histórico sem tabela nova. O relato original não muda:
+ * o servidor exige os mesmos campos, data e origem do registro comentado.
+ */
+export const DIARY_COMMENT_TEXT_KEY = "comentarioClinico";
+export const DIARY_COMMENT_FAMILY_KEY = "comentarioParaFamilia";
+export const DIARY_COMMENT_KEYS = [DIARY_COMMENT_TEXT_KEY, DIARY_COMMENT_FAMILY_KEY] as const;
+export const DIARY_COMMENT_MAX = 1_000;
+
+export function diaryCommentEnabled(value: unknown): boolean {
+  return value === "1" || value === "true";
+}
+
+export function hasDiaryComment(fields: Record<string, unknown>): boolean {
+  return DIARY_COMMENT_KEYS.some((key) => key in fields);
+}
+
+/** Campos do relato sem o comentário, em ordem estável, para comparar com o registro comentado. */
+export function diaryReportFingerprint(fields: Record<string, unknown>): string {
+  const report: Record<string, unknown> = {};
+  for (const key of Object.keys(fields).sort()) {
+    if ((DIARY_COMMENT_KEYS as readonly string[]).includes(key)) continue;
+    report[key] = fields[key];
+  }
+  return JSON.stringify(report);
+}
