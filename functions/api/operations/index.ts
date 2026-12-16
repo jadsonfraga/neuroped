@@ -63,6 +63,14 @@ import {
   prepareAttendanceConfirmation,
 } from "./_attendance";
 import {
+  newSatisfactionToken,
+  prepareSatisfactionSurvey,
+  satisfactionBaseUrl,
+  satisfactionSummary,
+  satisfactionSurveyEnabled,
+  satisfactionUrl,
+} from "./_satisfaction";
+import {
   buildFinancialReport,
   financialReportCsv,
   financialReportFilename,
@@ -587,6 +595,13 @@ async function getDashboard(
     access: { ...principal, clinicId, ...(principal.delegated ? { availableProviders } : {}) },
     staff: principal.canConfigure ? await listOperationsStaff(db, provider.id) : [],
     audit: await listOperationsAudit(db, provider.id, clinicId, 40),
+    // Lacuna 21: resumo interno da pesquisa, só com a flag e só para o profissional.
+    ...(satisfactionSurveyEnabled(env) && principal.canConfigure
+      ? { satisfaction: await satisfactionSummary(db, env, provider.id, clinicId).catch((error) => {
+          console.error("[operations.satisfaction]", error instanceof Error ? error.name : "unknown");
+          return null;
+        }) }
+      : {}),
   };
 }
 
@@ -1201,6 +1216,12 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       const statusEmail = await decryptText(env, current.guardian_email_encrypted, "guardian_email");
       const statusContext = await loadNotificationContext(env.DB, user.id, clinicId);
       const statusTemplate = `appointment_${status}`;
+      // Lacuna 21 (flag desligada por padrão): a mensagem de conclusão ganha o
+      // link da pesquisa curta. Sem a flag, o texto é exatamente o de antes.
+      const surveyBase = status === "completed" && satisfactionSurveyEnabled(env)
+        ? satisfactionBaseUrl(env, context.request.url)
+        : null;
+      const surveyToken = surveyBase ? newSatisfactionToken() : null;
       const statusNotice = await prepareNotification(env.DB, env, {
         appointmentId: id,
         providerUserId: user.id,
@@ -1215,13 +1236,19 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
           timezone: current.timezone,
           status,
           context: statusContext,
+          ...(surveyBase && surveyToken ? { surveyUrl: satisfactionUrl(surveyBase, surveyToken) } : {}),
         }),
         guard: { status, startsAtLocal: current.starts_at_local, updatedAt: now },
       });
       const releasesSchedule = ["cancelled", "no_show", "completed"].includes(status);
+      const surveyStatement = surveyToken
+        ? [await prepareSatisfactionSurvey(env.DB, surveyToken, {
+            appointmentId: id, providerUserId: user.id, clinicId, notificationId: statusNotice.id,
+          })]
+        : [];
       const transitionResults = await env.DB.batch(
         releasesSchedule
-          ? [updateStatus, releaseSlotLocksAfterSuccessfulMutationStatement(env.DB, id), statusNotice.statement]
+          ? [updateStatus, releaseSlotLocksAfterSuccessfulMutationStatement(env.DB, id), statusNotice.statement, ...surveyStatement]
           : [updateStatus, statusNotice.statement],
       );
       if ((transitionResults[0]?.meta?.changes ?? 0) !== 1) {

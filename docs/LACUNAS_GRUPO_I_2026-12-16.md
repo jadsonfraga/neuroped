@@ -133,3 +133,20 @@ Regras que nenhum item pode quebrar:
   de uma decisão de produto sobre acesso da família.
 - Teste: `tests/unit/live-diary-comments.test.ts` (em `npm run test:live-diaries`).
 - **Rollback:** retirar as flags.
+
+## Lacuna 21 — Pesquisa curta de satisfação pós-consulta
+
+- **Flag (servidor):** `SATISFACTION_SURVEY_ENABLED="true"` (ausente = desligada).
+- **Com a flag desligada:** a mensagem de conclusão da consulta sai idêntica,
+  nada é gravado, o painel não muda e `/api/public-satisfaction` responde 404.
+- **Com a flag ligada:** ao concluir a consulta, a mensagem de conclusão que a
+  recepção envia ganha o link `pesquisa.html#<token>` (14 dias, uma resposta).
+  São três perguntas fechadas (recepção 1–5, clareza das explicações 1–5,
+  indicação 0–10) e um comentário opcional cifrado. Não há pergunta sobre a
+  criança, o diagnóstico ou o tratamento.
+- Interna: tabela separada das avaliações públicas, nunca vira depoimento. O
+  resumo (médias e quantas respostas em cada nota de 0 a 10, sem índice
+  calculado) aparece só para o profissional, na aba Avaliações da agenda.
+- Banco: migração aditiva `0052_appointment_satisfaction.sql`, aplicada fail-closed no deploy.
+- Teste: `tests/unit/operations-pesquisa-satisfacao.test.ts` (em `npm run test:operations`).
+- **Rollback:** retirar a flag.

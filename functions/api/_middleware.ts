@@ -87,6 +87,9 @@ const PUBLIC_API_PATHS = new Set([
   // ATTENDANCE_CONFIRMATION_ENABLED; sem a flag responde 404). O handler valida
   // o token de 256 bits do link; só registra presença, nunca remarca/cancela.
   "/api/public-attendance",
+  // Pesquisa curta pós-consulta (desligada por padrão por SATISFACTION_SURVEY_ENABLED;
+  // sem a flag responde 404). O handler valida o token de 256 bits do link.
+  "/api/public-satisfaction",
   // O webhook do provedor de cobrança se autentica sozinho por
   // `asaas-access-token` (comparação em tempo constante, ≥32 caracteres,
   // functions/api/billing/_provider.ts validateAsaasWebhook) e falha fechado

@@ -1121,6 +1121,17 @@ export default function AgendaPage() {
           <TabsContent value="reputacao">
             <AgendaDashboardTab label="as avaliações" sections={["reviews"]} state={dashboardTab}>{() => (<>
             <Card><CardHeader><CardTitle className="text-base">Avaliações verificadas</CardTitle></CardHeader><CardContent className="space-y-3"><p className="text-xs text-muted-foreground">Somente consultas concluídas podem gerar avaliação. Comentários ficam privados até moderação.</p>{data.reviews.length === 0 ? <Empty text="Nenhuma avaliação recebida." /> : data.reviews.map((item) => <div key={item.id} className="rounded-2xl border p-4"><div className="flex items-center gap-2"><Star className="h-4 w-4 fill-current text-amber-500" /><strong>{item.rating}/5</strong><Badge variant="outline">{item.approved ? "pública" : "aguardando moderação"}</Badge></div>{item.comment && <p className="mt-2 text-sm text-muted-foreground">{item.comment}</p>}<div className="mt-3 flex gap-2"><Button size="sm" onClick={() => mutate({ action: "review_moderate", id: item.id, approved: true }, "Avaliação publicada.")}>Aprovar</Button>{item.approved && <Button size="sm" variant="outline" onClick={() => mutate({ action: "review_moderate", id: item.id, approved: false }, "Avaliação retirada da página pública.")}>Ocultar</Button>}</div></div>)}</CardContent></Card>
+            {data.satisfaction && (
+              <Card data-testid="agenda-satisfaction"><CardHeader><CardTitle className="text-base">Pesquisa pós-consulta (interna)</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
+                <p className="text-xs text-muted-foreground">O link vai na mensagem de conclusão da consulta. As respostas são internas: não aparecem na página pública e não são depoimentos.</p>
+                <p>{data.satisfaction.answered} resposta(s) de {data.satisfaction.sent} link(s) gerado(s).</p>
+                {data.satisfaction.answered > 0 && (<>
+                  <p>Média do atendimento da recepção: <strong>{data.satisfaction.receptionAverage ?? "—"}</strong> de 5 · Clareza das explicações: <strong>{data.satisfaction.clarityAverage ?? "—"}</strong> de 5</p>
+                  <p className="text-xs text-muted-foreground">Indicaria a uma família amiga (0 a 10), quantas respostas em cada nota: {data.satisfaction.recommendCounts.map((n, score) => `${score}: ${n}`).join(" · ")}</p>
+                </>)}
+                {data.satisfaction.recentComments.length > 0 && <ul className="space-y-2">{data.satisfaction.recentComments.map((item) => <li key={item.answeredAt} className="rounded-xl border p-3 text-sm text-muted-foreground">{item.comment}</li>)}</ul>}
+              </CardContent></Card>
+            )}
             </>)}</AgendaDashboardTab>
           </TabsContent>
         )}
