@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions, ensureClientBuild, startStaticServer } from "../../scripts/lib/browser-audit-runtime.mjs";
+
+const server = await startStaticServer(ensureClientBuild(process.cwd(), "authenticated"), { port:0, emulateHeaders:true });
+const browser = await chromium.launch(auditBrowserLaunchOptions());
+try {
+  for (const width of [320, 820, 1440]) {
+    const ctx = await browser.newContext({viewport:{width,height:900},serviceWorkers:"block",reducedMotion:"reduce"});
+    await ctx.addInitScript(values=>{if(window===window.top) for(const [k,v] of Object.entries(values)) localStorage.setItem(k,v);}, ACCEPTED_FIRST_VISIT_STORAGE);
+    const page = await ctx.newPage();
+    const url = server.origin + "/#/portal-familia/alfabetizacao";
+    const requests = [];
+    const errors = [];
+    page.on("request",r=>requests.push([r.method(),r.url()]));
+    page.on("pageerror",e=>errors.push(e.message));
+    await ctx.route("**/*",route=>new URL(route.request().url()).origin===server.origin ? route.continue(): route.abort());
+    await page.goto(server.origin + "/#/portal-familia");
+    await page.getByRole("link",{name:/Do som à leitura/}).click();
+    await page.waitForURL(url);
+    await page.getByRole("heading",{name:"Do som à leitura",exact:true}).waitFor();
+    const map = page.getByRole("region",{name:"Escolham uma brincadeira"});
+    assert.equal(await map.getByRole("button").count(),30);
+    await map.getByRole("button",{name:/Bateria de palavras/}).click();
+    await page.getByRole("heading",{name:"Prepare a brincadeira"}).waitFor();
+    assert.equal(await page.getByText(/Diga MALA e toque duas vezes/).count(),1);
+    await page.getByRole("button",{name:"Começar a brincar"}).click();
+    assert.equal(await page.getByText(/Diga MALA e toque duas vezes/).count(),0);
+    await page.getByRole("button",{name:"Marcar um toque"}).press("Enter");
+    await page.getByRole("button",{name:"Marcar um toque"}).click();
+    assert.equal(await page.getByText("2 toques",{exact:true}).count(),1);
+    await page.getByRole("button",{name:"Fazer uma pausa"}).click();
+    assert.equal(await page.getByRole("button",{name:"Marcar um toque"}).isVisible(),false);
+    await page.getByRole("button",{name:"Retomar brincadeira"}).click();
+    assert.equal(await page.getByText("2 toques",{exact:true}).innerText(),"2 toques");
+    await page.getByRole("button",{name:"Próxima rodada"}).click();
+    await page.getByRole("button",{name:"Encerrar brincadeira"}).click();
+    await page.getByRole("button",{name:"Quero uma pausa"}).click();
+    await page.getByText("Tudo bem parar por aqui.").waitFor();
+    await page.getByRole("button",{name:"Voltar ao mapa"}).click();
+    assert.equal(await page.getByText("Já brincamos nesta visita").count(),1);
+    await page.getByRole("button",{name:/20 práticas/}).click();
+    assert.equal(await map.getByRole("button").count(),20);
+    await map.getByRole("button",{name:/Ouça, monte, escreva/}).click();
+    await page.getByRole("button",{name:"Começar a brincar"}).click();
+    assert.equal(await page.getByText(/Dite FILA, MAPA e LATA/).count(),0);
+    await page.getByRole("button",{name:"F",exact:true}).click();
+    await page.getByRole("button",{name:"I",exact:true}).click();
+    const letters=page.getByRole("status",{name:"Montagem"});
+    assert.equal(await letters.innerText(),"FI");
+    await page.getByRole("button",{name:"Cobrir montagem"}).click();
+    assert.equal(await letters.innerText(),"Montagem coberta");
+    await page.getByRole("button",{name:"Mostrar montagem"}).click();
+    assert.equal(await letters.innerText(),"FI");
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth), "sem rolagem horizontal");
+    await page.reload();
+    await map.getByRole("button").first().waitFor();
+    assert.equal(await page.getByText("Já brincamos nesta visita").count(),0);
+    assert.equal(requests.filter(([method,path])=>method!=="GET" && !path.endsWith("/api/auth/session")).length,0);
+    assert.equal(requests.filter(([,path])=>/api\/(patient|documents|portal-familia|orchestration)/.test(path)).length,0);
+    assert.deepEqual(errors,[]);
+    await ctx.close();
+    console.log("Alfabetização navegador:",width,"px, 50 atividades, pausa, letras e privacidade OK");
+  }
+} finally { await browser.close(); await server.close(); }

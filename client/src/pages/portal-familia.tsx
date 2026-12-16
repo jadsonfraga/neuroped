@@ -76,6 +76,12 @@ const FAMILY_NEW_LINK_WHATSAPP_URL =
 
 const parentResources = [
   {
+    href: "/portal-familia/alfabetizacao",
+    title: "Do som à leitura",
+    description: "Brincadeiras com sons, letras e palavras para fazer em família. Sem login ou registro de dados.",
+    icon: BookOpen,
+  },
+  {
     href: "/orientacao-parental",
     title: "Orientação parental",
     description: "Rotina, escola, sono, linguagem, comportamento e sinais de alerta por tema.",
