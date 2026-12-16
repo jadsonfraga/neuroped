@@ -89,6 +89,13 @@ test("toda estação de cobertura tem cartão executável completo (material, ro
   }
 });
 
+test("cartão de montagem descreve a reação ao encaixe sem linguagem diagnóstica", () => {
+  const station = gapFillerFor("motor-fino", 150);
+  assert.ok(station);
+  assert.match(station.observe, /encaixe que não fecha/);
+  assert.doesNotMatch(station.observe, /diagnostic\w*/i);
+});
+
 test("honestidade de recurso: sem caixa de material, a cobertura que depende dela vira sem-oportunidade — não some nem finge", () => {
   const route = buildRoute({ months: 48, resources: { tablet: true, materialBox: false, grossSpace: true, caregiver: true } });
   assert.ok(route);

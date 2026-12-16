@@ -175,7 +175,7 @@ const SPECS: readonly GapFillerSpec[] = [
     needsMaterialBox: true,
     setup: "Kit de montagem sobre a mesa, linguagem sóbria e respeitosa; a pessoa escolhe montar, desmontar ou ajustar uma parte do objeto.",
     prompt: "“Com esse kit, monta ou ajusta a parte que você escolher. Trabalho no seu ritmo; vou registrar como você faz.”",
-    observe: "Sequência de montagem escolhida, manuseio da ferramenta, precisão ao encaixar e apertar, como diagnostica um encaixe que não fecha. Descreva o fazer; não cronometre desempenho.",
+    observe: "Sequência de montagem escolhida, manuseio da ferramenta, precisão ao encaixar e apertar, como lida com um encaixe que não fecha. Descreva o fazer; não cronometre desempenho.",
     limit: "Ferramenta simples e supervisionada; pare diante de frustração ou desinteresse e registre como tal, sem insistir.",
     alternative: "Sem o kit, a mesma observação vale para desmontar e remontar um objeto simples e seguro disponível na sala (ex.: uma lanterna de rosca).",
   },
