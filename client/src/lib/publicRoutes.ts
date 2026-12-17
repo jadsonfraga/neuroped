@@ -37,6 +37,7 @@ export const PUBLIC_ROUTES = [
   "/portal-familia/alfabetizacao", // Brincadeiras de alfabetização, sem dados de pacientes
   "/portal-familia/novidades", // Conteúdo editorial público do portal
   "/portal-familia/acesso", // Orientação pública de acesso ao portal
+  "/area-familia", // Área da família: a página só abre dados após login familiar validado no servidor
   "/marcos-desenvolvimento", // Marcos do Desenvolvimento
   "/caa", // CAA · Vou Falar
   "/sobre", // Sobre
