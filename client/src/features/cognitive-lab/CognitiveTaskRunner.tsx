@@ -336,8 +336,10 @@ export function CognitiveTaskRunner({ task, embedded }: { task: CognitiveTaskCon
               <p className="text-sm leading-relaxed">{task.instructions}</p>
               <div className="rounded-xl border border-border bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
                 Tarefa cognitiva cronometrada com relatório <strong>descritivo</strong> — não é teste
-                normatizado e não estabelece diagnóstico. {task.ageLabel} · {task.durationLabel}. Os
-                dados ficam apenas neste dispositivo.
+                normatizado e não estabelece diagnóstico. {task.ageLabel} · {task.durationLabel}.{" "}
+                {embedded
+                  ? "Nada fica salvo neste aparelho; o resultado pode ser salvo no prontuário ao final."
+                  : "Os dados ficam apenas neste dispositivo."}
               </div>
               <Button onClick={() => setPhase("tutorial")} className="w-full gap-2" size="lg">
                 <Play className="h-4 w-4" /> Ver como funciona

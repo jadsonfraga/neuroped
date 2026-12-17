@@ -222,7 +222,10 @@ export function SpanTaskRunner({ variant, embedded }: { variant: Variant; embedd
                   : meta.instructions}
               </p>
               <div className="rounded-xl border border-border bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
-                {meta.note} Relatório descritivo — não é teste normatizado. Os dados ficam neste dispositivo.
+                {meta.note} Relatório descritivo — não é teste normatizado.{" "}
+                {embedded
+                  ? "Nada fica salvo neste aparelho; o resultado pode ser salvo no prontuário ao final."
+                  : "Os dados ficam neste dispositivo."}
               </div>
               <Button size="lg" className="w-full gap-2" onClick={() => startRun(direction)}>
                 <Play className="h-4 w-4" /> {variant === "digit" && direction === "backward" ? "Começar ordem inversa" : "Começar"}

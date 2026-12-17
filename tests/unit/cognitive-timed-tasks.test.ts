@@ -97,6 +97,7 @@ test("aplicação no prontuário não grava no aparelho nem exporta arquivo", ()
   for (const runner of ["CognitiveTaskRunner.tsx", "SpanTaskRunner.tsx"]) {
     const source = read(`client/src/features/cognitive-lab/${runner}`);
     assert.match(source, /<ResultsPanel session=\{session\} localPersistence=\{!embedded\} \/>/);
+    assert.match(source, /Nada fica salvo neste aparelho; o resultado pode ser salvo no prontuário ao final\./);
   }
   const entry = read("client/src/features/cognitive-lab/TimedTasksEntry.tsx");
   assert.doesNotMatch(entry, /from "\.\/storage"/);
