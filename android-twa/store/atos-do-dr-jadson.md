@@ -7,7 +7,7 @@ conta, pagamento, contrato, decisão comercial ou assinatura. Ordem sugerida.
 |---|---|---|---|
 | 1 | Decidir o domínio definitivo do app | Registro de domínio: anuidade do registrador (para `.com.br`, consultar o preço vigente no Registro.br) | Escolher o nome; registrar em nome da Fraga Serviços Médicos LTDA; avisar para apontar ao Cloudflare Pages. Trocar depois exige novo vínculo e pode exigir app novo |
 | 2 | Escolher tipo de conta Play: **organização** (recomendado) ou pessoal | Sem custo extra | Organização mostra "NeuroPed SDG" na loja e dispensa o teste fechado de 12 testadores por 14 dias exigido de conta pessoal nova |
-| 3 | Obter o D-U-N-S da empresa (só conta de organização) | Gratuito pelo formulário da Dun & Bradstreet indicado pelo Google | No cadastro da conta o Play aponta o link; pode levar dias — pedir antes |
+| 3 | Obter o D-U-N-S da empresa (só conta de organização) | Gratuito pelo formulário da Dun & Bradstreet indicado pelo Google | No cadastro da conta o Play aponta o link; pode levar dias — pedir antes. Para só descobrir se a empresa já tem o número, a busca D-U-N-S da Apple (developer.apple.com, exige Apple ID e os dados da empresa) responde sem custo |
 | 4 | Criar a conta no Play Console e aceitar o Contrato de Distribuição do Desenvolvedor | **US$ 25, uma única vez** | play.google.com/console › criar conta › pagar com cartão próprio › verificar identidade |
 | 5 | Ativar verificação em duas etapas na conta Google dona do app | Sem custo | Conta Google › Segurança; guardar códigos de recuperação no cofre |
 | 6 | Guardar a chave de upload e a senha | Sem custo | Ver `lancamento-e-assinatura.md`, seção 2 "Chave de upload" |
