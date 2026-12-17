@@ -19,11 +19,11 @@ interface FamilyLink {
 // Curvas de crescimento saíram daqui na curadoria de 15/12/2026 (só equipe,
 // até existirem as tabelas oficiais da OMS).
 const LINKS: FamilyLink[] = [
-  { href: "/orientacao-parental", title: "Orientação aos Pais", desc: "Guias práticos por tema, em linguagem simples.", icon: Heart, gradient: "from-rose-500 to-pink-500" },
-  { href: "/marcos-desenvolvimento", title: "Marcos do Desenvolvimento", desc: "O que esperar em cada idade (base OMS/CDC).", icon: Baby, gradient: "from-amber-500 to-orange-500" },
-  { href: "/glossario", title: "Glossário", desc: "Termos da neuropediatria explicados sem jargão.", icon: BookText, gradient: "from-indigo-500 to-blue-600" },
-  { href: "/caa", title: "CAA · Vou Falar", desc: "Comunicação alternativa para apoiar a fala.", icon: MessageCircle, gradient: "from-violet-600 to-purple-600" },
-  { href: "/portal-familia", title: "Portal e orientações", desc: "Conteúdos para a família; documentos individuais seguem por canal seguro.", icon: FileText, gradient: "from-cyan-500 to-sky-600" },
+  { href: "/orientacao-parental", title: "Orientação aos Pais", desc: "Guias práticos por tema, em linguagem simples.", icon: Heart, gradient: "from-primary to-chart-2" },
+  { href: "/marcos-desenvolvimento", title: "Marcos do Desenvolvimento", desc: "O que esperar em cada idade (base OMS/CDC).", icon: Baby, gradient: "from-primary to-chart-2" },
+  { href: "/glossario", title: "Glossário", desc: "Termos da neuropediatria explicados sem jargão.", icon: BookText, gradient: "from-primary to-chart-2" },
+  { href: "/caa", title: "CAA · Vou Falar", desc: "Comunicação alternativa para apoiar a fala.", icon: MessageCircle, gradient: "from-primary to-chart-2" },
+  { href: "/portal-familia", title: "Portal e orientações", desc: "Conteúdos para a família; documentos individuais seguem por canal seguro.", icon: FileText, gradient: "from-primary to-chart-2" },
 ];
 
 export default function FamiliaPage() {
