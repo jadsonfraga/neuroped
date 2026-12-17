@@ -70,6 +70,7 @@ Finalidades do Play: *funcionalidade do app*, *gestão de conta*,
 |---|---|---|
 | Vídeos | C, **opcional e com consentimento explícito** | Análise de vídeo observacional (OBS60) só com flags de ativação + aprovação de privacidade no servidor e consentimento no envio; destino: Google Gemini (`functions/api/integrations/obs60/_video.ts`). **[confirmar: flags ligadas ou não em produção; contrato/uso dos dados pelo Google — se o fornecedor puder usar para fins próprios, vira "compartilhado"]** |
 | Fotos | C **[confirmar]** | Só se a clínica anexar foto ao registro; câmera do aparelho via navegador, sem permissão nova do TWA |
+| Câmera ao vivo (laboratório de olhar) | — | A imagem é processada no aparelho; só números saem, nenhum quadro é gravado ou enviado (`client/src/features/eye-lab/source.ts`) **[confirmar se o módulo estará no app]** |
 
 ### Áudio
 | Tipo | C/S | Observação |

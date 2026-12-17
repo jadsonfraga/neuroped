@@ -46,15 +46,15 @@ function PhotoCarousel() {
 
   return (
     <div className="group relative">
-      <div className="asset-proportion-box aspect-[4/3] overflow-hidden rounded-2xl bg-muted shadow-xl">
+      <div className="asset-proportion-box cover-soft np-photo-frame aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
         <img
           src={photos[current].src}
           alt={photos[current].alt}
           loading="lazy"
           decoding="async"
-          className="no-zoom-media h-full w-full object-contain transition-all duration-500"
+          className="no-zoom-media h-full w-full transition-all duration-500"
         />
-        <div className="text-overlay-safe absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 to-transparent p-4">
+        <div className="text-overlay-safe np-photo-caption-bar absolute bottom-0 inset-x-0 p-4">
           <p className="text-sm font-medium text-white">{photos[current].caption}</p>
         </div>
       </div>
@@ -109,8 +109,8 @@ export default function SobrePage() {
         <div className="h-1.5 bg-gradient-to-r from-primary via-chart-2 to-primary" />
         <CardContent className="space-y-5 p-6">
           <div className="flex flex-col items-center gap-5 sm:flex-row">
-            <div className="asset-proportion-box h-28 w-28 flex-shrink-0 overflow-hidden rounded-2xl bg-muted shadow-lg ring-2 ring-primary/20">
-              <img src={drSelfie} alt="Dr. Jadson Fraga" className="no-zoom-media h-full w-full object-contain" />
+            <div className="asset-proportion-box cover-soft np-photo-frame h-28 w-28 flex-shrink-0 overflow-hidden rounded-2xl bg-muted">
+              <img src={drSelfie} alt="Dr. Jadson Fraga" className="no-zoom-media h-full w-full" />
             </div>
             <div className="space-y-1.5 text-center sm:text-left">
               <h2 className="text-lg font-bold text-foreground">{PUBLIC_IDENTITY.specialty}</h2>

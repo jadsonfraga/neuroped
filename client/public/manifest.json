@@ -1,5 +1,5 @@
 {
-  "background_color": "#f8fafc",
+  "background_color": "#0f4c3a",
   "categories": [
     "medical",
     "education",
@@ -119,5 +119,5 @@
     }
   ],
   "start_url": "./index.html#/",
-  "theme_color": "#7A1F2B"
+  "theme_color": "#0f4c3a"
 }
