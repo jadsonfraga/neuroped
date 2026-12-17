@@ -1,1 +1,161 @@
-aW1wb3J0IHsgdXNlRWZmZWN0LCB1c2VTdGF0ZSB9IGZyb20gInJlYWN0IjsKaW1wb3J0IHsgQ2FyZCwgQ2FyZENvbnRlbnQgfSBmcm9tICJAL2NvbXBvbmVudHMvdWkvY2FyZCI7CmltcG9ydCB7IEJvb2tPcGVuLCBFeHRlcm5hbExpbmssIExhbmd1YWdlcywgTmV3c3BhcGVyIH0gZnJvbSAibHVjaWRlLXJlYWN0IjsKaW1wb3J0IHsKICBwYXJzZU5vdmlkYWRlc1BheWxvYWQsCiAgZm9ybWF0Tm92aWRhZGVEYXRhLAogIHR5cGUgTm92aWRhZGVJdGVtLAogIHR5cGUgTm92aWRhZGVzUGF5bG9hZCwKfSBmcm9tICJAL2xpYi9ub3ZpZGFkZXMiOwoKLyoqCiAqIE5vdmlkYWRlcyBlbSBOZXVyb3BlZGlhdHJpYSDigJQgYXJ0aWdvcyBjaWVudMOtZmljb3MgcmVjZW50ZXMgZG8gUHViTWVkLAogKiBjb2xldGFkb3MgZGlhcmlhbWVudGUgcG9yIHJvYsO0IChzY3JpcHRzL25vdmlkYWRlcykgZSB0cmFkdXppZG9zCiAqIGF1dG9tYXRpY2FtZW50ZSBwYXJhIHB0LUJSLiBDb250ZcO6ZG8gZXhjbHVzaXZhbWVudGUgZGEgZm9udGUsIGNvbQogKiBhdHJpYnVpw6fDo28gZSBsaW5rOiBuZW5odW0gdGV4dG8gY2zDrW5pY28gYXV0b3JhbCwgbmVuaHVtIGVzY29yZSwKICogbmVuaHVtIGRpYWduw7NzdGljbywgbmVuaHVtYSBwcm9tZXNzYSB0ZXJhcMOqdXRpY2EuCiAqLwoKdHlwZSBFc3RhZG8gPQogIHwgeyBmYXNlOiAiY2FycmVnYW5kbyIgfQogIHwgeyBmYXNlOiAicHJvbnRvIjsgcGF5bG9hZDogTm92aWRhZGVzUGF5bG9hZCB9CiAgfCB7IGZhc2U6ICJ2YXppbyIgfTsKCmZ1bmN0aW9uIGF1dG9yZXNDdXJ0b3MoYXV0b3Jlczogc3RyaW5nW10pOiBzdHJpbmcgewogIGlmIChhdXRvcmVzLmxlbmd0aCA9PT0gMCkgcmV0dXJuICIiOwogIGlmIChhdXRvcmVzLmxlbmd0aCA8PSAzKSByZXR1cm4gYXV0b3Jlcy5qb2luKCIsICIpOwogIHJldHVybiBgJHthdXRvcmVzLnNsaWNlKDAsIDMpLmpvaW4oIiwgIil9IGV0IGFsLmA7Cn0KCmZ1bmN0aW9uIENhcnRhb05vdmlkYWRlKHsgaXRlbSB9OiB7IGl0ZW06IE5vdmlkYWRlSXRlbSB9KSB7CiAgY29uc3QgZGF0YSA9IGZvcm1hdE5vdmlkYWRlRGF0YShpdGVtLmRhdGFQdWJsaWNhY2FvKTsKICByZXR1cm4gKAogICAgPENhcmQgY2xhc3NOYW1lPSJvdmVyZmxvdy1oaWRkZW4iPgogICAgICA8Q2FyZENvbnRlbnQgY2xhc3NOYW1lPSJzcGFjZS15LTMgcC01IHNtOnAtNiI+CiAgICAgICAgPGRpdiBjbGFzc05hbWU9ImZsZXggZmxleC13cmFwIGl0ZW1zLWNlbnRlciBnYXAteC0zIGdhcC15LTEgdGV4dC14cyB0ZXh0LW11dGVkLWZvcmVncm91bmQiPgogICAgICAgICAge2RhdGEgJiYgPHNwYW4gY2xhc3NOYW1lPSJmb250LXNlbWlib2xkIHVwcGVyY2FzZSB0cmFja2luZy13aWRlIj57ZGF0YX08L3NwYW4+fQogICAgICAgICAge2l0ZW0ucGVyaW9kaWNvICYmICgKICAgICAgICAgICAgPHNwYW4gY2xhc3NOYW1lPSJpbmxpbmUtZmxleCBpdGVtcy1jZW50ZXIgZ2FwLTEiPgogICAgICAgICAgICAgIDxCb29rT3BlbiBjbGFzc05hbWU9ImgtMy41IHctMy41IiBhcmlhLWhpZGRlbj0idHJ1ZSIgLz4KICAgICAgICAgICAgICB7aXRlbS5wZXJpb2RpY299CiAgICAgICAgICAgIDwvc3Bhbj4KICAgICAgICAgICl9CiAgICAgICAgPC9kaXY+CgogICAgICAgIDxoMiBjbGFzc05hbWU9InRleHQtbGcgZm9udC1ib2xkIGxlYWRpbmctc251ZyI+e2l0ZW0udGl0dWxvfTwvaDI+CiAgICAgICAge2l0ZW0udHJhZHV6aWRvICYmIGl0ZW0udGl0dWxvT3JpZ2luYWwgJiYgaXRlbS50aXR1bG9PcmlnaW5hbCAhPT0gaXRlbS50aXR1bG8gJiYgKAogICAgICAgICAgPHAgY2xhc3NOYW1lPSJ0ZXh0LXhzIGl0YWxpYyB0ZXh0LW11dGVkLWZvcmVncm91bmQiPgogICAgICAgICAgICBUw610dWxvIG9yaWdpbmFsOiB7aXRlbS50aXR1bG9PcmlnaW5hbH0KICAgICAgICAgIDwvcD4KICAgICAgICApfQogICAgICAgIHtpdGVtLmF1dG9yZXMubGVuZ3RoID4gMCAmJiAoCiAgICAgICAgICA8cCBjbGFzc05hbWU9InRleHQtc20gdGV4dC1tdXRlZC1mb3JlZ3JvdW5kIj57YXV0b3Jlc0N1cnRvcyhpdGVtLmF1dG9yZXMpfTwvcD4KICAgICAgICApfQoKICAgICAgICB7aXRlbS5yZXN1bW8gJiYgKAogICAgICAgICAgPHAgY2xhc3NOYW1lPSJ0ZXh0LXNtIGxlYWRpbmctNiB0ZXh0LWZvcmVncm91bmQvOTAgbGluZS1jbGFtcC00Ij57aXRlbS5yZXN1bW99PC9wPgogICAgICAgICl9CgogICAgICAgIDxkaXYgY2xhc3NOYW1lPSJmbGV4IGZsZXgtd3JhcCBpdGVtcy1jZW50ZXIgZ2FwLTIgcHQtMSI+CiAgICAgICAgICB7aXRlbS50cmFkdXppZG8gPyAoCiAgICAgICAgICAgIDxzcGFuIGNsYXNzTmFtZT0iaW5saW5lLWZsZXggaXRlbXMtY2VudGVyIGdhcC0xIHJvdW5kZWQtZnVsbCBiZy10ZWFsLTEwMCBweC0yLjUgcHktMSB0ZXh0LVsxMXB4XSBmb250LXNlbWlib2xkIHRleHQtdGVhbC04MDAgZGFyazpiZy10ZWFsLTk1MCBkYXJrOnRleHQtdGVhbC0yMDAiPgogICAgICAgICAgICAgIDxMYW5ndWFnZXMgY2xhc3NOYW1lPSJoLTMgdy0zIiBhcmlhLWhpZGRlbj0idHJ1ZSIgLz4KICAgICAgICAgICAgICBUcmFkdcOnw6NvIGF1dG9tw6F0aWNhCiAgICAgICAgICAgIDwvc3Bhbj4KICAgICAgICAgICkgOiAoCiAgICAgICAgICAgIDxzcGFuIGNsYXNzTmFtZT0iaW5saW5lLWZsZXggaXRlbXMtY2VudGVyIGdhcC0xIHJvdW5kZWQtZnVsbCBiZy1hbWJlci0xMDAgcHgtMi41IHB5LTEgdGV4dC1bMTFweF0gZm9udC1zZW1pYm9sZCB0ZXh0LWFtYmVyLTgwMCBkYXJrOmJnLWFtYmVyLTk1MCBkYXJrOnRleHQtYW1iZXItMjAwIj4KICAgICAgICAgICAgICA8TGFuZ3VhZ2VzIGNsYXNzTmFtZT0iaC0zIHctMyIgYXJpYS1oaWRkZW49InRydWUiIC8+CiAgICAgICAgICAgICAgVGV4dG8gb3JpZ2luYWwgKGluZ2zDqnMpCiAgICAgICAgICAgIDwvc3Bhbj4KICAgICAgICAgICl9CiAgICAgICAgICA8c3BhbiBjbGFzc05hbWU9ImlubGluZS1mbGV4IGl0ZW1zLWNlbnRlciByb3VuZGVkLWZ1bGwgYmctbXV0ZWQgcHgtMi41IHB5LTEgdGV4dC1bMTFweF0gZm9udC1zZW1pYm9sZCB0ZXh0LW11dGVkLWZvcmVncm91bmQiPgogICAgICAgICAgICBGb250ZTogUHViTWVkCiAgICAgICAgICA8L3NwYW4+CiAgICAgICAgICA8YQogICAgICAgICAgICBocmVmPXtpdGVtLnVybH0KICAgICAgICAgICAgdGFyZ2V0PSJfYmxhbmsiCiAgICAgICAgICAgIHJlbD0ibm9yZWZlcnJlciIKICAgICAgICAgICAgY2xhc3NOYW1lPSJtbC1hdXRvIGlubGluZS1mbGV4IGl0ZW1zLWNlbnRlciBnYXAtMSB0ZXh0LXNtIGZvbnQtc2VtaWJvbGQgdGV4dC1wcmltYXJ5IGhvdmVyOnVuZGVybGluZSIKICAgICAgICAgID4KICAgICAgICAgICAgTGVyIG5hIGZvbnRlCiAgICAgICAgICAgIDxFeHRlcm5hbExpbmsgY2xhc3NOYW1lPSJoLTQgdy00IiBhcmlhLWhpZGRlbj0idHJ1ZSIgLz4KICAgICAgICAgIDwvYT4KICAgICAgICA8L2Rpdj4KICAgICAgICB7aXRlbS5kb2kgJiYgPHAgY2xhc3NOYW1lPSJ0ZXh0LVsxMXB4XSB0ZXh0LW11dGVkLWZvcmVncm91bmQiPkRPSToge2l0ZW0uZG9pfTwvcD59CiAgICAgIDwvQ2FyZENvbnRlbnQ+CiAgICA8L0NhcmQ+CiAgKTsKfQoKZXhwb3J0IGRlZmF1bHQgZnVuY3Rpb24gTm92aWRhZGVzTmV1cm9wZWRpYXRyaWFQYWdlKCkgewogIGNvbnN0IFtlc3RhZG8sIHNldEVzdGFkb10gPSB1c2VTdGF0ZTxFc3RhZG8+KHsgZmFzZTogImNhcnJlZ2FuZG8iIH0pOwoKICB1c2VFZmZlY3QoKCkgPT4gewogICAgbGV0IGF0aXZvID0gdHJ1ZTsKICAgIGZldGNoKCIvZGF0YS9ub3ZpZGFkZXMuanNvbiIsIHsgaGVhZGVyczogeyBBY2NlcHQ6ICJhcHBsaWNhdGlvbi9qc29uIiB9IH0pCiAgICAgIC50aGVuKGFzeW5jIChyZXNwKSA9PiAocmVzcC5vayA/IHJlc3AuanNvbigpIDogbnVsbCkpCiAgICAgIC50aGVuKChqc29uKSA9PiB7CiAgICAgICAgaWYgKCFhdGl2bykgcmV0dXJuOwogICAgICAgIGNvbnN0IHBheWxvYWQgPSBwYXJzZU5vdmlkYWRlc1BheWxvYWQoanNvbik7CiAgICAgICAgc2V0RXN0YWRvKHBheWxvYWQuaXRlbnMubGVuZ3RoID4gMCA/IHsgZmFzZTogInByb250byIsIHBheWxvYWQgfSA6IHsgZmFzZTogInZhemlvIiB9KTsKICAgICAgfSkKICAgICAgLmNhdGNoKCgpID0+IHsKICAgICAgICBpZiAoYXRpdm8pIHNldEVzdGFkbyh7IGZhc2U6ICJ2YXppbyIgfSk7CiAgICAgIH0pOwogICAgcmV0dXJuICgpID0+IHsKICAgICAgYXRpdm8gPSBmYWxzZTsKICAgIH07CiAgfSwgW10pOwoKICByZXR1cm4gKAogICAgPGRpdiBjbGFzc05hbWU9InNwYWNlLXktNiBwYi0xMiI+CiAgICAgIDxkaXYgY2xhc3NOYW1lPSJyZWxhdGl2ZSBvdmVyZmxvdy1oaWRkZW4gcm91bmRlZC0zeGwgYm9yZGVyIGJvcmRlci1ib3JkZXIgYmctZ3JhZGllbnQtdG8tYnIgZnJvbS1wcmltYXJ5LzE1IHZpYS1jaGFydC0yLzEwIHRvLXRyYW5zcGFyZW50IHAtNiI+CiAgICAgICAgPGRpdiBjbGFzc05hbWU9Im1iLTIgZmxleCBpdGVtcy1jZW50ZXIgZ2FwLTIiPgogICAgICAgICAgPE5ld3NwYXBlciBjbGFzc05hbWU9ImgtNiB3LTYgdGV4dC1wcmltYXJ5IiBhcmlhLWhpZGRlbj0idHJ1ZSIgLz4KICAgICAgICAgIDxzcGFuIGNsYXNzTmFtZT0idGV4dC14cyBmb250LXNlbWlib2xkIHVwcGVyY2FzZSB0cmFja2luZy13aWRlIHRleHQtbXV0ZWQtZm9yZWdyb3VuZCI+CiAgICAgICAgICAgIEF0dWFsaXphZG8gZGlhcmlhbWVudGUgwrcgQ2nDqm5jaWEgcHVibGljYWRhCiAgICAgICAgICA8L3NwYW4+CiAgICAgICAgPC9kaXY+CiAgICAgICAgPGgxIGNsYXNzTmFtZT0idGV4dC0yeGwgZm9udC1ib2xkIj5Ob3ZpZGFkZXMgZW0gTmV1cm9wZWRpYXRyaWE8L2gxPgogICAgICAgIDxwIGNsYXNzTmFtZT0ibXQtMSBtYXgtdy0yeGwgdGV4dC1zbSB0ZXh0LW11dGVkLWZvcmVncm91bmQiPgogICAgICAgICAgQXJ0aWdvcyBjaWVudMOtZmljb3MgcmVjZW50ZXMgc29icmUgbmV1cm9wZWRpYXRyaWEsIFRFQSwgVERBSCwgZXBpbGVwc2lhIGluZmFudGlsLAogICAgICAgICAgbGluZ3VhZ2VtLCBhcHJlbmRpemFnZW0gZSBuZXVyb2Rlc2Vudm9sdmltZW50bywgY29sZXRhZG9zIHRvZG9zIG9zIGRpYXMgbm97IiAifQogICAgICAgICAgPHN0cm9uZz5QdWJNZWQ8L3N0cm9uZz4gZSB0cmFkdXppZG9zIGF1dG9tYXRpY2FtZW50ZSBwYXJhIHBvcnR1Z3XDqnMuIE8gY29udGXDumRvIMOpCiAgICAgICAgICBpbnRlZ3JhbG1lbnRlIGRhIGZvbnRlLCBjb20gbGluayBwYXJhIG8gYXJ0aWdvIG9yaWdpbmFsIOKAlCBlc3RhIHDDoWdpbmEgbsOjbyBzdWJzdGl0dWkgYQogICAgICAgICAgbGVpdHVyYSBkbyBlc3R1ZG8gY29tcGxldG8gbmVtIGEgYXZhbGlhw6fDo28gZG8gcHJvZmlzc2lvbmFsLgogICAgICAgIDwvcD4KICAgICAgPC9kaXY+CgogICAgICB7ZXN0YWRvLmZhc2UgPT09ICJjYXJyZWdhbmRvIiAmJiAoCiAgICAgICAgPHAgY2xhc3NOYW1lPSJ0ZXh0LXNtIHRleHQtbXV0ZWQtZm9yZWdyb3VuZCIgcm9sZT0ic3RhdHVzIj4KICAgICAgICAgIENhcnJlZ2FuZG8gYXMgbm92aWRhZGVzIG1haXMgcmVjZW50ZXPigKYKICAgICAgICA8L3A+CiAgICAgICl9CgogICAgICB7ZXN0YWRvLmZhc2UgPT09ICJ2YXppbyIgJiYgKAogICAgICAgIDxDYXJkPgogICAgICAgICAgPENhcmRDb250ZW50IGNsYXNzTmFtZT0ic3BhY2UteS0yIHAtNiB0ZXh0LWNlbnRlciBzbTpwLTEwIj4KICAgICAgICAgICAgPE5ld3NwYXBlciBjbGFzc05hbWU9Im14LWF1dG8gaC04IHctOCB0ZXh0LW11dGVkLWZvcmVncm91bmQiIGFyaWEtaGlkZGVuPSJ0cnVlIiAvPgogICAgICAgICAgICA8aDIgY2xhc3NOYW1lPSJ0ZXh0LWJhc2UgZm9udC1ib2xkIj5OZW5odW1hIG5vdmlkYWRlIHBvciBhcXVpIGFpbmRhPC9oMj4KICAgICAgICAgICAgPHAgY2xhc3NOYW1lPSJteC1hdXRvIG1heC13LW1kIHRleHQtc20gdGV4dC1tdXRlZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgICBBIGNvbGV0YSBkacOhcmlhIGVzdMOhIHNlbmRvIHByZXBhcmFkYSBvdSBuw6NvIGVuY29udHJvdSBhcnRpZ29zIG5vdm9zIG5vcyB0ZW1hcwogICAgICAgICAgICAgIGFjb21wYW5oYWRvcy4gVm9sdGUgYW1hbmjDozogYSBsaXN0YSDDqSBhdHVhbGl6YWRhIHRvZG9zIG9zIGRpYXMgcGVsYSBtYW5ow6MuCiAgICAgICAgICAgIDwvcD4KICAgICAgICAgIDwvQ2FyZENvbnRlbnQ+CiAgICAgICAgPC9DYXJkPgogICAgICApfQoKICAgICAge2VzdGFkby5mYXNlID09PSAicHJvbnRvIiAmJiAoCiAgICAgICAgPGRpdiBjbGFzc05hbWU9InNwYWNlLXktNCI+CiAgICAgICAgICB7ZXN0YWRvLnBheWxvYWQuaXRlbnMubWFwKChpdGVtKSA9PiAoCiAgICAgICAgICAgIDxDYXJ0YW9Ob3ZpZGFkZSBrZXk9e2l0ZW0ucG1pZCB8fCBpdGVtLnVybH0gaXRlbT17aXRlbX0gLz4KICAgICAgICAgICkpfQogICAgICAgICAgPHAgY2xhc3NOYW1lPSJwdC0yIHRleHQtY2VudGVyIHRleHQteHMgdGV4dC1tdXRlZC1mb3JlZ3JvdW5kIj4KICAgICAgICAgICAgRm9udGU6IFB1Yk1lZCAoTkNCSSBFLXV0aWxpdGllcykuIFTDrXR1bG9zIGUgcmVzdW1vcyB0cmFkdXppZG9zIGF1dG9tYXRpY2FtZW50ZTsKICAgICAgICAgICAgcHJldmFsZWNlIHNlbXByZSBvIHRleHRvIG9yaWdpbmFsIGRvIGFydGlnby4KICAgICAgICAgIDwvcD4KICAgICAgICA8L2Rpdj4KICAgICAgKX0KICAgIDwvZGl2PgogICk7Cn0K
+import { useEffect, useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { BookOpen, ExternalLink, Languages, Newspaper } from "lucide-react";
+import {
+  parseNovidadesPayload,
+  formatNovidadeData,
+  type NovidadeItem,
+  type NovidadesPayload,
+} from "@/lib/novidades";
+
+/**
+ * Novidades em Neuropediatria — artigos científicos recentes do PubMed,
+ * coletados diariamente por robô (scripts/novidades) e traduzidos
+ * automaticamente para pt-BR. Conteúdo exclusivamente da fonte, com
+ * atribuição e link: nenhum texto clínico autoral, nenhum escore,
+ * nenhum diagnóstico, nenhuma promessa terapêutica.
+ */
+
+type Estado =
+  | { fase: "carregando" }
+  | { fase: "pronto"; payload: NovidadesPayload }
+  | { fase: "vazio" };
+
+function autoresCurtos(autores: string[]): string {
+  if (autores.length === 0) return "";
+  if (autores.length <= 3) return autores.join(", ");
+  return `${autores.slice(0, 3).join(", ")} et al.`;
+}
+
+function CartaoNovidade({ item }: { item: NovidadeItem }) {
+  const data = formatNovidadeData(item.dataPublicacao);
+  return (
+    <Card className="overflow-hidden">
+      <CardContent className="space-y-3 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {data && <span className="font-semibold uppercase tracking-wide">{data}</span>}
+          {item.periodico && (
+            <span className="inline-flex items-center gap-1">
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              {item.periodico}
+            </span>
+          )}
+        </div>
+
+        <h2 className="text-lg font-bold leading-snug">{item.titulo}</h2>
+        {item.traduzido && item.tituloOriginal && item.tituloOriginal !== item.titulo && (
+          <p className="text-xs italic text-muted-foreground">
+            Título original: {item.tituloOriginal}
+          </p>
+        )}
+        {item.autores.length > 0 && (
+          <p className="text-sm text-muted-foreground">{autoresCurtos(item.autores)}</p>
+        )}
+
+        {item.resumo && (
+          <p className="text-sm leading-6 text-foreground/90 line-clamp-4">{item.resumo}</p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {item.traduzido ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-teal-100 px-2.5 py-1 text-[11px] font-semibold text-teal-800 dark:bg-teal-950 dark:text-teal-200">
+              <Languages className="h-3 w-3" aria-hidden="true" />
+              Tradução automática
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+              <Languages className="h-3 w-3" aria-hidden="true" />
+              Texto original (inglês)
+            </span>
+          )}
+          <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+            Fonte: PubMed
+          </span>
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noreferrer"
+            className="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+          >
+            Ler na fonte
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          </a>
+        </div>
+        {item.doi && <p className="text-[11px] text-muted-foreground">DOI: {item.doi}</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function NovidadesNeuropediatriaPage() {
+  const [estado, setEstado] = useState<Estado>({ fase: "carregando" });
+
+  useEffect(() => {
+    let ativo = true;
+    fetch("/data/novidades.json", { headers: { Accept: "application/json" } })
+      .then(async (resp) => (resp.ok ? resp.json() : null))
+      .then((json) => {
+        if (!ativo) return;
+        const payload = parseNovidadesPayload(json);
+        setEstado(payload.itens.length > 0 ? { fase: "pronto", payload } : { fase: "vazio" });
+      })
+      .catch(() => {
+        if (ativo) setEstado({ fase: "vazio" });
+      });
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  return (
+    <div className="space-y-6 pb-12">
+      <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-primary/15 via-chart-2/10 to-transparent p-6">
+        <div className="mb-2 flex items-center gap-2">
+          <Newspaper className="h-6 w-6 text-primary" aria-hidden="true" />
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Atualizado diariamente · Ciência publicada
+          </span>
+        </div>
+        <h1 className="text-2xl font-bold">Novidades em Neuropediatria</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          Artigos científicos recentes sobre neuropediatria, TEA, TDAH, epilepsia infantil,
+          linguagem, aprendizagem e neurodesenvolvimento, coletados todos os dias no{" "}
+          <strong>PubMed</strong> e traduzidos automaticamente para português. O conteúdo é
+          integralmente da fonte, com link para o artigo original — esta página não substitui a
+          leitura do estudo completo nem a avaliação do profissional.
+        </p>
+      </div>
+
+      {estado.fase === "carregando" && (
+        <p className="text-sm text-muted-foreground" role="status">
+          Carregando as novidades mais recentes…
+        </p>
+      )}
+
+      {estado.fase === "vazio" && (
+        <Card>
+          <CardContent className="space-y-2 p-6 text-center sm:p-10">
+            <Newspaper className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
+            <h2 className="text-base font-bold">Nenhuma novidade por aqui ainda</h2>
+            <p className="mx-auto max-w-md text-sm text-muted-foreground">
+              A coleta diária está sendo preparada ou não encontrou artigos novos nos temas
+              acompanhados. Volte amanhã: a lista é atualizada todos os dias pela manhã.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {estado.fase === "pronto" && (
+        <div className="space-y-4">
+          {estado.payload.itens.map((item) => (
+            <CartaoNovidade key={item.pmid || item.url} item={item} />
+          ))}
+          <p className="pt-2 text-center text-xs text-muted-foreground">
+            Fonte: PubMed (NCBI E-utilities). Títulos e resumos traduzidos automaticamente;
+            prevalece sempre o texto original do artigo.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
