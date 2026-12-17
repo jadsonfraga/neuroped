@@ -318,8 +318,9 @@ async function authorizeClinicalApi(request: Request, env: Env): Promise<Authori
     return { failure: null, user };
   }
 
-  const passwordFailure = passwordChangeFailure(request, user);
-  if (passwordFailure) return { failure: passwordFailure, user };
+  // Exigência do segundo fator (AUTH_MFA_REQUIRED, desligada por padrão). Vem
+  // antes do gate de troca de senha; a lista liberada inclui a troca de senha,
+  // então quem precisa trocar a senha continua barrado por aquele gate.
   if (mfaRequiredForStaff(env) && !mfaExempt(row, env) && !MFA_ENROLLMENT_ALLOWED_PATHS.has(path)) {
     let enrolled: boolean;
     try {
@@ -341,6 +342,8 @@ async function authorizeClinicalApi(request: Request, env: Env): Promise<Authori
       };
     }
   }
+  const passwordFailure = passwordChangeFailure(request, user);
+  if (passwordFailure) return { failure: passwordFailure, user };
   const tenantAuthorization = await tenantManagementAuthorization(env.DB, request, user);
   if (tenantAuthorization.handled) {
     return { failure: tenantAuthorization.failure, user };
