@@ -177,6 +177,7 @@ const AlfabetizacaoFamiliaPage = lazy(() => import("@/pages/alfabetizacao-famili
 const FamiliaPage = lazy(() => import("@/pages/familia"));
 const PortalNovidadesPage = lazy(() => import("@/pages/portal-novidades-safe"));
 const PortalAcessoPage = lazy(() => import("@/pages/portal-acesso"));
+const AreaFamiliaPage = lazy(() => import("@/pages/area-familia"));
 const AcessibilidadePage = lazy(() => import("@/pages/acessibilidade"));
 const SobreNeuropedPage = lazy(() => import("@/pages/sobre-neuroped"));
 const GlossarioPage = lazy(() => import("@/pages/glossario"));
@@ -610,6 +611,7 @@ function AppRouter() {
               component={PortalNovidadesPage}
             />
             <Route path="/portal-familia/acesso" component={PortalAcessoPage} />
+            <Route path="/area-familia" component={AreaFamiliaPage} />
             <Route path="/acessibilidade" component={AcessibilidadePage} />
             <Route path="/sobre-neuroped" component={SobreNeuropedPage} />
             <Route path="/glossario" component={GlossarioPage} />
