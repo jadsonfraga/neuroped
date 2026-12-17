@@ -88,7 +88,14 @@ export const onRequestPost: PagesFunction<MfaEnv> = async (context) => {
   if (!(await registerSuccessfulLogin(env.DB, user))) return json(INVALID, 401);
   try {
     const tokens = await createSessionTokens(env.DB, user, secret);
-    return json({ ...tokens, user: publicUser(user, env), mfaMethod: verified.method }, 200);
+    return json(
+      {
+        ...tokens,
+        user: { ...publicUser(user, env), mfaEnabled: true, mfaEnrollmentRequired: false },
+        mfaMethod: verified.method,
+      },
+      200,
+    );
   } catch (error) {
     console.error("[auth/mfa/verify] sessão indisponível:", error instanceof Error ? error.name : "erro");
     return json(

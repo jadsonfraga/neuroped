@@ -300,6 +300,12 @@ async function api(method: string, path: string, token: string, envOverride: Rec
   const meData = await body(await me({ env: required, request: new Request("https://neuroped.test/api/auth/me", { headers: { Authorization: `Bearer ${recepToken}` } }) } as never));
   assert.equal(meData.mfaEnabled, false);
   assert.equal(meData.mfaEnrollmentRequired, true, "/me avisa a UI da exigência");
+  {
+    const loginRequired = await body(await login(post("/api/auth/login", { email: "recep@clinica.test", password }, {}, undefined, required as never)));
+    assert.equal((loginRequired.user as Record<string, unknown>).mfaEnrollmentRequired, true, "o login já avisa a UI da exigência, sem segundo /me");
+    const loginOff = await body(await login(post("/api/auth/login", { email: "recep@clinica.test", password })));
+    assert.equal((loginOff.user as Record<string, unknown>).mfaEnrollmentRequired, false);
+  }
   const meOff = await body(await me({ env, request: new Request("https://neuroped.test/api/auth/me", { headers: { Authorization: `Bearer ${recepToken}` } }) } as never));
   assert.equal(meOff.mfaEnrollmentRequired, false);
 
