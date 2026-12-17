@@ -468,7 +468,7 @@ jobs:
             exit 1
           fi
           echo "✅ 0052 verificada: tabela da pesquisa pós-consulta e índice presentes."
-      - name: Migrar D1 — Segundo fator no login (0053)
+      - name: Migrar D1 — Segundo fator no login (0054)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -479,21 +479,21 @@ jobs:
             > /tmp/mfa-prereq.txt 2>&1
           cat /tmp/mfa-prereq.txt
           if ! grep -qE '(prerequisitos[^0-9]*1[^0-9]|"prerequisitos":\s*1)' /tmp/mfa-prereq.txt; then
-            echo "::error::users precisa existir antes da 0053."
+            echo "::error::users precisa existir antes da 0054."
             exit 1
           fi
           npx wrangler@4 d1 execute neuroped-db --remote --yes \
-            --file=./db/migrations/0053_auth_mfa.sql
+            --file=./db/migrations/0054_auth_mfa.sql
           npx wrangler@4 d1 execute neuroped-db --remote \
             --command "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('auth_mfa_factors','auth_mfa_recovery_codes','auth_mfa_challenges')) AS tabelas, (SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name IN ('idx_auth_mfa_recovery_codes_user','idx_auth_mfa_challenges_user')) AS indices;" \
             > /tmp/mfa-verify.txt 2>&1
           cat /tmp/mfa-verify.txt
           if ! grep -qE '(tabelas[^0-9]*3[^0-9]|"tabelas":\s*3)' /tmp/mfa-verify.txt \
             || ! grep -qE '(indices[^0-9]*2[^0-9]|"indices":\s*2)' /tmp/mfa-verify.txt; then
-            echo "::error::Tabelas ou índices do segundo fator ausentes após a 0053."
+            echo "::error::Tabelas ou índices do segundo fator ausentes após a 0054."
             exit 1
           fi
-          echo "✅ 0053 verificada: tabelas e índices do segundo fator presentes."
+          echo "✅ 0054 verificada: tabelas e índices do segundo fator presentes."
 
       - name: Configurar secrets/vars de auth no Pages
         env:

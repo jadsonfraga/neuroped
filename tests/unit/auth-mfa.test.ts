@@ -2,7 +2,7 @@
  * auth-mfa.test.ts — segundo fator (TOTP) no login da equipe.
  *
  * Handlers REAIS (login, mfa/*, me, middleware) sobre SQLite em memória com o
- * SQL real das migrações de sessões (0003) e do segundo fator (0053). Todos os
+ * SQL real das migrações de sessões (0003) e do segundo fator (0054). Todos os
  * dados são sintéticos.
  *
  * Provado:
@@ -105,7 +105,7 @@ sqlite.exec(`
   );
 `);
 sqlite.exec(readFileSync("db/migrations/0003_refresh_sessions.sql", "utf8"));
-sqlite.exec(readFileSync("db/migrations/0053_auth_mfa.sql", "utf8"));
+sqlite.exec(readFileSync("db/migrations/0054_auth_mfa.sql", "utf8"));
 const db = new D1Mock(sqlite) as unknown as D1Database;
 
 // Montados em runtime: nada aqui parece credencial real para o scanner do repo.

@@ -172,5 +172,5 @@ Documento atualizado em 2026-05-07. Revisar a cada release significativa.
   no banco (`DELETE FROM auth_mfa_factors WHERE user_id = ?`, junto com
   `auth_mfa_recovery_codes`) após confirmar a identidade da pessoa.
 - **Rollback:** remover `AUTH_MFA_REQUIRED` (se ligado) e publicar. A tabela da
-  migração 0053 é aditiva; reverter o código volta ao login só com senha.
+  migração 0054 é aditiva; reverter o código volta ao login só com senha.
 - Cobertura: `tests/unit/auth-mfa.test.ts`.
