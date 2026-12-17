@@ -66,6 +66,8 @@ const MUST_BE_PUBLIC = [
   // produto é e quanto custa antes de existir uma conta. Nenhum dado clínico.
   "/planos",
   "/cadastro", "/invite", "/billing/retorno",
+  // Material educativo para famílias, apenas em memória.
+  "/portal-familia/alfabetizacao",
 ];
 
 const errors = [];

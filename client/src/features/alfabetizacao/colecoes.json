@@ -1,0 +1,1457 @@
+{
+  "fichas": [
+    {
+      "id": 1,
+      "title": "As partes que ouvimos",
+      "page": 7,
+      "group": "Ouvir e escolher",
+      "adult": [
+        "Diga MALA sem mostrar a escrita. Faça dois toques, MA e LA. Dite PATO, TOMATE e PÉ, uma por linha. Espere 2, 3 e 1 toque. Deixe os círculos que sobrarem vazios. Agora o aluno escolhe um nome para o adulto separar em sílabas."
+      ],
+      "steps": [
+        {
+          "instructions": "Toque uma vez por parte da palavra.",
+          "mode": "toques"
+        },
+        {
+          "instructions": "Tente outra palavra.",
+          "mode": "toques"
+        },
+        {
+          "instructions": "Mais uma palavra.",
+          "mode": "toques"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Começam do mesmo jeito?",
+      "page": 8,
+      "group": "Ouvir e escolher",
+      "adult": [
+        "Leia as opções e indique suas posições. Diga MALA e MOTO, FILA e VILA, FACA e FITA. Respostas esperadas em ordem • igual, diferente, igual. Repita só o início se precisar. Compare LUA e LATA. Mude a ordem das opções."
+      ],
+      "steps": [
+        {
+          "instructions": "As palavras começam com o mesmo som?",
+          "mode": "cartoes",
+          "tiles": [
+            "Igual",
+            "Diferente"
+          ]
+        },
+        {
+          "instructions": "Ouça outro par.",
+          "mode": "cartoes",
+          "tiles": [
+            "Igual",
+            "Diferente"
+          ]
+        },
+        {
+          "instructions": "Escute o último par.",
+          "mode": "cartoes",
+          "tiles": [
+            "Igual",
+            "Diferente"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Onde está o som?",
+      "page": 9,
+      "group": "Ouvir e escolher",
+      "adult": [
+        "Ensine os sons de M e F. Diga MOTO, MALA e FILA, uma por linha. Espere M, M e F. Se escolher sempre o mesmo lado, troque os cartões e tente outra vez. Diga FUMAÇA. Peça que encontre o F entre duas letras móveis."
+      ],
+      "steps": [
+        {
+          "instructions": "Qual é a letra do primeiro som?",
+          "mode": "cartoes",
+          "tiles": [
+            "M",
+            "F"
+          ]
+        },
+        {
+          "instructions": "Escute a segunda palavra.",
+          "mode": "cartoes",
+          "tiles": [
+            "F",
+            "M"
+          ]
+        },
+        {
+          "instructions": "Escute a terceira palavra.",
+          "mode": "cartoes",
+          "tiles": [
+            "M",
+            "F"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Vogais no início",
+      "page": 10,
+      "group": "Ouvir e escolher",
+      "adult": [
+        "Apresente as vogais com palavras conhecidas. Depois diga ILHA, OVO e UVA. Respostas • I, O e U. Se quatro opções forem muitas, cubra duas delas. Diga ASA e reapresente a última linha em outra ordem."
+      ],
+      "steps": [
+        {
+          "instructions": "Ouça e aponte.",
+          "mode": "cartoes",
+          "tiles": [
+            "A",
+            "I"
+          ]
+        },
+        {
+          "instructions": "Ouça e aponte de novo.",
+          "mode": "cartoes",
+          "tiles": [
+            "U",
+            "O"
+          ]
+        },
+        {
+          "instructions": "Escolha entre as quatro letras.",
+          "mode": "cartoes",
+          "tiles": [
+            "I",
+            "A",
+            "U",
+            "O"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Junte dois sons",
+      "page": 11,
+      "group": "Juntar e escrever",
+      "adult": [
+        "Demonstre MA. Cubra o último quadro das outras linhas antes da tentativa. Descubra a combinação para conferir. Em MI, preserve o som inicial e mude a vogal. Use F e I soltos. Observe se consegue formar FI."
+      ],
+      "steps": [
+        {
+          "instructions": "Junte os dois sons com o adulto.",
+          "mode": "cartoes",
+          "tiles": [
+            "M",
+            "A"
+          ],
+          "reveal": "MA"
+        },
+        {
+          "instructions": "Troque a vogal.",
+          "mode": "cartoes",
+          "tiles": [
+            "M",
+            "I"
+          ],
+          "reveal": "MI"
+        },
+        {
+          "instructions": "Agora tente com F.",
+          "mode": "cartoes",
+          "tiles": [
+            "F",
+            "A"
+          ],
+          "reveal": "FA"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Uma palavra inteira",
+      "page": 12,
+      "group": "Juntar e escrever",
+      "adult": [
+        "Apresente L no início de LA. Mostre como unir MA e LA. Cubra a palavra inteira das linhas seguintes antes de ler. Converse sobre a diferença entre uma fila e uma mala. Mostre LIMA sem separar. Explique um sentido se for uma palavra nova. 07 O que mudou no começo? Ensine V em VILA e B em BALA antes de apresentar as linhas. As trocas são M por F, F por V e M por B. Peça que explique ou represente uma das palavras. Monte FALA. Troque F por B. Leia BALA sem dizer a resposta antes."
+      ],
+      "steps": [
+        {
+          "instructions": "Junte as partes com ajuda.",
+          "mode": "cartoes",
+          "tiles": [
+            "MA",
+            "LA"
+          ],
+          "reveal": "MALA"
+        },
+        {
+          "instructions": "Tente sem ouvir antes.",
+          "mode": "cartoes",
+          "tiles": [
+            "FI",
+            "LA"
+          ],
+          "reveal": "FILA"
+        },
+        {
+          "instructions": "Inverta as partes da primeira palavra.",
+          "mode": "cartoes",
+          "tiles": [
+            "LA",
+            "MA"
+          ],
+          "reveal": "LAMA"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "O que mudou no começo?",
+      "page": 13,
+      "group": "Juntar e escrever",
+      "adult": [
+        "Ensine V em VILA e B em BALA antes de apresentar as linhas. As trocas são M por F, F por V e M por B. Peça que explique ou represente uma das palavras. Monte FALA. Troque F por B. Leia BALA sem dizer a resposta antes."
+      ],
+      "steps": [
+        {
+          "instructions": "Compare as letras do começo.",
+          "mode": "cartoes",
+          "tiles": [
+            "MALA",
+            "FALA"
+          ]
+        },
+        {
+          "instructions": "Escute e compare.",
+          "mode": "cartoes",
+          "tiles": [
+            "FILA",
+            "VILA"
+          ]
+        },
+        {
+          "instructions": "Qual foi a troca?",
+          "mode": "cartoes",
+          "tiles": [
+            "MALA",
+            "BALA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Olhe até o fim",
+      "page": 14,
+      "group": "Juntar e escrever",
+      "adult": [
+        "Apresente P e T com PA e TA. Na primeira linha muda L para P, na segunda A para O e na terceira P para T. Explique TATO explorando a textura de um objeto. Apresente LATA e LAMA. Pergunte qual letra mudou."
+      ],
+      "steps": [
+        {
+          "instructions": "Compare o meio.",
+          "mode": "cartoes",
+          "tiles": [
+            "MALA",
+            "MAPA"
+          ]
+        },
+        {
+          "instructions": "Compare o final.",
+          "mode": "cartoes",
+          "tiles": [
+            "PATA",
+            "PATO"
+          ]
+        },
+        {
+          "instructions": "Releia e ache a diferença.",
+          "mode": "cartoes",
+          "tiles": [
+            "PATO",
+            "TATO"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Ouça, monte, escreva",
+      "page": 15,
+      "group": "Juntar e escrever",
+      "adult": [
+        "Dite FILA, MAPA e LATA sem mostrar a escrita. Repita a palavra inteira quando solicitado. Anote a primeira montagem e só depois mostre a grafia para comparação. Dite BALA sem modelo e observe a sequência das letras."
+      ],
+      "steps": [
+        {
+          "instructions": "Monte a primeira palavra que ouvir.",
+          "mode": "letras"
+        },
+        {
+          "instructions": "Monte a segunda palavra que ouvir.",
+          "mode": "letras"
+        },
+        {
+          "instructions": "Monte a terceira palavra que ouvir.",
+          "mode": "letras"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Troque uma peça",
+      "page": 16,
+      "group": "Juntar e escrever",
+      "adult": [
+        "Leia os comandos. Aguarde FALA, VILA e LAMA. Se a pessoa mudar várias letras, deixe as três que permanecem no lugar e retire apenas a letra que vai mudar. Monte MAPA e peça a troca de P por L."
+      ],
+      "steps": [
+        {
+          "instructions": "Monte MALA. Troque M por F.",
+          "mode": "letras"
+        },
+        {
+          "instructions": "Monte FILA. Troque F por V.",
+          "mode": "letras"
+        },
+        {
+          "instructions": "Monte LATA. Troque T por M.",
+          "mode": "letras"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Um sinal sobre a letra",
+      "page": 17,
+      "group": "Ler para entender",
+      "adult": [
+        "Apresente É com o som aberto de PÉ. Na segunda linha, peça PÉ. Cubra os modelos e dite FÉ. Confira a letra inicial e o acento em momentos separados. Dite PÉ com a página coberta. Aceite letras móveis."
+      ],
+      "steps": [
+        {
+          "instructions": "Leia o par.",
+          "mode": "cartoes",
+          "tiles": [
+            "PÉ",
+            "FÉ"
+          ]
+        },
+        {
+          "instructions": "Encontre a palavra que ouvir.",
+          "mode": "cartoes",
+          "tiles": [
+            "FÉ",
+            "PÉ"
+          ]
+        },
+        {
+          "instructions": "Sem modelo, monte a palavra que ouvir.",
+          "mode": "letras"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Leia e faça",
+      "page": 18,
+      "group": "Ler para entender",
+      "adult": [
+        "Apresente o S final de PALMAS e modele TE em IMITE. Aceite o gesto de bater palmas. Na segunda linha, aceite um som ou gesto de moto. A palavra pedida é MOTO. Se você ler a frase, registre compreensão pela escuta. Escreva BATA O PÉ. Observe a ação escolhida."
+      ],
+      "steps": [
+        {
+          "instructions": "Leia e mostre a primeira ação.",
+          "mode": "cartoes",
+          "tiles": [
+            "BATA PALMAS."
+          ]
+        },
+        {
+          "instructions": "Leia e mostre a segunda ação.",
+          "mode": "cartoes",
+          "tiles": [
+            "IMITE A MOTO."
+          ]
+        },
+        {
+          "instructions": "Qual palavra indica o veículo?",
+          "mode": "cartoes",
+          "tiles": [
+            "PALMAS",
+            "MOTO"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Quem fez o quê?",
+      "page": 19,
+      "group": "Ler para entender",
+      "adult": [
+        "Explique que Lia é um nome. Leia as perguntas se necessário, sem ler a frase inicial. Respostas • LIA e MALA. Peça que localize na frase as palavras que confirmam a escolha. Troque MALA por LATA e repita as perguntas."
+      ],
+      "steps": [
+        {
+          "instructions": "Leia a frase.",
+          "mode": "cartoes",
+          "tiles": [
+            "LIA LAVA A MALA."
+          ]
+        },
+        {
+          "instructions": "Quem lava?",
+          "mode": "cartoes",
+          "tiles": [
+            "LIA",
+            "MALA"
+          ]
+        },
+        {
+          "instructions": "O que Lia lava?",
+          "mode": "cartoes",
+          "tiles": [
+            "LIA",
+            "MALA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Duas pessoas, duas ações",
+      "page": 20,
+      "group": "Ler para entender",
+      "adult": [
+        "Use os nomes Lia e Bia oralmente antes da leitura. Bia lava a mala. Pergunte também o que Lia lava. Se houver troca, acompanhe uma linha de cada vez com uma régua. Troque os nomes de posição e repita a pergunta."
+      ],
+      "steps": [
+        {
+          "instructions": "Leia as duas linhas.",
+          "mode": "cartoes",
+          "tiles": [
+            "LIA LAVA A LATA.",
+            "BIA LAVA A MALA."
+          ]
+        },
+        {
+          "instructions": "Quem lava a mala?",
+          "mode": "cartoes",
+          "tiles": [
+            "LIA",
+            "BIA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Um recado para Lia",
+      "page": 21,
+      "group": "Ler para entender",
+      "adult": [
+        "Ensine LE e VE em LEVE. Leia a frase com uma breve pausa depois de LIA. Respostas • LIA e MAPA. A pessoa pode entregar o cartão MAPA a alguém que represente Lia. Mude para BIA, LEVE A MALA. Pergunte o que mudou."
+      ],
+      "steps": [
+        {
+          "instructions": "Leia o recado.",
+          "mode": "cartoes",
+          "tiles": [
+            "LIA, LEVE O MAPA."
+          ]
+        },
+        {
+          "instructions": "Quem recebeu o recado?",
+          "mode": "cartoes",
+          "tiles": [
+            "LIA",
+            "BIA"
+          ]
+        },
+        {
+          "instructions": "O que ela vai levar?",
+          "mode": "cartoes",
+          "tiles": [
+            "MALA",
+            "MAPA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Uma lista que serve",
+      "page": 22,
+      "group": "Ler para entender",
+      "adult": [
+        "Use os cartões da página 34. A escolha é livre. Leia a lista recebida e entregue os dois itens. Compare o resultado com a intenção de quem escreveu. Registre se houve cópia ou escrita de memória. Faça uma lista real com dois itens da rotina. Ajude nas grafias novas."
+      ],
+      "steps": [
+        {
+          "instructions": "Escolha dois itens dos cartões.",
+          "mode": "cartoes",
+          "tiles": [
+            "MALA",
+            "PATO",
+            "FITA",
+            "MAPA",
+            "LATA",
+            "BALA"
+          ]
+        },
+        {
+          "instructions": "Monte o nome do primeiro item.",
+          "mode": "letras"
+        },
+        {
+          "instructions": "Monte o segundo e mostre sua lista ao adulto.",
+          "mode": "letras"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Palavras mais compridas",
+      "page": 23,
+      "group": "Ampliar a leitura",
+      "adult": [
+        "Demonstre BA, TA, TA. Na segunda linha, apresente LE como em PALETA. Junte PA, LE e TA. Explique que uma paleta pode reunir cores de tinta. Escreva TOMATE. Modele o TE final conforme a fala local. 18 O som de S no começo Sustente o som inicial de SAPO e una ao A. Aqui o S aparece no início. A resposta é SOPA. Convide a pessoa a reler as duas opções antes de escolher. Apresente SAPATO sem separar. Se necessário, mostre SA, PA, TO."
+      ],
+      "steps": [
+        {
+          "instructions": "Leia e junte as partes.",
+          "mode": "cartoes",
+          "tiles": [
+            "BA",
+            "TA",
+            "TA"
+          ]
+        },
+        {
+          "instructions": "Junte as partes da outra palavra.",
+          "mode": "cartoes",
+          "tiles": [
+            "PA",
+            "LE",
+            "TA"
+          ]
+        },
+        {
+          "instructions": "Agora leia sem divisões.",
+          "mode": "cartoes",
+          "tiles": [
+            "BATATA",
+            "PALETA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "O som de S no começo",
+      "page": 24,
+      "group": "Ampliar a leitura",
+      "adult": [
+        "Sustente o som inicial de SAPO e una ao A. Aqui o S aparece no início. A resposta é SOPA. Convide a pessoa a reler as duas opções antes de escolher. Apresente SAPATO sem separar. Se necessário, mostre SA, PA, TO."
+      ],
+      "steps": [
+        {
+          "instructions": "Leia junto com o adulto.",
+          "mode": "cartoes",
+          "tiles": [
+            "SA",
+            "PO"
+          ],
+          "reveal": "SAPO"
+        },
+        {
+          "instructions": "Leia as novas palavras.",
+          "mode": "cartoes",
+          "tiles": [
+            "SALA",
+            "SOPA"
+          ]
+        },
+        {
+          "instructions": "O que pode ir no prato?",
+          "mode": "cartoes",
+          "tiles": [
+            "SALA",
+            "SOPA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Duas letras juntas",
+      "page": 25,
+      "group": "Ampliar a leitura",
+      "adult": [
+        "Mostre LH como uma unidade em MILHO. Não peça o som isolado de H. Modele a leitura de PALHA e explique MALHA e FALHA. A escolha da última linha é MILHO. Mostre FILHA. Peça que a pessoa aponte as duas letras que trabalham juntas. 20 O mapa de Bia Antes da leitura, ensine CA em FICA e NA na expressão NA MALA. A resposta é NA MALA. Pergunte quem leva a mala e peça que mostre a palavra BIA. Convide a reler as duas frases com a entonação de uma história. Mude MALA para SALA apenas na segunda frase. Pergunte onde o mapa ficou agora."
+      ],
+      "steps": [
+        {
+          "instructions": "Encontre as duas letras LH juntas.",
+          "mode": "cartoes",
+          "tiles": [
+            "MILHO",
+            "PALHA"
+          ]
+        },
+        {
+          "instructions": "Troque o começo e leia.",
+          "mode": "cartoes",
+          "tiles": [
+            "MALHA",
+            "FALHA"
+          ]
+        },
+        {
+          "instructions": "Qual é o grão da pipoca?",
+          "mode": "cartoes",
+          "tiles": [
+            "PALHA",
+            "MILHO"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "O mapa de Bia",
+      "page": 26,
+      "group": "Ampliar a leitura",
+      "adult": [
+        "Antes da leitura, ensine CA em FICA e NA na expressão NA MALA. A resposta é NA MALA. Pergunte quem leva a mala e peça que mostre a palavra BIA. Convide a reler as duas frases com a entonação de uma história. Mude MALA para SALA apenas na segunda frase. Pergunte onde o mapa ficou agora."
+      ],
+      "steps": [
+        {
+          "instructions": "Leia a primeira frase.",
+          "mode": "cartoes",
+          "tiles": [
+            "BIA LEVA A MALA."
+          ]
+        },
+        {
+          "instructions": "Leia a próxima.",
+          "mode": "cartoes",
+          "tiles": [
+            "O MAPA FICA NA MALA."
+          ]
+        },
+        {
+          "instructions": "Onde fica o mapa?",
+          "mode": "cartoes",
+          "tiles": [
+            "NA SALA",
+            "NA MALA"
+          ]
+        }
+      ]
+    }
+  ],
+  "missoes": [
+    {
+      "id": 1,
+      "title": "Bateria de palavras",
+      "page": 3,
+      "group": "Ritmo e escuta",
+      "adult": [
+        "Diga MALA e toque duas vezes, MA e LA. Diga SAPATO e deixe a criança mover o dedo pelos círculos. São três partes. Depois inverta os papéis. Diga BOLA. Espere dois toques. Guarde essa palavra para o dia 6.",
+        "Pista • Diga BO e LA com uma pausa e toque junto. 2 O robô sem pilha Fale PA, depois TO. A criança junta e diz PATO ou imita o animal. Depois ela faz o robô e você adivinha. Não mostre a escrita. Fale LU e A, com uma pausa. Espere LUA ou uma indicação clara da lua.",
+        "Pista • Encurte a pausa entre as duas partes."
+      ],
+      "steps": [
+        {
+          "instructions": "Toque uma vez para cada parte que ouvir.",
+          "mode": "toques"
+        },
+        {
+          "instructions": "Troquem de papel. Diga seu nome e deixe o adulto tocar o ritmo.",
+          "mode": "oral"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "O robô sem pilha",
+      "page": 4,
+      "group": "Ritmo e escuta",
+      "adult": [
+        "Fale PA, depois TO. A criança junta e diz PATO ou imita o animal. Depois ela faz o robô e você adivinha. Não mostre a escrita. Fale LU e A, com uma pausa. Espere LUA ou uma indicação clara da lua.",
+        "Pista • Encurte a pausa entre as duas partes."
+      ],
+      "steps": [
+        {
+          "instructions": "O robô fala em partes. Junte o que ouvir.",
+          "mode": "oral"
+        },
+        {
+          "instructions": "Faça a voz do robô com o nome de um objeto.",
+          "mode": "oral"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Radar do primeiro som",
+      "page": 5,
+      "group": "Ritmo e escuta",
+      "adult": [
+        "Prolongue o som inicial de MOTO. Diga MALA, BOLO e MESA. A mão sobe na primeira e na última. Para FITA, use FACA e LUA. Sobe só em FACA. Qual começa como MOTO, FOGO ou MURO? Espere MURO.",
+        "Pista • Repita o começo de cada opção, sem dizer a resposta."
+      ],
+      "steps": [
+        {
+          "instructions": "Levante a mão quando ouvir uma palavra que começa como MOTO.",
+          "mode": "cartoes",
+          "tiles": [
+            "Mão no ar",
+            "Mão na mesa"
+          ]
+        },
+        {
+          "instructions": "Agora procure o começo de FITA.",
+          "mode": "cartoes",
+          "tiles": [
+            "Mão na mesa",
+            "Mão no ar"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Dupla secreta",
+      "page": 6,
+      "group": "Ritmo e escuta",
+      "adult": [
+        "Diga FILA e FOCA. Una as mãos e prolongue o F. Diga LATA e MOTO. Espere mãos separadas. A criança pode usar os desenhos de círculos como marcadores. Diga VELA e VIDA. Espere mãos juntas ou a indicação de que o início é igual.",
+        "Pista • Repita só o início das palavras e compare."
+      ],
+      "steps": [
+        {
+          "instructions": "Ouça a dupla. Una as mãos se os primeiros sons forem iguais.",
+          "mode": "cartoes",
+          "tiles": [
+            "Mãos juntas",
+            "Mãos separadas"
+          ]
+        },
+        {
+          "instructions": "Invente uma dupla para o adulto.",
+          "mode": "oral"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Telefone quebrado",
+      "page": 7,
+      "group": "Ritmo e escuta",
+      "adult": [
+        "Diga MALA e MAPA. Combine um sinal para a mudança. Depois diga PATO e PATO. A criança também pode escolher as opções enquanto você as lê. Diga FILA e VILA. Espere MUDOU. Pergunte onde mudou, sem exigir que nomeie a letra.",
+        "Pista • Volte a dizer o par devagar, destacando o início."
+      ],
+      "steps": [
+        {
+          "instructions": "Preste atenção: a palavra mudou?",
+          "mode": "cartoes",
+          "tiles": [
+            "Igual",
+            "Mudou"
+          ]
+        },
+        {
+          "instructions": "Faça um par de palavras para o adulto.",
+          "mode": "cartoes",
+          "tiles": [
+            "Mudou",
+            "Igual"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "O retorno da bateria",
+      "page": 8,
+      "group": "Ritmo e escuta",
+      "adult": [
+        "Sem ensaio, diga BOLA como no dia 1. Espere dois toques. Registre a tentativa antes de ajudar. Não diga quantas partes haverá na próxima palavra. Diga BONECA. Espere três toques. Registre separadamente BOLA e BONECA.",
+        "Pista • Modele em MALA. Tente outro exemplo em outro dia."
+      ],
+      "steps": [
+        {
+          "instructions": "Toque uma vez por parte que ouvir.",
+          "mode": "toques"
+        },
+        {
+          "instructions": "Troque de instrumento: use palmas, mesa ou círculos.",
+          "mode": "toques"
+        }
+      ],
+      "revisit": true
+    },
+    {
+      "id": 7,
+      "title": "Caça ao sinal",
+      "page": 9,
+      "group": "Letras e sons",
+      "adult": [
+        "Apresente M de MALA e F de FILA. Faça o som de F para a criança apontar na primeira linha. Evite acrescentar uma vogal. Inverta quem faz o som. Mostre M e F em cartões. Diga MESA. Espere M. Retome no dia 12.",
+        "Pista • Prolongue o início de MESA antes de mostrar a letra."
+      ],
+      "steps": [
+        {
+          "instructions": "Aponte para a letra do som que ouvir.",
+          "mode": "cartoes",
+          "tiles": [
+            "F",
+            "M"
+          ]
+        },
+        {
+          "instructions": "Agora você faz o som e o adulto procura.",
+          "mode": "cartoes",
+          "tiles": [
+            "M",
+            "F"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Estação das vogais",
+      "page": 10,
+      "group": "Letras e sons",
+      "adult": [
+        "Apresente os sons iniciais de ASA, ILHA, UVA e OVO. Diga ILHA na primeira linha e UVA na segunda. O dedo para em I e depois em U. Coloque O, I, A e U sobre a mesa. Diga AVE. Espere A.",
+        "Pista • Reduza para duas opções. Registre a mudança."
+      ],
+      "steps": [
+        {
+          "instructions": "Escute e leve o dedo até a letra inicial.",
+          "mode": "cartoes",
+          "tiles": [
+            "A",
+            "I"
+          ]
+        },
+        {
+          "instructions": "O trem mudou de linha. Onde ele para?",
+          "mode": "cartoes",
+          "tiles": [
+            "U",
+            "O"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Ponte de sons",
+      "page": 11,
+      "group": "Letras e sons",
+      "adult": [
+        "Sustente o som de M e passe direto a A. Diga MA. Na segunda ponte, deixe a criança tentar MI. Pode unir dois cartões ao ouvir a combinação. Mostre MU com as letras móveis e peça a leitura. Espere MU.",
+        "Pista • Faça junto uma vez e depois retire o gesto."
+      ],
+      "steps": [
+        {
+          "instructions": "Passe do M para o A juntando os sons.",
+          "mode": "cartoes",
+          "tiles": [
+            "M",
+            "A"
+          ]
+        },
+        {
+          "instructions": "Junte os sons da segunda ponte.",
+          "mode": "cartoes",
+          "tiles": [
+            "M",
+            "I"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Dublê de letras",
+      "page": 12,
+      "group": "Letras e sons",
+      "adult": [
+        "Leia FA corretamente e leia FI como FA de propósito. Convide a criança a indicar a troca. Depois siga a direção dela na segunda linha. Mostre FO sem dizer o som. Aceite vogal aberta ou fechada. Anote como leu.",
+        "Pista • Mostre a passagem de F para O sem acrescentar outra vogal."
+      ],
+      "steps": [
+        {
+          "instructions": "Escute o adulto ler e confira o que ele disse.",
+          "mode": "cartoes",
+          "tiles": [
+            "FA",
+            "FI"
+          ]
+        },
+        {
+          "instructions": "Você dirige a cena: escolha uma parte para ele ler.",
+          "mode": "cartoes",
+          "tiles": [
+            "MI",
+            "MA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Pista de decolagem",
+      "page": 13,
+      "group": "Letras e sons",
+      "adult": [
+        "Apresente L como no início de LUA. Leiam a primeira linha. Diga LI para a criança pousar no último cartão da segunda linha. Mostre LO fora da sequência. Espere a junção de L e O, respeitando a pronúncia local.",
+        "Pista • Compare LA e LO com o dedo sobre a vogal."
+      ],
+      "steps": [
+        {
+          "instructions": "Passe o dedo e leia cada parte.",
+          "mode": "cartoes",
+          "tiles": [
+            "LA",
+            "LI",
+            "LU"
+          ]
+        },
+        {
+          "instructions": "Pouse na parte que o adulto disser.",
+          "mode": "cartoes",
+          "tiles": [
+            "LU",
+            "LA",
+            "LI"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Radar de volta",
+      "page": 14,
+      "group": "Letras e sons",
+      "adult": [
+        "Sem recordar o exemplo, diga MESA e espere M. Confira se reconhece a letra mesmo quando os cartões mudam de lugar. Diga FUMAÇA e espere F na segunda linha. Anote as duas escolhas separadamente.",
+        "Pista • Faça o som inicial e peça nova escolha depois do registro."
+      ],
+      "steps": [
+        {
+          "instructions": "Descubra a primeira letra da palavra falada.",
+          "mode": "cartoes",
+          "tiles": [
+            "F",
+            "M"
+          ]
+        },
+        {
+          "instructions": "Depois de girar o radar, encontre a letra de novo.",
+          "mode": "cartoes",
+          "tiles": [
+            "M",
+            "F"
+          ]
+        }
+      ],
+      "revisit": true
+    },
+    {
+      "id": 13,
+      "title": "Encomenda em duas caixas",
+      "page": 15,
+      "group": "Palavras em construção",
+      "adult": [
+        "Junte MA e LA para formar MALA. Inverta os cartões e leia LAMA. Peça que a criança represente carregar uma mala ou pisar na lama. Mostre FILA inteira, sem imagem. Espere FILA. Reserve para o dia 18.",
+        "Pista • Mostre FI e LA com um pequeno espaço e depois aproxime."
+      ],
+      "steps": [
+        {
+          "instructions": "Aproxime as duas caixas e leia.",
+          "mode": "cartoes",
+          "tiles": [
+            "MA",
+            "LA"
+          ]
+        },
+        {
+          "instructions": "Inverta as caixas. O que apareceu?",
+          "mode": "cartoes",
+          "tiles": [
+            "LA",
+            "MA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Oficina de palavras",
+      "page": 16,
+      "group": "Palavras em construção",
+      "adult": [
+        "Apresente P em PA. Compare M com F e depois L com P. Deixe a criança apontar a letra que saiu e a que entrou. Releia a palavra completa. Monte MALA. Peça para trocar o primeiro M por P. Espere PALA. Explique que uma pala pode proteger os olhos do sol.",
+        "Pista • Cubra as letras que ficam iguais. 15 O cofre das quatro letras Guarde as palavras impressas. Dite MAPA. Ofereça M, F, A, A, L, P em ordem misturada. A criança pode escrever ou montar. Confira após a segunda tentativa. Dite LIMA sem modelo. Ofereça L, I, M, A, F, P misturados. Espere LIMA.",
+        "Pista • Repita a palavra por inteiro e depois destaque as duas partes."
+      ],
+      "steps": [
+        {
+          "instructions": "Troque a primeira letra usando as peças.",
+          "mode": "letras",
+          "tiles": [
+            "MALA",
+            "FALA"
+          ]
+        },
+        {
+          "instructions": "Qual foi a mudança no meio?",
+          "mode": "cartoes",
+          "tiles": [
+            "MALA",
+            "MAPA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "O cofre das quatro letras",
+      "page": 17,
+      "group": "Palavras em construção",
+      "adult": [
+        "Guarde as palavras impressas. Dite MAPA. Ofereça M, F, A, A, L, P em ordem misturada. A criança pode escrever ou montar. Confira após a segunda tentativa. Dite LIMA sem modelo. Ofereça L, I, M, A, F, P misturados. Espere LIMA.",
+        "Pista • Repita a palavra por inteiro e depois destaque as duas partes."
+      ],
+      "steps": [
+        {
+          "instructions": "Monte a senha ouvida sem olhar um modelo.",
+          "mode": "letras"
+        },
+        {
+          "instructions": "Cubra a senha. Monte outra vez de memória.",
+          "mode": "letras"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "A letra fugitiva",
+      "page": 18,
+      "group": "Palavras em construção",
+      "adult": [
+        "Ensine TA e TO. Na primeira linha, ofereça T e M. Na segunda, A e I. As palavras são PATO e PATA. A pista do animal faz parte do jogo. Sem pista de significado, mostre TAPA. Peça a leitura da palavra inteira.",
+        "Pista • Cubra a segunda metade e descubra uma parte de cada vez."
+      ],
+      "steps": [
+        {
+          "instructions": "Complete o nome do animal que faz quá-quá.",
+          "mode": "letras",
+          "tiles": [
+            "P A _ O"
+          ]
+        },
+        {
+          "instructions": "Mude o final para nomear a fêmea.",
+          "mode": "letras",
+          "tiles": [
+            "P A T _"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Troca de endereço",
+      "page": 19,
+      "group": "Palavras em construção",
+      "adult": [
+        "Apresente V de VIDA e B de BOLA. Diga VILA. Depois peça que encontre BALA e leia a outra casa. Troquem os papéis. Apresente BATA sem modelo. Aceite a leitura do verbo ou do nome da roupa.",
+        "Pista • Compare BA e MA, depois volte à palavra toda. 18 O pacote misterioso Mostre só FILA. Anote a leitura antes de descobrir a segunda palavra. Use o mesmo modo de apresentação do dia 13. Descubra FITA e espere a leitura. Depois pergunte o que mudou. L foi substituído por T.",
+        "Pista • Aponte para a terceira letra. Registre se a pista mudou a leitura."
+      ],
+      "steps": [
+        {
+          "instructions": "Aponte a casa que o adulto pedir.",
+          "mode": "cartoes",
+          "tiles": [
+            "FILA",
+            "VILA"
+          ]
+        },
+        {
+          "instructions": "Em qual casa mora a letra B?",
+          "mode": "cartoes",
+          "tiles": [
+            "BALA",
+            "MALA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "O pacote misterioso",
+      "page": 20,
+      "group": "Palavras em construção",
+      "adult": [
+        "Mostre só FILA. Anote a leitura antes de descobrir a segunda palavra. Use o mesmo modo de apresentação do dia 13. Descubra FITA e espere a leitura. Depois pergunte o que mudou. L foi substituído por T.",
+        "Pista • Aponte para a terceira letra. Registre se a pista mudou a leitura."
+      ],
+      "steps": [
+        {
+          "instructions": "Leia o primeiro cartão sem ouvir antes.",
+          "mode": "cartoes",
+          "tiles": [
+            "FILA"
+          ]
+        },
+        {
+          "instructions": "Leia o segundo cartão. O que mudou?",
+          "mode": "cartoes",
+          "tiles": [
+            "FITA"
+          ]
+        }
+      ],
+      "revisit": true
+    },
+    {
+      "id": 19,
+      "title": "Mímica de cinema",
+      "page": 21,
+      "group": "Leitura em ação",
+      "adult": [
+        "Apresente É em PÉ e TE em IMITE. Deixe a criança ler e representar uma das cenas. Se você ler o comando, registre que a ação veio pela escuta. Monte A MALA PULA. Peça que leia e mostre o que acontece, mesmo que seja uma cena impossível. Retome no dia 24.",
+        "Pista • Leia só a primeira parte e espere a criança completar."
+      ],
+      "steps": [
+        {
+          "instructions": "Leia e faça a cena ou aponte.",
+          "mode": "cartoes",
+          "tiles": [
+            "BATA O PÉ."
+          ]
+        },
+        {
+          "instructions": "O que o ator deve imitar?",
+          "mode": "cartoes",
+          "tiles": [
+            "IMITE A MOTO."
+          ]
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "Repórter por um dia",
+      "page": 22,
+      "group": "Leitura em ação",
+      "adult": [
+        "Apresente BIA e LIA como nomes. Deixe que a criança encontre BIA no texto e entre as opções. Faça de conta que um lápis é o microfone. Escreva LIA LAVA A LATA. Pergunte o que Lia lava. Espere LATA ou indicação no texto.",
+        "Pista • Releia o início junto e espere a criança buscar o objeto."
+      ],
+      "steps": [
+        {
+          "instructions": "Leia a notícia. Quem fez a ação?",
+          "mode": "cartoes",
+          "tiles": [
+            "BIA LAVA A MALA."
+          ]
+        },
+        {
+          "instructions": "Aponte o nome no texto e depois aqui.",
+          "mode": "cartoes",
+          "tiles": [
+            "LIA",
+            "BIA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "O recado do capitão",
+      "page": 23,
+      "group": "Leitura em ação",
+      "adult": [
+        "Apresente LE e VE. Brinque de capitão e receba o cartão MAPA ou aceite que a criança aponte. Pergunte para quem era o recado. Monte BIA, LEVE A LATA. Pergunte quem deve levar e o quê. Espere BIA e LATA. Anote cada parte.",
+        "Pista • Marque com o dedo a pausa depois do nome."
+      ],
+      "steps": [
+        {
+          "instructions": "Leia o bilhete e descubra o que levar.",
+          "mode": "cartoes",
+          "tiles": [
+            "LIA, LEVE O MAPA."
+          ]
+        },
+        {
+          "instructions": "Entregue ao capitão a palavra certa.",
+          "mode": "cartoes",
+          "tiles": [
+            "MALA",
+            "MAPA",
+            "LATA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "Troca de malas",
+      "page": 24,
+      "group": "Leitura em ação",
+      "adult": [
+        "Dê uma voz diferente a cada personagem depois da leitura da criança. Espere BIA. Peça que mostre a linha onde encontrou a resposta. Escreva BIA LEVA A MALA. LIA LEVA O MAPA. Pergunte quem leva o mapa agora. Espere LIA.",
+        "Pista • Cubra uma frase por vez e releia."
+      ],
+      "steps": [
+        {
+          "instructions": "Leia a primeira linha.",
+          "mode": "cartoes",
+          "tiles": [
+            "LIA LEVA A MALA."
+          ]
+        },
+        {
+          "instructions": "Leia a outra linha. Quem leva o mapa?",
+          "mode": "cartoes",
+          "tiles": [
+            "BIA LEVA O MAPA."
+          ]
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "title": "Loja de bolso",
+      "page": 25,
+      "group": "Leitura em ação",
+      "adult": [
+        "Use cartões de papel como mercadorias. Entregue um item errado de propósito. Deixe a criança revisar o pedido. Registre se escreveu olhando o modelo. Guarde os modelos e dite MALA como novo pedido. Espere as quatro letras na ordem. Depois entregue o cartão.",
+        "Pista • Diga MA e LA. Não mostre a palavra até a tentativa terminar."
+      ],
+      "steps": [
+        {
+          "instructions": "Escolha dois produtos e anote o pedido.",
+          "mode": "cartoes",
+          "tiles": [
+            "FITA",
+            "MAPA",
+            "LATA"
+          ]
+        },
+        {
+          "instructions": "Mostre sua lista e confiram juntos.",
+          "mode": "letras"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "title": "Diretor de cenas",
+      "page": 26,
+      "group": "Leitura em ação",
+      "adult": [
+        "Peça a leitura da primeira cena sem ensaio. Compare com o dia 19. A criança pode mover uma mala imaginária ou indicar a palavra MALA. Descubra a segunda frase. Espere BIA. Peça que mostre no texto como descobriu a mudança.",
+        "Pista • Aponte para o início das duas frases e volte a perguntar. 25 A senha tem três partes Faça três passos ou três toques com BATATA. Explique que LATATA é uma senha inventada. O objetivo é juntar as partes na ordem, sem corrigir para uma palavra conhecida. Mostre MALIPA sem separar. É outra senha inventada. Espere MA, LI, PA em sequência. Guarde para o dia 30.",
+        "Pista • Mostre uma sílaba por vez e junte de novo."
+      ],
+      "steps": [
+        {
+          "instructions": "Leia a primeira cena e mostre o que acontece.",
+          "mode": "cartoes",
+          "tiles": [
+            "A MALA PULA."
+          ]
+        },
+        {
+          "instructions": "Agora quem pula?",
+          "mode": "cartoes",
+          "tiles": [
+            "BIA PULA."
+          ]
+        }
+      ],
+      "revisit": true
+    },
+    {
+      "id": 25,
+      "title": "A senha tem três partes",
+      "page": 27,
+      "group": "Novas descobertas",
+      "adult": [
+        "Faça três passos ou três toques com BATATA. Explique que LATATA é uma senha inventada. O objetivo é juntar as partes na ordem, sem corrigir para uma palavra conhecida. Mostre MALIPA sem separar. É outra senha inventada. Espere MA, LI, PA em sequência. Guarde para o dia 30.",
+        "Pista • Mostre uma sílaba por vez e junte de novo."
+      ],
+      "steps": [
+        {
+          "instructions": "Fale uma parte por passo. Junte a senha.",
+          "mode": "cartoes",
+          "tiles": [
+            "BA",
+            "TA",
+            "TA"
+          ]
+        },
+        {
+          "instructions": "Troque a primeira parte e leia a palavra inventada.",
+          "mode": "cartoes",
+          "tiles": [
+            "LA",
+            "TA",
+            "TA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "title": "Sopa de letras",
+      "page": 28,
+      "group": "Novas descobertas",
+      "adult": [
+        "Apresente o som de S no início de SALA. Espere SOPA e SAPO. Para SAPO, a primeira letra é S e a última é O. Acolha a pronúncia regional. Mostre SAPATO sem figura. Espere a leitura das três partes e a palavra completa.",
+        "Pista • Aproxime os cartões SA, PA e TO."
+      ],
+      "steps": [
+        {
+          "instructions": "Qual destas palavras pode ir no prato?",
+          "mode": "cartoes",
+          "tiles": [
+            "SALA",
+            "SOPA",
+            "SAPO"
+          ]
+        },
+        {
+          "instructions": "Qual delas pode pular?",
+          "mode": "cartoes",
+          "tiles": [
+            "SAPO",
+            "SALA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "title": "Dupla inseparável",
+      "page": 29,
+      "group": "Novas descobertas",
+      "adult": [
+        "Mostre que LH trabalha como uma unidade nessas palavras. Modele MILHO e PALHA. Explique MALHA e FALHA com exemplos. Não peça o som de H isoladamente. Escreva FILHA sem destacar LH. Espere a leitura. Aceite a pronúncia local e registre a resposta literal.",
+        "Pista • Sublinhe LH como uma unidade e releia junto."
+      ],
+      "steps": [
+        {
+          "instructions": "Encontre as letras LH juntas.",
+          "mode": "cartoes",
+          "tiles": [
+            "MILHO",
+            "PALHA"
+          ]
+        },
+        {
+          "instructions": "Mude a primeira letra e leia.",
+          "mode": "cartoes",
+          "tiles": [
+            "MALHA",
+            "FALHA"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "title": "Detetive do mapa",
+      "page": 30,
+      "group": "Novas descobertas",
+      "adult": [
+        "Ensine CA de FICA e a palavra NA. A sala é o lugar da mala. Para pegar o mapa, abre-se a mala. Peça que mostre as palavras que sustentam a resposta. Escreva A FITA FICA NA LATA. A LATA FICA NA SALA. Pergunte o que está dentro da lata. Espere FITA.",
+        "Pista • Desenhe uma lata e peça que indique a palavra do objeto guardado. 29 O final é seu Aceite fala, desenho ou escrita. Pergunte o que pertence ao texto e o que a criança inventou. Registre o sentido da resposta, sem exigir um final específico. Escreva BIA LEVA A FITA. Pergunte o que Bia levou. Espere FITA. Depois peça um final possível.",
+        "Pista • Mostre a última palavra e ofereça releitura. 30 A última senha Mostre só MALIPA. Compare com o dia 25. Registre a sequência produzida. Uma leitura por partes também conta se a criança as juntar sem ajuda. Descubra FATULA. Espere FA, TU, LA nessa ordem. Aceite variações de tonicidade. Depois escolha com a criança um jogo que gostaria de repetir.",
+        "Pista • Ofereça as três partes separadas. Anote se só conseguiu com esse apoio."
+      ],
+      "steps": [
+        {
+          "instructions": "Leia a primeira pista. Onde está a mala?",
+          "mode": "cartoes",
+          "tiles": [
+            "A MALA FICA NA SALA."
+          ]
+        },
+        {
+          "instructions": "O que precisa abrir para pegar o mapa?",
+          "mode": "cartoes",
+          "tiles": [
+            "O MAPA FICA NA MALA."
+          ]
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "title": "O final é seu",
+      "page": 31,
+      "group": "Novas descobertas",
+      "adult": [
+        "Aceite fala, desenho ou escrita. Pergunte o que pertence ao texto e o que a criança inventou. Registre o sentido da resposta, sem exigir um final específico. Escreva BIA LEVA A FITA. Pergunte o que Bia levou. Espere FITA. Depois peça um final possível.",
+        "Pista • Mostre a última palavra e ofereça releitura. 30 A última senha Mostre só MALIPA. Compare com o dia 25. Registre a sequência produzida. Uma leitura por partes também conta se a criança as juntar sem ajuda. Descubra FATULA. Espere FA, TU, LA nessa ordem. Aceite variações de tonicidade. Depois escolha com a criança um jogo que gostaria de repetir.",
+        "Pista • Ofereça as três partes separadas. Anote se só conseguiu com esse apoio."
+      ],
+      "steps": [
+        {
+          "instructions": "Leia a história.",
+          "mode": "cartoes",
+          "tiles": [
+            "LIA LEVA A BOLA."
+          ]
+        },
+        {
+          "instructions": "Escolha uma ação. Conte ou monte o final com ajuda.",
+          "mode": "letras"
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "title": "A última senha",
+      "page": 32,
+      "group": "Novas descobertas",
+      "adult": [
+        "Mostre só MALIPA. Compare com o dia 25. Registre a sequência produzida. Uma leitura por partes também conta se a criança as juntar sem ajuda. Descubra FATULA. Espere FA, TU, LA nessa ordem. Aceite variações de tonicidade. Depois escolha com a criança um jogo que gostaria de repetir.",
+        "Pista • Ofereça as três partes separadas. Anote se só conseguiu com esse apoio."
+      ],
+      "steps": [
+        {
+          "instructions": "Leia a primeira senha inventada.",
+          "mode": "cartoes",
+          "tiles": [
+            "MALIPA"
+          ]
+        },
+        {
+          "instructions": "Agora leia uma senha nova.",
+          "mode": "cartoes",
+          "tiles": [
+            "FATULA"
+          ]
+        }
+      ],
+      "revisit": true
+    }
+  ]
+}

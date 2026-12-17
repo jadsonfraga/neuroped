@@ -33,6 +33,13 @@ import { AgendaUnifiedDay } from "@/components/AgendaUnifiedDay";
 import { AgendaClinicDay } from "@/components/AgendaClinicDay";
 import { AgendaFinancialReport } from "@/components/AgendaFinancialReport";
 import { AgendaReceptionDay } from "@/components/AgendaReceptionDay";
+import { ReceptionWeekView } from "@/components/reception-agenda/ReceptionWeekView";
+import { ReceptionConfirmations } from "@/components/reception-agenda/ReceptionConfirmations";
+import { ReceptionReturnsDue } from "@/components/reception-agenda/ReceptionReturnsDue";
+import { AppointmentExtras } from "@/components/reception-agenda/AppointmentExtras";
+import { ReceptionImport } from "@/components/reception-agenda/ReceptionImport";
+import { ReceptionMonthlyReport } from "@/components/reception-agenda/ReceptionMonthlyReport";
+import { whatsappLink } from "@shared/receptionAgenda";
 import { AgendaDashboardTab, AgendaTabBoundary, type DashboardTabState } from "@/components/AgendaTabGuard";
 import { useClinic } from "@/contexts/ClinicContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -459,8 +466,13 @@ export default function AgendaPage() {
   const clinicDayAvailable = !data.access.delegated && canViewClinicDay(activeClinic?.role);
   // Aba controlada: se o direito à visão da clínica ou do dia de todos cair
   // com a aba aberta, volta para a agenda.
+  // Agenda da recepção (substituição do BoaConsulta): chave por clínica,
+  // desligada por padrão; resposta antiga sem `features` = desligada.
+  const receptionAgenda = data.features?.receptionAgenda === true;
   const activeTab =
     (tab === "dia" && !unifiedAvailable) || (tab === "clinica" && !clinicDayAvailable)
+      || ((tab === "semana" || tab === "confirmar" || tab === "retornos" || tab === "relatorio") && !receptionAgenda)
+      || (tab === "importar" && !(receptionAgenda && canConfigure))
       ? "agenda"
       : tab;
   // S13: o link compartilhado pela clínica já sai com `clinic=<slug da
@@ -596,6 +608,11 @@ export default function AgendaPage() {
         >
           <TabsTrigger value="agenda">Agenda</TabsTrigger>
           <TabsTrigger value="recepcao" data-testid="tab-reception-day">Recepção do dia</TabsTrigger>
+          {receptionAgenda && <TabsTrigger value="semana" data-testid="tab-reception-week">Semana</TabsTrigger>}
+          {receptionAgenda && <TabsTrigger value="confirmar" data-testid="tab-reception-confirm">Confirmar</TabsTrigger>}
+          {receptionAgenda && <TabsTrigger value="retornos" data-testid="tab-reception-returns">Retornos</TabsTrigger>}
+          {receptionAgenda && <TabsTrigger value="relatorio" data-testid="tab-reception-report">Relatório</TabsTrigger>}
+          {receptionAgenda && canConfigure && <TabsTrigger value="importar" data-testid="tab-reception-import">Importar</TabsTrigger>}
           {unifiedAvailable && <TabsTrigger value="dia">Dia de todos</TabsTrigger>}
           {clinicDayAvailable && <TabsTrigger value="clinica" data-testid="tab-clinic-day">Clínica</TabsTrigger>}
           <TabsTrigger value="espera">Espera</TabsTrigger>
@@ -711,7 +728,7 @@ export default function AgendaPage() {
                 <div key={apt.id} className="rounded-2xl border p-4">
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2"><strong>{apt.patientName || "Paciente não informado"}</strong><Badge variant="outline">{statusLabel[apt.status]}</Badge></div>
+                      <div className="flex flex-wrap items-center gap-2"><strong>{apt.patientName || "Paciente não informado"}</strong><Badge variant="outline">{statusLabel[apt.status]}</Badge>{apt.attendanceConfirmedAt && <Badge variant="secondary" data-testid="attendance-confirmed" title="A família tocou em “Confirmo que vou” no link do lembrete. Remarcar ou cancelar continua com a recepção.">Família confirmou presença</Badge>}</div>
                       <p className="mt-1 text-sm text-muted-foreground">{dateTimeLabel(apt.startsAtLocal)} · {apt.serviceName || "Serviço"}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{apt.guardianName || "Responsável não informado"}{apt.guardianPhone ? ` · ${apt.guardianPhone}` : ""}</p>
                     </div>
@@ -751,6 +768,15 @@ export default function AgendaPage() {
                       {(nextStatuses[apt.status] ?? []).map((status) => <Button key={status} size="sm" variant={status === "cancelled" || status === "no_show" ? "outline" : "default"} disabled={busy} title={agendaOf ? `${statusLabel[status]}${agendaOf}` : undefined} onClick={() => mutate({ action: "appointment_status", id: apt.id, status }, `Consulta: ${statusLabel[status]}${agendaOf}.`)}>{statusLabel[status]}</Button>)}
                     </div>
                   </div>
+                  {receptionAgenda && (
+                    <AppointmentExtras
+                      appointmentId={apt.id}
+                      providerId={providerId}
+                      registration={data.registrations?.[apt.id]}
+                      busy={busy}
+                      mutate={mutate}
+                    />
+                  )}
                   {rescheduling?.id === apt.id && (
                     <div className="mt-3 flex flex-col gap-2 rounded-xl border border-primary/20 bg-primary/[0.04] p-3 sm:flex-row sm:items-end" data-testid="reschedule-form">
                       <div className="flex-1">
@@ -789,6 +815,70 @@ export default function AgendaPage() {
             />
           </AgendaTabBoundary>
         </TabsContent>
+
+        {receptionAgenda && (
+          <TabsContent value="semana" className="space-y-4">
+            <AgendaTabBoundary label="a semana" onRetry={refreshOperations}>
+              <ReceptionWeekView
+                today={localDateInput()}
+                providerId={providerId}
+                onOpenDay={(date) => { setAgendaDate(date); setTab("agenda"); }}
+              />
+            </AgendaTabBoundary>
+          </TabsContent>
+        )}
+
+        {receptionAgenda && (
+          <TabsContent value="confirmar" className="space-y-4">
+            <AgendaTabBoundary label="as confirmações" onRetry={refreshOperations}>
+              <ReceptionConfirmations
+                timezone={data.profile.timezone}
+                appointments={data.appointments}
+                notifications={data.notifications}
+                busy={busy}
+                agendaOf={agendaOf}
+                mutate={mutate}
+              />
+            </AgendaTabBoundary>
+          </TabsContent>
+        )}
+
+        {receptionAgenda && (
+          <TabsContent value="retornos" className="space-y-4">
+            <AgendaTabBoundary label="os retornos" onRetry={refreshOperations}>
+              <ReceptionReturnsDue
+                providerId={providerId}
+                onSchedule={(prefill) => {
+                  setManual((current) => ({
+                    ...current,
+                    // Vínculo ao prontuário só para quem configura (como no formulário).
+                    patientId: canConfigure ? prefill.patientId ?? "" : "",
+                    patientName: prefill.patientName,
+                    guardianName: prefill.guardianName,
+                    phone: prefill.phone,
+                  }));
+                  setTab("agenda");
+                }}
+              />
+            </AgendaTabBoundary>
+          </TabsContent>
+        )}
+
+        {receptionAgenda && (
+          <TabsContent value="relatorio" className="space-y-4">
+            <AgendaTabBoundary label="o relatório do mês" onRetry={refreshOperations}>
+              <ReceptionMonthlyReport providerId={providerId} currentMonth={localDateInput().slice(0, 7)} />
+            </AgendaTabBoundary>
+          </TabsContent>
+        )}
+
+        {receptionAgenda && canConfigure && (
+          <TabsContent value="importar" className="space-y-4">
+            <AgendaTabBoundary label="a importação" onRetry={refreshOperations}>
+              <ReceptionImport services={data.services} operationsUrl={operationsUrlFor(providerId)} onImported={refreshOperations} />
+            </AgendaTabBoundary>
+          </TabsContent>
+        )}
 
         {unifiedAvailable && (
           <TabsContent value="dia" className="space-y-4">
@@ -910,6 +1000,10 @@ export default function AgendaPage() {
                     )}
                     <div className="mt-3 flex flex-wrap gap-2">
                       {!outcomeUnknown && <Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(item.message)}><Copy className="mr-2 h-3.5 w-3.5" />Copiar</Button>}
+                      {receptionAgenda && item.channel !== "email" && (item.status === "pending_provider" || item.status === "failed") && (() => {
+                        const link = whatsappLink(item.recipient, item.message);
+                        return link ? <Button size="sm" variant="outline" asChild><a href={link} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" data-testid="notification-whatsapp">Abrir no WhatsApp</a></Button> : null;
+                      })()}
                       {canEmail && <Button size="sm" variant="outline" disabled={busy} onClick={() => mutate({ action: "notification_retry_email", id: item.id }, "Envio por e-mail solicitado.")}><Mail className="mr-2 h-3.5 w-3.5" />{attempts > 0 ? "Tentar e-mail novamente" : "Enviar por e-mail"}</Button>}
                       {!outcomeUnknown && (item.status === "pending_provider" || item.status === "failed") && <Button size="sm" onClick={() => mutate({ action: "notification_status", id: item.id, status: "manual_sent" }, "Marcada como enviada manualmente.")}>Marcar enviada</Button>}
                     </div>
@@ -1027,6 +1121,17 @@ export default function AgendaPage() {
           <TabsContent value="reputacao">
             <AgendaDashboardTab label="as avaliações" sections={["reviews"]} state={dashboardTab}>{() => (<>
             <Card><CardHeader><CardTitle className="text-base">Avaliações verificadas</CardTitle></CardHeader><CardContent className="space-y-3"><p className="text-xs text-muted-foreground">Somente consultas concluídas podem gerar avaliação. Comentários ficam privados até moderação.</p>{data.reviews.length === 0 ? <Empty text="Nenhuma avaliação recebida." /> : data.reviews.map((item) => <div key={item.id} className="rounded-2xl border p-4"><div className="flex items-center gap-2"><Star className="h-4 w-4 fill-current text-amber-500" /><strong>{item.rating}/5</strong><Badge variant="outline">{item.approved ? "pública" : "aguardando moderação"}</Badge></div>{item.comment && <p className="mt-2 text-sm text-muted-foreground">{item.comment}</p>}<div className="mt-3 flex gap-2"><Button size="sm" onClick={() => mutate({ action: "review_moderate", id: item.id, approved: true }, "Avaliação publicada.")}>Aprovar</Button>{item.approved && <Button size="sm" variant="outline" onClick={() => mutate({ action: "review_moderate", id: item.id, approved: false }, "Avaliação retirada da página pública.")}>Ocultar</Button>}</div></div>)}</CardContent></Card>
+            {data.satisfaction && (
+              <Card data-testid="agenda-satisfaction"><CardHeader><CardTitle className="text-base">Pesquisa pós-consulta (interna)</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
+                <p className="text-xs text-muted-foreground">O link vai na mensagem de conclusão da consulta. As respostas são internas: não aparecem na página pública e não são depoimentos.</p>
+                <p>{data.satisfaction.answered} resposta(s) de {data.satisfaction.sent} link(s) gerado(s).</p>
+                {data.satisfaction.answered > 0 && (<>
+                  <p>Média do atendimento da recepção: <strong>{data.satisfaction.receptionAverage ?? "—"}</strong> de 5 · Clareza das explicações: <strong>{data.satisfaction.clarityAverage ?? "—"}</strong> de 5</p>
+                  <p className="text-xs text-muted-foreground">Indicaria a uma família amiga (0 a 10), quantas respostas em cada nota: {data.satisfaction.recommendCounts.map((n, score) => `${score}: ${n}`).join(" · ")}</p>
+                </>)}
+                {data.satisfaction.recentComments.length > 0 && <ul className="space-y-2">{data.satisfaction.recentComments.map((item) => <li key={item.answeredAt} className="rounded-xl border p-3 text-sm text-muted-foreground">{item.comment}</li>)}</ul>}
+              </CardContent></Card>
+            )}
             </>)}</AgendaDashboardTab>
           </TabsContent>
         )}

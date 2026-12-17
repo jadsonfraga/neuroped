@@ -512,8 +512,12 @@ function JudgeStage({ item, onJudge }: { item: JudgedItem; onJudge: (status: Ans
           <TurnCue who="aplicadora" />
         </div>
         <p className="snp-clinical-instruction mt-1 font-black">{item.prompt}</p>
-        <p className="snp-clinical-criterion mt-2"><span className="font-black">Conta como acerto:</span> {item.expected}</p>
-        {item.gesture && <p className="mt-1 text-sm"><span className="font-black">Alternativa aceita:</span> {item.gesture}</p>}
+        {/* A resposta-alvo fica fechada enquanto a criança olha a tela; a aplicadora abre só para registrar. */}
+        <details className="mt-2" data-testid="super-neuropad-criterion">
+          <summary className="cursor-pointer text-sm font-black">Critério da aplicadora · abra só para registrar</summary>
+          <p className="snp-clinical-criterion mt-2"><span className="font-black">Conta como acerto:</span> {item.expected}</p>
+          {item.gesture && <p className="mt-1 text-sm"><span className="font-black">Alternativa aceita:</span> {item.gesture}</p>}
+        </details>
         <div className={`mt-4 grid gap-3 ${item.gesture ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}>
           <ArcadeButton tone="grass" className="min-h-14 text-base" aria-keyshortcuts="1" onClick={(event) => onJudge("acerto", event)}>
             <Check className="h-5 w-5" /> Acertou

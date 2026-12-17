@@ -12,8 +12,20 @@ function blocoEmTexto(b: LaudoBloco): string {
   switch (b.tipo) {
     case "abertura":
       return `${b.inicial}${b.texto}`;
-    case "p":
-      return b.texto;
+    case "p": {
+      // O gerador guarda a frase de abertura do parágrafo em `inicial`
+      // ("Foram aplicados", "No exame clínico", "Documentos analisados"…)
+      // e o conteúdo em `texto`. Descartar o `inicial` mutilava o texto
+      // integral: os parágrafos das seções 3–5 saíam como fragmentos e,
+      // sem nenhum campo de escalas preenchido, a seção 5 virava um "."
+      // solto (a frase inteira estava no `inicial` e o `texto` era ".").
+      const aberturaParagrafo = b.inicial?.trim() ?? "";
+      const corpo = b.texto.trim();
+      if (!aberturaParagrafo) return b.texto;
+      if (!corpo) return aberturaParagrafo;
+      if (/^[.,;:!?…]+$/.test(corpo)) return aberturaParagrafo + corpo;
+      return `${aberturaParagrafo}: ${corpo}`;
+    }
     case "sub":
       return b.texto;
     case "tabela": {

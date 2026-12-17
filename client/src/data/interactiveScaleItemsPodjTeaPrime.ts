@@ -230,6 +230,8 @@ export const podjTeaPrimeItems: Record<string, InteractiveScaleDef> = {
           { text: "Percebe quando o outro perdeu interesse", emoji: "👀", example: "Ex.: ele nota quando o amigo ficou entediado e muda de assunto?" },
           { text: "Modula comportamento conforme o ambiente", emoji: "🎚️", example: "Ex.: ele age diferente na sala de aula e no parquinho, ajustando ao lugar?" },
           { text: "Demonstra prazer social genuíno", emoji: "😄", example: "Ex.: ele parece realmente feliz de estar junto com outras crianças?" },
+          // Repetido de propósito: a ficha 6-12A original traz este texto nos itens 10 e 37
+          // ("Kit Fichas por Paciente", conferido em 16/12/2026). Não deduplicar sem decisão do autor.
           { text: "Evita isolamento persistente", emoji: "🧍", example: "Ex.: ele evita ficar sempre sozinho e busca companhia dos colegas?" },
         ],
       },
@@ -275,6 +277,7 @@ export const podjTeaPrimeItems: Record<string, InteractiveScaleDef> = {
           { text: "Entende regras de jogos coletivos", emoji: "🎲", example: "Ex.: ele compreende e segue as regras de jogos com outras crianças?" },
           { text: "Aceita perder em jogos", emoji: "🏅", example: "Ex.: quando perde uma partida, ele lida sem crise ou choro intenso?" },
           { text: "Negocia conflitos simples", emoji: "🤝", example: "Ex.: numa briga por brinquedo, ele consegue combinar uma solução com o colega?" },
+          // Item 37 da ficha 6-12A (mesmo texto do item 10 na fonte original).
           { text: "Evita isolamento persistente", emoji: "🧍", example: "Ex.: ele evita ficar sempre sozinho no recreio e busca os colegas?" },
           { text: "Não depende apenas de adultos para socializar", emoji: "🧒", example: "Ex.: ele consegue brincar com outras crianças sem precisar de um adulto por perto?" },
           { text: "Compreende limites físicos e sociais", emoji: "🚧", example: "Ex.: ele respeita o espaço do outro, sem abraçar ou empurrar demais?" },

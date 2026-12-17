@@ -26,7 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { celebrate } from "@/lib/confetti";
 import { softSuccess, softWhoosh } from "@/lib/softSounds";
-import { DEFAULT_HERO, HeroGrid, NEUTRAL_CHEERS, type Hero } from "@/components/aventura";
+import { DEFAULT_HERO, HeroGrid, ListenButton, NEUTRAL_CHEERS, type Hero } from "@/components/aventura";
 import EasyGame, { type EasyStep } from "@/components/jogo-facil/EasyGame";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { adultHoldHint, useAdultHold } from "@/hooks/useAdultHold";
@@ -468,6 +468,7 @@ function QuestStage({
               {hero.emoji} {hero.name} pergunta · {q.kind === "say" ? "a criança responde falando" : q.kind === "build" ? "a criança monta com as letras" : "a criança toca na resposta"}
             </p>
             <p className="relative mt-1 whitespace-pre-line text-base font-semibold leading-relaxed text-foreground sm:text-lg">{q.say}</p>
+            <ListenButton text={q.say} className="relative mt-3" />
           </div>
 
           {q.kind === "tap" && <TapBody item={q} selected={selected} onPick={(option) => register(option, option === q.answer)} />}
@@ -969,6 +970,7 @@ export default function TestesCognitivosFaixaEtariaPage() {
           footer="Modo Fácil: toque e montagem de letras conferidos pela tela; fala comparada pelo adulto com a resposta esperada. Sem mapa, herói escolhido ou medalhas por mundo."
           steps={easySteps}
           onProgress={setEasyProgress}
+          voice
         />
       )}
 

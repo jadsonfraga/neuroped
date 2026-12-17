@@ -40,10 +40,13 @@ interface ScaleInvitationItem {
   expiresAt: string;
   createdAt: string;
   response: ScaleResponse | null;
+  /** Lembrete por e-mail (lacuna 7); só vem quando o servidor tem a flag ligada. */
+  reminder?: { status: "scheduled" | "sending" | "sent" | "failed" | "uncertain" | "cancelled"; dueAt: string; sentAt: string | null } | null;
 }
 
 interface ScaleListResponse {
   data: ScaleInvitationItem[];
+  reminderEnabled?: boolean;
 }
 
 const respondentLabels: Record<RemoteScaleRespondentKind, string> = {
@@ -101,6 +104,17 @@ export function RemoteScalePanel({ patientId }: { patientId: string }) {
   />;
 }
 
+function reminderStatusText(reminder: NonNullable<ScaleInvitationItem["reminder"]>): string {
+  switch (reminder.status) {
+    case "scheduled": return `Lembrete por e-mail previsto para ${formatDateTime(reminder.dueAt)} (sai quando a equipe abrir a agenda ou esta lista).`;
+    case "sending": return "Lembrete por e-mail em envio.";
+    case "sent": return `Lembrete por e-mail enviado em ${formatDateTime(reminder.sentAt)}.`;
+    case "failed": return "O lembrete por e-mail não foi aceito pelo provedor. Avise a família pelo canal da recepção.";
+    case "uncertain": return "Não foi possível confirmar o envio do lembrete; ele não será repetido automaticamente.";
+    case "cancelled": return "Lembrete por e-mail não enviado: o convite foi respondido, revogado ou venceu.";
+  }
+}
+
 function RemoteScaleWorkspace({ userId, activeClinicId, patientId }: {
   userId: string;
   activeClinicId: string;
@@ -113,6 +127,7 @@ function RemoteScaleWorkspace({ userId, activeClinicId, patientId }: {
   const scaleId = eligibleScales.find(({ id }) => id === requestedScaleId)?.id ?? eligibleScales[0]?.id;
   const [share, setShare] = useState<{ link: string; expiresAt: string; invitationId: string } | null>(null);
   const shareLink = share?.link ?? "";
+  const [reminderEmail, setReminderEmail] = useState("");
 
   const queryKey = ["remote-scale-invitations", userId, activeClinicId, patientId] as const;
   const queryUrl = `/api/live/scale-invitations?clinicId=${encodeURIComponent(activeClinicId ?? "")}&patientId=${encodeURIComponent(patientId)}`;
@@ -137,6 +152,8 @@ function RemoteScaleWorkspace({ userId, activeClinicId, patientId }: {
     refetchIntervalInBackground: false,
   });
   const items = useMemo(() => listQuery.data?.data ?? [], [listQuery.data]);
+  // O campo só aparece quando o servidor liga o lembrete (flag desligada = tela de sempre).
+  const reminderAvailable = listQuery.data?.reminderEnabled === true && respondentKind === "family";
 
   const createMutation = useMutation({
     onMutate: () => setShare(null),
@@ -147,8 +164,10 @@ function RemoteScaleWorkspace({ userId, activeClinicId, patientId }: {
         respondentKind,
         scaleId,
         expiresInHours: REMOTE_SCALE_INVITE_MAX_HOURS,
+        ...(reminderAvailable && reminderEmail.trim() ? { reminderEmail: reminderEmail.trim() } : {}),
       }),
     onSuccess: (data) => {
+      setReminderEmail("");
       const link = `${publicScaleOrigin()}/escala.html#token=${encodeURIComponent(data.token)}`;
       setShare({ link, expiresAt: data.expiresAt, invitationId: data.id });
       toast({
@@ -263,6 +282,24 @@ function RemoteScaleWorkspace({ userId, activeClinicId, patientId }: {
             </select>
           </label>
 
+          {reminderAvailable && (
+            <label className="grid gap-1 text-xs font-semibold text-muted-foreground md:col-span-3" data-testid="remote-scale-reminder-email">
+              E-mail para um lembrete (opcional)
+              <input
+                type="email"
+                autoComplete="off"
+                maxLength={254}
+                value={reminderEmail}
+                onChange={(event) => setReminderEmail(event.target.value)}
+                placeholder="Só se a família autorizou receber e-mail"
+                className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+              />
+              <span className="font-normal">
+                Se não houver resposta até a metade do prazo, a família recebe um único e-mail avisando que o questionário está pendente. O e-mail não leva o link, o nome da criança, o nome da escala nem qualquer resultado.
+              </span>
+            </label>
+          )}
+
           <Button
             type="button"
             onClick={() => createMutation.mutate()}
@@ -345,6 +382,11 @@ function RemoteScaleWorkspace({ userId, activeClinicId, patientId }: {
                       <p className="mt-1 text-[11px] text-muted-foreground">
                         Criado em {formatDateTime(item.createdAt)} · expira em {formatDateTime(item.expiresAt)}
                       </p>
+                      {item.reminder && (
+                        <p className="mt-1 text-[11px] text-muted-foreground" data-testid="remote-scale-reminder-status">
+                          {reminderStatusText(item.reminder)}
+                        </p>
+                      )}
                     </div>
                     {item.invitationStatus === "pending" && (
                       <Button

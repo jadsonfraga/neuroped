@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex,nofollow,noarchive" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+  <title>Confirmar presença · NeuroPed</title>
+  <link rel="stylesheet" href="/intake.css" />
+</head>
+<body>
+<main class="shell">
+  <header class="brand"><div class="brand-mark" aria-hidden="true">N</div><div><p class="eyebrow">NeuroPed SDG</p><h1>Confirmar presença</h1></div></header>
+  <section class="card" id="presenca-status" role="status" aria-live="polite">Abrindo o lembrete…</section>
+  <section class="card" id="presenca-content" hidden>
+    <p class="eyebrow" id="presenca-clinic"></p>
+    <h2 id="presenca-when"></h2>
+    <p class="muted">Este link serve só para avisar a clínica que vocês vão comparecer. Para remarcar ou cancelar, fale com a recepção.</p>
+    <button class="primary-button" type="button" id="presenca-confirm">Confirmo que vou</button>
+  </section>
+</main>
+<script type="module" src="/presenca.js"></script>
+</body>
+</html>

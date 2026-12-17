@@ -776,10 +776,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
                 data-testid="sidebar-brand-name"
               >
-                NeuroPed
+                Dr. Jadson Fraga
               </p>
               <p className="text-[10px] font-semibold uppercase tracking-widest text-primary leading-tight mt-0.5">
-                Neuropediatria
+                NeuroPed SDG · Neuropediatria
               </p>
             </div>
           )}
@@ -1179,6 +1179,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
               )}
             </Button>
           </div>
+          {/* Assinatura discreta da marca no rodapé da barra lateral. */}
+          <p
+            className={`np-side-brandline ${collapsed ? "lg:hidden" : ""}`}
+            data-testid="sidebar-brand-footer"
+          >
+            NeuroPed SDG · Soli Deo Gloria
+          </p>
         </div>
       </aside>
 

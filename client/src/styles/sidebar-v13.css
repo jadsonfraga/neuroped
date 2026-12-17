@@ -612,6 +612,17 @@
   background: linear-gradient(180deg, transparent, hsl(var(--sidebar) / 0.7));
 }
 
+/* Assinatura discreta da marca, última linha do rodapé. */
+.np-side-brandline {
+  padding-top: 0.45rem;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground) / 0.85);
+}
+
 .np-side-session {
   display: flex;
   align-items: center;

@@ -53,6 +53,23 @@ import {
   type OperationsProviderChoice,
 } from "./_access";
 import { resolveOperationsContext, type OperationsContextFailure } from "./_context";
+import { scaleReminderEnabled, sweepDueScaleReminders, type ScaleReminderEnv } from "../scale/_reminders";
+import {
+  attendanceBaseUrl,
+  attendanceConfirmationEnabled,
+  attendanceConfirmationsFor,
+  attendanceUrl,
+  newAttendanceToken,
+  prepareAttendanceConfirmation,
+} from "./_attendance";
+import {
+  newSatisfactionToken,
+  prepareSatisfactionSurvey,
+  satisfactionBaseUrl,
+  satisfactionSummary,
+  satisfactionSurveyEnabled,
+  satisfactionUrl,
+} from "./_satisfaction";
 import {
   buildFinancialReport,
   financialReportCsv,
@@ -67,6 +84,19 @@ import {
   type AppointmentStatus,
 } from "../../../shared/operations";
 import { readJsonBody as readBody, nowInProviderTimezone as localNow } from "./_core";
+import { isClinicFeatureEnabled } from "../tenant/_features";
+import {
+  RECEPTION_AGENDA_DISABLED,
+  buildMonthlyReport,
+  importAppointments,
+  isValidMonth,
+  parseRegistrationInput,
+  readAppointmentHistory,
+  readRegistrations,
+  readReturnsDue,
+  receptionAgendaEnabled,
+  saveRegistration,
+} from "./_receptionAgenda";
 
 function canConfigure(role: string): boolean {
   return role === "admin" || role === "professional";
@@ -144,6 +174,28 @@ async function appointmentsForPrincipal(env: OperationsEnv, principal: Operation
         paymentStatus: "pending" as const,
         paymentMethod: null,
       }));
+}
+
+/**
+ * Confirmação de presença registrada pela família (lacuna 8). Só com
+ * ATTENDANCE_CONFIRMATION_ENABLED: com a flag desligada a lista volta
+ * idêntica, sem consulta extra. Falha de leitura nunca derruba a agenda.
+ */
+async function withAttendance<T extends { id: string; startsAtLocal: string }>(
+  env: OperationsEnv,
+  db: D1Database,
+  providerUserId: string,
+  clinicId: string,
+  appointments: T[],
+): Promise<Array<T & { attendanceConfirmedAt?: string | null }>> {
+  if (!attendanceConfirmationEnabled(env)) return appointments;
+  try {
+    const confirmed = await attendanceConfirmationsFor(db, providerUserId, clinicId, appointments);
+    return appointments.map((item) => ({ ...item, attendanceConfirmedAt: confirmed.get(item.id) ?? null }));
+  } catch (error) {
+    console.error("[operations.attendance]", error instanceof Error ? error.name : "unknown");
+    return appointments;
+  }
 }
 
 const RECEPTION_DAY_LIMIT = 200;
@@ -272,8 +324,67 @@ async function getReceptionDay(
     timezone: profile.timezone,
     nowLocal: localNow(profile.timezone),
     providerName: principal.providerName,
-    appointments: await appointmentsForPrincipal(env, principal, rows.slice(0, RECEPTION_DAY_LIMIT)),
+    appointments: await withAttendance(env, db, provider.id, clinicId,
+      await appointmentsForPrincipal(env, principal, rows.slice(0, RECEPTION_DAY_LIMIT))),
     truncated: rows.length > RECEPTION_DAY_LIMIT,
+  };
+}
+
+const RECEPTION_WEEK_LIMIT = 400;
+
+/**
+ * Semana da agenda da recepção (chave `reception_agenda`): consultas e
+ * bloqueios de 7 dias a partir de `start`, do mesmo par (profissional,
+ * clínica) já resolvido. Mesma redação do resto da agenda para a recepção.
+ */
+async function getReceptionWeek(
+  db: D1Database,
+  env: OperationsEnv,
+  provider: { id: string; name: string },
+  principal: OperationsPrincipal,
+  clinicId: string,
+  start: string,
+) {
+  const profile = await ensureProviderProfile(db, provider);
+  const from = `${start}T00:00`;
+  const to = addMinutesLocal(from, 7 * 24 * 60);
+  const { results } = await db
+    .prepare(
+      `SELECT a.*, s.name AS service_name, s.modality AS service_modality
+         FROM appointments a
+         JOIN booking_services s ON s.id = a.service_id
+        WHERE a.provider_user_id = ? AND a.clinic_id = ?
+          AND a.starts_at_local >= ? AND a.starts_at_local < ?
+        ORDER BY a.starts_at_local ASC, a.id ASC
+        LIMIT ${RECEPTION_WEEK_LIMIT + 1}`,
+    )
+    .bind(provider.id, clinicId, from, to)
+    .all<AppointmentRow>();
+  const blocks = await db
+    .prepare(
+      `SELECT * FROM booking_blocks
+        WHERE provider_user_id = ? AND clinic_id = ?
+          AND starts_at_local < ? AND ends_at_local > ?
+        ORDER BY starts_at_local ASC
+        LIMIT 100`,
+    )
+    .bind(provider.id, clinicId, to, from)
+    .all<any>();
+  const rows = results ?? [];
+  return {
+    start,
+    timezone: profile.timezone,
+    nowLocal: localNow(profile.timezone),
+    appointments: await appointmentsForPrincipal(env, principal, rows.slice(0, RECEPTION_WEEK_LIMIT)),
+    blocks: (blocks.results ?? []).map((row) => ({
+      id: row.id,
+      providerUserId: row.provider_user_id,
+      startsAtLocal: row.starts_at_local,
+      endsAtLocal: row.ends_at_local,
+      reason: row.reason,
+      createdAt: row.created_at,
+    })),
+    truncated: rows.length > RECEPTION_WEEK_LIMIT,
   };
 }
 
@@ -357,7 +468,8 @@ async function getDashboard(
   const services = principal.canConfigure
     ? fullServices
     : fullServices.map((item) => ({ ...item, priceCents: null }));
-  const appointments = await appointmentsForPrincipal(env, principal, appointmentsResult.results ?? []);
+  const appointments = await withAttendance(env, db, provider.id, clinicId,
+    await appointmentsForPrincipal(env, principal, appointmentsResult.results ?? []));
   const waitlist = await Promise.all(
     (waitlistResult.results ?? []).map(async (row) => ({
       id: row.id,
@@ -443,6 +555,7 @@ async function getDashboard(
     noShow30d: appointmentMetrics?.no_show_30d ?? 0,
   };
 
+  const receptionAgenda = await isClinicFeatureEnabled(db, clinicId, "reception_agenda");
   return {
     profile: profileToApi(profile),
     services,
@@ -469,12 +582,26 @@ async function getDashboard(
     reviews: principal.canConfigure ? fullReviews : [],
     notifications,
     emailDelivery: { active: emailDeliveryActive(env), maxAttempts: MAX_EMAIL_ATTEMPTS },
+    // Chave por clínica, desligada por padrão (fail-closed): só a decisão
+    // gravada da clínica liga as somas da agenda da recepção.
+    features: { receptionAgenda },
+    // Cadastro da marcação (nascimento, particular/convênio, cidade): só com a chave.
+    ...(receptionAgenda
+      ? { registrations: await readRegistrations(db, env, provider.id, clinicId, appointments.map((item) => item.id)) }
+      : {}),
     metrics,
     // `availableProviders`: só a recepção escolhe de qual profissional opera; o
     // profissional não recebe a chave (payload inalterado).
     access: { ...principal, clinicId, ...(principal.delegated ? { availableProviders } : {}) },
     staff: principal.canConfigure ? await listOperationsStaff(db, provider.id) : [],
     audit: await listOperationsAudit(db, provider.id, clinicId, 40),
+    // Lacuna 21: resumo interno da pesquisa, só com a flag e só para o profissional.
+    ...(satisfactionSurveyEnabled(env) && principal.canConfigure
+      ? { satisfaction: await satisfactionSummary(db, env, provider.id, clinicId).catch((error) => {
+          console.error("[operations.satisfaction]", error instanceof Error ? error.name : "unknown");
+          return null;
+        }) }
+      : {}),
   };
 }
 
@@ -571,6 +698,13 @@ export const onRequestGet: PagesFunction<OperationsEnv> = async (context) => {
       return deniedResponse(getContextUser(context), prepared?.failure);
     }
     const url = new URL(context.request.url);
+    // Lacuna 7 (flag desligada por padrão): abrir a agenda também libera os
+    // lembretes de questionário vencidos da clínica, fora do caminho da
+    // resposta (waitUntil). Sem a flag, nada é agendado; falha nunca afeta a agenda.
+    const reminderEnv = env as OperationsEnv & ScaleReminderEnv;
+    if (scaleReminderEnabled(reminderEnv) && typeof context.waitUntil === "function") {
+      context.waitUntil(sweepDueScaleReminders(env.DB, reminderEnv, prepared.clinicId).then(() => undefined));
+    }
     if (url.searchParams.get("resource") === "day") {
       const date = (url.searchParams.get("date") ?? "").trim();
       if (!isValidLocalDate(date)) return errorResponse("Data inválida.", "VALIDATION_ERROR", 400);
@@ -587,6 +721,38 @@ export const onRequestGet: PagesFunction<OperationsEnv> = async (context) => {
       const clinicDayResult = await getClinicDay(env.DB!, env, prepared.authUser, prepared.clinicId, date);
       if (clinicDayResult instanceof Response) return clinicDayResult;
       return jsonResponse(clinicDayResult);
+    }
+    const resource = url.searchParams.get("resource");
+    if (
+      (resource === "week" || resource === "appointment_history" || resource === "returns_due" || resource === "monthly_report")
+      && !(await receptionAgendaEnabled(env.DB, prepared.clinicId))
+    ) {
+      return errorResponse(RECEPTION_AGENDA_DISABLED.error, RECEPTION_AGENDA_DISABLED.code, 403);
+    }
+    if (resource === "appointment_history") {
+      const id = (url.searchParams.get("id") ?? "").trim().slice(0, 80);
+      if (!id) return errorResponse("Consulta inválida.", "VALIDATION_ERROR", 400);
+      const history = await readAppointmentHistory(env.DB, prepared.provider.id, prepared.clinicId, id);
+      if (!history) return errorResponse("Consulta não encontrada.", "NOT_FOUND", 404);
+      return jsonResponse({ appointmentId: id, entries: history });
+    }
+    if (resource === "monthly_report") {
+      const month = (url.searchParams.get("month") ?? "").trim();
+      if (!isValidMonth(month)) return errorResponse("Mês inválido: use AAAA-MM.", "VALIDATION_ERROR", 400);
+      return jsonResponse(await buildMonthlyReport(env.DB, prepared.provider.id, prepared.clinicId, month));
+    }
+    if (resource === "returns_due") {
+      const profile = await ensureProviderProfile(env.DB, prepared.provider);
+      const nowLocal = localNow(profile.timezone);
+      const returns = await readReturnsDue(env.DB, env, prepared.provider.id, prepared.clinicId, nowLocal);
+      return jsonResponse({ nowLocal, ...returns });
+    }
+    if (resource === "week") {
+      const start = (url.searchParams.get("start") ?? "").trim();
+      if (!isValidLocalDate(start)) return errorResponse("Data inválida.", "VALIDATION_ERROR", 400);
+      return jsonResponse(
+        await getReceptionWeek(env.DB, env, prepared.provider, prepared.principal, prepared.clinicId, start),
+      );
     }
     if (url.searchParams.get("resource") === "financial_report") {
       return await financialReportResponse(env, url, prepared.principal, prepared.provider, prepared.clinicId);
@@ -1050,6 +1216,12 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       const statusEmail = await decryptText(env, current.guardian_email_encrypted, "guardian_email");
       const statusContext = await loadNotificationContext(env.DB, user.id, clinicId);
       const statusTemplate = `appointment_${status}`;
+      // Lacuna 21 (flag desligada por padrão): a mensagem de conclusão ganha o
+      // link da pesquisa curta. Sem a flag, o texto é exatamente o de antes.
+      const surveyBase = status === "completed" && satisfactionSurveyEnabled(env)
+        ? satisfactionBaseUrl(env, context.request.url)
+        : null;
+      const surveyToken = surveyBase ? newSatisfactionToken() : null;
       const statusNotice = await prepareNotification(env.DB, env, {
         appointmentId: id,
         providerUserId: user.id,
@@ -1064,13 +1236,19 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
           timezone: current.timezone,
           status,
           context: statusContext,
+          ...(surveyBase && surveyToken ? { surveyUrl: satisfactionUrl(surveyBase, surveyToken) } : {}),
         }),
         guard: { status, startsAtLocal: current.starts_at_local, updatedAt: now },
       });
       const releasesSchedule = ["cancelled", "no_show", "completed"].includes(status);
+      const surveyStatement = surveyToken
+        ? [await prepareSatisfactionSurvey(env.DB, surveyToken, {
+            appointmentId: id, providerUserId: user.id, clinicId, notificationId: statusNotice.id,
+          })]
+        : [];
       const transitionResults = await env.DB.batch(
         releasesSchedule
-          ? [updateStatus, releaseSlotLocksAfterSuccessfulMutationStatement(env.DB, id), statusNotice.statement]
+          ? [updateStatus, releaseSlotLocksAfterSuccessfulMutationStatement(env.DB, id), statusNotice.statement, ...surveyStatement]
           : [updateStatus, statusNotice.statement],
       );
       if ((transitionResults[0]?.meta?.changes ?? 0) !== 1) {
@@ -1302,6 +1480,49 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
       auditTargetType = "notification";
       auditTargetId = id;
       auditMetadata = { status };
+    } else if (action === "appointment_import") {
+      // Importação de agendamentos do BoaConsulta (agenda da recepção): só
+      // quem configura a agenda, com a chave ligada. Resposta própria (o
+      // relatório da importação); cada consulta criada vai à trilha.
+      if (!principal.canConfigure) {
+        return errorResponse("Importação restrita ao profissional responsável.", "FORBIDDEN", 403);
+      }
+      if (!(await receptionAgendaEnabled(env.DB, clinicId))) {
+        return errorResponse(RECEPTION_AGENDA_DISABLED.error, RECEPTION_AGENDA_DISABLED.code, 403);
+      }
+      const report = await importAppointments(
+        env.DB,
+        env,
+        principal,
+        { providerUserId: user.id, clinicId, timezone: profile.timezone, nowLocal: localNow(profile.timezone) },
+        body,
+      );
+      if ("error" in report) return errorResponse(report.error, "VALIDATION_ERROR", 400);
+      return jsonResponse(report);
+    } else if (action === "appointment_registration") {
+      // Cadastro da marcação (agenda da recepção): nascimento, particular ou
+      // convênio e cidade. Recepção e profissional; chave por clínica.
+      if (!(await receptionAgendaEnabled(env.DB, clinicId))) {
+        return errorResponse(RECEPTION_AGENDA_DISABLED.error, RECEPTION_AGENDA_DISABLED.code, 403);
+      }
+      const id = cleanText(body.id, 80);
+      if (!id) return errorResponse("Cadastro inválido: informe a consulta.", "VALIDATION_ERROR", 400);
+      const input = parseRegistrationInput(body, localNow(profile.timezone).slice(0, 10));
+      if (!input.ok) return errorResponse(input.error, "VALIDATION_ERROR", 400);
+      const saved = await saveRegistration(
+        env.DB,
+        env,
+        { providerUserId: user.id, clinicId, actorUserId: principal.actorUserId },
+        id,
+        input,
+      );
+      if (saved === "not_found") return errorResponse("Consulta não encontrada.", "NOT_FOUND", 404);
+      auditTargetType = "appointment";
+      auditTargetId = id;
+      // Só quantos campos têm valor; nunca o conteúdo (lista permitida da trilha).
+      auditMetadata = {
+        count: [input.birthDate, input.payerKind, input.payerName, input.city].filter(Boolean).length,
+      };
     } else if (action === "appointment_reminder") {
       // Lembrete da consulta próxima, gerado pela recepção autenticada (ou
       // pelo profissional). Nasce pendente/manual na caixa de saída: o
@@ -1330,6 +1551,13 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
         return errorResponse("Consulta já realizada ou em andamento não recebe lembrete.", "INVALID_TRANSITION", 409);
       }
       const reminderContext = await loadNotificationContext(env.DB, user.id, clinicId);
+      // Lacuna 8 (flag desligada por padrão): consulta CONFIRMADA ganha no
+      // lembrete um link que só registra "confirmo que vou". Sem a flag, sem
+      // base HTTPS ou para pedido ainda não confirmado, o texto é o de sempre.
+      const attendanceBase = attendanceConfirmationEnabled(env) && current.status === "confirmed"
+        ? attendanceBaseUrl(env, context.request.url)
+        : null;
+      const attendanceToken = attendanceBase ? newAttendanceToken() : null;
       const reminder = await prepareNotification(env.DB, env, {
         appointmentId: id,
         providerUserId: user.id,
@@ -1344,11 +1572,23 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
           timezone: current.timezone,
           status: current.status,
           context: reminderContext,
+          ...(attendanceBase && attendanceToken ? { confirmUrl: attendanceUrl(attendanceBase, attendanceToken) } : {}),
         }),
         guard: { status: current.status, startsAtLocal: current.starts_at_local, updatedAt: current.updated_at },
         dedupeKey: `reminder:${id}:${nowLocal.slice(0, 10)}:${current.starts_at_local}`,
       });
-      const inserted = await reminder.statement.run();
+      const inserted = attendanceToken
+        ? (await env.DB.batch([
+            reminder.statement,
+            await prepareAttendanceConfirmation(env.DB, attendanceToken, {
+              appointmentId: id,
+              providerUserId: user.id,
+              clinicId,
+              notificationId: reminder.id,
+              startsAtLocal: current.starts_at_local,
+            }),
+          ]))[0]
+        : await reminder.statement.run();
       if ((inserted.meta?.changes ?? 0) !== 1) {
         return errorResponse(
           "Já existe lembrete ativo desta consulta para hoje (ou a consulta mudou). Confira a caixa de saída.",
@@ -1362,6 +1602,7 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
         template: "appointment_reminder",
         source: principal.delegated ? "operator" : "professional",
         startsAtLocal: current.starts_at_local,
+        ...(attendanceToken ? { attendanceLink: true } : {}),
       };
     } else {
       return errorResponse("Ação operacional desconhecida.", "UNKNOWN_ACTION", 400);

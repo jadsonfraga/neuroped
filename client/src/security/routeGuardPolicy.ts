@@ -33,6 +33,9 @@ export const SENSITIVE_ROUTES = [
   // pública é decisão clínica pendente (risco de treino antes da consulta).
   "/jogos-familia",
   "/pant",
+  // Laboratório de rastreamento ocular (Dr. Jadson Eye): usa a câmera e gera
+  // observação da atenção visual — superfície sensível, só admin/profissional.
+  "/eye-lab",
   "/renderizador",
   "/assinatura-digital",
   "/documentos",

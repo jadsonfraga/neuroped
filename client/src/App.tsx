@@ -1,5 +1,6 @@
 import { isGuidedCatalogueJourney } from "@/features/atividades-guiadas/manifest";
 import { GuidedCatalogueFilterScope } from "@/features/atividades-guiadas/CatalogueFilters";
+import { KidActivityFrame } from "@/components/kid/KidActivityFrame";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { Switch, Route, Router, Redirect, useLocation } from "wouter";
 import {
@@ -17,6 +18,7 @@ import {
   AvisoLegalGate,
   hasAcceptedLegalNotice,
 } from "@/components/AvisoLegalGate";
+import { hasDismissedEntryCover } from "@/data/entryCover";
 import { ToastProvider } from "@/components/Toast";
 import { SkeletonShimmer } from "@/components/SkeletonShimmer";
 
@@ -24,7 +26,6 @@ import { PrivateGate } from "@/components/PrivateGate";
 import { RouteGuard } from "@/components/RouteGuard";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { ServiceWorkerManager } from "@/components/ServiceWorkerManager";
-import { MobilePrimaryDock } from "@/components/MobilePrimaryDock";
 
 import NotFound from "@/pages/not-found";
 // O shell reúne ícones, menu longo e animações. Carregá-lo junto à rota ativa
@@ -68,6 +69,11 @@ const MissaoSaudePage = lazy(() => import("@/pages/missao-saude"));
 const SplashScreen = lazy(() =>
   import("@/components/SplashScreen").then(({ SplashScreen }) => ({
     default: SplashScreen,
+  })),
+);
+const EntryCover = lazy(() =>
+  import("@/components/EntryCover").then(({ EntryCover }) => ({
+    default: EntryCover,
   })),
 );
 const SnapPage = lazy(() => import("@/pages/snap"));
@@ -167,6 +173,7 @@ const AvaliacaoMultiprofissionalPage = lazy(
 );
 const CalculadoraDosePage = lazy(() => import("@/pages/calculadora-dose"));
 const PortalFamiliaPage = lazy(() => import("@/pages/portal-familia"));
+const AlfabetizacaoFamiliaPage = lazy(() => import("@/pages/alfabetizacao-familia"));
 const FamiliaPage = lazy(() => import("@/pages/familia"));
 const PortalNovidadesPage = lazy(() => import("@/pages/portal-novidades-safe"));
 const PortalAcessoPage = lazy(() => import("@/pages/portal-acesso"));
@@ -184,6 +191,7 @@ const AgendaPage = lazy(() => import("@/pages/agenda"));
 const MemoriaClinicaPage = lazy(() => import("@/pages/memoria-clinica"));
 const AgendarPage = lazy(() => import("@/pages/agendar"));
 const MarcacaoPage = lazy(() => import("@/pages/marcacao"));
+const EyeLabPage = lazy(() => import("@/pages/eye-lab"));
 const RecepcaoPage = lazy(() => import("@/pages/recepcao"));
 const ExamePorIdade = lazy(() => import("@/pages/exame-por-idade"));
 const HabilidadesSociais = lazy(() => import("@/pages/habilidades-sociais"));
@@ -310,6 +318,7 @@ function AppRouter() {
   const isGuidedCatalogue = isGuidedCatalogueJourney(location);
   const guardedRoutes = (
           <RouteGuard>
+          <KidActivityFrame>
             <PageTransition>
           <Switch>
             <Route path="/login" component={LoginPage} />
@@ -342,6 +351,7 @@ function AppRouter() {
             <Route path="/observa-tea-2a6" component={TrilhaTeaPage} />
             <Route path="/psiquiatria" component={PsiquiatriaGuiaPage} />
             <Route path="/bateria-jadson" component={BateriaJadsonPage} />
+            <Route path="/eye-lab" component={EyeLabPage} />
             <Route path="/emdi" component={EmdiPage} />
             <Route path="/eaf" component={EafPage} />
             <Route path="/ecsm" component={EcsmPage} />
@@ -594,6 +604,7 @@ function AppRouter() {
 
             <Route path="/familia" component={FamiliaPage} />
             <Route path="/portal-familia" component={PortalFamiliaPage} />
+            <Route path="/portal-familia/alfabetizacao" component={AlfabetizacaoFamiliaPage} />
             <Route
               path="/portal-familia/novidades"
               component={PortalNovidadesPage}
@@ -612,6 +623,7 @@ function AppRouter() {
             <Route component={NotFound} />
           </Switch>
             </PageTransition>
+          </KidActivityFrame>
           </RouteGuard>
   );
   return (
@@ -654,6 +666,10 @@ function shouldShowOnboarding(): boolean {
 function App() {
   const [showOnboarding, setShowOnboarding] = useState(shouldShowOnboarding);
   const [splashComplete, setSplashComplete] = useState(canSkipSplash);
+  const [coverDismissed, setCoverDismissed] = useState(hasDismissedEntryCover);
+  // A porta de entrada é a rota inicial: a raiz redireciona ao login em
+  // ~1s, então a decisão da capa congela o caminho de ENTRADA, não o atual.
+  const [enteredAtRoot] = useState(() => getCurrentHashPath() === "/");
   const [appReady, setAppReady] = useState(false);
   const [legalAccepted, setLegalAccepted] = useState(hasAcceptedLegalNotice);
   const [currentPath, setCurrentPath] = useState(getCurrentHashPath);
@@ -688,6 +704,10 @@ function App() {
   // O hash real também entra na condição para que o clique em "Ler Termos"
   // esconda o onboarding já no mesmo render em que registra o aceite.
   const isRootRoute = currentPath === "/" && getCurrentHashPath() === "/";
+  // Capa de entrada obrigatória: só para quem entra pela porta da frente
+  // (raiz), uma vez por sessão, depois do splash — links profundos nunca
+  // passam por ela.
+  const coverVisible = splashComplete && enteredAtRoot && !coverDismissed;
   const onboardingVisible =
     splashComplete && legalAccepted && showOnboarding && isRootRoute;
   const auxiliarySurfacesVisible =
@@ -712,6 +732,11 @@ function App() {
                       awaiting={!appReady}
                       onComplete={() => setSplashComplete(true)}
                     />
+                  </Suspense>
+                )}
+                {coverVisible && (
+                  <Suspense fallback={null}>
+                    <EntryCover onEnter={() => setCoverDismissed(true)} />
                   </Suspense>
                 )}
                 {onboardingVisible && (
@@ -747,7 +772,6 @@ function App() {
                   </>
                 )}
                 <ServiceWorkerManager />
-                <MobilePrimaryDock />
               </ToastProvider>
             </TooltipProvider>
             </ClinicProvider>
