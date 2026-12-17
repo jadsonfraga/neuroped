@@ -1,1 +1,53 @@
-IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwoiIiJUcmFkdXRvciBvZmZsaW5lIGVuLT5wdCB2aWEgQXJnb3MgVHJhbnNsYXRlIChtb2RlbG9zIGFiZXJ0b3MsIGdyYXR1aXRvKS4KClByb3RvY29sbzogbMOqIHVtIGFycmF5IEpTT04gZGUgdGV4dG9zIG5vIHN0ZGluIGUgZGV2b2x2ZSB1bSBhcnJheSBKU09OIGNvbQphcyB0cmFkdcOnw7VlcyBuYSBtZXNtYSBvcmRlbSAoc3RyaW5nIHZhemlhIHF1YW5kbyB1bSBpdGVtIGZhbGhhKS4gVXNhZG8gcGVsbwpjb2xldG9yIGZldGNoLW5vdmlkYWRlcy5tanMgcXVhbmRvIE5PVklEQURFU19BUkdPUz0xIOKAlCBwZW5zYWRvIHBhcmEgYQpHaXRIdWIgQWN0aW9uIGRpw6FyaWEsIHF1ZSBpbnN0YWxhIG8gcGFjb3RlIGUgbyBtb2RlbG8gZW4tPnB0LgoKSW5zdGFsYcOnw6NvIChuYSBBY3Rpb24pOgogIHBpcCBpbnN0YWxsIGFyZ29zdHJhbnNsYXRlCiAgcHl0aG9uMyBzY3JpcHRzL25vdmlkYWRlcy9hcmdvc19zZXR1cC5weQoiIiIKaW1wb3J0IGpzb24KaW1wb3J0IHN5cwoKCmRlZiBtYWluKCkgLT4gaW50OgogICAgdHJ5OgogICAgICAgIHRleHRvcyA9IGpzb24ubG9hZChzeXMuc3RkaW4pCiAgICBleGNlcHQgRXhjZXB0aW9uOgogICAgICAgIHByaW50KCJbXSIpCiAgICAgICAgcmV0dXJuIDAKICAgIGlmIG5vdCBpc2luc3RhbmNlKHRleHRvcywgbGlzdCk6CiAgICAgICAgcHJpbnQoIltdIikKICAgICAgICByZXR1cm4gMAogICAgdHJ5OgogICAgICAgIGltcG9ydCBhcmdvc3RyYW5zbGF0ZS50cmFuc2xhdGUgYXMgYXQKCiAgICAgICAgbGluZ3VhcyA9IGF0LmdldF9pbnN0YWxsZWRfbGFuZ3VhZ2VzKCkKICAgICAgICBvcmlnZW0gPSBuZXh0KChsIGZvciBsIGluIGxpbmd1YXMgaWYgbC5jb2RlID09ICJlbiIpLCBOb25lKQogICAgICAgIGRlc3Rpbm8gPSBuZXh0KChsIGZvciBsIGluIGxpbmd1YXMgaWYgbC5jb2RlID09ICJwdCIpLCBOb25lKQogICAgICAgIGlmIG9yaWdlbSBpcyBOb25lIG9yIGRlc3Rpbm8gaXMgTm9uZToKICAgICAgICAgICAgcHJpbnQoanNvbi5kdW1wcyhbIiJdICogbGVuKHRleHRvcykpKQogICAgICAgICAgICByZXR1cm4gMAogICAgICAgIHRyYWR1Y2FvID0gb3JpZ2VtLmdldF90cmFuc2xhdGlvbihkZXN0aW5vKQogICAgICAgIGlmIHRyYWR1Y2FvIGlzIE5vbmU6CiAgICAgICAgICAgIHByaW50KGpzb24uZHVtcHMoWyIiXSAqIGxlbih0ZXh0b3MpKSkKICAgICAgICAgICAgcmV0dXJuIDAKICAgICAgICBzYWlkYSA9IFtdCiAgICAgICAgZm9yIHRleHRvIGluIHRleHRvczoKICAgICAgICAgICAgdHJ5OgogICAgICAgICAgICAgICAgc2FpZGEuYXBwZW5kKHRyYWR1Y2FvLnRyYW5zbGF0ZShzdHIodGV4dG8pKSBvciAiIikKICAgICAgICAgICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICAgICAgICAgIHNhaWRhLmFwcGVuZCgiIikKICAgICAgICBwcmludChqc29uLmR1bXBzKHNhaWRhLCBlbnN1cmVfYXNjaWk9RmFsc2UpKQogICAgICAgIHJldHVybiAwCiAgICBleGNlcHQgRXhjZXB0aW9uOgogICAgICAgIHByaW50KGpzb24uZHVtcHMoWyIiXSAqIGxlbih0ZXh0b3MpKSkKICAgICAgICByZXR1cm4gMAoKCmlmIF9fbmFtZV9fID09ICJfX21haW5fXyI6CiAgICBzeXMuZXhpdChtYWluKCkpCg==
+#!/usr/bin/env python3
+"""Tradutor offline en->pt via Argos Translate (modelos abertos, gratuito).
+
+Protocolo: lê um array JSON de textos no stdin e devolve um array JSON com
+as traduções na mesma ordem (string vazia quando um item falha). Usado pelo
+coletor fetch-novidades.mjs quando NOVIDADES_ARGOS=1 — pensado para a
+GitHub Action diária, que instala o pacote e o modelo en->pt.
+
+Instalação (na Action):
+  pip install argostranslate
+  python3 scripts/novidades/argos_setup.py
+"""
+import json
+import sys
+
+
+def main() -> int:
+    try:
+        textos = json.load(sys.stdin)
+    except Exception:
+        print("[]")
+        return 0
+    if not isinstance(textos, list):
+        print("[]")
+        return 0
+    try:
+        import argostranslate.translate as at
+
+        linguas = at.get_installed_languages()
+        origem = next((l for l in linguas if l.code == "en"), None)
+        destino = next((l for l in linguas if l.code == "pt"), None)
+        if origem is None or destino is None:
+            print(json.dumps([""] * len(textos)))
+            return 0
+        traducao = origem.get_translation(destino)
+        if traducao is None:
+            print(json.dumps([""] * len(textos)))
+            return 0
+        saida = []
+        for texto in textos:
+            try:
+                saida.append(traducao.translate(str(texto)) or "")
+            except Exception:
+                saida.append("")
+        print(json.dumps(saida, ensure_ascii=False))
+        return 0
+    except Exception:
+        print(json.dumps([""] * len(textos)))
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
