@@ -10,12 +10,13 @@ Legenda: **[eu]** = Muse prepara/executa · **[Dr.]** = só o Dr. Jadson faz ·
   produção e `superneuroped.vercel.app` é espelho; o app precisa de um host
   estável, idealmente domínio próprio — trocar depois exige novo vínculo
   Digital Asset Links e pode exigir novo app).
-- [ ] **[decisão]** Nome público do app na loja (proposta: **NeuroPed**).
+- [x] **[decisão]** Nome público do app na loja: **NeuroPed - Dr. Jadson**
+  (decidido em 2026-12-17; rótulo sob o ícone continua **NeuroPed**).
 - [ ] **[decisão]** Conta Play Console de **organização** (empresa, nome da
   clínica na loja, sem teste fechado de 12/14) ou **pessoal** (nome pessoal,
   teste fechado obrigatório). Recomendação: organização.
-- [ ] **[decisão]** Package id definitivo (proposta:
-  `com.drjadsonfraga.neuroped`; é permanente após publicar — o antigo
+- [x] **[decisão]** Package id definitivo: `br.com.superneuroped.app`
+  (decidido em 2026-12-17; é permanente após o primeiro upload — o antigo
   `com.drjadsonfraga.neuropedescalas` era do app de escalas para
   profissionais e não deve ser reaproveitado para pacientes/clínica).
 
