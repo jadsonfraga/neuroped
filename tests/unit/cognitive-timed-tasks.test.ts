@@ -12,6 +12,20 @@ import test from "node:test";
 import { computeStats, mulberry32 } from "../../client/src/features/cognitive-lab/stats";
 import { coracaoFlor, newCognitiveTasks, qualEMaior, separaCorForma } from "../../client/src/features/cognitive-lab/newTasks";
 import {
+  estimateStop,
+  makeRanGrid,
+  makeStopBlock,
+  makeTimeSequence,
+  nextSsd,
+  RAN_SETS,
+  ranSummary,
+  STOP_SSD_MAX,
+  STOP_SSD_MIN,
+  timeSummary,
+  TIME_TARGETS_MS,
+  type StopRecord,
+} from "../../client/src/features/cognitive-lab/newRunnerTasks";
+import {
   buildTimedTaskReportItems,
   TIMED_TASK_NOTICE,
   TIMED_TASK_REPORT_VERSION,
@@ -56,8 +70,14 @@ function syntheticSession(): CognitiveSession {
 test("catálogo tem as quatro tarefas da onda 1 e as provas novas marcadas, com rótulos das próprias tarefas", () => {
   assert.deepEqual(TIMED_TASKS_WAVE_ONE.map((t) => t.id), [
     "go-no-go", "cpt-np", "digit-span", "corsi-block", "separa-cor-forma", "coracao-flor", "qual-e-maior",
+    "corrida-nomes", "segura-tempo", "semaforo",
   ]);
-  assert.deepEqual(TIMED_TASKS_WAVE_ONE.filter((t) => t.isNew).map((t) => t.id), ["separa-cor-forma", "coracao-flor", "qual-e-maior"]);
+  assert.deepEqual(TIMED_TASKS_WAVE_ONE.filter((t) => t.isNew).map((t) => t.id), [
+    "separa-cor-forma", "coracao-flor", "qual-e-maior", "corrida-nomes", "segura-tempo", "semaforo",
+  ]);
+  assert.equal(timedTaskMeta("corrida-nomes").ageLabel, "5–12 anos");
+  assert.equal(timedTaskMeta("segura-tempo").ageLabel, "7–17 anos");
+  assert.equal(timedTaskMeta("semaforo").ageLabel, "8–17 anos");
   assert.equal(timedTaskMeta("separa-cor-forma").ageLabel, "3–6 anos");
   assert.equal(timedTaskMeta("coracao-flor").ageLabel, "4–8 anos");
   assert.equal(timedTaskMeta("qual-e-maior").ageLabel, "6–12 anos");
@@ -166,4 +186,70 @@ test("rota pública legada continua redirecionada", () => {
   const legacy = read("client/src/data/legacyInstrumentRoutes.ts");
   assert.match(legacy, /"\/cognitive-lab": "\/testes-diretos"/);
   assert.match(legacy, /"\/cognitive-lab\/:taskId": "\/testes-diretos"/);
+});
+
+test("Corrida dos nomes: 40 posições, cada figura 8 vezes, sem repetir em seguida", () => {
+  for (const seed of [1, 2, 3, 99, 123456]) {
+    const grid = makeRanGrid(5, seed);
+    assert.equal(grid.length, 40);
+    assert.deepEqual([0, 1, 2, 3, 4].map((i) => grid.filter((x) => x === i).length), [8, 8, 8, 8, 8]);
+    assert.ok(grid.every((x, i) => i === 0 || x !== grid[i - 1]), `sem repetição seguida (seed ${seed})`);
+    assert.deepEqual(makeRanGrid(5, seed), grid, "determinística");
+  }
+  assert.ok(RAN_SETS.every((set) => set.items.length === 5));
+  const summary = ranSummary({ rowMs: [8000, 9000, 10000, 11000, 12000], errors: 2, selfCorrections: 1 }, RAN_SETS[1]);
+  const value = (label: string) => summary.find((x) => x.label === label)?.value;
+  assert.equal(value("Tempo total"), "50.0 s");
+  assert.equal(value("Tempo por item"), "1250 ms");
+  assert.equal(value("Itens por segundo"), "0.80");
+  assert.equal(value("Erros"), "2");
+});
+
+test("Segura o tempo: cada alvo duas vezes e resumo descritivo", () => {
+  const seq = makeTimeSequence(42);
+  assert.equal(seq.length, 8);
+  for (const target of TIME_TARGETS_MS) assert.equal(seq.filter((x) => x === target).length, 2);
+  assert.deepEqual(makeTimeSequence(42), seq);
+  const exact = timeSummary(seq.map((t) => ({ targetMs: t, reproducedMs: t })));
+  assert.equal(exact.find((x) => x.label === "Erro médio absoluto")?.value, "0.0%");
+  assert.equal(exact.find((x) => x.label === "Razão média")?.value, "1.00");
+  const half = timeSummary(seq.map((t) => ({ targetMs: t, reproducedMs: t / 2 })));
+  assert.equal(half.find((x) => x.label === "Erro médio absoluto")?.value, "50.0%");
+});
+
+test("Semáforo: 25% de paradas, sem paradas seguidas, atraso adaptativo limitado", () => {
+  const block = makeStopBlock(48, mulberry32(11));
+  assert.equal(block.length, 48);
+  assert.equal(block.filter((t) => t.stop).length, 12);
+  assert.equal(block[0].stop, false);
+  assert.ok(block.every((t, i) => !(t.stop && block[i - 1]?.stop)));
+  assert.equal(nextSsd(250, true), 300);
+  assert.equal(nextSsd(250, false), 200);
+  assert.equal(nextSsd(STOP_SSD_MAX, true), STOP_SSD_MAX);
+  assert.equal(nextSsd(STOP_SSD_MIN, false), STOP_SSD_MIN);
+});
+
+test("Semáforo: SSRT pelo método de integração e recusa fora das premissas", () => {
+  const go: StopRecord[] = Array.from({ length: 30 }, (_, i) => ({
+    stop: false, ssdMs: null, responded: true, correctDirection: true, rtMs: 400 + i * 10,
+  }));
+  const stop: StopRecord[] = Array.from({ length: 10 }, (_, i) => ({
+    stop: true, ssdMs: 200, responded: i < 5, correctDirection: true, rtMs: i < 5 ? 420 : null,
+  }));
+  const est = estimateStop([...go, ...stop], 1500);
+  assert.equal(est.pRespondGivenStop, 0.5);
+  assert.equal(est.meanSsd, 200);
+  // 50% de 30 go → 15º menor tempo = 540 ms; SSRT = 540 − 200.
+  assert.equal(est.ssrt, 340);
+  const allStopped = estimateStop([...go, ...stop.map((s) => ({ ...s, responded: false, rtMs: null }))], 1500);
+  assert.equal(allStopped.ssrt, null);
+  assert.match(allStopped.ssrtNote, /fora de 25% a 75%/);
+});
+
+test("provas com tela própria: só dentro do prontuário, sem gravação no aparelho", () => {
+  const runners = read("client/src/features/cognitive-lab/NewTaskRunners.tsx");
+  assert.doesNotMatch(runners, /from "\.\/storage"/);
+  assert.doesNotMatch(runners, /href="\/cognitive-lab"/);
+  assert.match(runners, /<ResultsPanel session=\{session\} localPersistence=\{false\} \/>/);
+  assert.match(runners, /embedded: EmbeddedRunnerOptions/);
 });

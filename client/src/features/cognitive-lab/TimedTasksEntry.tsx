@@ -13,6 +13,7 @@ import { Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SaveToPatient } from "@/components/SaveToPatient";
 import { CognitiveTaskRunner } from "./CognitiveTaskRunner";
+import { RanRunner, StopSignalRunner, TimeRunner } from "./NewTaskRunners";
 import { SpanTaskRunner } from "./SpanTaskRunner";
 import { buildTimedTaskReportItems, TIMED_TASK_NOTICE, TIMED_TASK_REPORT_VERSION } from "./timedTaskReport";
 import { isTimedTaskAge, TIMED_TASKS_WAVE_ONE, timedStimulusTask, timedTaskMeta, type WaveOneTask } from "./timedTasksCatalog";
@@ -70,8 +71,14 @@ export function TimedTasksEntry({
       <div data-testid="timed-task-runner" data-task={current.id}>
         {current.kind === "stimulus" ? (
           <CognitiveTaskRunner task={timedStimulusTask(current.id)!} embedded={embedded} />
-        ) : (
+        ) : current.kind === "span" ? (
           <SpanTaskRunner variant={current.variant} embedded={embedded} />
+        ) : current.kind === "ran" ? (
+          <RanRunner embedded={embedded} ageMonths={ageMonths} />
+        ) : current.kind === "time" ? (
+          <TimeRunner embedded={embedded} />
+        ) : (
+          <StopSignalRunner embedded={embedded} />
         )}
       </div>
     );
@@ -90,7 +97,7 @@ export function TimedTasksEntry({
         <div>
           <h3 className="text-base font-semibold">Tarefas cronometradas</h3>
           <p className="text-sm text-muted-foreground">
-            Atenção, inibição, memória, troca de regra e senso numérico com tempo de reação, aplicadas pela equipe na tela.
+            Atenção, inibição, memória, troca de regra, senso numérico, nomeação rápida e percepção de tempo, aplicadas pela equipe na tela.
           </p>
         </div>
       </div>

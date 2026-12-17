@@ -52,7 +52,8 @@ export function timedTaskReportSections(
     `Semente da sequência: ${session.seed}`,
     `Versão do registro: ${TIMED_TASK_REPORT_VERSION}`,
   ];
-  const measureLines = [
+  const customLines = (session.customSummary ?? []).map((c) => `${c.label}: ${c.value}${c.hint ? ` (${c.hint})` : ""}`);
+  const measureLines = session.descriptiveOnly ? customLines : [
     `Ensaios avaliados: ${s.nTrials}`,
     `Acurácia: ${pct(s.accuracy)}`,
     `Omissões: ${pct(s.omissionRate)}`,
@@ -64,7 +65,7 @@ export function timedTaskReportSections(
     `Diferença entre o último e o primeiro bloco: ${s.fatigueDeltaMs === null ? "sem dado" : `${s.fatigueDeltaMs > 0 ? "+" : ""}${s.fatigueDeltaMs} ms`}`,
     ...s.blockMeans.map((b) => `Bloco ${b.block + 1}: ${ms(b.meanRt)} · acurácia ${pct(b.accuracy)}`),
     ...Object.entries(s.byTag).map(([tag, v]) => `Condição ${tag}: ${v.n} ensaio(s), ${ms(v.meanRt)} · acurácia ${pct(v.accuracy)}`),
-    ...(session.customSummary ?? []).map((c) => `${c.label}: ${c.value}${c.hint ? ` (${c.hint})` : ""}`),
+    ...customLines,
   ];
   const validityText = session.validity.valid
     ? "Critérios automáticos de execução atendidos (engajamento e padrão de resposta). Isso não é validade psicométrica."

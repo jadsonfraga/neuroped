@@ -176,4 +176,10 @@ export interface CognitiveSession {
    * exibidas com destaque no ResultsPanel e incluídas nas exportações.
    */
   customSummary?: Array<{ label: string; value: string; hint?: string }>;
+  /**
+   * true = só as medidas de `customSummary` têm sentido (ex.: tempo marcado
+   * pelo adulto, reprodução de tempo); a tela e o registro omitem as medidas
+   * de tempo de reação por ensaio.
+   */
+  descriptiveOnly?: boolean;
 }

@@ -38,7 +38,7 @@ try {
     assert.equal(await page.getByTestId(`timed-task-${id}`).isEnabled(), false, `${id} fora da faixa aos 9 anos`);
   }
 
-  for (const id of ["go-no-go", "cpt-np", "digit-span", "corsi-block", "qual-e-maior"]) {
+  for (const id of ["go-no-go", "cpt-np", "digit-span", "corsi-block", "qual-e-maior", "corrida-nomes", "segura-tempo", "semaforo"]) {
     const button = page.getByTestId(`timed-task-${id}`);
     assert.equal(await button.isEnabled(), true, `${id} habilitada para 9 anos`);
     await button.click();
@@ -55,7 +55,7 @@ try {
   ].filter((key) => /cognitive-lab/i.test(key)));
   assert.deepEqual(stored, [], "nenhuma chave do Cognitive Lab no navegador");
   assert.deepEqual(errors, [], "sem erro de página");
-  console.log("Cogteste · tarefas cronometradas: 5 tarefas da faixa abrem e voltam dentro da aba, 2 fora da faixa desabilitadas, sem gravação local");
+  console.log("Cogteste · tarefas cronometradas: 8 tarefas da faixa abrem e voltam dentro da aba, 2 fora da faixa desabilitadas, sem gravação local");
 } finally {
   await browser.close();
   await server.close();

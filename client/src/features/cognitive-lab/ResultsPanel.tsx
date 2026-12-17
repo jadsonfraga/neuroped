@@ -108,7 +108,7 @@ export function ResultsPanel({
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {!session.descriptiveOnly && <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Stat label="TR médio" value={ms(s.meanRt)} hint={`mediana ${ms(s.medianRt)}`} />
         <Stat label="Desvio padrão" value={ms(s.sdRt)} hint={s.cvRt !== null ? `CV ${(s.cvRt * 100).toFixed(1)}% (variabilidade)` : undefined} />
         <Stat label="Acurácia" value={pct(s.accuracy)} hint={`${s.nTrials} ensaios`} />
@@ -122,7 +122,7 @@ export function ResultsPanel({
           value={s.fatigueDeltaMs === null ? "—" : `${s.fatigueDeltaMs > 0 ? "+" : ""}${s.fatigueDeltaMs} ms`}
           hint="último − primeiro bloco"
         />
-      </div>
+      </div>}
 
       {interference !== null && (
         <div className="rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs">
@@ -146,7 +146,7 @@ export function ResultsPanel({
         </div>
       )}
 
-      {rtSeries.length > 3 && (
+      {!session.descriptiveOnly && rtSeries.length > 3 && (
         <div className="h-44 w-full rounded-xl border border-border bg-muted/20 p-2">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={rtSeries} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
@@ -164,7 +164,7 @@ export function ResultsPanel({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1.5">
+      {!session.descriptiveOnly && <div className="flex flex-wrap gap-1.5">
         {s.blockMeans.map((b) => (
           <Badge key={b.block} variant="secondary" className="text-[10px]">
             Bloco {b.block + 1}: {ms(b.meanRt)} · {pct(b.accuracy)}
@@ -175,7 +175,7 @@ export function ResultsPanel({
             {tag}: {ms(v.meanRt)} · {pct(v.accuracy)}
           </Badge>
         ))}
-      </div>
+      </div>}
 
       {localPersistence && <div className="grid grid-cols-2 gap-2">
         <Button variant="outline" size="sm" className="gap-1.5" onClick={() => exportSessionCsv(session)}>

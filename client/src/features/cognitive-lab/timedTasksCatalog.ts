@@ -8,6 +8,7 @@
  * revisão clínica do Dr. Jadson.
  */
 import { customCognitiveTasks } from "./customTasks";
+import { NEW_RUNNER_TASKS } from "./newRunnerTasks";
 import { newCognitiveTasks } from "./newTasks";
 import { getCognitiveTask } from "./tasks";
 import type { TimedTaskMeta } from "./timedTaskReport";
@@ -15,7 +16,10 @@ import type { CognitiveTaskConfig } from "./types";
 
 export type WaveOneTask =
   | { id: string; kind: "stimulus"; minMonths: number; maxMonths: number; isNew?: boolean }
-  | { id: "digit-span" | "corsi-block"; kind: "span"; variant: "digit" | "corsi"; minMonths: number; maxMonths: number; isNew?: boolean };
+  | { id: "digit-span" | "corsi-block"; kind: "span"; variant: "digit" | "corsi"; minMonths: number; maxMonths: number; isNew?: boolean }
+  | { id: "corrida-nomes"; kind: "ran"; minMonths: number; maxMonths: number; isNew: true }
+  | { id: "segura-tempo"; kind: "time"; minMonths: number; maxMonths: number; isNew: true }
+  | { id: "semaforo"; kind: "stop"; minMonths: number; maxMonths: number; isNew: true };
 
 export const TIMED_TASKS_MAX_MONTHS = 215;
 
@@ -28,6 +32,9 @@ export const TIMED_TASKS_WAVE_ONE: readonly WaveOneTask[] = [
   { id: "separa-cor-forma", kind: "stimulus", minMonths: 36, maxMonths: 83, isNew: true },
   { id: "coracao-flor", kind: "stimulus", minMonths: 48, maxMonths: 107, isNew: true },
   { id: "qual-e-maior", kind: "stimulus", minMonths: 72, maxMonths: 155, isNew: true },
+  { id: "corrida-nomes", kind: "ran", minMonths: 60, maxMonths: 155, isNew: true },
+  { id: "segura-tempo", kind: "time", minMonths: 84, maxMonths: TIMED_TASKS_MAX_MONTHS, isNew: true },
+  { id: "semaforo", kind: "stop", minMonths: 96, maxMonths: TIMED_TASKS_MAX_MONTHS, isNew: true },
 ];
 
 /** Tarefa de estímulo e resposta pelo id, no catálogo antigo ou no novo. */
@@ -38,6 +45,8 @@ export function timedStimulusTask(id: string): CognitiveTaskConfig | undefined {
 export function timedTaskMeta(id: string): TimedTaskMeta {
   const stimulus = timedStimulusTask(id);
   if (stimulus) return { id, name: stimulus.name, domain: stimulus.domain, ageLabel: stimulus.ageLabel };
+  const runner = NEW_RUNNER_TASKS.find((task) => task.id === id);
+  if (runner) return { id, name: runner.name, domain: runner.domain, ageLabel: runner.ageLabel };
   const custom = customCognitiveTasks.find((task) => task.id === id);
   if (!custom) throw new Error(`Tarefa cronometrada desconhecida: ${id}`);
   return { id, name: custom.name, domain: custom.domain, ageLabel: custom.ageLabel };
