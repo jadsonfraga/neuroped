@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -90,6 +90,30 @@ export function FamilyAccessPanel({ patientId }: { patientId: string }) {
   } | null>(null);
   const [reply, setReply] = useState("");
   const [error, setError] = useState("");
+  // As consultas só disparam quando o painel entra na tela: a ficha abre
+  // vários painéis e o limite global da API é compartilhado — montar este
+  // painel não pode consumir o orçamento de quem nem rolou até ele.
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const node = rootRef.current;
+    if (!node) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   const base = `clinicId=${encodeURIComponent(activeClinicId ?? "")}&patientId=${encodeURIComponent(patientId)}`;
   const headers = (json: boolean) => ({
@@ -107,7 +131,7 @@ export function FamilyAccessPanel({ patientId }: { patientId: string }) {
         unseenUploads: number;
         unreadFamilyMessages: number;
       }>(await authFetch(url(), { headers: headers(false), signal })),
-    enabled: Boolean(activeClinicId),
+    enabled: Boolean(activeClinicId) && inView,
   });
   const messagesQuery = useQuery({
     queryKey: [url("messages"), "family-access"],
@@ -115,7 +139,7 @@ export function FamilyAccessPanel({ patientId }: { patientId: string }) {
       readJson<{ data: ThreadMessage[] }>(
         await authFetch(url("messages"), { headers: headers(false), signal }),
       ),
-    enabled: Boolean(activeClinicId),
+    enabled: Boolean(activeClinicId) && inView,
   });
   const diaryQuery = useQuery({
     queryKey: [url("diary"), "family-access"],
@@ -123,7 +147,7 @@ export function FamilyAccessPanel({ patientId }: { patientId: string }) {
       readJson<{ data: DiaryItem[] }>(
         await authFetch(url("diary"), { headers: headers(false), signal }),
       ),
-    enabled: Boolean(activeClinicId),
+    enabled: Boolean(activeClinicId) && inView,
   });
   const uploadsQuery = useQuery({
     queryKey: [url("uploads"), "family-access"],
@@ -131,7 +155,7 @@ export function FamilyAccessPanel({ patientId }: { patientId: string }) {
       readJson<{ data: UploadItem[]; unseenCount: number }>(
         await authFetch(url("uploads"), { headers: headers(false), signal }),
       ),
-    enabled: Boolean(activeClinicId),
+    enabled: Boolean(activeClinicId) && inView,
   });
   const evolutionQuery = useQuery({
     queryKey: [url("evolution"), "family-access"],
@@ -139,7 +163,7 @@ export function FamilyAccessPanel({ patientId }: { patientId: string }) {
       readJson<{ data: EvolutionChart }>(
         await authFetch(url("evolution"), { headers: headers(false), signal }),
       ),
-    enabled: Boolean(activeClinicId),
+    enabled: Boolean(activeClinicId) && inView,
   });
 
   const invalidate = () => {
@@ -235,7 +259,7 @@ export function FamilyAccessPanel({ patientId }: { patientId: string }) {
   const active = credentials.find((c) => c.status === "active");
 
   return (
-    <Card className="border-card-border">
+    <Card ref={rootRef} className="border-card-border">
       <CardHeader className="pb-2">
         <CardTitle className="flex flex-wrap items-center gap-2 text-base">
           Acesso da família (6 meses)
