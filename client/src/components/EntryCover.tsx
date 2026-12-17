@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { Shield } from "lucide-react";
 import { markEntryCoverDismissed } from "@/data/entryCover";
+import { brandAssets } from "@/components/BrandAssets";
 import "./EntryCover.css";
 
 /**
@@ -74,6 +75,14 @@ export function EntryCover({ onEnter }: { onEnter: () => void }) {
             className="entry-cover__shield-img"
           />
         </div>
+
+        <figure className="entry-cover__photo entry-cover__rise entry-cover__rise--1">
+          <img
+            src={brandAssets.photography.capaJalecoEscudo}
+            alt="Dr. Jadson Fraga de jaleco com o escudo NeuroPed SDG, segurando um martelo de reflexos e sorrindo no consultório"
+            className="entry-cover__photo-img"
+          />
+        </figure>
 
         <div className="entry-cover__rise entry-cover__rise--1">
           <h1 className="entry-cover__title">
