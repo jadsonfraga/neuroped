@@ -124,4 +124,13 @@ assert.ok(
   "A5: legenda do carrossel usa a faixa padrão",
 );
 
+// ── Camada B (B2/B3/B4) ───────────────────────────────────────────────────
+// O teste da Camada B roda a partir daqui, e não de uma linha nova no
+// package.json: a linha do script test:hardening-regressions é vizinha à de
+// test:quick-wins, que outras frentes editam com frequência — registrar lá
+// gerou conflito de merge estrutural no PR #1944. Este encadeamento mantém
+// os dois testes no mesmo portão (test:hardening-regressions) sem tocar no
+// package.json.
+await import("./camada-b-visual-static.test.mjs");
+
 console.log("camada-a-premium-static: OK");
