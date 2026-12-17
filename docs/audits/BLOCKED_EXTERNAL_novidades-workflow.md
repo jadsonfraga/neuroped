@@ -1,1 +1,101 @@
-IyBCTE9DS0VEX0VYVEVSTkFMIOKAlCB3b3JrZmxvdyBkYSBjb2xldGEgZGnDoXJpYSBkZSBOb3ZpZGFkZXMKCioqRGF0YToqKiAyMDI2LTEyLTE3IMK3ICoqRnJlbnRlOioqIE5vdmlkYWRlcyBlbSBOZXVyb3BlZGlhdHJpYSAoUFIgZGEgYnJhbmNoCmBmZWF0L25vdmlkYWRlcy1uZXVyb3BlZGlhdHJpYS1wdWJtZWRgKQoKIyMgU2lzdGVtYSBlIHBlcm1pc3PDo28gZXhhdGEgbmVjZXNzw6FyaWEKCi0gKipTaXN0ZW1hOioqIEdpdEh1YiAoYXJxdWl2b3MgZW0gYC5naXRodWIvd29ya2Zsb3dzL2ApLgotICoqQmxvcXVlaW86KiogYSBpbnRlZ3Jhw6fDo28gR2l0SHViIHVzYWRhIHBlbG8gYWdlbnRlIChHaXRIdWIgQXBwIHZpYSBNQ1ApCiAgcmVjZWJlIGA0MDMgUmVzb3VyY2Ugbm90IGFjY2Vzc2libGUgYnkgaW50ZWdyYXRpb25gIGFvIGNyaWFyCiAgYC5naXRodWIvd29ya2Zsb3dzL25vdmlkYWRlcy1uZXVyb3BlZGlhdHJpYS55bWxgLCB0YW50byBwZWxhIENvbnRlbnRzIEFQSQogIChgY3JlYXRlX29yX3VwZGF0ZV9maWxlYCkgcXVhbnRvIHBlbGEgR2l0IERhdGEgQVBJIChgcHVzaF9maWxlc2AvdHJlZXMpLgogIEEgaW50ZWdyYcOnw6NvIG7Do28gdGVtIGEgcGVybWlzc8OjbyAqKldvcmtmbG93cyoqIChzb21lbnRlIGxlaXR1cmEvZXNjcml0YSBkZQogIGNvbnRlw7pkbyBjb211bSkuIFRvZG9zIG9zIGRlbWFpcyBhcnF1aXZvcyBkYSBmdW5jaW9uYWxpZGFkZSBmb3JhbQogIHB1YmxpY2Fkb3MgZSBjb25mZXJpZG9zIGJ5dGUgYSBieXRlLgoKIyMgQcOnw6NvIHF1ZSBmYWx0YQoKQWRpY2lvbmFyIG8gYXJxdWl2byBgLmdpdGh1Yi93b3JrZmxvd3Mvbm92aWRhZGVzLW5ldXJvcGVkaWF0cmlhLnltbGAgYW8KcmVwb3NpdMOzcmlvIHBvciB1bSBjYW5hbCBjb20gcGVybWlzc8OjbyBkZSB3b3JrZmxvd3Mg4oCUIHF1YWxxdWVyIHVtOgoKMS4gYGdpdCBwdXNoYCBsb2NhbCBhdXRlbnRpY2FkbyBkYSBicmFuY2ggYGZlYXQvbm92aWRhZGVzLW5ldXJvcGVkaWF0cmlhLXB1Ym1lZGAKICAgKG8gYXJxdWl2byBqw6EgZXhpc3RlIG5vIGNvbW1pdCBsb2NhbCBkZXN0YSBicmFuY2gpOyBvdQoyLiBJbnRlcmZhY2Ugd2ViIGRvIEdpdEh1YjogIkFkZCBmaWxlIOKGkiBDcmVhdGUgbmV3IGZpbGUiIG5hIGJyYW5jaCwgY29sYW5kbyBvCiAgIGNvbnRlw7pkbyBhYmFpeG87IG91CjMuIENvbmNlZGVyIGEgcGVybWlzc8OjbyBkZSB3b3JrZmxvd3Mgw6AgaW50ZWdyYcOnw6NvIGUgcmVwdWJsaWNhci4KCiMjIENvbnRlw7pkbyBpbnRlZ3JhbCBkbyBhcnF1aXZvIGEgYWRpY2lvbmFyCgpgYGB5YW1sCm5hbWU6IE5vdmlkYWRlcyBlbSBOZXVyb3BlZGlhdHJpYSDigJQgY29sZXRhIGRpw6FyaWEgUHViTWVkCgpvbjoKICBzY2hlZHVsZToKICAgICMgMDY6MDAgZW0gUGV0cm9saW5hL1JlY2lmZSAoVVRDLTMsIHNlbSBob3LDoXJpbyBkZSB2ZXLDo28pID0gMDk6MDAgVVRDLgogICAgLSBjcm9uOiAiMCA5ICogKiAqIgogIHdvcmtmbG93X2Rpc3BhdGNoOgoKcGVybWlzc2lvbnM6CiAgY29udGVudHM6IHdyaXRlCgpjb25jdXJyZW5jeToKICBncm91cDogbm92aWRhZGVzLW5ldXJvcGVkaWF0cmlhCiAgY2FuY2VsLWluLXByb2dyZXNzOiBmYWxzZQoKam9iczoKICBjb2xldGFyOgogICAgcnVucy1vbjogdWJ1bnR1LWxhdGVzdAogICAgbmFtZTogQnVzY2FyLCB0cmFkdXppciBlIHB1YmxpY2FyIG5vdmlkYWRlcwogICAgc3RlcHM6CiAgICAgIC0gdXNlczogYWN0aW9ucy9jaGVja291dEB2NwoKICAgICAgLSB1c2VzOiBhY3Rpb25zL3NldHVwLW5vZGVAdjcKICAgICAgICB3aXRoOgogICAgICAgICAgbm9kZS12ZXJzaW9uOiAyNAoKICAgICAgLSB1c2VzOiBhY3Rpb25zL3NldHVwLXB5dGhvbkB2NgogICAgICAgIHdpdGg6CiAgICAgICAgICBweXRob24tdmVyc2lvbjogIjMuMTIiCgogICAgICAtIG5hbWU6IEluc3RhbGFyIEFyZ29zIFRyYW5zbGF0ZSAodHJhZHV0b3Igb2ZmbGluZSBncmF0dWl0bykKICAgICAgICBjb250aW51ZS1vbi1lcnJvcjogdHJ1ZQogICAgICAgIHJ1bjogfAogICAgICAgICAgcGlwIGluc3RhbGwgLS1xdWlldCBhcmdvc3RyYW5zbGF0ZQogICAgICAgICAgcHl0aG9uMyBzY3JpcHRzL25vdmlkYWRlcy9hcmdvc19zZXR1cC5weQoKICAgICAgLSBuYW1lOiBDb2xldGFyIGFydGlnb3MgZG8gUHViTWVkIGUgdHJhZHV6aXIKICAgICAgICBlbnY6CiAgICAgICAgICBOT1ZJREFERVNfQVJHT1M6ICIxIgogICAgICAgICAgTkNCSV9BUElfS0VZOiAke3sgc2VjcmV0cy5OQ0JJX0FQSV9LRVkgfX0KICAgICAgICBydW46IG5vZGUgc2NyaXB0cy9ub3ZpZGFkZXMvZmV0Y2gtbm92aWRhZGVzLm1qcwoKICAgICAgLSBuYW1lOiBQdWJsaWNhciBKU09OIGF0dWFsaXphZG8gKHNvbWVudGUgc2UgbXVkb3UpCiAgICAgICAgcnVuOiB8CiAgICAgICAgICBpZiBnaXQgZGlmZiAtLXF1aWV0IC0tIGNsaWVudC9wdWJsaWMvZGF0YS9ub3ZpZGFkZXMuanNvbjsgdGhlbgogICAgICAgICAgICBlY2hvICJTZW0gbm92aWRhZGVzIGhvamU6IEpTT04gaW5hbHRlcmFkby4iCiAgICAgICAgICAgIGV4aXQgMAogICAgICAgICAgZmkKICAgICAgICAgIGdpdCBjb25maWcgdXNlci5uYW1lICJnaXRodWItYWN0aW9uc1tib3RdIgogICAgICAgICAgZ2l0IGNvbmZpZyB1c2VyLmVtYWlsICI0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbSIKICAgICAgICAgIGdpdCBhZGQgY2xpZW50L3B1YmxpYy9kYXRhL25vdmlkYWRlcy5qc29uCiAgICAgICAgICBnaXQgY29tbWl0IC1tICJjaG9yZShub3ZpZGFkZXMpOiBjb2xldGEgZGnDoXJpYSBkbyBQdWJNZWQgKCQoZGF0ZSAtdSArJUYpKSIKICAgICAgICAgIGdpdCBwdXNoCmBgYAoKIyMgUmlzY28gZGUgbsOjbyBleGVjdXRhcgoKQSBww6FnaW5hIGAvbm92aWRhZGVzLW5ldXJvcGVkaWF0cmlhYCwgbyBjb2xldG9yCihgbm9kZSBzY3JpcHRzL25vdmlkYWRlcy9mZXRjaC1ub3ZpZGFkZXMubWpzYCkgZSBvIEpTT04gaW5pY2lhbCBjb20gMTUKYXJ0aWdvcyByZWFpcyB0cmFkdXppZG9zIGrDoSBmdW5jaW9uYW0gc2VtIG8gd29ya2Zsb3cuIE8gcXVlIGZpY2EgaW5hdGl2byDDqQphcGVuYXMgYSAqKmF1dG9tYcOnw6NvIGRpw6FyaWEqKjogc2VtIG8gYXJxdWl2bywgbyBKU09OIG7Do28gc2UgYXR1YWxpemEgc296aW5obwoocG9kZSBzZXIgYXR1YWxpemFkbyBtYW51YWxtZW50ZSByb2RhbmRvIG8gY29sZXRvciBlIGNvbW1pdGFuZG8gbyBKU09OKS4KCiMjIENvbW8gdmVyaWZpY2FyIGEgY29uY2x1c8OjbwoKMS4gYC5naXRodWIvd29ya2Zsb3dzL25vdmlkYWRlcy1uZXVyb3BlZGlhdHJpYS55bWxgIGV4aXN0ZSBuYSBgbWFpbmA7CjIuIEEgYWJhICoqQWN0aW9ucyoqIG1vc3RyYSBvIHdvcmtmbG93ICJOb3ZpZGFkZXMgZW0gTmV1cm9wZWRpYXRyaWEg4oCUCiAgIGNvbGV0YSBkacOhcmlhIFB1Yk1lZCI7CjMuIFVtIGRpc3Bhcm8gbWFudWFsIChgd29ya2Zsb3dfZGlzcGF0Y2hgKSB0ZXJtaW5hIHZlcmRlIGUsIGhhdmVuZG8gYXJ0aWdvcwogICBub3ZvcywgZ2VyYSBjb21taXQgYGNob3JlKG5vdmlkYWRlcyk6IGNvbGV0YSBkacOhcmlhIGRvIFB1Yk1lZCAo4oCmKWAgZW0KICAgYGNsaWVudC9wdWJsaWMvZGF0YS9ub3ZpZGFkZXMuanNvbmAuCg==
+# BLOCKED_EXTERNAL — workflow da coleta diária de Novidades
+
+**Data:** 2026-12-17 · **Frente:** Novidades em Neuropediatria (PR da branch
+`feat/novidades-neuropediatria-pubmed`)
+
+## Sistema e permissão exata necessária
+
+- **Sistema:** GitHub (arquivos em `.github/workflows/`).
+- **Bloqueio:** a integração GitHub usada pelo agente (GitHub App via MCP)
+  recebe `403 Resource not accessible by integration` ao criar
+  `.github/workflows/novidades-neuropediatria.yml`, tanto pela Contents API
+  (`create_or_update_file`) quanto pela Git Data API (`push_files`/trees).
+  A integração não tem a permissão **Workflows** (somente leitura/escrita de
+  conteúdo comum). Todos os demais arquivos da funcionalidade foram
+  publicados e conferidos byte a byte.
+
+## Ação que falta
+
+Adicionar o arquivo `.github/workflows/novidades-neuropediatria.yml` ao
+repositório por um canal com permissão de workflows — qualquer um:
+
+1. `git push` local autenticado da branch `feat/novidades-neuropediatria-pubmed`
+   (o arquivo já existe no commit local desta branch); ou
+2. Interface web do GitHub: "Add file → Create new file" na branch, colando o
+   conteúdo abaixo; ou
+3. Conceder a permissão de workflows à integração e republicar.
+
+## Conteúdo integral do arquivo a adicionar
+
+```yaml
+name: Novidades em Neuropediatria — coleta diária PubMed
+
+on:
+  schedule:
+    # 06:00 em Petrolina/Recife (UTC-3, sem horário de verão) = 09:00 UTC.
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: novidades-neuropediatria
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    name: Buscar, traduzir e publicar novidades
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Instalar Argos Translate (tradutor offline gratuito)
+        continue-on-error: true
+        run: |
+          pip install --quiet argostranslate
+          python3 scripts/novidades/argos_setup.py
+
+      - name: Coletar artigos do PubMed e traduzir
+        env:
+          NOVIDADES_ARGOS: "1"
+          NCBI_API_KEY: ${{ secrets.NCBI_API_KEY }}
+        run: node scripts/novidades/fetch-novidades.mjs
+
+      - name: Publicar JSON atualizado (somente se mudou)
+        run: |
+          if git diff --quiet -- client/public/data/novidades.json; then
+            echo "Sem novidades hoje: JSON inalterado."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add client/public/data/novidades.json
+          git commit -m "chore(novidades): coleta diária do PubMed ($(date -u +%F))"
+          git push
+```
+
+## Risco de não executar
+
+A página `/novidades-neuropediatria`, o coletor
+(`node scripts/novidades/fetch-novidades.mjs`) e o JSON inicial com 15
+artigos reais traduzidos já funcionam sem o workflow. O que fica inativo é
+apenas a **automação diária**: sem o arquivo, o JSON não se atualiza sozinho
+(pode ser atualizado manualmente rodando o coletor e commitando o JSON).
+
+## Como verificar a conclusão
+
+1. `.github/workflows/novidades-neuropediatria.yml` existe na `main`;
+2. A aba **Actions** mostra o workflow "Novidades em Neuropediatria —
+   coleta diária PubMed";
+3. Um disparo manual (`workflow_dispatch`) termina verde e, havendo artigos
+   novos, gera commit `chore(novidades): coleta diária do PubMed (…)` em
+   `client/public/data/novidades.json`.
