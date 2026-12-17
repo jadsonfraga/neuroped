@@ -309,6 +309,46 @@ html:not(.dark) body {
   backdrop-filter: blur(10px);
 }
 
+/* Camada A5 (Dossiê Visual Premium, 2026-12-17): o tratamento da
+   foto-herói vira o tratamento fotográfico ÚNICO das demais fotos do
+   Dr. Jadson — mesma moldura dourada fina, mesma sombra marinho, véu
+   duotone teal/vinho sutil e legenda ancorada em faixa marinho.
+   O enquadramento uniforme usa o modificador `cover-soft` dos
+   proportion-guards (cover em vez de contain), com foco no terço
+   superior, onde ficam os rostos. */
+.np-photo-frame {
+  border: 1px solid hsl(40.6 64.9% 53.1% / 0.38);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.5),
+    0 24px 50px -34px hsl(214.1 75.9% 11.4% / 0.55);
+}
+
+.np-photo-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    140deg,
+    hsl(var(--primary) / 0.12),
+    transparent 46%,
+    hsl(var(--chart-2) / 0.12)
+  );
+}
+
+.np-photo-frame.cover-soft img {
+  object-position: center 22%;
+}
+
+.np-photo-frame .np-photo-caption-bar {
+  background: linear-gradient(
+    to top,
+    hsl(214.1 75.9% 11.4% / 0.84),
+    hsl(214.1 75.9% 11.4% / 0)
+  );
+}
+
 /* Chip de atendimento: onde o cuidado acontece, dito sem abrir outra página. */
 .np-hero-place {
   display: flex;
