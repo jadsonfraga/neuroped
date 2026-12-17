@@ -29,6 +29,11 @@ export interface StimulusSpec {
   position?: "left" | "center" | "right";
   /** Rótulo falado/descrito para acessibilidade. */
   ariaLabel?: string;
+  /**
+   * Dois itens lado a lado com tamanhos próprios (Stroop numérico). Quando
+   * presente, substitui `display` na tela; `display` segue como texto de apoio.
+   */
+  pair?: { left: string; right: string; leftLarge: boolean; rightLarge: boolean };
 }
 
 /** Especificação de um ensaio (trial) gerada pelo config da tarefa. */

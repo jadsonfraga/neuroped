@@ -22,7 +22,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { ANTICIPATION_MS, computeStats, evaluateValidity, mulberry32 } from "./stats";
 import { ResultsPanel } from "./ResultsPanel";
-import type { CognitiveSession, CognitiveTaskConfig, EmbeddedRunnerOptions, TrialRecord, TrialSpec } from "./types";
+import type { CognitiveSession, CognitiveTaskConfig, EmbeddedRunnerOptions, StimulusSpec, TrialRecord, TrialSpec } from "./types";
 
 type Phase = "intro" | "tutorial" | "practice" | "interblock" | "test" | "results";
 type TrialState = "fixation" | "stimulus" | "blank" | "feedback";
@@ -52,6 +52,17 @@ function beep(freq: number, durationMs = 120) {
   } catch {
     /* áudio indisponível — segue silencioso */
   }
+}
+
+/** Dois itens lado a lado, cada um no seu tamanho (Stroop numérico). */
+function PairStimulus({ pair, label }: { pair: NonNullable<StimulusSpec["pair"]>; label: string }) {
+  const size = (large: boolean) => (large ? "text-8xl sm:text-9xl" : "text-4xl sm:text-5xl");
+  return (
+    <span className="flex w-full items-center justify-around font-black tabular-nums" role="img" aria-label={label}>
+      <span className={size(pair.leftLarge)}>{pair.left}</span>
+      <span className={size(pair.rightLarge)}>{pair.right}</span>
+    </span>
+  );
 }
 
 export function CognitiveTaskRunner({ task, embedded }: { task: CognitiveTaskConfig; embedded?: EmbeddedRunnerOptions }) {
@@ -352,9 +363,13 @@ export function CognitiveTaskRunner({ task, embedded }: { task: CognitiveTaskCon
               <p className="text-sm font-semibold">{tut.text}</p>
               {tut.stimulus && (
                 <div className={`flex min-h-32 items-center ${tut.stimulus.position === "left" ? "justify-start pl-6" : tut.stimulus.position === "right" ? "justify-end pr-6" : "justify-center"}`}>
-                  <span className={`${stimSize} font-bold ${tut.stimulus.colorClass ?? ""} float-gentle`} role="img" aria-label={tut.stimulus.ariaLabel ?? tut.stimulus.display}>
-                    {tut.stimulus.display}
-                  </span>
+                  {tut.stimulus.pair ? (
+                    <PairStimulus pair={tut.stimulus.pair} label={tut.stimulus.ariaLabel ?? tut.stimulus.display} />
+                  ) : (
+                    <span className={`${stimSize} font-bold ${tut.stimulus.colorClass ?? ""} float-gentle`} role="img" aria-label={tut.stimulus.ariaLabel ?? tut.stimulus.display}>
+                      {tut.stimulus.display}
+                    </span>
+                  )}
                 </div>
               )}
               <p className="text-xs text-muted-foreground">
@@ -389,9 +404,13 @@ export function CognitiveTaskRunner({ task, embedded }: { task: CognitiveTaskCon
               <div className={`flex min-h-44 items-center rounded-2xl border border-border bg-muted/30 ${posClass}`} aria-live="off">
                 {trialState === "fixation" && <span className="w-full text-center text-4xl text-muted-foreground" aria-hidden="true">+</span>}
                 {trialState === "stimulus" && current && (
-                  <span className={`${stimSize} font-bold ${current.stimulus.colorClass ?? ""}`} role="img" aria-label={current.stimulus.ariaLabel ?? current.stimulus.display}>
-                    {current.stimulus.display}
-                  </span>
+                  current.stimulus.pair ? (
+                    <PairStimulus pair={current.stimulus.pair} label={current.stimulus.ariaLabel ?? current.stimulus.display} />
+                  ) : (
+                    <span className={`${stimSize} font-bold ${current.stimulus.colorClass ?? ""}`} role="img" aria-label={current.stimulus.ariaLabel ?? current.stimulus.display}>
+                      {current.stimulus.display}
+                    </span>
+                  )
                 )}
                 {trialState === "feedback" && (
                   <span className={`w-full text-center text-3xl font-bold ${lastFeedback === "acerto" ? "text-emerald-500" : "text-red-500"} ${kidMode ? "celebrate" : ""}`}>
