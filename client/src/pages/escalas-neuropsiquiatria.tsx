@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
+import { ClipboardList } from "lucide-react";
+import { PageHero } from "@/components/PageHero";
+import { AreaIllustration } from "@/components/AreaIllustration";
+import { EmptyState } from "@/components/ui/VisualStates";
 import { parseDocumentedAgeRangeMonths } from "@/lib/ageRangeParse";
 import { compactKey, normalizeSearchText } from "@/lib/scaleSearch";
 import { loadNeuropsychRegistry } from "@/lib/neuropsychRegistry";
@@ -254,16 +258,16 @@ export default function EscalasNeuropsiquiatriaPage() {
 
   return (
     <div className="page-enter space-y-5 pb-10">
+      <PageHero
+        icon={ClipboardList}
+        eyebrow="NeuroPed · catálogo mundial gratuito/sem custo"
+        title={`${escalas.length} escalas de neuropsiquiatria infantil`}
+        subtitle="Registro operacional para triagem, escolha de instrumento e curadoria clínica, com filtros inteligentes por faixa etária, sinais/sintomas e diagnóstico-alvo (curadoria baseada em evidência e referências PubMed). A tela não copia itens protegidos: mostra metadados, nome por extenso, sistema de escore, pontos de corte e política de incorporação."
+      />
+      <AreaIllustration area="escalas" />
       <section className="rounded-3xl border border-border/70 bg-gradient-to-br from-card via-card to-muted/40 p-5 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">NeuroPed · catálogo mundial gratuito/sem custo</p>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{escalas.length} escalas de neuropsiquiatria infantil</h1>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Registro operacional para triagem, escolha de instrumento e curadoria clínica, com filtros inteligentes por faixa etária, sinais/sintomas e diagnóstico-alvo (curadoria baseada em evidência e referências PubMed). A tela não copia itens protegidos: mostra metadados, nome por extenso, sistema de escore, pontos de corte e política de incorporação.
-            </p>
-          </div>
-          <div role="group" aria-labelledby="catalogo-totais-globais" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div role="group" aria-labelledby="catalogo-totais-globais" className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-4">
             <p id="catalogo-totais-globais" className="col-span-full text-xs font-semibold text-muted-foreground">Totais globais do catálogo</p>
             <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 dark:border-amber-900 dark:bg-amber-950/20">
               <div className="text-xl font-bold text-amber-900 dark:text-amber-100">{escalas.length}</div>
@@ -414,10 +418,12 @@ export default function EscalasNeuropsiquiatriaPage() {
 
       {filtradas.length === 0 && (
         <section className="rounded-3xl border border-border bg-card p-5">
-          <h3 className="font-semibold">Nenhum instrumento encontrado</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Tente outra sigla ou remova filtros para ampliar a busca.
-          </p>
+          <EmptyState
+            mascot="vazio"
+            title="Nenhum instrumento encontrado"
+            description="Tente outra sigla ou remova filtros para ampliar a busca."
+            action={{ label: "Limpar filtros", onClick: limparFiltros }}
+          />
         </section>
       )}
 
