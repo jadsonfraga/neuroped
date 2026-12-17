@@ -19,6 +19,7 @@ import {
 } from "./lib/clinicalBrowserPersistencePolicy";
 import { isAuthorizedHost, printProprietaryNotice } from "./lib/domainGuard";
 import { pathDeepLinkToHash } from "./lib/pathDeepLink";
+import "./styles/fonts.css";
 import "./index.css";
 import "./styles/proportion-guards.css";
 import "./styles/visual-reset.css";
