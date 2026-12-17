@@ -132,3 +132,24 @@ da sessão mostra o bloco "Curadoria por áreas" para a faixa da criança.
 Matriz completa: [`docs/clinical/CURADORIA_AMANDA60_MATRIZ_2026-12-14.md`](clinical/CURADORIA_AMANDA60_MATRIZ_2026-12-14.md).
 Testes: `tests/unit/curadoria-amanda-60.test.ts` (em `npm run test:amanda`).
 A faixa de 20 anos é lacuna estrutural (teto atual do app: 239 meses).
+
+## Camada lúdica e de aplicação fácil (2026-12-17, aditiva)
+
+`client/src/features/amanda/circuito60Ludico.ts`, só apresentação e navegação
+(nenhum item, critério, escore ou interpretação novos):
+
+- **Trilha da criança por idade:** <72m "Trilha das descobertas" (animais),
+  72–143m "Mapa do explorador", ≥144m percurso sóbrio numerado. Toda parada
+  visitada ganha o mesmo adesivo de participação, qualquer que seja o desfecho;
+  sem domínio, título técnico ou desempenho na tela infantil.
+- **Idade pela data de nascimento:** calcula meses completos no aparelho e
+  preenche o campo; a data não é guardada nem entra no registro.
+- **Mapa rápido da rota para a assistente:** barra de progresso e uma bolinha
+  por estação (ícone do domínio, ✓ com registro, tracejado visitada sem
+  registro); um toque leva direto à estação.
+- **Registro agrupado:** os mesmos 8 desfechos em três grupos (Demonstrou —
+  com que apoio; Não demonstrou; Não se aplica hoje). Cartão da estação em
+  4 passos numerados (Prepare, Diga, Observe, Registre), com os critérios de
+  demonstração parcial recolhidos.
+
+Testes: `tests/unit/circuito-amanda-60-ludico.test.ts` (em `npm run test:amanda`).
