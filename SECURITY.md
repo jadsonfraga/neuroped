@@ -146,3 +146,31 @@ Bloquear todas as outras portas no firewall.
 ---
 
 Documento atualizado em 2026-05-07. Revisar a cada release significativa.
+
+## Verificação em duas etapas (TOTP) — login da equipe
+
+- **Opcional por conta (padrão):** cada profissional ativa em *Preferências →
+  Verificação em duas etapas*: senha atual → QR no aplicativo autenticador →
+  primeiro código → 10 códigos de recuperação exibidos uma única vez.
+- **Login com fator ativo:** a senha certa devolve só um desafio de uso único
+  (`/api/auth/login` → `{ mfaRequired, mfaToken }`); a sessão só nasce em
+  `/api/auth/mfa/verify` com o código do aplicativo ou um código de recuperação.
+- **Limites:** desafio de 5 minutos e 5 tentativas; cada erro conta no bloqueio
+  da conta (5 falhas → 15 min) e no limite distribuído por IP; a senha certa
+  sozinha não zera o contador; o mesmo código TOTP não vale duas vezes.
+- **Segredos:** o segredo TOTP fica cifrado com o keyring operacional
+  (`OPERATIONAL_DATA_KEY`, envelope v2 com AAD ligada à conta); códigos de
+  recuperação e desafios ficam só como SHA-256. Sem a chave, a ativação falha
+  fechada (503) e nada é gravado. Nada disso vai para log.
+- **Exigência para toda a equipe:** `AUTH_MFA_REQUIRED = "true"` em
+  `wrangler.toml` `[vars]`. **Desligada por padrão; ligar é decisão do
+  titular.** Ligada, quem não ativou só alcança `/api/auth/me`, a troca de
+  senha e a ativação (`403 MFA_ENROLLMENT_REQUIRED` no resto), e a tela pede a
+  ativação. Desligar o fator da própria conta passa a ser recusado.
+- **Isentos:** login de visitante (somente escalas) e a conta técnica E2E.
+- **Perda do celular e dos códigos:** o administrador remove o fator da conta
+  no banco (`DELETE FROM auth_mfa_factors WHERE user_id = ?`, junto com
+  `auth_mfa_recovery_codes`) após confirmar a identidade da pessoa.
+- **Rollback:** remover `AUTH_MFA_REQUIRED` (se ligado) e publicar. A tabela da
+  migração 0053 é aditiva; reverter o código volta ao login só com senha.
+- Cobertura: `tests/unit/auth-mfa.test.ts`.

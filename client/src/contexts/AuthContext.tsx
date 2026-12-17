@@ -3,6 +3,7 @@ import {
   type AuthUser,
   getStoredUser,
   loginRequest,
+  verifyMfaRequest,
   signupRequest,
   changePasswordRequest,
   logoutRequest,
@@ -18,6 +19,8 @@ import { clearInMemoryScaleDrafts } from "@/hooks/useSecureScaleDraft";
 
 export type AccessMode = "checking" | "remote" | "local";
 
+export type LoginOutcome = { mfaRequired: true; mfaToken: string } | { mfaRequired: false };
+
 /** O que o servidor atesta sobre o envio do link de confirmação logo após o cadastro. */
 export interface SignupResult {
   emailVerificationDelivery: "sent" | "failed";
@@ -29,7 +32,9 @@ interface AuthContextValue {
   isLoading: boolean;
   accessMode: AccessMode;
   remoteConfigured: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  /** Com segundo fator ativo, devolve o desafio; a sessão só nasce em completeMfaLogin. */
+  login: (email: string, password: string) => Promise<LoginOutcome>;
+  completeMfaLogin: (mfaToken: string, code: string) => Promise<void>;
   /** `acceptedLegal`: versões aceitas dos Termos e da Política (shared/legal.ts). */
   signup: (name: string, email: string, password: string, acceptedLegal: Record<string, string>) => Promise<SignupResult>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -126,11 +131,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback(async (email: string, password: string): Promise<void> => {
+  // O /me traz o estado do segundo fator (mfaEnabled/mfaEnrollmentRequired),
+  // que a resposta do login não carrega.
+  const loadFreshUser = useCallback(async (): Promise<void> => {
+    try {
+      const response = await authFetch("/api/auth/me");
+      if (response.ok) setUser(await response.json());
+    } catch {
+      // Mantém o usuário da resposta do login.
+    }
+  }, []);
+
+  const login = useCallback(async (email: string, password: string): Promise<LoginOutcome> => {
     const data = await loginRequest(email, password);
+    if ("mfaRequired" in data) return { mfaRequired: true, mfaToken: data.mfaToken };
     await clearSessionScopedClientState();
     setUser(data.user);
-  }, []);
+    void loadFreshUser();
+    return { mfaRequired: false };
+  }, [loadFreshUser]);
+
+  const completeMfaLogin = useCallback(async (mfaToken: string, code: string): Promise<void> => {
+    const data = await verifyMfaRequest(mfaToken, code);
+    await clearSessionScopedClientState();
+    setUser(data.user);
+    void loadFreshUser();
+  }, [loadFreshUser]);
 
   const signup = useCallback(async (name: string, email: string, password: string, acceptedLegal: Record<string, string>): Promise<SignupResult> => {
     const data = await signupRequest(name, email, password, acceptedLegal);
@@ -179,12 +205,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       accessMode,
       remoteConfigured,
       login,
+      completeMfaLogin,
       signup,
       changePassword,
       logout,
       refreshUser,
     }),
-    [user, isLoading, accessMode, remoteConfigured, login, signup, changePassword, logout, refreshUser],
+    [user, isLoading, accessMode, remoteConfigured, login, completeMfaLogin, signup, changePassword, logout, refreshUser],
   );
 
   return (

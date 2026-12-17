@@ -26,6 +26,7 @@ import {
   visitorFingerprint,
   visitorPasswordMatches,
 } from "./_visitor";
+import { createMfaChallenge, hasActiveFactor, mfaExempt } from "./_mfa";
 
 const INVALID = { error: "Credenciais inválidas.", code: "INVALID_CREDENTIALS" };
 
@@ -174,6 +175,25 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       }
     }
     return json(INVALID, 401);
+  }
+
+  // Segundo fator: com TOTP ativo, a senha certa só abre um desafio de uso
+  // único (5 min, 5 tentativas). O contador de falhas da conta NÃO é zerado
+  // aqui — só quando o segundo fator também confere (auth/mfa/verify) — para
+  // que a senha vazada não renove as tentativas de adivinhar o código.
+  if (!isReservedE2EIdentity && !mfaExempt(user, env)) {
+    try {
+      if (await hasActiveFactor(env.DB, user.id)) {
+        const mfaToken = await createMfaChallenge(env.DB, user.id);
+        return json({ mfaRequired: true, mfaToken, methods: ["totp", "recovery"] }, 200);
+      }
+    } catch (error) {
+      console.error("[auth/login] segundo fator indisponível:", error instanceof Error ? error.name : "erro");
+      return json(
+        { error: "Sessão de autenticação indisponível.", code: "AUTH_SESSION_UNAVAILABLE" },
+        503,
+      );
+    }
   }
 
   // Entre a leitura e este ponto a conta pode ter sido desativada/bloqueada.
