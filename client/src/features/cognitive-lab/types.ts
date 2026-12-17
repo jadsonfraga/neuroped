@@ -5,6 +5,19 @@
  * com relatório DESCRITIVO (tempos, erros, variabilidade). Não é teste
  * neuropsicológico normatizado/validado e nunca deve ser apresentado como tal.
  */
+import type { ReactNode } from "react";
+
+/**
+ * Aplicação dentro do prontuário (Cogteste): sem link para a rota legada,
+ * sem gravação local e com o bloco de salvamento do prontuário no resultado.
+ */
+export interface EmbeddedRunnerOptions {
+  /** Volta à lista de tarefas do Cogteste. */
+  onExit: () => void;
+  exitLabel?: string;
+  /** Conteúdo exibido abaixo do resultado (ex.: salvar no prontuário). */
+  resultsFooter?: (session: CognitiveSession) => ReactNode;
+}
 
 /** Um estímulo apresentado na tela. */
 export interface StimulusSpec {
@@ -16,6 +29,11 @@ export interface StimulusSpec {
   position?: "left" | "center" | "right";
   /** Rótulo falado/descrito para acessibilidade. */
   ariaLabel?: string;
+  /**
+   * Dois itens lado a lado com tamanhos próprios (Stroop numérico). Quando
+   * presente, substitui `display` na tela; `display` segue como texto de apoio.
+   */
+  pair?: { left: string; right: string; leftLarge: boolean; rightLarge: boolean };
 }
 
 /** Especificação de um ensaio (trial) gerada pelo config da tarefa. */
@@ -158,4 +176,10 @@ export interface CognitiveSession {
    * exibidas com destaque no ResultsPanel e incluídas nas exportações.
    */
   customSummary?: Array<{ label: string; value: string; hint?: string }>;
+  /**
+   * true = só as medidas de `customSummary` têm sentido (ex.: tempo marcado
+   * pelo adulto, reprodução de tempo); a tela e o registro omitem as medidas
+   * de tempo de reação por ensaio.
+   */
+  descriptiveOnly?: boolean;
 }
