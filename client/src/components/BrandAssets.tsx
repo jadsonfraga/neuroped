@@ -45,6 +45,13 @@ import drRetratoCinza from "@assets/images/dr-jadson-retrato-cinza.svg";
 import drEscrevendoMarinho from "@assets/images/dr-jadson-escrevendo-marinho.svg";
 import drLivroBege from "@assets/images/dr-jadson-livro-bege.svg";
 import drScrubMarinho from "@assets/images/dr-jadson-scrub-marinho.svg";
+// Seleção profissional de 17/12/2026: cinco fotos enviadas pelo Dr. Jadson
+// e escolhidas por ele para posições nomeadas do app (capa de entrada, Sobre,
+// Espaço das Famílias, Editor de Laudos e página de qualidade). Arquivos
+// exatos dele, sem retoque; mesmo envelope SVG das levas anteriores.
+import drCapaJalecoEscudo from "@assets/images/dr-jadson-capa-jaleco-escudo.svg";
+import drSobreDiplomas from "@assets/images/dr-jadson-sobre-diplomas.svg";
+import drEditorialTernoCinza from "@assets/images/dr-jadson-editorial-terno-cinza.svg";
 import heroBrain from "@assets/images/hero-brain.webp";
 import childAssessment from "@assets/images/child-assessment.webp";
 import childDevelopment from "@assets/images/child-development.webp";
@@ -108,6 +115,12 @@ export const brandAssets = {
     livroBege: drLivroBege,
     /** Nova 13/12/2026: scrub marinho gesticulando — preparação humanizada (Amanda/pré-consulta), fora da tela da criança. */
     scrubMarinho: drScrubMarinho,
+    /** Seleção 17/12/2026: jaleco com o escudo e martelo de reflexos — capa de entrada e foto principal do Sobre. */
+    capaJalecoEscudo: drCapaJalecoEscudo,
+    /** Seleção 17/12/2026: em pé, com os diplomas ao fundo — formação e credibilidade no Sobre. */
+    sobreDiplomas: drSobreDiplomas,
+    /** Seleção 17/12/2026: terno cinza sentado na bancada — retrato editorial da página de qualidade. */
+    editorialTernoCinza: drEditorialTernoCinza,
   },
   illustrations: {
     heroBrain,
@@ -394,7 +407,7 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     path: "attached_assets/images/dr-jadson-escrevendo-marinho.svg",
     src: brandAssets.photography.escrevendoMarinho,
     status: "ativo",
-    usage: "documentos e laudos (Laudo em um clique) e carrossel sobre o médico em posição secundária; arquivo enviado pelo Dr. Jadson",
+    usage: "documentos e laudos (Laudo em um clique), cabeçalho do Editor de Laudos (seleção de 17/12/2026 — mesma foto reenviada por ele) e carrossel sobre o médico em posição secundária; arquivo enviado pelo Dr. Jadson",
     caption: "Dr. Jadson de blazer marinho escrevendo no consultório. Acompanha a área de documentos e laudos — a imagem do momento em que o registro da consulta é produzido.",
     portrait: true,
     auditRoute: "/qualidade",
@@ -418,8 +431,44 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     path: "attached_assets/images/dr-jadson-scrub-marinho.svg",
     src: brandAssets.photography.scrubMarinho,
     status: "ativo",
-    usage: "preparação humanizada da Amanda (painel da assistente antes do plano), fora da tela de tarefa da criança; arquivo enviado pelo Dr. Jadson",
+    usage: "preparação humanizada da Amanda (painel da assistente antes do plano), fora da tela de tarefa da criança, e boas-vindas do Espaço das Famílias (seleção de 17/12/2026 — mesma foto reenviada por ele); arquivo enviado pelo Dr. Jadson",
     caption: "Dr. Jadson de scrub marinho, gesticulando em conversa de atendimento. Aparece na preparação da Amanda, no painel da assistente — nunca na tela de tarefa da criança.",
+    portrait: true,
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-capa-jaleco-escudo",
+    group: "Fotografia aprovada 2026-12-17",
+    name: "Capa — jaleco com escudo e martelo de reflexos",
+    path: "attached_assets/images/dr-jadson-capa-jaleco-escudo.svg",
+    src: brandAssets.photography.capaJalecoEscudo,
+    status: "ativo",
+    usage: "capa de entrada do app e foto principal da página Sobre o médico; arquivo exato enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson de jaleco com o escudo NeuroPed SDG no peito e o martelo de reflexos na mão. É a foto da porta de entrada: quem abre o app encontra primeiro o médico, não um desenho.",
+    portrait: true,
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-sobre-diplomas",
+    group: "Fotografia aprovada 2026-12-17",
+    name: "Em pé — diplomas ao fundo",
+    path: "attached_assets/images/dr-jadson-sobre-diplomas.svg",
+    src: brandAssets.photography.sobreDiplomas,
+    status: "ativo",
+    usage: "segunda foto da página Sobre o médico, na área de formação e credibilidade; arquivo exato enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson em pé no consultório, com os diplomas e certificados emoldurados ao fundo. Acompanha a área de formação e credibilidade do Sobre: a trajetória que sustenta cada decisão clínica.",
+    portrait: true,
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-editorial-terno-cinza",
+    group: "Fotografia aprovada 2026-12-17",
+    name: "Editorial — terno cinza na bancada",
+    path: "attached_assets/images/dr-jadson-editorial-terno-cinza.svg",
+    src: brandAssets.photography.editorialTernoCinza,
+    status: "ativo",
+    usage: "retrato editorial em destaque na página de qualidade; arquivo exato enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson de terno cinza, sentado na bancada do consultório. Retrato editorial da página de qualidade: a apresentação de quem responde pelo que o app promete.",
     portrait: true,
     auditRoute: "/qualidade",
   },
