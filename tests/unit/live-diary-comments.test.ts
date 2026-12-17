@@ -43,7 +43,11 @@ test("flag e impressão digital do relato", () => {
   const screen = readFileSync("client/src/components/DiarioClinico.tsx", "utf8");
   assert.match(screen, /diaryCommentEnabled\(import\.meta\.env\?\.VITE_DIARIO_COMENTARIO\)/);
   assert.match(screen, /\{live && diaryCommentOn && activeClinicId && livePatientId && \(/);
-  assert.doesNotMatch(readFileSync(".github/workflows/deploy-cloudflare.yml", "utf8"), /VITE_DIARIO_COMENTARIO|DIARY_COMMENTS_ENABLED/);
+  // Ligadas em produção por decisão do titular (17/12/2026): tela no build, servidor no wrangler.toml.
+  const deploy = readFileSync(".github/workflows/deploy-cloudflare.yml", "utf8");
+  assert.match(deploy, /^ {10}VITE_DIARIO_COMENTARIO: "1"$/m);
+  assert.doesNotMatch(deploy, /DIARY_COMMENTS_ENABLED\s*[:=]/, "flag do servidor não é injetada pelo workflow");
+  assert.match(readFileSync("wrangler.toml", "utf8"), /^DIARY_COMMENTS_ENABLED = "true"$/m);
 });
 
 test("comentário do clínico: desligado por padrão, preserva o relato, trava termos para a família", async () => {

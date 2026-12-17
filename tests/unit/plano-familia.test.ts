@@ -66,6 +66,7 @@ const ui = readFileSync("client/src/features/familia-plano/PlanoDaFamilia.tsx", 
 assert.doesNotMatch(ui, /fetch\(|authFetch|apiRequest|sessionStorage/, "nada é enviado");
 assert.match(ui, /checked=\{guardar\}/, "guardar no aparelho é escolha da família");
 assert.doesNotMatch(ui, /pontua|escore|percentil|acert/i);
-assert.doesNotMatch(readFileSync(".github/workflows/deploy-cloudflare.yml", "utf8"), /VITE_PLANO_FAMILIA/);
+// Ligada no build de produção por decisão do titular (17/12/2026).
+assert.match(readFileSync(".github/workflows/deploy-cloudflare.yml", "utf8"), /^ {10}VITE_PLANO_FAMILIA: "1"$/m);
 
 console.log("plano-familia: OK");

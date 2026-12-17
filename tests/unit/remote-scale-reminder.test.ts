@@ -250,4 +250,6 @@ let familyInvite = "";
   assert.equal(reminderRow(id)!.status, "scheduled");
 }
 
+// Ligada em produção por decisão do titular (17/12/2026), só pelo wrangler.toml.
+assert.match(readFileSync("wrangler.toml", "utf8"), /^SCALE_INVITE_REMINDER_ENABLED = "true"$/m);
 console.log("remote-scale-reminder: OK");

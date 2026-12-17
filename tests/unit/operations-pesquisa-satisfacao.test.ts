@@ -253,9 +253,11 @@ let aptId: string;
 
 // ── 5. Travas estáticas ──────────────────────────────────────────────────────
 {
+  // Ligada em produção por decisão do titular (17/12/2026): só pelo wrangler.toml,
+  // com valor exato "true"; o workflow de deploy não injeta a flag por fora.
   const deploy = readFileSync(".github/workflows/deploy-cloudflare.yml", "utf8");
-  assert.doesNotMatch(deploy, /SATISFACTION_SURVEY_ENABLED\s*[:=]/, "flag não é ligada por este PR");
-  assert.doesNotMatch(readFileSync("wrangler.toml", "utf8"), /SATISFACTION_SURVEY_ENABLED/);
+  assert.doesNotMatch(deploy, /SATISFACTION_SURVEY_ENABLED\s*[:=]/, "flag não é injetada pelo workflow");
+  assert.match(readFileSync("wrangler.toml", "utf8"), /^SATISFACTION_SURVEY_ENABLED = "true"$/m);
 }
 
 console.log("operations-pesquisa-satisfacao: OK");
