@@ -59,6 +59,28 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  circuito-amanda-60-browser:
+    # Circuito Amanda 60 no navegador, só com API e dados sintéticos:
+    # isolamento da tela infantil (segurar 1 s), trilha, mapa rápido da rota,
+    # revisão logada com o painel de apoio por domínio e apresentação das
+    # atividades. Somente leitura: nenhum segredo, nenhuma produção.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/e2e/circuito-amanda-60.mjs
+      - run: node tests/e2e/circuito-amanda-60-apresentacao.mjs
+
   direct5-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 25

@@ -85,7 +85,12 @@ try {
       "um toque comum em 'Voltar ao painel' saiu do mapa infantil");
     await holdAdultButton(page, page.getByRole("button", { name: /Voltar ao painel/ }));
     await page.getByRole("article", { name: "Painel da assistente" }).waitFor();
+    // Mapa rápido da rota (só no painel adulto): uma bolinha por estação, a atual marcada.
+    const routeNav = page.getByRole("navigation", { name: "Estações da rota" });
+    assert.equal(await routeNav.locator('[aria-current="step"]').count(), 1, "mapa rápido sem estação atual");
     await page.getByRole("button", { name: "Demonstrou espontaneamente" }).click();
+    assert.match(await routeNav.locator('[aria-current="step"]').getAttribute("aria-label"), /com registro|estação atual/,
+      "mapa rápido não refletiu a estação atual");
     if (width === 1024) {
       await page.getByRole("button", { name: "Mostrar mapa à criança" }).click();
       await page.clock.fastForward(60 * 60 * 1000 + 1000);
@@ -104,9 +109,24 @@ try {
     const recordedCard = page.getByTestId("circuito60-review").locator("li",
       { hasText: "Combinar como responder" }).filter({ has: page.locator("select") }).first();
     assert.match(await recordedCard.innerText(), /toques registrados/, "a estação precisa ter registro antes de limpar");
+    // Painel de apoio por domínio (revisão logada): célula da estação com o apoio registrado,
+    // descritivo, sem escore; e cópia local para o prontuário.
+    const supportPanel = page.getByRole("region", { name: "Painel de apoio por domínio" });
+    await supportPanel.waitFor();
+    const socialCard = page.getByTestId("circuito60-review").locator("li",
+      { hasText: "Faz de conta a dois: cuidar e conversar" }).filter({ has: page.locator("select") }).first();
+    await socialCard.locator("select").selectOption("demonstrou-com-apoio-verbal");
+    const supportCell = supportPanel.locator("li", { hasText: "Faz de conta a dois: cuidar e conversar" }).last();
+    assert.match(await supportCell.innerText(), /Com apoio verbal/, "painel não mostrou o apoio registrado na revisão");
+    assert.doesNotMatch(await supportPanel.innerText(), /escore|percentil|ponto de corte|diagnóstico/i,
+      "painel de apoio não pode pontuar nem concluir");
+    assert.equal(await page.getByRole("button", { name: "Copiar resumo e revisão" }).count(), 1);
     await recordedCard.getByRole("button", { name: /Limpar desfecho/ }).click();
     assert.equal(await recordedCard.locator("select").inputValue(), "",
       "após limpar, o desfecho some da revisão (nota/toques/visita preservados no motor)");
+    await socialCard.getByRole("button", { name: /Limpar desfecho/ }).click();
+    assert.match(await supportCell.innerText(), /Sem desfecho registrado/,
+      "após limpar, o painel mostra 'sem registro', nunca falha");
     const protocol = page.getByTestId("circuito60-protocol-version");
     await protocol.locator("summary").click();
     assert.match(await protocol.locator("code").innerText(), /^[a-f0-9]{64}$/);
