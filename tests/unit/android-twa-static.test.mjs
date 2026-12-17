@@ -28,7 +28,11 @@ assert.ok(manifest.theme_color && manifest.background_color);
 
 // Modelo TWA parametrizado: sem dominio provisório travado como definitivo.
 const twa = JSON.parse(read("android-twa/twa-manifest.template.json"));
-assert.equal(twa.packageId, "com.drjadsonfraga.neuroped");
+assert.equal(twa.packageId, "br.com.superneuroped.app");
+// Nome na loja decidido pelo Dr. Jadson em 2026-12-17; o rotulo sob o icone
+// fica curto para nao ser cortado pelo launcher.
+assert.equal(twa.name, "NeuroPed - Dr. Jadson");
+assert.equal(twa.launcherName, "NeuroPed");
 assert.equal(twa.host, "__DOMINIO_DEFINITIVO__");
 assert.ok(!JSON.stringify(twa).includes("pages.dev"), "dominio provisorio nao pode virar definitivo no modelo");
 assert.ok(!JSON.stringify(twa).includes("vercel.app"), "espelho nao pode virar host do app");
@@ -71,6 +75,7 @@ for (const banned of [/nesplora/i, /\beeg\b/i, /eletroencefalograma/i, /\bcura\b
 assert.match(listing, /lista de espera/i);
 assert.match(listing, /recep[çc][ãa]o/i);
 assert.match(listing, /CRM-PE 25227/);
+assert.match(listing, /## Nome do app[^\n]*\n\nNeuroPed - Dr\. Jadson\n/, "ficha sem o nome decidido");
 
 
 // Icones dedicados: maskable com respiro e monocromatico existem, sao PNG
@@ -113,7 +118,7 @@ if (existsSync(join(root, "client/public/icon-maskable-512.png"))) {
 
 // Ficha completa e honesta: classificacao, publico 18+ sem mirar crianca,
 // saude, exclusao descrita sem declarar o que ainda nao esta no ar.
-for (const needle of [/[Cc]lassifica/, /18\+/, /não é dirigido a crianças/, /declaração de apps de saúde/i, /exclusao-de-conta/, /não mergeado/, /[Aa]núncios: \*\*nenhum\*\*/]) {
+for (const needle of [/[Cc]lassifica/, /18\+/, /não é dirigido a crianças/, /declaração de apps de saúde/i, /exclusao-de-conta/, /mergeado na `main`/, /não marcar 18\+ por\s+padrão/, /[Aa]núncios: \*\*nenhum\*\*/]) {
   assert.match(listing, needle, `ficha sem: ${needle}`);
 }
 
@@ -145,3 +150,17 @@ for (const ref of atos.matchAll(/`([a-z0-9/_.-]+\.md)`/g)) {
 assert.doesNotMatch(atos, /nesplora|\bEEG\b/i);
 
 console.log("android-twa-static: OK");
+
+// Levantamento da politica no ar e do publico: existe, aponta evidencia,
+// marca o que o codigo nao prova e nao declara servico abandonado.
+const publico = read("android-twa/store/politica-no-ar-publico-e-revisor.md");
+for (const needle of [/privacy-policy\.html/, /\[CONFIRMAR/, /Uso direto pela criança/, /nunca o login clínico/]) {
+  assert.match(publico, needle, `levantamento de publico sem: ${needle}`);
+}
+assert.doesNotMatch(publico, /nesplora|\bEEG\b/i);
+
+// AAB de teste no CI: chave descartavel, sem publicar o AAB como artefato.
+const aabWorkflow = read(".github/workflows/android-twa-aab.yml");
+assert.match(aabWorkflow, /EXPECTED_PACKAGE: br\.com\.superneuroped\.app/);
+assert.match(aabWorkflow, /teste-descartavel/);
+assert.doesNotMatch(aabWorkflow, /upload-artifact/, "AAB com chave descartavel nao pode virar artefato");
