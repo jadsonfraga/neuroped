@@ -39,6 +39,7 @@ import { Link, useSearch } from "wouter";
 import { useHashLocation } from "wouter/use-hash-location";
 import { readRouteParam } from "@/lib/routeQuery";
 import { FollowupAgreements } from "@/components/followup/FollowupAgreements";
+import { FollowupCheckinPanel } from "@/components/followup/FollowupCheckinPanel";
 import { LiveDocumentsPanel } from "@/components/LiveDocumentsPanel";
 import { OpenChildEncounterPanel } from "@/components/clinical/OpenChildEncounterPanel";
 import { childOpeningEventKeys, childOpeningSchema, type ChildEncounterOpening } from "@shared/child-encounter-opening";
@@ -2123,6 +2124,9 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
             <FollowupAgreements key={`${followupContextAuthorized ? "write" : "read"}:${followupRequested ? "handoff" : "chart"}`}
               clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId}
               draft={followupRequested && followupContextAuthorized ? followupDraft : null} />
+            {followupContextAuthorized && (
+              <FollowupCheckinPanel clinicId={activeClinicId} patientId={patientId} />
+            )}
           </div>
         )}
 
