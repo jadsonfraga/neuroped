@@ -1,1 +1,53 @@
-Ly8gTm92aWRhZGVzIGVtIE5ldXJvcGVkaWF0cmlhIOKAlCBsZWl0dXJhIGRvIEpTT04gcMO6YmxpY28gbm8gY2xpZW50ZS4KLy8gQSBww6FnaW5hIHByZWNpc2Egc29icmV2aXZlciBhIEpTT04gdmF6aW8sIGF1c2VudGUgb3UgbWFsZm9ybWFkbyBzZW0gcXVlYnJhcjoKLy8gbmVzc2VzIGNhc29zIGEgbGlzdGEgw6kgdmF6aWEgZSBhIHRlbGEgbW9zdHJhIG8gZXN0YWRvIHZhemlvLgppbXBvcnQgYXNzZXJ0IGZyb20gIm5vZGU6YXNzZXJ0L3N0cmljdCI7CmltcG9ydCB7IHRlc3QgfSBmcm9tICJub2RlOnRlc3QiOwppbXBvcnQgewogIHBhcnNlTm92aWRhZGVzUGF5bG9hZCwKICBmb3JtYXROb3ZpZGFkZURhdGEsCiAgdHlwZSBOb3ZpZGFkZUl0ZW0sCn0gZnJvbSAiLi4vLi4vY2xpZW50L3NyYy9saWIvbm92aWRhZGVzLnRzIjsKCmNvbnN0IGl0ZW1WYWxpZG86IE5vdmlkYWRlSXRlbSA9IHsKICBwbWlkOiAiMzkwMDAwMDEiLAogIHRpdHVsbzogIkF2YW7Dp29zIG5hIGludGVydmVuw6fDo28gcHJlY29jZSBubyBhdXRpc21vIiwKICB0aXR1bG9PcmlnaW5hbDogIkFkdmFuY2VzIGluIGVhcmx5IGF1dGlzbSBpbnRlcnZlbnRpb24iLAogIGF1dG9yZXM6IFsiQW5hIFNpbHZhIiwgIkpvaG4gU21pdGgiXSwKICBwZXJpb2RpY286ICJKb3VybmFsIG9mIENoaWxkIE5ldXJvbG9neSIsCiAgZGF0YVB1YmxpY2FjYW86ICIyMDI2LTEyLTEwIiwKICByZXN1bW86ICJSZXN1bW8gdHJhZHV6aWRvIGRvIGVzdHVkby4iLAogIHJlc3Vtb09yaWdpbmFsOiAiVHJhbnNsYXRlZCBhYnN0cmFjdCBvZiB0aGUgc3R1ZHkuIiwKICB0cmFkdXppZG86IHRydWUsCiAgZG9pOiAiMTAuMTAwMC94eXoxMjMiLAogIHVybDogImh0dHBzOi8vcHVibWVkLm5jYmkubmxtLm5paC5nb3YvMzkwMDAwMDEvIiwKICBjb2xldGFkb0VtOiAiMjAyNi0xMi0xNyIsCn07Cgp0ZXN0KCJwYXJzZU5vdmlkYWRlc1BheWxvYWQgYWNlaXRhIG8gZm9ybWF0byBnZXJhZG8gcGVsbyBjb2xldG9yIiwgKCkgPT4gewogIGNvbnN0IHBheWxvYWQgPSB7IGdlcmFkb0VtOiAiMjAyNi0xMi0xN1QwOTowMDowMC4wMDBaIiwgZm9udGU6ICJQdWJNZWQiLCBpdGVuczogW2l0ZW1WYWxpZG9dIH07CiAgY29uc3Qgb3V0ID0gcGFyc2VOb3ZpZGFkZXNQYXlsb2FkKHBheWxvYWQpOwogIGFzc2VydC5lcXVhbChvdXQuaXRlbnMubGVuZ3RoLCAxKTsKICBhc3NlcnQuZXF1YWwob3V0Lml0ZW5zWzBdLnBtaWQsICIzOTAwMDAwMSIpOwogIGFzc2VydC5lcXVhbChvdXQuZ2VyYWRvRW0sICIyMDI2LTEyLTE3VDA5OjAwOjAwLjAwMFoiKTsKfSk7Cgp0ZXN0KCJwYXJzZU5vdmlkYWRlc1BheWxvYWQgdHJhdGEgdmF6aW8vYXVzZW50ZS9tYWxmb3JtYWRvIGNvbW8gbGlzdGEgdmF6aWEiLCAoKSA9PiB7CiAgZm9yIChjb25zdCBydWltIG9mIFtudWxsLCB1bmRlZmluZWQsIHt9LCB7IGl0ZW5zOiAibsOjbyIgfSwgeyBpdGVuczogW251bGwsIDQyLCB7fV0gfSwgInRleHRvIl0pIHsKICAgIGNvbnN0IG91dCA9IHBhcnNlTm92aWRhZGVzUGF5bG9hZChydWltIGFzIHVua25vd24pOwogICAgYXNzZXJ0LmRlZXBFcXVhbChvdXQuaXRlbnMsIFtdKTsKICB9Cn0pOwoKdGVzdCgicGFyc2VOb3ZpZGFkZXNQYXlsb2FkIGRlc2NhcnRhIGl0ZW5zIHNlbSB0w610dWxvIG91IHNlbSBsaW5rIGRhIGZvbnRlIiwgKCkgPT4gewogIGNvbnN0IHNlbVRpdHVsbyA9IHsgLi4uaXRlbVZhbGlkbywgcG1pZDogIjEiLCB0aXR1bG86ICIiLCB0aXR1bG9PcmlnaW5hbDogIiIgfTsKICBjb25zdCBzZW1VcmwgPSB7IC4uLml0ZW1WYWxpZG8sIHBtaWQ6ICIyIiwgdXJsOiAiIiB9OwogIGNvbnN0IG91dCA9IHBhcnNlTm92aWRhZGVzUGF5bG9hZCh7IGl0ZW5zOiBbc2VtVGl0dWxvLCBzZW1VcmwsIGl0ZW1WYWxpZG9dIH0pOwogIGFzc2VydC5kZWVwRXF1YWwob3V0Lml0ZW5zLm1hcCgoaSkgPT4gaS5wbWlkKSwgWyIzOTAwMDAwMSJdKTsKfSk7Cgp0ZXN0KCJmb3JtYXROb3ZpZGFkZURhdGEgZm9ybWF0YSBlbSBwdC1CUiBlIHRvbGVyYSBkYXRhIGludsOhbGlkYSIsICgpID0+IHsKICBhc3NlcnQubWF0Y2goZm9ybWF0Tm92aWRhZGVEYXRhKCIyMDI2LTEyLTEwIiksIC8xMCBkZSBkZXovaSk7CiAgYXNzZXJ0LmVxdWFsKGZvcm1hdE5vdmlkYWRlRGF0YSgiIiksICIiKTsKICBhc3NlcnQuZXF1YWwoZm9ybWF0Tm92aWRhZGVEYXRhKCJuw6NvLcOpLWRhdGEiKSwgIiIpOwp9KTsK
+// Novidades em Neuropediatria — leitura do JSON público no cliente.
+// A página precisa sobreviver a JSON vazio, ausente ou malformado sem quebrar:
+// nesses casos a lista é vazia e a tela mostra o estado vazio.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  parseNovidadesPayload,
+  formatNovidadeData,
+  type NovidadeItem,
+} from "../../client/src/lib/novidades.ts";
+
+const itemValido: NovidadeItem = {
+  pmid: "39000001",
+  titulo: "Avanços na intervenção precoce no autismo",
+  tituloOriginal: "Advances in early autism intervention",
+  autores: ["Ana Silva", "John Smith"],
+  periodico: "Journal of Child Neurology",
+  dataPublicacao: "2026-12-10",
+  resumo: "Resumo traduzido do estudo.",
+  resumoOriginal: "Translated abstract of the study.",
+  traduzido: true,
+  doi: "10.1000/xyz123",
+  url: "https://pubmed.ncbi.nlm.nih.gov/39000001/",
+  coletadoEm: "2026-12-17",
+};
+
+test("parseNovidadesPayload aceita o formato gerado pelo coletor", () => {
+  const payload = { geradoEm: "2026-12-17T09:00:00.000Z", fonte: "PubMed", itens: [itemValido] };
+  const out = parseNovidadesPayload(payload);
+  assert.equal(out.itens.length, 1);
+  assert.equal(out.itens[0].pmid, "39000001");
+  assert.equal(out.geradoEm, "2026-12-17T09:00:00.000Z");
+});
+
+test("parseNovidadesPayload trata vazio/ausente/malformado como lista vazia", () => {
+  for (const ruim of [null, undefined, {}, { itens: "não" }, { itens: [null, 42, {}] }, "texto"]) {
+    const out = parseNovidadesPayload(ruim as unknown);
+    assert.deepEqual(out.itens, []);
+  }
+});
+
+test("parseNovidadesPayload descarta itens sem título ou sem link da fonte", () => {
+  const semTitulo = { ...itemValido, pmid: "1", titulo: "", tituloOriginal: "" };
+  const semUrl = { ...itemValido, pmid: "2", url: "" };
+  const out = parseNovidadesPayload({ itens: [semTitulo, semUrl, itemValido] });
+  assert.deepEqual(out.itens.map((i) => i.pmid), ["39000001"]);
+});
+
+test("formatNovidadeData formata em pt-BR e tolera data inválida", () => {
+  assert.match(formatNovidadeData("2026-12-10"), /10 de dez/i);
+  assert.equal(formatNovidadeData(""), "");
+  assert.equal(formatNovidadeData("não-é-data"), "");
+});
