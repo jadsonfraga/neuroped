@@ -162,3 +162,64 @@ export function childTrail(route: CircuitoRoute, currentIndex: number): ChildTra
   };
   return { theme, ...copy[theme], stops, visited, total };
 }
+
+// ------------------------------------------------- painel visual da revisão
+
+export type SupportKind =
+  | "sozinho" | "apoio-verbal" | "modelo-gesto" | "ajuda-fisica"
+  | "nao-demonstrou" | "recusou" | "sem-oportunidade" | "nao-alcancado"
+  | "sem-registro" | "fora-da-rota";
+
+/** Rótulo curto de cada nível de apoio, para a legenda do painel. */
+export const supportKindLabels: Record<SupportKind, string> = {
+  sozinho: "Fez sozinho",
+  "apoio-verbal": "Com apoio verbal",
+  "modelo-gesto": "Com modelo ou gesto",
+  "ajuda-fisica": "Com ajuda física",
+  "nao-demonstrou": "Não demonstrou hoje",
+  recusou: "Recusou (respeitado)",
+  "sem-oportunidade": "Sem oportunidade",
+  "nao-alcancado": "Não alcançado",
+  "sem-registro": "Sem desfecho registrado",
+  "fora-da-rota": "Fora da rota de hoje",
+};
+
+const outcomeToKind: Record<CircuitoOutcome, SupportKind> = {
+  "demonstrou-espontaneamente": "sozinho",
+  "demonstrou-com-apoio-verbal": "apoio-verbal",
+  "demonstrou-com-modelo-ou-gesto": "modelo-gesto",
+  "demonstrou-com-ajuda-fisica": "ajuda-fisica",
+  "nao-demonstrou-nesta-oportunidade": "nao-demonstrou",
+  recusou: "recusou",
+  "sem-oportunidade": "sem-oportunidade",
+  "nao-alcancado": "nao-alcancado",
+};
+
+export type SupportCell = { id: string; title: string; kind: SupportKind; detail?: string };
+export type DomainSupportRow = { domain: CircuitoDomain; cells: SupportCell[] };
+
+/**
+ * Painel de apoio por domínio: cada estação vira uma célula com o apoio
+ * registrado, ou com o motivo de não ter sido observada. Descritivo — não
+ * soma, não pontua, não compara com norma e não conclui. Estação sem
+ * desfecho aparece como "sem desfecho registrado", nunca como falha.
+ */
+export function domainSupportProfile(session: CircuitoSession, domains: readonly CircuitoDomain[]): DomainSupportRow[] {
+  return domains.map((domain) => ({
+    domain,
+    cells: session.route.stations
+      .filter((station) => station.domain === domain)
+      .map((station) => {
+        if (station.status !== "ativa") {
+          return { id: station.id, title: station.title, kind: "fora-da-rota" as const, detail: station.statusReason };
+        }
+        const record = session.records[station.id];
+        return {
+          id: station.id,
+          title: station.title,
+          kind: record ? outcomeToKind[record.outcome] : "sem-registro" as const,
+          detail: record?.note?.trim() || undefined,
+        };
+      }),
+  }));
+}

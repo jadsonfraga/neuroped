@@ -26,8 +26,8 @@ import {
 } from "./circuito60Rigor";
 import { renderCuradoriaText } from "./curadoria60";
 import {
-  CIRCUITO_OUTCOME_GROUPS, childTrail, circuitoDomainIcons, monthsFromBirthDate,
-  stationStepper, stepperStateLabels,
+  CIRCUITO_OUTCOME_GROUPS, childTrail, circuitoDomainIcons, domainSupportProfile, monthsFromBirthDate,
+  stationStepper, stepperStateLabels, supportKindLabels, type SupportKind,
 } from "./circuito60Ludico";
 import { Circuito60Compartilhavel } from "./Circuito60Compartilhavel";
 import { circuitoCompartilhavelEnabled } from "./circuito60TextosEntrega";
@@ -747,6 +747,8 @@ export default function Circuito60() {
               <li key={item.id}>{item.id} · {item.title} · {item.source} · {item.status} · {item.minutes} min</li>)}</ol>
             <p>Identificador temporário desta rota; sem paciente, observações ou interpretação.</p>
           </details>}
+          <SupportPanel session={session} />
+          <CopyReviewButton text={`${renderSessionSummaryText(session)}\n\n${renderDoctorReviewText(session)}`} />
           <h3 className="font-semibold">Resumo legível da sessão</h3>
           <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border p-3 text-sm">
             {renderSessionSummaryText(session)}
@@ -957,6 +959,82 @@ export default function Circuito60() {
         description="Os registros temporários desta aba serão apagados e não poderão ser recuperados. Nada foi salvo."
         confirmLabel="Descartar" cancelLabel="Manter circuito" variant="destructive" />
     </section>
+  );
+}
+
+const supportStyles: Record<SupportKind, { mark: string; className: string }> = {
+  sozinho: { mark: "S", className: "bg-primary text-primary-foreground" },
+  "apoio-verbal": { mark: "V", className: "bg-primary/70 text-primary-foreground" },
+  "modelo-gesto": { mark: "M", className: "bg-primary/40" },
+  "ajuda-fisica": { mark: "F", className: "bg-primary/20" },
+  "nao-demonstrou": { mark: "·", className: "border-2 border-primary/50 bg-background" },
+  recusou: { mark: "✋", className: "border bg-background" },
+  "sem-oportunidade": { mark: "∅", className: "bg-muted text-muted-foreground" },
+  "nao-alcancado": { mark: "…", className: "bg-muted text-muted-foreground" },
+  "sem-registro": { mark: "?", className: "border border-dashed bg-background text-muted-foreground" },
+  "fora-da-rota": { mark: "—", className: "bg-muted text-muted-foreground" },
+};
+
+/**
+ * Painel visual de apoio por domínio: uma célula por estação com o apoio
+ * registrado. Descritivo, sem soma, escore, norma ou conclusão.
+ */
+function SupportPanel({ session }: { session: CircuitoSession }) {
+  const rows = domainSupportProfile(session, CIRCUITO_DOMAINS);
+  const used = new Set(rows.flatMap(row => row.cells.map(cell => cell.kind)));
+  return (
+    <section aria-label="Painel de apoio por domínio" className="space-y-3 rounded-xl border p-3">
+      <h3 className="font-semibold">Painel de apoio por domínio</h3>
+      <p className="text-sm text-muted-foreground">
+        Uma célula por estação, com o menor apoio registrado. Descreve a sessão de hoje; não soma, não pontua e não conclui.
+      </p>
+      <ul className="space-y-2">
+        {rows.map(row => (
+          <li key={row.domain} className="grid gap-2 sm:grid-cols-[12rem_1fr] sm:items-start">
+            <p className="text-sm font-semibold"><span aria-hidden="true">{circuitoDomainIcons[row.domain]} </span>{circuitoDomainLabels[row.domain]}</p>
+            {row.cells.length ? (
+              <ul className="flex flex-wrap gap-2">
+                {row.cells.map(cell => (
+                  <li key={cell.id} className="flex max-w-xs items-center gap-2 rounded-lg border p-1 pr-2 text-sm">
+                    <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md font-bold ${supportStyles[cell.kind].className}`}>
+                      {supportStyles[cell.kind].mark}
+                    </span>
+                    <span>
+                      {cell.title}
+                      <span className="block text-xs text-muted-foreground">{supportKindLabels[cell.kind]}{cell.detail ? ` · ${cell.detail}` : ""}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-sm text-muted-foreground">Sem estação prevista neste domínio nesta faixa.</p>}
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-muted-foreground">
+        Legenda: {(Object.keys(supportStyles) as SupportKind[]).filter(kind => used.has(kind))
+          .map(kind => `${supportStyles[kind].mark} = ${supportKindLabels[kind]}`).join(" · ")}.
+        Sem desfecho registrado não é ausência de habilidade.
+      </p>
+    </section>
+  );
+}
+
+/** Copia o resumo e a revisão (sem identificador) para colar no prontuário. Nada é enviado. */
+function CopyReviewButton({ text }: { text: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button variant="outline" className="min-h-11" onClick={() => {
+        if (!navigator.clipboard) { setState("failed"); return; }
+        void navigator.clipboard.writeText(text).then(() => setState("copied"), () => setState("failed"));
+      }}>
+        Copiar resumo e revisão
+      </Button>
+      <p role="status" className="text-sm">
+        {state === "copied" ? "Copiado. Cole no prontuário e revise antes de assinar."
+          : state === "failed" ? "Não foi possível copiar neste navegador; selecione o texto abaixo." : ""}
+      </p>
+    </div>
   );
 }
 

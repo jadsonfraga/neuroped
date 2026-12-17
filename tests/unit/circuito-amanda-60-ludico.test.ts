@@ -67,3 +67,23 @@ test("camada lúdica não persiste nem envia nada", () => {
     }
   }
 });
+
+test("painel de apoio por domínio é descritivo: uma célula por estação, sem soma", async () => {
+  const { domainSupportProfile, supportKindLabels } = await import("../../client/src/features/amanda/circuito60Ludico");
+  const { CIRCUITO_DOMAINS } = await import("../../client/src/features/amanda/circuito60");
+  const route = buildRoute({ months: 48 });
+  const ordered = route.stations.filter(s => s.status === "ativa" && s.domain);
+  let session = createSession(route, 0);
+  session = recordOutcome(session, ordered[0].id, "demonstrou-com-apoio-verbal", 1000, "Pediu ajuda e completou");
+  const rows = domainSupportProfile(session, CIRCUITO_DOMAINS);
+  assert.equal(rows.length, 5);
+  const cells = rows.flatMap(r => r.cells);
+  assert.equal(cells.length, route.stations.filter(s => s.domain).length, "toda estação com domínio vira uma célula");
+  const first = cells.find(c => c.id === ordered[0].id)!;
+  assert.equal(first.kind, "apoio-verbal");
+  assert.equal(first.detail, "Pediu ajuda e completou");
+  assert.ok(cells.filter(c => c.id !== ordered[0].id && c.kind !== "fora-da-rota").every(c => c.kind === "sem-registro"),
+    "sem desfecho é 'sem registro', nunca falha");
+  const text = JSON.stringify(rows) + JSON.stringify(supportKindLabels);
+  assert.ok(!/escore|percentil|ponto de corte|atraso|normal|diagnós/i.test(text), "painel não pode pontuar nem concluir");
+});
