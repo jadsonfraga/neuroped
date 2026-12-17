@@ -90,7 +90,7 @@ export function FamilyEvolutionChart({
                 <Line
                   type="monotone"
                   dataKey="value"
-                  stroke="#2563eb"
+                  stroke="hsl(var(--primary))"
                   strokeWidth={2}
                   dot={{ r: 3 }}
                   activeDot={{ r: 4 }}
