@@ -47,6 +47,7 @@ export const KNOWN_ROUTE_PATTERNS: readonly string[] = [
   "/cbcl",
   "/cdi2",
   "/cefaleia",
+  "/cognitiva",
   "/classificacao/:id",
   "/classificacoes",
   "/conecta",
