@@ -1,1 +1,146 @@
-Ly8gTm92aWRhZGVzIGVtIE5ldXJvcGVkaWF0cmlhIOKAlCBuw7pjbGVvIGRvIGNvbGV0b3IgUHViTWVkIChzY3JpcHRzL25vdmlkYWRlcykuCi8vIENvYnJlOiBwYXJzaW5nIGRvIFhNTCBkbyBlZmV0Y2gsIGRlZHVwbGljYcOnw6NvIHBvciBQTUlELCBtZXNjbGFnZW0gY29tIG8KLy8gYWNlcnZvIGV4aXN0ZW50ZSAodGV0byBkZSBpdGVucywgbWFpcyByZWNlbnRlcyBwcmltZWlybyksIGRpdmlzw6NvIGRlIHRleHRvCi8vIHBhcmEgdHJhZHXDp8OjbyBlIGEgY2FkZWlhIGRlIHRyYWR1w6fDo28gY29tIGZhbGxiYWNrIGhvbmVzdG8gKHNlbSBwcm92ZWRvcgovLyBkaXNwb27DrXZlbCwgbyB0ZXh0byBvcmlnaW5hbCB2b2x0YSBtYXJjYWRvIGNvbW8gbsOjbyB0cmFkdXppZG8pLgppbXBvcnQgYXNzZXJ0IGZyb20gIm5vZGU6YXNzZXJ0L3N0cmljdCI7CmltcG9ydCB7IHRlc3QgfSBmcm9tICJub2RlOnRlc3QiOwppbXBvcnQgewogIHBhcnNlUHVibWVkWG1sLAogIGRlZHVwZUFydGlnb3MsCiAgbWVyZ2VOb3ZpZGFkZXMsCiAgY2h1bmtUZXh0LAogIHRyYW5zbGF0ZVdpdGhDaGFpbiwKICBidWlsZFNlYXJjaFRlcm0sCiAgTk9WSURBREVTX0xJTUlULAp9IGZyb20gIi4uLy4uL3NjcmlwdHMvbm92aWRhZGVzL25vdmlkYWRlcy1jb3JlLm1qcyI7Cgpjb25zdCBYTUxfRklYVFVSRSA9IGA8P3htbCB2ZXJzaW9uPSIxLjAiID8+CjxQdWJtZWRBcnRpY2xlU2V0PgogIDxQdWJtZWRBcnRpY2xlPgogICAgPE1lZGxpbmVDaXRhdGlvbj4KICAgICAgPFBNSUQgVmVyc2lvbj0iMSI+MzkwMDAwMDE8L1BNSUQ+CiAgICAgIDxBcnRpY2xlPgogICAgICAgIDxBcnRpY2xlVGl0bGU+QWR2YW5jZXMgaW4gZWFybHkgYXV0aXNtIGludGVydmVudGlvbjwvQXJ0aWNsZVRpdGxlPgogICAgICAgIDxBYnN0cmFjdD4KICAgICAgICAgIDxBYnN0cmFjdFRleHQgTGFiZWw9IkJBQ0tHUk9VTkQiPkVhcmx5IHN1cHBvcnQgbWF0dGVycy48L0Fic3RyYWN0VGV4dD4KICAgICAgICAgIDxBYnN0cmFjdFRleHQgTGFiZWw9IlJFU1VMVFMiPkNoaWxkcmVuIGltcHJvdmVkIGNvbW11bmljYXRpb24uPC9BYnN0cmFjdFRleHQ+CiAgICAgICAgPC9BYnN0cmFjdD4KICAgICAgICA8QXV0aG9yTGlzdD4KICAgICAgICAgIDxBdXRob3I+PExhc3ROYW1lPlNpbHZhPC9MYXN0TmFtZT48Rm9yZU5hbWU+QW5hPC9Gb3JlTmFtZT48L0F1dGhvcj4KICAgICAgICAgIDxBdXRob3I+PExhc3ROYW1lPlNtaXRoPC9MYXN0TmFtZT48Rm9yZU5hbWU+Sm9objwvRm9yZU5hbWU+PC9BdXRob3I+CiAgICAgICAgPC9BdXRob3JMaXN0PgogICAgICAgIDxKb3VybmFsPgogICAgICAgICAgPFRpdGxlPkpvdXJuYWwgb2YgQ2hpbGQgTmV1cm9sb2d5PC9UaXRsZT4KICAgICAgICAgIDxKb3VybmFsSXNzdWU+PFB1YkRhdGU+PFllYXI+MjAyNjwvWWVhcj48TW9udGg+RGVjPC9Nb250aD48RGF5PjEwPC9EYXk+PC9QdWJEYXRlPjwvSm91cm5hbElzc3VlPgogICAgICAgIDwvSm91cm5hbD4KICAgICAgICA8RUxvY2F0aW9uSUQgRUlkVHlwZT0iZG9pIj4xMC4xMDAwL3h5ejEyMzwvRUxvY2F0aW9uSUQ+CiAgICAgIDwvQXJ0aWNsZT4KICAgIDwvTWVkbGluZUNpdGF0aW9uPgogIDwvUHVibWVkQXJ0aWNsZT4KICA8UHVibWVkQXJ0aWNsZT4KICAgIDxNZWRsaW5lQ2l0YXRpb24+CiAgICAgIDxQTUlEIFZlcnNpb249IjEiPjM5MDAwMDAyPC9QTUlEPgogICAgICA8QXJ0aWNsZT4KICAgICAgICA8QXJ0aWNsZVRpdGxlPlNlaXp1cmUgb3V0Y29tZXMgaW4gY2hpbGRob29kIGVwaWxlcHN5PC9BcnRpY2xlVGl0bGU+CiAgICAgICAgPEF1dGhvckxpc3Q+CiAgICAgICAgICA8QXV0aG9yPjxMYXN0TmFtZT5Eb2U8L0xhc3ROYW1lPjxGb3JlTmFtZT5KYW5lPC9Gb3JlTmFtZT48L0F1dGhvcj4KICAgICAgICA8L0F1dGhvckxpc3Q+CiAgICAgICAgPEpvdXJuYWw+CiAgICAgICAgICA8VGl0bGU+RXBpbGVwc2lhPC9UaXRsZT4KICAgICAgICAgIDxKb3VybmFsSXNzdWU+PFB1YkRhdGU+PFllYXI+MjAyNjwvWWVhcj48TW9udGg+Tm92PC9Nb250aD48L1B1YkRhdGU+PC9Kb3VybmFsSXNzdWU+CiAgICAgICAgPC9Kb3VybmFsPgogICAgICA8L0FydGljbGU+CiAgICA8L01lZGxpbmVDaXRhdGlvbj4KICA8L1B1Ym1lZEFydGljbGU+CjwvUHVibWVkQXJ0aWNsZVNldD5gOwoKdGVzdCgicGFyc2VQdWJtZWRYbWwgZXh0cmFpIHTDrXR1bG8sIGF1dG9yZXMsIHBlcmnDs2RpY28sIGRhdGEsIHJlc3VtbyBlIERPSSIsICgpID0+IHsKICBjb25zdCBhcnRpZ29zID0gcGFyc2VQdWJtZWRYbWwoWE1MX0ZJWFRVUkUpOwogIGFzc2VydC5lcXVhbChhcnRpZ29zLmxlbmd0aCwgMik7CiAgY29uc3QgW2EsIGJdID0gYXJ0aWdvczsKICBhc3NlcnQuZXF1YWwoYS5wbWlkLCAiMzkwMDAwMDEiKTsKICBhc3NlcnQuZXF1YWwoYS50aXR1bG9PcmlnaW5hbCwgIkFkdmFuY2VzIGluIGVhcmx5IGF1dGlzbSBpbnRlcnZlbnRpb24iKTsKICBhc3NlcnQuZGVlcEVxdWFsKGEuYXV0b3JlcywgWyJBbmEgU2lsdmEiLCAiSm9obiBTbWl0aCJdKTsKICBhc3NlcnQuZXF1YWwoYS5wZXJpb2RpY28sICJKb3VybmFsIG9mIENoaWxkIE5ldXJvbG9neSIpOwogIGFzc2VydC5lcXVhbChhLmRhdGFQdWJsaWNhY2FvLCAiMjAyNi0xMi0xMCIpOwogIGFzc2VydC5tYXRjaChhLnJlc3Vtb09yaWdpbmFsLCAvRWFybHkgc3VwcG9ydCBtYXR0ZXJzLyk7CiAgYXNzZXJ0Lm1hdGNoKGEucmVzdW1vT3JpZ2luYWwsIC9DaGlsZHJlbiBpbXByb3ZlZCBjb21tdW5pY2F0aW9uLyk7CiAgYXNzZXJ0LmVxdWFsKGEuZG9pLCAiMTAuMTAwMC94eXoxMjMiKTsKICBhc3NlcnQuZXF1YWwoYS51cmwsICJodHRwczovL3B1Ym1lZC5uY2JpLm5sbS5uaWguZ292LzM5MDAwMDAxLyIpOwogIC8vIFNlbSBkaWEgbm8gWE1MOiB1c2EgbyBwcmltZWlybyBkaWEgZG8gbcOqcywgc2VtIGludmVudGFyIHByZWNpc8Ojby4KICBhc3NlcnQuZXF1YWwoYi5kYXRhUHVibGljYWNhbywgIjIwMjYtMTEtMDEiKTsKICBhc3NlcnQuZXF1YWwoYi5yZXN1bW9PcmlnaW5hbCwgIiIpOwp9KTsKCnRlc3QoInBhcnNlUHVibWVkWG1sIGNvbSBYTUwgdmF6aW8gb3UgaW52w6FsaWRvIGRldm9sdmUgbGlzdGEgdmF6aWEiLCAoKSA9PiB7CiAgYXNzZXJ0LmRlZXBFcXVhbChwYXJzZVB1Ym1lZFhtbCgiIiksIFtdKTsKICBhc3NlcnQuZGVlcEVxdWFsKHBhcnNlUHVibWVkWG1sKCI8aHRtbD5lcnJvPC9odG1sPiIpLCBbXSk7Cn0pOwoKdGVzdCgiZGVkdXBlQXJ0aWdvcyByZW1vdmUgUE1JRHMgcmVwZXRpZG9zIG1hbnRlbmRvIGEgcHJpbWVpcmEgb2NvcnLDqm5jaWEiLCAoKSA9PiB7CiAgY29uc3QgbGlzdGEgPSBbCiAgICB7IHBtaWQ6ICIxIiwgdGl0dWxvT3JpZ2luYWw6ICJBIiB9LAogICAgeyBwbWlkOiAiMiIsIHRpdHVsb09yaWdpbmFsOiAiQiIgfSwKICAgIHsgcG1pZDogIjEiLCB0aXR1bG9PcmlnaW5hbDogIkEgcmVwZXRpZG8iIH0sCiAgICB7IHBtaWQ6ICIiLCB0aXR1bG9PcmlnaW5hbDogInNlbSBpZCIgfSwKICBdOwogIGNvbnN0IG91dCA9IGRlZHVwZUFydGlnb3MobGlzdGEpOwogIGFzc2VydC5kZWVwRXF1YWwob3V0Lm1hcCgoeCkgPT4geC5wbWlkKSwgWyIxIiwgIjIiXSk7CiAgYXNzZXJ0LmVxdWFsKG91dFswXS50aXR1bG9PcmlnaW5hbCwgIkEiKTsKfSk7Cgp0ZXN0KCJtZXJnZU5vdmlkYWRlcyBwcmlvcml6YSBvcyBtYWlzIHJlY2VudGVzLCBkZWR1cGxpY2EgZSByZXNwZWl0YSBvIHRldG8iLCAoKSA9PiB7CiAgY29uc3QgYW50aWdvcyA9IFsKICAgIHsgcG1pZDogIjEwIiwgZGF0YVB1YmxpY2FjYW86ICIyMDI2LTEyLTAxIiB9LAogICAgeyBwbWlkOiAiMTEiLCBkYXRhUHVibGljYWNhbzogIjIwMjYtMTEtMjAiIH0sCiAgXTsKICBjb25zdCBub3ZvcyA9IFsKICAgIHsgcG1pZDogIjEyIiwgZGF0YVB1YmxpY2FjYW86ICIyMDI2LTEyLTE1IiB9LAogICAgeyBwbWlkOiAiMTAiLCBkYXRhUHVibGljYWNhbzogIjIwMjYtMTItMDEiIH0sCiAgXTsKICBjb25zdCBtZXJnZWQgPSBtZXJnZU5vdmlkYWRlcyhhbnRpZ29zLCBub3ZvcywgMik7CiAgYXNzZXJ0LmRlZXBFcXVhbChtZXJnZWQubWFwKCh4KSA9PiB4LnBtaWQpLCBbIjEyIiwgIjEwIl0pOwogIGFzc2VydC5vayhOT1ZJREFERVNfTElNSVQgPj0gMSAmJiBOT1ZJREFERVNfTElNSVQgPD0gNTApOwp9KTsKCnRlc3QoImNodW5rVGV4dCBkaXZpZGUgdGV4dG9zIGxvbmdvcyBzZW0gY29ydGFyIHBhbGF2cmFzIGUgc2VtIHBlcmRlciBjb250ZcO6ZG8iLCAoKSA9PiB7CiAgY29uc3QgdGV4dG8gPSAiRnJhc2UgdW0gw6kgY3VydGEuICIgKyAiUGFsYXZyYSAiLnJlcGVhdCgyMDApICsgIkZpbS4iOwogIGNvbnN0IHBhcnRlcyA9IGNodW5rVGV4dCh0ZXh0bywgMTIwKTsKICBhc3NlcnQub2socGFydGVzLmxlbmd0aCA+IDEpOwogIGZvciAoY29uc3QgcCBvZiBwYXJ0ZXMpIGFzc2VydC5vayhwLmxlbmd0aCA8PSAxMjAsIGBwYXJ0ZSBtYWlvciBxdWUgbyB0ZXRvOiAke3AubGVuZ3RofWApOwogIGFzc2VydC5lcXVhbChwYXJ0ZXMuam9pbigiICIpLnJlcGxhY2UoL1xzKy9nLCAiICIpLnRyaW0oKSwgdGV4dG8ucmVwbGFjZSgvXHMrL2csICIgIikudHJpbSgpKTsKICBhc3NlcnQuZGVlcEVxdWFsKGNodW5rVGV4dCgiIiwgMTAwKSwgW10pOwogIGFzc2VydC5kZWVwRXF1YWwoY2h1bmtUZXh0KCJjdXJ0byIsIDEwMCksIFsiY3VydG8iXSk7Cn0pOwoKdGVzdCgidHJhbnNsYXRlV2l0aENoYWluIHVzYSBvIHByaW1laXJvIHByb3ZlZG9yIHF1ZSByZXNwb25kZSIsIGFzeW5jICgpID0+IHsKICBjb25zdCBwcm92aWRlcnMgPSBbCiAgICB7IG5vbWU6ICJmYWxoYSIsIHRyYWR1emlyOiBhc3luYyAoKSA9PiBudWxsIH0sCiAgICB7IG5vbWU6ICJvayIsIHRyYWR1emlyOiBhc3luYyAodCkgPT4gYFBUOiR7dH1gIH0sCiAgICB7IG5vbWU6ICJudW5jYSIsIHRyYWR1emlyOiBhc3luYyAoKSA9PiAidGFyZGUgZGVtYWlzIiB9LAogIF07CiAgY29uc3QgciA9IGF3YWl0IHRyYW5zbGF0ZVdpdGhDaGFpbigiSGVsbG8iLCBwcm92aWRlcnMpOwogIGFzc2VydC5lcXVhbChyLnRleHRvLCAiUFQ6SGVsbG8iKTsKICBhc3NlcnQuZXF1YWwoci50cmFkdXppZG8sIHRydWUpOwogIGFzc2VydC5lcXVhbChyLnByb3ZlZG9yLCAib2siKTsKfSk7Cgp0ZXN0KCJ0cmFuc2xhdGVXaXRoQ2hhaW4gc2VtIHByb3ZlZG9yIGRldm9sdmUgbyBvcmlnaW5hbCBtYXJjYWRvIGNvbW8gbsOjbyB0cmFkdXppZG8iLCBhc3luYyAoKSA9PiB7CiAgY29uc3QgcHJvdmlkZXJzID0gWwogICAgeyBub21lOiAiZmFsaGEiLCB0cmFkdXppcjogYXN5bmMgKCkgPT4geyB0aHJvdyBuZXcgRXJyb3IoInJlZGUiKTsgfSB9LAogICAgeyBub21lOiAidmF6aW8iLCB0cmFkdXppcjogYXN5bmMgKCkgPT4gIiAgICIgfSwKICBdOwogIGNvbnN0IHIgPSBhd2FpdCB0cmFuc2xhdGVXaXRoQ2hhaW4oIk9yaWdpbmFsIHRleHQiLCBwcm92aWRlcnMpOwogIGFzc2VydC5lcXVhbChyLnRleHRvLCAiT3JpZ2luYWwgdGV4dCIpOwogIGFzc2VydC5lcXVhbChyLnRyYWR1emlkbywgZmFsc2UpOwogIGFzc2VydC5lcXVhbChyLnByb3ZlZG9yLCBudWxsKTsKfSk7Cgp0ZXN0KCJidWlsZFNlYXJjaFRlcm0gY29icmUgb3MgdGVtYXMgZG8gdXN1w6FyaW8gZSBqYW5lbGEgZGUgZGlhcyIsICgpID0+IHsKICBjb25zdCB0ZXJtID0gYnVpbGRTZWFyY2hUZXJtKDE0KTsKICBmb3IgKGNvbnN0IHRlbWEgb2YgWyJhdXRpc20iLCAiQURIRCIsICJlcGlsZXAiLCAibmV1cm9kZXZlbG9wbWVudCIsICJsYW5ndWFnZSIsICJsZWFybmluZyIsICJuZXVyb2xvZ3kiXSkgewogICAgYXNzZXJ0Lm9rKHRlcm0udG9Mb3dlckNhc2UoKS5pbmNsdWRlcyh0ZW1hLnRvTG93ZXJDYXNlKCkpLCBgdGVtYSBhdXNlbnRlOiAke3RlbWF9YCk7CiAgfQogIGFzc2VydC5tYXRjaCh0ZXJtLCAvXFtkcFxdLyk7Cn0pOwo=
+// Novidades em Neuropediatria — núcleo do coletor PubMed (scripts/novidades).
+// Cobre: parsing do XML do efetch, deduplicação por PMID, mesclagem com o
+// acervo existente (teto de itens, mais recentes primeiro), divisão de texto
+// para tradução e a cadeia de tradução com fallback honesto (sem provedor
+// disponível, o texto original volta marcado como não traduzido).
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  parsePubmedXml,
+  dedupeArtigos,
+  mergeNovidades,
+  chunkText,
+  translateWithChain,
+  buildSearchTerm,
+  NOVIDADES_LIMIT,
+} from "../../scripts/novidades/novidades-core.mjs";
+
+const XML_FIXTURE = `<?xml version="1.0" ?>
+<PubmedArticleSet>
+  <PubmedArticle>
+    <MedlineCitation>
+      <PMID Version="1">39000001</PMID>
+      <Article>
+        <ArticleTitle>Advances in early autism intervention</ArticleTitle>
+        <Abstract>
+          <AbstractText Label="BACKGROUND">Early support matters.</AbstractText>
+          <AbstractText Label="RESULTS">Children improved communication.</AbstractText>
+        </Abstract>
+        <AuthorList>
+          <Author><LastName>Silva</LastName><ForeName>Ana</ForeName></Author>
+          <Author><LastName>Smith</LastName><ForeName>John</ForeName></Author>
+        </AuthorList>
+        <Journal>
+          <Title>Journal of Child Neurology</Title>
+          <JournalIssue><PubDate><Year>2026</Year><Month>Dec</Month><Day>10</Day></PubDate></JournalIssue>
+        </Journal>
+        <ELocationID EIdType="doi">10.1000/xyz123</ELocationID>
+      </Article>
+    </MedlineCitation>
+  </PubmedArticle>
+  <PubmedArticle>
+    <MedlineCitation>
+      <PMID Version="1">39000002</PMID>
+      <Article>
+        <ArticleTitle>Seizure outcomes in childhood epilepsy</ArticleTitle>
+        <AuthorList>
+          <Author><LastName>Doe</LastName><ForeName>Jane</ForeName></Author>
+        </AuthorList>
+        <Journal>
+          <Title>Epilepsia</Title>
+          <JournalIssue><PubDate><Year>2026</Year><Month>Nov</Month></PubDate></JournalIssue>
+        </Journal>
+      </Article>
+    </MedlineCitation>
+  </PubmedArticle>
+</PubmedArticleSet>`;
+
+test("parsePubmedXml extrai título, autores, periódico, data, resumo e DOI", () => {
+  const artigos = parsePubmedXml(XML_FIXTURE);
+  assert.equal(artigos.length, 2);
+  const [a, b] = artigos;
+  assert.equal(a.pmid, "39000001");
+  assert.equal(a.tituloOriginal, "Advances in early autism intervention");
+  assert.deepEqual(a.autores, ["Ana Silva", "John Smith"]);
+  assert.equal(a.periodico, "Journal of Child Neurology");
+  assert.equal(a.dataPublicacao, "2026-12-10");
+  assert.match(a.resumoOriginal, /Early support matters/);
+  assert.match(a.resumoOriginal, /Children improved communication/);
+  assert.equal(a.doi, "10.1000/xyz123");
+  assert.equal(a.url, "https://pubmed.ncbi.nlm.nih.gov/39000001/");
+  // Sem dia no XML: usa o primeiro dia do mês, sem inventar precisão.
+  assert.equal(b.dataPublicacao, "2026-11-01");
+  assert.equal(b.resumoOriginal, "");
+});
+
+test("parsePubmedXml com XML vazio ou inválido devolve lista vazia", () => {
+  assert.deepEqual(parsePubmedXml(""), []);
+  assert.deepEqual(parsePubmedXml("<html>erro</html>"), []);
+});
+
+test("dedupeArtigos remove PMIDs repetidos mantendo a primeira ocorrência", () => {
+  const lista = [
+    { pmid: "1", tituloOriginal: "A" },
+    { pmid: "2", tituloOriginal: "B" },
+    { pmid: "1", tituloOriginal: "A repetido" },
+    { pmid: "", tituloOriginal: "sem id" },
+  ];
+  const out = dedupeArtigos(lista);
+  assert.deepEqual(out.map((x) => x.pmid), ["1", "2"]);
+  assert.equal(out[0].tituloOriginal, "A");
+});
+
+test("mergeNovidades prioriza os mais recentes, deduplica e respeita o teto", () => {
+  const antigos = [
+    { pmid: "10", dataPublicacao: "2026-12-01" },
+    { pmid: "11", dataPublicacao: "2026-11-20" },
+  ];
+  const novos = [
+    { pmid: "12", dataPublicacao: "2026-12-15" },
+    { pmid: "10", dataPublicacao: "2026-12-01" },
+  ];
+  const merged = mergeNovidades(antigos, novos, 2);
+  assert.deepEqual(merged.map((x) => x.pmid), ["12", "10"]);
+  assert.ok(NOVIDADES_LIMIT >= 1 && NOVIDADES_LIMIT <= 50);
+});
+
+test("chunkText divide textos longos sem cortar palavras e sem perder conteúdo", () => {
+  const texto = "Frase um é curta. " + "Palavra ".repeat(200) + "Fim.";
+  const partes = chunkText(texto, 120);
+  assert.ok(partes.length > 1);
+  for (const p of partes) assert.ok(p.length <= 120, `parte maior que o teto: ${p.length}`);
+  assert.equal(partes.join(" ").replace(/\s+/g, " ").trim(), texto.replace(/\s+/g, " ").trim());
+  assert.deepEqual(chunkText("", 100), []);
+  assert.deepEqual(chunkText("curto", 100), ["curto"]);
+});
+
+test("translateWithChain usa o primeiro provedor que responde", async () => {
+  const providers = [
+    { nome: "falha", traduzir: async () => null },
+    { nome: "ok", traduzir: async (t) => `PT:${t}` },
+    { nome: "nunca", traduzir: async () => "tarde demais" },
+  ];
+  const r = await translateWithChain("Hello", providers);
+  assert.equal(r.texto, "PT:Hello");
+  assert.equal(r.traduzido, true);
+  assert.equal(r.provedor, "ok");
+});
+
+test("translateWithChain sem provedor devolve o original marcado como não traduzido", async () => {
+  const providers = [
+    { nome: "falha", traduzir: async () => { throw new Error("rede"); } },
+    { nome: "vazio", traduzir: async () => "   " },
+  ];
+  const r = await translateWithChain("Original text", providers);
+  assert.equal(r.texto, "Original text");
+  assert.equal(r.traduzido, false);
+  assert.equal(r.provedor, null);
+});
+
+test("buildSearchTerm cobre os temas do usuário e janela de dias", () => {
+  const term = buildSearchTerm(14);
+  for (const tema of ["autism", "ADHD", "epilep", "neurodevelopment", "language", "learning", "neurology"]) {
+    assert.ok(term.toLowerCase().includes(tema.toLowerCase()), `tema ausente: ${tema}`);
+  }
+  assert.match(term, /\[dp\]/);
+});
