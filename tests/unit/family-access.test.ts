@@ -20,7 +20,8 @@ import {
   validateFamilyUpload,
 } from "../../shared/family-access";
 
-const fixedBytes = (seed: number) => (n: number) => Uint8Array.from({ length: n }, (_, i) => (seed + i * 37) % 256);
+const fixedBytes = (seed: number) => (n: number) =>
+  Uint8Array.from({ length: n }, (_, i) => (seed + i * 37) % 256);
 
 describe("validade de 6 meses a partir da consulta", () => {
   it("a constante é 6 meses", () => {
@@ -33,8 +34,14 @@ describe("validade de 6 meses a partir da consulta", () => {
     assert.equal(addMonthsToDay("2025-08-29", 6), "2026-02-28");
   });
   it("expira no fim do dia exato 6 meses depois da consulta (horário de Brasília)", () => {
-    assert.equal(familyAccessExpiresAt("2026-01-15"), "2026-07-15T23:59:59.999-03:00");
-    assert.equal(familyAccessExpiresAt("2026-08-31"), "2027-02-28T23:59:59.999-03:00");
+    assert.equal(
+      familyAccessExpiresAt("2026-01-15"),
+      "2026-07-15T23:59:59.999-03:00",
+    );
+    assert.equal(
+      familyAccessExpiresAt("2026-08-31"),
+      "2027-02-28T23:59:59.999-03:00",
+    );
   });
   it("rejeita data de consulta inválida", () => {
     assert.equal(isValidDay("2026-02-31"), false);
@@ -43,22 +50,45 @@ describe("validade de 6 meses a partir da consulta", () => {
     assert.equal(familyAccessExpiresAt(""), null);
   });
   it("fronteira: no instante da expiração já está expirado; 1 ms antes, ativo", () => {
-    const cred = { status: "active" as const, expiresAt: "2026-07-15T23:59:59.999-03:00" };
-    assert.equal(familyAccessState(cred, new Date("2026-07-15T23:59:59.998-03:00")), "active");
-    assert.equal(familyAccessState(cred, new Date("2026-07-15T23:59:59.999-03:00")), "expired");
-    assert.equal(familyAccessState(cred, new Date("2026-07-16T00:00:00.000-03:00")), "expired");
+    const cred = {
+      status: "active" as const,
+      expiresAt: "2026-07-15T23:59:59.999-03:00",
+    };
+    assert.equal(
+      familyAccessState(cred, new Date("2026-07-15T23:59:59.998-03:00")),
+      "active",
+    );
+    assert.equal(
+      familyAccessState(cred, new Date("2026-07-15T23:59:59.999-03:00")),
+      "expired",
+    );
+    assert.equal(
+      familyAccessState(cred, new Date("2026-07-16T00:00:00.000-03:00")),
+      "expired",
+    );
   });
   it("revogado vence qualquer data", () => {
     assert.equal(
-      familyAccessState({ status: "revoked", expiresAt: "2999-01-01T00:00:00.000Z" }, new Date("2026-01-01T00:00:00Z")),
+      familyAccessState(
+        { status: "revoked", expiresAt: "2999-01-01T00:00:00.000Z" },
+        new Date("2026-01-01T00:00:00Z"),
+      ),
       "revoked",
     );
   });
   it("sessão nunca passa da expiração da credencial nem de 12 h", () => {
     const now = new Date("2026-07-15T20:00:00.000-03:00");
-    assert.equal(familySessionExpiresAt("2026-07-15T23:59:59.999-03:00", now), "2026-07-15T23:59:59.999-03:00");
     assert.equal(
-      Date.parse(familySessionExpiresAt("2027-01-15T23:59:59.999-03:00", new Date("2026-07-15T00:00:00.000-03:00"))),
+      familySessionExpiresAt("2026-07-15T23:59:59.999-03:00", now),
+      "2026-07-15T23:59:59.999-03:00",
+    );
+    assert.equal(
+      Date.parse(
+        familySessionExpiresAt(
+          "2027-01-15T23:59:59.999-03:00",
+          new Date("2026-07-15T00:00:00.000-03:00"),
+        ),
+      ),
       Date.parse("2026-07-15T12:00:00.000-03:00"),
     );
   });
@@ -91,24 +121,63 @@ describe("lembretes de retorno (30 e 7 dias antes)", () => {
     reminder7SentAt: null as string | null,
   };
   it("não dispara antes da janela de 30 dias", () => {
-    assert.deepEqual(dueFamilyReminders(cred, new Date("2026-06-14T12:00:00.000-03:00")), []);
-    assert.deepEqual(dueFamilyReminders(cred, new Date("2026-01-20T12:00:00.000-03:00")), []);
+    assert.deepEqual(
+      dueFamilyReminders(cred, new Date("2026-06-14T12:00:00.000-03:00")),
+      [],
+    );
+    assert.deepEqual(
+      dueFamilyReminders(cred, new Date("2026-01-20T12:00:00.000-03:00")),
+      [],
+    );
   });
   it("dispara o de 30 dias dentro da janela de 30", () => {
-    assert.deepEqual(dueFamilyReminders(cred, new Date("2026-06-15T23:59:59.999-03:00")), ["retorno_30"]);
-    assert.deepEqual(dueFamilyReminders(cred, new Date("2026-06-20T12:00:00.000-03:00")), ["retorno_30"]);
+    assert.deepEqual(
+      dueFamilyReminders(cred, new Date("2026-06-15T23:59:59.999-03:00")),
+      ["retorno_30"],
+    );
+    assert.deepEqual(
+      dueFamilyReminders(cred, new Date("2026-06-20T12:00:00.000-03:00")),
+      ["retorno_30"],
+    );
   });
   it("na janela de 7 dias dispara só o de 7 (o de 30 não repete)", () => {
-    assert.deepEqual(dueFamilyReminders(cred, new Date("2026-07-09T12:00:00.000-03:00")), ["retorno_7"]);
-    assert.deepEqual(dueFamilyReminders(cred, new Date("2026-07-15T12:00:00.000-03:00")), ["retorno_7"]);
+    assert.deepEqual(
+      dueFamilyReminders(cred, new Date("2026-07-09T12:00:00.000-03:00")),
+      ["retorno_7"],
+    );
+    assert.deepEqual(
+      dueFamilyReminders(cred, new Date("2026-07-15T12:00:00.000-03:00")),
+      ["retorno_7"],
+    );
   });
   it("não repete lembrete já enviado", () => {
-    assert.deepEqual(dueFamilyReminders({ ...cred, reminder30SentAt: "2026-06-16T10:00:00.000Z" }, new Date("2026-06-20T12:00:00.000-03:00")), []);
-    assert.deepEqual(dueFamilyReminders({ ...cred, reminder7SentAt: "2026-07-09T10:00:00.000Z" }, new Date("2026-07-10T12:00:00.000-03:00")), []);
+    assert.deepEqual(
+      dueFamilyReminders(
+        { ...cred, reminder30SentAt: "2026-06-16T10:00:00.000Z" },
+        new Date("2026-06-20T12:00:00.000-03:00"),
+      ),
+      [],
+    );
+    assert.deepEqual(
+      dueFamilyReminders(
+        { ...cred, reminder7SentAt: "2026-07-09T10:00:00.000Z" },
+        new Date("2026-07-10T12:00:00.000-03:00"),
+      ),
+      [],
+    );
   });
   it("não dispara para credencial revogada nem expirada (novo ciclo encerra os lembretes)", () => {
-    assert.deepEqual(dueFamilyReminders({ ...cred, status: "revoked" }, new Date("2026-06-20T12:00:00.000-03:00")), []);
-    assert.deepEqual(dueFamilyReminders(cred, new Date("2026-07-16T00:00:00.000-03:00")), []);
+    assert.deepEqual(
+      dueFamilyReminders(
+        { ...cred, status: "revoked" },
+        new Date("2026-06-20T12:00:00.000-03:00"),
+      ),
+      [],
+    );
+    assert.deepEqual(
+      dueFamilyReminders(cred, new Date("2026-07-16T00:00:00.000-03:00")),
+      [],
+    );
   });
   it("texto do lembrete manda falar com a recepção pelo WhatsApp e NÃO oferece agendamento no app", () => {
     const text = buildFamilyReminderText("retorno_30", {
@@ -119,7 +188,10 @@ describe("lembretes de retorno (30 e 7 dias antes)", () => {
     assert.match(text, /recepção/i);
     assert.match(text, /WhatsApp/);
     assert.match(text, /\(00\) 90000-0000/);
-    assert.doesNotMatch(text, /agende (aqui|no aplicativo|nesta tela)|marque (aqui|no aplicativo)/i);
+    assert.doesNotMatch(
+      text,
+      /agende (aqui|no aplicativo|nesta tela)|marque (aqui|no aplicativo)/i,
+    );
     assert.match(text, /15\/07\/2026/);
   });
   it("lembrete pode citar pendências (formulário e relatório da escola) sem mudar a cadência", () => {
@@ -137,9 +209,12 @@ describe("lembretes de retorno (30 e 7 dias antes)", () => {
 
 describe("mensagens da área de contato", () => {
   it("aceita texto normal e corta espaços", () => {
-    const r = validateFamilyMessage("  Olá, segue uma dúvida sobre o retorno.  ");
+    const r = validateFamilyMessage(
+      "  Olá, segue uma dúvida sobre o retorno.  ",
+    );
     assert.equal(r.ok, true);
-    if (r.ok) assert.equal(r.value.body, "Olá, segue uma dúvida sobre o retorno.");
+    if (r.ok)
+      assert.equal(r.value.body, "Olá, segue uma dúvida sobre o retorno.");
   });
   it("recusa vazio e texto gigante", () => {
     assert.equal(validateFamilyMessage("   ").ok, false);
@@ -164,32 +239,103 @@ describe("diário entre consultas", () => {
     if (r.ok) assert.equal(r.value.entryDate, "2026-03-10");
   });
   it("aceita registro só de sono ou só de comportamento", () => {
-    assert.equal(validateFamilyDiaryEntry({ entryDate: "2026-03-10", sleepNotes: "Acordou 2 vezes." }).ok, true);
-    assert.equal(validateFamilyDiaryEntry({ entryDate: "2026-03-10", behaviorNotes: "Crise breve à tarde." }).ok, true);
+    assert.equal(
+      validateFamilyDiaryEntry({
+        entryDate: "2026-03-10",
+        sleepNotes: "Acordou 2 vezes.",
+      }).ok,
+      true,
+    );
+    assert.equal(
+      validateFamilyDiaryEntry({
+        entryDate: "2026-03-10",
+        behaviorNotes: "Crise breve à tarde.",
+      }).ok,
+      true,
+    );
   });
   it("recusa data inválida, data futura e registro vazio", () => {
-    assert.equal(validateFamilyDiaryEntry({ ...base, entryDate: "2026-02-31" }).ok, false);
-    assert.equal(validateFamilyDiaryEntry({ entryDate: "2026-03-10" }).ok, false);
-    assert.equal(validateFamilyDiaryEntry({ ...base, entryDate: "2999-01-01" }, new Date("2026-03-10T12:00:00Z")).ok, false);
+    assert.equal(
+      validateFamilyDiaryEntry({ ...base, entryDate: "2026-02-31" }).ok,
+      false,
+    );
+    assert.equal(
+      validateFamilyDiaryEntry({ entryDate: "2026-03-10" }).ok,
+      false,
+    );
+    assert.equal(
+      validateFamilyDiaryEntry(
+        { ...base, entryDate: "2999-01-01" },
+        new Date("2026-03-10T12:00:00Z"),
+      ).ok,
+      false,
+    );
   });
   it("medicação exige nome quando há dose/horário/tomou", () => {
-    assert.equal(validateFamilyDiaryEntry({ entryDate: "2026-03-10", medicationTaken: false }).ok, false);
-    assert.equal(validateFamilyDiaryEntry({ entryDate: "2026-03-10", medicationTaken: false, medicationName: "Medicamento Fictício" }).ok, true);
+    assert.equal(
+      validateFamilyDiaryEntry({
+        entryDate: "2026-03-10",
+        medicationTaken: false,
+      }).ok,
+      false,
+    );
+    assert.equal(
+      validateFamilyDiaryEntry({
+        entryDate: "2026-03-10",
+        medicationTaken: false,
+        medicationName: "Medicamento Fictício",
+      }).ok,
+      true,
+    );
   });
 });
 
 describe("envio de arquivos pela família", () => {
-  const ok = { kind: "exame", fileName: "hemograma.pdf", mimeType: "application/pdf", sizeBytes: 500_000 };
+  const ok = {
+    kind: "exame",
+    fileName: "hemograma.pdf",
+    mimeType: "application/pdf",
+    sizeBytes: 500_000,
+  };
   it("aceita exame em PDF e relatório da escola em imagem", () => {
     assert.equal(validateFamilyUpload(ok).ok, true);
-    assert.equal(validateFamilyUpload({ kind: "relatorio-escola", fileName: "farol.jpg", mimeType: "image/jpeg", sizeBytes: 900_000 }).ok, true);
-    assert.equal(validateFamilyUpload({ kind: "relatorio-escola", fileName: "farol.png", mimeType: "image/png", sizeBytes: 900_000 }).ok, true);
+    assert.equal(
+      validateFamilyUpload({
+        kind: "relatorio-escola",
+        fileName: "farol.jpg",
+        mimeType: "image/jpeg",
+        sizeBytes: 900_000,
+      }).ok,
+      true,
+    );
+    assert.equal(
+      validateFamilyUpload({
+        kind: "relatorio-escola",
+        fileName: "farol.png",
+        mimeType: "image/png",
+        sizeBytes: 900_000,
+      }).ok,
+      true,
+    );
   });
   it("recusa tipo executável, tamanho acima do teto e kind desconhecido", () => {
-    assert.equal(validateFamilyUpload({ ...ok, fileName: "x.exe", mimeType: "application/x-msdownload" }).ok, false);
-    assert.equal(validateFamilyUpload({ ...ok, sizeBytes: 10 * 1024 * 1024 + 1 }).ok, false);
+    assert.equal(
+      validateFamilyUpload({
+        ...ok,
+        fileName: "x.exe",
+        mimeType: "application/x-msdownload",
+      }).ok,
+      false,
+    );
+    assert.equal(
+      validateFamilyUpload({ ...ok, sizeBytes: 10 * 1024 * 1024 + 1 }).ok,
+      false,
+    );
     assert.equal(validateFamilyUpload({ ...ok, kind: "outro" }).ok, false);
-    assert.equal(validateFamilyUpload({ ...ok, fileName: "../segredo.pdf" }).ok, false);
+    assert.equal(
+      validateFamilyUpload({ ...ok, fileName: "../segredo.pdf" }).ok,
+      false,
+    );
   });
 });
 
@@ -207,14 +353,33 @@ describe("novidades filtradas para a família", () => {
       { id: "1", titulo: "Sem tags" },
       { id: "2", titulo: "Para 4-5", faixasEtarias: ["4-5"] },
       { id: "3", titulo: "Para adolescentes", faixasEtarias: ["14-17"] },
-      { id: "4", titulo: "Tema linguagem 4-5", faixasEtarias: ["4-5"], temas: ["linguagem"] },
-      { id: "5", titulo: "Tema sono 4-5", faixasEtarias: ["4-5"], temas: ["sono"] },
+      {
+        id: "4",
+        titulo: "Tema linguagem 4-5",
+        faixasEtarias: ["4-5"],
+        temas: ["linguagem"],
+      },
+      {
+        id: "5",
+        titulo: "Tema sono 4-5",
+        faixasEtarias: ["4-5"],
+        temas: ["sono"],
+      },
     ];
-    const out = filterNovidadesForFamily(items, { ageBand: "4-5", themes: ["linguagem"] });
-    assert.deepEqual(out.map((i) => i.id), ["1", "2", "4"]);
+    const out = filterNovidadesForFamily(items, {
+      ageBand: "4-5",
+      themes: ["linguagem"],
+    });
+    assert.deepEqual(
+      out.map((i) => i.id),
+      ["1", "2", "4"],
+    );
   });
   it("sem faixa da criança, devolve tudo (nada a filtrar)", () => {
     const items = [{ id: "1", titulo: "x", faixasEtarias: ["14-17"] }];
-    assert.equal(filterNovidadesForFamily(items, { ageBand: null, themes: [] }).length, 1);
+    assert.equal(
+      filterNovidadesForFamily(items, { ageBand: null, themes: [] }).length,
+      1,
+    );
   });
 });

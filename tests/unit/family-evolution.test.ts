@@ -31,7 +31,10 @@ const base: EvolutionInput = {
 
 describe("buildEvolutionChart", () => {
   it("ordena as consultas por data e monta a série acumulada", () => {
-    const chart = buildEvolutionChart({ ...base, consultations: ["2026-02-09", "2025-02-10", "2025-08-12"] });
+    const chart = buildEvolutionChart({
+      ...base,
+      consultations: ["2026-02-09", "2025-02-10", "2025-08-12"],
+    });
     const series = chart.series.find((s) => s.id === "consultas");
     assert.deepEqual(series?.points, [
       { date: "2025-02-10", value: 1 },
@@ -45,10 +48,22 @@ describe("buildEvolutionChart", () => {
       { date: "2025-02-10", value: 12.0 },
       { date: "2026-02-09", value: 14.3 },
     ]);
-    assert.equal(chart.series.find((s) => s.id === "perimetro-cefalico")?.points.length, 2);
-    const semPc = buildEvolutionChart({ ...base, anthropometry: [{ date: "2025-02-10", weightKg: 12 }] });
-    assert.equal(semPc.series.find((s) => s.id === "perimetro-cefalico"), undefined);
-    assert.equal(semPc.series.find((s) => s.id === "altura"), undefined);
+    assert.equal(
+      chart.series.find((s) => s.id === "perimetro-cefalico")?.points.length,
+      2,
+    );
+    const semPc = buildEvolutionChart({
+      ...base,
+      anthropometry: [{ date: "2025-02-10", weightKg: 12 }],
+    });
+    assert.equal(
+      semPc.series.find((s) => s.id === "perimetro-cefalico"),
+      undefined,
+    );
+    assert.equal(
+      semPc.series.find((s) => s.id === "altura"),
+      undefined,
+    );
   });
   it("diário vira série mensal de registros", () => {
     const chart = buildEvolutionChart(base);
@@ -59,17 +74,43 @@ describe("buildEvolutionChart", () => {
   });
   it("comentário de delta bate com os números (peso +2,3 kg)", () => {
     const chart = buildEvolutionChart(base);
-    assert.ok(chart.comments.some((c) => c === "Peso: +2,3 kg entre a 1ª e a última medição (10/02/2025 → 09/02/2026)."), chart.comments.join(" | "));
+    assert.ok(
+      chart.comments.some(
+        (c) =>
+          c ===
+          "Peso: +2,3 kg entre a 1ª e a última medição (10/02/2025 → 09/02/2026).",
+      ),
+      chart.comments.join(" | "),
+    );
     assert.ok(chart.comments.some((c) => c.startsWith("Altura: +9,5 cm")));
-    assert.ok(chart.comments.some((c) => c.startsWith("Perímetro cefálico: +1,2 cm")));
+    assert.ok(
+      chart.comments.some((c) => c.startsWith("Perímetro cefálico: +1,2 cm")),
+    );
   });
   it("comentários de consultas, intervalo, comparecimento, questionários e diário", () => {
     const chart = buildEvolutionChart(base);
-    assert.ok(chart.comments.some((c) => c.includes("3 consultas registradas")), chart.comments.join(" | "));
-    assert.ok(chart.comments.some((c) => c.includes("Intervalo médio entre consultas: 6,0 meses")), chart.comments.join(" | "));
-    assert.ok(chart.comments.some((c) => c.includes("1 falta")), chart.comments.join(" | "));
-    assert.ok(chart.comments.some((c) => c.includes("2 questionários respondidos")), chart.comments.join(" | "));
-    assert.ok(chart.comments.some((c) => c.includes("tomado em 2 de 3 registros")), chart.comments.join(" | "));
+    assert.ok(
+      chart.comments.some((c) => c.includes("3 consultas registradas")),
+      chart.comments.join(" | "),
+    );
+    assert.ok(
+      chart.comments.some((c) =>
+        c.includes("Intervalo médio entre consultas: 6,0 meses"),
+      ),
+      chart.comments.join(" | "),
+    );
+    assert.ok(
+      chart.comments.some((c) => c.includes("1 falta")),
+      chart.comments.join(" | "),
+    );
+    assert.ok(
+      chart.comments.some((c) => c.includes("2 questionários respondidos")),
+      chart.comments.join(" | "),
+    );
+    assert.ok(
+      chart.comments.some((c) => c.includes("tomado em 2 de 3 registros")),
+      chart.comments.join(" | "),
+    );
   });
   it("NENHUM comentário passa no filtro de interpretação clínica proibida", () => {
     const chart = buildEvolutionChart(base);
@@ -79,13 +120,30 @@ describe("buildEvolutionChart", () => {
     assert.match(EVOLUTION_FAMILY_NOTE, /interpretação.*médico/i);
   });
   it("histórico vazio: sem séries, comentário honesto", () => {
-    const chart = buildEvolutionChart({ consultations: [], attendance: { completed: 0, noShow: 0, cancelled: 0 }, scaleSubmissions: [], diaryEntries: [] });
+    const chart = buildEvolutionChart({
+      consultations: [],
+      attendance: { completed: 0, noShow: 0, cancelled: 0 },
+      scaleSubmissions: [],
+      diaryEntries: [],
+    });
     assert.deepEqual(chart.series, []);
-    assert.deepEqual(chart.comments, ["Ainda não há registros suficientes para montar o gráfico de evolução."]);
+    assert.deepEqual(chart.comments, [
+      "Ainda não há registros suficientes para montar o gráfico de evolução.",
+    ]);
   });
   it("uma única consulta não gera intervalo nem delta", () => {
-    const chart = buildEvolutionChart({ ...base, consultations: ["2026-02-09"], anthropometry: [{ date: "2026-02-09", weightKg: 14.3 }] });
-    assert.equal(chart.comments.some((c) => c.includes("Intervalo médio")), false);
-    assert.equal(chart.comments.some((c) => c.includes("Peso:")), false);
+    const chart = buildEvolutionChart({
+      ...base,
+      consultations: ["2026-02-09"],
+      anthropometry: [{ date: "2026-02-09", weightKg: 14.3 }],
+    });
+    assert.equal(
+      chart.comments.some((c) => c.includes("Intervalo médio")),
+      false,
+    );
+    assert.equal(
+      chart.comments.some((c) => c.includes("Peso:")),
+      false,
+    );
   });
 });

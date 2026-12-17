@@ -67,7 +67,10 @@ function dayOf(value: string): string {
 }
 
 function validDay(value: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+  return (
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    !Number.isNaN(Date.parse(`${value}T00:00:00Z`))
+  );
 }
 
 function fmtDay(day: string): string {
@@ -92,19 +95,31 @@ export function buildEvolutionChart(input: EvolutionInput): EvolutionChart {
   const series: EvolutionSeries[] = [];
   const comments: string[] = [];
 
-  const consultations = [...new Set(input.consultations.map(dayOf).filter(validDay))].sort();
+  const consultations = [
+    ...new Set(input.consultations.map(dayOf).filter(validDay)),
+  ].sort();
   if (consultations.length > 0) {
-    series.push({ id: "consultas", label: "Consultas registradas (acumulado)", points: cumulative(consultations) });
+    series.push({
+      id: "consultas",
+      label: "Consultas registradas (acumulado)",
+      points: cumulative(consultations),
+    });
     comments.push(
       `${consultations.length} consulta${consultations.length > 1 ? "s" : ""} registrada${consultations.length > 1 ? "s" : ""} entre ${fmtDay(consultations[0])} e ${fmtDay(consultations[consultations.length - 1])}.`,
     );
     if (consultations.length > 1) {
       const gaps: number[] = [];
       for (let i = 1; i < consultations.length; i += 1) {
-        gaps.push((Date.parse(`${consultations[i]}T00:00:00Z`) - Date.parse(`${consultations[i - 1]}T00:00:00Z`)) / 86_400_000);
+        gaps.push(
+          (Date.parse(`${consultations[i]}T00:00:00Z`) -
+            Date.parse(`${consultations[i - 1]}T00:00:00Z`)) /
+            86_400_000,
+        );
       }
       const avgMonths = gaps.reduce((a, b) => a + b, 0) / gaps.length / 30.4375;
-      comments.push(`Intervalo médio entre consultas: ${fmtNum(avgMonths)} meses.`);
+      comments.push(
+        `Intervalo médio entre consultas: ${fmtNum(avgMonths)} meses.`,
+      );
     }
   }
 
@@ -119,13 +134,19 @@ export function buildEvolutionChart(input: EvolutionInput): EvolutionChart {
     .filter((s) => validDay(dayOf(s.date)))
     .sort((a, b) => dayOf(a.date).localeCompare(dayOf(b.date)));
   if (scales.length > 0) {
-    series.push({ id: "questionarios", label: "Questionários respondidos (acumulado)", points: cumulative(scales.map((s) => dayOf(s.date))) });
+    series.push({
+      id: "questionarios",
+      label: "Questionários respondidos (acumulado)",
+      points: cumulative(scales.map((s) => dayOf(s.date))),
+    });
     comments.push(
       `${scales.length} questionário${scales.length > 1 ? "s" : ""} respondido${scales.length > 1 ? "s" : ""} entre ${fmtDay(dayOf(scales[0].date))} e ${fmtDay(dayOf(scales[scales.length - 1].date))}.`,
     );
   }
 
-  const diary = [...input.diaryEntries].filter((e) => validDay(e.entryDate)).sort((a, b) => a.entryDate.localeCompare(b.entryDate));
+  const diary = [...input.diaryEntries]
+    .filter((e) => validDay(e.entryDate))
+    .sort((a, b) => a.entryDate.localeCompare(b.entryDate));
   if (diary.length > 0) {
     const byMonth = new Map<string, number>();
     for (const entry of diary) {
@@ -135,26 +156,49 @@ export function buildEvolutionChart(input: EvolutionInput): EvolutionChart {
     series.push({
       id: "diario",
       label: "Registros do diário da família (por mês)",
-      points: [...byMonth.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, value })),
+      points: [...byMonth.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([date, value]) => ({ date, value })),
     });
-    comments.push(`Diário da família: ${diary.length} registro${diary.length > 1 ? "s" : ""} entre ${fmtDay(diary[0].entryDate)} e ${fmtDay(diary[diary.length - 1].entryDate)}.`);
+    comments.push(
+      `Diário da família: ${diary.length} registro${diary.length > 1 ? "s" : ""} entre ${fmtDay(diary[0].entryDate)} e ${fmtDay(diary[diary.length - 1].entryDate)}.`,
+    );
     const withMedication = diary.filter((e) => e.medicationTaken !== null);
     if (withMedication.length > 0) {
-      const taken = withMedication.filter((e) => e.medicationTaken === true).length;
-      comments.push(`Diário: medicamento marcado como tomado em ${taken} de ${withMedication.length} registros com medicação anotada.`);
+      const taken = withMedication.filter(
+        (e) => e.medicationTaken === true,
+      ).length;
+      comments.push(
+        `Diário: medicamento marcado como tomado em ${taken} de ${withMedication.length} registros com medicação anotada.`,
+      );
     }
   }
 
-  const anthro = [...(input.anthropometry ?? [])].filter((p) => validDay(dayOf(p.date))).sort((a, b) => dayOf(a.date).localeCompare(dayOf(b.date)));
-  const anthroSeries: Array<{ id: string; label: string; unit: string; pick: (p: EvolutionAnthropometryPoint) => number | null | undefined }> = [
+  const anthro = [...(input.anthropometry ?? [])]
+    .filter((p) => validDay(dayOf(p.date)))
+    .sort((a, b) => dayOf(a.date).localeCompare(dayOf(b.date)));
+  const anthroSeries: Array<{
+    id: string;
+    label: string;
+    unit: string;
+    pick: (p: EvolutionAnthropometryPoint) => number | null | undefined;
+  }> = [
     { id: "peso", label: "Peso", unit: "kg", pick: (p) => p.weightKg },
     { id: "altura", label: "Altura", unit: "cm", pick: (p) => p.heightCm },
-    { id: "perimetro-cefalico", label: "Perímetro cefálico", unit: "cm", pick: (p) => p.hcCm },
+    {
+      id: "perimetro-cefalico",
+      label: "Perímetro cefálico",
+      unit: "cm",
+      pick: (p) => p.hcCm,
+    },
   ];
   for (const def of anthroSeries) {
     const points = anthro
       .map((p) => ({ date: dayOf(p.date), value: def.pick(p) }))
-      .filter((p): p is EvolutionPoint => typeof p.value === "number" && Number.isFinite(p.value));
+      .filter(
+        (p): p is EvolutionPoint =>
+          typeof p.value === "number" && Number.isFinite(p.value),
+      );
     if (points.length === 0) continue;
     series.push({ id: def.id, label: def.label, unit: def.unit, points });
     if (points.length > 1) {
@@ -167,8 +211,18 @@ export function buildEvolutionChart(input: EvolutionInput): EvolutionChart {
   }
 
   if (series.length === 0) {
-    return { series, comments: ["Ainda não há registros suficientes para montar o gráfico de evolução."], period: null };
+    return {
+      series,
+      comments: [
+        "Ainda não há registros suficientes para montar o gráfico de evolução.",
+      ],
+      period: null,
+    };
   }
   const allDays = series.flatMap((s) => s.points.map((p) => p.date)).sort();
-  return { series, comments, period: { first: allDays[0], last: allDays[allDays.length - 1] } };
+  return {
+    series,
+    comments,
+    period: { first: allDays[0], last: allDays[allDays.length - 1] },
+  };
 }

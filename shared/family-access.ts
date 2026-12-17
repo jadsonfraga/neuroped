@@ -20,7 +20,9 @@
 
 export const FAMILY_ACCESS_VALIDITY_MONTHS = 6;
 export const FAMILY_ACCESS_SESSION_MAX_MS = 12 * 3_600_000;
-export const FAMILY_ACCESS_REMINDER_DAYS: ReadonlyArray<number> = Object.freeze([30, 7]);
+export const FAMILY_ACCESS_REMINDER_DAYS: ReadonlyArray<number> = Object.freeze(
+  [30, 7],
+);
 export const FAMILY_ACCESS_FEATURE_NEWS = "family_news";
 
 export const FAMILY_ACCESS_LIMITS = Object.freeze({
@@ -32,14 +34,20 @@ export const FAMILY_ACCESS_LIMITS = Object.freeze({
   maxFileNameChars: 120,
 });
 
-export const FAMILY_ACCESS_MESSAGES: Readonly<Record<"expired" | "revoked" | "invalid", string>> = Object.freeze({
+export const FAMILY_ACCESS_MESSAGES: Readonly<
+  Record<"expired" | "revoked" | "invalid", string>
+> = Object.freeze({
   expired:
     "O acesso da família encerrou: ele vale por 6 meses a partir da consulta. Para renovar, fale com a recepção da clínica — um novo acesso é gerado na próxima consulta.",
-  revoked: "Este acesso foi cancelado pela clínica. Fale com a recepção se precisar de um novo acesso.",
-  invalid: "Login ou código não conferem. Confira os dados entregues pela clínica e tente de novo.",
+  revoked:
+    "Este acesso foi cancelado pela clínica. Fale com a recepção se precisar de um novo acesso.",
+  invalid:
+    "Login ou código não conferem. Confira os dados entregues pela clínica e tente de novo.",
 });
 
-export type ValidationResult<T> = { ok: true; value: T } | { ok: false; message: string };
+export type ValidationResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; message: string };
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -54,7 +62,9 @@ export function addMonthsToDay(day: string, months: number): string | null {
   if (!isValidDay(day) || !Number.isInteger(months)) return null;
   const [year, month, date] = day.split("-").map(Number);
   const target = new Date(Date.UTC(year, month - 1 + months, 1));
-  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  const lastDay = new Date(
+    Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0),
+  ).getUTCDate();
   const clamped = Math.min(date, lastDay);
   const y = target.getUTCFullYear();
   const m = String(target.getUTCMonth() + 1).padStart(2, "0");
@@ -82,19 +92,25 @@ function pick(alphabet: string, bytes: Uint8Array): string {
 }
 
 /** Login legível e único por clínica: "familia-xxxxxxxx". */
-export function generateFamilyLogin(randomBytes: (n: number) => Uint8Array): string {
+export function generateFamilyLogin(
+  randomBytes: (n: number) => Uint8Array,
+): string {
   return `familia-${pick(LOGIN_ALPHABET, randomBytes(8))}`;
 }
 
 /** Código de acesso legível para entregar no papel: "XXXX-XXXX". */
-export function generateFamilyAccessCode(randomBytes: (n: number) => Uint8Array): string {
+export function generateFamilyAccessCode(
+  randomBytes: (n: number) => Uint8Array,
+): string {
   const raw = pick(CODE_ALPHABET, randomBytes(8));
   return `${raw.slice(0, 4)}-${raw.slice(4)}`;
 }
 
 /** Normaliza o código digitado pela família (sem hífen, maiúsculas). */
 export function normalizeFamilyAccessCode(value: unknown): string {
-  return typeof value === "string" ? value.replace(/[\s-]/g, "").toUpperCase() : "";
+  return typeof value === "string"
+    ? value.replace(/[\s-]/g, "").toUpperCase()
+    : "";
 }
 
 export type FamilyAccessState = "active" | "expired" | "revoked";
@@ -103,33 +119,53 @@ export interface FamilyAccessCredentialLike {
   expiresAt: string;
 }
 
-export function familyAccessState(credential: FamilyAccessCredentialLike, now: Date = new Date()): FamilyAccessState {
+export function familyAccessState(
+  credential: FamilyAccessCredentialLike,
+  now: Date = new Date(),
+): FamilyAccessState {
   if (credential.status === "revoked") return "revoked";
   if (Date.parse(credential.expiresAt) <= now.getTime()) return "expired";
   return "active";
 }
 
 /** A sessão morre com a credencial: vale até min(agora + 12 h, expiração da credencial). */
-export function familySessionExpiresAt(credentialExpiresAt: string, now: Date = new Date()): string {
+export function familySessionExpiresAt(
+  credentialExpiresAt: string,
+  now: Date = new Date(),
+): string {
   const cap = Date.parse(credentialExpiresAt);
-  if (now.getTime() + FAMILY_ACCESS_SESSION_MAX_MS >= cap) return credentialExpiresAt;
+  if (now.getTime() + FAMILY_ACCESS_SESSION_MAX_MS >= cap)
+    return credentialExpiresAt;
   return new Date(now.getTime() + FAMILY_ACCESS_SESSION_MAX_MS).toISOString();
 }
 
 /** Escopo estrito: a sessão da família só alcança o próprio paciente. */
-export function familyScopeAllows(sessionPatientId: string, requestedPatientId: string): boolean {
-  return typeof sessionPatientId === "string" && sessionPatientId.length > 0 && sessionPatientId === requestedPatientId;
+export function familyScopeAllows(
+  sessionPatientId: string,
+  requestedPatientId: string,
+): boolean {
+  return (
+    typeof sessionPatientId === "string" &&
+    sessionPatientId.length > 0 &&
+    sessionPatientId === requestedPatientId
+  );
 }
 
 function cleanText(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
-export function validateFamilyMessage(raw: unknown): ValidationResult<{ body: string }> {
+export function validateFamilyMessage(
+  raw: unknown,
+): ValidationResult<{ body: string }> {
   const body = cleanText(raw, FAMILY_ACCESS_LIMITS.maxMessageChars + 1);
-  if (!body) return { ok: false, message: "Escreva a mensagem antes de enviar." };
+  if (!body)
+    return { ok: false, message: "Escreva a mensagem antes de enviar." };
   if (body.length > FAMILY_ACCESS_LIMITS.maxMessageChars) {
-    return { ok: false, message: `A mensagem pode ter no máximo ${FAMILY_ACCESS_LIMITS.maxMessageChars} caracteres.` };
+    return {
+      ok: false,
+      message: `A mensagem pode ter no máximo ${FAMILY_ACCESS_LIMITS.maxMessageChars} caracteres.`,
+    };
   }
   return { ok: true, value: { body } };
 }
@@ -146,36 +182,87 @@ export interface FamilyDiaryEntry {
 
 const TIME_HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-export function validateFamilyDiaryEntry(raw: unknown, now: Date = new Date()): ValidationResult<FamilyDiaryEntry> {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, message: "Registro inválido." };
+export function validateFamilyDiaryEntry(
+  raw: unknown,
+  now: Date = new Date(),
+): ValidationResult<FamilyDiaryEntry> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    return { ok: false, message: "Registro inválido." };
   const input = raw as Record<string, unknown>;
   const entryDate = cleanText(input.entryDate, 10);
-  if (!isValidDay(entryDate)) return { ok: false, message: "Informe a data do registro (formato AAAA-MM-DD)." };
+  if (!isValidDay(entryDate))
+    return {
+      ok: false,
+      message: "Informe a data do registro (formato AAAA-MM-DD).",
+    };
   const todayUtc = now.toISOString().slice(0, 10);
-  if (entryDate > todayUtc) return { ok: false, message: "A data do registro não pode ser no futuro." };
+  if (entryDate > todayUtc)
+    return { ok: false, message: "A data do registro não pode ser no futuro." };
 
-  const medicationName = cleanText(input.medicationName, FAMILY_ACCESS_LIMITS.maxMedicationNameChars) || null;
-  const doseText = cleanText(input.doseText, FAMILY_ACCESS_LIMITS.maxDoseChars) || null;
+  const medicationName =
+    cleanText(
+      input.medicationName,
+      FAMILY_ACCESS_LIMITS.maxMedicationNameChars,
+    ) || null;
+  const doseText =
+    cleanText(input.doseText, FAMILY_ACCESS_LIMITS.maxDoseChars) || null;
   const takenAtRaw = cleanText(input.takenAt, 5);
-  const takenAt = takenAtRaw ? (TIME_HHMM.test(takenAtRaw) ? takenAtRaw : null) : null;
-  if (takenAtRaw && !takenAt) return { ok: false, message: "Horário do medicamento inválido (use HH:MM)." };
-  const medicationTaken = typeof input.medicationTaken === "boolean" ? input.medicationTaken : null;
-  const sleepNotes = cleanText(input.sleepNotes, FAMILY_ACCESS_LIMITS.maxDiaryTextChars) || null;
-  const behaviorNotes = cleanText(input.behaviorNotes, FAMILY_ACCESS_LIMITS.maxDiaryTextChars) || null;
+  const takenAt = takenAtRaw
+    ? TIME_HHMM.test(takenAtRaw)
+      ? takenAtRaw
+      : null
+    : null;
+  if (takenAtRaw && !takenAt)
+    return {
+      ok: false,
+      message: "Horário do medicamento inválido (use HH:MM).",
+    };
+  const medicationTaken =
+    typeof input.medicationTaken === "boolean" ? input.medicationTaken : null;
+  const sleepNotes =
+    cleanText(input.sleepNotes, FAMILY_ACCESS_LIMITS.maxDiaryTextChars) || null;
+  const behaviorNotes =
+    cleanText(input.behaviorNotes, FAMILY_ACCESS_LIMITS.maxDiaryTextChars) ||
+    null;
 
-  const hasMedication = medicationTaken !== null || doseText !== null || takenAt !== null;
+  const hasMedication =
+    medicationTaken !== null || doseText !== null || takenAt !== null;
   if (hasMedication && !medicationName) {
-    return { ok: false, message: "Para registrar o medicamento, informe o nome dele (como está na receita)." };
+    return {
+      ok: false,
+      message:
+        "Para registrar o medicamento, informe o nome dele (como está na receita).",
+    };
   }
   if (!hasMedication && !medicationName && !sleepNotes && !behaviorNotes) {
-    return { ok: false, message: "Preencha ao menos um item do registro: medicamento, sono ou comportamento." };
+    return {
+      ok: false,
+      message:
+        "Preencha ao menos um item do registro: medicamento, sono ou comportamento.",
+    };
   }
-  return { ok: true, value: { entryDate, medicationName, doseText, takenAt, medicationTaken, sleepNotes, behaviorNotes } };
+  return {
+    ok: true,
+    value: {
+      entryDate,
+      medicationName,
+      doseText,
+      takenAt,
+      medicationTaken,
+      sleepNotes,
+      behaviorNotes,
+    },
+  };
 }
 
 export type FamilyUploadKind = "exame" | "relatorio-escola";
-export const FAMILY_UPLOAD_KINDS: ReadonlyArray<FamilyUploadKind> = Object.freeze(["exame", "relatorio-escola"]);
-export const FAMILY_UPLOAD_MIME_TYPES: ReadonlyArray<string> = Object.freeze(["application/pdf", "image/jpeg", "image/png"]);
+export const FAMILY_UPLOAD_KINDS: ReadonlyArray<FamilyUploadKind> =
+  Object.freeze(["exame", "relatorio-escola"]);
+export const FAMILY_UPLOAD_MIME_TYPES: ReadonlyArray<string> = Object.freeze([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+]);
 
 export interface FamilyUploadMeta {
   kind: FamilyUploadKind;
@@ -184,21 +271,37 @@ export interface FamilyUploadMeta {
   sizeBytes: number;
 }
 
-export function validateFamilyUpload(raw: unknown): ValidationResult<FamilyUploadMeta> {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, message: "Arquivo inválido." };
+export function validateFamilyUpload(
+  raw: unknown,
+): ValidationResult<FamilyUploadMeta> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    return { ok: false, message: "Arquivo inválido." };
   const input = raw as Record<string, unknown>;
   const kind = cleanText(input.kind, 30) as FamilyUploadKind;
-  if (!FAMILY_UPLOAD_KINDS.includes(kind)) return { ok: false, message: "Tipo de envio inválido: escolha exame ou relatório da escola." };
+  if (!FAMILY_UPLOAD_KINDS.includes(kind))
+    return {
+      ok: false,
+      message: "Tipo de envio inválido: escolha exame ou relatório da escola.",
+    };
   const mimeType = cleanText(input.mimeType, 60);
   if (!FAMILY_UPLOAD_MIME_TYPES.includes(mimeType)) {
     return { ok: false, message: "Formato não aceito: envie PDF, JPG ou PNG." };
   }
-  const fileName = cleanText(input.fileName, FAMILY_ACCESS_LIMITS.maxFileNameChars);
-  if (!fileName || fileName.includes("/") || fileName.includes("\\") || fileName.includes("..")) {
+  const fileName = cleanText(
+    input.fileName,
+    FAMILY_ACCESS_LIMITS.maxFileNameChars,
+  );
+  if (
+    !fileName ||
+    fileName.includes("/") ||
+    fileName.includes("\\") ||
+    fileName.includes("..")
+  ) {
     return { ok: false, message: "Nome de arquivo inválido." };
   }
   const sizeBytes = typeof input.sizeBytes === "number" ? input.sizeBytes : NaN;
-  if (!Number.isInteger(sizeBytes) || sizeBytes <= 0) return { ok: false, message: "Tamanho do arquivo inválido." };
+  if (!Number.isInteger(sizeBytes) || sizeBytes <= 0)
+    return { ok: false, message: "Tamanho do arquivo inválido." };
   if (sizeBytes > FAMILY_ACCESS_LIMITS.maxUploadBytes) {
     return { ok: false, message: "Arquivo muito grande: o limite é de 10 MB." };
   }
@@ -222,7 +325,10 @@ const DAY_MS = 24 * 3_600_000;
  * pela geração de uma nova na consulta seguinte — ou expirada não lembra nada:
  * novo ciclo, novos lembretes.
  */
-export function dueFamilyReminders(credential: FamilyReminderLike, now: Date = new Date()): FamilyReminderKind[] {
+export function dueFamilyReminders(
+  credential: FamilyReminderLike,
+  now: Date = new Date(),
+): FamilyReminderKind[] {
   if (familyAccessState(credential, now) !== "active") return [];
   const expires = Date.parse(credential.expiresAt);
   const t = now.getTime();
@@ -246,21 +352,31 @@ export interface FamilyReminderContext {
 function formatDayPtBr(isoInstant: string): string {
   const date = new Date(isoInstant);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Sao_Paulo" }).format(date);
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "America/Sao_Paulo",
+  }).format(date);
 }
 
 /**
  * Texto do lembrete (mensagem de sistema da clínica na área da família).
  * Direciona à recepção pelo WhatsApp — o app não agenda consulta.
  */
-export function buildFamilyReminderText(kind: FamilyReminderKind, context: FamilyReminderContext): string {
+export function buildFamilyReminderText(
+  kind: FamilyReminderKind,
+  context: FamilyReminderContext,
+): string {
   const dia = formatDayPtBr(context.expiresAt);
   const lines = [
     kind === "retorno_30"
       ? `Lembrete da clínica: falta cerca de 1 mês para a data de retorno de 6 meses da consulta${dia ? ` (o acesso da família vale até ${dia})` : ""}.`
       : `Lembrete da clínica: a data de retorno de 6 meses da consulta está chegando${dia ? ` — o acesso da família vale até ${dia}` : ""}.`,
     "Para marcar o retorno, fale com a recepção da clínica pelo WhatsApp" +
-      (context.receptionWhatsappDisplay ? ` ${context.receptionWhatsappDisplay}` : "") +
+      (context.receptionWhatsappDisplay
+        ? ` ${context.receptionWhatsappDisplay}`
+        : "") +
       ". O agendamento é feito pela recepção; este espaço não marca consultas.",
   ];
   if (context.pendingForms && context.pendingForms > 0) {
@@ -269,21 +385,37 @@ export function buildFamilyReminderText(kind: FamilyReminderKind, context: Famil
     );
   }
   if (context.missingSchoolReport) {
-    lines.push("Se ainda não enviou, você pode enviar o relatório da escola (FAROL) aqui pela área da família, na parte de envios.");
+    lines.push(
+      "Se ainda não enviou, você pode enviar o relatório da escola (FAROL) aqui pela área da família, na parte de envios.",
+    );
   }
   if (context.clinicName) lines.push(context.clinicName);
   return lines.join("\n");
 }
 
-export type FamilyAgeBand = "0-1" | "2-3" | "4-5" | "6-9" | "10-13" | "14-17" | "18+";
+export type FamilyAgeBand =
+  | "0-1"
+  | "2-3"
+  | "4-5"
+  | "6-9"
+  | "10-13"
+  | "14-17"
+  | "18+";
 
 /** Faixa etária simples (anos completos) para filtrar novidades. Sem estimativa de desenvolvimento. */
-export function ageBandFor(birthDay: string, now: Date = new Date()): FamilyAgeBand | null {
+export function ageBandFor(
+  birthDay: string,
+  now: Date = new Date(),
+): FamilyAgeBand | null {
   if (!isValidDay(birthDay)) return null;
   const birth = new Date(`${birthDay}T00:00:00Z`);
   let years = now.getUTCFullYear() - birth.getUTCFullYear();
   const monthDiff = now.getUTCMonth() - birth.getUTCMonth();
-  if (monthDiff < 0 || (monthDiff === 0 && now.getUTCDate() < birth.getUTCDate())) years -= 1;
+  if (
+    monthDiff < 0 ||
+    (monthDiff === 0 && now.getUTCDate() < birth.getUTCDate())
+  )
+    years -= 1;
   if (years < 0) return null;
   if (years <= 1) return "0-1";
   if (years <= 3) return "2-3";
@@ -313,9 +445,16 @@ export function filterNovidadesForFamily<T extends FamilyNewsItem>(
 ): T[] {
   if (!filter.ageBand && filter.themes.length === 0) return [...items];
   return items.filter((item) => {
-    const bandOk = !item.faixasEtarias || item.faixasEtarias.length === 0 || !filter.ageBand || item.faixasEtarias.includes(filter.ageBand);
+    const bandOk =
+      !item.faixasEtarias ||
+      item.faixasEtarias.length === 0 ||
+      !filter.ageBand ||
+      item.faixasEtarias.includes(filter.ageBand);
     const themeOk =
-      !item.temas || item.temas.length === 0 || filter.themes.length === 0 || item.temas.some((tema) => filter.themes.includes(tema));
+      !item.temas ||
+      item.temas.length === 0 ||
+      filter.themes.length === 0 ||
+      item.temas.some((tema) => filter.themes.includes(tema));
     return bandOk && themeOk;
   });
 }

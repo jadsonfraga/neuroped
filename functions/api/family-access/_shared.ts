@@ -10,8 +10,16 @@ import {
   type FamilyReminderKind,
 } from "../../../shared/family-access";
 import { PUBLIC_IDENTITY } from "../../../shared/public-identity";
-import { buildEvolutionChart, type EvolutionInput } from "../../../shared/family-evolution";
-import { clinicalBlindIndex, currentClinicalEncryptionVersion, decryptClinicalJson, encryptClinicalJson } from "../tenant/_crypto";
+import {
+  buildEvolutionChart,
+  type EvolutionInput,
+} from "../../../shared/family-evolution";
+import {
+  clinicalBlindIndex,
+  currentClinicalEncryptionVersion,
+  decryptClinicalJson,
+  encryptClinicalJson,
+} from "../tenant/_crypto";
 import type { TenantEnv } from "../tenant/_core";
 
 const CODE_PURPOSE = "family-access-code";
@@ -21,7 +29,10 @@ const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/;
 function base64Url(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
 }
 
 function randomBytes(n: number): Uint8Array {
@@ -33,16 +44,35 @@ function randomBytes(n: number): Uint8Array {
 function constantTimeEqual(a: string, b: string): boolean {
   const n = Math.max(a.length, b.length);
   let diff = a.length ^ b.length;
-  for (let i = 0; i < n; i += 1) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  for (let i = 0; i < n; i += 1)
+    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
   return diff === 0;
 }
 
-async function verifyHash(env: TenantEnv, clinicId: string, purpose: string, plain: string, expectedHash: string): Promise<boolean> {
-  return constantTimeEqual(await clinicalBlindIndex(env, clinicId, purpose, plain), expectedHash);
+async function verifyHash(
+  env: TenantEnv,
+  clinicId: string,
+  purpose: string,
+  plain: string,
+  expectedHash: string,
+): Promise<boolean> {
+  return constantTimeEqual(
+    await clinicalBlindIndex(env, clinicId, purpose, plain),
+    expectedHash,
+  );
 }
 
-export async function hashFamilyAccessCode(env: TenantEnv, clinicId: string, code: string): Promise<string> {
-  return clinicalBlindIndex(env, clinicId, CODE_PURPOSE, normalizeFamilyAccessCode(code));
+export async function hashFamilyAccessCode(
+  env: TenantEnv,
+  clinicId: string,
+  code: string,
+): Promise<string> {
+  return clinicalBlindIndex(
+    env,
+    clinicId,
+    CODE_PURPOSE,
+    normalizeFamilyAccessCode(code),
+  );
 }
 
 /** Reivindicação atômica do lembrete: só grava se ainda não foi enviado, a credencial está ativa e não expirou. */
@@ -64,7 +94,14 @@ export async function familyAudit(
 ): Promise<void> {
   await db
     .prepare(FAMILY_AUDIT_SQL)
-    .bind(crypto.randomUUID(), clinicId, credentialId, patientId, action, new Date().toISOString())
+    .bind(
+      crypto.randomUUID(),
+      clinicId,
+      credentialId,
+      patientId,
+      action,
+      new Date().toISOString(),
+    )
     .run()
     .catch(() => undefined);
 }
@@ -84,9 +121,15 @@ export interface FamilyCredentialRow {
   created_at: string;
 }
 
-export async function patientBelongsToClinic(db: D1Database, clinicId: string, patientId: string): Promise<boolean> {
+export async function patientBelongsToClinic(
+  db: D1Database,
+  clinicId: string,
+  patientId: string,
+): Promise<boolean> {
   const row = await db
-    .prepare(`SELECT id FROM live_patients WHERE id = ? AND clinic_id = ? AND status <> 'merged' LIMIT 1`)
+    .prepare(
+      `SELECT id FROM live_patients WHERE id = ? AND clinic_id = ? AND status <> 'merged' LIMIT 1`,
+    )
     .bind(patientId, clinicId)
     .first<{ id: string }>();
   return Boolean(row);
@@ -126,7 +169,9 @@ export async function generateFamilyCredential(
   if (!expiresAt) throw new Error("FAMILY_ACCESS_INVALID_DATE");
   const now = new Date().toISOString();
   const previous = await db
-    .prepare(`SELECT id FROM family_access_credentials WHERE clinic_id = ? AND patient_id = ? AND status = 'active'`)
+    .prepare(
+      `SELECT id FROM family_access_credentials WHERE clinic_id = ? AND patient_id = ? AND status = 'active'`,
+    )
     .bind(input.clinicId, input.patientId)
     .all<{ id: string }>();
   const replaced = (previous.results ?? []).length > 0;
@@ -152,29 +197,71 @@ export async function generateFamilyCredential(
                 status, expires_at, created_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`,
           )
-          .bind(id, input.clinicId, input.patientId, input.createdByUserId, input.consultationRef ?? null, input.consultationDate, login, codeHash, expiresAt, now),
+          .bind(
+            id,
+            input.clinicId,
+            input.patientId,
+            input.createdByUserId,
+            input.consultationRef ?? null,
+            input.consultationDate,
+            login,
+            codeHash,
+            expiresAt,
+            now,
+          ),
         db
           .prepare(FAMILY_AUDIT_SQL)
-          .bind(crypto.randomUUID(), input.clinicId, id, input.patientId, input.revealEnvelope ? "auto_generated" : replaced ? "regenerated" : "created", now),
+          .bind(
+            crypto.randomUUID(),
+            input.clinicId,
+            id,
+            input.patientId,
+            input.revealEnvelope
+              ? "auto_generated"
+              : replaced
+                ? "regenerated"
+                : "created",
+            now,
+          ),
       ];
       if (input.revealEnvelope) {
-        const encryptedCode = await encryptClinicalJson(env, input.clinicId, `family-access-reveal:${id}`, code);
+        const encryptedCode = await encryptClinicalJson(
+          env,
+          input.clinicId,
+          `family-access-reveal:${id}`,
+          code,
+        );
         statements.push(
           db
             .prepare(
               `INSERT INTO family_access_reveals (credential_id, clinic_id, code_encrypted, encryption_version, created_at)
                VALUES (?, ?, ?, ?, ?)`,
             )
-            .bind(id, input.clinicId, encryptedCode, currentClinicalEncryptionVersion(env), now),
+            .bind(
+              id,
+              input.clinicId,
+              encryptedCode,
+              currentClinicalEncryptionVersion(env),
+              now,
+            ),
         );
       }
       await db.batch(statements);
-      return { id, login, code, expiresAt, consultationDate: input.consultationDate, replaced };
+      return {
+        id,
+        login,
+        code,
+        expiresAt,
+        consultationDate: input.consultationDate,
+        replaced,
+      };
     } catch (error) {
       lastError = error;
     }
   }
-  throw lastError instanceof Error ? lastError : new Error("FAMILY_ACCESS_GENERATE_FAILED");
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("FAMILY_ACCESS_GENERATE_FAILED");
 }
 
 /**
@@ -189,23 +276,35 @@ export async function consumeFamilyReveal(
   credentialId: string,
 ): Promise<string | null> {
   const row = await db
-    .prepare(`SELECT code_encrypted FROM family_access_reveals WHERE credential_id = ? AND clinic_id = ? LIMIT 1`)
+    .prepare(
+      `SELECT code_encrypted FROM family_access_reveals WHERE credential_id = ? AND clinic_id = ? LIMIT 1`,
+    )
     .bind(credentialId, clinicId)
     .first<{ code_encrypted: string }>();
   if (!row) return null;
   const deleted = await db
-    .prepare(`DELETE FROM family_access_reveals WHERE credential_id = ? AND clinic_id = ?`)
+    .prepare(
+      `DELETE FROM family_access_reveals WHERE credential_id = ? AND clinic_id = ?`,
+    )
     .bind(credentialId, clinicId)
     .run();
   if ((deleted.meta?.changes ?? 0) !== 1) return null;
   try {
-    return await decryptClinicalJson<string>(env, clinicId, `family-access-reveal:${credentialId}`, row.code_encrypted);
+    return await decryptClinicalJson<string>(
+      env,
+      clinicId,
+      `family-access-reveal:${credentialId}`,
+      row.code_encrypted,
+    );
   } catch {
     return null;
   }
 }
 
-export async function findCredentialByLogin(db: D1Database, login: string): Promise<FamilyCredentialRow | null> {
+export async function findCredentialByLogin(
+  db: D1Database,
+  login: string,
+): Promise<FamilyCredentialRow | null> {
   return db
     .prepare(
       `SELECT id, clinic_id, patient_id, consultation_date, login, code_hash, status, expires_at,
@@ -216,8 +315,18 @@ export async function findCredentialByLogin(db: D1Database, login: string): Prom
     .first<FamilyCredentialRow>();
 }
 
-export async function verifyFamilyCode(env: TenantEnv, credential: FamilyCredentialRow, code: string): Promise<boolean> {
-  return verifyHash(env, credential.clinic_id, CODE_PURPOSE, normalizeFamilyAccessCode(code), credential.code_hash);
+export async function verifyFamilyCode(
+  env: TenantEnv,
+  credential: FamilyCredentialRow,
+  code: string,
+): Promise<boolean> {
+  return verifyHash(
+    env,
+    credential.clinic_id,
+    CODE_PURPOSE,
+    normalizeFamilyAccessCode(code),
+    credential.code_hash,
+  );
 }
 
 export interface FamilySessionRow {
@@ -237,29 +346,48 @@ export async function createFamilySession(
 ): Promise<{ token: string; expiresAt: string }> {
   const sessionId = crypto.randomUUID();
   const secret = base64Url(randomBytes(32));
-  const tokenHash = await clinicalBlindIndex(env, credential.clinic_id, SESSION_PURPOSE, secret);
+  const tokenHash = await clinicalBlindIndex(
+    env,
+    credential.clinic_id,
+    SESSION_PURPOSE,
+    secret,
+  );
   const expiresAt = familySessionExpiresAt(credential.expires_at, now);
   await db
     .prepare(
       `INSERT INTO family_access_sessions (id, credential_id, clinic_id, patient_id, token_hash, expires_at, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(sessionId, credential.id, credential.clinic_id, credential.patient_id, tokenHash, expiresAt, now.toISOString())
+    .bind(
+      sessionId,
+      credential.id,
+      credential.clinic_id,
+      credential.patient_id,
+      tokenHash,
+      expiresAt,
+      now.toISOString(),
+    )
     .run();
   return { token: `${sessionId}.${secret}`, expiresAt };
 }
 
 export function readFamilySessionToken(request: Request): string {
   const authorization = request.headers.get("Authorization") ?? "";
-  return authorization.startsWith("Family ") ? authorization.slice(7).trim() : "";
+  return authorization.startsWith("Family ")
+    ? authorization.slice(7).trim()
+    : "";
 }
 
-export function parseFamilySessionToken(token: string): { sessionId: string; secret: string } | null {
+export function parseFamilySessionToken(
+  token: string,
+): { sessionId: string; secret: string } | null {
   const sep = token.indexOf(".");
   if (sep <= 0 || sep !== token.lastIndexOf(".")) return null;
   const sessionId = token.slice(0, sep);
   const secret = token.slice(sep + 1);
-  return ID_PATTERN.test(sessionId) && /^[A-Za-z0-9_-]{40,80}$/.test(secret) ? { sessionId, secret } : null;
+  return ID_PATTERN.test(sessionId) && /^[A-Za-z0-9_-]{40,80}$/.test(secret)
+    ? { sessionId, secret }
+    : null;
 }
 
 export interface ResolvedFamilySession {
@@ -271,13 +399,20 @@ export interface ResolvedFamilySession {
 
 export type FamilySessionResolution =
   | { ok: true; value: ResolvedFamilySession }
-  | { ok: false; reason: "invalid" | "expired" | "revoked" | "clinic_unavailable" };
+  | {
+      ok: false;
+      reason: "invalid" | "expired" | "revoked" | "clinic_unavailable";
+    };
 
 /**
  * Resolve a sessão e REVALIDA a credencial a cada chamada: se a credencial
  * expirou ou foi revogada depois do login, a sessão para de funcionar aqui.
  */
-export async function resolveFamilySession(db: D1Database, env: TenantEnv, request: Request): Promise<FamilySessionResolution> {
+export async function resolveFamilySession(
+  db: D1Database,
+  env: TenantEnv,
+  request: Request,
+): Promise<FamilySessionResolution> {
   const parsed = parseFamilySessionToken(readFamilySessionToken(request));
   if (!parsed) return { ok: false, reason: "invalid" };
   const row = await db
@@ -302,10 +437,19 @@ export async function resolveFamilySession(db: D1Database, env: TenantEnv, reque
     token_hash: String(row.token_hash),
     expires_at: String(row.session_expires_at),
   };
-  if (!(await verifyHash(env, session.clinic_id, SESSION_PURPOSE, parsed.secret, session.token_hash))) {
+  if (
+    !(await verifyHash(
+      env,
+      session.clinic_id,
+      SESSION_PURPOSE,
+      parsed.secret,
+      session.token_hash,
+    ))
+  ) {
     return { ok: false, reason: "invalid" };
   }
-  if (Date.parse(session.expires_at) <= Date.now()) return { ok: false, reason: "expired" };
+  if (Date.parse(session.expires_at) <= Date.now())
+    return { ok: false, reason: "expired" };
   const credential: FamilyCredentialRow = {
     id: String(row.cred_id),
     clinic_id: session.clinic_id,
@@ -320,12 +464,21 @@ export async function resolveFamilySession(db: D1Database, env: TenantEnv, reque
     last_login_at: (row.last_login_at as string | null) ?? null,
     created_at: String(row.created_at),
   };
-  if (String(row.clinic_status) !== "active") return { ok: false, reason: "clinic_unavailable" };
-  const state = familyAccessState({ status: credential.status, expiresAt: credential.expires_at });
+  if (String(row.clinic_status) !== "active")
+    return { ok: false, reason: "clinic_unavailable" };
+  const state = familyAccessState({
+    status: credential.status,
+    expiresAt: credential.expires_at,
+  });
   if (state !== "active") return { ok: false, reason: state };
   return {
     ok: true,
-    value: { session, credential, clinicName: String(row.clinic_name), clinicStatus: String(row.clinic_status) },
+    value: {
+      session,
+      credential,
+      clinicName: String(row.clinic_name),
+      clinicStatus: String(row.clinic_status),
+    },
   };
 }
 
@@ -355,7 +508,17 @@ export async function materializeDueReminders(
     const nowIso = now.toISOString();
     const claim = await db
       .prepare(CLAIM_REMINDER_SQL)
-      .bind(kind, nowIso, kind, nowIso, credential.id, credential.clinic_id, nowIso, kind, kind)
+      .bind(
+        kind,
+        nowIso,
+        kind,
+        nowIso,
+        credential.id,
+        credential.clinic_id,
+        nowIso,
+        kind,
+        kind,
+      )
       .run();
     if ((claim.meta?.changes ?? 0) !== 1) continue;
     const pending = await db
@@ -366,7 +529,9 @@ export async function materializeDueReminders(
       .bind(credential.clinic_id, credential.patient_id, nowIso)
       .first<{ n: number }>();
     const schoolReport = await db
-      .prepare(`SELECT id FROM family_uploads WHERE clinic_id = ? AND patient_id = ? AND kind = 'relatorio-escola' LIMIT 1`)
+      .prepare(
+        `SELECT id FROM family_uploads WHERE clinic_id = ? AND patient_id = ? AND kind = 'relatorio-escola' LIMIT 1`,
+      )
       .bind(credential.clinic_id, credential.patient_id)
       .first<{ id: string }>();
     const body = buildFamilyReminderText(kind, {
@@ -377,7 +542,12 @@ export async function materializeDueReminders(
       missingSchoolReport: !schoolReport,
     });
     const messageId = crypto.randomUUID();
-    const encrypted = await encryptClinicalJson(env, credential.clinic_id, `family-contact-message:${messageId}`, body);
+    const encrypted = await encryptClinicalJson(
+      env,
+      credential.clinic_id,
+      `family-contact-message:${messageId}`,
+      body,
+    );
     await db.batch([
       db
         .prepare(
@@ -385,10 +555,26 @@ export async function materializeDueReminders(
              (id, clinic_id, patient_id, credential_id, author_type, author_user_id, body_encrypted, encryption_version, reminder_kind, created_at)
            VALUES (?, ?, ?, ?, 'system', NULL, ?, ?, ?, ?)`,
         )
-        .bind(messageId, credential.clinic_id, credential.patient_id, credential.id, encrypted, currentClinicalEncryptionVersion(env), kind, nowIso),
+        .bind(
+          messageId,
+          credential.clinic_id,
+          credential.patient_id,
+          credential.id,
+          encrypted,
+          currentClinicalEncryptionVersion(env),
+          kind,
+          nowIso,
+        ),
       db
         .prepare(FAMILY_AUDIT_SQL)
-        .bind(crypto.randomUUID(), credential.clinic_id, credential.id, credential.patient_id, kind === "retorno_30" ? "reminder_30" : "reminder_7", nowIso),
+        .bind(
+          crypto.randomUUID(),
+          credential.clinic_id,
+          credential.id,
+          credential.patient_id,
+          kind === "retorno_30" ? "reminder_30" : "reminder_7",
+          nowIso,
+        ),
     ]);
     sent.push(kind);
   }
@@ -402,12 +588,20 @@ export async function materializeDueReminders(
  * da família. Antropometria NÃO entra: hoje ela vive em texto livre do exame
  * físico, sem campo estruturado — a série só aparece se um dia houver fonte.
  */
-export async function loadEvolutionChart(db: D1Database, clinicId: string, patientId: string) {
+export async function loadEvolutionChart(
+  db: D1Database,
+  clinicId: string,
+  patientId: string,
+) {
   const appointments = await db
-    .prepare(`SELECT starts_at_local, status FROM appointments WHERE clinic_id = ? AND patient_id = ?`)
+    .prepare(
+      `SELECT starts_at_local, status FROM appointments WHERE clinic_id = ? AND patient_id = ?`,
+    )
     .bind(clinicId, patientId)
     .all<{ starts_at_local: string; status: string }>()
-    .catch(() => ({ results: [] as Array<{ starts_at_local: string; status: string }> }));
+    .catch(() => ({
+      results: [] as Array<{ starts_at_local: string; status: string }>,
+    }));
   const rows = appointments.results ?? [];
   const consultationDays = new Set<string>();
   let completed = 0;
@@ -421,11 +615,14 @@ export async function loadEvolutionChart(db: D1Database, clinicId: string, patie
     else if (row.status === "cancelled") cancelled += 1;
   }
   const credentialDays = await db
-    .prepare(`SELECT consultation_date FROM family_access_credentials WHERE clinic_id = ? AND patient_id = ?`)
+    .prepare(
+      `SELECT consultation_date FROM family_access_credentials WHERE clinic_id = ? AND patient_id = ?`,
+    )
     .bind(clinicId, patientId)
     .all<{ consultation_date: string }>()
     .catch(() => ({ results: [] as Array<{ consultation_date: string }> }));
-  for (const row of credentialDays.results ?? []) consultationDays.add(row.consultation_date);
+  for (const row of credentialDays.results ?? [])
+    consultationDays.add(row.consultation_date);
 
   const scales = await db
     .prepare(
@@ -435,15 +632,30 @@ export async function loadEvolutionChart(db: D1Database, clinicId: string, patie
     )
     .bind(clinicId, patientId)
     .all<{ scale_id: string; submitted_at: string }>()
-    .catch(() => ({ results: [] as Array<{ scale_id: string; submitted_at: string }> }));
+    .catch(() => ({
+      results: [] as Array<{ scale_id: string; submitted_at: string }>,
+    }));
 
   const diaryRows = await db
-    .prepare(`SELECT id, entry_date, payload_encrypted FROM family_diary_entries WHERE clinic_id = ? AND patient_id = ? AND status = 'active' ORDER BY entry_date ASC`)
+    .prepare(
+      `SELECT id, entry_date, payload_encrypted FROM family_diary_entries WHERE clinic_id = ? AND patient_id = ? AND status = 'active' ORDER BY entry_date ASC`,
+    )
     .bind(clinicId, patientId)
     .all<{ id: string; entry_date: string; payload_encrypted: string }>()
-    .catch(() => ({ results: [] as Array<{ id: string; entry_date: string; payload_encrypted: string }> }));
+    .catch(() => ({
+      results: [] as Array<{
+        id: string;
+        entry_date: string;
+        payload_encrypted: string;
+      }>,
+    }));
 
-  return { consultationDays, attendance: { completed, noShow, cancelled }, scaleRows: scales.results ?? [], diaryRows: diaryRows.results ?? [] };
+  return {
+    consultationDays,
+    attendance: { completed, noShow, cancelled },
+    scaleRows: scales.results ?? [],
+    diaryRows: diaryRows.results ?? [],
+  };
 }
 
 export async function buildEvolutionForPatient(
@@ -461,13 +673,19 @@ export async function buildEvolutionForPatient(
       `family-diary-entry:${row.id}`,
       row.payload_encrypted,
     ).catch(() => null);
-    const taken = typeof payload?.medicationTaken === "boolean" ? payload.medicationTaken : null;
+    const taken =
+      typeof payload?.medicationTaken === "boolean"
+        ? payload.medicationTaken
+        : null;
     diaryEntries.push({ entryDate: row.entry_date, medicationTaken: taken });
   }
   return buildEvolutionChart({
     consultations: [...data.consultationDays],
     attendance: data.attendance,
-    scaleSubmissions: data.scaleRows.map((r) => ({ date: r.submitted_at, label: r.scale_id })),
+    scaleSubmissions: data.scaleRows.map((r) => ({
+      date: r.submitted_at,
+      label: r.scale_id,
+    })),
     diaryEntries,
   });
 }

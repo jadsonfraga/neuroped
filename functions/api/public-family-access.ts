@@ -10,9 +10,16 @@ import {
 import { EVOLUTION_FAMILY_NOTE } from "../../shared/family-evolution";
 import { PUBLIC_IDENTITY } from "../../shared/public-identity";
 import { extractDocumentForFamily } from "./family-portal/_shared";
-import { cleanIntakeText, requireRemoteIntakeConfiguration } from "./intake/_shared";
+import {
+  cleanIntakeText,
+  requireRemoteIntakeConfiguration,
+} from "./intake/_shared";
 import { tenantError, tenantJson, type TenantEnv } from "./tenant/_core";
-import { currentClinicalEncryptionVersion, decryptClinicalJson, encryptClinicalJson } from "./tenant/_crypto";
+import {
+  currentClinicalEncryptionVersion,
+  decryptClinicalJson,
+  encryptClinicalJson,
+} from "./tenant/_crypto";
 import {
   buildEvolutionForPatient,
   createFamilySession,
@@ -31,33 +38,76 @@ import {
  * é recusada em tudo (ler e escrever), com mensagem clara em pt-BR.
  */
 
-async function requireSession(context: { env: TenantEnv; request: Request }): Promise<
+async function requireSession(context: {
+  env: TenantEnv;
+  request: Request;
+}): Promise<
   { ok: true; value: ResolvedFamilySession } | { ok: false; response: Response }
 > {
   const db = context.env.DB;
-  if (!db) return { ok: false, response: tenantError("Serviço indisponível.", "SAAS_DB_NOT_CONFIGURED", 503) };
+  if (!db)
+    return {
+      ok: false,
+      response: tenantError(
+        "Serviço indisponível.",
+        "SAAS_DB_NOT_CONFIGURED",
+        503,
+      ),
+    };
   const configError = requireRemoteIntakeConfiguration(context.env);
   if (configError) return { ok: false, response: configError };
   const resolved = await resolveFamilySession(db, context.env, context.request);
   if (!resolved.ok) {
     if (resolved.reason === "expired") {
-      return { ok: false, response: tenantError(FAMILY_ACCESS_MESSAGES.expired, "FAMILY_ACCESS_EXPIRED", 410) };
+      return {
+        ok: false,
+        response: tenantError(
+          FAMILY_ACCESS_MESSAGES.expired,
+          "FAMILY_ACCESS_EXPIRED",
+          410,
+        ),
+      };
     }
     if (resolved.reason === "revoked") {
-      return { ok: false, response: tenantError(FAMILY_ACCESS_MESSAGES.revoked, "FAMILY_ACCESS_REVOKED", 410) };
+      return {
+        ok: false,
+        response: tenantError(
+          FAMILY_ACCESS_MESSAGES.revoked,
+          "FAMILY_ACCESS_REVOKED",
+          410,
+        ),
+      };
     }
     if (resolved.reason === "clinic_unavailable") {
-      return { ok: false, response: tenantError("Este conteúdo não está mais disponível.", "CLINIC_UNAVAILABLE", 410) };
+      return {
+        ok: false,
+        response: tenantError(
+          "Este conteúdo não está mais disponível.",
+          "CLINIC_UNAVAILABLE",
+          410,
+        ),
+      };
     }
-    return { ok: false, response: tenantError("Sessão inválida. Entre novamente com o login e o código entregues pela clínica.", "FAMILY_SESSION_INVALID", 401) };
+    return {
+      ok: false,
+      response: tenantError(
+        "Sessão inválida. Entre novamente com o login e o código entregues pela clínica.",
+        "FAMILY_SESSION_INVALID",
+        401,
+      ),
+    };
   }
   return { ok: true, value: resolved.value };
 }
 
-async function readJson(request: Request): Promise<Record<string, unknown> | null> {
+async function readJson(
+  request: Request,
+): Promise<Record<string, unknown> | null> {
   try {
     const value = await request.json();
-    return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : null;
   } catch {
     return null;
   }
@@ -71,7 +121,13 @@ interface MessageRow {
   created_at: string;
 }
 
-async function listMessages(db: D1Database, env: TenantEnv, clinicId: string, patientId: string, limit = 100) {
+async function listMessages(
+  db: D1Database,
+  env: TenantEnv,
+  clinicId: string,
+  patientId: string,
+  limit = 100,
+) {
   const rows = await db
     .prepare(
       `SELECT id, author_type, body_encrypted, reminder_kind, created_at
@@ -83,8 +139,19 @@ async function listMessages(db: D1Database, env: TenantEnv, clinicId: string, pa
   const messages = [];
   for (const row of rows.results ?? []) {
     try {
-      const body = await decryptClinicalJson<string>(env, clinicId, `family-contact-message:${row.id}`, row.body_encrypted);
-      messages.push({ id: row.id, authorType: row.author_type, body, reminderKind: row.reminder_kind, createdAt: row.created_at });
+      const body = await decryptClinicalJson<string>(
+        env,
+        clinicId,
+        `family-contact-message:${row.id}`,
+        row.body_encrypted,
+      );
+      messages.push({
+        id: row.id,
+        authorType: row.author_type,
+        body,
+        reminderKind: row.reminder_kind,
+        createdAt: row.created_at,
+      });
     } catch {
       // Mensagem ilegível não derruba a conversa inteira.
     }
@@ -94,7 +161,8 @@ async function listMessages(db: D1Database, env: TenantEnv, clinicId: string, pa
 
 export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   const db = context.env.DB;
-  if (!db) return tenantError("Serviço indisponível.", "SAAS_DB_NOT_CONFIGURED", 503);
+  if (!db)
+    return tenantError("Serviço indisponível.", "SAAS_DB_NOT_CONFIGURED", 503);
   const configError = requireRemoteIntakeConfiguration(context.env);
   if (configError) return configError;
   const view = new URL(context.request.url).searchParams.get("view") ?? "login";
@@ -104,33 +172,88 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     if (!body) return tenantError("Corpo JSON inválido.", "INVALID_JSON", 400);
     const login = cleanIntakeText(body.login, 80).toLowerCase();
     const code = cleanIntakeText(body.code, 40);
-    if (!login || !code) return tenantError(FAMILY_ACCESS_MESSAGES.invalid, "FAMILY_ACCESS_INVALID", 401);
+    if (!login || !code)
+      return tenantError(
+        FAMILY_ACCESS_MESSAGES.invalid,
+        "FAMILY_ACCESS_INVALID",
+        401,
+      );
     const credential = await findCredentialByLogin(db, login);
-    if (!credential || !(await verifyFamilyCode(context.env, credential, code))) {
-      if (credential) await familyAudit(db, credential.clinic_id, credential.id, credential.patient_id, "login_denied_invalid");
-      return tenantError(FAMILY_ACCESS_MESSAGES.invalid, "FAMILY_ACCESS_INVALID", 401);
+    if (
+      !credential ||
+      !(await verifyFamilyCode(context.env, credential, code))
+    ) {
+      if (credential)
+        await familyAudit(
+          db,
+          credential.clinic_id,
+          credential.id,
+          credential.patient_id,
+          "login_denied_invalid",
+        );
+      return tenantError(
+        FAMILY_ACCESS_MESSAGES.invalid,
+        "FAMILY_ACCESS_INVALID",
+        401,
+      );
     }
     const clinic = await db
       .prepare(`SELECT name, status FROM clinics WHERE id = ? LIMIT 1`)
       .bind(credential.clinic_id)
       .first<{ name: string; status: string }>();
-    if (!clinic || clinic.status !== "active") return tenantError("Este conteúdo não está mais disponível.", "CLINIC_UNAVAILABLE", 410);
-    const state = familyAccessState({ status: credential.status, expiresAt: credential.expires_at });
+    if (!clinic || clinic.status !== "active")
+      return tenantError(
+        "Este conteúdo não está mais disponível.",
+        "CLINIC_UNAVAILABLE",
+        410,
+      );
+    const state = familyAccessState({
+      status: credential.status,
+      expiresAt: credential.expires_at,
+    });
     if (state === "expired") {
-      await familyAudit(db, credential.clinic_id, credential.id, credential.patient_id, "login_denied_expired");
-      return tenantError(FAMILY_ACCESS_MESSAGES.expired, "FAMILY_ACCESS_EXPIRED", 410);
+      await familyAudit(
+        db,
+        credential.clinic_id,
+        credential.id,
+        credential.patient_id,
+        "login_denied_expired",
+      );
+      return tenantError(
+        FAMILY_ACCESS_MESSAGES.expired,
+        "FAMILY_ACCESS_EXPIRED",
+        410,
+      );
     }
     if (state === "revoked") {
-      await familyAudit(db, credential.clinic_id, credential.id, credential.patient_id, "login_denied_revoked");
-      return tenantError(FAMILY_ACCESS_MESSAGES.revoked, "FAMILY_ACCESS_REVOKED", 410);
+      await familyAudit(
+        db,
+        credential.clinic_id,
+        credential.id,
+        credential.patient_id,
+        "login_denied_revoked",
+      );
+      return tenantError(
+        FAMILY_ACCESS_MESSAGES.revoked,
+        "FAMILY_ACCESS_REVOKED",
+        410,
+      );
     }
     const session = await createFamilySession(db, context.env, credential);
     const nowIso = new Date().toISOString();
     await db
-      .prepare(`UPDATE family_access_credentials SET last_login_at = ? WHERE id = ? AND clinic_id = ?`)
+      .prepare(
+        `UPDATE family_access_credentials SET last_login_at = ? WHERE id = ? AND clinic_id = ?`,
+      )
       .bind(nowIso, credential.id, credential.clinic_id)
       .run();
-    await familyAudit(db, credential.clinic_id, credential.id, credential.patient_id, "login_ok");
+    await familyAudit(
+      db,
+      credential.clinic_id,
+      credential.id,
+      credential.patient_id,
+      "login_ok",
+    );
     await materializeDueReminders(db, context.env, credential, clinic.name);
     return tenantJson({
       sessionToken: session.token,
@@ -148,7 +271,12 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   const patientId = credential.patient_id;
 
   if (view === "logout") {
-    await db.prepare(`DELETE FROM family_access_sessions WHERE id = ? AND clinic_id = ?`).bind(session.id, clinicId).run();
+    await db
+      .prepare(
+        `DELETE FROM family_access_sessions WHERE id = ? AND clinic_id = ?`,
+      )
+      .bind(session.id, clinicId)
+      .run();
     await familyAudit(db, clinicId, credential.id, patientId, "logout");
     return tenantJson({ ok: true });
   }
@@ -156,9 +284,15 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   if (view === "messages") {
     const body = await readJson(context.request);
     const validated = validateFamilyMessage(body?.body);
-    if (!validated.ok) return tenantError(validated.message, "VALIDATION_ERROR", 400);
+    if (!validated.ok)
+      return tenantError(validated.message, "VALIDATION_ERROR", 400);
     const id = crypto.randomUUID();
-    const encrypted = await encryptClinicalJson(context.env, clinicId, `family-contact-message:${id}`, validated.value.body);
+    const encrypted = await encryptClinicalJson(
+      context.env,
+      clinicId,
+      `family-contact-message:${id}`,
+      validated.value.body,
+    );
     const nowIso = new Date().toISOString();
     await db.batch([
       db
@@ -167,9 +301,19 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
              (id, clinic_id, patient_id, credential_id, author_type, author_user_id, body_encrypted, encryption_version, created_at)
            VALUES (?, ?, ?, ?, 'family', NULL, ?, ?, ?)`,
         )
-        .bind(id, clinicId, patientId, credential.id, encrypted, currentClinicalEncryptionVersion(context.env), nowIso),
+        .bind(
+          id,
+          clinicId,
+          patientId,
+          credential.id,
+          encrypted,
+          currentClinicalEncryptionVersion(context.env),
+          nowIso,
+        ),
       db
-        .prepare(`INSERT INTO family_access_audit_log (id, clinic_id, credential_id, patient_id, action, created_at) VALUES (?, ?, ?, ?, 'message_family', ?)`)
+        .prepare(
+          `INSERT INTO family_access_audit_log (id, clinic_id, credential_id, patient_id, action, created_at) VALUES (?, ?, ?, ?, 'message_family', ?)`,
+        )
         .bind(crypto.randomUUID(), clinicId, credential.id, patientId, nowIso),
     ]);
     return tenantJson({ id, createdAt: nowIso }, 201);
@@ -178,9 +322,15 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   if (view === "diary") {
     const body = await readJson(context.request);
     const validated = validateFamilyDiaryEntry(body);
-    if (!validated.ok) return tenantError(validated.message, "VALIDATION_ERROR", 400);
+    if (!validated.ok)
+      return tenantError(validated.message, "VALIDATION_ERROR", 400);
     const id = crypto.randomUUID();
-    const encrypted = await encryptClinicalJson(context.env, clinicId, `family-diary-entry:${id}`, validated.value);
+    const encrypted = await encryptClinicalJson(
+      context.env,
+      clinicId,
+      `family-diary-entry:${id}`,
+      validated.value,
+    );
     const nowIso = new Date().toISOString();
     await db.batch([
       db
@@ -188,9 +338,20 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
           `INSERT INTO family_diary_entries (id, clinic_id, patient_id, credential_id, entry_date, payload_encrypted, encryption_version, created_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .bind(id, clinicId, patientId, credential.id, validated.value.entryDate, encrypted, currentClinicalEncryptionVersion(context.env), nowIso),
+        .bind(
+          id,
+          clinicId,
+          patientId,
+          credential.id,
+          validated.value.entryDate,
+          encrypted,
+          currentClinicalEncryptionVersion(context.env),
+          nowIso,
+        ),
       db
-        .prepare(`INSERT INTO family_access_audit_log (id, clinic_id, credential_id, patient_id, action, created_at) VALUES (?, ?, ?, ?, 'diary_entry', ?)`)
+        .prepare(
+          `INSERT INTO family_access_audit_log (id, clinic_id, credential_id, patient_id, action, created_at) VALUES (?, ?, ?, ?, 'diary_entry', ?)`,
+        )
         .bind(crypto.randomUUID(), clinicId, credential.id, patientId, nowIso),
     ]);
     return tenantJson({ id, entryDate: validated.value.entryDate }, 201);
@@ -202,16 +363,30 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     const contentBase64 = cleanIntakeText(body.contentBase64, 14_000_000);
     const compact = contentBase64.replace(/\s/g, "");
     const padding = compact.endsWith("==") ? 2 : compact.endsWith("=") ? 1 : 0;
-    const sizeBytes = compact ? Math.floor((compact.length * 3) / 4) - padding : 0;
-    const validated = validateFamilyUpload({ kind: body.kind, fileName: body.fileName, mimeType: body.mimeType, sizeBytes });
-    if (!validated.ok) return tenantError(validated.message, "VALIDATION_ERROR", 400);
-    if (!contentBase64) return tenantError("Arquivo vazio.", "VALIDATION_ERROR", 400);
-    const id = crypto.randomUUID();
-    const encrypted = await encryptClinicalJson(context.env, clinicId, `family-upload:${id}`, {
-      fileName: validated.value.fileName,
-      mimeType: validated.value.mimeType,
-      contentBase64,
+    const sizeBytes = compact
+      ? Math.floor((compact.length * 3) / 4) - padding
+      : 0;
+    const validated = validateFamilyUpload({
+      kind: body.kind,
+      fileName: body.fileName,
+      mimeType: body.mimeType,
+      sizeBytes,
     });
+    if (!validated.ok)
+      return tenantError(validated.message, "VALIDATION_ERROR", 400);
+    if (!contentBase64)
+      return tenantError("Arquivo vazio.", "VALIDATION_ERROR", 400);
+    const id = crypto.randomUUID();
+    const encrypted = await encryptClinicalJson(
+      context.env,
+      clinicId,
+      `family-upload:${id}`,
+      {
+        fileName: validated.value.fileName,
+        mimeType: validated.value.mimeType,
+        contentBase64,
+      },
+    );
     const nowIso = new Date().toISOString();
     await db.batch([
       db
@@ -219,12 +394,29 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
           `INSERT INTO family_uploads (id, clinic_id, patient_id, credential_id, kind, file_name, mime_type, size_bytes, content_encrypted, encryption_version, created_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .bind(id, clinicId, patientId, credential.id, validated.value.kind, validated.value.fileName, validated.value.mimeType, validated.value.sizeBytes, encrypted, currentClinicalEncryptionVersion(context.env), nowIso),
+        .bind(
+          id,
+          clinicId,
+          patientId,
+          credential.id,
+          validated.value.kind,
+          validated.value.fileName,
+          validated.value.mimeType,
+          validated.value.sizeBytes,
+          encrypted,
+          currentClinicalEncryptionVersion(context.env),
+          nowIso,
+        ),
       db
-        .prepare(`INSERT INTO family_access_audit_log (id, clinic_id, credential_id, patient_id, action, created_at) VALUES (?, ?, ?, ?, 'upload', ?)`)
+        .prepare(
+          `INSERT INTO family_access_audit_log (id, clinic_id, credential_id, patient_id, action, created_at) VALUES (?, ?, ?, ?, 'upload', ?)`,
+        )
         .bind(crypto.randomUUID(), clinicId, credential.id, patientId, nowIso),
     ]);
-    return tenantJson({ id, kind: validated.value.kind, fileName: validated.value.fileName }, 201);
+    return tenantJson(
+      { id, kind: validated.value.kind, fileName: validated.value.fileName },
+      201,
+    );
   }
 
   return tenantError("Ação inválida.", "VALIDATION_ERROR", 400);
@@ -240,9 +432,19 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
   const view = new URL(context.request.url).searchParams.get("view") ?? "area";
 
   if (view === "area") {
-    const reminders = await materializeDueReminders(db, context.env, credential, clinicName);
+    const reminders = await materializeDueReminders(
+      db,
+      context.env,
+      credential,
+      clinicName,
+    );
     const dueNow = dueFamilyReminders(
-      { status: credential.status, expiresAt: credential.expires_at, reminder30SentAt: credential.reminder_30_sent_at, reminder7SentAt: credential.reminder_7_sent_at },
+      {
+        status: credential.status,
+        expiresAt: credential.expires_at,
+        reminder30SentAt: credential.reminder_30_sent_at,
+        reminder7SentAt: credential.reminder_7_sent_at,
+      },
       new Date(),
     );
     const pendingForms = await db
@@ -254,7 +456,9 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
       .first<{ n: number }>()
       .catch(() => ({ n: 0 }));
     const newUploads = await db
-      .prepare(`SELECT COUNT(*) AS n FROM family_uploads WHERE clinic_id = ? AND patient_id = ?`)
+      .prepare(
+        `SELECT COUNT(*) AS n FROM family_uploads WHERE clinic_id = ? AND patient_id = ?`,
+      )
       .bind(clinicId, patientId)
       .first<{ n: number }>()
       .catch(() => ({ n: 0 }));
@@ -273,10 +477,14 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
 
   if (view === "messages") {
     await db
-      .prepare(`UPDATE family_contact_messages SET read_by_family_at = COALESCE(read_by_family_at, ?) WHERE clinic_id = ? AND patient_id = ? AND author_type = 'staff'`)
+      .prepare(
+        `UPDATE family_contact_messages SET read_by_family_at = COALESCE(read_by_family_at, ?) WHERE clinic_id = ? AND patient_id = ? AND author_type = 'staff'`,
+      )
       .bind(new Date().toISOString(), clinicId, patientId)
       .run();
-    return tenantJson({ data: await listMessages(db, context.env, clinicId, patientId) });
+    return tenantJson({
+      data: await listMessages(db, context.env, clinicId, patientId),
+    });
   }
 
   if (view === "diary") {
@@ -287,12 +495,27 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
           ORDER BY entry_date DESC, created_at DESC LIMIT 200`,
       )
       .bind(clinicId, patientId)
-      .all<{ id: string; entry_date: string; payload_encrypted: string; created_at: string }>();
+      .all<{
+        id: string;
+        entry_date: string;
+        payload_encrypted: string;
+        created_at: string;
+      }>();
     const data = [];
     for (const row of rows.results ?? []) {
       try {
-        const payload = await decryptClinicalJson<Record<string, unknown>>(context.env, clinicId, `family-diary-entry:${row.id}`, row.payload_encrypted);
-        data.push({ id: row.id, entryDate: row.entry_date, createdAt: row.created_at, ...payload });
+        const payload = await decryptClinicalJson<Record<string, unknown>>(
+          context.env,
+          clinicId,
+          `family-diary-entry:${row.id}`,
+          row.payload_encrypted,
+        );
+        data.push({
+          id: row.id,
+          entryDate: row.entry_date,
+          createdAt: row.created_at,
+          ...payload,
+        });
       } catch {
         // Registro ilegível é omitido, sem derrubar a linha do tempo.
       }
@@ -312,15 +535,41 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
           ORDER BY d.updated_at DESC LIMIT 20`,
       )
       .bind(clinicId, patientId)
-      .all<{ id: string; document_type: string; version_id: string; issued_at: string; content_encrypted: string }>()
-      .catch(() => ({ results: [] as Array<{ id: string; document_type: string; version_id: string; issued_at: string; content_encrypted: string }> }));
+      .all<{
+        id: string;
+        document_type: string;
+        version_id: string;
+        issued_at: string;
+        content_encrypted: string;
+      }>()
+      .catch(() => ({
+        results: [] as Array<{
+          id: string;
+          document_type: string;
+          version_id: string;
+          issued_at: string;
+          content_encrypted: string;
+        }>,
+      }));
     // A extração segue a mesma regra do Portal da Família
     // (extractDocumentForFamily sobre a versão atual do documento).
     const detailed = [];
     for (const row of rows.results ?? []) {
       try {
-        const content = await decryptClinicalJson<string | Record<string, unknown>>(context.env, clinicId, `document-version:${row.version_id}`, row.content_encrypted);
-        const doc = extractDocumentForFamily(row.id, row.document_type, row.issued_at, content);
+        const content = await decryptClinicalJson<
+          string | Record<string, unknown>
+        >(
+          context.env,
+          clinicId,
+          `document-version:${row.version_id}`,
+          row.content_encrypted,
+        );
+        const doc = extractDocumentForFamily(
+          row.id,
+          row.document_type,
+          row.issued_at,
+          content,
+        );
         if (doc) detailed.push(doc);
       } catch {
         // Documento ilegível é omitido.
@@ -337,8 +586,24 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
           ORDER BY created_at DESC LIMIT 50`,
       )
       .bind(clinicId, patientId)
-      .all<{ id: string; scale_id: string; status: string; expires_at: string; submitted_at: string | null; created_at: string }>()
-      .catch(() => ({ results: [] as Array<{ id: string; scale_id: string; status: string; expires_at: string; submitted_at: string | null; created_at: string }> }));
+      .all<{
+        id: string;
+        scale_id: string;
+        status: string;
+        expires_at: string;
+        submitted_at: string | null;
+        created_at: string;
+      }>()
+      .catch(() => ({
+        results: [] as Array<{
+          id: string;
+          scale_id: string;
+          status: string;
+          expires_at: string;
+          submitted_at: string | null;
+          created_at: string;
+        }>,
+      }));
     return tenantJson({
       data: (rows.results ?? []).map((r) => ({
         id: r.id,
@@ -360,7 +625,15 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
           WHERE clinic_id = ? AND patient_id = ? ORDER BY created_at DESC LIMIT 100`,
       )
       .bind(clinicId, patientId)
-      .all<{ id: string; kind: string; file_name: string; mime_type: string; size_bytes: number; seen_by_staff_at: string | null; created_at: string }>();
+      .all<{
+        id: string;
+        kind: string;
+        file_name: string;
+        mime_type: string;
+        size_bytes: number;
+        seen_by_staff_at: string | null;
+        created_at: string;
+      }>();
     return tenantJson({
       data: (rows.results ?? []).map((r) => ({
         id: r.id,
@@ -375,20 +648,36 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
   }
 
   if (view === "evolution") {
-    const chart = await buildEvolutionForPatient(db, context.env, clinicId, patientId);
+    const chart = await buildEvolutionForPatient(
+      db,
+      context.env,
+      clinicId,
+      patientId,
+    );
     return tenantJson({ data: chart, note: EVOLUTION_FAMILY_NOTE });
   }
 
   if (view === "news") {
-    const enabled = (context.env as unknown as Record<string, unknown>).FAMILY_NEWS_ENABLED === "true";
+    const enabled =
+      (context.env as unknown as Record<string, unknown>)
+        .FAMILY_NEWS_ENABLED === "true";
     let band: string | null = null;
     try {
       const patient = await db
-        .prepare(`SELECT profile_encrypted FROM live_patients WHERE id = ? AND clinic_id = ? LIMIT 1`)
+        .prepare(
+          `SELECT profile_encrypted FROM live_patients WHERE id = ? AND clinic_id = ? LIMIT 1`,
+        )
         .bind(patientId, clinicId)
         .first<{ profile_encrypted: string }>();
       if (patient) {
-        const profile = await decryptClinicalJson<{ birthDate?: string | null }>(context.env, clinicId, `patient-profile:${patientId}`, patient.profile_encrypted);
+        const profile = await decryptClinicalJson<{
+          birthDate?: string | null;
+        }>(
+          context.env,
+          clinicId,
+          `patient-profile:${patientId}`,
+          patient.profile_encrypted,
+        );
         band = ageBandFor(profile.birthDate ?? "", new Date());
       }
     } catch {
