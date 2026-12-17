@@ -1,11 +1,12 @@
 // Seleção profissional de fotos de 17/12/2026 — contrato estático.
 //
-// Cinco fotos enviadas e escolhidas pelo Dr. Jadson para posições nomeadas:
-// capa de entrada + foto principal do Sobre (jaleco/escudo), segunda foto do
-// Sobre (diplomas), boas-vindas do Espaço das Famílias (polo), cabeçalho do
-// Editor de Laudos (escrevendo — só a interface, nunca o documento) e retrato
-// editorial da página de qualidade (terno cinza). Os arquivos viajam no
-// envelope SVG com WebP embutido, padrão das levas de 12–13/12/2026.
+// Cinco fotos escolhidas pelo Dr. Jadson para posições nomeadas. Três são
+// novas no acervo (jaleco/escudo, diplomas, terno cinza) e viajam no envelope
+// SVG com WebP embutido, padrão das levas de 12–13/12/2026. Duas das fotos
+// reenviadas em 17/12 são as MESMAS já publicadas em 13/12 (polo gesticulando
+// = scrubMarinho; escrevendo = escrevendoMarinho): nada de duplicar arquivo
+// nem registro — as posições novas (boas-vindas da /familia e cabeçalho do
+// Editor de Laudos) reaproveitam os assets existentes.
 //
 // Rodar: node --test tests/unit/fotos-selecao-20261217.test.mjs
 import { test } from "node:test";
@@ -16,7 +17,7 @@ import { join } from "node:path";
 const root = process.cwd();
 const read = (rel) => readFileSync(join(root, rel), "utf8");
 
-const FOTOS = [
+const NOVAS = [
   {
     file: "attached_assets/images/dr-jadson-capa-jaleco-escudo.svg",
     key: "capaJalecoEscudo",
@@ -28,24 +29,19 @@ const FOTOS = [
     id: "dr-sobre-diplomas",
   },
   {
-    file: "attached_assets/images/dr-jadson-familias-polo.svg",
-    key: "familiasPolo",
-    id: "dr-familias-polo",
-  },
-  {
-    file: "attached_assets/images/dr-jadson-clinica-escrevendo.svg",
-    key: "clinicaEscrevendo",
-    id: "dr-clinica-escrevendo",
-  },
-  {
     file: "attached_assets/images/dr-jadson-editorial-terno-cinza.svg",
     key: "editorialTernoCinza",
     id: "dr-editorial-terno-cinza",
   },
 ];
 
-test("os cinco arquivos existem como envelope SVG com WebP embutido e peso enxuto", () => {
-  for (const foto of FOTOS) {
+const DUPLICADAS = [
+  "attached_assets/images/dr-jadson-familias-polo.svg",
+  "attached_assets/images/dr-jadson-clinica-escrevendo.svg",
+];
+
+test("os três arquivos novos existem como envelope SVG com WebP embutido e peso enxuto", () => {
+  for (const foto of NOVAS) {
     const abs = join(root, foto.file);
     assert.ok(existsSync(abs), `arquivo ausente: ${foto.file}`);
     const svg = read(foto.file);
@@ -57,9 +53,18 @@ test("os cinco arquivos existem como envelope SVG com WebP embutido e peso enxut
   }
 });
 
-test("BrandAssets registra as cinco fotos (import, photography e registry com legenda)", () => {
+test("as fotos reenviadas NÃO viraram arquivo nem chave duplicados", () => {
+  for (const file of DUPLICADAS) {
+    assert.ok(!existsSync(join(root, file)), `duplicata criada: ${file}`);
+  }
   const brand = read("client/src/components/BrandAssets.tsx");
-  for (const foto of FOTOS) {
+  assert.ok(!brand.includes("familiasPolo"), "chave duplicada familiasPolo em BrandAssets");
+  assert.ok(!brand.includes("clinicaEscrevendo"), "chave duplicada clinicaEscrevendo em BrandAssets");
+});
+
+test("BrandAssets registra as três fotos novas (import, photography e registry com legenda)", () => {
+  const brand = read("client/src/components/BrandAssets.tsx");
+  for (const foto of NOVAS) {
     assert.ok(brand.includes(`from "@assets/images/${foto.file.split("/").pop()}"`), `import ausente: ${foto.key}`);
     assert.ok(brand.includes(`${foto.key}:`), `chave photography ausente: ${foto.key}`);
     assert.ok(brand.includes(`id: "${foto.id}"`), `registry sem id: ${foto.id}`);
@@ -82,19 +87,19 @@ test("Sobre: foto principal é a do jaleco/escudo e a segunda é a dos diplomas"
   assert.ok(sobre.includes("Formação e credibilidade"), "legenda da foto dos diplomas ausente");
 });
 
-test("Espaço das Famílias: boas-vindas com a foto do polo, com alt em pt-BR", () => {
+test("Espaço das Famílias: boas-vindas com a foto do polo (asset scrubMarinho reaproveitado)", () => {
   const familia = read("client/src/pages/familia.tsx");
-  assert.ok(familia.includes("brandAssets.photography.familiasPolo"), "/familia sem a foto do polo");
+  assert.ok(familia.includes("brandAssets.photography.scrubMarinho"), "/familia sem a foto do polo");
   assert.ok(familia.includes("gesticulando em conversa"), "alt da foto das famílias ausente");
 });
 
-test("Editor de Laudos: foto do escrevendo só na interface (byline), nunca no documento", () => {
+test("Editor de Laudos: foto do escrevendo (asset reaproveitado) só na interface, nunca no documento", () => {
   const laudo = read("client/src/pages/laudo-neuroped.tsx");
-  assert.ok(laudo.includes("brandAssets.photography.clinicaEscrevendo"), "laudo sem a foto do cabeçalho");
+  assert.ok(laudo.includes("brandAssets.photography.escrevendoMarinho"), "laudo sem a foto do cabeçalho");
   assert.ok(laudo.includes('data-testid="laudo-autor"'), "byline do autor ausente no Editor de Laudos");
   // A foto é da interface: o miolo de geração/PDF não pode referenciá-la.
   const gerador = read("client/src/lib/laudo/gerador.ts");
-  assert.ok(!gerador.includes("clinicaEscrevendo"), "foto vazou para o gerador do laudo");
+  assert.ok(!gerador.includes("escrevendoMarinho"), "foto vazou para o gerador do laudo");
 });
 
 test("qualidade: a seção de destaque cita a seleção de 17/12/2026", () => {
@@ -102,10 +107,10 @@ test("qualidade: a seção de destaque cita a seleção de 17/12/2026", () => {
   assert.ok(qualidade.includes("seleção de 17/12/2026"), "/qualidade sem a menção à seleção nova");
 });
 
-test("nenhuma das cinco fotos aparece em tela de tarefa da criança (features)", () => {
+test("nenhuma das três fotos novas aparece em tela de tarefa da criança (features)", () => {
   const featuresDir = join(root, "client/src/features");
   if (!existsSync(featuresDir)) return;
-  const keys = FOTOS.map((f) => f.key);
+  const keys = NOVAS.map((f) => f.key);
   const stack = [featuresDir];
   while (stack.length) {
     const dir = stack.pop();

@@ -450,7 +450,7 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, appointm
           na prévia nem no PDF do laudo. */}
       <div className="flex items-center gap-3 px-1" data-testid="laudo-autor">
         <img
-          src={brandAssets.photography.clinicaEscrevendo}
+          src={brandAssets.photography.escrevendoMarinho}
           alt="Dr. Jadson Fraga escrevendo à mesa do consultório, com documentos ao lado"
           width="720"
           height="720"

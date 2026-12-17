@@ -51,8 +51,6 @@ import drScrubMarinho from "@assets/images/dr-jadson-scrub-marinho.svg";
 // exatos dele, sem retoque; mesmo envelope SVG das levas anteriores.
 import drCapaJalecoEscudo from "@assets/images/dr-jadson-capa-jaleco-escudo.svg";
 import drSobreDiplomas from "@assets/images/dr-jadson-sobre-diplomas.svg";
-import drFamiliasPolo from "@assets/images/dr-jadson-familias-polo.svg";
-import drClinicaEscrevendo from "@assets/images/dr-jadson-clinica-escrevendo.svg";
 import drEditorialTernoCinza from "@assets/images/dr-jadson-editorial-terno-cinza.svg";
 import heroBrain from "@assets/images/hero-brain.webp";
 import childAssessment from "@assets/images/child-assessment.webp";
@@ -121,10 +119,6 @@ export const brandAssets = {
     capaJalecoEscudo: drCapaJalecoEscudo,
     /** Seleção 17/12/2026: em pé, com os diplomas ao fundo — formação e credibilidade no Sobre. */
     sobreDiplomas: drSobreDiplomas,
-    /** Seleção 17/12/2026: polo marinho gesticulando em conversa — boas-vindas do Espaço das Famílias. */
-    familiasPolo: drFamiliasPolo,
-    /** Seleção 17/12/2026: escrevendo com documentos ao lado — cabeçalho do Editor de Laudos (só a interface, nunca o documento). */
-    clinicaEscrevendo: drClinicaEscrevendo,
     /** Seleção 17/12/2026: terno cinza sentado na bancada — retrato editorial da página de qualidade. */
     editorialTernoCinza: drEditorialTernoCinza,
   },
@@ -413,7 +407,7 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     path: "attached_assets/images/dr-jadson-escrevendo-marinho.svg",
     src: brandAssets.photography.escrevendoMarinho,
     status: "ativo",
-    usage: "documentos e laudos (Laudo em um clique) e carrossel sobre o médico em posição secundária; arquivo enviado pelo Dr. Jadson",
+    usage: "documentos e laudos (Laudo em um clique), cabeçalho do Editor de Laudos (seleção de 17/12/2026 — mesma foto reenviada por ele) e carrossel sobre o médico em posição secundária; arquivo enviado pelo Dr. Jadson",
     caption: "Dr. Jadson de blazer marinho escrevendo no consultório. Acompanha a área de documentos e laudos — a imagem do momento em que o registro da consulta é produzido.",
     portrait: true,
     auditRoute: "/qualidade",
@@ -437,7 +431,7 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     path: "attached_assets/images/dr-jadson-scrub-marinho.svg",
     src: brandAssets.photography.scrubMarinho,
     status: "ativo",
-    usage: "preparação humanizada da Amanda (painel da assistente antes do plano), fora da tela de tarefa da criança; arquivo enviado pelo Dr. Jadson",
+    usage: "preparação humanizada da Amanda (painel da assistente antes do plano), fora da tela de tarefa da criança, e boas-vindas do Espaço das Famílias (seleção de 17/12/2026 — mesma foto reenviada por ele); arquivo enviado pelo Dr. Jadson",
     caption: "Dr. Jadson de scrub marinho, gesticulando em conversa de atendimento. Aparece na preparação da Amanda, no painel da assistente — nunca na tela de tarefa da criança.",
     portrait: true,
     auditRoute: "/qualidade",
@@ -463,30 +457,6 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     status: "ativo",
     usage: "segunda foto da página Sobre o médico, na área de formação e credibilidade; arquivo exato enviado pelo Dr. Jadson",
     caption: "Dr. Jadson em pé no consultório, com os diplomas e certificados emoldurados ao fundo. Acompanha a área de formação e credibilidade do Sobre: a trajetória que sustenta cada decisão clínica.",
-    portrait: true,
-    auditRoute: "/qualidade",
-  },
-  {
-    id: "dr-familias-polo",
-    group: "Fotografia aprovada 2026-12-17",
-    name: "Polo marinho — conversa com a família",
-    path: "attached_assets/images/dr-jadson-familias-polo.svg",
-    src: brandAssets.photography.familiasPolo,
-    status: "ativo",
-    usage: "boas-vindas do Espaço das Famílias (/familia); arquivo exato enviado pelo Dr. Jadson",
-    caption: "Dr. Jadson de polo azul-marinho, gesticulando em conversa à mesa do consultório. Dá as boas-vindas no Espaço das Famílias: a conversa com os pais é parte do cuidado, não um intervalo dele.",
-    portrait: true,
-    auditRoute: "/qualidade",
-  },
-  {
-    id: "dr-clinica-escrevendo",
-    group: "Fotografia aprovada 2026-12-17",
-    name: "Escrevendo — documentos ao lado",
-    path: "attached_assets/images/dr-jadson-clinica-escrevendo.svg",
-    src: brandAssets.photography.clinicaEscrevendo,
-    status: "ativo",
-    usage: "cabeçalho do Editor de Laudos (apenas a interface da aba; nunca dentro do documento/PDF); arquivo exato enviado pelo Dr. Jadson",
-    caption: "Dr. Jadson escrevendo à mesa, com documentos ao lado. Marca o cabeçalho do Editor de Laudos: o registro cuidadoso da consulta, que depois vira o documento entregue à família.",
     portrait: true,
     auditRoute: "/qualidade",
   },

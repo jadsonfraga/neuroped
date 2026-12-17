@@ -70,7 +70,7 @@ export default function FamiliaPage() {
           </div>
           <figure className="m-0 shrink-0">
             <img
-              src={brandAssets.photography.familiasPolo}
+              src={brandAssets.photography.scrubMarinho}
               alt="Dr. Jadson Fraga de polo azul-marinho, gesticulando em conversa à mesa do consultório"
               width="720"
               height="720"
