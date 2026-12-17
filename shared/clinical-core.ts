@@ -2,6 +2,7 @@ import { todayVisitObservationSchema } from "./today-visit-observation";
 import { z } from "zod";
 import { childOpeningSchema } from "./child-encounter-opening";
 import { labSessionSchema } from "./cognitive-lab";
+import { cognitivaSessionSchema } from "./cognitiva";
 
 /**
  * NeuroPed Clinical Core
@@ -239,6 +240,7 @@ const observationDataSchema = z
     unit: optionalText(40),
     valueText: optionalText(1_000),
     cognitiveLab: labSessionSchema.optional(),
+    cognitiva: cognitivaSessionSchema.optional(),
     redFlag: z.boolean().optional(),
     childOpening: childOpeningSchema.optional(),
     todayVisitObservation: todayVisitObservationSchema.optional(),
@@ -247,12 +249,17 @@ const observationDataSchema = z
   .refine(
     (data) => !data.childOpening || (data.domain === "other" && data.findingStatus === "not_assessed"
       && data.valueNumber === undefined && data.unit === undefined && data.valueText === undefined
-      && data.redFlag === undefined && data.cognitiveLab === undefined),
+      && data.redFlag === undefined && data.cognitiveLab === undefined && data.cognitiva === undefined),
     "A voz da criança é um registro descritivo, sem escore ou achado clínico automático.",
   ).refine(
     data => data.todayVisitObservation === undefined || (data.domain === "other" && data.findingStatus === "not_assessed"
       && Object.keys(data).length === 3),
     "A observação da consulta é descritiva e não contém escore nem achado automático.",
+  ).refine(
+    data => data.cognitiva === undefined || (data.domain === "development" && data.findingStatus === "not_assessed"
+      && data.valueNumber === undefined && data.unit === undefined && data.redFlag === undefined
+      && data.cognitiveLab === undefined),
+    "A COGNITIVA é registro observacional de processo, sem escore, achado automático ou sinal de alerta.",
   );
 
 const planDataSchema = z

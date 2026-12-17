@@ -110,6 +110,58 @@ pelo próprio job com a marca `dr-rehearsal` no nome, e um guard recusa
 qualquer alvo sem essa marca — inclusive no `d1 delete` final.
 `tests/unit/dr-rehearsal-safety.test.mjs` trava essas invariantes na CI.
 
+## 4-ter. Restaurar o backup de produção numa cópia separada (roteiro)
+
+Aprovação do controlador: em 17/12/2026 o titular da clínica aprovou provar a
+restauração do backup de produção ("Sim, começar"), o que inclui copiar os
+dados reais para um D1 temporário da própria conta Cloudflare, destruído ao
+fim. Essa aprovação cobre `.github/workflows/dr-production-restore-drill.yml`
+e nada além dele.
+
+### Passo a passo
+
+1. GitHub → Actions → **DR — restaurar o backup de produção numa cópia
+   separada (D1)** → *Run workflow* em `main`, digitando `RESTAURAR-COPIA`.
+   Pela API: `POST repos/jadsonfraga/neuroped/actions/workflows/dr-production-restore-drill.yml/dispatches`
+   com `{"ref":"main","inputs":{"confirmar":"RESTAURAR-COPIA"}}`.
+2. O job executa, nesta ordem:
+   - **A.** metadados de produção: `d1 info` (tamanho, nº de tabelas) e
+     `d1 time-travel info` (o ponto de restauração contínuo existe);
+   - **B.** `d1 export` de produção para arquivo efêmero `chmod 600`;
+   - **C.** carrega o arquivo num SQLite em memória no runner e conta as
+     linhas de cada tabela e o inventário do esquema (referência exata);
+     conta também a produção viva logo depois (informativo, pois há escrita);
+   - **D.** cria `neuroped-dr-rehearsal-prodcopy-<data>-<run>` e importa o
+     backup nele;
+   - **E.** conta a cópia e compara com o backup: qualquer tabela com
+     contagem diferente ou esquema diferente reprova o run;
+   - **F.** destrói a cópia e apaga o arquivo, mesmo em falha.
+3. O *Summary* do run traz o tempo de cada etapa e o total, os dois
+   relatórios de reconciliação e o SHA-256 do backup. Copie esses números
+   para a tabela de resultados abaixo.
+
+### Cuidados
+
+- O `d1 export` bloqueia outras consultas ao banco enquanto roda. Com o
+  volume atual leva segundos; prefira rodar fora do horário de atendimento.
+- Em produção o workflow só roda `export`, `info`, `time-travel info` e
+  `SELECT COUNT`. `tests/unit/dr-production-restore-safety.test.mjs` reprova
+  qualquer `--file`, `--yes`, `restore`, `delete` ou migração em produção.
+- Nada de conteúdo de linha sai do runner: só nomes de tabela, contagens,
+  tamanhos, tempos e hashes.
+
+### Incidente real (restaurar sobre produção)
+
+Este drill nunca escreve em produção. Num incidente, siga a seção 7: o
+caminho é `d1 time-travel restore neuroped-db --timestamp=<antes do dano>`,
+que guarda o `previous_bookmark` para desfazer. Rode este drill antes, sobre
+uma cópia, quando houver tempo, para ver o estado do backup que será usado.
+
+### Resultados
+
+| Data | Run | Backup (bytes) | Tabelas | Linhas | Restauração total | Cópia × backup |
+| --- | --- | --- | --- | --- | --- | --- |
+
 ## 5. Rehearsal seguro — procedimento obrigatório
 
 ### Etapa A — verdade de produção, somente metadata
