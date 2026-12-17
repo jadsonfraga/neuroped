@@ -23,7 +23,7 @@ export interface ClinicFeatureDefinition {
   defaultEnabled: boolean;
 }
 
-export const clinicFeatureKeys = ["remote_intake", "remote_scales", "mevo_prescription", "reception_agenda"] as const;
+export const clinicFeatureKeys = ["remote_intake", "remote_scales", "mevo_prescription", "reception_agenda", "cognitiva"] as const;
 
 export type ClinicFeatureKey = (typeof clinicFeatureKeys)[number];
 
@@ -54,6 +54,13 @@ export const clinicFeatureCatalog: ReadonlyArray<ClinicFeatureDefinition> = Obje
     label: "Agenda da recepção (substituição do BoaConsulta)",
     description:
       "Soma à agenda a visão da semana, a lista de confirmações das próximas 48 horas com a mensagem pronta para a recepção abrir no WhatsApp, os dados de cadastro da marcação, a lista de retornos sem próxima consulta, a importação de agendamentos e o relatório mensal. Desligado por padrão: só liga por decisão da clínica. Nada é enviado automaticamente e o paciente continua sem autoagendamento.",
+    defaultEnabled: false,
+  }),
+  Object.freeze({
+    key: "cognitiva",
+    label: "NeuroPed COGNITIVA (em revisão clínica)",
+    description:
+      "Bateria lúdica de observação neurocognitiva por idade, com registro de processo no prontuário (acertos, erros, omissões, tempos, auxílio). Não validada psicometricamente e sem escore, percentil ou diagnóstico. Desligada por padrão: só liga por decisão do responsável técnico da clínica.",
     defaultEnabled: false,
   }),
 ]);

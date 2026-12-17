@@ -152,6 +152,9 @@ const Aq50Page = lazy(() => import("@/pages/aq50"));
 const ClassificacaoPage = lazy(() => import("@/pages/classificacao"));
 const BallardPage = lazy(() => import("@/pages/ballard"));
 const BibliotecaClinicaPage = lazy(() => import("@/pages/biblioteca-clinica"));
+const NovidadesNeuropediatriaPage = lazy(
+  () => import("@/pages/novidades-neuropediatria"),
+);
 const BibliotecaInstrumentosPage = lazy(
   () => import("@/pages/biblioteca-instrumentos"),
 );
@@ -435,6 +438,10 @@ function AppRouter() {
               component={BibliotecaInstrumentosPage}
             />
             <Route path="/biblioteca-clinica" component={BibliotecaClinicaPage} />
+            <Route
+              path="/novidades-neuropediatria"
+              component={NovidadesNeuropediatriaPage}
+            />
             <Route path="/espasticidade" component={EspasticidadePage} />
             <Route path="/classificacoes" component={ClassificacoesPage} />
             <Route path="/fluxogramas" component={FluxogramasPage} />

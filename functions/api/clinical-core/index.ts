@@ -150,6 +150,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (input.eventType === "observation" && input.data.childOpening) {
     return json({ error: "A voz da criança deve ser registrada no atendimento LIVE vinculado.", code: "CHILD_OPENING_LIVE_ONLY" }, 400);
   }
+  if (input.eventType === "observation" && input.data.cognitiva) {
+    return json({ error: "A COGNITIVA só grava no prontuário LIVE da clínica.", code: "COGNITIVA_LIVE_ONLY" }, 400);
+  }
   const access = await getPatientAccess(env.DB, input.patientId, user);
   // Anti-enumeração (AUTHZ-P2-11/LEG-10, ciclo 4, 2026-09-26): paciente
   // inexistente e paciente de outro owner respondem exatamente igual.

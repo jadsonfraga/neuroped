@@ -37,6 +37,8 @@ on:
       - "client/src/contexts/ClinicContext.tsx"
       - "client/src/components/ClinicSwitcher.tsx"
       - "client/src/features/cognitive-lab/**"
+      - "tests/e2e/cogteste-timed-tasks.mjs"
+      - "tests/unit/cognitive-timed-tasks.test.ts"
       - "client/src/pages/caa.tsx"
       - "client/src/pages/assinatura-digital.tsx"
       - "client/src/pages/pacientes.tsx"
@@ -117,6 +119,11 @@ jobs:
 
       - name: Run adversarial global persistence journey
         run: node tests/e2e/live-browser-persistence-block.mjs
+
+      - name: Prove Cogteste timed tasks open inside the tab without browser storage
+        run: |
+          node --import tsx tests/helpers/build-cognitive-lab-preview.mts
+          node tests/e2e/cogteste-timed-tasks.mjs
 
       - name: Prove clinic switch and logout login session boundaries
         run: node tests/e2e/live-tenant-session-boundary.mjs

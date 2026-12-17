@@ -1,92 +1,100 @@
 # Plano de virada BoaConsulta → NeuroPed
 
-Revisão: 11/12/2026. Documento de trabalho para a decisão do Dr. Jadson.
-Nada aqui foi executado com dado real de paciente, e nenhuma data, critério
-ou canal foi decidido em nome do Dr. Jadson: o que depende dele está marcado
-como **DECISÃO DO DR. JADSON**, com opções e impacto.
+Revisão: 12/12/2026 (14:24 -03). Documento de trabalho para a decisão do
+Dr. Jadson. Nada aqui foi executado com dado real de paciente, e nenhuma
+data, critério ou canal foi decidido em nome do Dr. Jadson: o que depende
+dele está marcado como **DECISÃO DO DR. JADSON**, com opções e impacto.
 
-## 1. O que o NeuroPed precisa cobrir no dia da virada
+**Estado em 12/12/2026: virada da agenda NO-GO · aposentadoria do
+BoaConsulta NO-GO.** São duas decisões independentes: o GO da agenda não
+autoriza aposentar nem cancelar o BoaConsulta.
 
-O uso atual do BoaConsulta na clínica, segundo o pedido do Dr. Jadson:
-agenda operada só pela recepção, perfil público, cadastro de pacientes,
-prontuário e documentos.
+## 1. Regras já decididas (não reabrir sem ordem expressa)
 
-| Função | Situação no NeuroPed | Evidência |
-|---|---|---|
-| Agenda pela recepção (marcar, remarcar, cancelar, confirmar, chegada, falta) | Existe; validação no servidor e trilha de auditoria | `npm run test:operations` |
-| Paciente não se autoagenda | Marcação pública fechada por padrão no servidor | PR “Só a recepção marca” (`public-booking-reception-only.test.ts`) |
-| Perfil público | Existe; sem horários, com pedido de contato da recepção | e2e `public-booking-page.mjs` |
-| Pacientes e prontuário | Existe; arquivar ≠ exclusão LGPD | `patient-birth-date-and-archive.test.ts` |
-| Documentos | Emissão só após conferência do Dr. Jadson; sem assinatura automática | testes de documentos/PDF |
-| Queda do sistema | Lista do dia imprimível e procedimento escrito | `CONTINGENCIA_RECEPCAO.md` |
-| Recuperação da base | Ensaio de backup/restauração em D1 isolado com dados sintéticos | workflow `dr-mechanism-rehearsal.yml` (último sucesso: 08/11/2026) |
-| Importação do acervo do BoaConsulta | Cofre cifrado e prévia; **sem promoção** para prontuário ativo | `AUDITORIA_BOACONSULTA_NEUROPED_2026-08-10.md` |
+- Paciente não se autoagenda em nenhum canal. Público só deixa pedido de
+  contato / lista de espera, **sem reserva de horário**; só a recepção
+  autenticada converte pedido em consulta. Nenhuma flag habilita
+  autoagendamento.
+- Durante o paralelo, o **BoaConsulta é a fonte oficial** e o NeuroPed é
+  conferência. Um horário, um sistema, um aviso: nenhuma família recebe
+  dois avisos nem dois horários.
+- Retorno nunca apaga, move ou reescreve prontuário em nenhum sistema;
+  registros da janela ficam preservados e marcados como não oficiais.
+- EEG, vídeo-EEG e Nesplora são serviços abandonados: não anunciar, não
+  migrar como serviço.
+- Receita eletrônica Mevo integrada só conta como substituta após
+  parceria/homologação e receita de teste autorizada pelo Dr. Jadson
+  validada e dispensada em farmácia de verdade. Camada atrás de flag
+  desligada não emite receita.
+- Economia de R$ 160/mês só existe após aposentadoria aprovada, menos
+  integração Mevo, domínio, certificado e Play quando existirem, sem
+  preço inventado. Antes disso, economia é R$ 0.
 
 ## 2. O que migra — DECISÃO DO DR. JADSON
 
 | Opção | O que entra no NeuroPed | Impacto | Risco |
 |---|---|---|---|
-| A. Só agenda futura | A recepção lança as consultas marcadas a partir da data da virada | Pouco trabalho; nenhum dado clínico copiado | Histórico fica só no BoaConsulta |
-| B. Agenda futura + cadastro dos pacientes ativos | A + cadastro (nome, nascimento, responsável, contato) | Busca e prontuário novos já nascem ligados ao paciente | Exige exportação real validada e regra de duplicidade aprovada |
-| C. Prontuário histórico completo | B + evoluções, documentos e anexos | Prontuário único | Maior risco; exige exportação validada campo a campo, autorização expressa e processo seguro |
+| A. Só agenda futura | Consultas marcadas a partir da data da virada, conferidas por conciliação simulada sem escrita | Pouco trabalho; nenhum dado clínico copiado | Histórico fica só no BoaConsulta |
+| B. Agenda futura + cadastro dos pacientes ativos | A + cadastro (nome, nascimento, responsável, contato) | Busca e prontuário novos já nascem ligados ao paciente | Exige exportação real autorizada e regra de duplicidade aprovada |
+| C. Prontuário histórico completo | B + evoluções, documentos e anexos | Prontuário único | Maior risco; fora da virada, exige validação campo a campo e autorização expressa |
 
-Recomendação: começar por **A**; fazer **B** depois que uma exportação real
-deidentificada for validada campo a campo (critérios na auditoria de
-10/08/2026); manter **C** fora da virada, com o BoaConsulta disponível só
-para consulta do histórico durante o prazo legal de guarda.
+Recomendação: começar por **A** na virada; **B** só depois de conciliação
+sobre exportação real autorizada; **C** fora da virada, com destino do
+histórico/anexos e prazo de retenção definidos por escrito antes de
+qualquer aposentadoria. Vínculo só por ID comprovado — nome ou telefone
+nunca juntam registros; anexo ausente é indisponível, nunca migrado;
+prescrição histórica não é medicação em uso.
 
-Qualquer opção com dado real exige autorização expressa do Dr. Jadson para
-aquela importação e só roda pelo cofre cifrado já existente, nunca por
-planilha, e-mail ou conversa.
+## 3. Paralelo e treinamento (antes da virada)
 
-## 3. Período em paralelo — DECISÃO DO DR. JADSON
+1. Publicação provada pelo mesmo SHA servido + smoke público, com
+   autoagendamento fechado e contato/lista sem reserva.
+2. Conciliação da agenda futura simulada (sem escrita) sobre exportação
+   autorizada; divergências com dono e encerramento.
+3. Recepção treinada com dados fictícios: marcar, remarcar, cancelar,
+   confirmar, chegada, falta, converter pedido de contato, buscar sem
+   duplicar, imprimir lista do dia e seguir a contingência em queda
+   simulada (queda → papel → retorno → lançamento sem duplicar).
+4. **Cinco dias úteis em paralelo** com BoaConsulta oficial, abertura e
+   fechamento conferidos e assinados, divergência registrada com dono.
+5. Avisos às famílias homologados com provedor e destinatário de teste
+   autorizados, ou contingência manual aprovada e ensaiada.
+6. Procedimento de retorno ensaiado uma vez com a recepção.
 
-- Opção 1 (recomendada): a partir da data da virada, o NeuroPed é a única
-  agenda para marcar; o BoaConsulta fica só para consulta do histórico.
-  Evita marcação dupla em dois sistemas.
-- Opção 2: uma a duas semanas com as duas agendas abertas. Exige conferência
-  diária das duas e aumenta o risco de choque de horário.
+## 4. GO / NO-GO da virada da agenda — DECISÃO DO DR. JADSON
 
-## 4. Treino da recepção (antes da data da virada)
+GO somente se todos forem verdadeiros:
 
-Cada item feito pela recepção, com dados fictícios, na presença de quem treina:
+- [ ] Mesmo SHA publicado e provado + smoke público.
+- [ ] Autoagendamento fechado; contato/lista de espera sem reserva.
+- [ ] 5 dias úteis de paralelo completos, abertura/fechamento assinados.
+- [ ] Zero agendamento perdido ou duplicado; zero divergência sem
+      explicação; nenhum erro de associação de paciente; nenhuma família
+      com dois avisos ou dois horários.
+- [ ] Recepção declara por escrito que opera a rotina sem ajuda.
+- [ ] Avisos funcionando ou contingência manual aprovada.
+- [ ] Retorno ensaiado e procedimento impresso conhecido pela recepção.
 
-1. Marcar, remarcar, cancelar e confirmar uma consulta.
-2. Registrar chegada, chamar para atendimento, concluir e marcar falta.
-3. Atender um pedido de contato da lista de espera e marcar a consulta.
-4. Buscar paciente sem criar duplicado.
-5. Imprimir a lista do dia e seguir `CONTINGENCIA_RECEPCAO.md` numa queda
-   simulada.
+Qualquer falha = NO-GO: BoaConsulta segue oficial, motivo registrado,
+causa corrigida e contagem dos 5 dias reiniciada.
 
-## 5. Data da virada — DECISÃO DO DR. JADSON
+## 5. Retorno
 
-Pré-requisitos antes de marcar a data: todos os itens do checklist da seção 7
-marcados com evidência, treino da seção 4 concluído e ensaio de recuperação
-refeito sobre a versão em produção.
+Quem decide é o Dr. Jadson; a recepção executa e registra. Parar novas
+marcações no NeuroPed, declarar o BoaConsulta fonte oficial com data/hora,
+reconciliar a janela pós-corte com duas pessoas antes de avisar qualquer
+família, avisar cada família uma única vez com o horário final, preservar
+registros marcados como não oficiais e registrar o episódio. Nova
+tentativa só após corrigir a causa e repetir o paralelo de 5 dias.
 
-## 6. Critério de retorno ao BoaConsulta — DECISÃO DO DR. JADSON
+## 6. Aposentadoria do BoaConsulta — decisão expressa e separada
 
-Sugestões para o Dr. Jadson escolher (nenhuma está valendo ainda):
-
-- queda do NeuroPed que impeça atender pela folha impressa;
-- perda ou inconsistência de marcação não recuperável em até um dia útil;
-- falha de segurança ou de privacidade confirmada.
-
-Como voltar: a recepção volta a marcar no BoaConsulta (que segue contratado
-durante o período combinado), lança nele as marcações feitas no NeuroPed a
-partir da lista do dia, e o Dr. Jadson registra a data e o motivo.
-
-## 7. Checklist de prontidão (para o Dr. Jadson conferir e assinar)
-
-- [ ] Etapas A–I classificadas como prontas, com evidência de testes e do SHA implantado.
-- [ ] Marcação pública fechada em produção (perfil mostra “Marcação somente pela recepção”).
-- [ ] Canais públicos do perfil definidos (telefone/WhatsApp oficiais) — DECISÃO DO DR. JADSON.
-- [ ] Opção de migração escolhida (seção 2) e, se B ou C, exportação real validada.
-- [ ] Período em paralelo escolhido (seção 3).
-- [ ] Treino da recepção concluído (seção 4).
-- [ ] Ensaio de recuperação refeito sobre a versão em produção.
-- [ ] Smoke de exportação LGPD em produção executado pelo Dr. Jadson.
-- [ ] Data da virada definida (seção 5).
-- [ ] Critério de retorno definido (seção 6).
+Só após: virada estável; receita Mevo integrada validada em farmácia em
+teste autorizado; histórico, anexos e recuperação de produção com destino
+comprovado (restore sintético não prova produção); presença pública
+substituta publicada e correta; financeiro/recibos, relatórios e avisos
+hoje no BoaConsulta confirmados com a recepção e com destino; retenção
+legal do acervo definida por escrito. Cancelar a assinatura é ato do
+Dr. Jadson, nunca consequência automática do GO da agenda.
 
 Conferido por: ______________________ Data: ____/____/______

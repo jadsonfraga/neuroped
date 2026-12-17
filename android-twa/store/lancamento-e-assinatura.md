@@ -8,8 +8,9 @@
 
 1. **Domínio definitivo** do app (host estável, idealmente próprio). Trocar
    depois exige novo vínculo Digital Asset Links e pode exigir novo app.
-2. **Package id** definitivo — proposta `com.drjadsonfraga.neuroped`
-   (permanente após publicar; não reaproveitar o antigo de escalas).
+2. **Package id** definitivo — `br.com.superneuroped.app`, decidido em
+   2026-12-17 (permanente após o primeiro upload; não reaproveitar o antigo
+   de escalas). Nome na loja: **NeuroPed - Dr. Jadson**.
 3. **Conta Play Console de organização** (recomendada: nome da clínica na
    loja, sem o teste fechado de 12 testadores/14 dias exigido de conta
    pessoal nova).
@@ -41,6 +42,13 @@ keytool -genkeypair -v \
 - Senhas fortes, guardadas no cofre; o arquivo `.keystore` **nunca** entra no
   repositório, em e-mail ou em nuvem sem cifra.
 - Backup: duas cópias cifradas em lugares diferentes **[Dr. define onde]**.
+- **Não usar** a keystore do pacote técnico avulso de 2026-12-17: ela veio
+  junto com o arquivo de senhas e circulou fora do cofre. Gerar uma chave de
+  upload nova com o comando acima, na máquina do Dr. Jadson, antes do
+  primeiro envio; guardar o `.keystore` e a senha em lugares separados.
+- Com o Play App Signing, quem assina o app instalado é a chave do Google; a
+  chave de upload só autentica os envios. Perdê-la não impede atualizar para
+  sempre: o Play Console aceita pedido de redefinição da chave de upload.
 - Perdeu a chave de upload? O Play Console permite pedir a redefinição da
   chave de upload (o app e os usuários não são afetados, porque a assinatura
   final é do Google). Perder a conta Google, não: por isso o passo 1.4.
@@ -75,6 +83,9 @@ grep -rn "targetSdk" android/app/build.gradle* twa-manifest.json
 
 # 5) Build do AAB assinado com a chave de upload (fora do repo)
 npx @bubblewrap/cli build        # gera app-release-bundle.aab
+# A compilação já é provada no CI (.github/workflows/android-twa-aab.yml)
+# com chave descartável; esse AAB de teste NUNCA vai ao Play — o primeiro
+# envio define a chave de upload, e ela tem de ser a dele.
 npx @bubblewrap/cli validate
 node tests/unit/android-twa-static.test.mjs
 ```
@@ -93,15 +104,24 @@ sem corte do escudo nas máscaras redonda/quadrada.
 - Segurança de dados: `seguranca-de-dados.md`, item a item.
 - Privacidade: URL pública final após revisão jurídica
   (`privacidade-lacunas-e-minuta.md`) — não enviar com rascunho.
-- Exclusão de conta: caminho no app + link web provados (PR #1744 mergeado e
-  no ar) antes de declarar no formulário.
+- Exclusão de conta: caminho no app + link web (PR #1744, mergeado na
+  `main` no commit 57d0da8) — conferir no ar no domínio do app antes de
+  declarar no formulário.
+- Público-alvo, política antiga ainda no ar e conta do revisor:
+  `politica-no-ar-publico-e-revisor.md`.
 - Acesso do revisor: conta **sintética** de teste, sem dado real, com
   instruções simples no campo "Acesso ao app" do Play Console.
 
 ## 5. Faixas de lançamento
 
-1. **Teste interno** (equipe): instalar pelo link, conferir tela cheia sem
-   barra do navegador, login, contato/lista de espera sem reservar horário,
+1. **Teste interno** (equipe). Antes de instalar, o `assetlinks.json` no ar
+   precisa ter o fingerprint SHA-256 do **certificado de assinatura do app
+   do Play** (Play Console › Teste e lançamento › Configuração › Integridade
+   do app), não só o da chave de upload: é com o certificado do Google que o
+   aparelho confere o vínculo. Rodar `prepare.mjs` com os dois valores. A
+   prova é instalar **pela Play** num Android e ver o NeuroPed abrir como app,
+   sem barra nem aba do Chrome; se aparecer a barra, o vínculo falhou.
+   Conferir também login, login, contato/lista de espera sem reservar horário,
    botão voltar, offline sem dado clínico em cache, ícone adaptativo.
 2. **Teste fechado** por convite (famílias piloto cadastradas pela clínica).
 3. **Produção**: listagem pública com login só para quem a clínica cadastrar

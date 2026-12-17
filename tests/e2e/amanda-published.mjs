@@ -10,8 +10,11 @@ const expected = process.env.EXPECTED_COMMIT?.trim();
 assert.match(expected ?? "", /^[a-f0-9]{40}$/, "EXPECTED_COMMIT deve ser o SHA completo publicado");
 const canonical = "https://neuroped.pages.dev";
 const targets = [
-  // #1842 suspende o piloto em produção; nunca detectar a variante pelo DOM.
-  { origin: canonical, mode: "classico" },
+  // Variante fixa por destino; nunca detectar pelo DOM. O piloto Amanda 60 foi
+  // reativado em produção por ordem do Dr. Jadson em 14/12/2026: o build do
+  // Cloudflare liga VITE_CIRCUITO_AMANDA_60=1 (deploy-cloudflare.yml) e o espelho
+  // Vercel não liga a flag, então segue no modo clássico.
+  { origin: canonical, mode: "circuito" },
   { origin: "https://superneuroped.vercel.app", mode: "classico" },
 ];
 
