@@ -12,9 +12,9 @@ Escalas de Neuropediatria
 
 Neuropediatra
 
-CRM-PE 25227 \| CRM-BA 23384
+CRM-PE 25227
 
-RQE 17756 / 14499 / 13119
+RQE 17756
 
 **Clínica Jadson Fraga**
 
@@ -1872,14 +1872,12 @@ necessário.
 
 *\"O SuperNeuroPed\"*
 
-O Dr. Jadson Fraga Araújo Júnior é neuropediatra com atuação nas cidades
-de Petrolina/PE e Juazeiro/BA, sendo referência no atendimento de
-crianças e adolescentes com condições neurológicas e do
-neurodesenvolvimento na região do Vale do São Francisco. Com dupla
-inscrição nos Conselhos Regionais de Medicina de Pernambuco (CRM-PE
-25227) e da Bahia (CRM-BA 23384), possui três Registros de Qualificação
-de Especialista (RQE 17756, 14499 e 13119), refletindo sua formação
-sólida e reconhecida.
+O Dr. Jadson Fraga Araújo Júnior é neuropediatra com atuação em
+Petrolina/PE, sendo referência no atendimento de crianças e adolescentes
+com condições neurológicas e do neurodesenvolvimento na região do Vale
+do São Francisco. Inscrito no Conselho Regional de Medicina de
+Pernambuco (CRM-PE 25227), possui Registro de Qualificação de
+Especialista em Neuropediatria (RQE 17756).
 
 Conhecido como \'O SuperNeuroPed\', o Dr. Jadson Fraga destaca-se pela
 dedicação à educação médica continuada e pela criação de ferramentas
