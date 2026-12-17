@@ -1,1 +1,34 @@
-IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwoiIiJCYWl4YSBlIGluc3RhbGEgbyBtb2RlbG8gQXJnb3MgVHJhbnNsYXRlIGVuLT5wdCAodW1hIHZleiwgY29tIGNhY2hlIG5hIENJKS4KClVzbzogcHl0aG9uMyBzY3JpcHRzL25vdmlkYWRlcy9hcmdvc19zZXR1cC5weQpTYWkgY29tIGPDs2RpZ28gMCB0YW1iw6ltIHF1YW5kbyBvIG1vZGVsbyBqw6EgZXN0w6EgaW5zdGFsYWRvLgoiIiIKaW1wb3J0IHN5cwoKCmRlZiBtYWluKCkgLT4gaW50OgogICAgaW1wb3J0IGFyZ29zdHJhbnNsYXRlLnBhY2thZ2UgYXMgcGtnCiAgICBpbXBvcnQgYXJnb3N0cmFuc2xhdGUudHJhbnNsYXRlIGFzIGF0CgogICAgaW5zdGFsYWRhcyA9IHsobC5jb2RlKSBmb3IgbCBpbiBhdC5nZXRfaW5zdGFsbGVkX2xhbmd1YWdlcygpfQogICAgaWYgImVuIiBpbiBpbnN0YWxhZGFzIGFuZCAicHQiIGluIGluc3RhbGFkYXM6CiAgICAgICAgcHJpbnQoIk1vZGVsbyBlbi0+cHQgasOhIGluc3RhbGFkby4iKQogICAgICAgIHJldHVybiAwCiAgICBwa2cudXBkYXRlX3BhY2thZ2VfaW5kZXgoKQogICAgZGlzcG9uaXZlaXMgPSBwa2cuZ2V0X2F2YWlsYWJsZV9wYWNrYWdlcygpCiAgICBhbHZvID0gbmV4dCgKICAgICAgICAocCBmb3IgcCBpbiBkaXNwb25pdmVpcyBpZiBwLmZyb21fY29kZSA9PSAiZW4iIGFuZCBwLnRvX2NvZGUgPT0gInB0IiksCiAgICAgICAgTm9uZSwKICAgICkKICAgIGlmIGFsdm8gaXMgTm9uZToKICAgICAgICBwcmludCgiTW9kZWxvIGVuLT5wdCBuw6NvIGVuY29udHJhZG8gbm8gw61uZGljZSBkbyBBcmdvcy4iLCBmaWxlPXN5cy5zdGRlcnIpCiAgICAgICAgcmV0dXJuIDEKICAgIGNhbWluaG8gPSBhbHZvLmRvd25sb2FkKCkKICAgIHBrZy5pbnN0YWxsX2Zyb21fcGF0aChjYW1pbmhvKQogICAgcHJpbnQoIk1vZGVsbyBlbi0+cHQgaW5zdGFsYWRvLiIpCiAgICByZXR1cm4gMAoKCmlmIF9fbmFtZV9fID09ICJfX21haW5fXyI6CiAgICBzeXMuZXhpdChtYWluKCkpCg==
+#!/usr/bin/env python3
+"""Baixa e instala o modelo Argos Translate en->pt (uma vez, com cache na CI).
+
+Uso: python3 scripts/novidades/argos_setup.py
+Sai com código 0 também quando o modelo já está instalado.
+"""
+import sys
+
+
+def main() -> int:
+    import argostranslate.package as pkg
+    import argostranslate.translate as at
+
+    instaladas = {(l.code) for l in at.get_installed_languages()}
+    if "en" in instaladas and "pt" in instaladas:
+        print("Modelo en->pt já instalado.")
+        return 0
+    pkg.update_package_index()
+    disponiveis = pkg.get_available_packages()
+    alvo = next(
+        (p for p in disponiveis if p.from_code == "en" and p.to_code == "pt"),
+        None,
+    )
+    if alvo is None:
+        print("Modelo en->pt não encontrado no índice do Argos.", file=sys.stderr)
+        return 1
+    caminho = alvo.download()
+    pkg.install_from_path(caminho)
+    print("Modelo en->pt instalado.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
