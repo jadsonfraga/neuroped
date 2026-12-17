@@ -701,11 +701,11 @@ export function canRecord(task: Task, entry: Observation): boolean {
 }
 export function direct5Rows(months: number, records: Readonly<Record<string, Observation>>) {
   return [
-    { id: "direct5-context", question: "Natureza e versão", answer: DIRECT5_VERSION + " · Registro observacional autoral sem validação psicométrica. Idade cronológica: " + months + " meses completos. Interpretar exclusivamente com a avaliação médica." },
+    { id: "direct5-context", kind: "context" as const, question: "Natureza e versão", answer: DIRECT5_VERSION + " · Registro observacional autoral sem validação psicométrica. Idade cronológica: " + months + " meses completos. Interpretar exclusivamente com a avaliação médica." },
     ...tasksForDirect5Age(months).map(task => {
       const candidate = records[task.id];
       const entry = candidate && canRecord(task, candidate) ? candidate : undefined;
-      return { id: task.id, question: task.domain + " — " + task.title, answer: entry ? [entry.outcome, "Estímulo aberto: " + (entry.presented ? "sim" : "não"), "Controle: " + entry.access, "Modalidade: " + entry.modality, "Seleções registradas: " + (entry.taps.join(" → ") || "nenhuma"), "Observação: " + (entry.notes.trim() || "sem observação adicional")].join("; ") : "Não aplicado nesta sessão" };
+      return { id: task.id, question: task.domain + " — " + task.title, answer: entry ? [entry.outcome, "Estímulo aberto: " + (entry.presented ? "sim" : "não"), "Controle: " + entry.access, "Modalidade: " + entry.modality, "Seleções registradas: " + (entry.taps.join(" → ") || "nenhuma"), "Observação: " + (entry.notes.trim() || "sem observação adicional")].join("; ") : "Não aplicado nesta sessão", ...(entry ? {} : { kind: "not_applied" as const }) };
     }),
   ];
 }

@@ -131,6 +131,48 @@ const targetOf = (s: SourceAppointment, over: Partial<TargetAppointment> = {}): 
   console.log("✓ importador idempotente; produção exige aprovação de lote/corte/reversão; retorno só em homologação");
 }
 
+// Uma chave de origem é o par sistema + ID, mesmo quando outro sistema
+// utiliza o mesmo valor de ID. O limite temporal não apaga identidade.
+{
+  const other = { ...base, sourceSystem: "outra-origem", startsAtLocal: "2026-12-16T11:00" };
+  const mixed = planAgendaImport([base, other], [targetOf(other)], { cutoffLocal: CUTOFF, environment: "homologacao" });
+  assert.deepEqual(mixed.creates.map((entry) => entry.idempotencyKey), ["boaconsulta:AG-1"], "não recriar item existente de outra origem");
+  const shifted = targetOf(base, { startsAtLocal: "2026-12-14T09:00" });
+  const report = reconcileFutureAgenda([base], [shifted], { cutoffLocal: CUTOFF });
+  assert.equal(report.items[0]?.classification, "divergente", "registro com mesma chave antes do corte deve ser conferido");
+  assert.equal(report.items[0]?.divergences[0]?.field, "startsAtLocal");
+  assert.deepEqual(planAgendaImport([base], [shifted], { cutoffLocal: CUTOFF, environment: "homologacao" }).creates, []);
+}
+
+// Pedido não comprova agendamento. Status não reconhecido não cria horário,
+// mesmo que o vínculo do paciente esteja comprovado e o lote aprovado.
+{
+  for (const status of ["requested", "solicitado", "solicitada", "status_novo"]) {
+    const source = [{ ...base, status }];
+    const matched = reconcileFutureAgenda(source, [targetOf(base)], { cutoffLocal: CUTOFF });
+    const unmatched = reconcileFutureAgenda(source, [], { cutoffLocal: CUTOFF });
+    assert.equal(matched.items[0]?.classification, "divergente", status);
+    assert.equal(matched.items[0]?.divergences[0]?.field, "status", status);
+    assert.equal(unmatched.items[0]?.classification, "sem_correspondencia", status);
+    assert.equal(reconcileFutureAgenda(source, [targetOf(base, { status })], { cutoffLocal: CUTOFF }).items[0]?.classification, "sem_correspondencia", status);
+    assert.deepEqual(planAgendaImport(source, [], {
+      cutoffLocal: CUTOFF, environment: "producao",
+      approval: { batchId: "sintetico", cutoffLocal: CUTOFF, rollbackPlanId: "retorno-sintetico" },
+    }).creates, [], status);
+  }
+}
+
+{
+  const source = [{ ...base, startsAtLocal: "2026-12-14T09:00" }];
+  const report = reconcileFutureAgenda(source, [targetOf(base)], { cutoffLocal: CUTOFF });
+  assert.equal(report.writes, 0);
+  assert.equal(report.counts.foraDoRecorte, 0, "a data do destino mantém o par no recorte");
+  assert.equal(report.counts.ausentesNaOrigem, 0);
+  assert.equal(report.items[0]?.classification, "divergente");
+  assert.deepEqual(report.items[0]?.divergences, [{ field: "startsAtLocal", source: source[0].startsAtLocal, target: base.startsAtLocal }]);
+  assert.deepEqual(planAgendaImport(source, [targetOf(base)], { cutoffLocal: CUTOFF, environment: "homologacao" }).creates, []);
+}
+
 // ── Proveniência do histórico: separar, não juntar por nome/telefone ──────
 {
   const records = [
@@ -233,3 +275,13 @@ const targetOf = (s: SourceAppointment, over: Partial<TargetAppointment> = {}): 
   console.log("✓ original do Bridge é recuperável pelo dono, com origem visível; acesso indevido recusado");
 }
 console.log("conciliacao-virada: OK");
+
+// Uma cópia anterior ao corte não torna única uma identidade ainda futura.
+{
+  const before = { ...base, startsAtLocal: "2026-12-10T09:00" };
+  const rows = [before, base];
+  const report = reconcileFutureAgenda(rows, [], { cutoffLocal: CUTOFF });
+  assert.equal(report.items[0]?.classification, "duplicado");
+  assert.equal(report.writes, 0);
+  assert.deepEqual(planAgendaImport(rows, [], { cutoffLocal: CUTOFF, environment: "homologacao" }).creates, []);
+}

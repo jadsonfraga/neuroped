@@ -62,9 +62,9 @@ Na aba **Comunicação**, **pendente** significa que o aviso ainda não foi
 enviado: copie, envie pelo canal da clínica e só então marque como enviada.
 **Aceita pelo provedor de e-mail** não é confirmação de leitura. **Envio a
 conferir** significa que o provedor pode ter aceitado: não reenvie antes de
-conferir, para não duplicar o aviso. Se uma ação da agenda der erro, ela não
-foi gravada — nem a consulta, nem o aviso; tente de novo e, se repetir, avise
-o Dr. Jadson sem presumir que a família foi avisada.
+conferir, para não duplicar o aviso. Se a resposta se perder, não presuma que a ação falhou ou foi gravada. Quando a conexão voltar, confira a situação na Agenda e o estado do aviso na aba Comunicação antes de repetir. Se não for possível confirmar, mantenha a pendência na folha e avise o Dr. Jadson.
+
+Se a lista impressa disser “última leitura disponível”, use-a como referência da queda, anote alterações com horário e confira-as no retorno do sistema.
 
 ## 5. Quem avisar
 

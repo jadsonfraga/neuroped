@@ -1,5 +1,11 @@
 import { apiRequest } from "@/lib/queryClient";
-import type { LiveDiaryFieldValue, LiveDiaryReporter } from "@shared/live-diaries";
+import {
+  DIARY_COMMENT_FAMILY_KEY,
+  DIARY_COMMENT_KEYS,
+  DIARY_COMMENT_TEXT_KEY,
+  type LiveDiaryFieldValue,
+  type LiveDiaryReporter,
+} from "@shared/live-diaries";
 
 /**
  * Cliente dos diários LIVE (/api/live/diaries). Os registros vivem no servidor,
@@ -102,6 +108,43 @@ export interface LiveDiaryWriteBody {
   entryDate: string;
   reportedBy: LiveDiaryReporter;
   fields: Record<string, LiveDiaryFieldValue>;
+  supersedesEntryId?: string;
+}
+
+/**
+ * Comentário do clínico (lacuna 16): reenvia o relato EXATO do registro ativo
+ * (lido cru do servidor) com o comentário, por sucessão. O servidor confere
+ * que nada do relato mudou. Comentário vazio tira o comentário.
+ */
+export async function commentLiveDiaryEntry(params: {
+  clinicId: string;
+  patientId: string;
+  diaryId: string;
+  entryId: string;
+  comment: string;
+  forFamily: boolean;
+}): Promise<void> {
+  const rows = await listLiveDiaryRows(params.clinicId, params.patientId, params.diaryId);
+  const row = rows.find((item) => item.id === params.entryId);
+  if (!row) throw new Error("O registro mudou ou não está mais ativo. Recarregue o diário.");
+  const fields: Record<string, LiveDiaryFieldValue> = {};
+  for (const [key, value] of Object.entries(row.fields ?? {})) {
+    if (!(DIARY_COMMENT_KEYS as readonly string[]).includes(key)) fields[key] = value;
+  }
+  const text = params.comment.trim();
+  if (text) {
+    fields[DIARY_COMMENT_TEXT_KEY] = text;
+    fields[DIARY_COMMENT_FAMILY_KEY] = params.forFamily;
+  }
+  await createLiveDiaryEntry({
+    clinicId: params.clinicId,
+    patientId: params.patientId,
+    diaryId: params.diaryId,
+    entryDate: row.entryDate,
+    reportedBy: row.reportedBy as LiveDiaryReporter,
+    fields,
+    supersedesEntryId: row.id,
+  });
 }
 
 /** Linhas ativas cruas (para telas com modelo próprio, como crises e cefaleia). */

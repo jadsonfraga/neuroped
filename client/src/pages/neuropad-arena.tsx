@@ -28,11 +28,6 @@ import {
   hearDictation,
   hideMemory,
   homeIdeas,
-  lanternBolt,
-  lanternConstellation,
-  lanternLetters,
-  lanternPhrase,
-  lanternTrail,
   loadFicha,
   openTab,
   pauseOnHide,
@@ -41,7 +36,6 @@ import {
   readingDocument,
   readingName,
   resumeRound,
-  revealDictation,
   roundMap,
   saveFicha,
   showMemoryAgain,
@@ -61,17 +55,19 @@ import {
   type MissionMode,
   type Play,
 } from "@/features/arena/engine";
+import { PartDone } from "@/components/aventura";
 import "@/styles/arena.css";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const ACCENTS = ["Á", "Â", "Ã", "É", "Ê", "Í", "Ó", "Ô", "Õ", "Ú", "Ç"];
 
 const EFFECT_TEXT: Record<GuessEffect, string> = {
-  repetida: "Essa letra já foi. Nenhuma estrela se apagou.",
-  acesa: "Uma letra acendeu.",
-  apagou: "Uma estrela apagou.",
+  // Pré-consulta (decisão do Dr. em 16/12/2026): a criança não recebe aviso de erro.
+  repetida: "Essa letra já foi.",
+  acesa: "Letra registrada.",
+  apagou: "Letra registrada.",
   completa: "A palavra apareceu.",
-  "ceu-apagado": "O céu desta palavra apagou. As sílabas ficam aqui.",
+  "ceu-apagado": "Esta palavra terminou. As sílabas ficam aqui.",
   ignorada: "",
 };
 
@@ -250,6 +246,7 @@ function ArenaWorkspace({ persistLocally }: { persistLocally: boolean }) {
 
           {finished ? (
             <div className="arena-panel">
+              <PartDone show message="Você chegou ao fim da missão!" />
               <p>O céu desta rodada fechou.</p>
               <div className="arena-actions">
                 <button type="button" className="arena-primary" onClick={() => setFicha((current) => openTab(current, "leitura"))}>Ver a leitura</button>
@@ -264,6 +261,15 @@ function ArenaWorkspace({ persistLocally }: { persistLocally: boolean }) {
           {play ? (
             <div className="arena-panel" data-testid="missao-jogo">
               <p className="arena-label">{GAME_LABEL[play.game]} · {Math.min(ficha.cursor + 1, ficha.queue.length)} de {ficha.queue.length}</p>
+              <div data-testid="missao-trilha" className="my-2 flex gap-2" aria-hidden="true">
+                {ficha.queue.map((game, i) => (
+                  <span
+                    key={`${game}-${i}`}
+                    data-etapa={i < ficha.cursor ? "feita" : i === ficha.cursor ? "atual" : "falta"}
+                    className={`h-3 flex-1 rounded-full ${i < ficha.cursor ? "bg-amber-300" : i === ficha.cursor ? "bg-amber-300/50 ring-2 ring-amber-300" : "bg-muted"}`}
+                  />
+                ))}
+              </div>
               {play.settled ? (
                 <Closing play={play} onNext={() => setFicha((current) => completeCurrent(current))} />
               ) : (
@@ -271,7 +277,6 @@ function ArenaWorkspace({ persistLocally }: { persistLocally: boolean }) {
                   ficha={ficha}
                   paused={ficha.paused}
                   onGuess={guess}
-                  onLantern={() => setFicha((current) => withLantern(current))}
                   onHear={() => {
                     if (ficha.play?.game !== "ditado") return;
                     speak(ficha.play.spoken);
@@ -334,19 +339,6 @@ function ArenaWorkspace({ persistLocally }: { persistLocally: boolean }) {
   );
 }
 
-function withLantern(ficha: Ficha): Ficha {
-  const play = ficha.play;
-  if (!play || ficha.paused || play.settled) return ficha;
-  if (play.game === "constelacao") return { ...ficha, play: lanternConstellation(play, ficha.band) };
-  if (play.game === "ditado" && play.mode === "figura") return { ...ficha, play: revealDictation(play) };
-  if (play.game === "ditado" && play.mode === "letras") return { ...ficha, play: lanternLetters(play, ficha.band) };
-  if (play.game === "ditado" && play.mode === "frase") return { ...ficha, play: lanternPhrase(play) };
-  if (play.game === "trilha") return { ...ficha, play: lanternTrail(play) };
-  if (play.game === "bau") return { ...ficha, play: showMemoryAgain(play) };
-  if (play.game === "relampago") return { ...ficha, play: lanternBolt(play) };
-  return ficha;
-}
-
 function Lobby({ band, onBand, onStart }: { band: AgeBandId; onBand: (band: AgeBandId) => void; onStart: (mode: MissionMode) => void }) {
   const games: { id: GameId; label: string }[] = [
     { id: "constelacao", label: "Constelação" },
@@ -389,7 +381,6 @@ function PlayField(props: {
   ficha: Ficha;
   paused: boolean;
   onGuess: (letter: string) => void;
-  onLantern: () => void;
   onHear: () => void;
   onFigure: (id: string) => void;
   onLetter: (letter: string) => void;
@@ -412,15 +403,11 @@ function PlayField(props: {
     const letters = props.ficha.band === "9-11" ? [...ALPHABET, ...ACCENTS] : ALPHABET;
     return (
       <div>
-        <div className="arena-stars" data-testid="constelacao-estrelas" aria-label={`${play.stars} estrelas no céu`}>{"★".repeat(play.stars)}{"☆".repeat(Math.max(0, 5 - play.stars))}</div>
         <div className="arena-word" aria-label="Palavra">
           {[...play.word].map((char, index) => <span key={`${char}-${index}`} className="arena-slot" data-testid={`slot-${index}`}>{play.revealed[index] ? char : "·"}</span>)}
         </div>
         <div className="arena-keys">
           {letters.map((letter) => <button key={letter} type="button" className="arena-key" data-testid={`letra-${letter}`} disabled={disabled} onClick={() => props.onGuess(letter)}>{letter}</button>)}
-        </div>
-        <div className="arena-actions">
-          <button type="button" className="arena-quiet" disabled={disabled} onClick={props.onLantern}>Lanterna</button>
         </div>
       </div>
     );
@@ -432,7 +419,6 @@ function PlayField(props: {
         {play.promptVisible ? <p data-testid="palavra-a-mostra">{play.spoken}</p> : null}
         <div className="arena-actions">
           <button type="button" className="arena-quiet" disabled={disabled} data-testid="ouvir-de-novo" onClick={props.onHear}>Ouvir de novo</button>
-          <button type="button" className="arena-quiet" disabled={disabled} onClick={props.onLantern}>Lanterna</button>
         </div>
         {play.mode === "figura" ? (
           <div className="arena-figures">
@@ -473,10 +459,9 @@ function PlayField(props: {
         <p className="arena-syllables">{step.prompt}</p>
         <div className="arena-games">
           {step.options.map((option) => (
-            <button key={option.id} type="button" className="arena-choice" disabled={disabled} data-hint={play.hint && option.id === step.answer ? "true" : "false"} data-testid={`som-${option.id}`} onClick={() => props.onSound(option.id)}>{option.label}</button>
+            <button key={option.id} type="button" className="arena-choice" disabled={disabled} data-testid={`som-${option.id}`} onClick={() => props.onSound(option.id)}>{option.label}</button>
           ))}
         </div>
-        <button type="button" className="arena-quiet" disabled={disabled} onClick={props.onLantern}>Lanterna</button>
       </div>
     );
   }
@@ -514,16 +499,13 @@ function PlayField(props: {
     );
   }
   const kind = play.sequence[play.index];
-  const expected = kind === "estrela" ? "pegar" : "deixar passar";
   return (
     <div>
       <p className="arena-bolt" data-testid="relampago-alvo">{kind === "estrela" ? "⭐" : "☄️"}</p>
       <div className="arena-meter" aria-hidden="true"><i style={{ width: `${Math.max(0, (play.remainingMs / BOLT_WINDOW_MS) * 100)}%` }} /></div>
-      {play.hint ? <p data-testid="relampago-lanterna">A lanterna aponta: {expected}.</p> : null}
       <div className="arena-actions">
         <button type="button" className="arena-primary" disabled={disabled} data-testid="relampago-pegar" onClick={() => props.onBolt("pegar")}>Pegar</button>
         <button type="button" className="arena-quiet" disabled={disabled} data-testid="relampago-deixar" onClick={() => props.onBolt("deixar")}>Deixar passar</button>
-        <button type="button" className="arena-quiet" disabled={disabled} onClick={props.onLantern}>Lanterna</button>
       </div>
     </div>
   );

@@ -21,8 +21,10 @@ por parceria/credencial ainda não concedidas.
 
 ## Permissão/ação exata que falta
 
-1. Dr. Jadson aprova e envia a solicitação de parceria/integração à Mevo
-   (pacote pronto fora do repo, sem segredo).
+1. ~~Dr. Jadson aprova e envia a solicitação~~ **Feito:** solicitação de
+   integração enviada à Mevo em 12/12/2026 às 11:04 (America/Recife),
+   aguardando resposta. Checklist de homologação/farmácia:
+   `docs/operacao/MEVO_HOMOLOGACAO_FARMACIA.md`.
 2. Mevo responde com modelo comercial (custo de integração/mensalidade para
    clínica), documentação técnica, ambiente de homologação e credenciais.
 3. Homologação com dados sintéticos: emitir, farmácia validar/dispensar em

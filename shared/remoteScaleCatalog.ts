@@ -153,6 +153,19 @@ export function remoteScaleMatchesRespondent(id: RemoteScaleId, kind: RemoteScal
   return RESPONDENT_BY_SCALE[id] === kind;
 }
 
+/**
+ * Quem responde, no contexto do CONVITE remoto — texto para a família.
+ * Deriva do respondente imposto pelo convite (respondent_kind), nunca do
+ * texto genérico do instrumento: o ARI, por exemplo, admite autorrelato do
+ * adolescente na aplicação assistida, mas o convite remoto dele é sempre do
+ * cuidador (RESPONDENT_BY_SCALE), e é isso que a família precisa ler.
+ */
+export function remoteScaleRespondentLabel(kind: RemoteScaleRespondentKind): string {
+  return kind === "family"
+    ? "Para responder: pai, mãe ou cuidador que convive com a criança ou o adolescente. Responda pensando nela(e)."
+    : "Para responder: a própria criança ou o adolescente, com as próprias palavras.";
+}
+
 export const REMOTE_SCALE_CONSENT_VERSION = "remote-scale-v1-2026-09-04";
 export const REMOTE_SCALE_CONSENT_NOTICE =
   "Autorizo o envio destas respostas à equipe assistencial responsável para revisão profissional. Entendo que este questionário é uma triagem, não substitui consulta nem produz diagnóstico ou conduta automática.";

@@ -28,7 +28,7 @@ function runFixture(count) {
       copyFileSync(join(root, file), join(dir, file));
     }
     writeFileSync(join(dir, "package.json"), JSON.stringify({ type: "module" }));
-    for (const file of ["client/public/data/neuroped_escalas_neuropsiquiatria_infantil_100.json", "data/neuroped_escalas_neuropsiquiatria_infantil_100.json"]) {
+    for (const file of ["data/neuroped_escalas_neuropsiquiatria_infantil_100.json"]) {
       mkdirSync(dirname(join(dir, file)), { recursive: true });
       writeFileSync(join(dir, file), "[]\n");
     }

@@ -7,6 +7,8 @@ const clinicName = document.getElementById("clinic-name");
 const scaleTitle = document.getElementById("scale-title");
 const scaleSubtitle = document.getElementById("scale-subtitle");
 const scaleInstructions = document.getElementById("scale-instructions");
+const scaleRespondent = document.getElementById("scale-respondent");
+const progressTrack = document.getElementById("progress-track");
 const safetyNotice = document.getElementById("safety-notice");
 const itemsRoot = document.getElementById("items");
 const progressLabel = document.getElementById("progress-label");
@@ -80,7 +82,19 @@ function updateProgress() {
   const answered = selectedAnswers.filter((value) => value !== undefined).length;
   progressLabel.textContent = `${answered} de ${total} respondidos`;
   progressBar.style.width = total ? `${(answered / total) * 100}%` : "0%";
+  if (progressTrack) {
+    progressTrack.setAttribute("aria-valuenow", String(total ? Math.round((answered / total) * 100) : 0));
+    progressTrack.setAttribute("aria-valuetext", `${answered} de ${total} respondidos`);
+  }
   submitButton.disabled = total === 0 || answered !== total;
+}
+
+/** Leva o foco ao primeiro item ainda sem resposta (envio barrado). */
+function focusFirstPendingItem() {
+  const pending = itemsRoot.querySelector(".item-row:not(.answered)");
+  if (!pending) return;
+  pending.scrollIntoView({ block: "center", behavior: "smooth" });
+  pending.querySelector(".option-pill")?.focus({ preventScroll: true });
 }
 
 function selectAnswer(itemIndex, optionIndex, row) {
@@ -132,6 +146,12 @@ function renderInvite(payload) {
   scaleTitle.textContent = payload.scale?.name || "Questionário estruturado";
   scaleSubtitle.textContent = payload.scale?.fullName || "";
   scaleInstructions.textContent = payload.scale?.instructions || "";
+  // Quem responde e a faixa do questionário, no contexto DESTE convite:
+  // o texto vem do servidor (respondent_kind imposto), não do instrumento.
+  if (scaleRespondent) {
+    const parts = [payload.respondentLabel, payload.scale?.ageLabel ? `Faixa do questionário: ${payload.scale.ageLabel}.` : ""].filter(Boolean);
+    scaleRespondent.textContent = parts.join(" ");
+  }
   safetyNotice.textContent = payload.safetyNotice || "";
   consentNotice.textContent = payload.consent?.notice || "Confirmo o envio destas respostas.";
 
@@ -186,11 +206,13 @@ form.addEventListener("submit", async (event) => {
   if (answered !== total) {
     submitError.textContent = "Responda todos os itens antes de enviar.";
     show(submitError);
+    focusFirstPendingItem();
     return;
   }
   if (!document.getElementById("consent").checked) {
     submitError.textContent = "Confirme a ciência do envio antes de continuar.";
     show(submitError);
+    document.getElementById("consent").focus();
     return;
   }
 

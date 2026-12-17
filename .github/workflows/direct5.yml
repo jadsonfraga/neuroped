@@ -15,6 +15,7 @@ on:
       - 'client/src/components/ClinicalReport.tsx'
       - 'client/src/lib/scaleResponseReport.ts'
       - 'tests/unit/cabecalho-sessao.test.ts'
+      - 'tests/unit/clinical-report-not-applied.test.ts'
       - 'tests/**/*direct5*'
       - 'tests/**/*amanda*'
       - 'tests/e2e/fixtures/live-patient-discovery.mts'
@@ -40,6 +41,7 @@ on:
       - 'client/src/components/ClinicalReport.tsx'
       - 'client/src/lib/scaleResponseReport.ts'
       - 'tests/unit/cabecalho-sessao.test.ts'
+      - 'tests/unit/clinical-report-not-applied.test.ts'
       - 'tests/**/*direct5*'
       - 'tests/**/*amanda*'
       - 'tests/e2e/fixtures/live-patient-discovery.mts'
@@ -52,6 +54,10 @@ on:
       - 'package.json'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   direct5-browser:
     runs-on: ubuntu-latest
@@ -67,7 +73,7 @@ jobs:
       - run: npm ci
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
-      - run: node --import tsx --test tests/unit/direct5.test.ts tests/unit/direct5-voz.test.ts tests/unit/cabecalho-sessao.test.ts tests/unit/amanda.test.ts tests/unit/amanda-audit-v18.test.ts tests/unit/featured-navigation.test.ts
+      - run: node --import tsx --test tests/unit/direct5.test.ts tests/unit/clinical-report-not-applied.test.ts tests/unit/direct5-voz.test.ts tests/unit/cabecalho-sessao.test.ts tests/unit/amanda.test.ts tests/unit/amanda-audit-v18.test.ts tests/unit/featured-navigation.test.ts
       - run: npm run test:known-routes
       - run: node --import tsx tests/unit/route-guard-policy.test.ts
       - run: npm run check

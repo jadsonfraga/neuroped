@@ -1,8 +1,11 @@
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import type { LucideIcon } from "lucide-react";
 import {
-  Heart, Baby, TrendingUp, BookText, MessageCircle, FileText, ShieldCheck, ArrowRight, Sparkles,
+  Heart, Baby, BookText, MessageCircle, FileText, ShieldCheck, ArrowRight, Sparkles, PlayCircle,
 } from "lucide-react";
+import { ParentTour } from "@/components/ParentTour";
+import { hasSeenParentTour } from "@/data/parentTour";
 
 interface FamilyLink {
   href: string;
@@ -13,18 +16,31 @@ interface FamilyLink {
 }
 
 // Atalhos públicos (educativos) para as famílias. Todos abrem sem PIN.
+// Curvas de crescimento saíram daqui na curadoria de 15/12/2026 (só equipe,
+// até existirem as tabelas oficiais da OMS).
 const LINKS: FamilyLink[] = [
   { href: "/orientacao-parental", title: "Orientação aos Pais", desc: "Guias práticos por tema, em linguagem simples.", icon: Heart, gradient: "from-rose-500 to-pink-500" },
   { href: "/marcos-desenvolvimento", title: "Marcos do Desenvolvimento", desc: "O que esperar em cada idade (base OMS/CDC).", icon: Baby, gradient: "from-amber-500 to-orange-500" },
-  { href: "/curvas-crescimento", title: "Curvas de Crescimento", desc: "Peso e altura por idade (referência OMS).", icon: TrendingUp, gradient: "from-emerald-500 to-teal-500" },
   { href: "/glossario", title: "Glossário", desc: "Termos da neuropediatria explicados sem jargão.", icon: BookText, gradient: "from-indigo-500 to-blue-600" },
   { href: "/caa", title: "CAA · Vou Falar", desc: "Comunicação alternativa para apoiar a fala.", icon: MessageCircle, gradient: "from-violet-600 to-purple-600" },
   { href: "/portal-familia", title: "Portal e orientações", desc: "Conteúdos para a família; documentos individuais seguem por canal seguro.", icon: FileText, gradient: "from-cyan-500 to-sky-600" },
 ];
 
 export default function FamiliaPage() {
+  // Tour dos pais: abre sozinha só na primeira visita; fechar, pular ou
+  // concluir marca como vista (markParentTourSeen, dentro da tour) e ela
+  // não volta a abrir — reabrir é sempre escolha da família, no botão abaixo.
+  const [tourOpen, setTourOpen] = useState(false);
+
+  useEffect(() => {
+    if (hasSeenParentTour()) return;
+    const t = window.setTimeout(() => setTourOpen(true), 700);
+    return () => window.clearTimeout(t);
+  }, []);
+
   return (
     <div className="space-y-6 pb-10">
+      <ParentTour open={tourOpen} onClose={() => setTourOpen(false)} />
       {/* Hero */}
       <header className="relative overflow-hidden rounded-3xl border border-border/60 bg-gradient-to-br from-primary/[0.08] via-card/70 to-chart-2/[0.06] p-6 shadow-sm backdrop-blur sm:p-8">
         <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-gradient-to-br from-primary/20 to-transparent blur-3xl" />
@@ -41,6 +57,14 @@ export default function FamiliaPage() {
             acompanhar o cuidado. <strong className="font-semibold text-foreground">Não substitui</strong> a
             avaliação do seu médico — é um apoio para caminhar junto.
           </p>
+          <button
+            type="button"
+            onClick={() => setTourOpen(true)}
+            data-testid="familia-rever-tour"
+            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <PlayCircle className="h-4 w-4" aria-hidden="true" /> Rever a tour do app
+          </button>
         </div>
       </header>
 

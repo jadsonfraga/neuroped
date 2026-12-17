@@ -61,8 +61,10 @@ Legenda: **[eu]** = Muse prepara/executa · **[Dr.]** = só o Dr. Jadson faz ·
 - [ ] **[Dr.]** Aprovar nome, descrições e contato de suporte.
 - [ ] **[eu]** Capturas com dados sintéticos (lista na ficha); não reusar as
   capturas antigas sem conferência.
-- [ ] **[eu]** Ícone 512×512 conferido e gráfico de destaque 1024×500 refeito
-  da identidade atual.
+- [ ] **[eu]** Ícone 512×512 da identidade atual (`client/public/icon-512.png`)
+  conferido; maskable/monocromático e gráfico 1024×500 gerados por
+  `android-twa/scripts/generate-store-assets.py`, commitados e apontados
+  por manifest/TWA; falta a conferência visual dele antes do envio.
 
 ## 4. Conteúdo do app (formulários do Play Console)
 
@@ -70,9 +72,11 @@ Legenda: **[eu]** = Muse prepara/executa · **[Dr.]** = só o Dr. Jadson faz ·
   pública ativa, sem geofence e não editável, também acessível dentro do app.
   Hoje o texto é rascunho pendente de revisão jurídica — lacunas e minuta em
   `privacidade-lacunas-e-minuta.md`. Não declarar conformidade antes disso.
-- [ ] **[eu preparo, Dr. confirma]** Segurança dos dados (Data safety):
-  declarar coleta de dados pessoais e de saúde, finalidade, compartilhamento
-  com fornecedores, criptografia em trânsito/repouso e exclusão.
+- [x] **[eu preparo, Dr. confirma]** Segurança dos dados (Data safety)
+  preparada item a item pelo comportamento real em
+  `android-twa/store/seguranca-de-dados.md` (coleta de dados pessoais e de
+  saúde, finalidades, fornecedores, cifra em trânsito/repouso, itens
+  [confirmar] listados). Falta a confirmação dele e dos contratos.
 - [ ] **[eu + Dr.]** Exclusão de conta: o Play exige caminho no app **e** link
   web para pedir exclusão da conta e dos dados associados, com retenção legal
   declarada (prontuário tem guarda legal — não prometer apagar o que a lei
@@ -80,8 +84,9 @@ Legenda: **[eu]** = Muse prepara/executa · **[Dr.]** = só o Dr. Jadson faz ·
   lacuna a fechar antes de enviar.
 - [ ] **[eu preparo, Dr. confirma]** Declaração de apps de saúde (health apps
   declaration): declarar as funções médicas/de saúde oferecidas.
-- [ ] **[eu]** Classificação de conteúdo, público-alvo (app para responsáveis
-  e equipe; não é app dirigido a crianças), anúncios: nenhum.
+- [x] **[eu]** Classificação de conteúdo, público-alvo 18+ (responsáveis e
+  equipe; não dirigido a crianças), anúncios: nenhum, declaração de saúde —
+  respostas preparadas na ficha; preencher no Console é ato do envio.
 - [ ] **[eu + Dr.]** Acesso do revisor: conta sintética de teste com acesso
   suficiente para o Google revisar, sem dado real, e instruções em inglês
   simples no campo de acesso ao app.
@@ -123,3 +128,6 @@ Legenda: **[eu]** = Muse prepara/executa · **[Dr.]** = só o Dr. Jadson faz ·
 Decidir o domínio definitivo e o tipo de conta (organização recomendada) e
 criar a conta no Play Console pagando os US$ 25. Com isso, eu gero o pacote,
 os fingerprints reais, o AAB e as capturas sintéticas.
+
+Todos os atos dele, com custo e passo exato, estão em
+`atos-do-dr-jadson.md`.

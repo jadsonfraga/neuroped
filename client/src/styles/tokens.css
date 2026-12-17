@@ -306,6 +306,25 @@
   --splash-credits: rgba(255, 255, 255, 0.75);
   --splash-dot: rgba(15, 244, 200, 0.8);
   --splash-dot-glow: 0 0 8px rgba(15, 244, 200, 0.5);
+  --splash-button-bg: rgba(255, 255, 255, 0.1);
+  --splash-button-bg-hover: rgba(255, 255, 255, 0.18);
+  --splash-button-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+/** ── Tour dos pais e capa de entrada — paleta das cenas leves ─────────── */
+:root {
+  --tour-white: #ffffff;
+  --tour-paper: #f8fafc;
+  --tour-slate-200: #e2e8f0;
+  --tour-slate-300: #cbd5e1;
+  --tour-slate-400: #94a3b8;
+  --tour-ink: #0f172a;
+  --tour-pink: #f472b6;
+  --tour-amber: #f59e0b;
+  --tour-yellow: #fbbf24;
+  --tour-green: #10b981;
+  --tour-sky: #0ea5e9;
+  --tour-violet: #8b5cf6;
 }
 
 /** ── AmbientEffects — orbes decorativos de fundo ────────────────────────── */
@@ -821,4 +840,34 @@
   --cogteste-card-icon-lavender: #e9e4f5;
   --cogteste-card-icon-sky: #e0edf6;
   --cogteste-card-icon-rose: #f6e3e8;
+}
+
+/* ====================================================
+   CENAS PRAGMÁTICAS — paleta da ilustração animada
+   Fundo claro fixo nos dois temas (a criança vê a mesma
+   cena no claro e no escuro), como --nv-* acima.
+   ==================================================== */
+:root {
+  --pc-sky: #dff2ff;
+  --pc-floor: #bfe3c0;
+  --pc-sun: #ffd95e;
+  --pc-paper: #ffffff;
+  --pc-rain: #5b8fd6;
+  --pc-skin: #ffd9b3;
+  --pc-ink: #263238;
+  --pc-outline: #8a5a33;
+  --pc-actor-left: #7c6bd9;
+  --pc-actor-right: #ef8354;
+  --pc-bubble-rim: #b9c6d3;
+  --pc-progress-off: #cfd8e3;
+  /* Kawaii até 59 meses */
+  --pc-kawaii-sky: #ffeef7;
+  --pc-kawaii-floor: #d8f3dc;
+  --pc-kawaii-left: #f4a7c3;
+  --pc-kawaii-right: #8ecae6;
+  /* Sóbrio de 60 meses em diante */
+  --pc-sober-sky: #e8edf3;
+  --pc-sober-floor: #c9d4c5;
+  --pc-sober-left: #4a5a7a;
+  --pc-sober-right: #7a5a4a;
 }

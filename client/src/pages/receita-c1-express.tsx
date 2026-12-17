@@ -327,7 +327,8 @@ function buildC1PrintHtml(f: FormFields, issuer: DocumentIssuer): string {
       <div class="sig-line"></div>
       <div class="sig-nm">${escHtml(issuer.doctorName)}</div>
       <div class="sig-info">${escHtml(issuerCredentials(issuer))}</div>
-      <div class="sig-digital">Assinatura digital ICP-Brasil PAdES-BES</div>
+      <div class="sig-paper">Campo para assinatura manuscrita do prescritor</div>
+      <div class="sig-paper">Sem assinatura eletrônica.</div>
     </div>
   </div>
 
@@ -399,7 +400,7 @@ table.dados{width:100%;border-collapse:collapse;font-size:8pt}
 .sig-line{width:48mm;border-top:.6pt solid var(--charcoal);margin:0 auto 1mm}
 .sig-nm{font-size:8pt;font-weight:700;font-family:'Cormorant Garamond',Georgia,serif}
 .sig-info{font-size:6.5pt;color:var(--ink)}
-.sig-digital{font-size:6pt;color:var(--silver);font-style:italic}
+.sig-paper{font-size:6pt;color:var(--ink);font-style:italic}
 
 .disp{display:grid;grid-template-columns:1fr 1fr;gap:2mm;font-size:6.5pt;color:var(--ink)}
 .disp-box{border:.4pt solid var(--taupe);border-radius:1mm;padding:1.5mm 2mm}

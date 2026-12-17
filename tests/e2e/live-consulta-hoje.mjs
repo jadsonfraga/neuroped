@@ -3,6 +3,20 @@ import { setTimeout as pause } from "node:timers/promises";
 import { chromium } from "playwright";
 import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions } from "../../scripts/lib/browser-audit-runtime.mjs";
 
+// O app tira o patientId da URL (fica em history.state). Para reabrir a ficha em
+// outra aba ou contexto, o teste monta o link profundo com o patientId explícito.
+const withPatientId = (href, patientId, drop = []) => {
+  const url = new URL(href);
+  const raw = url.hash.replace(/^#/, "");
+  const index = raw.indexOf("?");
+  const path = index >= 0 ? raw.slice(0, index) : raw;
+  const params = new URLSearchParams(index >= 0 ? raw.slice(index + 1) : "");
+  for (const name of drop) params.delete(name);
+  params.set("patientId", patientId);
+  url.hash = path + "?" + params.toString();
+  return url.href;
+};
+
 const base = new URL(process.env.LIVE_DISCOVERY_URL);
 assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(base.hostname));
 assert.ok(process.env.LIVE_DISCOVERY_EMAIL?.endsWith("@example.test"));
@@ -57,11 +71,12 @@ try {
   const writes = [];
   page.on("request", r => { if (r.method() !== "GET" && new URL(r.url()).pathname.startsWith("/api/live/")) writes.push(r.method()); });
   await page.getByRole("link",{name:"Revisar no prontuário",exact:true}).click();
-  await page.waitForURL(url => url.href.includes("/prontuario") && url.href.includes(appointment.id) && url.href.includes(patient));
+  await page.waitForURL(url => url.href.includes("/prontuario") && url.href.includes(appointment.id) && !url.href.includes(patient));
+  assert.equal(await page.evaluate(() => history.state?.npRouteParams?.patientId), patient, "o paciente segue no estado do histórico, fora da URL");
   assert.ok(!decodeURIComponent(page.url()).includes(note));
   await page.getByTestId("consulta-hoje-revisao").getByText(note,{exact:false}).waitFor({timeout:6000});
   assert.deepEqual(writes, [], "abrir a revisão não pode gravar observações");
-  const reviewUrl = page.url();
+  const reviewUrl = withPatientId(page.url(), patient);
   const panel = page.getByTestId("consulta-hoje-revisao");
   const approve = panel.getByRole("button", {name:"Aprovar e gravar observação"});
   await approve.waitFor({timeout:6000});
@@ -99,7 +114,7 @@ try {
   await page.evaluate(({ appointmentId }) => {
     location.hash = "/prontuario?patientId=audit-patient-001&appointmentId=" + encodeURIComponent(appointmentId) + "&consultaReview=1";
   }, { appointmentId: appointment.id });
-  await page.waitForURL(url => url.href.includes("audit-patient-001"));
+  await page.waitForFunction(() => history.state?.npRouteParams?.patientId === "audit-patient-001");
   await page.getByTestId("consulta-hoje-revisao").waitFor({state:"detached"});
   await page.getByTestId("consulta-hoje-gravada").waitFor({state:"detached"});
   await page.goto(reviewUrl);
@@ -119,12 +134,57 @@ try {
   await reread.locator("#login-password").fill(process.env.LIVE_DISCOVERY_PASSWORD);
   await reread.getByTestId("login-form").locator("button[type=submit]").click();
   await reread.waitForURL(url => url.hash === "#/pacientes");
-  await reread.goto(reviewUrl.replace("&consultaReview=1",""));
+  await reread.goto(withPatientId(reviewUrl, patient, ["consultaReview"]));
   await reread.getByTestId("consulta-hoje-gravada").getByText(note,{exact:false}).waitFor();
   assert.equal(await reread.getByTestId("consulta-hoje-revisao").count(),0);
+  const watchRecord = patientId => {
+    let responses = [];
+    const observe = response => {
+      if (response.request().method() !== "GET") return;
+      const url = new URL(response.url());
+      if (url.searchParams.get("clinicId") !== clinic) return;
+      if (url.pathname === "/api/live/patients/" + patientId
+        || (url.pathname === "/api/live/events" && url.searchParams.get("patientId") === patientId
+          && url.searchParams.get("status") === "active" && !url.searchParams.has("cursor"))) responses.push(response);
+    };
+    reread.on("response", observe);
+    const finish = () => reread.off("response", observe);
+    const tab = reread.getByRole("tab", { name: /Anamnese/ });
+    const retry = reread.getByTestId("prontuario-load-error").getByRole("button", { name: "Tentar novamente" });
+    return async () => {
+      try {
+        await tab.or(retry).waitFor({ timeout: 8000 });
+        if (await retry.isVisible()) {
+          // As duas sessões compartilham o IP. Respeite o limite real, sem
+          // contornar o Worker nem repetir falhas de transporte ou de dados.
+          const limited = responses.filter(r => r.status() === 429);
+          assert.ok(limited.length > 0, "A leitura só pode repetir por HTTP 429 confirmado pelo Worker");
+          for (const r of limited) assert.match(r.headers()["retry-after"] ?? "", /^\d+$/);
+          const seconds = Math.max(...limited.map(r => Number(r.headers()["retry-after"])));
+          assert.ok(Number.isInteger(seconds) && seconds >= 0 && seconds <= 60);
+          assert.equal(await reread.getByTestId("consulta-hoje-historico").count(), 0);
+          console.log("Consulta de hoje: 429 real recebido; aguardando Retry-After antes da confirmação na UI.");
+          await pause((seconds + 1) * 1000);
+          responses = [];
+          await retry.click();
+          await tab.waitFor({ timeout: 8000 });
+        }
+        const events = responses.findLast(r => new URL(r.url()).pathname === "/api/live/events");
+        assert.equal(events?.status(), 200, "A leitura dos eventos ativos deve ser confirmada pelo Worker");
+        return events;
+      } finally {
+        finish();
+      }
+    };
+  };
   await reread.goto(new URL("/#/paciente/" + patient, base).href);
+  await reread.getByTestId("button-open-prontuario").waitFor();
+  const historyRead = watchRecord(patient);
   await reread.getByTestId("button-open-prontuario").click();
-  await reread.waitForURL(url => url.href.includes("/prontuario") && url.href.includes("patientId=" + patient) && !url.href.includes("appointmentId="));
+  // O identificador do paciente sai da URL e fica no estado do histórico (sensitiveRouteParams).
+  await reread.waitForURL(url => url.href.includes("/prontuario") && !url.href.includes("patientId=") && !url.href.includes("appointmentId="));
+  assert.equal(await reread.evaluate(() => history.state?.npRouteParams?.patientId ?? null), patient);
+  await historyRead();
   const history = reread.getByTestId("consulta-hoje-historico");
   await history.waitFor({timeout:6000});
   const entry = history.locator("details").first();
@@ -134,29 +194,12 @@ try {
   const source = await entry.getByRole("link",{name:"Abrir atendimento de origem"}).getAttribute("href");
   assert.ok(source?.includes("appointmentId=" + appointment.id));
   assert.equal(await history.locator("details").count(),1);
-  const watchOtherRecord = () => reread.waitForResponse(response => {
-    const url = new URL(response.url());
-    return url.pathname === "/api/live/events" && url.searchParams.get("patientId") === "audit-patient-001";
-  });
-  const otherRecord = watchOtherRecord();
-  await reread.evaluate(() => {
-    history.pushState(null, "", "/?patientId=audit-patient-001#/prontuario");
-  });
-  let other = await otherRecord;
-  if (other.status() === 429) {
-    // O fixture percorre duas sessões no mesmo IP. Respeite o limite real
-    // do Worker: a segunda ficha só pode ser conferida após Retry-After.
-    const seconds = Number(other.headers()["retry-after"]);
-    assert.ok(Number.isInteger(seconds) && seconds >= 0 && seconds <= 60);
-    const retry = reread.getByTestId("prontuario-load-error").getByRole("button",{name:"Tentar novamente"});
-    await retry.waitFor();
-    assert.equal(await reread.getByTestId("consulta-hoje-historico").count(),0);
-    await pause((seconds + 1) * 1000);
-    const retried = watchOtherRecord();
-    await retry.click();
-    other = await retried;
-  }
-  assert.equal(other.status(),200);
+  const otherPatient = "audit-patient-001";
+  const otherRecord = watchRecord(otherPatient);
+  await reread.evaluate(patientId => {
+    history.pushState(null, "", "/?patientId=" + encodeURIComponent(patientId) + "#/prontuario");
+  }, otherPatient);
+  const other = await otherRecord();
   assert.deepEqual((await other.json()).data,[]);
   await reread.getByRole("tab", {name:/Anamnese/}).waitFor({timeout:8000});
   assert.equal(await reread.getByTestId("consulta-hoje-historico").count(),0);

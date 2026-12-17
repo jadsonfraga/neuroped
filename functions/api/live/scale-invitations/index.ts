@@ -28,6 +28,15 @@ import {
 } from "../../tenant/_core";
 import { isClinicFeatureEnabled } from "../../tenant/_features";
 import { decryptClinicalJson } from "../../tenant/_crypto";
+import {
+  prepareScaleReminder,
+  remindersFor,
+  scaleReminderEnabled,
+  sweepDueScaleReminders,
+  validReminderEmail,
+  type ReminderView,
+  type ScaleReminderEnv,
+} from "../../scale/_reminders";
 
 const OPAQUE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/;
 
@@ -94,7 +103,7 @@ function decodeAnswers(scaleId: string, answers: number[]): Array<{ label: strin
   }));
 }
 
-export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
+export const onRequestGet: PagesFunction<ScaleReminderEnv> = async (context) => {
   const db = context.env.DB;
   const user = getContextUser(context);
   if (!db) return tenantError("Banco LIVE não configurado.", "SAAS_DB_NOT_CONFIGURED", 503);
@@ -148,6 +157,19 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
     .bind(clinicId, patientId)
     .all<ScaleRow>();
 
+  // Lacuna 7 (flag desligada por padrão): envia os lembretes vencidos da
+  // clínica e mostra o estado de cada um. Sem a flag, nada disso roda.
+  const reminderOn = scaleReminderEnabled(context.env);
+  let reminders = new Map<string, ReminderView>();
+  if (reminderOn) {
+    await sweepDueScaleReminders(db, context.env, clinicId);
+    try {
+      reminders = await remindersFor(db, clinicId, (rows.results ?? []).map((row) => row.invitation_id));
+    } catch (error) {
+      console.error("[live.scale-invitations.GET] reminders", error instanceof Error ? error.name : "unknown");
+    }
+  }
+
   try {
     const data = await Promise.all(
       (rows.results ?? []).map(async (row) => {
@@ -180,17 +202,22 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
                 submittedAt: row.submitted_at,
               }
             : null,
+          ...(reminderOn ? { reminder: reminders.get(row.invitation_id) ?? null } : {}),
         };
       }),
     );
-    return tenantJson({ data, availableScales: REMOTE_SCALE_SUMMARIES });
+    return tenantJson({
+      data,
+      availableScales: REMOTE_SCALE_SUMMARIES,
+      ...(reminderOn ? { reminderEnabled: true } : {}),
+    });
   } catch (error) {
     console.error("[live.scale-invitations.GET] decrypt failure", error);
     return tenantError("Respostas indisponíveis.", "CLINICAL_DECRYPT_FAILED", 500);
   }
 };
 
-export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
+export const onRequestPost: PagesFunction<ScaleReminderEnv> = async (context) => {
   const db = context.env.DB;
   const user = getContextUser(context);
   if (!db) return tenantError("Banco LIVE não configurado.", "SAAS_DB_NOT_CONFIGURED", 503);
@@ -221,6 +248,17 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   if (!Number.isInteger(requestedHours) || requestedHours < 1 || requestedHours > 720) {
     return tenantError("expiresInHours deve estar entre 1 e 720 horas.", "VALIDATION_ERROR", 400);
   }
+  // Lacuna 7: e-mail opcional para UM lembrete, só com a flag e só família.
+  // Sem a flag o campo é ignorado (nada é guardado), como antes.
+  const reminderOn = scaleReminderEnabled(context.env);
+  const rawReminderEmail = body.reminderEmail;
+  const wantsReminder = reminderOn && rawReminderEmail !== undefined && rawReminderEmail !== null && rawReminderEmail !== "";
+  if (wantsReminder && respondentKind !== "family") {
+    return tenantError("Lembrete por e-mail só para convite respondido pela família.", "REMINDER_FAMILY_ONLY", 400);
+  }
+  if (wantsReminder && !validReminderEmail(rawReminderEmail)) {
+    return tenantError("E-mail do lembrete inválido.", "VALIDATION_ERROR", 400);
+  }
 
   const membership = await getClinicMembership(db, clinicId, user);
   if (!membership || !membershipCanWriteClinical(membership)) {
@@ -245,6 +283,15 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   const expiresAt = new Date(now.getTime() + expiresInHours * 60 * 60 * 1000).toISOString();
 
   try {
+    const reminderStatement = wantsReminder
+      ? await prepareScaleReminder(db, context.env, {
+          invitationId,
+          clinicId,
+          email: rawReminderEmail as string,
+          createdAt: now,
+          expiresAt: new Date(expiresAt),
+        })
+      : null;
     await db.batch([
       db
         .prepare(
@@ -271,8 +318,9 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
         action: "remote_scale_invite_create",
         targetType: "remote_scale_invitation",
         targetId: invitationId,
-        metadata: { respondentKind, scaleId, expiresInHours },
+        metadata: { respondentKind, scaleId, expiresInHours, ...(reminderStatement ? { emailReminder: true } : {}) },
       }),
+      ...(reminderStatement ? [reminderStatement] : []),
     ]);
   } catch (error) {
     console.error("[live.scale-invitations.POST] create failure", error);
@@ -287,6 +335,7 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
       scaleId,
       scaleName: getRemoteScaleDescriptor(scaleId)?.name ?? scaleId,
       expiresAt,
+      ...(wantsReminder ? { reminderScheduled: true } : {}),
       tokenNotice: "O token é exibido uma única vez e não é armazenado em texto claro.",
     },
     201,

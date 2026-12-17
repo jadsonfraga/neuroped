@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, it } from "node:test";
 import { SUPERPOWERS_TABS, SUPERPOWERS_TOOLS } from "../../shared/superpowers/catalog";
-import { featuredNavigation, findNavigationMatch, isMenuVisible, navSections, navigablePages } from "../../client/src/data/navigation";
+import { buildSidebarNavigation, featuredNavigation, findNavigationMatch, isMenuVisible, navSections, navigablePages } from "../../client/src/data/navigation";
 import { isKnownRoute } from "../../client/src/security/knownRoutes";
 import { decideRouteAccess, isRouteSensitive } from "../../client/src/security/routeGuardPolicy";
 
@@ -132,8 +132,13 @@ describe("Superpowers · destaque e menu", () => {
       }
     }
     for (const route of hidden) assert.equal(findNavigationMatch(route)?.item.href, route, route);
-    const layout = read("client/src/components/Layout.tsx");
-    assert.equal((layout.match(/isMenuVisible\((item|i)\) &&/g) ?? []).length, 3, "destaques e seções filtram itens ocultos");
+    const sidebar = buildSidebarNavigation(() => true, false);
+    const displayed = [...sidebar.shortcuts, ...sidebar.sections.flatMap((section) => section.items)];
+    for (const route of ROUTES) {
+      assert.equal(displayed.filter((item) => item.href === route).length, hidden.includes(route) ? 0 : 1, route);
+      assert.equal(navigablePages.filter((item) => item.href === route).length, 1, `pesquisável: ${route}`);
+    }
+    assert.match(read("client/src/components/Layout.tsx"), /buildSidebarNavigation\(/, "Layout usa a projeção testada");
   });
 
   it("uma rota de roteiro cai na seção TRIAGEM, e o hub /superpowers continua separado", () => {

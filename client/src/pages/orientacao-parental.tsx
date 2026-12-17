@@ -4,7 +4,7 @@ import { PageHero } from "@/components/PageHero";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
-interface Disorder {
+export interface Disorder {
   id: string;
   title: string;
   emoji: string;
@@ -15,7 +15,7 @@ interface Disorder {
   whenToSeekHelp: string[];
 }
 
-const disorders: Disorder[] = [
+export const disorders: Disorder[] = [
   {
     id: "tdah",
     title: "TDAH",

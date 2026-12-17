@@ -341,4 +341,7 @@ export const ACCEPTED_FIRST_VISIT_STORAGE = {
   "neuroped:onboarding-seen": "1",
   "np_tour_intro_v2": "done",
   "np_tour_v2_done": "1",
+  // Capa de entrada: o app grava a dispensa só em sessionStorage; esta
+  // chave em localStorage existe apenas para as suítes pularem a capa.
+  "np_capa_entrada_v1_done": "1",
 };

@@ -79,7 +79,7 @@ export function AgendaReceptionDay({ providerId, today, date, onDateChange, busy
   // Plano de queda: a lista do dia em papel, sem fac-símile de assinatura.
   function printDaySheet() {
     if (!data) return;
-    const sheet = buildReceptionDaySheet(data.appointments, date, { agendaOf, generatedAtLocal: data.nowLocal, truncated: data.truncated });
+    const sheet = buildReceptionDaySheet(data.appointments, date, { agendaOf, generatedAtLocal: data.nowLocal, truncated: data.truncated, staleRead: day.isError });
     setPrintBlocked(!printPlainTextDocument({ title: sheet.title, text: sheet.text, includeOwnerFacsimile: false }));
   }
 
@@ -169,6 +169,7 @@ function ReceptionCard({ item, busy, agendaOf, mutate }: { item: ReceptionItem; 
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-xs font-semibold">{appointment.startsAtLocal.slice(11, 16)}</span>
         <Badge variant="outline">{appointmentStatusLabel[appointment.status]}</Badge>
+        {appointment.attendanceConfirmedAt && <Badge variant="secondary" data-testid="reception-attendance-confirmed" title="A família tocou em “Confirmo que vou” no link do lembrete.">família confirmou</Badge>}
         {late && <Badge className="gap-1 bg-amber-500/15 text-amber-800 hover:bg-amber-500/15 dark:text-amber-200" data-testid="reception-late"><AlertTriangle className="h-3 w-3" aria-hidden="true" />atrasada</Badge>}
         {waitingMinutes !== null && <Badge variant="secondary" className="gap-1" data-testid="reception-waiting"><Clock3 className="h-3 w-3" aria-hidden="true" />chegou {waitingLabel(waitingMinutes)}</Badge>}
       </div>

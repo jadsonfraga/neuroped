@@ -9,6 +9,10 @@
 // conteúdo já está no bundle. Isolamento REAL exige autenticação no servidor
 // (ex.: Cloudflare Access num subdomínio médico). Ver docs/SEGURANCA-ACESSO.md.
 
+// Curadoria de 15/12/2026 (decisão do autor): pré-consulta, filtro de escalas
+// (/filtro e /filtro-escalas) e curvas de crescimento saíram desta lista e
+// passaram a exigir login da equipe. Voltar qualquer uma delas exige nova
+// decisão clínica, não só mudança de código (trava: public-curadoria-static).
 export const PUBLIC_ROUTES = [
   "/login", // Entrada da autenticação remota
   "/esqueci-senha", // Solicita link de redefinição — por definição, sem sessão
@@ -22,28 +26,25 @@ export const PUBLIC_ROUTES = [
   "/familia", // Capa pública (home das famílias)
   "/brincando-e-aprendendo", // Experiência educativa infantil sem dados clínicos
   "/missao-saude", // Percurso educativo em três estações, sem dados nem avaliação clínica
-  "/agendar", // Perfil e autoagendamento público com dados mínimos cifrados
-  "/marcacao", // Secretaria IA administrativa com widget oficial do BoaConsulta
-  "/eletroencefalograma", // Orientação institucional de Vídeo-EEG, sem conteúdo clínico individual
-  "/pre-consulta", // Formulário pré-consulta para família/recepção
+  "/agendar", // Contato/lista de espera; agendamento exclusivamente pela recepção; consultar/cancelar reserva existente
+  "/marcacao", // Mesma página de contato com a recepção
   "/pre-retorno", // Atualização familiar antes do retorno
   "/efeitos-colaterais", // Alias familiar seguro do pré-retorno
   "/verificar", // Validação pública de documento/QR; processamento somente local
-  "/filtro", // Filtro Clínico de Escalas — recomenda escalas por queixa/idade;
-  "/filtro-escalas", // não exibe/armazena dado de paciente (aberto por decisão do autor)
   "/orientacao-parental", // Orientação aos Pais
   "/glossario", // Glossário (linguagem acessível)
   "/portal-familia", // Portal da Família (home pública)
+  "/portal-familia/alfabetizacao", // Brincadeiras de alfabetização, sem dados de pacientes
   "/portal-familia/novidades", // Conteúdo editorial público do portal
   "/portal-familia/acesso", // Orientação pública de acesso ao portal
   "/marcos-desenvolvimento", // Marcos do Desenvolvimento
-  "/curvas-crescimento", // Curvas de Crescimento (OMS)
   "/caa", // CAA · Vou Falar
   "/sobre", // Sobre
-  "/servicos-clinica", // Serviços institucionais da Clínica Jadson Fraga
+  "/servicos-clinica", // Serviços institucionais do NeuroPed SDG
   "/termos", // Termos de uso e aviso legal público
   "/termos-de-uso", // Termos de Uso da assinatura (versionados, aceitos no cadastro)
   "/privacidade", // Política de Privacidade (versionada, aceita no cadastro)
+  "/exclusao-de-conta", // Exclusão de conta: link web público (Play); solicitação exige login + senha atual
   "/sobre-neuroped", // Sobre o NeuroPed
   "/ajuda", // Ajuda
   "/acessibilidade", // Acessibilidade

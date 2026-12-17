@@ -366,12 +366,8 @@ a[class*="inline-flex"]:active {
   transform: scale(0.985);
 }
 
-/* ───────────────────────── Mobile: dock + tela nativa ───────────────────────── */
+/* ───────────────────────── Mobile: tela nativa ───────────────────────── */
 @media screen and (max-width: 1023px) {
-  body.np-mobile-dock-active {
-    padding-bottom: calc(3.75rem + var(--np-safe-bottom));
-  }
-
   /* O cabeçalho do app (np-app-mobile-header) sai desta regra: sua cor é
      decidida em brand-signature-v14.css, fonte única do chrome. Antes as duas
      folhas disputavam com `!important` e a mais específica vencia aqui, então o
@@ -394,75 +390,6 @@ a[class*="inline-flex"]:active {
   #main-content > div:last-child {
     padding-left: 0.8rem !important;
     padding-right: 0.8rem !important;
-  }
-
-  [data-testid="mobile-primary-dock"] {
-    padding-left: max(0.55rem, var(--np-safe-left)) !important;
-    padding-right: max(0.55rem, var(--np-safe-right)) !important;
-  }
-
-  [data-testid="mobile-primary-dock"] nav {
-    position: relative;
-    overflow: hidden;
-    border-radius: 1.15rem !important;
-    border-color: hsl(var(--border) / 0.52) !important;
-    background: linear-gradient(
-      180deg,
-      hsl(var(--card) / 0.94),
-      hsl(var(--card) / 0.86)
-    ) !important;
-    box-shadow:
-      0 -1px 0 hsl(0 0% 100% / 0.36),
-      0 18px 46px -18px hsl(var(--foreground) / 0.34) !important;
-    backdrop-filter: blur(28px) saturate(145%) !important;
-  }
-
-  [data-testid="mobile-primary-dock"] nav::before {
-    content: "";
-    position: absolute;
-    inset: 0 14% auto 14%;
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      hsl(var(--primary) / 0.42),
-      transparent
-    );
-    pointer-events: none;
-  }
-
-  /* 44px é o alvo de toque; os 3,6rem anteriores existiam para acomodar a
-     pastilha elevada de Prontuário, que saiu. Manter a altura antiga aqui
-     anularia a faixa rasa definida no componente. */
-  [data-testid="mobile-primary-dock"] button {
-    min-height: 2.75rem !important;
-    border-radius: 0.85rem !important;
-  }
-
-  [data-testid="mobile-primary-dock"] button[aria-current="page"] {
-    background: linear-gradient(
-      180deg,
-      hsl(var(--primary) / 0.15),
-      hsl(var(--primary) / 0.075)
-    ) !important;
-    box-shadow:
-      inset 0 1px 0 hsl(0 0% 100% / 0.32),
-      0 10px 22px -18px hsl(var(--primary) / 0.58);
-  }
-
-  [data-testid="mobile-primary-dock"] button[aria-current="page"]::before {
-    content: "";
-    position: absolute;
-    top: 0.25rem;
-    width: 1.45rem;
-    height: 2px;
-    border-radius: 999px;
-    background: linear-gradient(
-      90deg,
-      hsl(var(--primary)),
-      hsl(var(--chart-2))
-    );
-    box-shadow: 0 0 10px hsl(var(--primary) / 0.35);
   }
 
   .np-home-hero,
@@ -488,21 +415,6 @@ a[class*="inline-flex"]:active {
     padding-right: 1.25rem !important;
   }
 
-  [data-testid="mobile-primary-dock"] {
-    left: 50% !important;
-    right: auto !important;
-    width: min(40rem, calc(100vw - 2rem));
-    transform: translateX(-50%);
-  }
-
-  [data-testid="mobile-primary-dock"] nav {
-    min-height: 3.25rem;
-    border-radius: 1.15rem !important;
-  }
-
-  [data-testid="mobile-primary-dock"] button {
-    min-height: 2.75rem !important;
-  }
 }
 
 /* Cinco atalhos sem “célula órfã”: 2+2+1 vira 2+2+largura total e, em telas
@@ -690,8 +602,7 @@ a[class*="inline-flex"]:active {
 @media print {
   #root::before,
   #root::after,
-  .np-mascot-layer,
-  [data-testid="mobile-primary-dock"] {
+  .np-mascot-layer {
     display: none !important;
   }
 

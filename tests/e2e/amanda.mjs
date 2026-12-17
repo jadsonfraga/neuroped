@@ -276,13 +276,13 @@ try {
   const direct = page.getByTestId("direct5-child");
   await direct.getByTestId("direct5-choice").first().tap();
   await direct.getByText("Toque registrado. Continue quando desejar.").waitFor();
-  await direct.getByTestId("direct5-rule").getByText("Regra 1 · vermelho").waitFor();
+  await direct.getByTestId("direct5-rule").getByText("Regra 1", { exact: true }).waitFor();
   const secondRule = direct.getByRole("button", { name: "Iniciar segunda regra" });
   await secondRule.tap();
   await direct.getByText("Segure o botão por 1 segundo.", { exact: true }).waitFor();
-  await direct.getByTestId("direct5-rule").getByText("Regra 1 · vermelho").waitFor();
+  await direct.getByTestId("direct5-rule").getByText("Regra 1", { exact: true }).waitFor();
   await secondRule.press("Enter");
-  await direct.getByTestId("direct5-rule").getByText("Regra 2 · azul").waitFor();
+  await direct.getByTestId("direct5-rule").getByText("Regra 2", { exact: true }).waitFor();
   await direct.getByRole("button", { name: "🔵", exact: true }).tap();
   await direct.getByRole("button", { name: "Voltar à aplicadora" }).tap();
   await direct.getByText("Segure o botão por 1 segundo.", { exact: true }).waitFor();
@@ -293,7 +293,7 @@ try {
   await direct.getByRole("button", { name: "Retomar", exact: true }).press("Enter");
   await direct.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await current.getByRole("button", { name: "Abrir tarefa DIRECT-5" }).click();
-  await direct.getByTestId("direct5-rule").getByText("Regra 1 · vermelho").waitFor();
+  await direct.getByTestId("direct5-rule").getByText("Regra 1", { exact: true }).waitFor();
   await direct.getByRole("button", { name: "🟡", exact: true }).tap();
   await direct.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await choose(current, "Preferiu parar ou não realizar");
@@ -320,10 +320,13 @@ try {
   // Prévia "Observação direta — Amanda": as tentativas com fato descrito são selecionadas separadamente; o texto preserva apoio,
   // compreensão, autoria e limite; "Preferiu parar" e etapas sem registro aparecem como lacunas.
   const findings = summary.getByTestId("amanda-findings");
+  assert.match(await findings.innerText(), /prévia temporária, sem gravação no prontuário/i);
   const findingText = findings.getByTestId("amanda-findings-text");
   assert.equal(await findingText.inputValue(), "", "nada selecionado por padrão");
   assert.equal(await findings.getByRole("checkbox").count(), 2);
   await findings.getByRole("checkbox", { name: "Combinar como responder", exact: true }).check();
+  assert.ok((await findingText.inputValue()).trim());
+  assert.equal(await findings.getByTestId("salvar-prontuario-amanda-observacao-direta").count(), 0, "a prévia fresca é temporária mesmo para quem pode gravar no prontuário");
   const draft = await findingText.inputValue();
   for (const piece of ["Combinar como responder (Roteiro Amanda): observado com apoio.", "Anotação livre da aplicadora: MARCADOR_SINTETICO_AMANDA: apontou depois da demonstração.",
     "Apoio: demonstração.", "Compreensão da instrução: compreensão não confirmada.", "Observação da equipe neste encontro; a frequência em outros contextos permanece indeterminada."]) {
@@ -693,6 +696,7 @@ try {
   await reset();
   await age.fill("12");
   const preview12 = panel.getByRole("list", { name: "Sequência do roteiro" });
+  await preview12.getByRole("listitem").first().waitFor();
   assert.equal(await preview12.getByRole("listitem").count(), 4, "12 meses tem 4 etapas mediadas, 22 minutos");
   await button("Iniciar roteiro").tap();
   await current.getByRole("heading", { name: "A mão que se abre" }).waitFor();
@@ -747,8 +751,10 @@ try {
   await timedFinding.check();
   const timedEdited = (await findingText.inputValue()) + " MARCADOR_SINTETICO_LIMITE_EDITADO.";
   await findingText.fill(timedEdited);
+  assert.equal(await findings.getByTestId("salvar-prontuario-amanda-observacao-direta").count(), 0, "editar não libera gravação");
   await timed.getByLabel("Resposta observada e apoio").fill("MARCADOR_SINTETICO_LIMITE: fez a escolha após demonstração e parou.");
   await findings.getByText("Prévia desatualizada", { exact: false }).waitFor();
+  assert.equal(await findings.getByTestId("salvar-prontuario-amanda-observacao-direta").count(), 0, "prévia desatualizada permanece temporária");
   assert.equal(await findingText.evaluate(node => node.readOnly), true);
   assert.match(await findingText.inputValue(), /e parou\./);
   assert.doesNotMatch(await findingText.inputValue(), /MARCADOR_SINTETICO_LIMITE_EDITADO/);
