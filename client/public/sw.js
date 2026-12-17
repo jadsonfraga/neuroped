@@ -107,7 +107,6 @@ const CACHEABLE_STATIC = new Set([
   "/apple-touch-icon.png",
   "/favicon-32.png",
   "/typography-refinement.css",
-  "/premium-motion-95.js",
 ]);
 const CACHEABLE_PREFIXES = ["/assets/", "/brand/", "/screenshots/"];
 const CACHEABLE_EXT = /\.(?:js|css|png|jpg|jpeg|gif|svg|webp|ico|woff2?|ttf)$/;
