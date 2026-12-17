@@ -1,1 +1,91 @@
-LyoqCiAqIE5vdmlkYWRlcyBlbSBOZXVyb3BlZGlhdHJpYSDigJQgbGVpdHVyYSBkbyBKU09OIHDDumJsaWNvIGdlcmFkbyBwZWxvIGNvbGV0b3IKICogZGnDoXJpbyAoc2NyaXB0cy9ub3ZpZGFkZXMpLiBPIGFycXVpdm8gdml2ZSBlbSAvZGF0YS9ub3ZpZGFkZXMuanNvbiBlIHRyYXoKICogYXJ0aWdvcyByZWNlbnRlcyBkbyBQdWJNZWQgY29tIHTDrXR1bG8gZSByZXN1bW8gdHJhZHV6aWRvcyBhdXRvbWF0aWNhbWVudGUKICogcGFyYSBwdC1CUiAob3UgbyBvcmlnaW5hbCwgbWFyY2FkbywgcXVhbmRvIGEgdHJhZHXDp8OjbyBuw6NvIGZvaSBwb3Nzw612ZWwpLgogKgogKiBOYWRhIGFxdWkgw6kgY29udGXDumRvIGNsw61uaWNvIGF1dG9yYWw6IMOpIGEgZm9udGUgY2llbnTDrWZpY2EsIGNvbSBhdHJpYnVpw6fDo28KICogZSBsaW5rLiBFc3RlIG3Ds2R1bG8gc8OzIHZhbGlkYSBlIGZvcm1hdGEg4oCUIHRvbGVyYSBKU09OIHZhemlvLCBhdXNlbnRlIG91CiAqIG1hbGZvcm1hZG8gZGV2b2x2ZW5kbyBsaXN0YSB2YXppYSAoYSBww6FnaW5hIG1vc3RyYSBvIGVzdGFkbyB2YXppbykuCiAqLwoKZXhwb3J0IGludGVyZmFjZSBOb3ZpZGFkZUl0ZW0gewogIHBtaWQ6IHN0cmluZzsKICAvKiogVMOtdHVsbyBleGliaWRvOiB0cmFkdcOnw6NvIGF1dG9tw6F0aWNhIHF1YW5kbyBgdHJhZHV6aWRvYCwgc2Vuw6NvIG8gb3JpZ2luYWwuICovCiAgdGl0dWxvOiBzdHJpbmc7CiAgdGl0dWxvT3JpZ2luYWw6IHN0cmluZzsKICBhdXRvcmVzOiBzdHJpbmdbXTsKICBwZXJpb2RpY286IHN0cmluZzsKICAvKiogSVNPIHl5eXktbW0tZGQuICovCiAgZGF0YVB1YmxpY2FjYW86IHN0cmluZzsKICAvKiogUmVzdW1vIGV4aWJpZG8gKG1lc21hIHJlZ3JhIGRvIHTDrXR1bG8pLiAqLwogIHJlc3Vtbzogc3RyaW5nOwogIHJlc3Vtb09yaWdpbmFsOiBzdHJpbmc7CiAgLyoqIHRydWUgcXVhbmRvIHTDrXR1bG8vcmVzdW1vIHBhc3NhcmFtIHBvciB0cmFkdcOnw6NvIGF1dG9tw6F0aWNhLiAqLwogIHRyYWR1emlkbzogYm9vbGVhbjsKICBkb2k6IHN0cmluZzsKICAvKiogTGluayBkYSBmb250ZSBvcmlnaW5hbCAoUHViTWVkKS4gKi8KICB1cmw6IHN0cmluZzsKICAvKiogRGlhIGRhIGNvbGV0YSAoeXl5eS1tbS1kZCkuICovCiAgY29sZXRhZG9FbTogc3RyaW5nOwp9CgpleHBvcnQgaW50ZXJmYWNlIE5vdmlkYWRlc1BheWxvYWQgewogIGdlcmFkb0VtOiBzdHJpbmcgfCBudWxsOwogIGl0ZW5zOiBOb3ZpZGFkZUl0ZW1bXTsKfQoKZnVuY3Rpb24gdGV4dG8odmFsb3I6IHVua25vd24pOiBzdHJpbmcgewogIHJldHVybiB0eXBlb2YgdmFsb3IgPT09ICJzdHJpbmciID8gdmFsb3IudHJpbSgpIDogIiI7Cn0KCmZ1bmN0aW9uIGl0ZW1WYWxpZG8oYnJ1dG86IHVua25vd24pOiBOb3ZpZGFkZUl0ZW0gfCBudWxsIHsKICBpZiAoIWJydXRvIHx8IHR5cGVvZiBicnV0byAhPT0gIm9iamVjdCIpIHJldHVybiBudWxsOwogIGNvbnN0IHIgPSBicnV0byBhcyBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPjsKICBjb25zdCB0aXR1bG8gPSB0ZXh0byhyLnRpdHVsbykgfHwgdGV4dG8oci50aXR1bG9PcmlnaW5hbCk7CiAgY29uc3QgdXJsID0gdGV4dG8oci51cmwpOwogIGlmICghdGl0dWxvIHx8ICF1cmwpIHJldHVybiBudWxsOwogIGNvbnN0IGF1dG9yZXMgPSBBcnJheS5pc0FycmF5KHIuYXV0b3JlcykKICAgID8gci5hdXRvcmVzLmZpbHRlcigoYSk6IGEgaXMgc3RyaW5nID0+IHR5cGVvZiBhID09PSAic3RyaW5nIiAmJiBhLnRyaW0oKS5sZW5ndGggPiAwKQogICAgOiBbXTsKICByZXR1cm4gewogICAgcG1pZDogdGV4dG8oci5wbWlkKSwKICAgIHRpdHVsbywKICAgIHRpdHVsb09yaWdpbmFsOiB0ZXh0byhyLnRpdHVsb09yaWdpbmFsKSB8fCB0aXR1bG8sCiAgICBhdXRvcmVzLAogICAgcGVyaW9kaWNvOiB0ZXh0byhyLnBlcmlvZGljbyksCiAgICBkYXRhUHVibGljYWNhbzogdGV4dG8oci5kYXRhUHVibGljYWNhbyksCiAgICByZXN1bW86IHRleHRvKHIucmVzdW1vKSB8fCB0ZXh0byhyLnJlc3Vtb09yaWdpbmFsKSwKICAgIHJlc3Vtb09yaWdpbmFsOiB0ZXh0byhyLnJlc3Vtb09yaWdpbmFsKSwKICAgIHRyYWR1emlkbzogci50cmFkdXppZG8gPT09IHRydWUsCiAgICBkb2k6IHRleHRvKHIuZG9pKSwKICAgIHVybCwKICAgIGNvbGV0YWRvRW06IHRleHRvKHIuY29sZXRhZG9FbSksCiAgfTsKfQoKLyoqIFZhbGlkYSBvIHBheWxvYWQgZG8gSlNPTiBww7pibGljbzsgcXVhbHF1ZXIgcHJvYmxlbWEgdmlyYSBsaXN0YSB2YXppYS4gKi8KZXhwb3J0IGZ1bmN0aW9uIHBhcnNlTm92aWRhZGVzUGF5bG9hZChicnV0bzogdW5rbm93bik6IE5vdmlkYWRlc1BheWxvYWQgewogIGlmICghYnJ1dG8gfHwgdHlwZW9mIGJydXRvICE9PSAib2JqZWN0IikgcmV0dXJuIHsgZ2VyYWRvRW06IG51bGwsIGl0ZW5zOiBbXSB9OwogIGNvbnN0IHIgPSBicnV0byBhcyBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPjsKICBjb25zdCBpdGVuc0JydXRvcyA9IEFycmF5LmlzQXJyYXkoci5pdGVucykgPyByLml0ZW5zIDogW107CiAgY29uc3QgaXRlbnMgPSBpdGVuc0JydXRvcwogICAgLm1hcChpdGVtVmFsaWRvKQogICAgLmZpbHRlcigoaSk6IGkgaXMgTm92aWRhZGVJdGVtID0+IGkgIT09IG51bGwpOwogIHJldHVybiB7IGdlcmFkb0VtOiB0ZXh0byhyLmdlcmFkb0VtKSB8fCBudWxsLCBpdGVucyB9Owp9Cgpjb25zdCBmb3JtYXRvRGF0YSA9IG5ldyBJbnRsLkRhdGVUaW1lRm9ybWF0KCJwdC1CUiIsIHsKICBkYXk6ICIyLWRpZ2l0IiwKICBtb250aDogInNob3J0IiwKICB5ZWFyOiAibnVtZXJpYyIsCiAgdGltZVpvbmU6ICJVVEMiLAp9KTsKCi8qKiAiMjAyNi0xMi0xMCIg4oaSICIxMCBkZSBkZXouIGRlIDIwMjYiOyBpbnbDoWxpZGEg4oaSICIiLiAqLwpleHBvcnQgZnVuY3Rpb24gZm9ybWF0Tm92aWRhZGVEYXRhKGlzbzogc3RyaW5nKTogc3RyaW5nIHsKICBpZiAoIS9eXGR7NH0tXGR7Mn0tXGR7Mn0kLy50ZXN0KGlzbyA/PyAiIikpIHJldHVybiAiIjsKICBjb25zdCBkYXRhID0gbmV3IERhdGUoYCR7aXNvfVQwMDowMDowMFpgKTsKICBpZiAoTnVtYmVyLmlzTmFOKGRhdGEuZ2V0VGltZSgpKSkgcmV0dXJuICIiOwogIHJldHVybiBmb3JtYXRvRGF0YS5mb3JtYXQoZGF0YSk7Cn0K
+/**
+ * Novidades em Neuropediatria — leitura do JSON público gerado pelo coletor
+ * diário (scripts/novidades). O arquivo vive em /data/novidades.json e traz
+ * artigos recentes do PubMed com título e resumo traduzidos automaticamente
+ * para pt-BR (ou o original, marcado, quando a tradução não foi possível).
+ *
+ * Nada aqui é conteúdo clínico autoral: é a fonte científica, com atribuição
+ * e link. Este módulo só valida e formata — tolera JSON vazio, ausente ou
+ * malformado devolvendo lista vazia (a página mostra o estado vazio).
+ */
+
+export interface NovidadeItem {
+  pmid: string;
+  /** Título exibido: tradução automática quando `traduzido`, senão o original. */
+  titulo: string;
+  tituloOriginal: string;
+  autores: string[];
+  periodico: string;
+  /** ISO yyyy-mm-dd. */
+  dataPublicacao: string;
+  /** Resumo exibido (mesma regra do título). */
+  resumo: string;
+  resumoOriginal: string;
+  /** true quando título/resumo passaram por tradução automática. */
+  traduzido: boolean;
+  doi: string;
+  /** Link da fonte original (PubMed). */
+  url: string;
+  /** Dia da coleta (yyyy-mm-dd). */
+  coletadoEm: string;
+}
+
+export interface NovidadesPayload {
+  geradoEm: string | null;
+  itens: NovidadeItem[];
+}
+
+function texto(valor: unknown): string {
+  return typeof valor === "string" ? valor.trim() : "";
+}
+
+function itemValido(bruto: unknown): NovidadeItem | null {
+  if (!bruto || typeof bruto !== "object") return null;
+  const r = bruto as Record<string, unknown>;
+  const titulo = texto(r.titulo) || texto(r.tituloOriginal);
+  const url = texto(r.url);
+  if (!titulo || !url) return null;
+  const autores = Array.isArray(r.autores)
+    ? r.autores.filter((a): a is string => typeof a === "string" && a.trim().length > 0)
+    : [];
+  return {
+    pmid: texto(r.pmid),
+    titulo,
+    tituloOriginal: texto(r.tituloOriginal) || titulo,
+    autores,
+    periodico: texto(r.periodico),
+    dataPublicacao: texto(r.dataPublicacao),
+    resumo: texto(r.resumo) || texto(r.resumoOriginal),
+    resumoOriginal: texto(r.resumoOriginal),
+    traduzido: r.traduzido === true,
+    doi: texto(r.doi),
+    url,
+    coletadoEm: texto(r.coletadoEm),
+  };
+}
+
+/** Valida o payload do JSON público; qualquer problema vira lista vazia. */
+export function parseNovidadesPayload(bruto: unknown): NovidadesPayload {
+  if (!bruto || typeof bruto !== "object") return { geradoEm: null, itens: [] };
+  const r = bruto as Record<string, unknown>;
+  const itensBrutos = Array.isArray(r.itens) ? r.itens : [];
+  const itens = itensBrutos
+    .map(itemValido)
+    .filter((i): i is NovidadeItem => i !== null);
+  return { geradoEm: texto(r.geradoEm) || null, itens };
+}
+
+const formatoData = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** "2026-12-10" → "10 de dez. de 2026"; inválida → "". */
+export function formatNovidadeData(iso: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso ?? "")) return "";
+  const data = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(data.getTime())) return "";
+  return formatoData.format(data);
+}
