@@ -19,6 +19,7 @@ import {
 } from "./lib/clinicalBrowserPersistencePolicy";
 import { isAuthorizedHost, printProprietaryNotice } from "./lib/domainGuard";
 import { pathDeepLinkToHash } from "./lib/pathDeepLink";
+import { detectAndroidApp } from "./lib/androidApp";
 import "./index.css";
 import "./styles/proportion-guards.css";
 import "./styles/visual-reset.css";
@@ -70,6 +71,9 @@ try {
     window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
 }
+
+// App Android (TWA): marca a aba antes do roteamento; no navegador não liga.
+detectAndroidApp();
 
 // Link por caminho (ex.: /agendar?provider=x) vira a rota por hash equivalente
 // antes de qualquer decisão de rota; sem isso, a família caía no login.

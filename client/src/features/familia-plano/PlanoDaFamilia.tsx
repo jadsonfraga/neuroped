@@ -24,6 +24,7 @@ import {
   ROTINA_SUGESTOES,
   type PlanoSalvo,
 } from "./plano";
+import { isAndroidApp } from "@/lib/androidApp";
 
 function hojeLocal(): string {
   const now = new Date();
@@ -81,9 +82,11 @@ export default function PlanoDaFamilia() {
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <Link href="/portal-familia/alfabetizacao" className="inline-flex min-h-9 items-center rounded-md border px-3 text-xs font-semibold text-primary">
-            Abrir Do som à leitura
-          </Link>
+          {!isAndroidApp() && (
+            <Link href="/portal-familia/alfabetizacao" className="inline-flex min-h-9 items-center rounded-md border px-3 text-xs font-semibold text-primary">
+              Abrir Do som à leitura
+            </Link>
+          )}
           <Button type="button" size="sm" variant="outline" onClick={() => setPlano((p) => ({ ...p, missao: nextMission(p.missao) }))}>
             Já fizemos: ir para a próxima
           </Button>

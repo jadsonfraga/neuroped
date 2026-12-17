@@ -38,6 +38,7 @@ import {
   Users,
   Waves,
 } from "lucide-react";
+import { visibleInAndroidApp } from "@/lib/androidApp";
 
 export type NavTone = "golden" | "connection" | "priority";
 
@@ -299,7 +300,7 @@ export const featuredNavigation: NavItem[] = [
 
 export const SOCIAL_NAV_SECTION_TITLE = "COMUNICAÇÃO E INTERAÇÃO";
 
-export const navSections: NavSection[] = [
+const baseNavSections: NavSection[] = [
   { title: "PRÉ-CONSULTA GUIADA", items: [superNeuroPadNavigation, arenaNavigation, superNeuroPadNaoVerbalNavigation, obs10Navigation] },
   {
     title: "",
@@ -451,6 +452,12 @@ export const navSections: NavSection[] = [
     ],
   },
 ];
+
+// App Android (18+): sem os módulos de uso direto pela criança; no navegador,
+// as seções ficam idênticas.
+export const navSections: NavSection[] = baseNavSections
+  .map((section) => ({ ...section, items: visibleInAndroidApp(section.items, (item) => item.href) }))
+  .filter((section) => section.items.length > 0);
 
 const featuredSection: NavSection = { title: "DESTAQUES", items: featuredNavigation };
 const allNavigationSections = [featuredSection, ...navSections];
