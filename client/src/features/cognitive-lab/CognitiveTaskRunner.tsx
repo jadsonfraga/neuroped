@@ -22,7 +22,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { ANTICIPATION_MS, computeStats, evaluateValidity, mulberry32 } from "./stats";
 import { ResultsPanel } from "./ResultsPanel";
-import type { CognitiveSession, CognitiveTaskConfig, TrialRecord, TrialSpec } from "./types";
+import type { CognitiveSession, CognitiveTaskConfig, EmbeddedRunnerOptions, TrialRecord, TrialSpec } from "./types";
 
 type Phase = "intro" | "tutorial" | "practice" | "interblock" | "test" | "results";
 type TrialState = "fixation" | "stimulus" | "blank" | "feedback";
@@ -54,7 +54,7 @@ function beep(freq: number, durationMs = 120) {
   }
 }
 
-export function CognitiveTaskRunner({ task }: { task: CognitiveTaskConfig }) {
+export function CognitiveTaskRunner({ task, embedded }: { task: CognitiveTaskConfig; embedded?: EmbeddedRunnerOptions }) {
   const [phase, setPhase] = useState<Phase>("intro");
   const [kidMode, setKidMode] = useState(true);
   const [soundOn, setSoundOn] = useState(false);
@@ -290,9 +290,15 @@ export function CognitiveTaskRunner({ task }: { task: CognitiveTaskConfig }) {
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-4">
       <div className="flex items-center justify-between gap-2">
-        <Link href="/cognitive-lab" className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-4 w-4" /> Cognitive Lab
-        </Link>
+        {embedded ? (
+          <button type="button" onClick={embedded.onExit} className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="h-4 w-4" /> {embedded.exitLabel ?? "Voltar às tarefas"}
+          </button>
+        ) : (
+          <Link href="/cognitive-lab" className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="h-4 w-4" /> Cognitive Lab
+          </Link>
+        )}
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -423,7 +429,8 @@ export function CognitiveTaskRunner({ task }: { task: CognitiveTaskConfig }) {
 
           {phase === "results" && session && (
             <div className="space-y-4">
-              <ResultsPanel session={session} />
+              <ResultsPanel session={session} localPersistence={!embedded} />
+              {embedded?.resultsFooter?.(session)}
               <Button variant="outline" onClick={restart} className="w-full gap-2">
                 <RotateCcw className="h-4 w-4" /> Aplicar novamente
               </Button>

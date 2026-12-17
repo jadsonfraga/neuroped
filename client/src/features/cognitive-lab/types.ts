@@ -5,6 +5,19 @@
  * com relatório DESCRITIVO (tempos, erros, variabilidade). Não é teste
  * neuropsicológico normatizado/validado e nunca deve ser apresentado como tal.
  */
+import type { ReactNode } from "react";
+
+/**
+ * Aplicação dentro do prontuário (Cogteste): sem link para a rota legada,
+ * sem gravação local e com o bloco de salvamento do prontuário no resultado.
+ */
+export interface EmbeddedRunnerOptions {
+  /** Volta à lista de tarefas do Cogteste. */
+  onExit: () => void;
+  exitLabel?: string;
+  /** Conteúdo exibido abaixo do resultado (ex.: salvar no prontuário). */
+  resultsFooter?: (session: CognitiveSession) => ReactNode;
+}
 
 /** Um estímulo apresentado na tela. */
 export interface StimulusSpec {

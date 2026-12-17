@@ -21,7 +21,7 @@ import {
   makeDigitSequence,
   nextSpanState,
 } from "./spanLogic";
-import type { CognitiveSession, TrialRecord } from "./types";
+import type { CognitiveSession, EmbeddedRunnerOptions, TrialRecord } from "./types";
 
 type Variant = "digit" | "corsi";
 type Phase = "intro" | "showing" | "entering" | "feedback" | "results";
@@ -48,7 +48,7 @@ const META: Record<Variant, { id: string; name: string; emoji: string; domain: s
   },
 };
 
-export function SpanTaskRunner({ variant }: { variant: Variant }) {
+export function SpanTaskRunner({ variant, embedded }: { variant: Variant; embedded?: EmbeddedRunnerOptions }) {
   const meta = META[variant];
   const [phase, setPhase] = useState<Phase>("intro");
   const [direction, setDirection] = useState<Direction>("forward");
@@ -197,9 +197,15 @@ export function SpanTaskRunner({ variant }: { variant: Variant }) {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-4">
-      <Link href="/cognitive-lab" className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" /> Cognitive Lab
-      </Link>
+      {embedded ? (
+        <button type="button" onClick={embedded.onExit} className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="h-4 w-4" /> {embedded.exitLabel ?? "Voltar às tarefas"}
+        </button>
+      ) : (
+        <Link href="/cognitive-lab" className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="h-4 w-4" /> Cognitive Lab
+        </Link>
+      )}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg">
@@ -320,7 +326,8 @@ export function SpanTaskRunner({ variant }: { variant: Variant }) {
 
           {phase === "results" && session && (
             <div className="space-y-4">
-              <ResultsPanel session={session} />
+              <ResultsPanel session={session} localPersistence={!embedded} />
+              {embedded?.resultsFooter?.(session)}
               <Button variant="outline" onClick={restart} className="w-full gap-2">
                 <RotateCcw className="h-4 w-4" /> Aplicar novamente
               </Button>

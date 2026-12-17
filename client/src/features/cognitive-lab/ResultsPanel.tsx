@@ -29,10 +29,22 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const ms = (x: number | null) => (x === null ? "—" : `${x} ms`);
 
-export function ResultsPanel({ session }: { session: CognitiveSession }) {
+export function ResultsPanel({
+  session,
+  localPersistence = true,
+}: {
+  session: CognitiveSession;
+  /**
+   * false = aplicação dentro do prontuário (Cogteste): nada é gravado neste
+   * aparelho nem exportado em arquivo; o registro vai ao prontuário pelo bloco
+   * de salvamento da própria aba.
+   */
+  localPersistence?: boolean;
+}) {
   const [persistence, setPersistence] = useState<"saving" | "saved" | "error">("saving");
 
   useEffect(() => {
+    if (!localPersistence) return;
     let active = true;
     setPersistence("saving");
     void saveSession(session)
@@ -43,7 +55,7 @@ export function ResultsPanel({ session }: { session: CognitiveSession }) {
         if (active) setPersistence("error");
       });
     return () => { active = false; };
-  }, [session]);
+  }, [session, localPersistence]);
 
   const s = session.stats;
   const rtSeries = session.trials
@@ -63,7 +75,11 @@ export function ResultsPanel({ session }: { session: CognitiveSession }) {
 
   return (
     <div className="space-y-4">
-      {persistence === "error" ? (
+      {!localPersistence ? (
+        <p className="text-[10px] text-muted-foreground" role="status">
+          Nada fica salvo neste aparelho. Para guardar, salve no prontuário logo abaixo.
+        </p>
+      ) : persistence === "error" ? (
         <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive" role="alert">
           O resultado está visível, mas não pôde ser salvo neste dispositivo. Exporte CSV ou JSON antes de sair desta tela.
         </div>
@@ -161,14 +177,14 @@ export function ResultsPanel({ session }: { session: CognitiveSession }) {
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      {localPersistence && <div className="grid grid-cols-2 gap-2">
         <Button variant="outline" size="sm" className="gap-1.5" onClick={() => exportSessionCsv(session)}>
           <Download className="h-3.5 w-3.5" /> CSV
         </Button>
         <Button variant="outline" size="sm" className="gap-1.5" onClick={() => exportSessionJson(session)}>
           <Download className="h-3.5 w-3.5" /> JSON
         </Button>
-      </div>
+      </div>}
 
       <p className="text-[10px] leading-relaxed text-muted-foreground">
         Relatório descritivo de tarefa cognitiva computadorizada (NeuroPed Cognitive Lab). Não é teste
