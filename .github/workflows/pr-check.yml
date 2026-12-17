@@ -63,7 +63,7 @@ jobs:
 
       - name: Validar política de acesso fail-closed
         id: access
-        run: npm run validate:public && npm run audit:access && node --import tsx tests/unit/route-guard-policy.test.ts
+        run: npm run validate:public && npm run audit:access && node --import tsx tests/unit/route-guard-policy.test.ts && npm run audit:identity
         continue-on-error: true
 
       - name: Validar NeuroPed Conecta nativo
