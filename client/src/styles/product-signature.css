@@ -61,6 +61,8 @@
   .np-signature-login__message h2 { color: inherit; font-family: var(--font-display); font-size: clamp(1.75rem, 2.6vw, 2.5rem); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
   .np-signature-login__message p { margin-top: .75rem; font-size: .8125rem; line-height: 1.6; color: hsl(40 28% 90%); }
   .np-signature-login__message > span { display: block; margin-top: 1.25rem; padding-top: .875rem; border-top: 1px solid hsl(41 54% 54% / .3); font-size: .6875rem; color: var(--np-signature-gold-soft); }
+  /* Camada Brasão: selo monoline no fim da coluna da marca (login). */
+  .np-signature-login__brasao { margin-top: auto; padding-top: 1.5rem; width: 9rem; max-width: 60%; align-self: center; opacity: .85; }
   .np-signature-login__access { min-width: 0; padding: 2rem clamp(1.25rem, 3vw, 3rem); }
   .np-signature-login__access > div:first-child { background: var(--np-signature-navy); box-shadow: none; color: hsl(0 0% 100%); }
   .np-signature-login__access > div:first-child svg { color: hsl(0 0% 100%); }

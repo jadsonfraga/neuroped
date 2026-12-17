@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { ArrowLeft, ExternalLink, Eye, EyeOff, KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react";
 import { SafeAssetImage, brandAssets } from "@/components/BrandAssets";
+import { BRASAO } from "@/lib/brasaoAssets";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -101,6 +102,17 @@ export default function LoginPage() {
           <p>Pacientes, avaliações e documentos em um só lugar.</p>
           <span>Um espaço profissional. Cada criança, uma história.</span>
         </div>
+        {/* Camada Brasão (2026-12-17): selo monoline dourado (alfa real)
+            fechando a coluna da marca — detalhe discreto sobre o marinho. */}
+        <img
+          src={BRASAO.monolineMarca}
+          alt=""
+          aria-hidden="true"
+          width="512"
+          height="512"
+          decoding="async"
+          className="np-signature-login__brasao"
+        />
       </aside>
 
       <div className="np-signature-login__access flex w-full flex-col items-center justify-center">

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { Shield } from "lucide-react";
 import { markEntryCoverDismissed } from "@/data/entryCover";
+import { BRASAO } from "@/lib/brasaoAssets";
 import "./EntryCover.css";
 
 /**
@@ -67,13 +68,16 @@ export function EntryCover({ onEnter }: { onEnter: () => void }) {
       </svg>
 
       <div className="entry-cover__card">
-        <div className="entry-cover__shield entry-cover__rise">
+        {/* Camada Brasão (2026-12-17): a peça vertical azul-marinho é a
+            composição principal da capa — placa emoldurada sobre o fundo
+            da abertura, sem substituir título, créditos nem o botão. */}
+        <figure className="entry-cover__brasao entry-cover__rise">
           <img
-            src="/dr-jadson-shield-logo.svg"
-            alt="Logo do Dr. Jadson Fraga"
-            className="entry-cover__shield-img"
+            src={BRASAO.capaEscura}
+            alt="Brasão do Dr. Jadson Fraga — Neurologia Infantil"
+            className="entry-cover__brasao-img"
           />
-        </div>
+        </figure>
 
         <div className="entry-cover__rise entry-cover__rise--1">
           <h1 className="entry-cover__title">
