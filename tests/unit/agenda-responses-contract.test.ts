@@ -21,6 +21,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { mock } from "node:test";
 
 import { onRequest as opsMiddleware } from "../../functions/api/operations/_middleware";
 import { onRequestGet as opsGet, onRequestPost as opsPost } from "../../functions/api/operations/index";
@@ -184,7 +185,14 @@ await asProf({ action: "create_block", startsAtLocal: `${NEXT_WEEK}T08:00`, ends
 await asProf({ action: "create_day_block", date: shiftLocalDate(TODAY, 8), reason: "Feriado sintético" });
 
 async function book(provider: string, serviceId: string, startsAtLocal: string, extra: Record<string, unknown>) {
-  await ok(provider, "professional", { body: { action: "create_appointment", serviceId, startsAtLocal, ...extra } });
+  // The booking was valid when created. Advance back to the real clock
+  // before reading today's agenda and its historical appointments.
+  mock.timers.enable({ apis: ["Date"], now: Date.parse(`${startsAtLocal}:00Z`) - 86_400_000 });
+  try {
+    await ok(provider, "professional", { body: { action: "create_appointment", serviceId, startsAtLocal, ...extra } });
+  } finally {
+    mock.timers.reset();
+  }
   return (raw.prepare(`SELECT id FROM appointments WHERE provider_user_id = ? AND starts_at_local = ?`).get(provider, startsAtLocal) as Row).id as string;
 }
 const guardian = (n: number) => ({
@@ -198,7 +206,14 @@ const noShow = await book("prof-a", consulta, `${YESTERDAY}T10:00`, guardian(3))
 const arrived = await book("prof-a", consulta, `${TODAY}T08:00`, guardian(4));
 const inCare = await book("prof-a", consulta, `${TODAY}T09:00`, guardian(5));
 const cancelled = await book("prof-a", remoto, `${TODAY}T10:00`, guardian(6));
-await book("prof-a", consulta, `${TODAY}T11:00`, {}); // sem nome, sem responsável, sem contato
+const legacyNoContact = await book("prof-a", consulta, `${TODAY}T11:00`, guardian(9));
+// Preserve the read contract for old rows without contact details; the
+// create endpoint is no longer allowed to produce these incomplete rows.
+assert.equal(raw.prepare(`UPDATE appointments SET patient_name_encrypted=NULL,
+  guardian_name_encrypted=NULL, guardian_phone_encrypted=NULL, guardian_email_encrypted=NULL
+  WHERE id=?`).run(legacyNoContact).changes, 1);
+assert.equal(raw.prepare(`UPDATE notification_outbox SET recipient_encrypted=NULL
+  WHERE appointment_id=?`).run(legacyNoContact).changes, 1);
 await book("prof-a", remoto, `${TOMORROW}T08:00`, guardian(7));
 await book("prof-c", consultaGama, `${TODAY}T08:30`, guardian(8));
 

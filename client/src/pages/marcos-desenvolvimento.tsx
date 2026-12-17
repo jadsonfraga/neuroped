@@ -4,6 +4,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHero } from "@/components/PageHero";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import {
+  CORRECTION_UNTIL_MONTHS,
+  correctedAgeFromBirth,
+  idadeCorrigidaEnabled,
+  parseGestationalWeeks,
+  PRETERM_LIMIT_WEEKS,
+  suggestedMilestoneBand,
+} from "@shared/correctedAge";
 
 interface Milestone {
   id: string;
@@ -617,18 +625,18 @@ function AgeTab({ data, observations, onObservation }: {
 
       {/* Alerts */}
       {showTotalWarning && (
-        <div role="alert" className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400">
+        <div role="status" data-testid="marcos-aviso-consulta" className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300">
           <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <p className="text-xs font-medium">
-            {missed} marcos não atingidos — <strong>encaminhar para avaliação especializada</strong>.
+            {missed} marcos marcados como não atingidos. <strong>Leve estas respostas à consulta</strong> para conversar com o médico.
           </p>
         </div>
       )}
       {!showTotalWarning && showDomainWarning && (
-        <div role="alert" className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400">
+        <div role="status" data-testid="marcos-aviso-dominio" className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300">
           <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <p className="text-xs font-medium">
-            Atenção — 2 ou mais marcos ausentes em um domínio. Considerar avaliação especializada.
+            Há 2 ou mais marcos não atingidos numa mesma área. Leve estas respostas à consulta.
           </p>
         </div>
       )}
@@ -679,8 +687,80 @@ function AgeTab({ data, observations, onObservation }: {
   );
 }
 
+const BAND_MONTHS = AGE_DATA.map((a) => Number.parseInt(a.age, 10));
+
+function todayISO(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function monthsLabel(months: number): string {
+  return `${months} ${months === 1 ? "mês" : "meses"}`;
+}
+
+/**
+ * Idade corrigida (lacuna 4, VITE_IDADE_CORRIGIDA desligada por padrão): a
+ * família informa a data de nascimento e, se nasceu antes de 37 semanas, as
+ * semanas de gestação. Tudo é calculado neste aparelho; nada é guardado nem
+ * enviado. Só sugere a faixa de marcos — não avalia, não pontua, não classifica.
+ */
+function IdadeParaFaixa({ onChooseBand }: { onChooseBand: (age: string) => void }) {
+  const [birth, setBirth] = useState("");
+  const [weeksText, setWeeksText] = useState("");
+  const weeks = parseGestationalWeeks(weeksText);
+  const result = birth && weeks !== "invalid" ? correctedAgeFromBirth(birth, todayISO(), weeks) : null;
+  const usedMonths = result ? result.correctedMonths ?? result.chronologicalMonths : null;
+  const band = usedMonths !== null ? suggestedMilestoneBand(usedMonths, BAND_MONTHS) : null;
+  const bandAge = band !== null ? `${band}m` : null;
+  const bandLabel = AGE_DATA.find((a) => a.age === bandAge)?.label;
+  return (
+    <section className="space-y-3 rounded-xl border border-border/60 bg-muted/30 p-4" data-testid="idade-corrigida">
+      <div>
+        <h2 className="text-sm font-semibold text-foreground">Qual faixa olhar?</h2>
+        <p className="text-xs text-muted-foreground">
+          Informe a data de nascimento. Se o bebê nasceu antes de {PRETERM_LIMIT_WEEKS} semanas, informe também as semanas de gestação:
+          até os {CORRECTION_UNTIL_MONTHS} meses usamos a idade corrigida. Os dados ficam só neste aparelho e não são enviados.
+        </p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="grid gap-1 text-xs font-medium">
+          Data de nascimento
+          <input type="date" max={todayISO()} value={birth} onChange={(event) => setBirth(event.target.value)}
+            data-testid="idade-nascimento" className="h-10 rounded-md border border-input bg-background px-3 text-sm" />
+        </label>
+        <label className="grid gap-1 text-xs font-medium">
+          Semanas de gestação ao nascer (opcional)
+          <input inputMode="numeric" maxLength={2} value={weeksText} placeholder="Ex.: 32"
+            onChange={(event) => setWeeksText(event.target.value)} data-testid="idade-semanas"
+            aria-invalid={weeks === "invalid"} className="h-10 rounded-md border border-input bg-background px-3 text-sm" />
+        </label>
+      </div>
+      <p role="status" aria-live="polite" className="text-xs text-muted-foreground" data-testid="idade-resultado">
+        {weeks === "invalid"
+          ? "Confira as semanas de gestação: use um número inteiro entre 22 e 42."
+          : birth && !result
+            ? "Confira a data de nascimento."
+            : result
+              ? result.correctedMonths !== null
+                ? `Idade: ${monthsLabel(result.chronologicalMonths)}. Idade corrigida: ${monthsLabel(result.correctedMonths)}${result.beforeTermDate ? " (ainda antes da data em que completaria 40 semanas)" : ""}. Usamos a idade corrigida para sugerir a faixa.`
+                : `Idade: ${monthsLabel(result.chronologicalMonths)}.${weeks !== null && weeks < PRETERM_LIMIT_WEEKS ? ` A partir dos ${CORRECTION_UNTIL_MONTHS} meses usamos a idade sem correção.` : ""}`
+              : "Sem a data, escolha a faixa nos botões abaixo."}
+      </p>
+      {bandAge && bandLabel && (
+        <button type="button" onClick={() => onChooseBand(bandAge)} data-testid="idade-ir-faixa"
+          className="min-h-9 rounded-md border border-primary/40 px-3 text-xs font-semibold text-primary">
+          Ver os marcos dos {bandLabel}
+        </button>
+      )}
+      <p className="text-[11px] text-muted-foreground">A faixa sugerida só organiza a leitura dos marcos. Leve suas observações à consulta.</p>
+    </section>
+  );
+}
+
 export default function MarcosDesenvolvimentoPage() {
   const [observations, setObservations] = useState<Observations>({});
+  const [tab, setTab] = useState("12m");
+  const correctedAgeOn = idadeCorrigidaEnabled(import.meta.env?.VITE_IDADE_CORRIGIDA);
 
   function recordObservation(id: string, value: Observation) {
     setObservations((previous) => ({ ...previous, [id]: value }));
@@ -704,7 +784,9 @@ export default function MarcosDesenvolvimentoPage() {
         </span>
       </div>
 
-      <Tabs defaultValue="12m" className="w-full">
+      {correctedAgeOn && <IdadeParaFaixa onChooseBand={setTab} />}
+
+      <Tabs value={tab} onValueChange={setTab} className="w-full">
         <TabsList className="flex flex-wrap h-auto gap-1 p-1 mb-2">
           {AGE_DATA.map((a) => (
             <TabsTrigger key={a.age} value={a.age} className="text-xs py-1.5 px-2.5" data-testid={`tab-age-${a.age}`}>

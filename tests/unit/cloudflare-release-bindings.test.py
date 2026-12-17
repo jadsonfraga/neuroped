@@ -16,6 +16,11 @@ def validate(config):
     assert config["vars"] == {
         "ENVIRONMENT": "production", "APP_NAME": "NeuroPed",
         "CLINICAL_LIVE_ENABLED": "true", "ESCUTA_ENABLED": "true",
+        # Grupo (i) da matriz de lacunas: ligado por decisão do titular em 17/12/2026.
+        "ATTENDANCE_CONFIRMATION_ENABLED": "true",
+        "SCALE_INVITE_REMINDER_ENABLED": "true",
+        "DIARY_COMMENTS_ENABLED": "true",
+        "SATISFACTION_SURVEY_ENABLED": "true",
     }
     assert config["ai"] == {"binding": "AI"}
     assert config["d1_databases"] == [{

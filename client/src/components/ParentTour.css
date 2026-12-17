@@ -1,0 +1,110 @@
+/* Cenas animadas da Tour dos Pais — animações leves (transform/opacity),
+   no espírito das cenas do app, sempre desligadas em reduced-motion. */
+
+.pt-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: linear-gradient(160deg, hsl(var(--primary) / 0.1), hsl(var(--chart-2) / 0.08));
+}
+
+.pt-cloud {
+  animation: pt-drift 9s ease-in-out infinite alternate;
+}
+.pt-cloud--b {
+  animation-duration: 12s;
+  animation-delay: -4s;
+}
+@keyframes pt-drift {
+  from { transform: translateX(-6px); }
+  to { transform: translateX(10px); }
+}
+
+.pt-arm-wave {
+  transform-origin: 0 0;
+  animation: pt-wave 1.6s ease-in-out infinite;
+}
+@keyframes pt-wave {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-22deg); }
+}
+
+.pt-heart {
+  opacity: 0;
+  animation: pt-float-up 3s ease-in infinite;
+}
+.pt-heart--2 { animation-delay: 1s; }
+.pt-heart--3 { animation-delay: 2s; }
+@keyframes pt-float-up {
+  0% { opacity: 0; transform: translateY(6px) scale(0.8); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-16px) scale(1.05); }
+}
+
+.pt-step-dot {
+  opacity: 0.25;
+  animation: pt-pop-in 0.7s ease forwards;
+}
+.pt-step-dot--2 { animation-delay: 0.25s; }
+.pt-step-dot--3 { animation-delay: 0.5s; }
+.pt-step-dot--4 { animation-delay: 0.75s; }
+@keyframes pt-pop-in {
+  from { opacity: 0.25; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.pt-check {
+  opacity: 0;
+  animation: pt-pop-in 0.5s ease forwards;
+}
+.pt-check--2 { animation-delay: 0.45s; }
+.pt-check--3 { animation-delay: 0.9s; }
+
+.pt-paper {
+  animation: pt-slide-in 2.8s ease-in-out infinite;
+}
+.pt-paper--2 { animation-delay: 0.5s; }
+@keyframes pt-slide-in {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.pt-line {
+  stroke-dasharray: 320;
+  stroke-dashoffset: 320;
+  animation: pt-draw 2.6s ease forwards;
+}
+@keyframes pt-draw {
+  to { stroke-dashoffset: 0; }
+}
+.pt-chart-dot {
+  opacity: 0;
+  animation: pt-pop-in 0.4s ease forwards;
+}
+.pt-chart-dot--2 { animation-delay: 0.7s; }
+.pt-chart-dot--3 { animation-delay: 1.4s; }
+.pt-chart-dot--4 { animation-delay: 2.1s; }
+
+.pt-bubble {
+  opacity: 0;
+  animation: pt-pop-in 0.5s ease forwards;
+}
+.pt-bubble--2 { animation-delay: 0.6s; }
+.pt-bubble--3 { animation-delay: 1.2s; }
+
+.pt-sun {
+  transform-origin: center;
+  animation: pt-spin-slow 24s linear infinite;
+}
+@keyframes pt-spin-slow {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-cloud, .pt-arm-wave, .pt-heart, .pt-step-dot, .pt-check,
+  .pt-paper, .pt-line, .pt-chart-dot, .pt-bubble, .pt-sun {
+    animation: none;
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}

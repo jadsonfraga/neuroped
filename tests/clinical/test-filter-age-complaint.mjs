@@ -47,7 +47,14 @@ equal(resolve(blank, "2-4a", "24 meses").ageBand, null, "busca exata não preser
 equal(resolve(blank, "2-4a", "7 anos").status, "invalid", "conflito pede correção");
 for (const band of faixasEtarias) equal(resolve(blank, band.id, "5 a 6 meses, sono").status, "invalid", `intervalo em meses não pode ser resgatado pela faixa ${band.id}`);
 for (const band of faixasEtarias) for (const range of ["dos 5 aos 12 meses", "dos 5 aos 6 anos"]) equal(resolve(blank, band.id, range).status, "invalid", `${range}: faixa não transforma intervalo em idade pontual`);
-equal(resolve({ years: "5", months: "6" }, "2-4a", "7 anos").ageMonths, 66, "campo próprio prevalece");
+// Divergência campos × texto (decisão do prompt 15/12): mostrar os dois
+// valores e pedir escolha, sem sobrescrever — substitui o antigo "campo
+// próprio prevalece" silencioso, que era a classe de erro a corrigir.
+const divergente = resolve({ years: "5", months: "6" }, "2-4a", "7 anos");
+equal(divergente.status, "invalid", "campos e texto divergentes pedem escolha");
+assert.match(divergente.message, /5 anos e 6 meses/);
+assert.match(divergente.message, /7 anos/);
+equal(resolve({ years: "5", months: "6" }, "2-4a", "5 anos e 6 meses").ageMonths, 66, "campos e texto concordantes valem");
 for (const band of faixasEtarias) equal(resolve(blank, band.id).ageBand, {min:band.min,max:band.max}, `faixa ${band.id} preservada`);
 equal(formatFilterAge(66), "5 anos e 6 meses");
 for (const text of ["cuidador", "protocolo", "medicamentos", "capacidade", "risco"]) equal(inferComplaintIds(text, queixas), [], `sem queixa por substring: ${text}`);

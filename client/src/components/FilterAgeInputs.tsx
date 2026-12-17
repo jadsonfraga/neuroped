@@ -1,7 +1,13 @@
 ﻿import { Input } from "@/components/ui/input";
 import { FILTER_AGE_MAX_LABEL, type ExactFilterAge, type ResolvedFilterAge } from "@/lib/filterClinicalInput";
-interface Props { value: ExactFilterAge; onChange: (value: ExactFilterAge) => void; resolved: ResolvedFilterAge }
-export function FilterAgeInputs({ value, onChange, resolved }: Props) {
+interface Props {
+  value: ExactFilterAge;
+  onChange: (value: ExactFilterAge) => void;
+  resolved: ResolvedFilterAge;
+  /** Idade corrigida (lacuna 4): só passado com VITE_IDADE_CORRIGIDA ligada. */
+  gestationalWeeks?: { value: string; onChange: (value: string) => void };
+}
+export function FilterAgeInputs({ value, onChange, resolved, gestationalWeeks }: Props) {
   const invalid = resolved.status === "invalid";
   return (
     <fieldset className="space-y-2 rounded-xl border border-border/60 p-3">
@@ -22,6 +28,15 @@ export function FilterAgeInputs({ value, onChange, resolved }: Props) {
             aria-invalid={invalid} aria-describedby="filter-age-help filter-age-status" className="h-10 rounded-xl" />
         </div>
       </div>
+      {gestationalWeeks && (
+        <div className="space-y-1">
+          <label htmlFor="filter-age-gestational-weeks" className="text-xs font-medium">Semanas de gestação ao nascer (opcional, prematuros)</label>
+          <Input id="filter-age-gestational-weeks" data-testid="filter-age-gestational-weeks" inputMode="numeric"
+            autoComplete="off" maxLength={2} value={gestationalWeeks.value} placeholder="Ex.: 32"
+            onChange={(event) => gestationalWeeks.onChange(event.target.value)}
+            aria-describedby="filter-age-status" className="h-10 rounded-xl" />
+        </div>
+      )}
       <p id="filter-age-help" className="text-xs text-muted-foreground">
         Ao preencher um campo, o outro vazio vale zero. Ambos vazios: idade não informada nestes campos.
         Limite do filtro: {FILTER_AGE_MAX_LABEL}. A idade dos campos tem prioridade sobre a busca.

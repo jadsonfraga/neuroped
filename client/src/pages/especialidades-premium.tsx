@@ -270,8 +270,8 @@ export default function EspecialidadesPremiumPage() {
                 inteiro sem precisar do truque. */}
             <div className="relative min-h-[24rem] overflow-hidden rounded-[2rem] border border-white/70 shadow-[0_32px_70px_-44px_hsl(214_76%_11%/0.72)] lg:min-h-0">
               <img
-                src={brandAssets.photography.atendimentoCrianca}
-                alt="Dr. Jadson Fraga em atendimento, montando uma torre de blocos com uma criança"
+                src={brandAssets.photography.consultorioCapa}
+                alt="Dr. Jadson Fraga no consultório"
                 loading="eager"
                 fetchPriority="high"
                 decoding="async"

@@ -10,9 +10,9 @@
  * Regras:
  * - toda flag nasce aqui, com padrão explícito; código nunca consulta uma
  *   chave que não esteja no catálogo (fail-closed: chave desconhecida = off);
- * - o padrão de toda flag existente é LIGADA, porque cada uma representa um
- *   recurso que já operava antes de existir o interruptor — ausência de
- *   linha no banco preserva o comportamento atual;
+ * - o padrão das flags de recursos já operantes é LIGADA — ausência de linha
+ *   no banco preserva o comportamento atual; integração externa ainda sem
+ *   parceria/credencial nasce DESLIGADA e só liga por decisão da clínica;
  * - desligar uma flag é decisão de gestão da clínica (`organization.manage`)
  *   e fica na trilha de auditoria do tenant.
  */
@@ -23,7 +23,7 @@ export interface ClinicFeatureDefinition {
   defaultEnabled: boolean;
 }
 
-export const clinicFeatureKeys = ["remote_intake", "remote_scales"] as const;
+export const clinicFeatureKeys = ["remote_intake", "remote_scales", "mevo_prescription", "reception_agenda"] as const;
 
 export type ClinicFeatureKey = (typeof clinicFeatureKeys)[number];
 
@@ -36,11 +36,25 @@ export const clinicFeatureCatalog: ReadonlyArray<ClinicFeatureDefinition> = Obje
     defaultEnabled: true,
   }),
   Object.freeze({
+    key: "mevo_prescription",
+    label: "Receita eletrônica integrada (Mevo)",
+    description:
+      "Emissão de receita eletrônica a partir do prontuário via integração Mevo. Desligado por padrão: só ligar após parceria/credencial e homologação; sem isso, nenhuma receita é emitida pelo NeuroPed.",
+    defaultEnabled: false,
+  }),
+  Object.freeze({
     key: "remote_scales",
     label: "Questionários remotos",
     description:
       "Permite encaminhar questionários de registro para a família responder fora da clínica. Desligado, nenhum link novo é emitido e os já enviados param de aceitar respostas.",
     defaultEnabled: true,
+  }),
+  Object.freeze({
+    key: "reception_agenda",
+    label: "Agenda da recepção (substituição do BoaConsulta)",
+    description:
+      "Soma à agenda a visão da semana, a lista de confirmações das próximas 48 horas com a mensagem pronta para a recepção abrir no WhatsApp, os dados de cadastro da marcação, a lista de retornos sem próxima consulta, a importação de agendamentos e o relatório mensal. Desligado por padrão: só liga por decisão da clínica. Nada é enviado automaticamente e o paciente continua sem autoagendamento.",
+    defaultEnabled: false,
   }),
 ]);
 

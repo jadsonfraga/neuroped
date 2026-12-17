@@ -56,6 +56,7 @@ export interface FieldDivergence {
 
 export interface ReconciliationItem {
   classification: ReconciliationClass;
+  sourceSystem?: string;
   sourceId: string;
   targetId?: string;
   startsAtLocal: string;
@@ -81,7 +82,7 @@ export interface ReconciliationReport {
 }
 
 const CANCELLED = new Set(["cancelado", "cancelada", "cancelled", "canceled"]);
-const CONFIRMED = new Set(["confirmado", "confirmada", "confirmed", "agendado", "agendada", "requested", "solicitado", "solicitada"]);
+const CONFIRMED = new Set(["confirmado", "confirmada", "confirmed", "agendado", "agendada"]);
 
 export function normalizeAppointmentStatus(status: string): string {
   const key = status.trim().toLocaleLowerCase("pt-BR");
@@ -116,20 +117,26 @@ export function reconcileFutureAgenda(
     counts[countKey] += 1;
   };
 
+  const futureTarget = target.filter((t) => t.startsAtLocal >= cutoffLocal);
+  const futureTargetKeys = new Set(futureTarget.map((t) => keyOf(t.sourceSystem, t.sourceId)).filter(Boolean));
   const futureSource = source.filter((s) => {
-    if (s.startsAtLocal >= cutoffLocal) return true;
+    // Uma identidade com horário futuro de qualquer lado fica no recorte:
+    // não se perde a divergência se o horário da origem cruzou o corte.
+    if (s.startsAtLocal >= cutoffLocal || futureTargetKeys.has(keyOf(s.sourceSystem, s.sourceId))) return true;
     counts.foraDoRecorte += 1;
     return false;
   });
-  const futureTarget = target.filter((t) => t.startsAtLocal >= cutoffLocal);
 
+  // O corte recorta a lista, não elimina duplicatas da mesma identidade.
   const sourceKeyCounts = new Map<string, number>();
-  for (const s of futureSource) {
+  for (const s of source) {
     const k = keyOf(s.sourceSystem, s.sourceId);
     if (k) sourceKeyCounts.set(k, (sourceKeyCounts.get(k) ?? 0) + 1);
   }
   const targetByKey = new Map<string, TargetAppointment[]>();
-  for (const t of futureTarget) {
+  // O corte recorta a lista, não a identidade: um horário remarcado
+  // antes do corte ainda pode pertencer ao mesmo registro da origem.
+  for (const t of target) {
     const k = keyOf(t.sourceSystem, t.sourceId);
     if (k) targetByKey.set(k, [...(targetByKey.get(k) ?? []), t]);
   }
@@ -137,7 +144,7 @@ export function reconcileFutureAgenda(
 
   for (const s of futureSource) {
     const k = keyOf(s.sourceSystem, s.sourceId);
-    const baseItem = { sourceId: s.sourceId ?? "", startsAtLocal: s.startsAtLocal, divergences: [] as FieldDivergence[], reasons: [] as string[] };
+    const baseItem = { sourceSystem: s.sourceSystem, sourceId: s.sourceId ?? "", startsAtLocal: s.startsAtLocal, divergences: [] as FieldDivergence[], reasons: [] as string[] };
 
     if (!k || !s.provenPatientId) {
       push({
@@ -157,10 +164,14 @@ export function reconcileFutureAgenda(
       continue;
     }
     const t = targets[0];
-    const sourceCancelled = normalizeAppointmentStatus(s.status) === "cancelled";
+    const sourceStatus = normalizeAppointmentStatus(s.status);
+    const sourceCancelled = sourceStatus === "cancelled";
+    const statusNeedsReview = !sourceCancelled && sourceStatus !== "confirmed";
     if (!t) {
       if (sourceCancelled) {
         push({ ...baseItem, classification: "cancelado", reasons: ["cancelado na origem e ausente no destino; nada a importar"] }, "cancelados");
+      } else if (statusNeedsReview) {
+        push({ ...baseItem, classification: "sem_correspondencia", reasons: ["situação da origem sem confirmação de agendamento; requer revisão e não entra no plano de criação"] }, "semCorrespondencia");
       } else {
         push({ ...baseItem, classification: "ausente_no_destino", reasons: ["vínculo comprovado, sem correspondente no destino"] }, "ausentesNoDestino");
       }
@@ -176,13 +187,15 @@ export function reconcileFutureAgenda(
     compare("startsAtLocal", s.startsAtLocal, t.startsAtLocal);
     compare("durationMinutes", String(s.durationMinutes), String(t.durationMinutes));
     compare("modality", normalizeModality(s.modality), normalizeModality(t.modality));
-    compare("status", normalizeAppointmentStatus(s.status), normalizeAppointmentStatus(t.status));
+    compare("status", sourceStatus, normalizeAppointmentStatus(t.status));
     compare("patientId", s.provenPatientId, t.patientId ?? "");
 
     if (divergences.length > 0) {
       push({ ...baseItem, classification: "divergente", targetId: t.id, divergences, reasons: ["campos divergentes entre origem e destino"] }, "divergentes");
     } else if (sourceCancelled) {
       push({ ...baseItem, classification: "cancelado", targetId: t.id, reasons: ["cancelado nos dois sistemas"] }, "cancelados");
+    } else if (statusNeedsReview) {
+      push({ ...baseItem, classification: "sem_correspondencia", targetId: t.id, reasons: ["situação igual nos dois sistemas, mas sem confirmação de agendamento; requer revisão"] }, "semCorrespondencia");
     } else {
       push({ ...baseItem, classification: "igual", targetId: t.id, reasons: [] }, "iguais");
     }
@@ -192,7 +205,7 @@ export function reconcileFutureAgenda(
     if (matchedTargetIds.has(t.id)) continue;
     if (!keyOf(t.sourceSystem, t.sourceId)) continue; // agendamento nativo do destino, fora da conciliação
     push({
-      classification: "ausente_na_origem", sourceId: t.sourceId ?? "", targetId: t.id,
+      classification: "ausente_na_origem", sourceSystem: t.sourceSystem, sourceId: t.sourceId ?? "", targetId: t.id,
       startsAtLocal: t.startsAtLocal, divergences: [],
       reasons: ["existe no destino com ID de origem, mas não veio na exportação"],
     }, "ausentesNaOrigem");
@@ -239,11 +252,12 @@ export function planAgendaImport(
       };
     }
   }
-  const absentIds = new Set(
-    report.items.filter((i) => i.classification === "ausente_no_destino").map((i) => i.sourceId),
+  const absentKeys = new Set(
+    report.items.filter((i) => i.classification === "ausente_no_destino")
+      .map((i) => keyOf(i.sourceSystem, i.sourceId)),
   );
   const creates = source
-    .filter((s) => absentIds.has(s.sourceId) && s.startsAtLocal >= options.cutoffLocal)
+    .filter((s) => absentKeys.has(keyOf(s.sourceSystem, s.sourceId)) && s.startsAtLocal >= options.cutoffLocal)
     .map((appointment) => ({
       idempotencyKey: `${appointment.sourceSystem}:${appointment.sourceId}`,
       appointment,

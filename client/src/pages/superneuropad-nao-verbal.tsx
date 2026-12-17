@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Download, Ear, EyeOff, Flag, Hand, Pause, Play, RotateCcw, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 import { useSpeech } from "@/hooks/useSpeech";
+import { adultHoldHint, useAdultHold } from "@/hooks/useAdultHold";
+import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { celebrate, celebrateBurst } from "@/lib/confetti";
 import { softTap } from "@/lib/softSounds";
 import { play1Up, playCoin, playJump, playPowerUp } from "@/lib/sounds";
@@ -103,6 +105,8 @@ export default function SuperNeuroPadNaoVerbalPage() {
   const [paused, setPaused] = useState(false);
   const [popped, setPopped] = useState<boolean[]>(() => BUBBLES.map(() => false));
   const [copied, setCopied] = useState(false);
+  // Resultado guardado (copiado ou baixado): só então sair ou recomeçar dispensa confirmação.
+  const [kept, setKept] = useState(false);
   const [generatedAt, setGeneratedAt] = useState("");
 
   const shownAt = useRef(0);
@@ -278,6 +282,7 @@ export default function SuperNeuroPadNaoVerbalPage() {
   };
 
   const restart = () => {
+    if (records.length && !kept && !window.confirm("O resultado ainda não foi copiado nem baixado. Começar uma nova sessão apaga este resultado. Continuar?")) return;
     cancel();
     clearPendingAdvance();
     setRecords([]);
@@ -285,17 +290,30 @@ export default function SuperNeuroPadNaoVerbalPage() {
     setSeed(Date.now() % 100000);
     setPaused(false);
     setCopied(false);
+    setKept(false);
     setScreen("inicio");
   };
 
   const start = () => {
     if (!years) return;
     setRecords([]);
+    setKept(false);
     setIndex(0);
     setScreen("aquecimento");
     sound(playPowerUp);
     say(`Oi! Eu sou o ${mascot.name}! Toque na estrela!`);
   };
+
+  // Controles da aplicadora na tela da criança: segurar 1 s (teclado e leitor de tela ativam direto).
+  const holdNoAnswer = useAdultHold(() => answer(null), true);
+  const holdRefused = useAdultHold(() => answer(null, true), true);
+  const holdPause = useAdultHold(togglePause, true);
+  const holdFinish = useAdultHold(finishNow, true);
+  const holdFinishPaused = useAdultHold(finishNow, true);
+  const holdStates = [holdNoAnswer, holdRefused, holdPause, holdFinish, holdFinishPaused].map((h) => h.state);
+  const holdState = holdStates.find((st) => st !== "idle") ?? "idle";
+  useSondaExitGuard(screen === "aquecimento" || screen === "bolhas" || screen === "desafio" || ((screen === "fim" || screen === "aplicadora") && records.length > 0 && !kept),
+    "Sair apaga os registros desta sessão do Não Verbal. Copie ou baixe o resultado antes de sair. Deseja sair mesmo assim?");
 
   const report = useMemo(() => (years ? nvReportText(records, years, DESCRIPTIVE_NOTICE, generatedAt, ART_STYLES[artStyle]) : ""), [records, years, generatedAt, artStyle]);
   const summary = useMemo(() => nvSummary(records), [records]);
@@ -471,10 +489,10 @@ export default function SuperNeuroPadNaoVerbalPage() {
             </table>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(report); setCopied(true); } catch { setCopied(false); } }} className="flex items-center gap-2 rounded-full border-2 border-slate-800 bg-amber-200 px-4 py-2 font-bold">
+            <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(report); setCopied(true); setKept(true); } catch { setCopied(false); } }} className="flex items-center gap-2 rounded-full border-2 border-slate-800 bg-amber-200 px-4 py-2 font-bold">
               <Copy className="h-4 w-4" /> {copied ? "Copiado" : "Copiar registro"}
             </button>
-            <button type="button" onClick={() => downloadTextDocument(report, safeTextFilename(`superneuropad-nao-verbal-${localIsoDate()}`))} className="flex items-center gap-2 rounded-full border-2 border-slate-800 bg-white px-4 py-2 font-bold">
+            <button type="button" onClick={() => { downloadTextDocument(report, safeTextFilename(`superneuropad-nao-verbal-${localIsoDate()}`)); setKept(true); }} className="flex items-center gap-2 rounded-full border-2 border-slate-800 bg-white px-4 py-2 font-bold">
               <Download className="h-4 w-4" /> Baixar .txt
             </button>
             <button type="button" onClick={restart} className="flex items-center gap-2 rounded-full border-2 border-slate-800 bg-white px-4 py-2 font-bold">
@@ -495,11 +513,12 @@ export default function SuperNeuroPadNaoVerbalPage() {
       <nav aria-label="Controles da aplicadora" className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-bold">
         <span className="rounded-full bg-white/80 px-3 py-1">{index + 1} de {challenges.length}</span>
         <div className="flex flex-wrap justify-end gap-1.5">
-          <button type="button" onClick={() => answer(null)} disabled={chosen !== null || !revealed} className="rounded-full border-2 border-slate-700 bg-white px-2.5 py-1 disabled:opacity-40">Sem resposta</button>
-          <button type="button" onClick={() => answer(null, true)} disabled={chosen !== null || !revealed} className="rounded-full border-2 border-slate-700 bg-white px-2.5 py-1 disabled:opacity-40">Recusou</button>
-          <button type="button" onClick={togglePause} className="flex items-center gap-1 rounded-full border-2 border-slate-700 bg-white px-2.5 py-1">{paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />} {paused ? "Voltar" : "Pausar"}</button>
-          <button type="button" onClick={finishNow} className="flex items-center gap-1 rounded-full border-2 border-slate-700 bg-white px-2.5 py-1"><Flag className="h-3.5 w-3.5" /> Encerrar</button>
+          <button type="button" {...holdNoAnswer.props} disabled={chosen !== null || !revealed} className="rounded-full border-2 border-slate-700 bg-white px-2.5 py-1 disabled:opacity-40">Sem resposta</button>
+          <button type="button" {...holdRefused.props} disabled={chosen !== null || !revealed} className="rounded-full border-2 border-slate-700 bg-white px-2.5 py-1 disabled:opacity-40">Recusou</button>
+          <button type="button" {...holdPause.props} className="flex items-center gap-1 rounded-full border-2 border-slate-700 bg-white px-2.5 py-1">{paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />} {paused ? "Voltar" : "Pausar"}</button>
+          <button type="button" {...holdFinish.props} className="flex items-center gap-1 rounded-full border-2 border-slate-700 bg-white px-2.5 py-1"><Flag className="h-3.5 w-3.5" /> Encerrar</button>
         </div>
+        <p className="w-full text-right text-[11px] font-semibold opacity-70" aria-live="polite" data-testid="nv-adult-hint">{adultHoldHint(holdState)}</p>
       </nav>
 
       <div className="mt-3 flex items-center justify-center gap-3">
@@ -550,7 +569,7 @@ export default function SuperNeuroPadNaoVerbalPage() {
           <div className="text-7xl" aria-hidden="true">😴</div>
           <p className="text-2xl font-black">Pausa</p>
           <button type="button" onClick={togglePause} className="nv-card flex items-center gap-2 bg-emerald-300 px-6 py-4 text-xl font-black"><Play className="h-6 w-6" /> Voltar</button>
-          <button type="button" onClick={finishNow} className="flex items-center gap-1 text-sm font-bold underline"><X className="h-4 w-4" /> Encerrar a sessão</button>
+          <button type="button" {...holdFinishPaused.props} className="flex items-center gap-1 text-sm font-bold underline"><X className="h-4 w-4" /> Encerrar a sessão (segure 1 s)</button>
         </div>
       )}
     </div>

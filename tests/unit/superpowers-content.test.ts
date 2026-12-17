@@ -132,3 +132,42 @@ describe("Superpowers · requisitos por tipo de roteiro", () => {
     });
   }
 });
+
+describe("Superpowers · padrão de fases Preparar · Mostrar · Registrar", () => {
+  const phasesOf = (html: string) =>
+    [...html.matchAll(/<section\b[^>]*\bdata-phase="([a-z]+)"/g)].map((m) => m[1]);
+  for (const doc of docs) {
+    it(`${doc.file}: navegação de fases presente, completa e na ordem da sessão`, () => {
+      assert.match(doc.html, /<nav class="phases" aria-label="Fases da sessão">/, doc.file);
+      for (const phase of ["preparar", "mostrar", "registrar"]) {
+        assert.match(doc.html, new RegExp(`data-phase-target="${phase}"`), `${doc.file}: botão ${phase}`);
+      }
+      const order = phasesOf(doc.html);
+      assert.ok(order.length >= 3, `${doc.file}: seções marcadas por fase`);
+      assert.deepEqual(
+        [...new Set(order)],
+        ["preparar", "mostrar", "registrar"],
+        `${doc.file}: fases fora de ordem ou ausentes: ${order.join(",")}`,
+      );
+      assert.match(codeOf(doc.html), /data-phase-target/, `${doc.file}: lógica das fases`);
+    });
+  }
+});
+
+describe("Superpowers · diferenças entre as cinco edições da Trilha", () => {
+  const editionSummaries = {
+    "trilha-observacao-6-a-12": "conduzir diretamente as oito estações",
+    "trilha-observacao-6-a-12-v2": "alternar entre a apresentação à criança e o registro profissional",
+    "trilha-observacao-6-a-12-v3": "ver um percurso e experimentar a mecânica",
+    "trilha-observacao-6-a-12-v4": "objetivo, como apresentar e o limite",
+    "trilha-observacao-6-a-12-v5": "cenário e a leitura separada das observações espontâneas",
+  } as const;
+  for (const [id, phrase] of Object.entries(editionSummaries)) {
+    it(`${id}: explica a diferença operacional e quando escolher a edição`, () => {
+      const doc = docs.find((item) => item.id === id);
+      assert.ok(doc, `${id}: fonte ausente`);
+      assert.match(doc.html, /data-superpowers-edition-summary/);
+      assert.match(textOf(doc.html), new RegExp(phrase, "i"));
+    });
+  }
+});

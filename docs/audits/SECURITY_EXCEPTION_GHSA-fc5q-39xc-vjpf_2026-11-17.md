@@ -21,3 +21,10 @@ Remover a entrada da allowlist e o teste que a fixa assim que houver versão cor
 ## Verificação
 
 `node scripts/guards/npm-audit-gate.mjs` → "nenhuma vulnerabilidade high/critical fora da allowlist ativa" com a exceção listada; `node --test tests/unit/npm-audit-gate.test.mjs` verde.
+
+## Encerramento (16/12/2026)
+
+- A exceção venceu em 01/12/2026 sem renovação; desde então ela não estava ativa no portão.
+- Em 16/12/2026, com o lockfile inalterado (`picomatch` 2.3.2 / 4.0.4 / 4.0.7; 4.0.7 continua sendo a última versão publicada), `npm audit --json` não reporta mais o advisory `GHSA-fc5q-39xc-vjpf` nem nenhuma vulnerabilidade em `picomatch` (contagem: high 0, critical 0, moderate 9). O portão passa sem exceção.
+- A consulta em lote de advisories do registro npm (`POST /-/npm/v1/security/advisories/bulk` com `picomatch` 2.3.2, 4.0.4 e 4.0.7) retornou vazio. O registro do advisory no GitHub não pôde ser consultado a partir desta sessão (acesso à API restrito ao repositório); a conclusão se apoia nessas duas fontes do npm.
+- Ação: entrada removida da allowlist de `scripts/guards/npm-audit-gate.mjs` (allowlist vazia) e o teste `tests/unit/npm-audit-gate.test.mjs` passou a exigir allowlist vazia. Se o advisory voltar a ser reportado, o portão bloqueia de novo e uma nova exceção exige nova decisão registrada.

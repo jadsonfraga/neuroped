@@ -1,0 +1,196 @@
+/* Capa de entrada do NeuroPed — tela cheia sobre a paleta institucional
+   da abertura (--splash-*), animações leves (opacity/transform) e
+   desligadas em prefers-reduced-motion. */
+
+.entry-cover {
+  position: fixed;
+  inset: 0;
+  /* Acima do splash (200) e do aviso legal (400): a capa é a primeira
+     interação de quem entra; dispensada ela, os demais portões seguem. */
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--splash-bg);
+  animation: entry-cover-fade 0.45s ease both;
+}
+@keyframes entry-cover-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.entry-cover__mesh {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.1;
+  mix-blend-mode: overlay;
+}
+
+.entry-cover__card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6rem;
+  width: 100%;
+  max-width: 32rem;
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+
+.entry-cover__rise {
+  animation: entry-cover-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.entry-cover__rise--1 { animation-delay: 0.12s; }
+.entry-cover__rise--2 { animation-delay: 0.26s; }
+.entry-cover__rise--3 { animation-delay: 0.4s; }
+@keyframes entry-cover-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.entry-cover__shield {
+  position: relative;
+  width: 8rem;
+  height: 8rem;
+  border-radius: 1.9rem;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--splash-shield-border);
+  box-shadow: var(--splash-shield-shadow);
+}
+.entry-cover__shield::before {
+  content: "";
+  position: absolute;
+  inset: -1.25rem;
+  border-radius: 9999px;
+  background: var(--splash-glow);
+  filter: blur(24px);
+  z-index: -1;
+}
+.entry-cover__shield-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.entry-cover__title {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  font-size: clamp(2.4rem, 9vw, 3.4rem);
+  color: var(--splash-title);
+  text-shadow: var(--splash-title-shadow);
+}
+.entry-cover__title-accent {
+  opacity: 0.7;
+}
+.entry-cover__subtitle {
+  margin-top: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--splash-subtitle);
+}
+
+.entry-cover__divider {
+  height: 2px;
+  width: 8rem;
+  background: var(--splash-divider);
+  opacity: 0.7;
+}
+
+.entry-cover__credits {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+.entry-cover__doctor {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--splash-title);
+}
+.entry-cover__doctor-icon {
+  width: 1rem;
+  height: 1rem;
+}
+.entry-cover__credentials {
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--splash-credits);
+}
+.entry-cover__motto {
+  margin-top: 0.35rem;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-size: 1.15rem;
+  letter-spacing: 0.06em;
+  color: var(--splash-subtitle);
+}
+
+.entry-cover__enter {
+  margin-top: 0.6rem;
+  min-width: 12rem;
+  min-height: 3.25rem;
+  padding: 0.9rem 2.6rem;
+  border-radius: 9999px;
+  border: 1px solid var(--splash-shield-border);
+  background: var(--splash-button-bg);
+  color: var(--splash-title);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.entry-cover__enter:hover {
+  background: var(--splash-button-bg-hover);
+  box-shadow: var(--splash-button-shadow);
+}
+.entry-cover__enter:active {
+  transform: scale(0.98);
+}
+.entry-cover__enter:focus-visible {
+  outline: 3px solid var(--splash-dot);
+  outline-offset: 3px;
+}
+
+@media (max-width: 360px) {
+  .entry-cover__card {
+    gap: 1.25rem;
+    padding: 1.5rem 1rem;
+  }
+  .entry-cover__shield {
+    width: 6.5rem;
+    height: 6.5rem;
+    border-radius: 1.6rem;
+  }
+  .entry-cover__enter {
+    min-width: 10.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entry-cover,
+  .entry-cover__rise {
+    animation: none;
+  }
+  .entry-cover__enter {
+    transition: none;
+  }
+}

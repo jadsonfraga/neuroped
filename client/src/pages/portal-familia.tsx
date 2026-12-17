@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -12,6 +12,10 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/VisualStat
 import { PremiumVisualPanel } from "@/components/PremiumVisualPanel";
 import { brandAssets } from "@/components/BrandAssets";
 import { RECEPTION_PHONE_DISPLAY } from "@/components/PublicBookingFallback";
+import { planoFamiliaEnabled } from "@/features/familia-plano/flag";
+
+// Lacunas 3, 20 e 18 (VITE_PLANO_FAMILIA desligada por padrão): só carrega com a flag.
+const PlanoDaFamilia = lazy(() => import("@/features/familia-plano/PlanoDaFamilia"));
 import {
   BookOpen,
   Calendar,
@@ -75,6 +79,12 @@ const FAMILY_NEW_LINK_WHATSAPP_URL =
   encodeURIComponent("Olá, preciso de um novo link do Portal da Família.");
 
 const parentResources = [
+  {
+    href: "/portal-familia/alfabetizacao",
+    title: "Do som à leitura",
+    description: "Brincadeiras com sons, letras e palavras para fazer em família. Sem login ou registro de dados.",
+    icon: BookOpen,
+  },
   {
     href: "/orientacao-parental",
     title: "Orientação parental",
@@ -230,6 +240,12 @@ export default function PortalFamiliaPage() {
           </div>
         </div>
       </section>
+
+      {planoFamiliaEnabled(import.meta.env?.VITE_PLANO_FAMILIA) && (
+        <Suspense fallback={null}>
+          <PlanoDaFamilia />
+        </Suspense>
+      )}
 
       <section className="space-y-3" aria-labelledby="family-resources-title">
         <div>

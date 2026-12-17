@@ -69,7 +69,8 @@ test("por faixa etária (ditado e leitura) tem acesso prioritário e o mesmo nom
   const featuredItems = featuredNavigation.filter((item) => item.href === READING_DICTATION_ROUTE);
   assert.equal(sectionItems.length, 1);
   assert.equal(featuredItems.length, 1);
-  assert.equal(sectionItems[0].label, "Por faixa etária");
+  assert.equal(sectionItems[0].label, "Leitura e ditado");
+  assert.deepEqual(sectionItems[0].aliases, ["Por faixa etária"]);
   assert.equal(featuredItems[0].label, sectionItems[0].label);
   assert.equal(featuredItems[0].tone, "priority");
   assert.equal(navigablePages.filter((item) => item.href === READING_DICTATION_ROUTE).length, 1);

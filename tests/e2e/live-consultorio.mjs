@@ -5,6 +5,20 @@ import { setTimeout as pause } from "node:timers/promises";
 import { chromium } from "playwright";
 import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions } from "../../scripts/lib/browser-audit-runtime.mjs";
 
+// O app tira o patientId da URL (fica em history.state). Para reabrir a ficha em
+// outra aba ou contexto, o teste monta o link profundo com o patientId explícito.
+const withPatientId = (href, patientId, drop = []) => {
+  const url = new URL(href);
+  const raw = url.hash.replace(/^#/, "");
+  const index = raw.indexOf("?");
+  const path = index >= 0 ? raw.slice(0, index) : raw;
+  const params = new URLSearchParams(index >= 0 ? raw.slice(index + 1) : "");
+  for (const name of drop) params.delete(name);
+  params.set("patientId", patientId);
+  url.hash = path + "?" + params.toString();
+  return url.href;
+};
+
 const base = new URL(process.env.LIVE_DISCOVERY_URL);
 assert.equal(base.hostname, "127.0.0.1");
 const email = process.env.LIVE_DISCOVERY_EMAIL;
@@ -150,7 +164,8 @@ try {
   // sobreviver ao "Tentar novamente" da própria tela.
   fault.read = true;
   await page.getByRole("link", { name: "Revisar no prontuário", exact: true }).click();
-  await page.waitForURL(url => url.href.includes("/prontuario") && url.href.includes(appointment.id) && url.href.includes(patient));
+  await page.waitForURL(url => url.href.includes("/prontuario") && url.href.includes(appointment.id) && !url.href.includes(patient));
+  assert.equal(await page.evaluate(() => history.state?.npRouteParams?.patientId), patient, "o paciente segue no estado do histórico, fora da URL");
   const loadError = page.getByTestId("prontuario-load-error");
   await loadError.waitFor();
   assert.ok(fault.readFailed);
@@ -172,13 +187,14 @@ try {
   assert.equal(saved.request.patientId, patient);
   assert.equal(saved.request.clinicId, clinic);
   await page.getByTestId("consulta-hoje-gravada").getByText(note, { exact: false }).waitFor();
-  const recordUrl = page.url().replace("&consultaReview=1", "");
+  const recordUrl = withPatientId(page.url(), patient, ["consultaReview"]);
   console.log("Consultório: pré-consulta do mesmo agendamento e reenvio da observação sem duplicidade.");
 
   await page.getByRole("tab", { name: "Documentos" }).click();
   const startDraft = page.getByRole("link", { name: "Preparar laudo do atendimento" });
   await startDraft.click();
-  await page.waitForURL(url => url.href.includes("/laudo-neuroped") && url.href.includes(appointment.id) && url.href.includes(patient));
+  await page.waitForURL(url => url.href.includes("/laudo-neuroped") && url.href.includes(appointment.id) && !url.href.includes(patient));
+  assert.equal(await page.evaluate(() => history.state?.npRouteParams?.patientId), patient, "o paciente segue no estado do histórico, fora da URL");
   await page.waitForFunction(name => document.querySelector('[data-testid="input-paciente"]')?.value === name, patientName);
   await page.getByTestId("textarea-motivoAvaliacao").fill(note);
   await page.getByRole("button", { name: "Gerar laudo", exact: true }).click();
@@ -253,9 +269,16 @@ try {
   await fresh.page.getByTestId("input-paciente").waitFor();
   const unsaved = "Rascunho sintético preenchido antes da troca de clínica.";
   await fresh.page.getByTestId("textarea-motivoAvaliacao").fill(unsaved);
+  // ClinicContext limpa os caches e só então faz um hard reload. A chave em
+  // sessionStorage muda antes desse reload; lê-la não prova que o novo tenant
+  // já montou a tela e pode produzir timeout sob carga no CI.
+  const clinicReload = fresh.page.waitForEvent("load", { timeout: 30_000 });
   await fresh.page.getByTestId("select-active-clinic").selectOption(otherClinic);
+  await clinicReload;
   await fresh.page.waitForFunction(id => sessionStorage.getItem("neuroped:active-clinic-id") === id, otherClinic);
-  await fresh.page.getByRole("alert").getByText(/não foi possível confirmar o vínculo do laudo/i).waitFor();
+  // /api/auth/me pode receber 429 após uma jornada longa: aguarda o Retry-After
+  // (até 60 s) e exige que a sessão validada mostre o bloqueio entre clínicas.
+  await fresh.page.getByRole("alert").getByText(/não foi possível confirmar o vínculo do laudo/i).waitFor({ timeout: 75_000 });
   assert.equal(await fresh.page.getByTestId("input-paciente").count(), 0);
   const mismatched = await afterRateLimit(() => fresh.ctx.request.post(new URL("/api/live/documents", base).href, {
     headers: { ...fresh.headers, "X-Tenant-Id": otherClinic },

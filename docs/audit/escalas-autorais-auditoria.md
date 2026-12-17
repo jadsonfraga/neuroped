@@ -1,6 +1,6 @@
 # Auditoria — Escalas com itens interativos (NeuroPed)
 
-> Gerado em 2026-11-22 a partir do código-fonte.
+> Gerado em 2026-12-16 a partir do código-fonte.
 > **Conteúdo gerado por IA — requer validação clínica antes de qualquer uso.**
 > Total: **354 escalas** com itens interativos: 94 autorais NEXUS, 58 instrumentos publicados, 185 de outros catálogos e 17 do motor runner (faixas por pontos).
 
@@ -1834,7 +1834,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 24–215 meses  |  **Respondente:** pais, professor, clinico  |  **Tempo:** 10–15 min
 - **Descrição:** Instrumento autoral experimental do Dr. Jadson Fraga. 50 itens (10 domínios × 5, 0–3) que organizam sinais de desenvolvimento, comportamento, cognição, linguagem, sono, epilepsia, aprendizagem, autorregulação, funções executivas, sofrimento emocional e funcionalidade diária, identificando áreas comprometidas e prioridades. Ficha técnica — sem validação publicada.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 50  |  **Domínios:** 10
 
 ### Domínio: Desenvolvimento e autonomia
@@ -1907,15 +1907,11 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 4. Tem dificuldade para participar de lazer, terapias ou atividades comunitárias.
 5. Apresenta autonomia abaixo do esperado para idade e nível de desenvolvimento.
 
-**Faixas de interpretação** (eidaf-neuroinfantil — escore total (0–150); direção: maior=pior):
+**Faixas de interpretação** (eidaf-neuroinfantil — registro descritivo (0–150); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -1924,7 +1920,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 24–216 meses  |  **Respondente:** pais, professor, clinico  |  **Tempo:** 10–15 min
 - **Descrição:** Instrumento autoral experimental do Dr. Jadson Fraga. 48 itens (12 domínios × 4, 0–3) para uma visão 360° do funcionamento neuropsiquiátrico pediátrico: desenvolvimento, linguagem, sociabilidade, atenção, funções executivas, aprendizagem, sono, epilepsia, autorregulação, comportamento, sofrimento emocional e funcionalidade. Ficha técnica — sem validação publicada.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 48  |  **Domínios:** 12
 
 ### Domínio: Desenvolvimento e autonomia
@@ -1999,15 +1995,11 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 3. Precisa de suporte individualizado para permanecer em sala.
 4. Tem dificuldade para participar de lazer, terapias ou atividades comunitárias.
 
-**Faixas de interpretação** (einpi-360 — escore total (0–144); direção: maior=pior):
+**Faixas de interpretação** (einpi-360 — registro descritivo (0–144); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -2016,7 +2008,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 36–215 meses  |  **Respondente:** pais, professor, clinico, autoaplicavel  |  **Tempo:** 10–15 min
 - **Descrição:** Instrumento autoral experimental do Dr. Jadson Fraga. 48 itens (9 domínios, 0–3, NA possível) para triagem, laudo, comunicação e acompanhamento longitudinal do funcionamento neuropsiquiátrico infantil. Inclui item sentinela (F6) de rastreio de experiências psicóticas. Ficha técnica — sem validação psicométrica publicada.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 48  |  **Domínios:** 9
 
 ### Domínio: Desenvolvimento e autonomia
@@ -2076,24 +2068,20 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 5. Apresenta autonomia abaixo do esperado para idade e nível de desenvolvimento.
 
 ### Domínio: Itens sentinela de gravidade
-1. Há perda de habilidades previamente adquiridas.
-2. Há fala de morte, desejo de desaparecer ou ideação autolesiva.
-3. Há automutilação, tentativa de suicídio ou risco imediato.
-4. Há crise convulsiva prolongada, repetida ou com dificuldade respiratória.
-5. Há alteração aguda de consciência, força, marcha ou linguagem.
-6. Há agressividade grave com risco para si ou terceiros.
-7. Há suspeita de abuso, violência, negligência ou ambiente inseguro.
-8. Há relato de vozes, visões ou pensamento muito desorganizado.
+1. Há perda de habilidades previamente adquiridas. — _sentinela: Há perda de habilidades previamente adquiridas. (se resposta: 1 — leve/ocasional / 2 — moderado/frequente / 3 — intenso ou com prejuízo importante)_
+2. Há fala de morte, desejo de desaparecer ou ideação autolesiva. — _sentinela: Há fala de morte, desejo de desaparecer ou ideação autolesiva. (se resposta: 1 — leve/ocasional / 2 — moderado/frequente / 3 — intenso ou com prejuízo importante)_
+3. Há automutilação, tentativa de suicídio ou risco imediato. — _sentinela: Há automutilação, tentativa de suicídio ou risco imediato. (se resposta: 1 — leve/ocasional / 2 — moderado/frequente / 3 — intenso ou com prejuízo importante)_
+4. Há crise convulsiva prolongada, repetida ou com dificuldade respiratória. — _sentinela: Há crise convulsiva prolongada, repetida ou com dificuldade respiratória. (se resposta: 1 — leve/ocasional / 2 — moderado/frequente / 3 — intenso ou com prejuízo importante)_
+5. Há alteração aguda de consciência, força, marcha ou linguagem. — _sentinela: Há alteração aguda de consciência, força, marcha ou linguagem. (se resposta: 1 — leve/ocasional / 2 — moderado/frequente / 3 — intenso ou com prejuízo importante)_
+6. Há agressividade grave com risco para si ou terceiros. — _sentinela: Há agressividade grave com risco para si ou terceiros. (se resposta: 1 — leve/ocasional / 2 — moderado/frequente / 3 — intenso ou com prejuízo importante)_
+7. Há suspeita de abuso, violência, negligência ou ambiente inseguro. — _sentinela: Há suspeita de abuso, violência, negligência ou ambiente inseguro. (se resposta: 1 — leve/ocasional / 2 — moderado/frequente / 3 — intenso ou com prejuízo importante)_
+8. Há relato de vozes, visões ou pensamento muito desorganizado. — _sentinela: Há relato de vozes, visões ou pensamento muito desorganizado. (se resposta: 1 — leve/ocasional / 2 — moderado/frequente / 3 — intenso ou com prejuízo importante)_
 
-**Faixas de interpretação** (einpi-drj-v1 — escore total (0–144); sentinelas têm leitura independente; direção: maior=pior):
+**Faixas de interpretação** (einpi-drj-v1 — registro descritivo (0–144); sentinelas exigem leitura independente; direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -2306,9 +2294,9 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## escala-maria-clara-ansiedade — Escala Maria Clara — Ansiedade
 - **Nome completo:** Escala Autoral Maria Clara — Ansiedade Infantojuvenil (Protocolo Dr. Jadson Fraga)
 - **Faixa etária:** 96–215 meses  |  **Respondente:** autoaplicavel, clinico  |  **Tempo:** 10–15 min
-- **Descrição:** Instrumento autoral do Dr. Jadson Fraga para avaliar a ansiedade infantojuvenil nas últimas 2 semanas em três dimensões — ansiedade global e somática, ansiedade generalizada cognitiva e ansiedade de desempenho/avaliação —, classificando gravidade e impacto funcional. 25 itens (0–3). Ficha técnica — sem validação psicométrica publicada.
+- **Descrição:** Instrumento autoral do Dr. Jadson Fraga para registrar relatos de ansiedade infantojuvenil nas últimas 2 semanas em três dimensões — ansiedade global e somática, preocupação e desempenho/avaliação. Os itens incluem impacto funcional relatado. 25 itens (0–3). Ficha técnica — sem validação psicométrica publicada.
 - **Opções de resposta (pontos=rótulo):** `0=Nunca`  `1=Alguns dias`  `2=Muitos dias`  `3=Quase todos os dias`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 25  |  **Domínios:** 3
 
 ### Domínio: Ansiedade global e somática
@@ -2342,15 +2330,11 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 8. Deixa de ir à escola ou a atividades por causa do medo.
 9. Sente vergonha intensa após situações sociais.
 
-**Faixas de interpretação** (Escala Maria Clara — ansiedade total (0–75); direção: maior=pior):
+**Faixas de interpretação** (Escala Maria Clara — registro descritivo (0–75); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -3022,7 +3006,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 24–215 meses  |  **Respondente:** pais, professor, clinico  |  **Tempo:** 15–20 min
 - **Descrição:** Instrumento autoral experimental do Dr. Jadson Fraga. 52 itens (9 domínios, 0–3) + 8 itens sentinela de gravidade, que organizam em linguagem prática a observação integrada de desenvolvimento, comportamento, cognição, linguagem, sono, epilepsia, aprendizagem, autorregulação, funções executivas, sofrimento emocional e funcionalidade. Ficha técnica — sem validação publicada.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 52  |  **Domínios:** 10
 
 ### Domínio: Desenvolvimento e autonomia
@@ -3089,23 +3073,19 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 5. Apresenta autonomia abaixo do esperado para idade e nível de desenvolvimento.
 
 ### Domínio: Itens sentinela de gravidade
-1. Há perda de habilidades previamente adquiridas.
-2. Há fala de morte, desejo de desaparecer ou ideação autolesiva.
-3. Há automutilação, tentativa de suicídio ou risco imediato.
-4. Há crise convulsiva prolongada, repetida ou com dificuldade respiratória.
-5. Há alteração aguda de consciência, força, marcha ou linguagem.
-6. Há agressividade grave com risco para si ou terceiros.
-7. Há suspeita de abuso, violência, negligência ou ambiente inseguro.
+1. Há perda de habilidades previamente adquiridas. — _sentinela: Há perda de habilidades previamente adquiridas. (se resposta: 1 — leve/ocasional / 2 — moderado/frequente / 3 — intenso ou com prejuízo importante)_
+2. Há fala de morte, desejo de desaparecer ou ideação autolesiva. — _sentinela: Há fala de morte, desejo de desaparecer ou ideação autolesiva. (se resposta: 1 — leve/ocasional / 2 — moderado/frequente / 3 — intenso ou com prejuízo importante)_
+3. Há automutilação, tentativa de suicídio ou risco imediato. — _sentinela: Há automutilação, tentativa de suicídio ou risco imediato. (se resposta: 1 — leve/ocasional / 2 — moderado/frequente / 3 — intenso ou com prejuízo importante)_
+4. Há crise convulsiva prolongada, repetida ou com dificuldade respiratória. — _sentinela: Há crise convulsiva prolongada, repetida ou com dificuldade respiratória. (se resposta: 1 — leve/ocasional / 2 — moderado/frequente / 3 — intenso ou com prejuízo importante)_
+5. Há alteração aguda de consciência, força, marcha ou linguagem. — _sentinela: Há alteração aguda de consciência, força, marcha ou linguagem. (se resposta: 1 — leve/ocasional / 2 — moderado/frequente / 3 — intenso ou com prejuízo importante)_
+6. Há agressividade grave com risco para si ou terceiros. — _sentinela: Há agressividade grave com risco para si ou terceiros. (se resposta: 1 — leve/ocasional / 2 — moderado/frequente / 3 — intenso ou com prejuízo importante)_
+7. Há suspeita de abuso, violência, negligência ou ambiente inseguro. — _sentinela: Há suspeita de abuso, violência, negligência ou ambiente inseguro. (se resposta: 1 — leve/ocasional / 2 — moderado/frequente / 3 — intenso ou com prejuízo importante)_
 
-**Faixas de interpretação** (idafeni — escore total (0–156); sentinelas têm leitura independente; direção: maior=pior):
+**Faixas de interpretação** (idafeni — registro descritivo (0–156); sentinelas exigem leitura independente; direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -3114,7 +3094,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 24–215 meses  |  **Respondente:** pais, professor, clinico  |  **Tempo:** 10–35 min
 - **Descrição:** Instrumento autoral experimental do Dr. Jadson Fraga. 45 itens (0–3) para uma visão integrada, rápida e funcional do paciente: onde está o maior prejuízo, qual o perfil predominante, quais sinais exigem prioridade e o que colocar em laudo/PEI. Ficha técnica — sem validação psicométrica publicada.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 45  |  **Domínios:** 9
 
 ### Domínio: Desenvolvimento e autonomia
@@ -3180,15 +3160,11 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 4. Tem dificuldade para participar de lazer, terapias ou atividades comunitárias.
 5. Apresenta autonomia abaixo do esperado para idade e nível de desenvolvimento.
 
-**Faixas de interpretação** (integra-kids-360 — escore total (0–135); direção: maior=pior):
+**Faixas de interpretação** (integra-kids-360 — registro descritivo (0–135); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -3197,7 +3173,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 36–216 meses  |  **Respondente:** pais, professor, clinico, autoaplicavel  |  **Tempo:** 20–30 min
 - **Descrição:** Instrumento autoral experimental do Dr. Jadson Fraga. Roteiro prático de 90 itens (9 domínios × 10, 0–3) que mapeia os principais sinais que interferem no funcionamento neuropsiquiátrico infantil, apoiando devolutivas, laudos e acompanhamento da resposta a intervenções. Ficha técnica — sem validação psicométrica publicada.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 90  |  **Domínios:** 9
 
 ### Domínio: Desenvolvimento e autonomia
@@ -3308,15 +3284,11 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 9. Há prejuízo em dois ou mais contextos de vida.
 10. O plano atual não está produzindo melhora funcional suficiente.
 
-**Faixas de interpretação** (integra-neuroped-90 — escore total (0–270); direção: maior=pior):
+**Faixas de interpretação** (integra-neuroped-90 — registro descritivo (0–270); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -11010,7 +10982,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 36–215 meses  |  **Respondente:** pais, professor, clinico, autoaplicavel  |  **Tempo:** 15–20 min
 - **Descrição:** Instrumento autoral experimental do Dr. Jadson Fraga. 60 itens (0–3) que reúnem, em matriz única, dados de família, escola e observação clínica sobre neurodesenvolvimento, comportamento, cognição, linguagem, aprendizagem, sono, epilepsia, autorregulação, sofrimento emocional e funcionalidade, documentando prejuízo funcional. Ficha técnica — sem validação publicada.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 60  |  **Domínios:** 12
 
 ### Domínio: Desenvolvimento e autonomia
@@ -11097,15 +11069,11 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 4. Tem dificuldade para participar de lazer, terapias ou atividades comunitárias.
 5. Apresenta autonomia abaixo do esperado para idade e nível de desenvolvimento.
 
-**Faixas de interpretação** (mapa-360 — escore total (0–180); direção: maior=pior):
+**Faixas de interpretação** (mapa-360 — registro descritivo (0–180); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -11493,7 +11461,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 24–215 meses  |  **Respondente:** pais, professor, clinico, autoaplicavel  |  **Tempo:** 18–25 min
 - **Descrição:** Escala autoral experimental de 72 itens em 12 domínios, concebida para integrar família, escola e clínica, com atenção a discrepâncias entre contextos e prejuízo funcional.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 72  |  **Domínios:** 12
 
 ### Domínio: Desenvolvimento e autonomia
@@ -11592,15 +11560,11 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 5. Existem barreiras financeiras, geográficas ou de acesso ao tratamento.
 6. A adesão às terapias, rotina ou medicação é irregular.
 
-**Faixas de interpretação** (mosaico-np-72 — escore total (0–216); direção: maior=pior):
+**Faixas de interpretação** (mosaico-np-72 — registro descritivo (0–216); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -13939,7 +13903,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 24–216 meses  |  **Respondente:** pais, professor, clinico  |  **Tempo:** 20–30 min
 - **Descrição:** Instrumento autoral experimental do Dr. Jadson Fraga. 84 itens (14 domínios × 6, 0–3) que navegam pelos eixos que interferem na vida real da criança/adolescente — desenvolvimento, comportamento, cognição, linguagem, sono, epilepsia, aprendizagem, autorregulação, funções executivas, sofrimento emocional e funcionalidade — transformando dados dispersos em mapa clínico. Ficha técnica — sem validação publicada.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 84  |  **Domínios:** 14
 
 ### Domínio: Desenvolvimento e autonomia
@@ -14054,15 +14018,11 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 5. Existem barreiras financeiras, geográficas ou de acesso ao tratamento.
 6. A adesão às terapias, rotina ou medicação é irregular.
 
-**Faixas de interpretação** (navi-ped-84 — escore total (0–252); direção: maior=pior):
+**Faixas de interpretação** (navi-ped-84 — registro descritivo (0–252); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -14245,7 +14205,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 24–215 meses  |  **Respondente:** pais, professor, clinico, autoaplicavel  |  **Tempo:** 15–20 min
 - **Descrição:** Instrumento autoral experimental do Dr. Jadson Fraga. Matriz clínica única (60 itens, 0–3) que organiza sinais funcionais de neurodesenvolvimento, comportamento, aprendizagem, epilepsia, sono e sofrimento emocional, integrando dados de pais, escola e consulta e sinalizando prioridades e red flags. Ficha técnica — sem validação psicométrica publicada.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 60  |  **Domínios:** 12
 
 ### Domínio: Desenvolvimento e autonomia
@@ -14332,15 +14292,11 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 4. Tem dificuldade para participar de lazer, terapias ou atividades comunitárias.
 5. Apresenta autonomia abaixo do esperado para idade e nível de desenvolvimento.
 
-**Faixas de interpretação** (nef-360 — escore total (0–180); direção: maior=pior):
+**Faixas de interpretação** (nef-360 — registro descritivo (0–180); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -14349,7 +14305,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 36–215 meses  |  **Respondente:** pais, professor, clinico  |  **Tempo:** 15–25 min
 - **Descrição:** Instrumento autoral experimental do Dr. Jadson Fraga. 96 itens (12 domínios × 8, 0–3) para rastreio e organização semiológica integrada: desenvolvimento, comportamento, linguagem, cognição, aprendizagem, sono, epilepsia, autorregulação, funções executivas, sofrimento emocional e funcionalidade cotidiana, com marcações por ambiente (Escola/Casa/Ambos). Ficha técnica — sem validação publicada.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 96  |  **Domínios:** 12
 
 ### Domínio: Desenvolvimento e autonomia
@@ -14472,15 +14428,11 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 7. Tem poucos vínculos sociais ou participação muito restrita.
 8. A família reorganizou trabalho, sono ou rotina por causa das dificuldades.
 
-**Faixas de interpretação** (nefi-ped-96 — escore total (0–288); direção: maior=pior):
+**Faixas de interpretação** (nefi-ped-96 — registro descritivo (0–288); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -14489,7 +14441,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 24–215 meses  |  **Respondente:** pais, professor, clinico, autoaplicavel  |  **Tempo:** 10–15 min
 - **Descrição:** Instrumento autoral experimental do Dr. Jadson Fraga. 40 itens (0–3) que integram desenvolvimento, comportamento, cognição, linguagem, sono, epilepsia, aprendizagem, autorregulação, funções executivas, sofrimento emocional e funcionalidade, identificando as áreas de maior impacto para anamnese, laudo e plano. Ficha técnica — sem validação publicada.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 40  |  **Domínios:** 10
 
 ### Domínio: Desenvolvimento e autonomia
@@ -14552,15 +14504,11 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 3. Precisa de suporte individualizado para permanecer em sala.
 4. Tem dificuldade para participar de lazer, terapias ou atividades comunitárias.
 
-**Faixas de interpretação** (neurofunc-360 — escore total (0–120); direção: maior=pior):
+**Faixas de interpretação** (neurofunc-360 — registro descritivo (0–120); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -14669,7 +14617,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 24–216 meses  |  **Respondente:** pais, professor, clinico  |  **Tempo:** 15–20 min
 - **Descrição:** Instrumento autoral experimental do Dr. Jadson Fraga. 52 itens (13 domínios × 4, 0–3) que organizam, em matriz única, dados de família, escola e consulta sobre desenvolvimento, linguagem, interação social, atenção, funções executivas, cognição, aprendizagem, sono, epilepsia, autorregulação, comportamento, sofrimento emocional e funcionalidade. Ficha técnica — sem validação publicada.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 52  |  **Domínios:** 13
 
 ### Domínio: Desenvolvimento e autonomia
@@ -14750,15 +14698,11 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 3. Precisa de suporte individualizado para permanecer em sala.
 4. Tem dificuldade para participar de lazer, terapias ou atividades comunitárias.
 
-**Faixas de interpretação** (nexus-ped-52 — escore total (0–156); direção: maior=pior):
+**Faixas de interpretação** (nexus-ped-52 — registro descritivo (0–156); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -14767,7 +14711,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 24–216 meses  |  **Respondente:** pais, professor, clinico, autoaplicavel  |  **Tempo:** 15–20 min
 - **Descrição:** Escala autoral experimental de 50 itens em 10 domínios para integrar desenvolvimento, linguagem, interação social, cognição, aprendizagem, funções executivas, sono, eventos paroxísticos, sofrimento emocional e funcionalidade.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 50  |  **Domínios:** 10
 
 ### Domínio: Desenvolvimento e autonomia
@@ -14840,15 +14784,11 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 4. Tem dificuldade para participar de lazer, terapias ou atividades comunitárias.
 5. Apresenta autonomia abaixo do esperado para idade e nível de desenvolvimento.
 
-**Faixas de interpretação** (nexus360-neuroped — escore total (0–150); direção: maior=pior):
+**Faixas de interpretação** (nexus360-neuroped — registro descritivo (0–150); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -14929,7 +14869,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 24–215 meses  |  **Respondente:** pais, professor, clinico  |  **Tempo:** 12–18 min
 - **Descrição:** Escala autoral experimental de 45 itens para organizar desenvolvimento, comunicação, cognição, aprendizagem, funções executivas, autorregulação, sofrimento emocional, sono, epilepsia e funcionalidade.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 45  |  **Domínios:** 9
 
 ### Domínio: Desenvolvimento e autonomia
@@ -14995,15 +14935,11 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 4. Tem dificuldade para participar de lazer, terapias ou atividades comunitárias.
 5. Apresenta autonomia abaixo do esperado para idade e nível de desenvolvimento.
 
-**Faixas de interpretação** (orbita-neurofuncional — escore total (0–135); direção: maior=pior):
+**Faixas de interpretação** (orbita-neurofuncional — registro descritivo (0–135); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -15961,7 +15897,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 24–216 meses  |  **Respondente:** pais, professor, clinico  |  **Tempo:** 15–20 min
 - **Descrição:** Instrumento autoral experimental do Dr. Jadson Fraga. 72 itens (12 domínios × 6, 0–3) pensado como ponte entre família, escola e consultório, integrando desenvolvimento, linguagem, cognição, aprendizagem, atenção, funções executivas, sono, epilepsia, autorregulação, comportamento, sofrimento emocional e funcionalidade. Ficha técnica — sem validação publicada.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 72  |  **Domínios:** 12
 
 ### Domínio: Desenvolvimento e autonomia
@@ -16060,15 +15996,11 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 5. Existem barreiras financeiras, geográficas ou de acesso ao tratamento.
 6. A adesão às terapias, rotina ou medicação é irregular.
 
-**Faixas de interpretação** (ponte-ped-72 — escore total (0–216); direção: maior=pior):
+**Faixas de interpretação** (ponte-ped-72 — registro descritivo (0–216); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -16169,7 +16101,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 24–215 meses  |  **Respondente:** pais, professor, clinico, autoaplicavel  |  **Tempo:** 15–20 min
 - **Descrição:** Escala autoral experimental de 60 itens em 12 domínios, com leitura por domínio, índice global e alertas de gravidade para uso clínico, escolar e familiar.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 60  |  **Domínios:** 12
 
 ### Domínio: Desenvolvimento e autonomia
@@ -16256,15 +16188,11 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 4. Tem dificuldade para participar de lazer, terapias ou atividades comunitárias.
 5. Apresenta autonomia abaixo do esperado para idade e nível de desenvolvimento.
 
-**Faixas de interpretação** (prisma-nf-60 — escore total (0–180); direção: maior=pior):
+**Faixas de interpretação** (prisma-nf-60 — registro descritivo (0–180); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -16907,7 +16835,7 @@ Autorrelato adolescente é MAIS CONFIÁVEL que relato de pais
 - **Faixa etária:** 24–215 meses  |  **Respondente:** pais, professor, clinico, autoaplicavel  |  **Tempo:** 10–15 min
 - **Descrição:** Instrumento autoral experimental do Dr. Jadson Fraga. 50 itens (0–3) em 10 domínios que organizam sinais de desenvolvimento, comportamento, cognição, linguagem, sono, epilepsia, aprendizagem, autorregulação, funções executivas, sofrimento emocional e funcionalidade — para triagem, priorização, comparação evolutiva e apoio ao laudo. Ficha técnica — sem validação publicada.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 50  |  **Domínios:** 10
 
 ### Domínio: Desenvolvimento e autonomia
@@ -16980,15 +16908,11 @@ Autorrelato adolescente é MAIS CONFIÁVEL que relato de pais
 4. A escola solicita avaliação, apoio ou adaptação formal.
 5. Existem barreiras financeiras, geográficas ou de acesso ao tratamento.
 
-**Faixas de interpretação** (sinaf-neuroped — escore total (0–150); direção: maior=pior):
+**Faixas de interpretação** (sinaf-neuroped — registro descritivo (0–150); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -16997,7 +16921,7 @@ Autorrelato adolescente é MAIS CONFIÁVEL que relato de pais
 - **Faixa etária:** 36–216 meses  |  **Respondente:** pais, professor, clinico  |  **Tempo:** 15–20 min
 - **Descrição:** Instrumento autoral experimental do Dr. Jadson Fraga. 60 itens (12 domínios × 5, 0–3) que integram desenvolvimento, linguagem, sociabilidade, atenção, funções executivas, cognição, aprendizagem, sono, epilepsia, autorregulação sensorial, sofrimento emocional e funcionalidade, em matriz prática para consultório, laudo, escola e família. Ficha técnica — sem validação publicada.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 60  |  **Domínios:** 12
 
 ### Domínio: Desenvolvimento e autonomia
@@ -17084,15 +17008,11 @@ Autorrelato adolescente é MAIS CONFIÁVEL que relato de pais
 4. Tem dificuldade para participar de lazer, terapias ou atividades comunitárias.
 5. Apresenta autonomia abaixo do esperado para idade e nível de desenvolvimento.
 
-**Faixas de interpretação** (sinapse-fi-60 — escore total (0–180); direção: maior=pior):
+**Faixas de interpretação** (sinapse-fi-60 — registro descritivo (0–180); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 
@@ -17101,7 +17021,7 @@ Autorrelato adolescente é MAIS CONFIÁVEL que relato de pais
 - **Faixa etária:** 24–215 meses  |  **Respondente:** pais, professor, clinico, autoaplicavel  |  **Tempo:** 15–20 min
 - **Descrição:** Escala autoral experimental de 60 itens em 12 domínios, criada para integrar desenvolvimento, linguagem, cognição, atenção, funções executivas, comportamento, sono, eventos paroxísticos, sofrimento emocional e funcionalidade entre consultório, família e escola.
 - **Opções de resposta (pontos=rótulo):** `0=0 — ausente/esperado`  `1=1 — leve/ocasional`  `2=2 — moderado/frequente`  `3=3 — intenso ou com prejuízo importante`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
+- **Direção do escore:** maior=pior  |  **Interpretação:** descritiva (sem ponto de corte; soma e média por domínio)
 - **Itens:** 60  |  **Domínios:** 12
 
 ### Domínio: Desenvolvimento e autonomia
@@ -17188,15 +17108,11 @@ Autorrelato adolescente é MAIS CONFIÁVEL que relato de pais
 4. Tem dificuldade para participar de lazer, terapias ou atividades comunitárias.
 5. Apresenta autonomia abaixo do esperado para idade e nível de desenvolvimento.
 
-**Faixas de interpretação** (sinergi-neuroped — escore total (0–180); direção: maior=pior):
+**Faixas de interpretação** (sinergi-neuroped — registro descritivo (0–180); direção: maior=pior):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 80% | Impacto muito elevado | red | Carga muito elevada. Rever red flags, segurança, prejuízo funcional e necessidade de avaliação prioritária. |
-| 60% | Impacto importante | red | Há dificuldades importantes em múltiplos itens ou domínios. Requer plano clínico, escolar e familiar integrado. |
-| 40% | Impacto moderado | orange | Há prejuízo funcional moderado. Investigar causas, comorbidades e prioridades de intervenção. |
-| 20% | Impacto leve | amber | Há sinais leves ou situacionais. Orientar, monitorar e reavaliar conforme evolução. |
-| 0% | Baixa carga no registro | emerald | Baixa carga neste preenchimento. Não exclui condição clínica quando houver história, exame ou red flags. |
+| 0% | Registro descritivo | amber | Leia os itens e domínios individualmente, em conjunto com história, contexto e observação clínica. A soma não estabelece gravidade ou diagnóstico. |
 
 ---
 

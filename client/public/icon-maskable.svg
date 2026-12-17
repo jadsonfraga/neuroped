@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="NeuroPed">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7A1F2B"/>
+      <stop offset="100%" stop-color="#4A0E18"/>
+    </linearGradient>
+  </defs>
+  <!-- Fundo sangrando até a borda: máscara circular/squircle não corta conteúdo.
+       Todo o desenho vive dentro da zona segura central (círculo de 80%). -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <path d="M256 108 L372 150 V262 C372 340 322 388 256 414 C190 388 140 340 140 262 V150 Z"
+        fill="none" stroke="#C9A227" stroke-width="14" stroke-linejoin="round"/>
+  <text x="256" y="252" font-family="Georgia, 'Times New Roman', serif" font-size="118"
+        font-weight="bold" fill="#FFFFFF" text-anchor="middle" dominant-baseline="central">NP</text>
+  <circle cx="256" cy="336" r="10" fill="#C9A227"/>
+</svg>
