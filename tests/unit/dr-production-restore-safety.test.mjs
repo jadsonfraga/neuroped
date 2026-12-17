@@ -1,0 +1,138 @@
+/**
+ * Trava de segurança da prova de restauração do backup de produção.
+ *
+ * `dr-production-restore-drill.yml` é o único workflow que LÊ produção para
+ * fins de DR. O modo de falha que este teste impede é ele escrever, restaurar
+ * ou apagar no banco errado: Time Travel restore e d1 delete não têm undo
+ * sobre produção.
+ *
+ * Também exercita `scripts/dr/restore-copy.mjs` com um dump 100% sintético.
+ *
+ * Rodar: node tests/unit/dr-production-restore-safety.test.mjs
+ */
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync, rmSync, mkdtempSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { tmpdir } from "node:os";
+import {
+  buildCountSql,
+  baselineFromDump,
+  compare,
+  observedFrom,
+  schemaSha256,
+} from "../../scripts/dr/restore-copy.mjs";
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const workflow = readFileSync(
+  join(repoRoot, ".github", "workflows", "dr-production-restore-drill.yml"),
+  "utf8",
+);
+const triggerBlock = workflow.split(/^jobs:/m)[0] ?? "";
+
+// 1) Só acionamento humano, com confirmação digitada.
+assert.match(triggerBlock, /workflow_dispatch:/);
+assert.doesNotMatch(triggerBlock, /^\s*schedule:/m, "nunca em agenda");
+assert.doesNotMatch(triggerBlock, /^\s*push:/m, "nunca em push");
+assert.doesNotMatch(triggerBlock, /^\s*pull_request/m, "nunca em PR");
+assert.match(workflow, /inputs\.confirmar \}\}" != "RESTAURAR-COPIA"/);
+
+// 2) Em produção, somente leitura. Toda linha wrangler que cita produção tem
+//    de ser export, info, time-travel info ou execute --json --command (SELECT).
+const wranglerLines = workflow
+  .split("\n")
+  .map((line, index) => ({ line, next: workflow.split("\n")[index + 1] ?? "" }))
+  .filter(({ line }) => /wrangler@4 d1/.test(line));
+assert.ok(wranglerLines.length > 0);
+for (const { line, next } of wranglerLines) {
+  assert.doesNotMatch(line, /neuroped-db/, "produção só por $PRODUCTION_D1, nunca literal");
+  if (!/\$PRODUCTION_D1/.test(line)) continue;
+  const full = `${line} ${next}`;
+  assert.match(
+    line,
+    /d1 (export|info|time-travel info|execute) "\$PRODUCTION_D1"/,
+    `comando não permitido em produção: ${line.trim()}`,
+  );
+  assert.doesNotMatch(full, /--yes|--file|restore|delete|migrations/, `escrita em produção: ${line.trim()}`);
+  if (/d1 execute/.test(line)) {
+    assert.match(full, /--command "\$\(cat "\$WORK\/(count|schema)\.sql"\)"/, "execute em produção só com SELECT gerado");
+  }
+}
+assert.doesNotMatch(workflow, /time-travel restore/, "este drill nunca usa Time Travel restore");
+
+// 3) O alvo de escrita é o D1 criado pelo job, com marca reconferida no destroy.
+assert.match(workflow, /RESTORE="neuroped-dr-rehearsal-prodcopy-/);
+const destroyIndex = workflow.indexOf("d1 delete");
+const destroyStep = workflow.slice(workflow.lastIndexOf("      - name:", destroyIndex), destroyIndex);
+assert.match(destroyStep, /if: always\(\)/);
+assert.match(destroyStep, /\*dr-rehearsal\*\)/);
+assert.match(destroyStep, /Recusando destruir produção/);
+assert.match(destroyStep, /rm -f "\$BACKUP"/);
+for (const line of workflow.split("\n").filter((l) => /d1 delete|--yes --file/.test(l))) {
+  assert.match(line, /"\$RESTORE"/, `escrita fora da cópia: ${line.trim()}`);
+}
+
+// 4) O backup nunca vira artifact nem é impresso.
+assert.doesNotMatch(workflow, /upload-artifact/);
+assert.doesNotMatch(workflow, /cat "\$BACKUP"|head .*\$BACKUP|tail .*\$BACKUP/);
+assert.match(workflow, /chmod 600 "\$BACKUP"/);
+
+// 5) Script de reconciliação com dump sintético.
+const dump = [
+  "PRAGMA defer_foreign_keys=TRUE;",
+  "CREATE TABLE clinics (id TEXT PRIMARY KEY, name TEXT);",
+  "CREATE TABLE live_patients (id TEXT PRIMARY KEY, clinic_id TEXT);",
+  "CREATE INDEX idx_live_patients_clinic ON live_patients(clinic_id);",
+  "INSERT INTO clinics VALUES('c-sint-1','Clínica Sintética');",
+  "INSERT INTO live_patients VALUES('p-sint-1','c-sint-1');",
+  "INSERT INTO live_patients VALUES('p-sint-2','c-sint-1');",
+].join("\n");
+const baseline = await baselineFromDump(dump);
+assert.deepEqual(baseline.tables, ["clinics", "live_patients"]);
+assert.deepEqual(baseline.counts, { clinics: 1, live_patients: 2 });
+
+const sql = buildCountSql(baseline.tables);
+assert.equal(
+  sql,
+  'SELECT (SELECT COUNT(*) FROM "clinics") AS "clinics", (SELECT COUNT(*) FROM "live_patients") AS "live_patients"',
+);
+assert.throws(() => buildCountSql(['x"; DROP TABLE y; --']), /fora do padrão/);
+assert.throws(() => buildCountSql([]), /vazia/);
+
+const schemaRows = [
+  { type: "index", name: "idx_live_patients_clinic" },
+  { type: "table", name: "clinics" },
+  { type: "table", name: "live_patients" },
+];
+assert.equal(baseline.schemaSha256, schemaSha256(schemaRows));
+
+const wrap = (results) =>
+  ` ⛅️ wrangler 4\n${JSON.stringify([{ results, success: true, meta: {} }])}\n`;
+const same = observedFrom(wrap([{ clinics: 1, live_patients: 2 }]), wrap(schemaRows));
+assert.equal(compare(baseline, same).ok, true);
+
+const lost = observedFrom(wrap([{ clinics: 1, live_patients: 1 }]), wrap(schemaRows));
+const lostResult = compare(baseline, lost);
+assert.equal(lostResult.ok, false);
+assert.equal(lostResult.pass, false, "linha perdida reprova a restauração");
+assert.deepEqual(lostResult.mismatches, [{ table: "live_patients", expected: 2, actual: 1 }]);
+assert.equal(compare(baseline, lost, { tolerateDrift: true }).pass, true, "produção viva tolera deriva");
+
+const missingIndex = observedFrom(wrap([{ clinics: 1, live_patients: 2 }]), wrap(schemaRows.slice(1)));
+assert.equal(compare(baseline, missingIndex).schemaOk, false, "índice perdido reprova o esquema");
+
+// 6) Falha ao carregar o backup não ecoa trecho de SQL (pode conter dado).
+{
+  const dir = mkdtempSync(join(tmpdir(), "dr-restore-copy-"));
+  const bad = join(dir, "bad.sql");
+  writeFileSync(bad, "INSERT INTO inexistente VALUES('DADO-SENSIVEL-SINTETICO');");
+  const { spawnSync } = await import("node:child_process");
+  const run = spawnSync(process.execPath, [join(repoRoot, "scripts", "dr", "restore-copy.mjs"), "baseline", bad], {
+    encoding: "utf8",
+  });
+  rmSync(dir, { recursive: true, force: true });
+  assert.equal(run.status, 1);
+  assert.doesNotMatch(`${run.stdout}${run.stderr}`, /DADO-SENSIVEL-SINTETICO|inexistente/);
+}
+
+console.log("dr-production-restore-safety: OK");
