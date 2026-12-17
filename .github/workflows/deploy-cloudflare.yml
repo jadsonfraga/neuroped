@@ -127,6 +127,12 @@ jobs:
           # Cenas pragmáticas (VITE_PRAGMATICA_CENAS) seguem desligadas: auditoria
           # clínica do Dr. Jadson de 13/12/2026 não recomenda liberação ainda.
           VITE_CIRCUITO_AMANDA_60: "1"
+          # Grupo (i) da matriz de lacunas: ligado por decisão do titular em
+          # 17/12/2026 ("Sim, ligar todas"). Reverter: "0".
+          VITE_IDADE_CORRIGIDA: "1"
+          VITE_CIRCUITO_COMPARTILHAVEL: "1"
+          VITE_PLANO_FAMILIA: "1"
+          VITE_DIARIO_COMENTARIO: "1"
         run: VITE_PIN_HASH= npm run build:client
 
       - name: Auditar carga inicial real do JavaScript

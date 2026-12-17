@@ -101,7 +101,8 @@ assert.equal(suggestedMilestoneBand(80, bands), 60);
   assert.match(filtro, /correctedAgeOn \? applyCorrectedFilterAge\(base, gestationalWeeks\) : base/);
   assert.match(filtro, /gestationalWeeks=\{correctedAgeOn \?/);
   const deploy = readFileSync(".github/workflows/deploy-cloudflare.yml", "utf8");
-  assert.doesNotMatch(deploy, /VITE_IDADE_CORRIGIDA/, "flag não é ligada no deploy por este PR");
+  // Ligada no build de produção por decisão do titular (17/12/2026).
+  assert.match(deploy, /^ {10}VITE_IDADE_CORRIGIDA: "1"$/m, "flag ligada só no build de produção");
 }
 
 console.log("idade-corrigida: OK");

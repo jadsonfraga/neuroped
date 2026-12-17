@@ -150,3 +150,14 @@ Regras que nenhum item pode quebrar:
 - Banco: migração aditiva `0052_appointment_satisfaction.sql`, aplicada fail-closed no deploy.
 - Teste: `tests/unit/operations-pesquisa-satisfacao.test.ts` (em `npm run test:operations`).
 - **Rollback:** retirar a flag.
+
+## Ativação em produção (17/12/2026)
+
+- Decisão do titular, em 17/12/2026: "Sim, ligar todas".
+- **Servidor (`wrangler.toml` [vars]):** `ATTENDANCE_CONFIRMATION_ENABLED`, `SCALE_INVITE_REMINDER_ENABLED`,
+  `DIARY_COMMENTS_ENABLED`, `SATISFACTION_SURVEY_ENABLED` = `"true"`.
+- **Tela (build do deploy Cloudflare):** `VITE_IDADE_CORRIGIDA`, `VITE_CIRCUITO_COMPARTILHAVEL`,
+  `VITE_PLANO_FAMILIA`, `VITE_DIARIO_COMENTARIO` = `"1"`.
+- Os testes estáticos de cada item passam a exigir a flag ligada só nesses dois lugares.
+- O piloto Circuito Amanda 60 não muda.
+- **Reverter:** remover a linha no `wrangler.toml`, ou trocar por `"0"` no build, e publicar.

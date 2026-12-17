@@ -43,7 +43,8 @@ test("flag desligada por padrão; só 1/true ligam, e o deploy não liga", () =>
   assert.equal(circuitoCompartilhavelEnabled("true"), true);
   const screen = readFileSync("client/src/features/amanda/Circuito60.tsx", "utf8");
   assert.match(screen, /circuitoCompartilhavelEnabled\(import\.meta\.env\?\.VITE_CIRCUITO_COMPARTILHAVEL\) && \(/);
-  assert.doesNotMatch(readFileSync(".github/workflows/deploy-cloudflare.yml", "utf8"), /VITE_CIRCUITO_COMPARTILHAVEL/);
+  // Ligada no build de produção por decisão do titular (17/12/2026).
+  assert.match(readFileSync(".github/workflows/deploy-cloudflare.yml", "utf8"), /^ {10}VITE_CIRCUITO_COMPARTILHAVEL: "1"$/m);
   const panel = readFileSync("client/src/features/amanda/Circuito60Compartilhavel.tsx", "utf8");
   assert.doesNotMatch(panel, /fetch\(|authFetch|localStorage|sessionStorage/, "nada é enviado nem guardado");
 });

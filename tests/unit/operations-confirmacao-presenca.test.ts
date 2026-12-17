@@ -291,4 +291,6 @@ let token: string;
   assert.equal(confirmations(id)[0].confirmed_at, null);
 }
 
+// Ligada em produção por decisão do titular (17/12/2026), só pelo wrangler.toml.
+assert.match(readFileSync("wrangler.toml", "utf8"), /^ATTENDANCE_CONFIRMATION_ENABLED = "true"$/m);
 console.log("operations-confirmacao-presenca: OK");
