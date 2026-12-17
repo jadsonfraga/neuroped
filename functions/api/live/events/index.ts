@@ -1,6 +1,8 @@
 import { isTodayVisitObservationKey, todayVisitObservationAppointment, todayVisitObservationKeys } from "../../../../shared/today-visit-observation";
 import { z } from "zod";
 import { labSessionSchema } from "../../../../shared/cognitive-lab";
+import { COGNITIVA_SOURCE_PREFIX, cognitivaSessionSchema, cognitivaSourceReference } from "../../../../shared/cognitiva";
+import { isClinicFeatureEnabled } from "../../tenant/_features";
 import {
   clinicalEventInputSchema,
   clinicalEventTypes,
@@ -395,6 +397,21 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     }
   }
 
+  // NeuroPed COGNITIVA: mesma loja cifrada de eventos, atrás da chave por
+  // clínica `cognitiva` (desligada por padrão). A chave é conferida só depois
+  // de membership, cobrança e paciente, sem revelar nada a quem não é membro.
+  if (payload.cognitiva !== undefined || sourceRecordReference?.startsWith(COGNITIVA_SOURCE_PREFIX) === true) {
+    const session = cognitivaSessionSchema.safeParse(payload.cognitiva);
+    if (!session.success || eventType !== "observation" || provenanceKind !== "documented"
+      || provenanceSource !== "clinician" || supersedesEventId
+      || sourceRecordReference !== cognitivaSourceReference(session.data)) {
+      return tenantError("Registro da COGNITIVA inválido.", "COGNITIVA_VALIDATION_ERROR", 400);
+    }
+    if (!(await isClinicFeatureEnabled(db, clinicId, "cognitiva"))) {
+      return tenantError("A bateria COGNITIVA está desligada nesta clínica.", "COGNITIVA_DISABLED", 403);
+    }
+  }
+
   const sourceRecordHash = sourceRecordReference
     ? await clinicalBlindIndex(
         context.env,
@@ -405,7 +422,8 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     : null;
 
   const isProntuarioSave = sourceRecordReference?.startsWith("nppr-save-v1-") === true;
-  const isProntuarioRetry = isProntuarioSave || sourceRecordReference?.startsWith("npcl-save-v1-") === true;
+  const isProntuarioRetry = isProntuarioSave || sourceRecordReference?.startsWith("npcl-save-v1-") === true
+    || sourceRecordReference?.startsWith(COGNITIVA_SOURCE_PREFIX) === true;
   const slotAliases = isProntuarioSave && provenanceKind === "documented" && provenanceSource === "clinician"
     ? prontuarioSlotAliases(encounterId) : null;
   const slotConflict = () => tenantError(
