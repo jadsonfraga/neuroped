@@ -12,6 +12,7 @@
  *
  * Falha (exit 1) em qualquer violação — trava contra regressão clínica.
  */
+import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
 
@@ -26,6 +27,7 @@ const {
   getDeliveredInteractiveItemCount,
 } = await imp("client/src/data/scaleFilter.ts");
 const { mergeFilterableCatalog } = await imp("client/src/data/filterableCatalog.ts");
+const { aplicacaoInterativaLiberada } = await imp("client/src/data/advancedFilterLogic.ts");
 const { interactiveScales, maxScoreOf } = await imp("client/src/data/interactiveScales.ts");
 const itemsMod = await imp("client/src/data/interactiveScaleItems.ts");
 const interactiveScaleItems = itemsMod.interactiveScaleItems ?? itemsMod.default ?? {};
@@ -170,8 +172,19 @@ for (const [id, expected] of Object.entries(EXPECTED_INTERACTIVE_ITEM_COUNTS)) {
   if (delivered !== expected) {
     ok(documented?.implementationStatus === "metadata_only", `${id}: marcado metadata_only (${delivered}/${expected})`);
     ok(!allIds.has(id), `${id}: bloqueado no catálogo aplicável (${delivered}/${expected})`);
+    ok(!aplicacaoInterativaLiberada(documented), `${id}: página não abre aplicação pontuável (${delivered}/${expected})`);
   }
 }
+for (const id of priorityClinicalPack) {
+  const documented = allScalesComFichas.find((scale) => scale.id === id);
+  ok(aplicacaoInterativaLiberada(documented), `${id}: instrumento completo continua abrindo a aplicação`);
+}
+// A página precisa consultar o MESMO contrato antes dos dois acervos (runner e
+// itens); sem isso, /generic-scale/:id de um parcial voltaria a pontuar.
+const pageSrc = readFileSync(resolve(repoRoot, "client/src/pages/generic-scale.tsx"), "utf8");
+ok(/const aplicacaoLiberada = aplicacaoInterativaLiberada\(scale\)/.test(pageSrc), "generic-scale: consulta aplicacaoInterativaLiberada(scale)");
+ok(/runnerDef = aplicacaoLiberada \? getInteractiveRunnerScale\(scaleId\)/.test(pageSrc), "generic-scale: runner condicionado ao contrato");
+ok(/itemDef = aplicacaoLiberada \? getInteractiveItemScale\(scaleId\)/.test(pageSrc), "generic-scale: acervo de itens condicionado ao contrato");
 
 console.log(`\n${"=".repeat(48)}`);
 if (failures === 0) {
