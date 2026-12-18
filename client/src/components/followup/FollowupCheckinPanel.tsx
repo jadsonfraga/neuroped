@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { frequencyLabels, type CheckinAnswers, type CheckinFrequency, type CheckinHighlight } from "@shared/followup-checkin";
@@ -42,11 +42,11 @@ export function FollowupCheckinPanel({ clinicId, patientId }: { clinicId: string
   const [status, setStatus] = useState("");
   const scope = { clinicId, patientId };
   const path = "/api/live/followup-checkin-programs";
-  const query = new URLSearchParams(scope);
+  const query = new URLSearchParams(scope).toString();
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     try {
       const { data } = await (await apiRequest("GET", path + "?" + query)).json();
       if (!alive.current) return;
@@ -57,8 +57,8 @@ export function FollowupCheckinPanel({ clinicId, patientId }: { clinicId: string
         setStatus("Não foi possível consultar o seguimento online. Confira a conexão e tente novamente.");
       }
     }
-  }
-  useEffect(() => { void refresh(); }, [clinicId, patientId]);
+  }, [path, query]);
+  useEffect(() => { void refresh(); }, [refresh]);
 
   async function act(operation: () => Promise<void>) {
     if (lock.current) return;
