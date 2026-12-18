@@ -26,6 +26,7 @@ const { isAndroidLaunch, detectAndroidApp, isAndroidApp, isHiddenRouteInAndroid,
 // Sinais do TWA: parametro do launchUrl ou referrer do pacote. Nada mais liga.
 assert.equal(isAndroidLaunch({ search: "?app=android", referrer: "" }), true);
 assert.equal(isAndroidLaunch({ search: "", referrer: "android-app://br.com.superneuroped.app/" }), true);
+assert.equal(isAndroidLaunch({ search: "", referrer: "android-app://br.com.superneuroped.app.outro/" }), false);
 assert.equal(isAndroidLaunch({ search: "", referrer: "" }), false);
 assert.equal(isAndroidLaunch({ search: "?app=ios", referrer: "https://www.google.com/" }), false);
 assert.equal(isAndroidLaunch({ search: "", referrer: "android-app://com.google.android.gm/" }), false, "outro app Android (ex.: Gmail) nao liga o modo");

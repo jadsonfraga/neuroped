@@ -34,7 +34,8 @@ export function isAndroidLaunch({ search, referrer }: AndroidLaunchSignals): boo
   } catch {
     fromParam = false;
   }
-  const fromReferrer = referrer.startsWith(`android-app://${ANDROID_APP_PACKAGE}`);
+  const appOrigin = `android-app://${ANDROID_APP_PACKAGE}`;
+  const fromReferrer = referrer === appOrigin || referrer.startsWith(`${appOrigin}/`);
   return fromParam || fromReferrer;
 }
 

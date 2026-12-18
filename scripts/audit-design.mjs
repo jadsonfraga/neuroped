@@ -68,10 +68,21 @@ if (typeof limit === "number") {
   console.log("[design] baseline.designRawValues = null — execução informativa (catraca ainda não travada).");
 }
 
-const brandCss = readFileSync(
-  resolve(repoRoot, "client/src/styles/brand-signature-v14.css"),
+// Consolidação B1 (2026-12-17): brand-signature-v14.css e
+// premium-app-shell-v12.css viraram seções de styles/signature-shell.css,
+// sem alteração de conteúdo; os contratos abaixo leem cada seção.
+const shellCssAll = readFileSync(
+  resolve(repoRoot, "client/src/styles/signature-shell.css"),
   "utf8",
 );
+function cssSection(name) {
+  const marker = `/* ===== origem: ${name} ===== */`;
+  const start = shellCssAll.indexOf(marker);
+  if (start < 0) throw new Error(`seção ${name} ausente em signature-shell.css`);
+  const next = shellCssAll.indexOf("/* ===== origem:", start + marker.length);
+  return shellCssAll.slice(start, next === -1 ? undefined : next);
+}
+const brandCss = cssSection("brand-signature-v14.css");
 const pageHero = readFileSync(
   resolve(repoRoot, "client/src/components/PageHero.tsx"),
   "utf8",
@@ -88,10 +99,7 @@ const layout = readFileSync(
   resolve(repoRoot, "client/src/components/Layout.tsx"),
   "utf8",
 );
-const appShellCss = readFileSync(
-  resolve(repoRoot, "client/src/styles/premium-app-shell-v12.css"),
-  "utf8",
-);
+const appShellCss = cssSection("premium-app-shell-v12.css");
 const homePage = readFileSync(
   resolve(repoRoot, "client/src/pages/home.tsx"),
   "utf8",

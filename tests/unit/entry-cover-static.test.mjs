@@ -13,6 +13,7 @@ const read = (p) => readFileSync(join(root, p), "utf8");
 
 const data = read("client/src/data/entryCover.ts");
 const component = read("client/src/components/EntryCover.tsx");
+const brasaoAssets = read("client/src/lib/brasaoAssets.ts");
 const css = read("client/src/components/EntryCover.css");
 const app = read("client/src/App.tsx");
 const all = `${data}\n${component}`;
@@ -22,7 +23,7 @@ assert.match(component, /NeuroPed SDG/, "a capa traz a identidade NeuroPed SDG")
 assert.match(component, /Dr\. Jadson Fraga/, "a capa traz o nome do Dr. Jadson Fraga");
 assert.match(component, /CRM-PE 25227/, "a capa traz o CRM-PE");
 assert.match(component, /Soli Deo Gloria/, "a capa traz o lema Soli Deo Gloria");
-assert.match(component, /dr-jadson-shield-logo|neuroped-logo/, "a capa usa a logo do Dr. Jadson Fraga");
+assert.match(`${component}\n${brasaoAssets}`, /dr-jadson-shield-logo|neuroped-logo|brasao-capa-escura/, "a capa usa a logo do Dr. Jadson Fraga");
 
 // --- Comportamento: uma vez por sessão, saída deliberada ---
 assert.match(data, /np_capa_entrada_v1_done/, "chave de sessão versionada");

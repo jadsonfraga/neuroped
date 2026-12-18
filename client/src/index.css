@@ -19,7 +19,7 @@
   --destructive-foreground: 0 0% 100%;
   --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   --font-serif: 'Cormorant Garamond', 'Source Serif 4', Georgia, serif;
-  --font-display: 'Cormorant Garamond', 'Source Serif 4', Georgia, serif;
+  --font-display: 'Cormorant Garamond', 'Cormorant Garamond Fallback', 'Source Serif 4', Georgia, serif;
   --font-mono: 'JetBrains Mono', Menlo, monospace;
   --radius: .625rem;
   --shadow-2xs: 0px 1px 0px 0px hsl(226 30% 12% / 0.02);

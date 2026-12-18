@@ -28,6 +28,7 @@ import {
 } from "./functionalCatalog";
 import { labWriteBody, loadLabSessions } from "./functionalPersistence";
 import { CogtesteIdentity, cogtestePresentation } from "./CogtesteIdentity";
+import { TimedTasksEntry } from "./TimedTasksEntry";
 
 const field =
   "mt-1 min-h-12 w-full rounded-xl border border-border bg-background px-3 py-2 text-base";
@@ -480,6 +481,7 @@ export function FunctionalLab({
             </div>
           </div>
           <SocialMindEntry months={Number.isFinite(config.ageMonths) ? config.ageMonths : null} patientId={patientId} />
+          <TimedTasksEntry patientId={patientId} ageMonths={birthMonths} canSave={canReview} active={active} />
           <div className={`${panel} grid gap-4 sm:grid-cols-2`}>
             <label>
               Idade cronológica em meses
