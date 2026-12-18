@@ -142,6 +142,7 @@ export const KNOWN_ROUTE_PATTERNS: readonly string[] = [
   "/por-faixa-etaria",
   "/portal-familia",
   "/portal-familia/acesso",
+  "/area-familia",
   "/portal-familia/alfabetizacao",
   "/portal-familia/novidades",
   "/pre-consulta",
