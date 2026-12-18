@@ -1297,7 +1297,7 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
             onDiscard={() => setTodayReview(null)} />
         )}
         {isRemoteClinical && activeClinicId && patientId && (
-          <OpenChildEncounterPanel clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId}
+          <OpenChildEncounterPanel key={JSON.stringify([activeClinicId, patientId, appointmentId])} clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId}
             existing={childOpening} canReview={canReviewChildOpening} />
         )}
         <Tabs defaultValue="identificacao" className="space-y-5 sm:space-y-6">
