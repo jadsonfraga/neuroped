@@ -19,7 +19,13 @@ const tokens = read("client/src/styles/tokens.css");
 const fontsCss = read("client/src/styles/fonts.css");
 const familia = read("client/src/pages/familia.tsx");
 const portalFamilia = read("client/src/pages/portal-familia.tsx");
-const brandCss = read("client/src/styles/brand-signature-v14.css");
+// Consolidação B1 (2026-12-17): brand-signature-v14.css virou seção de
+// styles/signature-shell.css, sem alteração de conteúdo; o teste lê a seção.
+const shellCssAll = read("client/src/styles/signature-shell.css");
+const brandStart = shellCssAll.indexOf("/* ===== origem: brand-signature-v14.css ===== */");
+assert.ok(brandStart >= 0, "seção brand-signature-v14 ausente em signature-shell.css");
+const brandNext = shellCssAll.indexOf("/* ===== origem:", brandStart + 1);
+const brandCss = shellCssAll.slice(brandStart, brandNext === -1 ? undefined : brandNext);
 const sobre = read("client/src/pages/sobre.tsx");
 
 // ── A1 · Fonte própria embarcada ──────────────────────────────────────────

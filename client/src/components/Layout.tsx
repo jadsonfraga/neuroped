@@ -29,6 +29,7 @@ import { haptic } from "@/lib/haptic";
 import { easing, duration, fadeIn } from "@/lib/motion";
 import { SkipNav } from "@/components/SkipNav";
 import { brandAssets } from "@/components/BrandAssets";
+import { BRASAO } from "@/lib/brasaoAssets";
 import { OfflineBanner } from "@/components/ui/VisualStates";
 import {
   featuredNavigation,
@@ -602,7 +603,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               }}
             >
               <img
-                src="/dr-jadson-shield-badge.webp"
+                src={BRASAO.escudo}
                 alt="Dr. Jadson Fraga"
                 width="256"
                 height="256"
@@ -752,7 +753,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               }}
             >
               <img
-                src="/dr-jadson-shield-badge.webp"
+                src={BRASAO.escudo}
                 alt="Dr. Jadson Fraga"
                 width="256"
                 height="256"
@@ -1179,6 +1180,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
               )}
             </Button>
           </div>
+          {/* Camada Brasão: detalhe monoline dourado (alfa real) acima da
+              assinatura do rodapé — discreto, some junto dela ao recolher. */}
+          <img
+            src={BRASAO.monolineEscudo}
+            alt=""
+            aria-hidden="true"
+            width="192"
+            height="192"
+            decoding="async"
+            className={`mx-auto mb-2 h-10 w-10 opacity-75 ${collapsed ? "lg:hidden" : ""}`}
+          />
           {/* Assinatura discreta da marca no rodapé da barra lateral. */}
           <p
             className={`np-side-brandline ${collapsed ? "lg:hidden" : ""}`}
@@ -1287,7 +1299,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               legível de fato. */}
           <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-center text-[11px] leading-relaxed text-muted-foreground">
             <img
-              src="/dr-jadson-shield-badge.webp"
+              src={BRASAO.escudo}
               alt=""
               width="256"
               height="256"

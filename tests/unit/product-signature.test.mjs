@@ -7,10 +7,16 @@ const chrome = read('client/src/components/ProductChrome.tsx');
 const layout = read('client/src/components/Layout.tsx');
 const app = read('client/src/App.tsx');
 const skipNav = read('client/src/components/SkipNav.tsx');
-const css = read('client/src/styles/product-signature.css');
+// Consolidação B1 (2026-12-17): product-signature.css virou seção de
+// styles/signature-shell.css, sem alteração de conteúdo; o teste lê a seção.
+const shellCssAll = read('client/src/styles/signature-shell.css');
+const productStart = shellCssAll.indexOf('/* ===== origem: product-signature.css ===== */');
+assert.ok(productStart >= 0, 'seção product-signature ausente em signature-shell.css');
+const productNext = shellCssAll.indexOf('/* ===== origem:', productStart + 1);
+const css = shellCssAll.slice(productStart, productNext === -1 ? undefined : productNext);
 const finishCss = read('client/src/styles/app-store-finish.css');
 const main = read('client/src/main.tsx');
-assert.ok(main.includes('import "./styles/product-signature.css"'));
+assert.ok(main.includes('import "./styles/signature-shell.css"'));
 assert.ok(css.includes('@media screen'), 'a camada não deve repintar documentos impressos');
 for (const value of ['214.47 68.12%', '350.87 60.53%', '41.57 54.04%', '175.34 77.44%']) {
   assert.ok(css.includes(value), `paleta ausente: ${value}`);
