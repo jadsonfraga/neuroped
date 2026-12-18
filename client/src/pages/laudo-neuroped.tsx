@@ -451,7 +451,7 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, appointm
       <div className="flex items-center gap-3 px-1" data-testid="laudo-autor">
         <img
           src={brandAssets.photography.escrevendoMarinho}
-          alt="Dr. Jadson Fraga escrevendo à mesa do consultório, com documentos ao lado"
+          alt="O médico escrevendo à mesa do consultório, com documentos ao lado"
           width="720"
           height="720"
           loading="lazy"
@@ -459,7 +459,7 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, appointm
           className="h-12 w-12 shrink-0 rounded-2xl object-cover object-top ring-1 ring-border"
         />
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Editor do Dr. Jadson Fraga · Neuropediatria — o texto gerado aqui é
+          Editor do {issuer.doctorName || "médico responsável"} · Neuropediatria — o texto gerado aqui é
           sempre revisado por ele antes de qualquer emissão.
         </p>
       </div>
