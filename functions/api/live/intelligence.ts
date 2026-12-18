@@ -10,9 +10,10 @@ function minimizeIntelligenceRecord(input: unknown): unknown {
   const event = input as Record<string, unknown>;
   const payload = event.payload;
   if (event.eventType !== "observation" || !payload || typeof payload !== "object"
-    || Array.isArray(payload) || !Object.hasOwn(payload, "cognitiveLab")) return input;
+    || Array.isArray(payload) || (!Object.hasOwn(payload, "cognitiveLab") && !Object.hasOwn(payload, "cognitiva"))) return input;
   const summaryPayload = { ...payload } as Record<string, unknown>;
   delete summaryPayload.cognitiveLab;
+  delete summaryPayload.cognitiva;
   return { ...event, payload: summaryPayload };
 }
 

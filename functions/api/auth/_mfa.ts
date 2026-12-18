@@ -298,4 +298,3 @@ export async function disableMfa(db: D1Database, userId: string): Promise<void> 
     db.prepare(`DELETE FROM auth_mfa_factors WHERE user_id = ?`).bind(userId),
   ]);
 }
-

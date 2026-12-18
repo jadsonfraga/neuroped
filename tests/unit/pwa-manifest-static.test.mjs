@@ -13,7 +13,11 @@ const manifest = JSON.parse(read("client/public/manifest.json"));
 const indexHtml = read("client/index.html");
 const sw = read("client/public/sw.js");
 
-// Identidade estável e cores coerentes com o index (vinho institucional).
+// Identidade estável e cores coerentes com o index.
+// Camada A4 do Dossiê Visual Premium (decisão do titular, 2026-12-17):
+// theme-color e splash alinhados à capa de entrada (teal profundo #0f4c3a,
+// início do gradiente --splash-bg) — substitui o vinho #7A1F2B e o fundo
+// claro #f8fafc fixados na auditoria PWA de 2026-12-12.
 assert.equal(manifest.id, "./", "manifesto sem id estável");
 const themeMeta = indexHtml.match(/name="theme-color" content="([^"]+)"/)?.[1];
 assert.ok(themeMeta, "index sem theme-color");
@@ -22,7 +26,7 @@ assert.equal(
   themeMeta.toLowerCase(),
   "theme_color do manifesto diverge do index",
 );
-assert.equal(manifest.background_color.toLowerCase(), "#f8fafc");
+assert.equal(manifest.background_color.toLowerCase(), "#0f4c3a");
 
 // Ícones: PNG any 192/512 p/ instalabilidade; maskable dedicado com safe-zone.
 for (const size of ["192x192", "512x512"]) {
