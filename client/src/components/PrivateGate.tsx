@@ -10,6 +10,7 @@ import { currentHashPath, isPublicRoute, PUBLIC_HOME } from "@/lib/publicRoutes"
 import { IS_PUBLIC_ZONE, MEDICAL_URL } from "@/lib/zone";
 import { useAuth } from "@/contexts/AuthContext";
 import { RequiredPasswordChangeGate } from "@/components/RequiredPasswordChangeGate";
+import { RequiredMfaEnrollmentGate } from "@/components/RequiredMfaEnrollmentGate";
 import { isKnownRoute } from "@/security/knownRoutes";
 import { OPEN_ACCESS } from "@/security/accessPolicy";
 
@@ -101,6 +102,12 @@ export function PrivateGate({ children }: { children: React.ReactNode }) {
   // segurança imposto pelo backend canônico e não uma preferência de navegação.
   if (showRequiredPasswordChange) {
     return <RequiredPasswordChangeGate />;
+  }
+
+  // Exigência do segundo fator (AUTH_MFA_REQUIRED no servidor): mesma natureza
+  // de estado de segurança imposto pelo backend, independente de OPEN_ACCESS.
+  if (accessMode === "remote" && isAuthenticated && user?.mfaEnrollmentRequired === true) {
+    return <RequiredMfaEnrollmentGate />;
   }
 
   // Não renderiza conteúdo médico enquanto o app decide se esta instalação

@@ -213,6 +213,11 @@ const EXPECTED_PASSWORD_INPUT_FILES = [
   "client/src/components/PreferencesPanel.tsx",
   "client/src/components/PrivateGate.tsx",
   "client/src/components/RequiredPasswordChangeGate.tsx",
+  // Verificação em duas etapas (revisado 2026-12-17): a senha atual reconfirma
+  // a identidade de quem já está autenticado e vai SOMENTE para
+  // POST /api/auth/mfa/setup|disable (authFetch, sessão vigente); nunca é
+  // persistida. Check dedicado abaixo.
+  "client/src/components/TwoFactorSection.tsx",
   // Funil SaaS self-service (revisado 2026-09): a senha vai direto para
   // POST /api/auth/signup (cadastro) e POST /api/billing/accept (aceite de
   // convite), nunca é persistida no client e segue a mesma política de
@@ -311,6 +316,18 @@ await check("senha da exclusão de conta confirma identidade sem persistir nem v
     "exclusão de conta não pode persistir senha em localStorage");
   assert.doesNotMatch(accountDeletionPageSrc, /sessionStorage\.(?:setItem|getItem)\([^\n]*[Pp]assword/,
     "exclusão de conta não pode persistir senha em sessionStorage");
+});
+
+const twoFactorSrc = read("client/src/components/TwoFactorSection.tsx");
+await check("senha da verificação em duas etapas reconfirma a sessão sem persistir nem virar login", () => {
+  assert.match(twoFactorSrc, /autoComplete="current-password"/);
+  assert.match(twoFactorSrc, /authFetch\(path, \{ method: "POST"/);
+  assert.match(twoFactorSrc, /"\/api\/auth\/mfa\/setup"/);
+  assert.match(twoFactorSrc, /"\/api\/auth\/mfa\/disable"/);
+  assert.doesNotMatch(twoFactorSrc, /loginRequest\s*\(|\/api\/auth\/login/,
+    "a verificação em duas etapas não pode chamar o login nominal");
+  assert.doesNotMatch(twoFactorSrc, /\b(?:localStorage|sessionStorage|indexedDB)\b/,
+    "a verificação em duas etapas não pode persistir senha, segredo ou códigos");
 });
 
 const pageAndComponentFiles = walk(clientSourceRoot)

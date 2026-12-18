@@ -3,6 +3,7 @@ import {
   type AuthUser,
   getStoredUser,
   loginRequest,
+  verifyMfaRequest,
   signupRequest,
   changePasswordRequest,
   logoutRequest,
@@ -18,6 +19,8 @@ import { clearInMemoryScaleDrafts } from "@/hooks/useSecureScaleDraft";
 
 export type AccessMode = "checking" | "remote" | "local";
 
+export type LoginOutcome = { mfaRequired: true; mfaToken: string } | { mfaRequired: false };
+
 /** O que o servidor atesta sobre o envio do link de confirmação logo após o cadastro. */
 export interface SignupResult {
   emailVerificationDelivery: "sent" | "failed";
@@ -29,7 +32,9 @@ interface AuthContextValue {
   isLoading: boolean;
   accessMode: AccessMode;
   remoteConfigured: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  /** Com segundo fator ativo, devolve o desafio; a sessão só nasce em completeMfaLogin. */
+  login: (email: string, password: string) => Promise<LoginOutcome>;
+  completeMfaLogin: (mfaToken: string, code: string) => Promise<void>;
   /** `acceptedLegal`: versões aceitas dos Termos e da Política (shared/legal.ts). */
   signup: (name: string, email: string, password: string, acceptedLegal: Record<string, string>) => Promise<SignupResult>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -126,8 +131,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback(async (email: string, password: string): Promise<void> => {
+  const login = useCallback(async (email: string, password: string): Promise<LoginOutcome> => {
     const data = await loginRequest(email, password);
+    if ("mfaRequired" in data) return { mfaRequired: true, mfaToken: data.mfaToken };
+    await clearSessionScopedClientState();
+    setUser(data.user);
+    return { mfaRequired: false };
+  }, []);
+
+  const completeMfaLogin = useCallback(async (mfaToken: string, code: string): Promise<void> => {
+    const data = await verifyMfaRequest(mfaToken, code);
     await clearSessionScopedClientState();
     setUser(data.user);
   }, []);
@@ -179,12 +192,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       accessMode,
       remoteConfigured,
       login,
+      completeMfaLogin,
       signup,
       changePassword,
       logout,
       refreshUser,
     }),
-    [user, isLoading, accessMode, remoteConfigured, login, signup, changePassword, logout, refreshUser],
+    [user, isLoading, accessMode, remoteConfigured, login, completeMfaLogin, signup, changePassword, logout, refreshUser],
   );
 
   return (
