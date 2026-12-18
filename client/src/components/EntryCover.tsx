@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { Shield } from "lucide-react";
 import { markEntryCoverDismissed } from "@/data/entryCover";
 import { BRASAO } from "@/lib/brasaoAssets";
+import { brandAssets } from "@/components/BrandAssets";
 import "./EntryCover.css";
 
 /**
@@ -76,6 +77,14 @@ export function EntryCover({ onEnter }: { onEnter: () => void }) {
             src={BRASAO.capaEscura}
             alt="Brasão do Dr. Jadson Fraga — Neurologia Infantil"
             className="entry-cover__brasao-img"
+          />
+        </figure>
+
+        <figure className="entry-cover__photo entry-cover__rise entry-cover__rise--1">
+          <img
+            src={brandAssets.photography.capaJalecoEscudo}
+            alt="Dr. Jadson Fraga de jaleco com o escudo NeuroPed SDG, segurando um martelo de reflexos e sorrindo no consultório"
+            className="entry-cover__photo-img"
           />
         </figure>
 
