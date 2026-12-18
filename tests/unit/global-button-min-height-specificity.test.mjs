@@ -20,10 +20,17 @@ import fs from "node:fs";
 // paciente, inventário). Zerar essa especificidade também — erro cometido e
 // corrigido nesta mesma PR após revisão automatizada — devolveria essas abas a
 // 32px reais. Este teste prova as duas invariantes ao mesmo tempo.
-const FILES = [
-  "client/src/styles/premium-app-shell-v12.css",
-  "client/src/styles/premium-polish-10.css",
-];
+// Consolidação B1 (2026-12-17): as duas folhas vivem como seções de
+// styles/signature-shell.css, com conteúdo idêntico; o teste lê cada seção.
+const SECTIONS = ["premium-app-shell-v12.css", "premium-polish-10.css"];
+const shellCssAll = fs.readFileSync("client/src/styles/signature-shell.css", "utf8");
+function cssSection(name) {
+  const marker = `/* ===== origem: ${name} ===== */`;
+  const start = shellCssAll.indexOf(marker);
+  assert.ok(start >= 0, `seção ${name} ausente em signature-shell.css`);
+  const next = shellCssAll.indexOf("/* ===== origem:", start + marker.length);
+  return shellCssAll.slice(start, next === -1 ? undefined : next);
+}
 
 // Especificidade simplificada de um seletor: (#ids, .classes/atributos/pseudo-classes, tipos).
 // Tudo dentro de :where(...) conta zero (é essa a garantia que estamos testando).
@@ -75,8 +82,8 @@ function extractMainContentFloorSelectors(css) {
   return selectorList.split(",").map((s) => s.trim()).filter(Boolean);
 }
 
-for (const file of FILES) {
-  const css = fs.readFileSync(file, "utf8");
+for (const file of SECTIONS) {
+  const css = cssSection(file);
   const selectors = extractMainContentFloorSelectors(css);
 
   const buttonSelector = selectors.find((s) => s.includes("button"));
@@ -99,4 +106,4 @@ for (const file of FILES) {
   );
 }
 
-console.log(`✓ Piso de 44px de #main-content: button não bate classe utilitária (fix aplicado), [role="tab"] continua batendo (sem regressão em abas compactas) — ${FILES.length} arquivo(s).`);
+console.log(`✓ Piso de 44px de #main-content: button não bate classe utilitária (fix aplicado), [role="tab"] continua batendo (sem regressão em abas compactas) — ${SECTIONS.length} seção(ões) de signature-shell.css.`);
