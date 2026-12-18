@@ -1,4 +1,5 @@
 // @ts-check
+import { readFileSync } from "node:fs";
 import { readDocs as readSuperpowersDocs } from "../superpowers/build-content.mjs";
 /**
  * API clínica sintética para as auditorias de navegador autenticadas.
@@ -608,10 +609,29 @@ export function createSyntheticClinicalApi(scenario = {}) {
       return true;
     }
 
+    // Catálogo de referência das escalas: só com sessão, inclusive a do
+    // visitante (functions/api/scales/catalog.ts; curadoria de 15/12/2026).
+    if (pathname === "/api/scales/catalog" && request.method === "GET") {
+      send(response, 200, JSON.parse(readFileSync(new URL("../../data/neuroped_escalas_neuropsiquiatria_infantil_100.json", import.meta.url), "utf8")));
+      return true;
+    }
+
     // Visitante (somente escalas): espelha o middleware real, que nega por
-    // padrão tudo fora de GET /api/auth/me (functions/api/auth/_visitor.ts).
+    // padrão tudo fora de GET /api/auth/me e do catálogo (functions/api/auth/_visitor.ts).
     if (user.role === "visitor") {
       send(response, 403, { error: "Acesso de visitante restrito às escalas.", code: "VISITOR_RESTRICTED" });
+      return true;
+    }
+
+    // Bilhete do histórico local da BoaConsulta (functions/api/tools/
+    // boaconsulta-history-ticket.ts): o servidor de auditoria não tranca a
+    // pasta estática; aqui só se confirma que o app pede o bilhete com sessão.
+    if (pathname === "/api/tools/boaconsulta-history-ticket" && request.method === "GET") {
+      if (!["admin", "professional", "operator"].includes(user.role)) {
+        send(response, 403, { error: "Perfil sem acesso ao histórico.", code: "FORBIDDEN" });
+        return true;
+      }
+      send(response, 200, { ok: true, path: "/historico-boaconsulta/index.html" });
       return true;
     }
 
@@ -994,6 +1014,26 @@ export function createSyntheticClinicalApi(scenario = {}) {
         return true;
       }
       send(response, 200, { data: [] });
+      return true;
+    }
+
+    // Área da família (login de 6 meses): paciente sintético sem credencial
+    // nem conteúdo — mesmas formas vazias que o servidor devolve nesse caso.
+    if (pathname === "/api/live/family-access") {
+      const view = searchParams.get("view");
+      if (view === "messages" || view === "diary") {
+        send(response, 200, { data: [] });
+        return true;
+      }
+      if (view === "uploads") {
+        send(response, 200, { data: [], unseenCount: 0 });
+        return true;
+      }
+      if (view === "evolution") {
+        send(response, 200, { data: { series: [], comments: [], period: null } });
+        return true;
+      }
+      send(response, 200, { data: [], unseenUploads: 0, unreadFamilyMessages: 0 });
       return true;
     }
 

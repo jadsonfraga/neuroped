@@ -1,17 +1,32 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-const dock = fs.readFileSync(
-  "client/src/components/MobilePrimaryDock.tsx",
-  "utf8",
+// Barra inferior removida por ordem do titular (16/12/2026): "retire essa
+// barra de baixo definitivamente — deixe tudo só na sidebar". Os quatro
+// destinos que ela oferecia vivem na sidebar; o componente não pode voltar.
+assert.ok(
+  !fs.existsSync("client/src/components/MobilePrimaryDock.tsx"),
+  "a barra de navegação inferior não pode voltar",
 );
+const navigation = fs.readFileSync("client/src/data/navigation.ts", "utf8");
 const palette = fs.readFileSync(
   "client/src/components/CommandPalette.tsx",
   "utf8",
 );
 const app = fs.readFileSync("client/src/App.tsx", "utf8");
 const main = fs.readFileSync("client/src/main.tsx", "utf8");
-const css = fs.readFileSync("client/src/styles/flow-os.css", "utf8");
+// Consolidação B1 (2026-12-17): flow-os.css, premium-app-shell-v12.css e
+// premium-polish-10.css foram incorporados, sem alteração de conteúdo, como
+// seções de styles/signature-shell.css; as asserções abaixo leem cada seção.
+const shellCssAll = fs.readFileSync("client/src/styles/signature-shell.css", "utf8");
+function cssSection(name) {
+  const marker = `/* ===== origem: ${name} ===== */`;
+  const start = shellCssAll.indexOf(marker);
+  assert.ok(start >= 0, `seção ${name} ausente em signature-shell.css`);
+  const next = shellCssAll.indexOf("/* ===== origem:", start + marker.length);
+  return shellCssAll.slice(start, next === -1 ? undefined : next);
+}
+const css = cssSection("flow-os.css");
 const layout = fs.readFileSync("client/src/components/Layout.tsx", "utf8");
 const filterPage = [
   fs.readFileSync("client/src/pages/filtro.tsx", "utf8"),
@@ -41,114 +56,56 @@ const serviceWorkerManager = fs.readFileSync(
   "client/src/components/ServiceWorkerManager.tsx",
   "utf8",
 );
-const shellCss = fs.readFileSync(
-  "client/src/styles/premium-app-shell-v12.css",
-  "utf8",
-);
-const polishCss = fs.readFileSync(
-  "client/src/styles/premium-polish-10.css",
-  "utf8",
-);
+const shellCss = cssSection("premium-app-shell-v12.css");
+const polishCss = cssSection("premium-polish-10.css");
 
-for (const label of ["Início", "Prontuário", "Clínica", "Agenda"]) {
-  assert.match(
-    dock,
-    new RegExp(`label: \\"${label}\\"`),
-    `dock deve manter a ação ${label}`,
-  );
-}
-
-assert.match(
-  dock,
-  /IS_PUBLIC_ZONE/,
-  "dock deve permanecer fora da zona pública",
-);
-for (const publicFlow of [
-  "/familia",
-  "/agendar",
-  "/pre-consulta",
-  "/pre-retorno",
-  "/efeitos-colaterais",
+// Os destinos da antiga barra seguem acessíveis e em destaque na sidebar.
+for (const [href, label] of [
+  ["/", "Início"],
+  ["/pacientes", "Prontuários"],
+  ["/filtro", "Filtro de Escalas"],
+  ["/agenda", "Agenda da clínica"],
 ]) {
   assert.match(
-    dock,
-    new RegExp(publicFlow.replace("/", "\\/")),
-    `dock não deve invadir o fluxo público ${publicFlow}`,
+    navigation,
+    new RegExp(`href: "${href}"`),
+    `sidebar deve manter o destino ${label} (${href})`,
   );
 }
 assert.match(
-  dock,
-  /safe-area-inset-bottom/,
-  "dock deve respeitar safe area de iPhone",
-);
-assert.match(
-  dock,
-  /aria-label="Navegação principal"/,
-  "dock deve ter landmark acessível",
-);
-assert.match(
-  palette,
-  /COMMAND_PALETTE_OPEN_EVENT|open-command/,
-  "paleta global deve manter o contrato de abertura por evento",
-);
-assert.match(dock, /\/pacientes/, "dock deve dar acesso direto aos pacientes");
-assert.match(dock, /\/filtro/, "dock deve dar acesso direto ao fluxo clínico");
-assert.match(dock, /\/agenda/, "dock deve dar acesso direto à agenda");
-assert.match(dock, /\bz-40\b/, "dock deve ficar abaixo de dialogs/paleta z-50");
-assert.doesNotMatch(
-  dock,
-  /z-\[99970\]/,
-  "dock não pode sobrepor dialogs e command palette",
-);
-assert.match(
-  dock,
-  /path === "\/pacientes"/,
-  "lista de pacientes deve manter Prontuário como destino ativo",
-);
-assert.match(
-  dock,
-  /path\.startsWith\("\/paciente\/"\)/,
-  "detalhe singular deve manter Prontuário como destino ativo",
-);
-assert.match(
-  dock,
-  /path\.startsWith\("\/cognitive-lab\/"\)/,
-  "runner cronometrado deve ocultar o dock sem ocultar o hub",
+  navigation,
+  /sidebarShortcutOrder/,
+  "sidebar deve manter a ordem de destaques dos fluxos principais",
 );
 assert.doesNotMatch(
-  dock,
-  /\/cognitive-task/,
-  "dock não pode depender da rota cognitiva removida",
+  navigation,
+  /MobilePrimaryDock/,
+  "o catálogo não pode ressuscitar a barra inferior",
 );
 
-assert.match(
+assert.doesNotMatch(
   app,
-  /<MobilePrimaryDock \/>/,
-  "shell autorizado deve renderizar o dock na composição principal",
+  /MobilePrimaryDock/,
+  "o shell não pode montar a barra inferior removida",
 );
 assert.match(
   main,
-  /\.\/styles\/flow-os\.css/,
-  "shell deve carregar o contrato de espaçamento do Flow OS",
+  /\.\/styles\/signature-shell\.css/,
+  "shell deve carregar o contrato de espaçamento do Flow OS (seção flow-os de signature-shell.css, consolidação B1)",
 );
-assert.match(
+assert.doesNotMatch(
   css,
-  /#main-content/,
-  "conteúdo principal deve reservar espaço para o dock",
+  /np-dock-clearance|np-mobile-dock-active/,
+  "sem barra inferior, o conteúdo não reserva espaço embaixo",
 );
 assert.match(
   css,
   /safe-area-inset-bottom/,
-  "reserva do conteúdo deve considerar safe area",
+  "os toasts do shell compacto devem considerar a safe area",
 );
 
-// O shell compacto vai até 1023px: tablets ganham drawer + dock e preservam
-// largura útil. A sidebar fixa entra apenas em desktop (>=1024px).
-assert.match(
-  dock,
-  /\blg:hidden\b/,
-  "dock deve encerrar apenas no breakpoint desktop de 1024px",
-);
+// O shell compacto vai até 1023px: tablets ganham drawer da sidebar e
+// preservam largura útil. A sidebar fixa entra apenas em desktop (>=1024px).
 assert.match(
   layout,
   /matchMedia\("\(min-width: 1024px\)"\)/,
@@ -162,7 +119,7 @@ assert.match(
 assert.match(
   layout,
   /document\.body\.classList\.toggle\("np-mobile-drawer-open", drawerOpen\)/,
-  "drawer deve sinalizar isolamento do dock",
+  "drawer deve sinalizar o estado no body",
 );
 assert.doesNotMatch(
   layout,
@@ -385,30 +342,13 @@ assert.match(
 );
 assert.match(
   css,
-  /body\.np-mobile-drawer-open \[data-testid="mobile-primary-dock"\][\s\S]*?display: none !important;/,
-  "dock deve sair da árvore visual enquanto o drawer modal estiver aberto",
+  /body\.np-mobile-drawer-open \[data-testid="button-floating-help"\][\s\S]*?display: none !important;/,
+  "a ajuda flutuante deve sair da árvore visual enquanto o drawer modal estiver aberto",
 );
-assert.match(
+assert.doesNotMatch(
   css,
-  /\[data-testid="button-floating-help"\][\s\S]*?bottom:\s*calc\(4\.6rem \+ env\(safe-area-inset-bottom\)\)/,
-  "ajuda flutuante única deve ficar acima do dock no shell compacto",
-);
-// O dock raso é contrato: nenhuma pastilha elevada pode voltar a cobrar quase
-// 12% da viewport do celular por quatro destinos.
-assert.doesNotMatch(
-  dock,
-  /highlighted/,
-  "dock não pode reintroduzir a pastilha elevada de Prontuário",
-);
-assert.doesNotMatch(
-  dock,
-  /-mt-5|min-h-\[4\.45rem\]/,
-  "dock deve permanecer numa faixa rasa de linha única",
-);
-assert.match(
-  dock,
-  /min-h-\[2\.75rem\]/,
-  "alvos do dock devem manter os 44px de toque",
+  /mobile-primary-dock/,
+  "o CSS do Flow OS não pode manter regras da barra inferior removida",
 );
 
 assert.match(
@@ -464,7 +404,7 @@ assert.match(
 assert.match(
   css,
   /\[data-radix-toast-viewport\][\s\S]*?top:\s*auto !important;[\s\S]*?pointer-events:\s*none !important;/,
-  "viewport de toast não pode ocupar nem capturar a tela entre o topo e o dock",
+  "viewport de toast deve ficar rente à base, sem ocupar nem capturar a tela",
 );
 assert.match(
   toastPrimitive,

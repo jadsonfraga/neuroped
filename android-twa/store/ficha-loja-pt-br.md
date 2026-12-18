@@ -6,7 +6,10 @@
 
 ## Nome do app (máx. 30 caracteres)
 
-NeuroPed
+NeuroPed - Dr. Jadson
+
+Decidido pelo Dr. Jadson em 2026-12-17 (21/30). Package id:
+`br.com.superneuroped.app`. Sob o ícone do aparelho aparece só **NeuroPed**.
 
 ## Descrição curta (máx. 80 caracteres)
 
@@ -49,6 +52,9 @@ Medicina (Medical)
 
 https://[domínio definitivo]/privacidade — só após a revisão jurídica da
 minuta e a publicação da versão final (ver `privacidade-lacunas-e-minuta.md`).
+**Não** usar `/privacy-policy`: é a página antiga do app de escalas, com
+frases que não descrevem o sistema atual (lista em
+`politica-no-ar-publico-e-revisor.md`).
 
 ## Capturas de tela necessárias (dados 100% sintéticos)
 
@@ -74,8 +80,8 @@ conteúdo e dados exibidos.
   gerados da identidade atual por
   `android-twa/scripts/generate-store-assets.py` (escudo com respiro na
   zona segura, silhueta monocromática, gráfico sem promessa de resultado).
-  Os PNGs gerados aguardam commit binário (o push deste ambiente só aceita
-  UTF-8); só então apontar manifest/TWA para eles. O antigo
+  Os PNGs gerados estão commitados, e manifest/TWA apontam para eles
+  (`android-twa/store/assets/feature-graphic-1024x500.png`). O antigo
   `store-assets/feature-graphic.png` (1536×1024) está fora do tamanho.
 
 ## Classificação de conteúdo (questionário IARC — respostas honestas)
@@ -93,11 +99,14 @@ conteúdo e dados exibidos.
 
 ## Público-alvo e conteúdo
 
-- Público-alvo declarado: **adultos (18+)** — responsáveis pelas crianças e
-  equipe da clínica. O app **não é dirigido a crianças** como usuárias
-  diretas da loja; dados de menores são registrados pela clínica, com os
-  responsáveis como interlocutores. Não marcar faixas infantis: isso
-  enquadraria o app na política de famílias sem ser o uso real.
+- **Público-alvo: decisão pendente do Dr. Jadson — não marcar 18+ por
+  padrão.** O app Android abre o site inteiro, que hoje tem atividades
+  públicas feitas para a criança usar (brincadeiras, alfabetização, CAA).
+  Mapa por módulo e os caminhos em `politica-no-ar-publico-e-revisor.md`.
+  Recomendação para o primeiro teste interno: esconder no app Android os
+  módulos de uso direto pela criança e então declarar **18+**, porque aí o
+  app **não é dirigido a crianças**; se as brincadeiras ficarem, marcar as
+  faixas infantis reais e cumprir a Política para Famílias.
 - Anúncios: **nenhum** (declarar "não contém anúncios").
 - App governamental: **não**.
 
@@ -115,14 +124,15 @@ substitui a consulta — declarar exatamente isso, sem função que não exista.
   PR #1744 (página sem login explicando o que é apagado, resposta em até 15
   dias, prontuário preservado pela guarda legal de 20 anos — Lei
   13.787/2018, art. 6º; solicitação autenticada com senha atual e confirmação
-  digitada). **Estado em 2026-12-12: PR aberto, ainda não mergeado nem no
-  ar** — só declarar no Play Console depois de merge + deploy provados, com
-  a URL no domínio definitivo.
+  digitada). **Estado em 2026-12-17: mergeado na `main` (commit 57d0da8);
+  no ar não conferido daqui** — só declarar no Play Console depois de abrir
+  a página no domínio do app.
 - Nunca prometer apagar prontuário dentro do prazo de guarda legal.
 
 ## Acesso do revisor do Google
 
-Conta sintética de teste (sem dado real) com acesso de família/equipe
+Detalhes em `politica-no-ar-publico-e-revisor.md`, seção 3. Conta
+sintética de teste (sem dado real, nunca o login clínico do Dr. Jadson) com acesso de família/equipe
 suficiente para revisar, credenciais só no campo "Acesso ao app" do Play
 Console, instruções curtas em inglês simples: login, contato/lista de espera
 sem reserva de horário, área autenticada. Criar a conta sintética só na

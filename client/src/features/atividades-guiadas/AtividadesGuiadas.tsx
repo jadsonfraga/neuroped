@@ -19,6 +19,7 @@ const style = `<style>
 :root{color-scheme:light;--np-focus:hsl(211 79% 35%);--np-coach-bg:hsl(209 100% 95%);--np-coach-border:hsl(210 33% 67%);--np-coach-ink:hsl(213 57% 18%);--np-scrim:hsl(213 57% 18% / .53)}
 :focus-visible{outline:3px solid var(--np-focus)!important;outline-offset:3px}
 button,select,summary{min-height:44px;touch-action:manipulation}
+button:not(:disabled):active,[role=button]:not([aria-disabled=true]):active{scale:.96;filter:brightness(.95)}
 [data-np-excluded]{display:none!important}
 .np-activity-coach{box-sizing:border-box;width:min(100% - 24px,1140px);margin:12px auto;padding:12px 16px;background:var(--np-coach-bg);border:1px solid var(--np-coach-border);border-radius:16px;color:var(--np-coach-ink);font:600 15px/1.45 system-ui,sans-serif}
 .np-activity-coach strong{color:inherit}

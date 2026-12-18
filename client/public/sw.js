@@ -107,7 +107,6 @@ const CACHEABLE_STATIC = new Set([
   "/apple-touch-icon.png",
   "/favicon-32.png",
   "/typography-refinement.css",
-  "/premium-motion-95.js",
 ]);
 const CACHEABLE_PREFIXES = ["/assets/", "/brand/", "/screenshots/"];
 const CACHEABLE_EXT = /\.(?:js|css|png|jpg|jpeg|gif|svg|webp|ico|woff2?|ttf)$/;
@@ -147,8 +146,12 @@ self.addEventListener("fetch", (event) => {
 
   // Documentos independentes/microsites: nunca shell offline nem cache.
   if (url.pathname === "/combinado.html" || url.pathname === "/combinado.js") return;
+  if (url.pathname === "/presenca.html" || url.pathname === "/presenca" || url.pathname === "/presenca.js") return;
+  if (url.pathname === "/pesquisa.html" || url.pathname === "/pesquisa" || url.pathname === "/pesquisa.js") return;
   if (/(?:^|\/)historico-boaconsulta(?:\/|$)/.test(url.pathname)) return;
   if (url.pathname === "/superpowers/frame.html") return;
+  // URL limpa servida pelo Cloudflare Pages após o 308 de /superpowers/frame.html.
+  if (url.pathname === "/superpowers/frame") return;
   if (url.pathname === "/obs10-global" || url.pathname.startsWith("/obs10-global/")) return;
   if (url.pathname === "/nesplora" || url.pathname.startsWith("/nesplora/")) return;
   // Páginas tokenizadas (intake/portal/escala): documento nunca em cache.

@@ -206,6 +206,7 @@ export default function AgendarPage() {
       <header className="overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-primary/10 via-background to-indigo-500/10 p-6 sm:p-8">
         <div className="flex items-start gap-4">
           {profile && /jadson fraga/i.test(profile.displayName) ? <img src={brandAssets.photography.consultorioCapa} alt="Dr. Jadson Fraga, neuropediatra, no consultório" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-2xl object-cover object-top" /> : <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground"><UserRound className="h-6 w-6" /></span>}
+          {profile && /jadson fraga/i.test(profile.displayName) && <img src={brandAssets.photography.retratoCinza} alt="Dr. Jadson Fraga de blazer cinza sentado à mesa do consultório, sorrindo" loading="lazy" decoding="async" className="hidden h-20 w-20 shrink-0 rounded-2xl object-cover object-top sm:block" />}
           <div>
             <Badge className="mb-2 bg-primary/10 text-primary hover:bg-primary/10">Agendamento · {PUBLIC_IDENTITY.clinicName}</Badge>
             <h1 className="text-2xl font-black">{PUBLIC_IDENTITY.doctorName}</h1>

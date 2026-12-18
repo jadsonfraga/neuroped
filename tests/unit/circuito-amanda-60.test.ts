@@ -66,15 +66,26 @@ test("visual: kawaii até 59m, sóbrio de 60m em diante", () => {
 
 test("motricidade fina exige atividade de origem explícita, não apenas via de desenho", () => {
   assert.ok(routeFor(30).stations.some(s => s.domain === "motor-fino" && s.title === "Minha marca no tablet"));
+  // Desde 2026-12-15 20:00 a cobertura é uma atividade autoral EXPLÍCITA de
+  // motricidade fina (origem declarada), nunca a via de desenho reclassificada.
   const older = routeFor(126);
-  assert.ok(older.stations.some(s => s.domain === "motor-fino" && s.status === "aguardando-decisao"));
-  assert.ok(!older.stations.some(s => s.domain === "motor-fino" && s.status === "ativa"));
+  const fine = older.stations.filter(s => s.domain === "motor-fino" && s.status === "ativa");
+  assert.ok(fine.length >= 1, "126m sem motricidade fina ativa");
+  assert.ok(fine.some(s => s.source === "Circuito Amanda 60 · cobertura autoral de lacuna (2026-12-15)"),
+    "a cobertura vem da atividade criada para isso, com origem explícita");
 });
 
 test("reconhecimento visual não preenche cognição por reclassificação automática", () => {
   const infant = routeFor(4);
-  assert.ok(infant.stations.some(s => s.domain === "cognicao" && s.status === "aguardando-decisao"));
-  assert.ok(!infant.stations.some(s => s.domain === "cognicao" && s.status === "ativa"));
+  // Nenhuma estação de Reconhecimento Visual muda de domínio para "cobrir"
+  // cognição: o domínio continua o da atividade de origem.
+  assert.ok(!infant.stations.some(s => s.domain === "cognicao" && s.source === "Reconhecimento Visual"),
+    "reconhecimento visual reclassificado como cognição");
+  // A cognição do bebê é coberta pela atividade autoral criada (mediada),
+  // com origem declarada — não por reclassificação.
+  const cognition = infant.stations.filter(s => s.domain === "cognicao" && s.status === "ativa");
+  assert.ok(cognition.length >= 1);
+  assert.ok(cognition.every(s => s.source === "Circuito Amanda 60 · cobertura autoral de lacuna (2026-12-15)"));
 });
 
 test("24–71m: substituição troca exatamente uma etapa, sem mudar o tempo", () => {
@@ -110,7 +121,8 @@ test("substituição reconcilia lacunas e âncoras com o domínio real da ativid
     const route = routeFor(months);
     for (const sub of route.substitutions) {
       const swapped = applySubstitution(route, sub.slot);
-      assert.ok(swapped.totalWithTransitions <= 60, `${months}m ${sub.title} excedeu 60 min`);
+      assert.equal(swapped.totalWithTransitions, route.totalWithTransitions,
+        `${months}m ${sub.title}: substituição é neutra no tempo — nunca infla a rota`);
       for (const domain of CIRCUITO_DOMAINS) {
         const stations = swapped.stations.filter((s) => s.domain === domain);
         const observable = stations.filter((s) => s.status !== "aguardando-decisao");
@@ -146,7 +158,13 @@ test("falta de recurso reorganiza e declara sem oportunidade, sem travar nem inv
   const semTablet = routeFor(42, { resources: { tablet: false } });
   const tabletStations = semTablet.stations.filter((s) => s.mode === "tablet" && s.status !== "aguardando-decisao");
   assert.ok(tabletStations.length > 0);
-  assert.ok(tabletStations.every((s) => s.status === "sem-oportunidade" && /tablet/i.test(s.statusReason ?? "")));
+  // Contrato 2026-12-13 (§4C): o desenho tem alternativa aprovada no cartão de
+  // origem (papel e lápis da caixa) e segue ativo fora da tela; as demais
+  // estações de tablet declaram sem oportunidade.
+  assert.ok(tabletStations.filter((s) => s.appliedMedium !== "papel e lápis")
+    .every((s) => s.status === "sem-oportunidade" && /tablet/i.test(s.statusReason ?? "")));
+  assert.ok(tabletStations.filter((s) => s.appliedMedium === "papel e lápis")
+    .every((s) => s.status === "ativa" && s.childScreen === false));
   assert.ok(semTablet.plannedMinutes < routeFor(42).plannedMinutes);
   assert.ok(semTablet.stations.some((s) => s.status === "ativa"), "sessão não pode travar");
 
@@ -246,10 +264,9 @@ test("adaptação registrada com motivo: aprofundar, apoio uma vez, recusa troca
     route.stations.find((x) => x.id === id)?.status === "ativa" && !session.records[id]))!;
   session = recordOutcome(session, refused.id, "recusou", 4_000);
   assert.ok(session.adaptations.some((a) => a.rule === "trocar-dominio-na-recusa"));
-  const nextId = session.order.find((id) => !session.records[id] &&
-    route.stations.find((x) => x.id === id)?.status === "ativa");
-  assert.notEqual(route.stations.find((x) => x.id === nextId)?.domain, refused.domain);
-  assert.deepEqual([...session.order].sort(), [...before].sort(), "reordenar não perde estação");
+  // Contrato 2026-12-13: a recusa NÃO reordena a rota nem move a assistente;
+  // a sugestão de outro domínio é só texto registrado, seguido por ação visível.
+  assert.deepEqual(session.order, before, "recusa não reordena a rota");
 });
 
 test("revisão reversível sem perder toques; mapa descritivo sem escore nem cor normal/atrasado", () => {
@@ -295,15 +312,20 @@ test("caixa de material imprimível por faixa e modo sem material declarando lac
   const box = materialBox(routeFor(42));
   assert.ok(box.items.length > 0);
   assert.ok(box.checklist.length >= 3);
-  const semMaterial = materialBox(routeFor(42, { resources: { materialBox: false } }));
+  const semMaterial = materialBox(routeFor(42, { resources: { materialBox: false, tablet: false } }));
   assert.equal(semMaterial.mode, "sem-material");
-  assert.ok(semMaterial.declaredGaps.length > 0);
+  assert.ok(semMaterial.declaredGaps.length > 0,
+    "sem caixa e sem tablet, as estações derrubadas pelo material são lacunas declaradas");
 });
 
 test("flag desligada por padrão", () => {
   assert.equal(circuito60Enabled(undefined), false);
   assert.equal(circuito60Enabled(""), false);
   assert.equal(circuito60Enabled("0"), false);
+  // Piloto suspenso em 2026-12-14 (isolamento da tela infantil) e REATIVADO
+  // no mesmo dia por ordem direta expressa do Dr. Jadson: com a suspensão
+  // desligada, "1" volta a ligar. Cobertura completa em
+  // circuito-amanda-60-isolamento-infantil.test.ts.
   assert.equal(circuito60Enabled("1"), true);
 });
 

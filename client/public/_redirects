@@ -1,0 +1,5 @@
+# Cloudflare Pages — redirecionamentos de servidor.
+# O microsite Nesplora foi retirado (15/12/2026): quem chega por link antigo
+# vai para a página inicial do NeuroPed, sem página órfã nem shell quebrado.
+/nesplora    /    301
+/nesplora/*  /    301

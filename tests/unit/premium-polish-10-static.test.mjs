@@ -3,12 +3,24 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const main = read("client/src/main.tsx");
-const css = read("client/src/styles/premium-polish-10.css");
+// Consolidação B1 (2026-12-17): premium-polish-10.css foi incorporado, sem
+// alteração de conteúdo, como seção de styles/signature-shell.css; as
+// asserções abaixo leem exatamente essa seção.
+const shellCss = read("client/src/styles/signature-shell.css");
+function section(name) {
+  const marker = `/* ===== origem: ${name} ===== */`;
+  const start = shellCss.indexOf(marker);
+  assert.ok(start >= 0, `seção ${name} ausente em signature-shell.css`);
+  const next = shellCss.indexOf("/* ===== origem:", start + marker.length);
+  return shellCss.slice(start, next === -1 ? undefined : next);
+}
+const css = section("premium-polish-10.css");
 
-const signatureImport = main.indexOf('import "./styles/visual-reset.css"');
-const polishImport = main.indexOf('import "./styles/premium-polish-10.css"');
-assert.ok(signatureImport >= 0, "Signature Clinical deve continuar carregado");
-assert.ok(polishImport > signatureImport, "Premium Polish 10 deve ser a última camada visual");
+const shellImport = main.indexOf('import "./styles/signature-shell.css"');
+const signatureSection = shellCss.indexOf("/* ===== origem: visual-reset.css ===== */");
+const polishSection = shellCss.indexOf("/* ===== origem: premium-polish-10.css ===== */");
+assert.ok(shellImport >= 0, "signature-shell (Signature Clinical) deve continuar carregado");
+assert.ok(polishSection > signatureSection, "Premium Polish 10 deve vir depois de visual-reset em signature-shell");
 
 assert.match(css, /--np-touch:\s*48px/, "touch target premium deve permanecer explícito");
 assert.match(css, /env\(safe-area-inset-top\)/, "mobile deve respeitar safe-area superior");

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex,nofollow,noarchive" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+  <title>Pesquisa rápida · NeuroPed</title>
+  <link rel="stylesheet" href="/intake.css" />
+</head>
+<body>
+<main class="shell">
+  <header class="brand"><div class="brand-mark" aria-hidden="true">N</div><div><p class="eyebrow">NeuroPed SDG</p><h1>Pesquisa rápida</h1></div></header>
+  <section class="card" id="pesquisa-status" role="status" aria-live="polite">Abrindo a pesquisa…</section>
+  <section class="card" id="pesquisa-content" hidden>
+    <p class="eyebrow" id="pesquisa-clinic"></p>
+    <p class="muted">Três perguntas sobre o atendimento. A resposta é opcional, não pede dados da criança e não muda nada no acompanhamento. Não é canal de urgência nem de recado para a equipe.</p>
+    <form id="pesquisa-form" autocomplete="off">
+      <label for="pesquisa-recepcao">Como foi o atendimento da recepção? (1 = ruim, 5 = ótimo)</label>
+      <select id="pesquisa-recepcao" required>
+        <option value="">Selecione</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+      </select>
+      <label for="pesquisa-clareza">As explicações da consulta ficaram claras? (1 = nada claras, 5 = muito claras)</label>
+      <select id="pesquisa-clareza" required>
+        <option value="">Selecione</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+      </select>
+      <label for="pesquisa-indicacao">De 0 a 10, quanto você indicaria a clínica a uma família amiga?</label>
+      <select id="pesquisa-indicacao" required>
+        <option value="">Selecione</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
+      </select>
+      <label for="pesquisa-comentario">Quer deixar um comentário? (opcional, sem nomes nem dados de saúde)</label>
+      <textarea id="pesquisa-comentario" rows="3" maxlength="600"></textarea>
+      <button class="primary-button" type="submit">Enviar respostas</button>
+    </form>
+  </section>
+</main>
+<script type="module" src="/pesquisa.js"></script>
+</body>
+</html>

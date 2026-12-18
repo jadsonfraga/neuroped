@@ -32,6 +32,8 @@ const MUST_BE_GATED = [
   "/diario-escola", "/inventarios-escola", "/assinatura-digital",
   "/plano-terapeutico", "/plano-intervencao",
   "/mchat", "/cars", "/denver", "/vineland", "/bayley", "/wisc5",
+  // Curadoria de 15/12/2026: fora da área livre dos pais.
+  "/pre-consulta", "/filtro", "/filtro-escalas", "/curvas-crescimento",
 ];
 
 // Rotas que DEVEM ficar públicas (para as famílias).
@@ -44,10 +46,14 @@ const MUST_BE_PUBLIC = [
   // ainda não tem sessão. A tela não exibe dado clínico algum — só consome o
   // token de uso único ou pede reenvio (resposta anti-enumeração).
   "/verificar-email",
-  "/familia", "/agendar", "/marcacao", "/pre-consulta", "/pre-retorno", "/efeitos-colaterais", "/verificar",
+  "/familia", "/agendar", "/marcacao", "/pre-retorno", "/efeitos-colaterais", "/verificar",
   "/orientacao-parental", "/glossario", "/portal-familia",
   "/portal-familia/novidades", "/portal-familia/acesso",
-  "/marcos-desenvolvimento", "/curvas-crescimento", "/caa",
+  // Área da família com login próprio (login + código gerados na consulta):
+  // a página pública é só a casca de entrada; nenhum dado clínico é exibido
+  // sem a credencial familiar válida, revalidada no servidor a cada chamada.
+  "/area-familia",
+  "/marcos-desenvolvimento", "/caa",
   "/brincando-e-aprendendo", "/missao-saude",
   "/sobre", "/sobre-neuroped", "/servicos-clinica", "/termos", "/ajuda", "/acessibilidade", "/consentimento-lgpd",
   // Termos de Uso da assinatura e Política de Privacidade: quem vai se cadastrar
@@ -56,9 +62,6 @@ const MUST_BE_PUBLIC = [
   // Exclusão de conta: link web público exigido pelo Play; a página só
   // explica o caminho e a solicitação exige conta autenticada + senha atual.
   "/exclusao-de-conta",
-  // Filtro Clínico de Escalas: recomenda escalas por queixa/idade, sem exibir
-  // nem armazenar dado de paciente — aberto por decisão do autor.
-  "/filtro", "/filtro-escalas",
   // Funil SaaS self-service (transformação SaaS, 2026-09): nenhuma das três
   // exibe dado clínico. /cadastro é só formulário (o backend decide se o
   // signup está habilitado); /invite é gated pelo token único do convite;
@@ -67,6 +70,8 @@ const MUST_BE_PUBLIC = [
   // produto é e quanto custa antes de existir uma conta. Nenhum dado clínico.
   "/planos",
   "/cadastro", "/invite", "/billing/retorno",
+  // Material educativo para famílias, apenas em memória.
+  "/portal-familia/alfabetizacao",
 ];
 
 const errors = [];

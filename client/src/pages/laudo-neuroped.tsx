@@ -22,6 +22,13 @@ import { archiveClinicalPdf } from "@/lib/clinicalDocumentsClient";
 import { gerarEValidar, type EntradaLaudo } from "@/lib/laudo/gerador";
 import { laudoParaTexto } from "@/lib/laudo/paraTexto";
 import {
+  chaveRascunhoEditorLaudo,
+  exigirTextoParaPdf,
+  lerRascunhoEditorLaudo,
+  serializarRascunhoEditorLaudo,
+  textoLaudoDesatualizado,
+} from "@/lib/laudo/rascunhoEditor";
+import {
   issuerCityLine,
   issuerCredentials,
   useIssuer,
@@ -211,17 +218,47 @@ export default function LaudoNeuropedPage() {
 
   const scope = JSON.stringify([user?.id, sessionEpoch, activeClinicId, patientId, appointmentId]);
   return <LaudoNeuropedForm key={scope} patientId={patientId} sessionEpoch={sessionEpoch}
+    userId={user?.id ?? null} clinicId={activeClinicId ?? null}
     appointment={appointment ? { id: appointment.id, clinicId } : undefined} />;
 }
 
-function LaudoNeuropedForm({ patientId, sessionEpoch, appointment }: {
+function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, appointment }: {
   patientId: string | null;
   sessionEpoch: ReturnType<typeof getAuthSessionEpoch>;
+  userId: string | null;
+  clinicId: string | null;
   appointment?: { id: string; clinicId: string };
 }) {
   const { issuer } = useIssuer();
-  const [entrada, setEntrada] = useState<EntradaLaudo>(ENTRADA_VAZIA);
-  const [texto, setTexto] = useState("");
+  // Rascunho local do editor, amarrado a este vínculo (usuário + clínica +
+  // paciente + atendimento): antes, campos e texto viviam só em memória e
+  // qualquer recarregamento ou perda de sessão apagava o laudo em elaboração.
+  const chaveRascunho = useMemo(
+    () => chaveRascunhoEditorLaudo({
+      usuarioId: userId,
+      clinicaId: clinicId,
+      pacienteId: patientId,
+      atendimentoId: appointment?.id ?? null,
+    }),
+    [userId, clinicId, patientId, appointment?.id],
+  );
+  const [rascunhoInicial] = useState(() => {
+    try {
+      return lerRascunhoEditorLaudo(window.localStorage.getItem(chaveRascunho));
+    } catch {
+      return null;
+    }
+  });
+  const [entrada, setEntrada] = useState<EntradaLaudo>(() => rascunhoInicial?.entrada ?? ENTRADA_VAZIA);
+  const [texto, setTexto] = useState(() => rascunhoInicial?.texto ?? "");
+  const [recuperadoEm, setRecuperadoEm] = useState<string | null>(() => {
+    if (!rascunhoInicial) return null;
+    const temConteudo = rascunhoInicial.texto.trim().length > 0
+      || Object.values(rascunhoInicial.entrada).some((v) => typeof v === "string" && v.trim().length > 0);
+    return temConteudo ? rascunhoInicial.salvoEm : null;
+  });
+  const [salvoEm, setSalvoEm] = useState("");
+  const [entradaDaGeracao, setEntradaDaGeracao] = useState<EntradaLaudo | null>(null);
   const [editando, setEditando] = useState(true);
   const [showPreview, setShowPreview] = useState(false);
   const [copiado, setCopiado] = useState(false);
@@ -257,6 +294,38 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, appointment }: {
     };
   }, [patientId, patientSource, patientSourceReady]);
 
+  // Salvamento automático do rascunho neste aparelho (só neste navegador e
+  // só neste vínculo). Editor vazio apaga o rascunho salvo — é o que faz
+  // "Limpar" e "Descartar rascunho" limparem também o armazenamento.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const temConteudo = texto.trim().length > 0
+          || Object.values(entrada).some((v) => typeof v === "string" && v.trim().length > 0);
+        if (!temConteudo) {
+          window.localStorage.removeItem(chaveRascunho);
+          setSalvoEm("");
+          return;
+        }
+        window.localStorage.setItem(chaveRascunho, serializarRascunhoEditorLaudo(entrada, texto));
+        setSalvoEm(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }));
+      } catch {
+        /* armazenamento indisponível: o editor segue só em memória */
+      }
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [entrada, texto, chaveRascunho]);
+
+  const descartarRascunho = () => {
+    setEntrada(ENTRADA_VAZIA);
+    setTexto("");
+    setShowPreview(false);
+    setEntradaDaGeracao(null);
+    setRecuperadoEm(null);
+  };
+
+  const textoDesatualizado = textoLaudoDesatualizado(entrada, entradaDaGeracao);
+
   const configurado = useMemo(() => {
     return (
       limpo(entrada.paciente).length > 1 &&
@@ -279,6 +348,9 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, appointment }: {
     if (!resultado) return;
     const textoIntegral = laudoParaTexto(resultado.laudo);
     setTexto(textoIntegral);
+    // Fotografia dos campos que geraram este texto: se os campos mudarem
+    // depois, o editor avisa que o texto (e o PDF) ficou desatualizado.
+    setEntradaDaGeracao(entrada);
     setEditando(false);
     setShowPreview(true);
   };
@@ -362,11 +434,33 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, appointment }: {
             </Button>
           )}
           {printError && <span className="text-sm text-destructive" role="alert">{printError}</span>}
-          <Button variant="secondary" size="sm" className="gap-2" onClick={() => { setEntrada(ENTRADA_VAZIA); setTexto(""); setShowPreview(false); }}>
+          <Button variant="secondary" size="sm" className="gap-2" onClick={() => {
+            const temConteudo = texto.trim().length > 0
+              || Object.values(entrada).some((v) => typeof v === "string" && v.trim().length > 0);
+            if (temConteudo && !window.confirm("Limpar todos os campos e o texto do laudo? O rascunho salvo neste aparelho também será apagado.")) return;
+            descartarRascunho();
+          }}>
             <RefreshCw className="h-4 w-4" /> Limpar
           </Button>
         </div>
       </PageHero>
+
+      {recuperadoEm && (
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
+          <span>
+            Rascunho recuperado deste aparelho (salvo em {new Date(recuperadoEm).toLocaleString("pt-BR")}).
+            Ele fica guardado só neste navegador, neste vínculo de paciente/atendimento.
+          </span>
+          <Button variant="ghost" size="sm" onClick={descartarRascunho}>
+            Descartar rascunho
+          </Button>
+        </div>
+      )}
+      {!recuperadoEm && salvoEm && (
+        <p role="status" className="text-xs text-muted-foreground">
+          Rascunho salvo automaticamente neste aparelho às {salvoEm}.
+        </p>
+      )}
 
       {/* ── Preenchimento clínico (editor guiado) ─────────────── */}
       {editando && (
@@ -473,7 +567,10 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, appointment }: {
             });
           }}
           buildPdf={async () => {
-            if (appointment && !texto.trim()) throw new Error("Gere o texto do laudo antes de baixar o PDF.");
+            // Falha fechada nos dois modos: sem texto integral não há PDF —
+            // nem o "sem assinar", nem o assinado. Antes, fora do atendimento
+            // o painel gerava um PDF com "Sem conteudo informado." no corpo.
+            const textoFinal = exigirTextoParaPdf(texto);
             const { buildDocumentPdf } = await import("@/lib/documentPdf");
             return buildDocumentPdf({
               includeOwnerFacsimile: !appointment,
@@ -486,7 +583,7 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, appointment }: {
               clinicName: issuer.clinicName,
               motto: issuer.motto,
               sections: [
-                { heading: "Conteudo integral do laudo", body: texto.trim() || "Sem conteudo informado." },
+                { heading: "Conteudo integral do laudo", body: textoFinal },
               ],
               footer: appointment ? "Rascunho sem assinatura. Uso restrito ao prontuário." :
                 "Documento emitido eletronicamente pela plataforma NeuroPed EDJ. Quando assinado, " +
@@ -511,6 +608,12 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, appointment }: {
             {copiado ? "Copiado" : "Copiar"}
           </Button>
         </div>
+        {textoDesatualizado && texto.trim().length > 0 && (
+          <p role="alert" className="rounded-lg border border-amber-400/70 bg-amber-50/70 p-3 text-xs text-amber-900">
+            Os campos clínicos mudaram depois da última geração. O texto abaixo — e qualquer PDF gerado dele —
+            ainda corresponde à geração anterior: gere o laudo novamente ou ajuste o texto antes de imprimir ou assinar.
+          </p>
+        )}
         <Textarea
           value={texto}
           onChange={(e) => setTexto(e.target.value)}

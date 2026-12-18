@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PUBLIC_IDENTITY } from "@shared/public-identity";
 import { drJadsonMasterShieldLogo } from "@/assets/drJadsonMasterShieldLogo";
 import { drJadsonSignatureDecorative } from "@/assets/drJadsonSignatureDecorative";
+import { BRASAO } from "@/lib/brasaoAssets";
 import neuralAbstractImg from "@assets/images/neural-abstract.webp";
 import drSelfie from "@assets/images/dr-jadson-selfie.jpeg";
 import drArte from "@assets/images/dr-jadson-arte.jpeg";
@@ -20,6 +21,9 @@ const photos = [
   { src: brandAssets.photography.exataEscrevendo, alt: "Dr. Jadson Fraga escrevendo no caderno à mesa do consultório", caption: "No consultório — registro e escuta" },
   { src: brandAssets.photography.exataEmPe, alt: "Dr. Jadson Fraga em pé no consultório, de blazer", caption: "NeuroPed SDG — apresentação" },
   { src: brandAssets.photography.exataBracosCruzados, alt: "Dr. Jadson Fraga de braços cruzados à mesa do consultório", caption: "No consultório" },
+  { src: brandAssets.photography.retratoCinza, alt: "Dr. Jadson Fraga de blazer cinza sentado à mesa do consultório, sorrindo", caption: "Dr. Jadson Fraga — retrato" },
+  { src: brandAssets.photography.livroBege, alt: "Dr. Jadson Fraga de blazer bege segurando um livro no consultório", caption: "Estudo, método e conhecimento" },
+  { src: brandAssets.photography.escrevendoMarinho, alt: "Dr. Jadson Fraga de blazer azul-marinho escrevendo no caderno à mesa do consultório", caption: "Registro clínico — documentos e laudos" },
   { src: brandAssets.photography.retratoEditorial, alt: "Dr. Jadson Fraga de jaleco branco em retrato editorial", caption: "Dr. Jadson Fraga — neuropediatra" },
   { src: brandAssets.photography.corredorCapa, alt: "Dr. Jadson Fraga de jaleco vermelho com capa no corredor da clínica", caption: "NeuroPed SDG — apresentação" },
   { src: brandAssets.photography.consultorioCapa, alt: "Dr. Jadson Fraga de jaleco vermelho com capa no consultório", caption: "No consultório" },
@@ -43,15 +47,15 @@ function PhotoCarousel() {
 
   return (
     <div className="group relative">
-      <div className="asset-proportion-box aspect-[4/3] overflow-hidden rounded-2xl bg-muted shadow-xl">
+      <div className="asset-proportion-box cover-soft np-photo-frame aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
         <img
           src={photos[current].src}
           alt={photos[current].alt}
           loading="lazy"
           decoding="async"
-          className="no-zoom-media h-full w-full object-contain transition-all duration-500"
+          className="no-zoom-media h-full w-full transition-all duration-500"
         />
-        <div className="text-overlay-safe absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 to-transparent p-4">
+        <div className="text-overlay-safe np-photo-caption-bar absolute bottom-0 inset-x-0 p-4">
           <p className="text-sm font-medium text-white">{photos[current].caption}</p>
         </div>
       </div>
@@ -106,8 +110,8 @@ export default function SobrePage() {
         <div className="h-1.5 bg-gradient-to-r from-primary via-chart-2 to-primary" />
         <CardContent className="space-y-5 p-6">
           <div className="flex flex-col items-center gap-5 sm:flex-row">
-            <div className="asset-proportion-box h-28 w-28 flex-shrink-0 overflow-hidden rounded-2xl bg-muted shadow-lg ring-2 ring-primary/20">
-              <img src={drSelfie} alt="Dr. Jadson Fraga" className="no-zoom-media h-full w-full object-contain" />
+            <div className="asset-proportion-box cover-soft np-photo-frame h-28 w-28 flex-shrink-0 overflow-hidden rounded-2xl bg-muted">
+              <img src={drSelfie} alt="Dr. Jadson Fraga" className="no-zoom-media h-full w-full" />
             </div>
             <div className="space-y-1.5 text-center sm:text-left">
               <h2 className="text-lg font-bold text-foreground">{PUBLIC_IDENTITY.specialty}</h2>
@@ -152,6 +156,22 @@ export default function SobrePage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Camada Brasão (2026-12-17): placa institucional creme com moldura
+          dourada logo após o cartão de credenciais (CRM/RQE) — a seção de
+          credibilidade da página, sem competir com o herói nem com a
+          assinatura decorativa do cartão principal. */}
+      <figure className="overflow-hidden rounded-3xl border border-amber-500/20 shadow-lg">
+        <img
+          src={BRASAO.largoCreme}
+          alt="Placa institucional do Dr. Jadson Fraga — Neurologia Infantil"
+          width="960"
+          height="540"
+          loading="lazy"
+          decoding="async"
+          className="w-full object-cover"
+        />
+      </figure>
 
       <div className="space-y-3">
         <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">

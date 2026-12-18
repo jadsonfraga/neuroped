@@ -231,6 +231,14 @@ async function main() {
     await page.route("**/api/patients**", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
     );
+    // Catálogo de referência só com sessão (curadoria 15/12/2026), como em produção.
+    await page.route("**/api/scales/catalog", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: readFileSync("data/neuroped_escalas_neuropsiquiatria_infantil_100.json", "utf8"),
+      }),
+    );
 
     // This fixture account is not the designated facsimile owner. The real
     // endpoint returns 204 for it; the static test server has no API routes.

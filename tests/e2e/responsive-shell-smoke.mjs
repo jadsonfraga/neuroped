@@ -42,12 +42,12 @@ async function verifyTablet(width) {
   const { context, page } = await openShell(width);
   try {
     const menu = page.getByTestId("button-mobile-menu");
-    const dock = page.getByTestId("mobile-primary-dock");
     const sidebar = page.locator('aside[aria-label="Menu de navegação"]');
     const main = page.locator("#main-content");
 
     await menu.waitFor({ state: "visible" });
-    await dock.waitFor({ state: "visible" });
+    // Sem barra inferior (16/12/2026): a navegação é só pela sidebar/drawer.
+    assert.equal(await page.getByTestId("mobile-primary-dock").count(), 0, `${width}px não pode renderizar a barra inferior removida`);
     assert.equal(await sidebar.getAttribute("aria-hidden"), "true", `${width}px deve iniciar com drawer fechado`);
 
     await menu.click();
@@ -56,7 +56,6 @@ async function verifyTablet(width) {
     assert.equal(await menu.getAttribute("aria-expanded"), "true", `${width}px deve anunciar drawer aberto`);
     assert.equal(await sidebar.getAttribute("aria-modal"), "true", `${width}px deve anunciar modal`);
     assert.equal(await main.getAttribute("inert"), "", `${width}px deve inertizar o conteúdo`);
-    assert.equal(await dock.isVisible(), false, `${width}px deve ocultar o dock atrás do modal`);
     await page.waitForFunction(
       () => document.activeElement?.getAttribute("data-testid") === "button-mobile-close",
     );
@@ -65,11 +64,10 @@ async function verifyTablet(width) {
     await page.waitForFunction(() => !document.body.classList.contains("np-mobile-drawer-open"));
     assert.equal(await menu.getAttribute("aria-expanded"), "false", `${width}px deve anunciar drawer fechado`);
     assert.equal(await main.getAttribute("inert"), null, `${width}px deve liberar o conteúdo`);
-    await dock.waitFor({ state: "visible" });
     await page.waitForFunction(
       () => document.activeElement?.getAttribute("data-testid") === "button-mobile-menu",
     );
-    console.log(`[responsive-shell] ✓ ${width}px: drawer, dock, foco e Escape`);
+    console.log(`[responsive-shell] ✓ ${width}px: drawer, foco e Escape (sem barra inferior)`);
   } finally {
     await context.close();
   }
@@ -79,11 +77,10 @@ async function verifyDesktopBoundary(width = 1024) {
   const { context, page } = await openShell(width);
   try {
     const menu = page.getByTestId("button-mobile-menu");
-    const dock = page.getByTestId("mobile-primary-dock");
     const sidebar = page.locator('aside[aria-label="Menu de navegação"]');
 
     assert.equal(await menu.isVisible(), false, `${width}px deve usar shell com sidebar fixa`);
-    assert.equal(await dock.isVisible(), false, `${width}px não deve exibir dock mobile`);
+    assert.equal(await page.getByTestId("mobile-primary-dock").count(), 0, `${width}px não pode renderizar a barra inferior removida`);
     assert.equal(await sidebar.isVisible(), true, `${width}px deve exibir sidebar fixa`);
     assert.equal(await sidebar.getAttribute("aria-hidden"), null, "sidebar desktop não pode ficar oculta");
     console.log(`[responsive-shell] ✓ ${width}px: sidebar fixa presente`);
@@ -94,29 +91,28 @@ async function verifyDesktopBoundary(width = 1024) {
 
 async function verifyPrintIsolation() {
   // Impressão testada em viewport do shell compacto; celular e tablet usam
-  // drawer+dock até 1023px e a impressão não pode herdar esses espaços.
+  // drawer até 1023px e a impressão não pode herdar esses espaços.
   const { context, page } = await openShell(640);
   try {
     await page.emulateMedia({ media: "print" });
     const styles = await page.evaluate(() => {
       const main = document.querySelector("#main-content");
       const header = document.querySelector("header");
-      const dock = document.querySelector('[data-testid="mobile-primary-dock"]');
-      if (!(main instanceof HTMLElement) || !(header instanceof HTMLElement) || !(dock instanceof HTMLElement)) {
+      if (!(main instanceof HTMLElement) || !(header instanceof HTMLElement)) {
         throw new Error("shell incompleto durante teste de impressão");
       }
       return {
         mainPaddingTop: Number.parseFloat(getComputedStyle(main).paddingTop) || 0,
         bodyPaddingBottom: Number.parseFloat(getComputedStyle(document.body).paddingBottom) || 0,
         headerDisplay: getComputedStyle(header).display,
-        dockDisplay: getComputedStyle(dock).display,
+        dockDisplay: document.querySelector('[data-testid="mobile-primary-dock"]') ? "presente" : "ausente",
       };
     });
 
     assert.ok(styles.mainPaddingTop <= 1, `impressão não pode herdar topo mobile: ${styles.mainPaddingTop}px`);
     assert.ok(styles.bodyPaddingBottom <= 1, `impressão não pode herdar rodapé mobile: ${styles.bodyPaddingBottom}px`);
     assert.equal(styles.headerDisplay, "none", "header mobile deve ficar fora da impressão");
-    assert.equal(styles.dockDisplay, "none", "dock mobile deve ficar fora da impressão");
+    assert.equal(styles.dockDisplay, "ausente", "a barra inferior removida não pode existir nem na impressão");
     console.log("[responsive-shell] ✓ impressão: sem espaços fantasmas do shell mobile");
   } finally {
     await context.close();

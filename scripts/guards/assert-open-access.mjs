@@ -86,6 +86,11 @@ const CLINICAL_ROUTE_SENTINELS = [
   "/calculadora-dose",
   "/pant",
   "/rota-clinica-inventada-no-futuro",
+  // Curadoria de 15/12/2026: exigem login da equipe.
+  "/pre-consulta",
+  "/filtro",
+  "/filtro-escalas",
+  "/curvas-crescimento",
 ];
 const PUBLIC_ROUTE_SENTINELS = [
   "/login",
@@ -94,7 +99,6 @@ const PUBLIC_ROUTE_SENTINELS = [
   "/verificar",
   "/brincando-e-aprendendo",
   "/missao-saude",
-  "/filtro-escalas",
 ];
 await check("rotas clínicas permanecem fechadas por padrão", () => {
   for (const path of CLINICAL_ROUTE_SENTINELS) {
@@ -202,6 +206,10 @@ const passwordInputFiles = walk(clientSourceRoot)
 
 const EXPECTED_PASSWORD_INPUT_FILES = [
   "client/src/components/AssinaturaIcpPanel.tsx",
+  // Senha do backup cifrado (revisado 2026-12-12): cifra/decifra o arquivo
+  // exportado no próprio navegador (AES-256-GCM, PBKDF2). Não é senha de conta,
+  // não vai a nenhuma API e não é persistida (ver check dedicado abaixo).
+  "client/src/components/BackupPassphraseDialog.tsx",
   "client/src/components/PreferencesPanel.tsx",
   "client/src/components/PrivateGate.tsx",
   "client/src/components/RequiredPasswordChangeGate.tsx",
@@ -269,6 +277,24 @@ await check("senha do certificado A1 continua isolada do login da conta", () => 
   assert.match(certificatePanelSrc, /accept="\.p12,\.pfx"/);
   assert.match(certificatePanelSrc, /input-p12-senha/);
   assert.doesNotMatch(certificatePanelSrc, /loginRequest|\/api\/auth\/login|input-login-password/);
+});
+
+const backupPassphraseDialogSrc = read("client/src/components/BackupPassphraseDialog.tsx");
+const encryptedBackupSrc = read("client/src/lib/encryptedBackup.ts");
+await check("senha do backup cifrado fica no navegador: sem API, sem login, sem armazenamento", () => {
+  for (const [label, source] of [
+    ["BackupPassphraseDialog", backupPassphraseDialogSrc],
+    ["encryptedBackup", encryptedBackupSrc],
+  ]) {
+    assert.doesNotMatch(source, /\b(?:localStorage|sessionStorage|indexedDB)\b/,
+      `${label} não pode persistir a senha do backup`);
+    assert.doesNotMatch(source, /\bfetch\s*\(|apiRequest|XMLHttpRequest|sendBeacon/,
+      `${label} não pode enviar a senha do backup para fora do navegador`);
+    assert.doesNotMatch(source, /loginRequest|\/api\/auth\//,
+      `${label} não pode tocar a autenticação da conta`);
+  }
+  assert.match(encryptedBackupSrc, /AES-GCM/);
+  assert.match(encryptedBackupSrc, /PBKDF2/);
 });
 
 const accountDeletionPageSrc = read("client/src/pages/exclusao-de-conta.tsx");

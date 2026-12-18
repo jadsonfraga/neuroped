@@ -15,6 +15,7 @@ on:
       - 'client/src/components/ClinicalReport.tsx'
       - 'client/src/lib/scaleResponseReport.ts'
       - 'tests/unit/cabecalho-sessao.test.ts'
+      - 'tests/unit/clinical-report-not-applied.test.ts'
       - 'tests/**/*direct5*'
       - 'tests/**/*amanda*'
       - 'tests/e2e/fixtures/live-patient-discovery.mts'
@@ -40,6 +41,7 @@ on:
       - 'client/src/components/ClinicalReport.tsx'
       - 'client/src/lib/scaleResponseReport.ts'
       - 'tests/unit/cabecalho-sessao.test.ts'
+      - 'tests/unit/clinical-report-not-applied.test.ts'
       - 'tests/**/*direct5*'
       - 'tests/**/*amanda*'
       - 'tests/e2e/fixtures/live-patient-discovery.mts'
@@ -57,6 +59,28 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  circuito-amanda-60-browser:
+    # Circuito Amanda 60 no navegador, só com API e dados sintéticos:
+    # isolamento da tela infantil (segurar 1 s), trilha, mapa rápido da rota,
+    # revisão logada com o painel de apoio por domínio e apresentação das
+    # atividades. Somente leitura: nenhum segredo, nenhuma produção.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/e2e/circuito-amanda-60.mjs
+      - run: node tests/e2e/circuito-amanda-60-apresentacao.mjs
+
   direct5-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -71,7 +95,7 @@ jobs:
       - run: npm ci
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
-      - run: node --import tsx --test tests/unit/direct5.test.ts tests/unit/direct5-voz.test.ts tests/unit/cabecalho-sessao.test.ts tests/unit/amanda.test.ts tests/unit/amanda-audit-v18.test.ts tests/unit/featured-navigation.test.ts
+      - run: node --import tsx --test tests/unit/direct5.test.ts tests/unit/clinical-report-not-applied.test.ts tests/unit/direct5-voz.test.ts tests/unit/cabecalho-sessao.test.ts tests/unit/amanda.test.ts tests/unit/amanda-audit-v18.test.ts tests/unit/featured-navigation.test.ts
       - run: npm run test:known-routes
       - run: node --import tsx tests/unit/route-guard-policy.test.ts
       - run: npm run check

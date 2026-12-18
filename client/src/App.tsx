@@ -1,5 +1,6 @@
 import { isGuidedCatalogueJourney } from "@/features/atividades-guiadas/manifest";
 import { GuidedCatalogueFilterScope } from "@/features/atividades-guiadas/CatalogueFilters";
+import { KidActivityFrame } from "@/components/kid/KidActivityFrame";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { Switch, Route, Router, Redirect, useLocation } from "wouter";
 import {
@@ -17,6 +18,7 @@ import {
   AvisoLegalGate,
   hasAcceptedLegalNotice,
 } from "@/components/AvisoLegalGate";
+import { hasDismissedEntryCover } from "@/data/entryCover";
 import { ToastProvider } from "@/components/Toast";
 import { SkeletonShimmer } from "@/components/SkeletonShimmer";
 
@@ -24,7 +26,6 @@ import { PrivateGate } from "@/components/PrivateGate";
 import { RouteGuard } from "@/components/RouteGuard";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { ServiceWorkerManager } from "@/components/ServiceWorkerManager";
-import { MobilePrimaryDock } from "@/components/MobilePrimaryDock";
 
 import NotFound from "@/pages/not-found";
 // O shell reúne ícones, menu longo e animações. Carregá-lo junto à rota ativa
@@ -70,6 +71,11 @@ const SplashScreen = lazy(() =>
     default: SplashScreen,
   })),
 );
+const EntryCover = lazy(() =>
+  import("@/components/EntryCover").then(({ EntryCover }) => ({
+    default: EntryCover,
+  })),
+);
 const SnapPage = lazy(() => import("@/pages/snap"));
 const PantPage = lazy(() => import("@/pages/pant"));
 const RenderizadorPage = lazy(() => import("@/pages/renderizador"));
@@ -109,7 +115,6 @@ const DiarioDesregulacaoPage = lazy(() => import("@/pages/diario-desregulacao"))
 const DiarioDietaSensorialPage = lazy(() => import("@/pages/diario-dieta-sensorial"));
 const SobrePage = lazy(() => import("@/pages/sobre"));
 const ServicosClinicaPage = lazy(() => import("@/pages/servicos-clinica"));
-const EletroencefalogramaPage = lazy(() => import("@/pages/eletroencefalograma"));
 const TermosPage = lazy(() => import("@/pages/termos"));
 const TermosDeUsoPage = lazy(() => import("@/pages/termos-de-uso"));
 const PrivacidadePage = lazy(() => import("@/pages/privacidade"));
@@ -147,6 +152,9 @@ const Aq50Page = lazy(() => import("@/pages/aq50"));
 const ClassificacaoPage = lazy(() => import("@/pages/classificacao"));
 const BallardPage = lazy(() => import("@/pages/ballard"));
 const BibliotecaClinicaPage = lazy(() => import("@/pages/biblioteca-clinica"));
+const NovidadesNeuropediatriaPage = lazy(
+  () => import("@/pages/novidades-neuropediatria"),
+);
 const BibliotecaInstrumentosPage = lazy(
   () => import("@/pages/biblioteca-instrumentos"),
 );
@@ -168,9 +176,11 @@ const AvaliacaoMultiprofissionalPage = lazy(
 );
 const CalculadoraDosePage = lazy(() => import("@/pages/calculadora-dose"));
 const PortalFamiliaPage = lazy(() => import("@/pages/portal-familia"));
+const AlfabetizacaoFamiliaPage = lazy(() => import("@/pages/alfabetizacao-familia"));
 const FamiliaPage = lazy(() => import("@/pages/familia"));
 const PortalNovidadesPage = lazy(() => import("@/pages/portal-novidades-safe"));
 const PortalAcessoPage = lazy(() => import("@/pages/portal-acesso"));
+const AreaFamiliaPage = lazy(() => import("@/pages/area-familia"));
 const AcessibilidadePage = lazy(() => import("@/pages/acessibilidade"));
 const SobreNeuropedPage = lazy(() => import("@/pages/sobre-neuroped"));
 const GlossarioPage = lazy(() => import("@/pages/glossario"));
@@ -185,6 +195,7 @@ const AgendaPage = lazy(() => import("@/pages/agenda"));
 const MemoriaClinicaPage = lazy(() => import("@/pages/memoria-clinica"));
 const AgendarPage = lazy(() => import("@/pages/agendar"));
 const MarcacaoPage = lazy(() => import("@/pages/marcacao"));
+const EyeLabPage = lazy(() => import("@/pages/eye-lab"));
 const RecepcaoPage = lazy(() => import("@/pages/recepcao"));
 const ExamePorIdade = lazy(() => import("@/pages/exame-por-idade"));
 const HabilidadesSociais = lazy(() => import("@/pages/habilidades-sociais"));
@@ -308,19 +319,10 @@ function AppRouter() {
     );
   }
 
-  // O Vídeo-EEG é um handoff institucional para famílias, sem dados clínicos
-  // nem redirecionamento externo. Ele não deve herdar o layout ou o gate médico.
-  if (location === "/eletroencefalograma") {
-    return (
-      <Suspense fallback={<LoadingSpinner />}>
-        <EletroencefalogramaPage />
-      </Suspense>
-    );
-  }
-
   const isGuidedCatalogue = isGuidedCatalogueJourney(location);
   const guardedRoutes = (
           <RouteGuard>
+          <KidActivityFrame>
             <PageTransition>
           <Switch>
             <Route path="/login" component={LoginPage} />
@@ -353,6 +355,7 @@ function AppRouter() {
             <Route path="/observa-tea-2a6" component={TrilhaTeaPage} />
             <Route path="/psiquiatria" component={PsiquiatriaGuiaPage} />
             <Route path="/bateria-jadson" component={BateriaJadsonPage} />
+            <Route path="/eye-lab" component={EyeLabPage} />
             <Route path="/emdi" component={EmdiPage} />
             <Route path="/eaf" component={EafPage} />
             <Route path="/ecsm" component={EcsmPage} />
@@ -378,7 +381,6 @@ function AppRouter() {
             <Route path="/diario-dieta-sensorial" component={DiarioDietaSensorialPage} />
             <Route path="/sobre" component={SobrePage} />
             <Route path="/servicos-clinica" component={ServicosClinicaPage} />
-            <Route path="/eletroencefalograma" component={EletroencefalogramaPage} />
             <Route path="/termos" component={TermosPage} />
             <Route path="/termos-de-uso" component={TermosDeUsoPage} />
             <Route path="/privacidade" component={PrivacidadePage} />
@@ -436,6 +438,10 @@ function AppRouter() {
               component={BibliotecaInstrumentosPage}
             />
             <Route path="/biblioteca-clinica" component={BibliotecaClinicaPage} />
+            <Route
+              path="/novidades-neuropediatria"
+              component={NovidadesNeuropediatriaPage}
+            />
             <Route path="/espasticidade" component={EspasticidadePage} />
             <Route path="/classificacoes" component={ClassificacoesPage} />
             <Route path="/fluxogramas" component={FluxogramasPage} />
@@ -606,11 +612,13 @@ function AppRouter() {
 
             <Route path="/familia" component={FamiliaPage} />
             <Route path="/portal-familia" component={PortalFamiliaPage} />
+            <Route path="/portal-familia/alfabetizacao" component={AlfabetizacaoFamiliaPage} />
             <Route
               path="/portal-familia/novidades"
               component={PortalNovidadesPage}
             />
             <Route path="/portal-familia/acesso" component={PortalAcessoPage} />
+            <Route path="/area-familia" component={AreaFamiliaPage} />
             <Route path="/acessibilidade" component={AcessibilidadePage} />
             <Route path="/sobre-neuroped" component={SobreNeuropedPage} />
             <Route path="/glossario" component={GlossarioPage} />
@@ -624,6 +632,7 @@ function AppRouter() {
             <Route component={NotFound} />
           </Switch>
             </PageTransition>
+          </KidActivityFrame>
           </RouteGuard>
   );
   return (
@@ -666,6 +675,10 @@ function shouldShowOnboarding(): boolean {
 function App() {
   const [showOnboarding, setShowOnboarding] = useState(shouldShowOnboarding);
   const [splashComplete, setSplashComplete] = useState(canSkipSplash);
+  const [coverDismissed, setCoverDismissed] = useState(hasDismissedEntryCover);
+  // A porta de entrada é a rota inicial: a raiz redireciona ao login em
+  // ~1s, então a decisão da capa congela o caminho de ENTRADA, não o atual.
+  const [enteredAtRoot] = useState(() => getCurrentHashPath() === "/");
   const [appReady, setAppReady] = useState(false);
   const [legalAccepted, setLegalAccepted] = useState(hasAcceptedLegalNotice);
   const [currentPath, setCurrentPath] = useState(getCurrentHashPath);
@@ -700,6 +713,10 @@ function App() {
   // O hash real também entra na condição para que o clique em "Ler Termos"
   // esconda o onboarding já no mesmo render em que registra o aceite.
   const isRootRoute = currentPath === "/" && getCurrentHashPath() === "/";
+  // Capa de entrada obrigatória: só para quem entra pela porta da frente
+  // (raiz), uma vez por sessão, depois do splash — links profundos nunca
+  // passam por ela.
+  const coverVisible = splashComplete && enteredAtRoot && !coverDismissed;
   const onboardingVisible =
     splashComplete && legalAccepted && showOnboarding && isRootRoute;
   const auxiliarySurfacesVisible =
@@ -724,6 +741,11 @@ function App() {
                       awaiting={!appReady}
                       onComplete={() => setSplashComplete(true)}
                     />
+                  </Suspense>
+                )}
+                {coverVisible && (
+                  <Suspense fallback={null}>
+                    <EntryCover onEnter={() => setCoverDismissed(true)} />
                   </Suspense>
                 )}
                 {onboardingVisible && (
@@ -759,7 +781,6 @@ function App() {
                   </>
                 )}
                 <ServiceWorkerManager />
-                <MobilePrimaryDock />
               </ToastProvider>
             </TooltipProvider>
             </ClinicProvider>

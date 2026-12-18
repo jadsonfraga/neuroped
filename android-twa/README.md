@@ -14,9 +14,13 @@ lista de espera — **sem reservar horário** (só a recepção agenda).
 - Este diretório é o pacote **parametrizado por domínio**. O domínio
   definitivo ainda é decisão do Dr. Jadson; nenhum domínio provisório
   (`*.pages.dev`) nem espelho (`*.vercel.app`) está travado como host do app.
-- Package id proposto: `com.drjadsonfraga.neuroped` (permanente após
-  publicar; diferente do antigo `com.drjadsonfraga.neuropedescalas`, do app
-  de escalas para profissionais em `capacitor.config.ts`/`store-assets/`).
+- Package id **decidido pelo Dr. Jadson em 2026-12-17**:
+  `br.com.superneuroped.app` (permanente após o primeiro upload; diferente do
+  antigo `com.drjadsonfraga.neuropedescalas`, do app de escalas para
+  profissionais em `capacitor.config.ts`/`store-assets/`).
+- Nome na loja decidido em 2026-12-17: **NeuroPed - Dr. Jadson** (21/30).
+  Rótulo sob o ícone (`launcherName`): **NeuroPed**, porque o launcher
+  corta nomes longos (cerca de 12 caracteres).
 - Target: **Android 16 / API 36**, exigência do Play para app novo desde
   31/08/2026. Bubblewrap atual já gera nesse nível; confirmar no AAB gerado.
 
@@ -73,4 +77,5 @@ node tests/unit/android-twa-static.test.mjs
   assinatura/lançamento (conta, chave de upload, faixas, reversão):
   `store/lancamento-e-assinatura.md`. Ícone adaptativo (maskable com zona
   segura + monocromático) e gráfico de destaque 1024×500 são gerados por
-  `scripts/generate-store-assets.py`; os PNGs aguardam commit binário.
+  `scripts/generate-store-assets.py`; os PNGs gerados estão commitados e
+  manifest/TWA apontam para eles.

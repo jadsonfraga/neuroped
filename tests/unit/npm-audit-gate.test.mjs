@@ -20,10 +20,10 @@ test("gate: nenhuma high/critical fora da allowlist ativa no grafo atual", () =>
   assert.doesNotMatch(stdout, /GHSA-86w9-cpqp-85rv/);
 });
 
-// Única exceção ativa: GHSA-fc5q-39xc-vjpf (picomatch, sem versão corrigida publicada), decidida pelo
-// responsável em 17/11/2026, restrita ao pacote e ao advisory, com validade curta e registro em docs/audits.
+// Sem exceção ativa. A exceção temporária GHSA-fc5q-39xc-vjpf (picomatch, 17/11/2026) venceu em
+// 01/12/2026 e foi removida em 16/12/2026: o `npm audit` deixou de reportar o advisory para as versões
+// do lockfile. Encerramento registrado em docs/audits/SECURITY_EXCEPTION_GHSA-fc5q-39xc-vjpf_2026-11-17.md.
 const ALLOWLIST_BLOCK = /const ALLOWLIST = \[[\s\S]*?\n\];/;
-const PICOMATCH_EXCEPTION = /\{\s*ghsa: "GHSA-fc5q-39xc-vjpf",\s*packageName: "picomatch",\s*reason: "[^"]{80,}",\s*expiresOn: "2026-12-01",\s*\},/;
 
 test("gate: excecao obsoleta de node-forge foi removida", () => {
   const source = readFileSync(GATE, "utf8");
@@ -31,13 +31,15 @@ test("gate: excecao obsoleta de node-forge foi removida", () => {
   assert.doesNotMatch(source, /packageName: "node-forge"/);
 });
 
-test("gate: allowlist contém só a exceção temporária de picomatch, com validade curta e registro", () => {
+test("gate: allowlist vazia — exceção vencida de picomatch removida, encerramento registrado", () => {
   const source = readFileSync(GATE, "utf8");
   const block = source.match(ALLOWLIST_BLOCK)?.[0] ?? "";
   assert.ok(block, "allowlist localizada");
-  assert.equal((block.match(/ghsa:/g) ?? []).length, 1, "uma única exceção");
-  assert.match(block, PICOMATCH_EXCEPTION);
-  assert.ok(readdirSync("docs/audits").includes("SECURITY_EXCEPTION_GHSA-fc5q-39xc-vjpf_2026-11-17.md"), "decisão registrada em docs/audits");
+  assert.equal((block.match(/ghsa:/g) ?? []).length, 0, "nenhuma exceção ativa");
+  assert.doesNotMatch(source, /GHSA-fc5q-39xc-vjpf/);
+  assert.doesNotMatch(source, /packageName: "picomatch"/);
+  const record = readFileSync("docs/audits/SECURITY_EXCEPTION_GHSA-fc5q-39xc-vjpf_2026-11-17.md", "utf8");
+  assert.match(record, /## Encerramento/, "encerramento da exceção registrado em docs/audits");
 });
 
 test("gate: node-forge corrigido permanece travado no lockfile (>= 1.4.2)", () => {

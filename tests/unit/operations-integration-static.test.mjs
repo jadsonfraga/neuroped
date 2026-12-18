@@ -24,7 +24,7 @@ assert.match(app, /import\("@\/pages\/agenda"\)/);
 assert.match(app, /import\("@\/pages\/agendar"\)/);
 assert.match(app, /path="\/agenda"/);
 assert.match(app, /path="\/agendar"/);
-assert.match(nav, /href: "\/agenda", label: "Agenda & Gestão"/);
+assert.match(nav, /href: "\/agenda", label: "Agenda da clínica"/);
 
 assert.match(middleware, /"\/api\/public-booking"/);
 assert.match(
@@ -62,7 +62,7 @@ assert.match(
 );
 assert.match(
   professional,
-  /const patientId = principal\.delegated \? null : cleanOptionalText\(body\.patientId, 100\)/,
+  /const linkedPatientId = principal\.delegated \? null : cleanOptionalText\(body\.patientId, 100\)[\s\S]*?const patientId = linkedPatientId;/,
   "recepção não pode associar agendamento diretamente a identificador clínico",
 );
 // AUTHZ-P1-06 (ciclo 4, 2026-09-26): e-mail inexistente, papel/estado

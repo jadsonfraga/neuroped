@@ -10,12 +10,13 @@ Legenda: **[eu]** = Muse prepara/executa · **[Dr.]** = só o Dr. Jadson faz ·
   produção e `superneuroped.vercel.app` é espelho; o app precisa de um host
   estável, idealmente domínio próprio — trocar depois exige novo vínculo
   Digital Asset Links e pode exigir novo app).
-- [ ] **[decisão]** Nome público do app na loja (proposta: **NeuroPed**).
+- [x] **[decisão]** Nome público do app na loja: **NeuroPed - Dr. Jadson**
+  (decidido em 2026-12-17; rótulo sob o ícone continua **NeuroPed**).
 - [ ] **[decisão]** Conta Play Console de **organização** (empresa, nome da
   clínica na loja, sem teste fechado de 12/14) ou **pessoal** (nome pessoal,
   teste fechado obrigatório). Recomendação: organização.
-- [ ] **[decisão]** Package id definitivo (proposta:
-  `com.drjadsonfraga.neuroped`; é permanente após publicar — o antigo
+- [x] **[decisão]** Package id definitivo: `br.com.superneuroped.app`
+  (decidido em 2026-12-17; é permanente após o primeiro upload — o antigo
   `com.drjadsonfraga.neuropedescalas` era do app de escalas para
   profissionais e não deve ser reaproveitado para pacientes/clínica).
 
@@ -63,8 +64,8 @@ Legenda: **[eu]** = Muse prepara/executa · **[Dr.]** = só o Dr. Jadson faz ·
   capturas antigas sem conferência.
 - [ ] **[eu]** Ícone 512×512 da identidade atual (`client/public/icon-512.png`)
   conferido; maskable/monocromático e gráfico 1024×500 gerados por
-  `android-twa/scripts/generate-store-assets.py` e conferidos visualmente,
-  aguardando commit binário + apontar manifest/TWA para eles.
+  `android-twa/scripts/generate-store-assets.py`, commitados e apontados
+  por manifest/TWA; falta a conferência visual dele antes do envio.
 
 ## 4. Conteúdo do app (formulários do Play Console)
 
@@ -128,3 +129,6 @@ Legenda: **[eu]** = Muse prepara/executa · **[Dr.]** = só o Dr. Jadson faz ·
 Decidir o domínio definitivo e o tipo de conta (organização recomendada) e
 criar a conta no Play Console pagando os US$ 25. Com isso, eu gero o pacote,
 os fingerprints reais, o AAB e as capturas sintéticas.
+
+Todos os atos dele, com custo e passo exato, estão em
+`atos-do-dr-jadson.md`.

@@ -1,17 +1,22 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const login = read('client/src/pages/login.tsx');
 const cockpit = read('client/src/components/clinical/ClinicalCockpit.tsx');
 const chrome = read('client/src/components/ProductChrome.tsx');
 const layout = read('client/src/components/Layout.tsx');
-const mobileDock = read('client/src/components/MobilePrimaryDock.tsx');
 const app = read('client/src/App.tsx');
 const skipNav = read('client/src/components/SkipNav.tsx');
-const css = read('client/src/styles/product-signature.css');
+// Consolidação B1 (2026-12-17): product-signature.css virou seção de
+// styles/signature-shell.css, sem alteração de conteúdo; o teste lê a seção.
+const shellCssAll = read('client/src/styles/signature-shell.css');
+const productStart = shellCssAll.indexOf('/* ===== origem: product-signature.css ===== */');
+assert.ok(productStart >= 0, 'seção product-signature ausente em signature-shell.css');
+const productNext = shellCssAll.indexOf('/* ===== origem:', productStart + 1);
+const css = shellCssAll.slice(productStart, productNext === -1 ? undefined : productNext);
 const finishCss = read('client/src/styles/app-store-finish.css');
 const main = read('client/src/main.tsx');
-assert.ok(main.includes('import "./styles/product-signature.css"'));
+assert.ok(main.includes('import "./styles/signature-shell.css"'));
 assert.ok(css.includes('@media screen'), 'a camada não deve repintar documentos impressos');
 for (const value of ['214.47 68.12%', '350.87 60.53%', '41.57 54.04%', '175.34 77.44%']) {
   assert.ok(css.includes(value), `paleta ausente: ${value}`);
@@ -46,17 +51,16 @@ assert.ok(!chrome.includes('product-mobile-dock') && !chrome.includes('<nav'), '
 assert.ok(!chrome.includes('product-global-search') && !chrome.includes('openCommandPalette'), 'chrome não deve duplicar a busca canônica da home');
 assert.ok(!/\b(?:localStorage|sessionStorage|fetch)\s*\./.test(chrome), 'chrome não pode criar persistência ou transporte clínico');
 
-assert.ok(mobileDock.includes('data-testid="mobile-primary-dock"'), 'dock móvel canônico ausente');
-assert.ok(mobileDock.includes('canRenderNavigationItem'), 'dock canônico deve filtrar destinos por RBAC');
-assert.ok(mobileDock.includes('userRole: user?.role'), 'dock deve respeitar a role autenticada');
-assert.ok(mobileDock.includes('"/login"') && mobileDock.includes('"/portal-familia"'), 'dock deve sumir de login e superfícies familiares');
-assert.equal((app.match(/<MobilePrimaryDock \/>/g) ?? []).length, 1, 'o app deve montar exatamente um dock móvel');
+// Barra inferior removida por ordem do titular (16/12/2026): navegação só
+// pela sidebar. O componente e a montagem não podem voltar.
+assert.ok(!existsSync(new URL('../../client/src/components/MobilePrimaryDock.tsx', import.meta.url)), 'a barra inferior não pode voltar');
+assert.ok(!app.includes('MobilePrimaryDock'), 'o app não pode montar a barra inferior');
 
 assert.ok(finishCss.includes("dr-jadson-shield-logo.svg"), 'marca institucional deve substituir o retrato na navegação');
 assert.ok(finishCss.includes("body:has([data-testid='signature-login']) .np-app-sidebar"), 'login deve remover chrome lateral e preservar foco de autenticação');
 assert.ok(!finishCss.includes("[data-testid='search-container'] { display: none"), 'busca canônica da home não pode ser escondida');
-assert.ok(finishCss.includes("[data-testid='mobile-primary-dock']"), 'acabamento deve reutilizar o dock canônico');
+assert.ok(!finishCss.includes('mobile-primary-dock'), 'acabamento não pode manter regras da barra inferior removida');
 assert.ok(!finishCss.includes('.np-product-dock'), 'acabamento não pode manter um segundo dock móvel');
 assert.ok(finishCss.includes('.np-product-utility'), 'identidade desktop da sessão ausente');
 assert.ok(finishCss.includes('prefers-reduced-motion'), 'acabamento deve respeitar redução de movimento');
-console.log('PASS: identidade, login focado, logout gate, dock único com RBAC, busca canônica e redução de movimento');
+console.log('PASS: identidade, login focado, logout gate, sem barra inferior, busca canônica e redução de movimento');

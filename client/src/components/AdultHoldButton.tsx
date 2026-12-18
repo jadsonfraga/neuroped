@@ -19,7 +19,11 @@ export function AdultHoldButton({ onHold, children, className = "", title, ...re
       style={{ touchAction: "none", userSelect: "none" }}
     >
       {children}
-      {hold.state === "tapped" && <span role="status" className="ml-1 text-[10px] font-black">Segure 1 s</span>}
+      {/* A dica não pode mover o alvo quando o adulto passa de toque a gesto longo. */}
+      <span aria-hidden="true" className={`ml-1 text-[10px] font-black ${hold.state === "tapped" ? "" : "invisible"}`}>Segure 1 s</span>
+      <span role="status" className="sr-only">
+        {hold.state === "tapped" ? adultHoldHint(hold.state) : ""}
+      </span>
     </button>
   );
 }

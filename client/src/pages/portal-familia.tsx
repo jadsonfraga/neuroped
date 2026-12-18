@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -12,6 +12,10 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/VisualStat
 import { PremiumVisualPanel } from "@/components/PremiumVisualPanel";
 import { brandAssets } from "@/components/BrandAssets";
 import { RECEPTION_PHONE_DISPLAY } from "@/components/PublicBookingFallback";
+import { planoFamiliaEnabled } from "@/features/familia-plano/flag";
+
+// Lacunas 3, 20 e 18 (VITE_PLANO_FAMILIA desligada por padrão): só carrega com a flag.
+const PlanoDaFamilia = lazy(() => import("@/features/familia-plano/PlanoDaFamilia"));
 import {
   BookOpen,
   Calendar,
@@ -56,13 +60,15 @@ const DOC_TYPE_LABELS: Record<string, string> = {
   orientacao: "Orientação",
 };
 
+// Camada A3 (2026-12-17): selos por tipo de documento na paleta assinatura
+// (teal/vinho/marinho/dourado/terracota dos tokens), sem arco-íris Tailwind.
 const DOC_TYPE_COLORS: Record<string, string> = {
-  laudo: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300",
-  relatorio: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-  encaminhamento: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
-  prescricao: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
-  atestado: "bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300",
-  orientacao: "bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300",
+  laudo: "bg-chart-2/10 text-chart-2 dark:bg-chart-2/20",
+  relatorio: "bg-chart-3/10 text-chart-3 dark:bg-chart-3/20",
+  encaminhamento: "bg-chart-5/10 text-chart-5 dark:bg-chart-5/20",
+  prescricao: "bg-primary/10 text-primary dark:bg-primary/20",
+  atestado: "bg-muted text-muted-foreground dark:bg-muted/60",
+  orientacao: "bg-chart-4/10 text-chart-4 dark:bg-chart-4/20",
 };
 
 // Dossiê 11/12/2026 (P1): o Portal não dizia como a família entra. Não existe
@@ -75,6 +81,12 @@ const FAMILY_NEW_LINK_WHATSAPP_URL =
   encodeURIComponent("Olá, preciso de um novo link do Portal da Família.");
 
 const parentResources = [
+  {
+    href: "/portal-familia/alfabetizacao",
+    title: "Do som à leitura",
+    description: "Brincadeiras com sons, letras e palavras para fazer em família. Sem login ou registro de dados.",
+    icon: BookOpen,
+  },
   {
     href: "/orientacao-parental",
     title: "Orientação parental",
@@ -231,6 +243,12 @@ export default function PortalFamiliaPage() {
         </div>
       </section>
 
+      {planoFamiliaEnabled(import.meta.env?.VITE_PLANO_FAMILIA) && (
+        <Suspense fallback={null}>
+          <PlanoDaFamilia />
+        </Suspense>
+      )}
+
       <section className="space-y-3" aria-labelledby="family-resources-title">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">
@@ -273,7 +291,7 @@ export default function PortalFamiliaPage() {
       <Card className="border-border/70 bg-card/95">
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-sm">
-            <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+            <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
             Documentos individuais
           </CardTitle>
         </CardHeader>
@@ -344,7 +362,7 @@ export default function PortalFamiliaPage() {
           )}
           {!isLoading && !isError && documents.length > 0 && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
+              <div className="flex items-center gap-2 text-xs text-primary">
                 <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   {documents.length} documento{documents.length !== 1 ? "s" : ""} autorizado{documents.length !== 1 ? "s" : ""} pelo médico
@@ -357,7 +375,7 @@ export default function PortalFamiliaPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge className={`text-xs font-medium ${DOC_TYPE_COLORS[doc.type] ?? "bg-gray-100 text-gray-700"}`}>
+                          <Badge className={`text-xs font-medium ${DOC_TYPE_COLORS[doc.type] ?? "bg-muted text-muted-foreground"}`}>
                             {DOC_TYPE_LABELS[doc.type] ?? doc.type}
                           </Badge>
                           <span className="flex items-center gap-1 text-xs text-muted-foreground">

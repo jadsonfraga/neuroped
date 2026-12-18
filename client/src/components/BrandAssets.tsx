@@ -38,6 +38,13 @@ import drExataRetrato from "@assets/images/dr-jadson-exata-retrato.svg";
 import drExataEscrevendo from "@assets/images/dr-jadson-exata-escrevendo.svg";
 import drExataEmPe from "@assets/images/dr-jadson-exata-em-pe.svg";
 import drExataBracosCruzados from "@assets/images/dr-jadson-exata-bracos-cruzados.svg";
+// Fotos novas enviadas e aprovadas pelo Dr. Jadson em 13/12/2026 (segunda
+// leva): retrato de blazer cinza, escrevendo de blazer marinho, com livro de
+// blazer bege e de scrub marinho gesticulando — inserção estratégica aditiva.
+import drRetratoCinza from "@assets/images/dr-jadson-retrato-cinza.svg";
+import drEscrevendoMarinho from "@assets/images/dr-jadson-escrevendo-marinho.svg";
+import drLivroBege from "@assets/images/dr-jadson-livro-bege.svg";
+import drScrubMarinho from "@assets/images/dr-jadson-scrub-marinho.svg";
 import heroBrain from "@assets/images/hero-brain.webp";
 import childAssessment from "@assets/images/child-assessment.webp";
 import childDevelopment from "@assets/images/child-development.webp";
@@ -93,6 +100,14 @@ export const brandAssets = {
     exataEmPe: drExataEmPe,
     /** Foto exata 13/12/2026: braços cruzados à mesa do consultório. */
     exataBracosCruzados: drExataBracosCruzados,
+    /** Nova 13/12/2026: retrato principal — blazer cinza sentado à mesa. */
+    retratoCinza: drRetratoCinza,
+    /** Nova 13/12/2026: blazer marinho escrevendo no caderno — documentos/laudos. */
+    escrevendoMarinho: drEscrevendoMarinho,
+    /** Nova 13/12/2026: blazer bege com livro — metodologia e conhecimento. */
+    livroBege: drLivroBege,
+    /** Nova 13/12/2026: scrub marinho gesticulando — preparação humanizada (Amanda/pré-consulta), fora da tela da criança. */
+    scrubMarinho: drScrubMarinho,
   },
   illustrations: {
     heroBrain,
@@ -114,6 +129,10 @@ export interface VisualAssetRegistryItem {
   src: string;
   status: VisualAssetStatus;
   usage: string;
+  /** Legenda editorial exibida em /qualidade: o que a foto mostra e onde ela trabalha no app. */
+  caption?: string;
+  /** Retrato vertical: em /qualidade ocupa moldura 4/5 com object-cover ancorado no topo (sem amputar cabeça/corpo). */
+  portrait?: boolean;
   auditRoute: string;
 }
 
@@ -126,6 +145,72 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     src: brandAssets.masterShieldFile,
     status: "ativo",
     usage: "registro físico do escudo mestre; auditado em /qualidade para garantir carregamento do arquivo do repositório",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "brasao-escudo",
+    group: "Brasão oficial",
+    name: "Escudo bordô — marca compacta e ícone do app",
+    path: "client/public/brand/brasao-escudo.webp",
+    src: "/brand/brasao-escudo.webp",
+    status: "ativo",
+    usage: "marca compacta na sidebar/cabeçalho móvel e base dos ícones PWA (192/512/maskable) — Camada Brasão 2026-12-17",
+    caption: "Peça 1 da Camada Brasão: o escudo bordô limpo, sem a linha de texto, vira a marca pequena do app e o ícone instalado.",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "brasao-capa-escura",
+    group: "Brasão oficial",
+    name: "Brasão vertical azul-marinho — capa de entrada",
+    path: "client/public/brand/brasao-capa-escura.webp",
+    src: "/brand/brasao-capa-escura.webp",
+    status: "ativo",
+    usage: "composição principal da capa de entrada (EntryCover) — Camada Brasão 2026-12-17",
+    caption: "Peça 2 da Camada Brasão: a placa vertical marinho com o escudo ornado recebe quem abre o app.",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "brasao-familias-clara",
+    group: "Brasão oficial",
+    name: "Brasão vertical creme — Espaço das Famílias",
+    path: "client/public/brand/brasao-familias-clara.webp",
+    src: "/brand/brasao-familias-clara.webp",
+    status: "ativo",
+    usage: "cabeçalho de boas-vindas do Espaço das Famílias (/familia) — Camada Brasão 2026-12-17",
+    caption: "Peça 3 da Camada Brasão: a versão creme, clara e acolhedora, dá as boas-vindas às famílias.",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "brasao-largo-azul",
+    group: "Brasão oficial",
+    name: "Brasão horizontal azul-marinho — cabeçalho largo",
+    path: "client/public/brand/brasao-largo-azul.webp",
+    src: "/brand/brasao-largo-azul.webp",
+    status: "ativo",
+    usage: "cabeçalho largo de /sobre-neuroped e base da imagem de destaque da Play Store (1024×500) — Camada Brasão 2026-12-17",
+    caption: "Peça 4 da Camada Brasão: a assinatura horizontal marinho encabeça a página institucional do produto.",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "brasao-largo-creme",
+    group: "Brasão oficial",
+    name: "Brasão horizontal creme — placa de credibilidade",
+    path: "client/public/brand/brasao-largo-creme.webp",
+    src: "/brand/brasao-largo-creme.webp",
+    status: "ativo",
+    usage: "placa de credibilidade da página Sobre, após o cartão de credenciais — Camada Brasão 2026-12-17",
+    caption: "Peça 5 da Camada Brasão: a placa creme com moldura dourada fecha a seção de credenciais do Sobre.",
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "brasao-monoline-marca",
+    group: "Brasão oficial",
+    name: "Monoline dourada — marca d'água",
+    path: "client/public/brand/brasao-monoline-marca.webp",
+    src: "/brand/brasao-monoline-marca.webp",
+    status: "apoio",
+    usage: "marca d'água discreta nos estados vazios, selo no login e detalhe na sidebar (derivada com alfa real da peça 6) — Camada Brasão 2026-12-17",
+    caption: "Peça 6 da Camada Brasão: o contorno dourado vira marca d'água sutil onde o app respira.",
     auditRoute: "/qualidade",
   },
   {
@@ -265,7 +350,7 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     path: "attached_assets/images/dr-jadson-ultra-consultorio.svg",
     src: brandAssets.photography.ultraConsultorio,
     status: "ativo",
-    usage: "carrossel sobre o médico, acrescentada aditivamente sem remover o acervo",
+    usage: "retrato gerado: Dr. Jadson escrevendo no caderno, no consultório; parte do carrossel Sobre o médico",
     auditRoute: "/qualidade",
   },
   {
@@ -275,7 +360,7 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     path: "attached_assets/images/dr-jadson-ultra-mesa.svg",
     src: brandAssets.photography.ultraMesa,
     status: "ativo",
-    usage: "carrossel sobre o médico, acrescentada aditivamente sem remover o acervo",
+    usage: "retrato gerado: Dr. Jadson à mesa do consultório; parte do carrossel Sobre o médico",
     auditRoute: "/qualidade",
   },
   {
@@ -285,7 +370,7 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     path: "attached_assets/images/dr-jadson-ultra-em-pe.svg",
     src: brandAssets.photography.ultraEmPe,
     status: "ativo",
-    usage: "carrossel sobre o médico, acrescentada aditivamente sem remover o acervo",
+    usage: "retrato gerado: Dr. Jadson de pé junto à mesa do consultório; parte do carrossel Sobre o médico",
     auditRoute: "/qualidade",
   },
   {
@@ -295,7 +380,7 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     path: "attached_assets/images/dr-jadson-ultra-retrato.svg",
     src: brandAssets.photography.ultraRetrato,
     status: "ativo",
-    usage: "carrossel sobre o médico, acrescentada aditivamente sem remover o acervo",
+    usage: "retrato gerado: Dr. Jadson à mesa, o mais realista do conjunto gerado; parte do carrossel Sobre o médico",
     auditRoute: "/qualidade",
   },
   {
@@ -305,7 +390,7 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     path: "attached_assets/images/dr-jadson-consultorio-realista.svg",
     src: brandAssets.photography.consultorioRealista,
     status: "ativo",
-    usage: "carrossel sobre o médico, acrescentada aditivamente sem remover o acervo",
+    usage: "Dr. Jadson no consultório de blazer azul-marinho — a foto apontada pela família como a mais realista; parte do carrossel Sobre o médico",
     auditRoute: "/qualidade",
   },
   {
@@ -316,6 +401,8 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     src: brandAssets.photography.exataRetrato,
     status: "ativo",
     usage: "carrossel sobre o médico, primeira posição; arquivo exato enviado pelo Dr. Jadson, prioritário sobre fotos geradas",
+    caption: "Dr. Jadson sentado à mesa do consultório, em retrato frontal. É a foto de referência do app: a família reconhece na tela o mesmo médico que encontra na consulta.",
+    portrait: true,
     auditRoute: "/qualidade",
   },
   {
@@ -326,6 +413,8 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     src: brandAssets.photography.exataEscrevendo,
     status: "ativo",
     usage: "carrossel sobre o médico; arquivo exato enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson escrevendo no caderno à mesa do consultório. É o registro do atendimento virando anotação — a matéria-prima do laudo que a família recebe depois.",
+    portrait: true,
     auditRoute: "/qualidade",
   },
   {
@@ -336,6 +425,8 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     src: brandAssets.photography.exataEmPe,
     status: "ativo",
     usage: "carrossel sobre o médico; arquivo exato enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson de pé no consultório, ao lado da mesa de atendimento. Mostra o ambiente real onde a criança é recebida — sem cenário montado.",
+    portrait: true,
     auditRoute: "/qualidade",
   },
   {
@@ -346,6 +437,56 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     src: brandAssets.photography.exataBracosCruzados,
     status: "ativo",
     usage: "carrossel sobre o médico; arquivo exato enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson de braços cruzados à mesa do consultório. Retrato de apresentação: quem agenda pelo app já sabe, antes de chegar, quem vai atender seu filho.",
+    portrait: true,
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-retrato-cinza",
+    group: "Fotografia aprovada 2026-12-13 (segunda leva)",
+    name: "Retrato principal — blazer cinza sentado",
+    path: "attached_assets/images/dr-jadson-retrato-cinza.svg",
+    src: brandAssets.photography.retratoCinza,
+    status: "ativo",
+    usage: "retrato principal: carrossel sobre o médico (logo após as fotos exatas) e cabeçalho da agenda/contato; arquivo enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson de blazer cinza, sentado no consultório. É o retrato principal do app: abre o carrossel Sobre o médico e o cabeçalho de agenda e contato.",
+    portrait: true,
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-escrevendo-marinho",
+    group: "Fotografia aprovada 2026-12-13 (segunda leva)",
+    name: "Escrevendo — blazer marinho no consultório",
+    path: "attached_assets/images/dr-jadson-escrevendo-marinho.svg",
+    src: brandAssets.photography.escrevendoMarinho,
+    status: "ativo",
+    usage: "documentos e laudos (Laudo em um clique) e carrossel sobre o médico em posição secundária; arquivo enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson de blazer marinho escrevendo no consultório. Acompanha a área de documentos e laudos — a imagem do momento em que o registro da consulta é produzido.",
+    portrait: true,
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-livro-bege",
+    group: "Fotografia aprovada 2026-12-13 (segunda leva)",
+    name: "Com livro — blazer bege no consultório",
+    path: "attached_assets/images/dr-jadson-livro-bege.svg",
+    src: brandAssets.photography.livroBege,
+    status: "ativo",
+    usage: "metodologia e conhecimento: carrossel sobre o médico; arquivo enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson de blazer bege com um livro na mão, no consultório. Ilustra a área de metodologia e conhecimento: o estudo por trás de cada conduta explicada à família.",
+    portrait: true,
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-scrub-marinho",
+    group: "Fotografia aprovada 2026-12-13 (segunda leva)",
+    name: "Scrub marinho gesticulando — atendimento",
+    path: "attached_assets/images/dr-jadson-scrub-marinho.svg",
+    src: brandAssets.photography.scrubMarinho,
+    status: "ativo",
+    usage: "preparação humanizada da Amanda (painel da assistente antes do plano), fora da tela de tarefa da criança; arquivo enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson de scrub marinho, gesticulando em conversa de atendimento. Aparece na preparação da Amanda, no painel da assistente — nunca na tela de tarefa da criança.",
+    portrait: true,
     auditRoute: "/qualidade",
   },
   {

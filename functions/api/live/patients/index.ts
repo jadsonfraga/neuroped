@@ -12,12 +12,13 @@ import {
 } from "../../tenant/_core";
 import {
   clinicalBlindIndex,
+  patientIdentityValue,
   clinicalCryptoReady,
   currentClinicalEncryptionVersion,
   decryptClinicalJson,
   encryptClinicalJson,
 } from "../../tenant/_crypto";
-import { isAcceptableBirthDate, todayIsoUtc } from "../../../../shared/patientBirthDate";
+import { birthDateValidationError } from "./_validation";
 
 interface PatientProfile {
   name: string;
@@ -135,6 +136,9 @@ export async function listLivePatients(
         context.env, clinicId, `patient-profile:${row.id}`, row.profile_encrypted,
       );
       consumed++;
+      // Registros legados inválidos permanecem no backend para correção
+      // administrativa, mas não aparecem como pacientes elegíveis na UI.
+      if (profile.birthDate && profile.birthDate > new Date().toISOString().slice(0, 10)) continue;
       if (searchQuery && !profile.name.toLocaleLowerCase("pt-BR").includes(searchQuery)) continue;
       data.push({
         id: row.id,
@@ -202,7 +206,8 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     notes: cleanOptional(body.notes, 12_000),
   };
   if (profile.name.length < 2) return tenantError("Nome do paciente é obrigatório.", "VALIDATION_ERROR", 400);
-  if (!isAcceptableBirthDate(profile.birthDate, todayIsoUtc())) return tenantError("birthDate deve ser uma data real AAAA-MM-DD e não pode ser posterior a hoje.", "VALIDATION_ERROR", 400);
+  const birthDateError = birthDateValidationError(profile.birthDate);
+  if (birthDateError) return tenantError(birthDateError, "VALIDATION_ERROR", 400);
 
   const patientId = crypto.randomUUID();
   const externalReference = cleanOptional(body.externalReference, 240);
@@ -214,6 +219,18 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   );
   const encryptionVersion = currentClinicalEncryptionVersion(context.env);
   const patientIdentityHash = profile.birthDate
+    ? await clinicalBlindIndex(
+        context.env,
+        clinicId,
+        "patient-identity",
+        patientIdentityValue(profile.name, profile.birthDate),
+      )
+    : null;
+  // Hash legado (nome com acento, gravado antes da forma canônica): a
+  // checagem de duplicidade consulta os dois para não liberar duplicado
+  // contra cadastro antigo acentuado. Cadastro antigo acentuado contra
+  // nome novo sem acento só fecha com recálculo dos hashes gravados.
+  const legacyIdentityHash = profile.birthDate
     ? await clinicalBlindIndex(
         context.env,
         clinicId,
@@ -239,10 +256,10 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     const existing = await db
       .prepare(
         `SELECT id FROM live_patients
-          WHERE clinic_id = ? AND patient_identity_hash = ? AND status = 'active'
+          WHERE clinic_id = ? AND patient_identity_hash IN (?, ?) AND status = 'active'
           LIMIT 1`,
       )
-      .bind(clinicId, patientIdentityHash)
+      .bind(clinicId, patientIdentityHash, legacyIdentityHash)
       .first<{ id: string }>();
     if (existing) {
       return tenantError(

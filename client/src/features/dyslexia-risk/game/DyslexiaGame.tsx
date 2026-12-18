@@ -471,7 +471,8 @@ function DitadoView({ item, speech, onAnswer }: { item: DitadoItem; speech: Spee
         <button type="submit" className="snp-btn snp-btn--grass drx-tap px-6 text-base" disabled={!value.trim()}>Pronto ✓</button>
         <button type="button" className="snp-btn snp-btn--paper drx-tap px-4" onClick={() => submit("")}>Não sei · pular</button>
       </div>
-      <button type="button" aria-pressed={reveal} className="snp-chip" onClick={() => setReveal((r) => !r)}>Aplicador: {reveal ? "esconder" : "mostrar"} palavra</button>
+      {/* A palavra escrita é a resposta do ditado: um toque rápido da criança não pode abri-la. */}
+      <AdultHoldButton aria-pressed={reveal} className="snp-chip" onHold={() => setReveal((r) => !r)}>Aplicador: {reveal ? "esconder" : "mostrar"} palavra</AdultHoldButton>
       {reveal && <p className="text-sm font-bold" data-testid="drx-ditado-reveal">“{item.target}” — {item.sentence}</p>}
     </form>
   );

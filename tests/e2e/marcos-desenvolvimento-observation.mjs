@@ -17,7 +17,8 @@ try {
     await page.getByRole("heading", { name: "Marcos do Desenvolvimento", exact: true }).waitFor();
     const panel = page.getByRole("tabpanel");
     const observed = panel.getByRole("combobox");
-    const warnings = panel.getByRole("alert");
+    // Curadoria de 15/12/2026: aviso aos pais sem rótulo diagnóstico, como status (não alerta).
+    const warnings = panel.locator('[data-testid="marcos-aviso-consulta"], [data-testid="marcos-aviso-dominio"]');
     assert.equal(await panel.getByRole("checkbox", { checked: true }).count(), 0, "a abertura não pode marcar marcos como atingidos");
     assert.equal(await observed.count(), 12);
     assert.equal(await panel.getByText("12 não avaliados", { exact: true }).count(), 1);
@@ -29,16 +30,17 @@ try {
     await panel.getByText("11 não avaliados", { exact: true }).waitFor();
     for (const index of [1, 2]) await observed.nth(index).selectOption("absent");
     await panel.getByText("2 não atingidos", { exact: true }).waitFor();
-    await warnings.getByText(/2 ou mais marcos ausentes em um domínio/).waitFor();
+    await warnings.getByText(/2 ou mais marcos não atingidos numa mesma área\. Leve estas respostas à consulta/).waitFor();
     for (const index of [3, 4]) await observed.nth(index).selectOption("absent");
-    await warnings.getByText(/4 marcos não atingidos/).waitFor();
+    await warnings.getByText(/4 marcos marcados como não atingidos/).waitFor();
+    assert.equal(await panel.getByText(/encaminhar para avalia|Considerar avalia/i).count(), 0, "sem rótulo diagnóstico para os pais");
     await first.selectOption("unassessed");
     await panel.getByText("0 atingidos", { exact: true }).waitFor();
     await page.getByRole("tab", { name: "2 meses", exact: true }).click();
     await panel.getByText("12 não avaliados", { exact: true }).waitFor();
     assert.equal(await warnings.count(), 0);
     await page.getByRole("tab", { name: "12 meses", exact: true }).click();
-    await warnings.getByText(/4 marcos não atingidos/).waitFor();
+    await warnings.getByText(/4 marcos marcados como não atingidos/).waitFor();
     await page.reload();
     await panel.getByText("12 não avaliados", { exact: true }).waitFor();
     assert.equal(await warnings.count(), 0, "o módulo não persiste observações após reload");

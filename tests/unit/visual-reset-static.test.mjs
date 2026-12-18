@@ -3,7 +3,18 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const main = read("client/src/main.tsx");
-const css = read("client/src/styles/visual-reset.css");
+// Consolidação B1 (2026-12-17): visual-reset.css foi incorporado, sem alteração
+// de conteúdo, como seção de styles/signature-shell.css; as asserções abaixo
+// leem exatamente essa seção, delimitada pelos comentários de origem.
+const shellCss = read("client/src/styles/signature-shell.css");
+function section(name) {
+  const marker = `/* ===== origem: ${name} ===== */`;
+  const start = shellCss.indexOf(marker);
+  assert.ok(start >= 0, `seção ${name} ausente em signature-shell.css`);
+  const next = shellCss.indexOf("/* ===== origem:", start + marker.length);
+  return shellCss.slice(start, next === -1 ? undefined : next);
+}
+const css = section("visual-reset.css");
 const pageHero = read("client/src/components/PageHero.tsx");
 const button = read("client/src/components/ui/button.tsx");
 const card = read("client/src/components/ui/card.tsx");
@@ -11,10 +22,16 @@ const input = read("client/src/components/ui/input.tsx");
 const tabs = read("client/src/components/ui/tabs.tsx");
 const badge = read("client/src/components/ui/badge.tsx");
 
-const proportionImport = main.indexOf('import "./styles/proportion-guards.css"');
-const resetImport = main.indexOf('import "./styles/visual-reset.css"');
-assert.ok(proportionImport >= 0, "proportion guards devem continuar carregados");
-assert.ok(resetImport > proportionImport, "visual-reset deve carregar por último para ser uma camada reversível");
+// Consolidação B1 (2026-12-17): proportion-guards e visual-reset são as duas
+// primeiras seções de signature-shell.css, nessa ordem, carregadas após index.css.
+const indexImport = main.indexOf('import "./index.css"');
+const shellImport = main.indexOf('import "./styles/signature-shell.css"');
+assert.ok(shellImport > indexImport, "signature-shell deve carregar depois de index.css");
+assert.ok(
+  shellCss.indexOf("/* ===== origem: proportion-guards.css ===== */") <
+    shellCss.indexOf("/* ===== origem: visual-reset.css ===== */"),
+  "proportion guards devem preceder visual-reset dentro de signature-shell",
+);
 assert.match(main, /prefers-color-scheme:\s*dark/, "primeiro paint deve respeitar tema do sistema quando não houver preferência salva");
 assert.match(main, /savedTheme === "dark"/, "preferência escura salva deve continuar autoritativa");
 assert.match(main, /savedTheme !== "light" && prefersDark/, "ausência de preferência não pode mais forçar dark mode");
