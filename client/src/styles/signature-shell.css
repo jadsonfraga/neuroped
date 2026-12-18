@@ -613,6 +613,49 @@ header.fixed.md\:hidden {
   }
 }
 
+/* ── Camada C2 · Textura pérola e sombras em dois níveis ─────────────────
+ * (Dossiê Visual Premium, 2026-12-18) A malha de pontos da capa entra no
+ * fundo do shell: pontos de 1px em grade de 24px sobre o pearl, sem
+ * imagem, com a intensidade nomeada em token (e intensidade própria no
+ * escuro — C4). A camada de pontos entra na pilha de fundo vigente do
+ * body (seção premium-app-shell-v12, que é quem pinta o fundo hoje) e
+ * segue o mesmo regime dela: fixa no desktop, rolante em ponteiro grosso
+ * pelo guard de performance em tablets. As sombras do shell ganham DOIS
+ * níveis canônicos — n1 repouso, n2 elevado — nomeados sobre os valores
+ * premium vigentes (nenhum valor muda; o sistema é que ganha nome). */
+:root {
+  --np-shadow-n1: var(--np-premium-shadow);
+  --np-shadow-n2: var(--np-premium-shadow-raised);
+  --np-shell-dot-alpha: 0.05;
+}
+
+.dark {
+  --np-shell-dot-alpha: 0.06;
+}
+
+.shadcn-card {
+  box-shadow: var(--np-shadow-n1), var(--np-premium-inset) !important;
+}
+
+.card-hover:hover,
+.card-premium:hover,
+.hover-elevate:hover {
+  box-shadow: var(--np-shadow-n2) !important;
+}
+
+[data-testid^="home-flow-"] {
+  box-shadow: var(--np-shadow-n1) !important;
+}
+
+[data-testid^="home-flow-"]:hover {
+  box-shadow: var(--np-shadow-n2) !important;
+}
+
+#main-content [role="status"][class*="rounded-3xl"],
+#main-content [role="alert"][class*="rounded-3xl"] {
+  box-shadow: var(--np-shadow-n1) !important;
+}
+
 /* ===== origem: premium-polish-10.css ===== */
 /*
  * NeuroPed — Premium Polish 10
@@ -1155,7 +1198,15 @@ html {
 
 body {
   min-height: 100dvh;
+  /* Camada C2 (2026-12-18): a primeira camada é a malha de pontos da
+     textura pérola — grade de 24px, intensidade no token
+     --np-shell-dot-alpha (seção visual-reset). As camadas ambientes e o
+     regime de attachment (fixo; rolante em ponteiro grosso) não mudam. */
   background:
+    radial-gradient(
+      hsl(var(--foreground) / var(--np-shell-dot-alpha)) 1px,
+      transparent 1.3px
+    ),
     radial-gradient(
       72rem 38rem at 78% -8%,
       var(--np-app-ambient-1),
@@ -1172,6 +1223,7 @@ body {
       transparent 75%
     ),
     hsl(var(--background));
+  background-size: 24px 24px, auto, auto, auto, auto;
   background-attachment: fixed;
 }
 
@@ -2940,6 +2992,113 @@ html:not(.dark) body {
   );
 }
 
+/* Camada C3 (Dossiê Visual Premium, 2026-12-18): o tratamento único da
+   Camada A5 vira SISTEMA fotográfico — figura, variantes de moldura e
+   de enquadramento, legenda editorial abaixo da moldura e grade de
+   galeria. As colocações (quais fotos, em quais telas) são da frente
+   Fotos (PR 1945); este bloco entrega só a linguagem reutilizável, e a
+   página Sobre adota as variantes hero/portrait nas fotos já emolduradas. */
+.np-photo-figure {
+  margin: 0;
+  display: block;
+}
+
+/* Foto principal de uma superfície: borda dourada mais presente e
+   sombra marinho mais profunda que a moldura comum. */
+.np-photo-frame--hero {
+  border-color: hsl(40.6 64.9% 53.1% / 0.55);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.55),
+    0 34px 64px -36px hsl(214.1 75.9% 11.4% / 0.62);
+}
+
+/* Enquadramentos nomeados — vencem o cover-soft genérico (22%) quando a
+   variante está presente: retrato foca mais alto, onde fica o rosto;
+   panorâmica desce um pouco para o contexto. */
+.np-photo-frame.np-photo-frame--portrait img {
+  object-position: center 16%;
+}
+
+.np-photo-frame.np-photo-frame--wide img {
+  object-position: center 32%;
+}
+
+/* Sem o véu duotone — para fotos em que o véu atrapalha a leitura. */
+.np-photo-frame--plain::after {
+  display: none;
+}
+
+/* Legenda editorial ABAIXO da moldura (a caption-bar segue sendo a
+   legenda sobreposta): filete dourado curto + texto discreto. */
+.np-photo-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  padding: 0.6rem 0.15rem 0;
+  font-size: 0.72rem;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  color: hsl(var(--muted-foreground));
+}
+
+.np-photo-caption::before {
+  content: "";
+  flex: none;
+  width: 1.35rem;
+  height: 2px;
+  border-radius: 99px;
+  background: hsl(40.6 64.9% 53.1% / 0.85);
+  transform: translateY(-2px);
+}
+
+/* Grade de galeria: molduras uniformes em 4:3, 2 colunas no celular,
+   3 no tablet e 4 no desktop. */
+.np-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .np-photo-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .np-photo-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.np-photo-grid .np-photo-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+}
+
+.np-photo-grid .np-photo-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Camada C4 (2026-12-18): a moldura no modo escuro — o realce interno
+   branco da versão clara pesa sobre fundo escuro; no escuro ele é
+   contido e a sombra vira profundidade sobre preto. */
+.dark .np-photo-frame {
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.14),
+    0 24px 50px -34px hsl(0 0% 0% / 0.85);
+}
+
+.dark .np-photo-frame--hero {
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.16),
+    0 34px 64px -36px hsl(0 0% 0% / 0.9);
+}
+
 /* Chip de atendimento: onde o cuidado acontece, dito sem abrir outra página. */
 .np-hero-place {
   display: flex;
@@ -3431,4 +3590,33 @@ html:not(.dark) body {
 
 @media (prefers-reduced-motion: reduce) {
   .np-neutral-press { transition: none !important; }
+}
+
+/* ── Camada C1 · Transição de marca capa → app ───────────────────────────
+ * (Dossiê Visual Premium, 2026-12-18) Ao dispensar a capa de entrada, o
+ * App marca <html> com .np-cover-entered por ~1s: o conteúdo principal
+ * (e a tela de login, destino imediato da raiz) sobe em fade curto sob a
+ * saída cerimonial da capa (EntryCover.css). Só opacidade e transform,
+ * nos limites desta camada (≤8px); reduced-motion desliga. */
+@keyframes np-cover-content-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html.np-cover-entered .np-app-shell main,
+html.np-cover-entered .np-signature-login {
+  animation: np-cover-content-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.np-cover-entered .np-app-shell main,
+  html.np-cover-entered .np-signature-login {
+    animation: none;
+  }
 }
