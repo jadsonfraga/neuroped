@@ -43,6 +43,7 @@ const APPROVED_PUBLIC = [
   "/api/public-booking",
   "/api/public-family-portal",
   "/api/public-followup",
+  "/api/public-followup-checkin",
   "/api/public-intake",
   "/api/public-satisfaction",
   "/api/public-scale",
