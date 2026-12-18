@@ -130,4 +130,19 @@ assert.ok(
   "C4: a variante hero da moldura também tem acabamento escuro",
 );
 
+// ── Regressão (CI da PR da Camada C): a auditoria de design conta hex e
+// rgb()/rgba() crus em client/src — inclusive dentro de comentários
+// ("(#1945)" casava com o padrão hex e estourou a catraca 214). Os blocos
+// da Camada C usam só hsl() e tokens; este guarda mantém isso verdade.
+const RAW_COLOR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(/;
+function bloco(texto, marcador) {
+  const i = texto.indexOf(marcador);
+  assert.ok(i >= 0, `bloco ausente: ${marcador}`);
+  return texto.slice(i);
+}
+assert.ok(!RAW_COLOR.test(bloco(visualCss, "Camada C2")), "C2: bloco sem cor crua (hex/rgb)");
+assert.ok(!RAW_COLOR.test(bloco(brandCss, "Camada C3")), "C3/C4: bloco sem cor crua (hex/rgb)");
+assert.ok(!RAW_COLOR.test(bloco(motionCss, "Camada C1")), "C1: bloco de movimento sem cor crua (hex/rgb)");
+assert.ok(!RAW_COLOR.test(coverCss), "C1: EntryCover.css sem cor crua (hex/rgb)");
+
 console.log("camada-c-premium-static: OK");
