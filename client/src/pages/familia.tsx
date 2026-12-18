@@ -5,6 +5,7 @@ import {
   Heart, Baby, BookText, MessageCircle, FileText, ShieldCheck, ArrowRight, Sparkles, PlayCircle,
 } from "lucide-react";
 import { ParentTour } from "@/components/ParentTour";
+import { AreaIllustration } from "@/components/AreaIllustration";
 import { BRASAO } from "@/lib/brasaoAssets";
 import { brandAssets } from "@/components/BrandAssets";
 import { hasSeenParentTour } from "@/data/parentTour";
@@ -99,6 +100,8 @@ export default function FamiliaPage() {
           </figure>
         </div>
       </header>
+
+      <AreaIllustration area="familia" />
 
       <section aria-labelledby="family-welcome-video" className="overflow-hidden rounded-3xl border border-primary/20 bg-card p-4 shadow-sm sm:p-6">
         <div className="grid items-center gap-5 md:grid-cols-[1fr_1.15fr]">
