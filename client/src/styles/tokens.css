@@ -187,8 +187,8 @@
      TIPOGRAFIA
      ==================================================== */
 
-  --font-sans:  Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans:  Inter, "Inter Fallback", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Cormorant Garamond", "Cormorant Garamond Fallback", Georgia, "Times New Roman", serif;
   --font-mono:  "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace;
 
   --text-xs:   0.75rem;    /* 12px */
@@ -319,12 +319,14 @@
   --tour-slate-300: #cbd5e1;
   --tour-slate-400: #94a3b8;
   --tour-ink: #0f172a;
-  --tour-pink: #f472b6;
-  --tour-amber: #f59e0b;
-  --tour-yellow: #fbbf24;
-  --tour-green: #10b981;
-  --tour-sky: #0ea5e9;
-  --tour-violet: #8b5cf6;
+  /* Camada A3 (2026-12-17): acentos da tour trazidos para a paleta
+     assinatura — vinho, teal e dourado substituem rosa/céu/violeta crus. */
+  --tour-pink: #9d174d;
+  --tour-amber: #a88143;
+  --tour-yellow: #e7d5a9;
+  --tour-green: #0f766e;
+  --tour-sky: #14b8a6;
+  --tour-violet: #831843;
 }
 
 /** ── AmbientEffects — orbes decorativos de fundo ────────────────────────── */

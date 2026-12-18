@@ -1,0 +1,65 @@
+name: Novidades em Neuropediatria — coleta diária PubMed
+
+# Coleta diária de artigos recentes do PubMed (API pública gratuita, sem
+# chave), tradução automática gratuita para pt-BR e publicação do JSON que
+# a página /novidades-neuropediatria consome. Sem servidor novo, sem
+# serviço pago: roda no agendamento do GitHub e faz commit do JSON.
+#
+# Cadeia de tradução (scripts/novidades/fetch-novidades.mjs):
+#   1. Argos Translate offline (modelo aberto en->pt, instalado aqui);
+#   2. Google Translate (endpoint público);
+#   3. MyMemory (API gratuita).
+# Se todos falharem, o item é publicado com o texto original marcado —
+# nunca se inventa tradução.
+
+on:
+  schedule:
+    # 06:00 em Petrolina/Recife (UTC-3, sem horário de verão) = 09:00 UTC.
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: novidades-neuropediatria
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    name: Buscar, traduzir e publicar novidades
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Instalar Argos Translate (tradutor offline gratuito)
+        continue-on-error: true
+        run: |
+          pip install --quiet argostranslate
+          python3 scripts/novidades/argos_setup.py
+
+      - name: Coletar artigos do PubMed e traduzir
+        env:
+          NOVIDADES_ARGOS: "1"
+          NCBI_API_KEY: ${{ secrets.NCBI_API_KEY }}
+        run: node scripts/novidades/fetch-novidades.mjs
+
+      - name: Publicar JSON atualizado (somente se mudou)
+        run: |
+          if git diff --quiet -- client/public/data/novidades.json; then
+            echo "Sem novidades hoje: JSON inalterado."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add client/public/data/novidades.json
+          git commit -m "chore(novidades): coleta diária do PubMed ($(date -u +%F))"
+          git push

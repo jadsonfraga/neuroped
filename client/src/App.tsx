@@ -153,6 +153,9 @@ const Aq50Page = lazy(() => import("@/pages/aq50"));
 const ClassificacaoPage = lazy(() => import("@/pages/classificacao"));
 const BallardPage = lazy(() => import("@/pages/ballard"));
 const BibliotecaClinicaPage = lazy(() => import("@/pages/biblioteca-clinica"));
+const NovidadesNeuropediatriaPage = lazy(
+  () => import("@/pages/novidades-neuropediatria"),
+);
 const BibliotecaInstrumentosPage = lazy(
   () => import("@/pages/biblioteca-instrumentos"),
 );
@@ -178,6 +181,7 @@ const AlfabetizacaoFamiliaPage = lazy(() => import("@/pages/alfabetizacao-famili
 const FamiliaPage = lazy(() => import("@/pages/familia"));
 const PortalNovidadesPage = lazy(() => import("@/pages/portal-novidades-safe"));
 const PortalAcessoPage = lazy(() => import("@/pages/portal-acesso"));
+const AreaFamiliaPage = lazy(() => import("@/pages/area-familia"));
 const AcessibilidadePage = lazy(() => import("@/pages/acessibilidade"));
 const SobreNeuropedPage = lazy(() => import("@/pages/sobre-neuroped"));
 const GlossarioPage = lazy(() => import("@/pages/glossario"));
@@ -436,6 +440,10 @@ function AppRouter() {
               component={BibliotecaInstrumentosPage}
             />
             <Route path="/biblioteca-clinica" component={BibliotecaClinicaPage} />
+            <Route
+              path="/novidades-neuropediatria"
+              component={NovidadesNeuropediatriaPage}
+            />
             <Route path="/espasticidade" component={EspasticidadePage} />
             <Route path="/classificacoes" component={ClassificacoesPage} />
             <Route path="/fluxogramas" component={FluxogramasPage} />
@@ -612,6 +620,7 @@ function AppRouter() {
               component={PortalNovidadesPage}
             />
             <Route path="/portal-familia/acesso" component={PortalAcessoPage} />
+            <Route path="/area-familia" component={AreaFamiliaPage} />
             <Route path="/acessibilidade" component={AcessibilidadePage} />
             <Route path="/sobre-neuroped" component={SobreNeuropedPage} />
             <Route path="/glossario" component={GlossarioPage} />

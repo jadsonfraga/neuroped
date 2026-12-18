@@ -1042,6 +1042,26 @@ export function createSyntheticClinicalApi(scenario = {}) {
       return true;
     }
 
+    // Área da família (login de 6 meses): paciente sintético sem credencial
+    // nem conteúdo — mesmas formas vazias que o servidor devolve nesse caso.
+    if (pathname === "/api/live/family-access") {
+      const view = searchParams.get("view");
+      if (view === "messages" || view === "diary") {
+        send(response, 200, { data: [] });
+        return true;
+      }
+      if (view === "uploads") {
+        send(response, 200, { data: [], unseenCount: 0 });
+        return true;
+      }
+      if (view === "evolution") {
+        send(response, 200, { data: { series: [], comments: [], period: null } });
+        return true;
+      }
+      send(response, 200, { data: [], unseenUploads: 0, unreadFamilyMessages: 0 });
+      return true;
+    }
+
     if (pathname === "/api/live/family-portal") {
       if (request.method === "POST") {
         const body = await readBody(request);

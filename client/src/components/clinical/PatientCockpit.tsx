@@ -7,6 +7,7 @@ import type { ClinicalEvent } from "@shared/clinical-core";
 import { TherapyGoalsPanel } from "@/components/clinical/TherapyGoalsPanel";
 import { DiaryReturnPanel } from "@/components/clinical/DiaryReturnPanel";
 import { FamilyPortalPanel } from "@/components/clinical/FamilyPortalPanel";
+import { FamilyAccessPanel } from "@/components/clinical/FamilyAccessPanel";
 import { ConsultaProsaPanel } from "@/components/clinical/ConsultaProsaPanel";
 import { gerarResumoPosConsultaFamilia, hashTexto } from "@/lib/consultaProsa";
 import { AiUseRegistryPanel } from "@/components/clinical/AiUseRegistryPanel";
@@ -270,6 +271,7 @@ export function PatientCockpit({ patientId, scaleCount }: PatientCockpitProps) {
         );
       })()}
       <FamilyPortalPanel patientId={patientId} />
+      <FamilyAccessPanel patientId={patientId} />
       <DiaryReturnPanel patientId={patientId} />
       <AiUseRegistryPanel patientId={patientId} />
 

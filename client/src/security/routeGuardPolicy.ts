@@ -142,6 +142,7 @@ export const READER_CLINICAL_ROUTES = [
   "/classificacao/:id",
   "/ballard",
   "/biblioteca-clinica",
+  "/novidades-neuropediatria",
   "/biblioteca-instrumentos",
   "/espasticidade",
   "/classificacoes",

@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Sparkles, CheckCircle2, XCircle, BookMarked, ShieldCheck } from "lucide-react";
 import { storageStatementForAccessMode } from "@/lib/storageModeStatement";
+import { BRASAO } from "@/lib/brasaoAssets";
 import { useAuth } from "@/contexts/AuthContext";
 
 
@@ -14,6 +15,21 @@ export default function SobreNeuropedPage() {
   const STORAGE = storageStatementForAccessMode(accessMode);
   return (
     <div className="space-y-6 pb-12">
+      {/* Camada Brasão (2026-12-17): cabeçalho largo azul-marinho da página
+          institucional — a página não tinha imagem de marca; a peça entra
+          como placa no topo, acima do cabeçalho textual existente. */}
+      <figure className="overflow-hidden rounded-3xl border border-border shadow-lg">
+        <img
+          src={BRASAO.largoAzul}
+          alt="Dr. Jadson Fraga — Neurologia Infantil"
+          width="960"
+          height="540"
+          loading="lazy"
+          decoding="async"
+          className="w-full object-cover"
+        />
+      </figure>
+
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/15 via-chart-2/10 to-transparent border border-border p-6">
         <div className="flex items-center gap-2 mb-2">
           <Sparkles className="w-6 h-6 text-primary" />

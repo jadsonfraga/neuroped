@@ -1,5 +1,8 @@
 import { roleHasPermission } from "../../../shared/permissions";
 import { getContextUser } from "../auth/_authorization";
+import { generateFamilyCredential } from "../family-access/_shared";
+import { clinicalCryptoReady } from "../tenant/_crypto";
+import type { TenantEnv } from "../tenant/_core";
 import {
   appointmentToApi,
   assertLocalDateTime,
@@ -1255,6 +1258,27 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async (context) => {
         return errorResponse("A consulta mudou durante a atualização. Recarregue a agenda.", "STALE_APPOINTMENT", 409);
       }
       await statusNotice.dispatch();
+      if (status === "completed" && current.patient_id) {
+        // Login da família (migração 0053): nasce sozinho quando a consulta é
+        // concluída, válido por 6 meses da data da consulta. Best-effort por
+        // desenho: qualquer falha aqui NUNCA derruba a agenda. O código não
+        // volta nesta resposta — fica no envelope cifrado de exibição única,
+        // para a recepção revelar uma vez na área do paciente e entregar.
+        try {
+          if (env.DB && clinicalCryptoReady(env as unknown as TenantEnv)) {
+            await generateFamilyCredential(env.DB, env as unknown as TenantEnv, {
+              clinicId,
+              patientId: current.patient_id,
+              createdByUserId: user.id,
+              consultationDate: current.starts_at_local.slice(0, 10),
+              consultationRef: id,
+              revealEnvelope: true,
+            });
+          }
+        } catch (hookError) {
+          console.error("[operations.appointment_status] family-access hook", hookError);
+        }
+      }
       auditTargetType = "appointment";
       auditTargetId = id;
       auditMetadata = { previousStatus: current.status, status };

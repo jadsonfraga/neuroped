@@ -15,7 +15,18 @@ const palette = fs.readFileSync(
 );
 const app = fs.readFileSync("client/src/App.tsx", "utf8");
 const main = fs.readFileSync("client/src/main.tsx", "utf8");
-const css = fs.readFileSync("client/src/styles/flow-os.css", "utf8");
+// Consolidação B1 (2026-12-17): flow-os.css, premium-app-shell-v12.css e
+// premium-polish-10.css foram incorporados, sem alteração de conteúdo, como
+// seções de styles/signature-shell.css; as asserções abaixo leem cada seção.
+const shellCssAll = fs.readFileSync("client/src/styles/signature-shell.css", "utf8");
+function cssSection(name) {
+  const marker = `/* ===== origem: ${name} ===== */`;
+  const start = shellCssAll.indexOf(marker);
+  assert.ok(start >= 0, `seção ${name} ausente em signature-shell.css`);
+  const next = shellCssAll.indexOf("/* ===== origem:", start + marker.length);
+  return shellCssAll.slice(start, next === -1 ? undefined : next);
+}
+const css = cssSection("flow-os.css");
 const layout = fs.readFileSync("client/src/components/Layout.tsx", "utf8");
 const filterPage = [
   fs.readFileSync("client/src/pages/filtro.tsx", "utf8"),
@@ -45,14 +56,8 @@ const serviceWorkerManager = fs.readFileSync(
   "client/src/components/ServiceWorkerManager.tsx",
   "utf8",
 );
-const shellCss = fs.readFileSync(
-  "client/src/styles/premium-app-shell-v12.css",
-  "utf8",
-);
-const polishCss = fs.readFileSync(
-  "client/src/styles/premium-polish-10.css",
-  "utf8",
-);
+const shellCss = cssSection("premium-app-shell-v12.css");
+const polishCss = cssSection("premium-polish-10.css");
 
 // Os destinos da antiga barra seguem acessíveis e em destaque na sidebar.
 for (const [href, label] of [
@@ -85,8 +90,8 @@ assert.doesNotMatch(
 );
 assert.match(
   main,
-  /\.\/styles\/flow-os\.css/,
-  "shell deve carregar o contrato de espaçamento do Flow OS",
+  /\.\/styles\/signature-shell\.css/,
+  "shell deve carregar o contrato de espaçamento do Flow OS (seção flow-os de signature-shell.css, consolidação B1)",
 );
 assert.doesNotMatch(
   css,

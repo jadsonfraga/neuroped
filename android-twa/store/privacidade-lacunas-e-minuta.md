@@ -38,6 +38,16 @@ Lacunas de produto que a política final precisa refletir com verdade:
     o que a família vê e que pedido de contato/lista de espera não é
     agendamento nem reserva de horário.
 
+11. **Página antiga ainda publicada**: `client/public/privacy-policy.html`
+    (e `terms-of-use.html`) é do app de escalas antigo. Cita como contato um
+    e-mail pessoal antigo, diz que a senha fica "armazenada localmente, não
+    transmitida a servidores" (o app atual tem login com servidor) e não
+    menciona contas da equipe nem lista de espera. **Não informar essa URL
+    ao Play.** Decisão do Dr. Jadson: retirar, redirecionar para
+    `/privacidade` ou substituir pelo texto final aprovado. Frase a frase,
+    com o arquivo do código que a contradiz:
+    `politica-no-ar-publico-e-revisor.md`.
+
 ## Minuta (para revisão jurídica — não publicar como final)
 
 **Política de Privacidade do NeuroPed — [versão/data após revisão]**
@@ -55,7 +65,8 @@ Lacunas de produto que a política final precisa refletir com verdade:
    recepção, comunicação operacional com as famílias, registro clínico pela
    clínica, cobrança, segurança e auditoria. [Bases legais por tratamento —
    revisão.]
-4. **Com quem.** Cloudflare (hospedagem e banco), Resend (e-mails
+4. **Com quem.** Cloudflare (hospedagem, banco e transcrição do áudio da
+   escuta clínica pelo Workers AI, se ativada), Resend (e-mails
    transacionais), Asaas (cobrança) e Google (vídeo com IA, somente se
    ativado). [Transferência internacional e cláusulas — revisão.]
 5. **Segurança.** Contatos e dados clínicos cifrados em repouso, isolamento
@@ -67,11 +78,12 @@ Lacunas de produto que a política final precisa refletir com verdade:
 7. **Direitos do titular.** Acesso, correção, exportação e eliminação pelos
    canais [preencher], com prazos [preencher]. Pedidos sobre dados de
    pacientes também podem ser feitos à clínica que atende. A exclusão da
-   conta do app pode ser pedida dentro do app e pelo link [URL pública de
-   exclusão — criar antes de publicar na loja]; dados com guarda legal são
+   conta do app pode ser pedida dentro do app e pelo link público
+   `/exclusao-de-conta` (PR #1744, mergeado; conferir no ar); dados com guarda legal são
    retidos pelo prazo da lei e isso é informado no pedido.
 8. **Crianças e adolescentes.** Dados de menores registrados pela clínica no
-   interesse do atendimento. [Consentimento dos responsáveis — revisão.]
+   interesse do atendimento. Atividades educativas públicas para crianças,
+   se ficarem no app, sem cadastro nem dado clínico [CONFIRMAR]. [Consentimento dos responsáveis — revisão.]
 9. **Alterações.** Cada versão tem identificação e data; versão nova exige
    novo aceite, com registro da versão, da data e da impressão digital do
    texto aceito.

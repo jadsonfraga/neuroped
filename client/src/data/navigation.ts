@@ -25,6 +25,7 @@ import {
   ListChecks,
   MessageCircle,
   Moon,
+  Newspaper,
   PenLine,
   Pill,
   Ruler,
@@ -426,6 +427,7 @@ export const navSections: NavSection[] = [
     title: "REFERÊNCIA",
     items: [
       { href: "/biblioteca-clinica", label: "Biblioteca Clínica · Capítulos", icon: BookOpen, description: "Guias ilustrados, casos didáticos e evidências" },
+      { href: "/novidades-neuropediatria", label: "Novidades em Neuropediatria", icon: Newspaper, description: "Artigos recentes do PubMed, traduzidos automaticamente · atualização diária", aliases: ["Novidades", "PubMed", "Artigos científicos", "Notícias da ciência"] },
       { href: "/instrumentos-padronizados", label: "Instrumentos padronizados", icon: BookOpen },
       { href: "/biblioteca-instrumentos", label: "Biblioteca de instrumentos", icon: ListChecks },
       { href: "/fluxogramas", label: "Fluxogramas", icon: Brain },

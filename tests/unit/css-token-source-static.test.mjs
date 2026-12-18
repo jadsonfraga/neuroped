@@ -4,7 +4,12 @@ import postcss from "postcss";
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const indexCss = read("client/src/index.css");
-const signatureCss = read("client/src/styles/visual-reset.css");
+// Consolidação B1 (2026-12-17): a paleta canônica vive na seção visual-reset
+// de styles/signature-shell.css (conteúdo idêntico ao antigo visual-reset.css).
+const shellCss = read("client/src/styles/signature-shell.css");
+const signatureStart = shellCss.indexOf("/* ===== origem: visual-reset.css ===== */");
+const signatureEnd = shellCss.indexOf("/* ===== origem:", signatureStart + 1);
+const signatureCss = shellCss.slice(signatureStart, signatureEnd === -1 ? undefined : signatureEnd);
 const main = read("client/src/main.tsx");
 const workflow = read(".github/workflows/visual-reset.yml");
 
@@ -34,7 +39,7 @@ function validatePalette(baseSource) {
     const canonical = declarations(signature, selector);
     for (const token of palette) {
       assert.equal(canonical.filter((node) => node.prop === token).length, 1,
-        `${selector} ${token}: exactly one definition must remain in visual-reset.css`);
+        `${selector} ${token}: exactly one definition must remain in the visual-reset section of signature-shell.css`);
       assert.ok(!baseline.some((node) => node.prop === token),
         `${selector} ${token}: index.css must not reintroduce the superseded palette`);
     }
@@ -62,7 +67,8 @@ function validateTokenImport(source) {
 validatePalette(indexCss);
 validateTokenImport(indexCss);
 const baseImport = main.indexOf('import "./index.css"');
-const signatureImport = main.indexOf('import "./styles/visual-reset.css"');
+// Consolidação B1 (2026-12-17): a seção visual-reset chega via signature-shell.css.
+const signatureImport = main.indexOf('import "./styles/signature-shell.css"');
 assert.ok(baseImport >= 0 && signatureImport > baseImport, "keep the established CSS import order");
 function validateCssGate(source) {
   for (const path of ["client/src/**/*.css", "client/public/**/*.css", "client/index.html"]) {
