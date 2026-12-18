@@ -1,5 +1,5 @@
 import { printPlainTextDocument } from "@/lib/printDocument";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { copyText } from "@/lib/shareText";
 import { Link } from "wouter";
 import { ArrowRight, ClipboardCheck, Copy, Printer, Save, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
@@ -41,7 +41,17 @@ const respondentes: Array<{ id: PreConsultaRespondente; label: string }> = [
   { id: "secretaria", label: "Secretária auxiliando" },
 ];
 
+const FioClinicoPreview = import.meta.env.DEV ? lazy(() => import("@/features/fio-clinico/Preview")) : null;
+
 export default function PreConsultaPage() {
+  const routeQuery = window.location.hash.split("?")[1] ?? window.location.search;
+  if (FioClinicoPreview && import.meta.env.VITE_FIO_CLINICO_PREVIEW === "1" && new URLSearchParams(routeQuery).get("fioDemo") === "1") {
+    return <Suspense fallback={<p>Abrindo prévia sintética…</p>}><FioClinicoPreview /></Suspense>;
+  }
+  return <PreConsultaWorkspace />;
+}
+
+function PreConsultaWorkspace() {
   const { accessMode, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const localPersistenceEnabled = !(accessMode === "remote" && isAuthenticated);
