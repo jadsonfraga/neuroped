@@ -7,6 +7,7 @@ import {
 import { ParentTour } from "@/components/ParentTour";
 import { AreaIllustration } from "@/components/AreaIllustration";
 import { BRASAO } from "@/lib/brasaoAssets";
+import { brandAssets } from "@/components/BrandAssets";
 import { hasSeenParentTour } from "@/data/parentTour";
 
 interface FamilyLink {
@@ -47,7 +48,7 @@ export default function FamiliaPage() {
       <header className="relative overflow-hidden rounded-3xl border border-border/60 bg-gradient-to-br from-primary/[0.08] via-card/70 to-chart-2/[0.06] p-6 shadow-sm backdrop-blur sm:p-8">
         <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-gradient-to-br from-primary/20 to-transparent blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-gradient-to-tr from-chart-2/15 to-transparent blur-3xl" />
-        <div className="relative flex flex-col sm:flex-row sm:items-center sm:gap-7">
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
           <div className="min-w-0 flex-1">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Espaço das Famílias
@@ -82,6 +83,20 @@ export default function FamiliaPage() {
               decoding="async"
               className="h-full w-full object-cover"
             />
+          </figure>
+          <figure className="m-0 shrink-0">
+            <img
+              src={brandAssets.photography.scrubMarinho}
+              alt="Dr. Jadson Fraga de polo azul-marinho, gesticulando em conversa à mesa do consultório"
+              width="720"
+              height="720"
+              loading="lazy"
+              decoding="async"
+              className="h-40 w-40 rounded-3xl object-cover object-top shadow-md ring-1 ring-primary/20 sm:h-48 sm:w-48"
+            />
+            <figcaption className="mt-2 max-w-40 text-center text-[11px] font-semibold text-muted-foreground sm:max-w-48">
+              Dr. Jadson Fraga — o médico da sua família neste espaço
+            </figcaption>
           </figure>
         </div>
       </header>

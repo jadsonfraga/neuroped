@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FileText, Printer, RefreshCw, PenSquare, Sparkles, Copy, ClipboardPaste, CheckCircle2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHero } from "@/components/PageHero";
+import { brandAssets } from "@/components/BrandAssets";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -444,6 +445,24 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, appointm
           </Button>
         </div>
       </PageHero>
+
+      {/* Foto do autor apenas na interface da aba — nunca entra no texto,
+          na prévia nem no PDF do laudo. */}
+      <div className="flex items-center gap-3 px-1" data-testid="laudo-autor">
+        <img
+          src={brandAssets.photography.escrevendoMarinho}
+          alt="O médico escrevendo à mesa do consultório, com documentos ao lado"
+          width="720"
+          height="720"
+          loading="lazy"
+          decoding="async"
+          className="h-12 w-12 shrink-0 rounded-2xl object-cover object-top ring-1 ring-border"
+        />
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Editor do {issuer.doctorName || "médico responsável"} · Neuropediatria — o texto gerado aqui é
+          sempre revisado por ele antes de qualquer emissão.
+        </p>
+      </div>
 
       {recuperadoEm && (
         <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
