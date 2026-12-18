@@ -83,6 +83,7 @@ const PUBLIC_API_PATHS = new Set([
   "/api/public-scale",
   "/api/public-family-portal",
   "/api/public-followup",
+  "/api/public-followup-checkin",
   // Confirmação de presença a partir do lembrete (desligada por padrão por
   // ATTENDANCE_CONFIRMATION_ENABLED; sem a flag responde 404). O handler valida
   // o token de 256 bits do link; só registra presença, nunca remarca/cancela.
