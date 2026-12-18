@@ -320,12 +320,31 @@ jobs:
           Não promover o conteúdo para uso clínico até revisão explícita. Esta issue rastreia a revisão; não representa falha da geração ou da auditoria.
           EOF
           )"
-            issue="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "${review_title} in:title" --json number --jq '.[0].number // empty')"
-            if [ -n "$issue" ]; then
-              gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "$body" >/dev/null
+            # A busca textual do GitHub pode devolver títulos de outras datas.
+            # Só reaproveite a issue exata, no repositório e na revisão esperados.
+            local pages matches count
+            pages="$(gh api --method GET --paginate --slurp "repos/${GITHUB_REPOSITORY}/issues" \
+              -f state=open -F per_page=100)" || return 1
+            matches="$(jq -c --arg title "$review_title" \
+              '[.[][] | select(.pull_request == null and .title == $title)]' <<<"$pages")" || return 1
+            count="$(jq -r 'length' <<<"$matches")" || return 1
+            if [ "$count" -gt 1 ]; then
+              echo "::error::Mais de uma issue aberta com o título exato da revisão de $NEUROPED_GENERATION_DATE." >&2
+              return 1
+            elif [ "$count" -eq 1 ]; then
+              issue="$(jq -er --arg branch "$branch" --arg commit "$commit_sha" '
+                .[0] | select(
+                  (((.body // "") | split("\n") | map(rtrimstr("\r"))) |
+                    index("- Branch de revisão: " + $branch) != null and
+                    index("- Commit preservado: " + $commit) != null)
+                ) | .number | select(type == "number")
+              ' <<<"$matches")" || {
+                echo "::error::Issue da data encontrada, mas branch ou commit não conferem." >&2
+                return 1
+              }
             else
-              issue_url="$(gh issue create --repo "$GITHUB_REPOSITORY" --title "$review_title" --body "$body")"
-              issue="$(gh issue view "$issue_url" --repo "$GITHUB_REPOSITORY" --json number --jq .number)"
+              issue_url="$(gh issue create --repo "$GITHUB_REPOSITORY" --title "$review_title" --body "$body")" || return 1
+              issue="$(gh issue view "$issue_url" --repo "$GITHUB_REPOSITORY" --json number --jq .number)" || return 1
             fi
             printf '%s' "$issue"
           }

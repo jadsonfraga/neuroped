@@ -42,6 +42,7 @@
           <h2 id="scale-title"></h2>
           <p id="scale-subtitle" class="muted"></p>
           <p id="scale-instructions" class="muted compact"></p>
+          <p id="scale-respondent" class="muted compact"></p>
           <div class="notice">
             <strong>Importante</strong>
             <p id="safety-notice"></p>
@@ -72,7 +73,7 @@
           <div class="progress-head">
             <span id="progress-label" class="muted compact">0 de 0 respondidos</span>
           </div>
-          <div class="progress-track" aria-hidden="true">
+          <div id="progress-track" class="progress-track" role="progressbar" aria-label="Progresso das respostas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 de 0 respondidos">
             <div id="progress-bar" class="progress-fill"></div>
           </div>
           <div id="items" class="items" role="list"></div>

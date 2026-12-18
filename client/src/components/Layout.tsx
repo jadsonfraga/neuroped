@@ -28,10 +28,13 @@ import { softTap } from "@/lib/softSounds";
 import { haptic } from "@/lib/haptic";
 import { easing, duration, fadeIn } from "@/lib/motion";
 import { SkipNav } from "@/components/SkipNav";
+import { brandAssets } from "@/components/BrandAssets";
+import { BRASAO } from "@/lib/brasaoAssets";
 import { OfflineBanner } from "@/components/ui/VisualStates";
 import {
   featuredNavigation,
-  navSections,
+  buildSidebarNavigation,
+  type NavItem,
   SOCIAL_NAV_SECTION_TITLE,
   getNavigationMatch,
 } from "@/data/navigation";
@@ -60,31 +63,34 @@ import { useUiPreferences } from "@/hooks/useUiPreferences";
 //     herói na cor primária do produto; os demais viram blocos neutros.
 //  2. "Conexões" — Secretaria IA e NeuroPed Conecta, em linhas compactas.
 // O visual vive em styles/sidebar-v13.css; aqui ficam estrutura e estado.
-function FeaturedShortcuts({
-  collapsed,
-  activeHref,
-  canRenderNavItem,
-}: {
+function FeaturedShortcuts({ collapsed, activeHref, items, onNavigate }: {
   collapsed: boolean;
   activeHref?: string;
-  canRenderNavItem: (path: string) => boolean;
+  items: NavItem[];
+  onNavigate: () => void;
 }) {
-  if (IS_PUBLIC_ZONE) return null;
-
-  const visibleFeaturedNavigation = featuredNavigation.filter((item) =>
-    canRenderNavItem(item.href),
-  );
-  if (visibleFeaturedNavigation.length === 0) return null;
+  if (items.length === 0) return null;
+  const visibleFeaturedNavigation = items;
 
   const onPick = () => {
     softTap();
     haptic.select();
+    // Reescolher o destino atual não dispara o efeito de mudança de rota.
+    onNavigate();
   };
   const withLink = (
     item: (typeof featuredNavigation)[number],
     node: React.ReactNode,
+    iconOnly = false,
   ) => (
-    <Link key={item.href} href={item.href}>
+    <Link
+      key={item.href}
+      href={item.href}
+      data-nav-href={item.href}
+      onClick={onPick}
+      aria-current={activeHref === item.href ? "page" : undefined}
+      aria-label={iconOnly ? item.label : undefined}
+    >
       {node}
     </Link>
   );
@@ -105,9 +111,9 @@ function FeaturedShortcuts({
     return withLink(
       item,
       <div
-        onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
+        title={item.description ? `${item.label} — ${item.description}` : item.label}
         className="np-side-hero group"
         data-tone="clinical"
       >
@@ -132,7 +138,6 @@ function FeaturedShortcuts({
     return withLink(
       item,
       <div
-        onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
         title={item.description}
@@ -154,13 +159,12 @@ function FeaturedShortcuts({
       item,
       <div
         title={`${item.label}${item.description ? ` — ${item.description}` : ""}`}
-        aria-label={item.label}
-        onClick={onPick}
         data-active={active || undefined}
         className={`np-side-rail-icon ${golden ? "np-side-rail-icon--golden" : ""}`}
       >
         <Icon className="h-4 w-4" aria-hidden="true" />
       </div>,
+      true,
     );
   });
 
@@ -170,7 +174,6 @@ function FeaturedShortcuts({
     return withLink(
       item,
       <div
-        onClick={onPick}
         data-testid={`featured-${item.label}`}
         data-active={active || undefined}
         title={item.description}
@@ -212,7 +215,7 @@ function FeaturedShortcuts({
   );
 
   return (
-    <div className="px-2 pt-3">
+    <nav className="px-2 pt-3" aria-label="Atalhos do menu lateral">
       {!collapsed ? (
         expanded
       ) : (
@@ -223,7 +226,7 @@ function FeaturedShortcuts({
           </div>
         </>
       )}
-    </div>
+    </nav>
   );
 }
 
@@ -258,6 +261,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { accessMode, isAuthenticated, isLoading, logout, user } = useAuth();
   // Login de visitante: só escalas. Sem clínica, sem páginas institucionais.
   const isVisitor = user?.role === "visitor";
+  const isClinicalNotice = !isPublicRoute(location) && !isVisitor &&
+    (isAuthenticated || (accessMode === "local" && isMasterPinUnlocked()));
   const { soundOn, toggleSound } = useUiPreferences();
   const [dark, setDark] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -266,7 +271,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     if (saved === "light") return false;
     return window.matchMedia("(prefers-color-scheme: dark)").matches;
   });
-  const [collapsed, setCollapsed] = useState(() => {
+  const [desktopCollapsed, setCollapsed] = useState(() => {
     if (typeof window === "undefined") return false;
     return localStorage.getItem("neuroped:sidebar-collapsed") === "1";
   });
@@ -276,6 +281,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       typeof window !== "undefined" &&
       window.matchMedia("(min-width: 1024px)").matches,
   );
+  const collapsed = isDesktop && desktopCollapsed;
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const mobileCloseButtonRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -363,11 +369,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem("neuroped:sidebar-collapsed", collapsed ? "1" : "0");
+      localStorage.setItem("neuroped:sidebar-collapsed", desktopCollapsed ? "1" : "0");
     } catch {
       /* storage indisponível (modo privado/cota) — silencioso */
     }
-  }, [collapsed]);
+  }, [desktopCollapsed]);
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 1024px)");
@@ -481,26 +487,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
     });
   }, [accessMode, logout]);
 
-  // Auto-expande a seção que contém a rota atual e rola o item ativo para a vista
-  // — o usuário sempre vê onde está e os instrumentos vizinhos, sem abrir nada.
-  useEffect(() => {
-    if (isLoading || !navHydrated) return;
-    const match = getNavigationMatch(location);
-    const title = match?.section.title;
-    if (title)
-      setOpenSections((prev) =>
-        prev[title] ? prev : { ...prev, [title]: true },
-      );
-    const href = match?.item.href;
-    if (!href) return;
-    const t = setTimeout(() => {
-      sidebarRef.current
-        ?.querySelector(`[data-nav-href="${CSS.escape(href)}"]`)
-        ?.scrollIntoView({ block: "nearest" });
-    }, 80);
-    return () => clearTimeout(t);
-  }, [location, navHydrated, isLoading, isAuthenticated, user?.role]);
-
   const activeNavigation = getNavigationMatch(location);
   const showClinicalFlow =
     location !== "/" &&
@@ -518,19 +504,27 @@ export function Layout({ children }: { children: React.ReactNode }) {
       localPinConfigured: accessMode === "local" && hasConfiguredMasterPin(),
       localPinUnlocked: accessMode === "local" && isMasterPinUnlocked(),
     });
-  const visibleSections = IS_PUBLIC_ZONE
-    ? navSections
-        .map((s) => ({
-          ...s,
-          items: s.items.filter((i) => isPublicRoute(i.href)),
-        }))
-        .filter((s) => s.items.length > 0)
-    : navSections
-        .map((s) => ({
-          ...s,
-          items: s.items.filter((i) => canRenderNavItem(i.href)),
-        }))
-        .filter((s) => s.items.length > 0);
+  const { shortcuts: visibleShortcuts, sections: visibleSections } = buildSidebarNavigation(
+    IS_PUBLIC_ZONE ? isPublicRoute : canRenderNavItem,
+    IS_PUBLIC_ZONE,
+  );
+  const activeHref = activeNavigation?.item.href;
+  const activeSidebarTitle = visibleSections.find(section => section.items.some(item => item.href === activeHref))?.title;
+  // O grupo real da barra abre quando necessário; um cartão fixo não abre um
+  // segundo grupo para o mesmo destino. No celular fechado não mova a página.
+  useEffect(() => {
+    if (isLoading || !navHydrated || !activeHref) return;
+    if (activeSidebarTitle) {
+      setOpenSections(prev => prev[activeSidebarTitle] ? prev : {...prev, [activeSidebarTitle]:true});
+    }
+    if (!isDesktop && !mobileOpen) return;
+    const timer = window.setTimeout(() => {
+      const matches = sidebarRef.current?.querySelectorAll(`[data-nav-href="${CSS.escape(activeHref)}"]`);
+      Array.from(matches ?? []).find(element => element.getClientRects().length > 0)
+        ?.scrollIntoView({block:"nearest", inline:"nearest"});
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [activeHref, activeSidebarTitle, navHydrated, isLoading, isDesktop, mobileOpen]);
   const flowSteps = [
     "Paciente",
     "Queixa",
@@ -544,7 +538,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     ? visibleSections
     : visibleSections.filter(
         (section) =>
-          !section.title || section.title === activeNavigation?.section.title,
+          !section.title || section.title === activeSidebarTitle,
       );
 
   async function handleSessionAction() {
@@ -609,7 +603,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               }}
             >
               <img
-                src="/dr-jadson-shield-badge.webp"
+                src={BRASAO.escudo}
                 alt="Dr. Jadson Fraga"
                 width="256"
                 height="256"
@@ -759,7 +753,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               }}
             >
               <img
-                src="/dr-jadson-shield-badge.webp"
+                src={BRASAO.escudo}
                 alt="Dr. Jadson Fraga"
                 width="256"
                 height="256"
@@ -776,14 +770,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
           {!collapsed && (
             <div className="overflow-hidden flex-1">
-              <h1
+              {/* Marca da barra lateral não é o título da página: cada página já
+                  tem o próprio h1 (dossiê 11/12/2026, P1 — dois H1 na home). */}
+              <p
                 className="text-base tracking-tight text-sidebar-foreground leading-tight"
                 style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
+                data-testid="sidebar-brand-name"
               >
-                NeuroPed
-              </h1>
+                Dr. Jadson Fraga
+              </p>
               <p className="text-[10px] font-semibold uppercase tracking-widest text-primary leading-tight mt-0.5">
-                Neuropediatria
+                NeuroPed SDG · Neuropediatria
               </p>
             </div>
           )}
@@ -828,8 +825,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Search className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
             {!collapsed && (
               <>
-                <span className="text-xs">Buscar escala, teste ou módulo</span>
-                <kbd className="ml-auto hidden text-[10px] font-mono px-1.5 py-0.5 rounded border border-sidebar-border bg-background/50 lg:inline-flex">
+                <span className="min-w-0 truncate whitespace-nowrap text-xs">Buscar escala, teste ou módulo</span>
+                <kbd className="ml-auto hidden shrink-0 whitespace-nowrap text-[10px] font-mono px-1.5 py-0.5 rounded border border-sidebar-border bg-background/50 lg:inline-flex">
                   Ctrl K
                 </kbd>
               </>
@@ -845,14 +842,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* Contexto SaaS: o servidor continua sendo a autoridade de autorização. */}
         {!isVisitor && <ClinicSwitcher collapsed={collapsed} />}
 
-        {/* Aplicativo externo: mesma política das conexões, sem dados na URL. */}
-        {!isLoading && !IS_PUBLIC_ZONE && canRenderNavItem("/conecta") && (
-          <DrJadsoneyeShortcut
-            collapsed={collapsed}
-            onNavigate={() => setMobileOpen(false)}
-          />
-        )}
-
         {/* Atalhos em destaque */}
         {/* A hierarquia depende da sessão resolvida. Mostrar só as conexões
             públicas durante o bootstrap e inserir os cartões clínicos depois
@@ -861,7 +850,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <FeaturedShortcuts
             collapsed={collapsed}
             activeHref={activeNavigation?.item.href}
-            canRenderNavItem={canRenderNavItem}
+            items={visibleShortcuts}
+            onNavigate={() => setMobileOpen(false)}
           />
         )}
         <div className="np-side-divider mx-3 mt-3 border-t border-sidebar-border/60" />
@@ -869,7 +859,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* Navigation */}
         <nav
           id="sidebar-nav"
-          className="py-2 px-2 space-y-1"
+          className="py-2 px-2 space-y-2"
           aria-label="Navegação principal em grupos recolhíveis"
         >
           {renderedSections.map((section, si) => {
@@ -889,11 +879,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
                         [sectionKey]: !(prev[sectionKey] ?? false),
                       }))
                     }
-                    className="flex w-full items-center gap-2 rounded-lg px-3 pt-3 pb-1 text-left text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex w-full items-center gap-2 min-h-11 rounded-lg px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     aria-expanded={sectionOpen}
                     aria-controls={`nav-section-${si}`}
                   >
-                    <span className="flex-1 truncate">{section.title}</span>
+                    <span className="flex-1 min-w-0 break-words">{section.title}</span>
                     <ChevronDown
                       className={`h-3.5 w-3.5 transition-transform ${sectionOpen ? "rotate-180" : ""}`}
                       style={{
@@ -940,9 +930,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
                           <Link
                             key={`${sectionKey}-${item.href}-${item.label}`}
                             href={item.href}
+                            aria-current={active ? "page" : undefined}
+                            aria-label={collapsed ? item.label : undefined}
                           >
                             <div
-                              title={priority ? `${item.label} — acesso prioritário` : undefined}
+                              title={priority ? `${item.label} — acesso prioritário` : item.label}
                               data-testid={`nav-${item.label}`}
                               data-nav-href={item.href}
                               data-tone={tone}
@@ -959,12 +951,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
                                 aria-hidden="true"
                               />
                               {!collapsed && (
-                                <span className="np-nav-item__label text-xs truncate">
+                                <span className="np-nav-item__label text-xs min-w-0 leading-tight break-words">
                                   {item.label}
                                 </span>
                               )}
                               {collapsed && (
-                                <span className="np-nav-item__label text-xs truncate lg:hidden">
+                                <span className="np-nav-item__label text-xs min-w-0 leading-tight break-words lg:hidden">
                                   {item.label}
                                 </span>
                               )}
@@ -1007,6 +999,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
+        {/* Acesso externo ao fim, sem dados na URL ou mudança de permissão. */}
+        {!isLoading && !IS_PUBLIC_ZONE && canRenderNavItem("/conecta") && (
+          <DrJadsoneyeShortcut
+            collapsed={collapsed}
+            onNavigate={() => setMobileOpen(false)}
+          />
+        )}
+
         </div>
 
         {/* Rodapé: identidade da sessão primeiro, utilitários depois. */}
@@ -1017,12 +1017,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <div
               className={`np-side-session ${collapsed ? "np-side-session--rail" : ""}`}
             >
-              <span
-                aria-hidden="true"
-                className={`np-side-session__avatar ${collapsed ? "lg:hidden" : ""}`}
-              >
-                {sessionInitials(user.name)}
-              </span>
+              {/jadson fraga/i.test(user.name) ? (
+                <img
+                  src={brandAssets.photography.avatarEditorial}
+                  alt=""
+                  aria-hidden="true"
+                  loading="lazy"
+                  decoding="async"
+                  className={`np-side-session__avatar object-cover ${collapsed ? "lg:hidden" : ""}`}
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className={`np-side-session__avatar ${collapsed ? "lg:hidden" : ""}`}
+                >
+                  {sessionInitials(user.name)}
+                </span>
+              )}
               <span
                 className={`np-side-session__id ${collapsed ? "lg:hidden" : ""}`}
               >
@@ -1169,6 +1180,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
               )}
             </Button>
           </div>
+          {/* Camada Brasão: detalhe monoline dourado (alfa real) acima da
+              assinatura do rodapé — discreto, some junto dela ao recolher. */}
+          <img
+            src={BRASAO.monolineEscudo}
+            alt=""
+            aria-hidden="true"
+            width="192"
+            height="192"
+            decoding="async"
+            className={`mx-auto mb-2 h-10 w-10 opacity-75 ${collapsed ? "lg:hidden" : ""}`}
+          />
+          {/* Assinatura discreta da marca no rodapé da barra lateral. */}
+          <p
+            className={`np-side-brandline ${collapsed ? "lg:hidden" : ""}`}
+            data-testid="sidebar-brand-footer"
+          >
+            NeuroPed SDG · Soli Deo Gloria
+          </p>
         </div>
       </aside>
 
@@ -1207,10 +1236,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         )}
         <div className="np-app-content p-3 md:p-5 max-w-[1600px] mx-auto">
           <div ref={routeContentRef} className="min-h-[calc(100vh-4rem)]">{children}</div>
-          {/* Aviso educativo: síntese sempre visível; fundamentação completa sob demanda. */}
+          {/* O aviso segue a área aberta ou profissional, sem chamar prontuário de uso educativo. */}
           <aside
             role="note"
-            aria-label="Aviso de finalidade educativa"
+            aria-label={isClinicalNotice ? "Aviso de apoio à prática clínica" : "Aviso de finalidade educativa"}
             className="np-legal-disclosure mt-8 rounded-2xl border border-amber-300/55 bg-amber-50/75 px-3.5 py-3 text-amber-950 shadow-sm dark:border-amber-800/45 dark:bg-amber-950/25 dark:text-amber-100"
           >
             <details className="group">
@@ -1219,8 +1248,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   ⚕️
                 </span>
                 <span className="flex-1">
-                  Uso educativo — não substitui avaliação, diagnóstico ou
-                  conduta profissional.
+                  {isClinicalNotice
+                    ? "Apoio à prática clínica — revise resultados e condutas antes de registrar."
+                    : "Uso educativo — não substitui avaliação, diagnóstico ou conduta profissional."}
                 </span>
                 <span className="rounded-full border border-amber-400/45 bg-white/55 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.08em] text-amber-900 transition group-open:hidden dark:bg-white/5 dark:text-amber-100">
                   Detalhes
@@ -1230,13 +1260,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </span>
               </summary>
               <div className="mt-3 border-t border-amber-300/45 pt-3 text-[12px] leading-relaxed text-amber-900 dark:border-amber-800/45 dark:text-amber-100">
-                O NeuroPed é uma ferramenta de{" "}
-                <strong className="font-semibold">informação e educação</strong>
-                . Não é dispositivo médico e não realiza diagnóstico, prescrição
-                ou tratamento. O conteúdo não estabelece relação médico-paciente
-                e não substitui consulta, avaliação ou conduta de profissional
-                habilitado. Em caso de dúvida, sintoma ou urgência, procure um
-                médico ou serviço de saúde.{" "}
+                {isClinicalNotice ? (
+                  <>
+                    Os recursos desta área apoiam o trabalho do profissional.
+                    Confira dados, fontes e parâmetros no contexto do paciente
+                    antes de registrar ou assinar uma conduta. A decisão clínica
+                    permanece com o profissional responsável.{" "}
+                  </>
+                ) : (
+                  <>
+                    O NeuroPed é uma ferramenta de{" "}
+                    <strong className="font-semibold">informação e educação</strong>.
+                    Não é dispositivo médico e não realiza diagnóstico, prescrição
+                    ou tratamento. O conteúdo não estabelece relação médico-paciente
+                    e não substitui consulta, avaliação ou conduta de profissional
+                    habilitado. Em caso de dúvida, sintoma ou urgência, procure um
+                    médico ou serviço de saúde.{" "}
+                  </>
+                )}
                 {isVisitor ? null : (
                   <>
                     <Link
@@ -1258,7 +1299,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               legível de fato. */}
           <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-center text-[11px] leading-relaxed text-muted-foreground">
             <img
-              src="/dr-jadson-shield-badge.webp"
+              src={BRASAO.escudo}
               alt=""
               width="256"
               height="256"

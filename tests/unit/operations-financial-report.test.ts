@@ -153,6 +153,7 @@ for (const [startsAtLocal, serviceId, patientName] of seeds) {
     startsAtLocal,
     patientName,
     guardianName: `Resp. ${patientName.slice(0, 10)}`,
+    guardianPhone: "+5587999990000",
   });
   assert.equal(created.status, 200, `${startsAtLocal}: ${JSON.stringify(created.body)}`);
 }
@@ -180,15 +181,12 @@ assert.equal((await pay("2031-04-01T00:00", "paid", "pix")).status, 200, "fora d
 }
 
 // Estados: 20/03 falta, 15/03 cancelada (estornada), 10/03 09h concluída.
+// Semeados direto no banco: são o período já decorrido do relatório, e a API
+// (corretamente) não registra falta/check-in em dia futuro.
 {
-  const id20 = idAt("2031-03-20T09:00");
-  assert.equal((await post("prof-a", "professional", { action: "appointment_status", id: id20, status: "no_show" })).status, 200);
-  const id15 = idAt("2031-03-15T09:00");
-  assert.equal((await post("prof-a", "professional", { action: "appointment_status", id: id15, status: "cancelled" })).status, 200);
-  const id10 = idAt("2031-03-10T09:00");
-  for (const status of ["checked_in", "in_care", "completed"]) {
-    assert.equal((await post("prof-a", "professional", { action: "appointment_status", id: id10, status })).status, 200, status);
-  }
+  raw.prepare(`UPDATE appointments SET status = 'no_show' WHERE id = ?`).run(idAt("2031-03-20T09:00"));
+  assert.equal((await post("prof-a", "professional", { action: "appointment_status", id: idAt("2031-03-15T09:00"), status: "cancelled" })).status, 200);
+  raw.prepare(`UPDATE appointments SET status = 'completed' WHERE id = ?`).run(idAt("2031-03-10T09:00"));
 }
 
 // ── 1. Totais do período (bordas inclusivas, fora do período excluído) ──────
@@ -240,12 +238,12 @@ assert.equal((await pay("2031-04-01T00:00", "paid", "pix")).status, 200, "fora d
   const pendingDay = await report("prof-a", "professional", "2031-03-20", "2031-03-31");
   // 20/03 falta (não conta), 25/03 cortesia, 31/03 pago.
   assert.equal(pendingDay.body.summary.pendingCents, 0);
-  const created = await post("prof-a", "professional", { action: "create_appointment", serviceId: retorno, startsAtLocal: "2031-03-28T10:00", patientName: "Hugo" });
+  const created = await post("prof-a", "professional", { action: "create_appointment", serviceId: retorno, startsAtLocal: "2031-03-28T10:00", patientName: "Hugo", guardianName: "Resp. Hugo", guardianPhone: "+5587999990000" });
   assert.equal(created.status, 200);
   const noValue = await pay("2031-03-28T10:00", "pending", null, null);
   assert.equal(noValue.status, 200);
   raw.prepare(`UPDATE appointments SET amount_cents = NULL WHERE starts_at_local = '2031-03-28T10:00'`).run();
-  const created2 = await post("prof-a", "professional", { action: "create_appointment", serviceId: consulta, startsAtLocal: "2031-03-29T10:00", patientName: "Íris" });
+  const created2 = await post("prof-a", "professional", { action: "create_appointment", serviceId: consulta, startsAtLocal: "2031-03-29T10:00", patientName: "Íris", guardianName: "Resp. Íris", guardianPhone: "+5587999990000" });
   assert.equal(created2.status, 200);
   const after = await report("prof-a", "professional", "2031-03-20", "2031-03-31");
   assert.equal(after.body.summary.pendingCents, 80000, "consulta pendente com valor entra em a receber");

@@ -21,16 +21,17 @@ import { captureOwnerPdfScope, loadOwnerPdfFacsimile } from "@/lib/ownerPdfFacsi
 import { prepareSignaturePng } from "@/lib/renderizador/signature-image.mjs";
 import { hasUnfilledTableTemplate } from "@/lib/renderizador/table-editor.mjs";
 import { structurePastedText, type StructuredText } from "@/lib/renderizador/auto-structure.mjs";
+import { auditar5A, motivosParaNaoLiberarPdf, type AprovacaoPant, type Auditoria5A } from "@/lib/laudo/fluxoPant";
 type ReleaseArtwork = { image: string; source: "owner_private" | "device_scoped" | "none"; assertSameScope: () => void };
 
 export default function RenderizadorPage() {
   const { user } = useAuth();
   const { activeClinicId } = useClinic();
   const scope = user?.id && activeClinicId ? encodeURIComponent(user.id) + ":" + encodeURIComponent(activeClinicId) : "";
-  return <RenderizadorSession key={scope} scope={scope} />;
+  return <RenderizadorSession key={scope} scope={scope} approverId={user?.id ?? ""} />;
 }
 
-function RenderizadorSession({ scope }: { scope: string }) {
+function RenderizadorSession({ scope, approverId }: { scope: string; approverId: string }) {
   const [md, setMd] = useState(""),
     [name, setName] = useState(""),
     [patient, setPatient] = useState(""),
@@ -141,7 +142,7 @@ function RenderizadorSession({ scope }: { scope: string }) {
     setDetail("Exemplo sem dados clínicos");
     setTab("editor");
   }
-  async function render(released = false, artwork?: ReleaseArtwork) {
+  async function render(released = false, artwork?: ReleaseArtwork, aprovacao?: AprovacaoPant) {
     if (!md.trim() || !patient.trim()) {
       setError("Adicione o texto do laudo e informe o nome para a capa.");
       return;
@@ -164,6 +165,20 @@ function RenderizadorSession({ scope }: { scope: string }) {
       setError("Gere e revise primeiro o PDF de rascunho antes de autorizar a versão definitiva.");
       return;
     }
+    // PDF definitivo só após auditoria 5-A e aprovação explícita ligada ao
+    // hash do texto revisado; qualquer elo ausente/divergente bloqueia.
+    const draftAudit = (manifest?.auditoria_5a ?? null) as Auditoria5A | null;
+    if (released) {
+      const motivos = motivosParaNaoLiberarPdf({
+        markdownSha256Atual: typeof manifest?.markdown_sha256 === "string" ? manifest.markdown_sha256 : null,
+        auditoria: draftAudit,
+        aprovacao: aprovacao ?? null,
+      });
+      if (motivos.length) {
+        setError("Versão definitiva bloqueada (" + motivos.join(", ") + "). Gere o rascunho, leia a auditoria 5-A e aprove este texto.");
+        return;
+      }
+    }
     const job = ++generation.current;
     setApproved(false);
     if (!released) setReviewPending(false);
@@ -183,8 +198,8 @@ function RenderizadorSession({ scope }: { scope: string }) {
         }),
       ]);
       const [regular, bold, italic, logo] = assetsJson as { data: string }[];
-      const acceptedAt = released ? new Date().toISOString() : null;
-      const meta = { patient: patient.trim(), detail, title, subtitle, releaseStatus: released ? "definitive" : "draft", releaseAcceptedAt: acceptedAt };
+      const acceptedAt = released ? aprovacao!.aprovadoEm : null;
+      const meta = { patient: patient.trim(), detail, title, subtitle, releaseStatus: released ? "definitive" as const : "draft" as const, releaseAcceptedAt: acceptedAt };
       artwork?.assertSameScope();
       const signatureApplied = Boolean(released && artwork?.image);
       const blob = createPdfBlob(jsPDF, prepared.markdown, meta, {
@@ -203,6 +218,10 @@ function RenderizadorSession({ scope }: { scope: string }) {
         hash(await blob.arrayBuffer()),
         signatureApplied && artwork ? hash(new TextEncoder().encode(artwork.image).buffer as ArrayBuffer) : null,
       ]);
+      // O texto aprovado tem de ser, byte a byte, o texto renderizado.
+      if (released && markdownHash !== aprovacao!.markdownSha256) {
+        throw Error("O texto mudou depois da aprovação (hash divergente). Gere um novo rascunho e aprove novamente.");
+      }
       artwork?.assertSameScope();
       if (job !== generation.current) return;
       const nextManifest = {
@@ -221,6 +240,12 @@ function RenderizadorSession({ scope }: { scope: string }) {
         metadata: meta,
         release_status: released ? "definitive_after_medical_review" : "draft_not_released",
         medical_acceptance_at: acceptedAt,
+        medical_acceptance_by: released ? aprovacao!.aprovadoPor : null,
+        approved_markdown_sha256: released ? aprovacao!.markdownSha256 : null,
+        // Auditoria 5-A: só aponta, fora do laudo; vale para este hash.
+        auditoria_5a: released
+          ? draftAudit
+          : { executadaEm: new Date().toISOString(), markdownSha256: markdownHash, achados: auditar5A(md) },
         handwritten_signature_applied: signatureApplied,
         handwritten_signature_source: signatureApplied ? artwork?.source : "none",
         handwritten_signature_data_url_sha256: imageHash,
@@ -261,7 +286,12 @@ function RenderizadorSession({ scope }: { scope: string }) {
       assertSameScope();
       if (releaseGeneration !== generation.current) return;
       if (!selected && !window.confirm("Nenhuma assinatura manuscrita está cadastrada neste navegador. A versão definitiva sairá só com a linha para assinar à caneta. Gerar assim mesmo?")) return;
-      await render(true, { image: selected, source: ownerImage ? "owner_private" : signature ? "device_scoped" : "none", assertSameScope });
+      const aprovacao: AprovacaoPant = {
+        aprovadoPor: approverId,
+        aprovadoEm: new Date().toISOString(),
+        markdownSha256: typeof manifest?.markdown_sha256 === "string" ? manifest.markdown_sha256 : "",
+      };
+      await render(true, { image: selected, source: ownerImage ? "owner_private" : signature ? "device_scoped" : "none", assertSameScope }, aprovacao);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível verificar a imagem manuscrita.");
     } finally {
@@ -279,6 +309,7 @@ function RenderizadorSession({ scope }: { scope: string }) {
   }
   function download() {
     if (!url || !approved || busy || manifest?.release_status !== "definitive_after_medical_review") return;
+    if (!manifest.approved_markdown_sha256 || manifest.approved_markdown_sha256 !== manifest.markdown_sha256) return;
     const a = document.createElement("a");
     a.href = url;
     a.download =
@@ -618,6 +649,25 @@ function RenderizadorSession({ scope }: { scope: string }) {
                   {!approved && (
                     <button className="text-button" disabled={busy} onClick={downloadDraft}>Baixar PDF de rascunho — não liberado</button>
                   )}
+                  {(() => {
+                    const audit = manifest?.auditoria_5a as Auditoria5A | undefined;
+                    if (!audit) return null;
+                    return (
+                      <div className="clinical-review-note" role="status" aria-label="Auditoria 5-A">
+                        <strong>Auditoria 5-A (só aponta; não altera o texto nem entra no laudo):</strong>{" "}
+                        {audit.achados.length === 0
+                          ? "sem apontamentos mecânicos neste texto. A leitura integral continua sua."
+                          : audit.achados.length + " apontamento(s) para a sua decisão antes de aprovar."}
+                        {audit.achados.length > 0 && (
+                          <ul>
+                            {audit.achados.map((a, i) => (
+                              <li key={i}><b>{a.codigo}</b> — {a.detalhe} <em>“{a.trecho}”</em></li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    );
+                  })()}
                   <p className="clinical-review-note">O renderizador não valida nem altera a prescrição. Confira a dose por administração, os horários e cada mudança temporal. Ao confirmar abaixo, será gerada uma nova versão definitiva, identificada como revisada.</p>
                   <label className="approval">
                     <input
@@ -632,7 +682,7 @@ function RenderizadorSession({ scope }: { scope: string }) {
                         }
                       }}
                     />{" "}
-                    Revisei o conteúdo integral, todas as páginas e cada orientação de dose, horário e mudança temporal. Autorizo esta versão para exportação{signature ? ", com a minha assinatura manuscrita cadastrada neste aparelho." : "; se houver imagem privada do titular, ela será incluída."}
+                    Revisei o conteúdo integral, todas as páginas, a auditoria 5-A e cada orientação de dose, horário e mudança temporal. Autorizo esta versão (hash registrado no manifesto) para exportação{signature ? ", com a minha assinatura manuscrita cadastrada neste aparelho." : "; se houver imagem privada do titular, ela será incluída."}
                   </label>
                   <button
                     className="primary"

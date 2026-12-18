@@ -1,0 +1,115 @@
+name: Android TWA — compilar e validar AAB de teste
+
+# Prova que o pacote Android (TWA) compila com o package id e o nome
+# decididos. O AAB sai assinado com uma chave DESCARTAVEL criada no proprio
+# job e NAO e publicado como artefato: se ele fosse o primeiro envio ao Play,
+# essa chave viraria a chave de upload e se perderia com o job. O AAB que vai
+# ao teste interno e gerado e assinado pelo Dr. Jadson, com a chave de upload
+# dele (android-twa/store/lancamento-e-assinatura.md).
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "android-twa/**"
+      - "client/public/manifest.json"
+      - "client/public/icon-*.png"
+      - "tests/unit/android-twa-static.test.mjs"
+      - ".github/workflows/android-twa-aab.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    name: AAB de teste — gerar projeto, compilar, assinar com chave descartável e validar
+    timeout-minutes: 30
+    env:
+      # Host so para o build de teste; o dominio definitivo segue decisao do
+      # Dr. Jadson e o modelo do repositorio continua parametrizado.
+      NEUROPED_ANDROID_HOST: neuroped.pages.dev
+      EXPECTED_PACKAGE: br.com.superneuroped.app
+      EXPECTED_NAME: "NeuroPed - Dr. Jadson"
+      BUBBLEWRAP_CORE_VERSION: "1.28.1"
+      BUNDLETOOL_VERSION: "1.17.2"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Contrato estático do pacote
+        run: node tests/unit/android-twa-static.test.mjs
+
+      - name: JDK 17 e SDK Android 36
+        run: |
+          set -euo pipefail
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+
+      - name: Bubblewrap core (fora do repositório)
+        run: npm install --prefix "$RUNNER_TEMP/bw" --no-save --no-audit --no-fund "@bubblewrap/core@$BUBBLEWRAP_CORE_VERSION"
+
+      - name: Chave descartável só deste job
+        run: |
+          set -euo pipefail
+          pass="$(openssl rand -hex 24)"
+          echo "::add-mask::$pass"
+          echo "TEST_KEY_PASS=$pass" >> "$GITHUB_ENV"
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/teste-descartavel.keystore" \
+            -storetype PKCS12 -alias teste-descartavel -keyalg RSA -keysize 2048 -validity 1 \
+            -storepass "$pass" -keypass "$pass" -dname "CN=Teste descartavel, O=CI"
+
+      - name: Gerar projeto Android
+        run: |
+          NODE_PATH="$RUNNER_TEMP/bw/node_modules" \
+          NEUROPED_TEST_KEYSTORE="$RUNNER_TEMP/teste-descartavel.keystore" \
+          node android-twa/scripts/generate-test-project.mjs "$RUNNER_TEMP/twa"
+
+      - name: Compilar AAB (release)
+        working-directory: ${{ runner.temp }}/twa
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace bundleRelease
+          ls -l app/build/outputs/bundle/release/
+
+      - name: Assinar com a chave descartável e conferir assinatura
+        working-directory: ${{ runner.temp }}/twa
+        run: |
+          set -euo pipefail
+          aab=app/build/outputs/bundle/release/app-release.aab
+          jarsigner -keystore "$RUNNER_TEMP/teste-descartavel.keystore" -storepass "$TEST_KEY_PASS" \
+            -sigalg SHA256withRSA -digestalg SHA-256 "$aab" teste-descartavel
+          jarsigner -verify "$aab" | tee "$RUNNER_TEMP/verify.txt"
+          grep -q "jar verified" "$RUNNER_TEMP/verify.txt"
+
+      - name: Validar manifest do AAB (bundletool)
+        working-directory: ${{ runner.temp }}/twa
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" \
+            "https://github.com/google/bundletool/releases/download/$BUNDLETOOL_VERSION/bundletool-all-$BUNDLETOOL_VERSION.jar"
+          aab=app/build/outputs/bundle/release/app-release.aab
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle "$aab"
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle "$aab" > "$RUNNER_TEMP/AndroidManifest.xml"
+          cat "$RUNNER_TEMP/AndroidManifest.xml"
+          grep -q "package=\"$EXPECTED_PACKAGE\"" "$RUNNER_TEMP/AndroidManifest.xml"
+          grep -q 'android:targetSdkVersion="36"' "$RUNNER_TEMP/AndroidManifest.xml"
+          grep -q 'android:minSdkVersion="24"' "$RUNNER_TEMP/AndroidManifest.xml"
+          grep -q "android:permission.POST_NOTIFICATIONS" "$RUNNER_TEMP/AndroidManifest.xml" && { echo "permissao de notificacao inesperada"; exit 1; } || true
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump resources --bundle "$aab" --values > "$RUNNER_TEMP/resources.txt"
+          grep -q "\"$EXPECTED_NAME\"" "$RUNNER_TEMP/resources.txt"
+          grep -q "https://$NEUROPED_ANDROID_HOST/" "$RUNNER_TEMP/resources.txt"
+          echo "AAB de teste OK: $EXPECTED_PACKAGE, nome \"$EXPECTED_NAME\", target 36, assinatura descartável verificada."

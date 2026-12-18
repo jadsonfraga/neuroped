@@ -46,13 +46,14 @@ const clinicalFiles = [
   "functions/api/results.ts",
 ];
 
-// Triagem sem cadastro: deve continuar pública, efêmera e sem contaminar o estado persistente.
+// Triagem sem cadastro: efêmera e sem contaminar o estado persistente. Desde a
+// curadoria de 15/12/2026 é da equipe (login), não mais pública.
 assert.match(home, /filtro-escalas\?mode=flash/);
 assert.match(filtro, /Modo efêmero — saia da tela e os dados somem/);
 assert.match(filtro, /sessionStorage\.setItem\(\s*FLASH_STORAGE_KEY/);
 assert.match(filtro, /sessionStorage\.removeItem\(FLASH_STORAGE_KEY/);
 assert.match(filtro, /if \(flashMode\) return;/);
-assert.match(publicRoutes, /"\/filtro-escalas"/);
+assert.doesNotMatch(publicRoutes, /^\s*"\/filtro-escalas",/m);
 
 // Portal familiar não pode reintroduzir CPF-como-senha nem liberar documentos remotos anonimamente.
 assert.doesNotMatch(portalFamilia, /CPF\s+como\s+senha|senha\s*=\s*CPF/i);
@@ -223,13 +224,18 @@ assert.match(pageMascotDecor, /path\.startsWith\("\/generic-scale\/"\)/);
 assert.doesNotMatch(pageMascotDecor, /onClick=/);
 for (const fileName of [
   "dr-jadson-logo-super.jpeg",
-  "dr-jadson-consultorio-superman.jpeg",
   "dr-jadson-arte.jpeg",
   "dr-jadson-selfie.jpeg",
+]) {
+  assert.match(pageMascotDecor, new RegExp(fileName.replaceAll(".", "\\.")));
+}
+// Dossiê 11/12/2026, P0 item 3: personagens de terceiros fora de produção.
+for (const fileName of [
+  "dr-jadson-consultorio-superman.jpeg",
   "dr-jadson-consultorio-batman.jpeg",
   "dr-jadson-consultorio-full.jpeg",
 ]) {
-  assert.match(pageMascotDecor, new RegExp(fileName.replaceAll(".", "\\.")));
+  assert.doesNotMatch(pageMascotDecor, new RegExp(fileName.replaceAll(".", "\\.")), `${fileName} não pode voltar ao acervo em cameo`);
 }
 assert.equal(
   existsSync(resolve(root, "client/public/neuroped-mascot-premium.webp")),

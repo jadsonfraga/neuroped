@@ -327,6 +327,18 @@ export function getImplementationStatus(
   return "complete";
 }
 
+/**
+ * A página /generic-scale/:id só abre a APLICAÇÃO pontuável (runner ou itens)
+ * quando o catálogo considera o instrumento completo. Instrumento incompleto
+ * (ex.: fonte declara N itens e o acervo tem menos — `metadata_only` com
+ * pendência) não pontua, não interpreta e não aparece como oficial: abre a
+ * ficha com a pendência. Id fora do catálogo não tem contrato a violar e
+ * segue o acervo interativo.
+ */
+export function aplicacaoInterativaLiberada(scale: ScaleEntry | undefined): boolean {
+  return !scale || getImplementationStatus(scale) === "complete";
+}
+
 export function getImplementationLabel(status: ImplementationStatus): string {
   switch (status) {
     case "complete":

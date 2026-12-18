@@ -1,4 +1,6 @@
 // @ts-check
+import { readFileSync } from "node:fs";
+import { readDocs as readSuperpowersDocs } from "../superpowers/build-content.mjs";
 /**
  * API clínica sintética para as auditorias de navegador autenticadas.
  *
@@ -419,7 +421,7 @@ function operationsDashboard() {
 export function createSyntheticClinicalApi(scenario = {}) {
   const state = {
     patients: scenario.patients === "empty" ? [] : seedPatients(),
-    assessments: seedAssessments(),
+    assessments: scenario.assessments ?? seedAssessments(),
     liveEvents: seedLiveEvents(),
     coreEvents: seedCoreEvents(),
     documents: [],
@@ -495,6 +497,50 @@ export function createSyntheticClinicalApi(scenario = {}) {
     response.end(JSON.stringify(body));
   }
 
+  /** Mesma regra de papel de functions/api/superpowers/_access.ts. */
+  const SUPERPOWERS_SYNTHETIC_ROLES = new Set(["admin", "professional", "operator"]);
+  /** @type {Map<string, {id: string, title: string, sha256: string, html: string}> | null} */
+  let superpowersDocs = null;
+
+  /**
+   * GET /api/superpowers/:id no mock: mesma autenticação e mesmos papéis da
+   * Function real, lendo os mesmos HTML-fonte.
+   * @param {any} request
+   * @param {any} response
+   * @param {string} pathname
+   * @returns {Promise<boolean>}
+   */
+  async function handleSuperpowersDoc(request, response, pathname) {
+    if (request.method !== "GET") {
+      send(response, 405, { error: "Método não permitido.", code: "METHOD_NOT_ALLOWED" });
+      return true;
+    }
+    if (!authorized(request)) {
+      send(response, 401, { error: "Não autenticado.", code: "UNAUTHENTICATED" });
+      return true;
+    }
+    if (!SUPERPOWERS_SYNTHETIC_ROLES.has(scenario.userRole ?? "admin")) {
+      send(response, 403, { error: "Acesso restrito a profissionais e operação.", code: "FORBIDDEN" });
+      return true;
+    }
+    if (!superpowersDocs) {
+      superpowersDocs = new Map(readSuperpowersDocs().map((doc) => [doc.id, doc]));
+    }
+    let id = "";
+    try {
+      id = decodeURIComponent(pathname.slice("/api/superpowers/".length));
+    } catch {
+      id = "";
+    }
+    const doc = superpowersDocs.get(id);
+    if (!doc) {
+      send(response, 404, { error: "Roteiro não encontrado.", code: "NOT_FOUND" });
+      return true;
+    }
+    send(response, 200, { id, title: doc.title, sha256: doc.sha256, html: doc.html });
+    return true;
+  }
+
   /**
    * @returns {Promise<boolean>} `true` quando a rota foi tratada por esta API.
    */
@@ -508,6 +554,10 @@ export function createSyntheticClinicalApi(scenario = {}) {
     if ([...failing].some((prefix) => pathname.startsWith(prefix))) {
       send(response, 500, { error: "Falha sintética de servidor para prova de estado de erro." });
       return true;
+    }
+
+    if (pathname.startsWith("/api/superpowers/")) {
+      return handleSuperpowersDoc(request, response, pathname);
     }
 
     if (pathname === "/api/health") {
@@ -559,10 +609,29 @@ export function createSyntheticClinicalApi(scenario = {}) {
       return true;
     }
 
+    // Catálogo de referência das escalas: só com sessão, inclusive a do
+    // visitante (functions/api/scales/catalog.ts; curadoria de 15/12/2026).
+    if (pathname === "/api/scales/catalog" && request.method === "GET") {
+      send(response, 200, JSON.parse(readFileSync(new URL("../../data/neuroped_escalas_neuropsiquiatria_infantil_100.json", import.meta.url), "utf8")));
+      return true;
+    }
+
     // Visitante (somente escalas): espelha o middleware real, que nega por
-    // padrão tudo fora de GET /api/auth/me (functions/api/auth/_visitor.ts).
+    // padrão tudo fora de GET /api/auth/me e do catálogo (functions/api/auth/_visitor.ts).
     if (user.role === "visitor") {
       send(response, 403, { error: "Acesso de visitante restrito às escalas.", code: "VISITOR_RESTRICTED" });
+      return true;
+    }
+
+    // Bilhete do histórico local da BoaConsulta (functions/api/tools/
+    // boaconsulta-history-ticket.ts): o servidor de auditoria não tranca a
+    // pasta estática; aqui só se confirma que o app pede o bilhete com sessão.
+    if (pathname === "/api/tools/boaconsulta-history-ticket" && request.method === "GET") {
+      if (!["admin", "professional", "operator"].includes(user.role)) {
+        send(response, 403, { error: "Perfil sem acesso ao histórico.", code: "FORBIDDEN" });
+        return true;
+      }
+      send(response, 200, { ok: true, path: "/historico-boaconsulta/index.html" });
       return true;
     }
 
@@ -945,6 +1014,26 @@ export function createSyntheticClinicalApi(scenario = {}) {
         return true;
       }
       send(response, 200, { data: [] });
+      return true;
+    }
+
+    // Área da família (login de 6 meses): paciente sintético sem credencial
+    // nem conteúdo — mesmas formas vazias que o servidor devolve nesse caso.
+    if (pathname === "/api/live/family-access") {
+      const view = searchParams.get("view");
+      if (view === "messages" || view === "diary") {
+        send(response, 200, { data: [] });
+        return true;
+      }
+      if (view === "uploads") {
+        send(response, 200, { data: [], unseenCount: 0 });
+        return true;
+      }
+      if (view === "evolution") {
+        send(response, 200, { data: { series: [], comments: [], period: null } });
+        return true;
+      }
+      send(response, 200, { data: [], unseenUploads: 0, unreadFamilyMessages: 0 });
       return true;
     }
 

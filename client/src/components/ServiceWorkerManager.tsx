@@ -95,24 +95,44 @@ function releaseOrphanedScrollLock() {
 }
 
 /**
+ * Há trabalho possivelmente não salvo nesta tela?
+ * Contrato opt-in: telas de avaliação/registro marcam `data-unsaved="true"`
+ * em qualquer ancestral enquanto houver edição pendente. Sem a marca, o
+ * banner apenas pede a confirmação normal de atualização.
+ */
+function hasUnsavedWork(): boolean {
+  return document.querySelector('[data-unsaved="true"]') !== null;
+}
+
+let updateAppliedByUser = false;
+
+/**
  * Aplica a atualização de verdade, não só recarrega.
  *
- * O sw.js chama skipWaiting() no install, então normalmente não há worker em
- * "waiting" — mas quando há (instalação concluída com a aba em segundo plano),
- * um reload simples é servido pelo worker ANTIGO com o precache antigo e o
- * banner volta em loop. Destrava o worker em espera antes de recarregar; o
- * HTML é network-first + no-cache, então o reload já busca o índice novo.
+ * O sw.js não chama mais skipWaiting no install: o worker novo fica em
+ * "waiting" sem assumir abas em avaliação. Só a confirmação no banner envia
+ * SKIP_WAITING; a recarga acontece no controllerchange resultante, uma vez.
  */
 function applyPendingUpdate(): void {
+  updateAppliedByUser = true;
   void navigator.serviceWorker
     ?.getRegistration()
-    .then((r) => r?.waiting?.postMessage({ type: "SKIP_WAITING" }))
-    .catch(() => undefined)
-    .then(() => window.location.reload());
+    .then((r) => {
+      if (r?.waiting) {
+        r.waiting.postMessage({ type: "SKIP_WAITING" });
+        // Rede de segurança: se o controllerchange não vier (worker já
+        // assumiu), recarrega mesmo assim após um instante.
+        globalThis.setTimeout(() => window.location.reload(), 1500);
+      } else {
+        window.location.reload();
+      }
+    })
+    .catch(() => window.location.reload());
 }
 
 export function ServiceWorkerManager() {
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
+  const [confirmingUnsaved, setConfirmingUnsaved] = useState(false);
 
   useEffect(() => {
     // P0 de produção: autocura uma trava órfã ao voltar para a aba/PWA e,
@@ -145,15 +165,6 @@ export function ServiceWorkerManager() {
     let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
     let pollTimer: ReturnType<typeof setInterval> | undefined;
     let registrationRef: ServiceWorkerRegistration | null = null;
-    // Se um worker antigo respondeu a página estática com o shell do app, esta
-    // própria tela é a oportunidade de atualizar o worker e recarregar uma vez
-    // no documento correto. O marcador evita qualquer ciclo de recarga caso a
-    // atualização seja bloqueada pelo navegador.
-    const isNesploraMicrositePath =
-      window.location.pathname === "/nesplora" ||
-      window.location.pathname.startsWith("/nesplora/");
-    const nesploraRecoveryKey = "neuroped:nesplora-sw-recovery";
-
     const rememberVersion = (version: string) => {
       let previous: string | null = null;
       try {
@@ -177,20 +188,11 @@ export function ServiceWorkerManager() {
       navigator.serviceWorker.controller?.postMessage({ type: "GET_VERSION" });
     };
 
-    const recoverNesploraMicrosite = () => {
-      if (!isNesploraMicrositePath) return;
-      try {
-        if (sessionStorage.getItem(nesploraRecoveryKey) === "1") return;
-        sessionStorage.setItem(nesploraRecoveryKey, "1");
-      } catch {
-        // Sem sessionStorage, uma única recarga continua sendo preferível ao 404.
-      }
-      window.location.reload();
-    };
-
     const onControllerChange = () => {
       askCurrentVersion();
-      recoverNesploraMicrosite();
+      // Recarga só quando a pessoa confirmou no banner: uma troca de
+      // controller sem confirmação nunca interrompe uma avaliação.
+      if (updateAppliedByUser) window.location.reload();
     };
 
     // Reconsulta o navegador por uma versão nova do sw.js. Sozinho, o registro
@@ -206,17 +208,23 @@ export function ServiceWorkerManager() {
     const register = () => {
       if (cancelled) return;
       navigator.serviceWorker
-        // O shell legado pode ser servido, por engano, dentro de /nesplora/.
-        // Nesse caso `./sw.js` apontaria para /nesplora/sw.js; registramos o
-        // worker canônico do domínio para que ele consiga assumir a página.
-        .register(
-          isNesploraMicrositePath
-            ? new URL("/sw.js", window.location.origin).toString()
-            : "./sw.js",
-        )
+        .register("./sw.js")
         .then(async (registration) => {
           registrationRef = registration;
           askCurrentVersion();
+          // Worker novo aguardando (sem assumir a aba): só avisa no banner.
+          const announceWaiting = () => {
+            if (registration.waiting && navigator.serviceWorker.controller) {
+              setUpdate({ version: "aguardando-confirmacao" });
+            }
+          };
+          announceWaiting();
+          registration.addEventListener("updatefound", () => {
+            const installing = registration.installing;
+            installing?.addEventListener("statechange", () => {
+              if (installing.state === "installed") announceWaiting();
+            });
+          });
           await registration.update().catch(() => undefined);
           // Poll de baixa frequência enquanto o app fica aberto, mais um
           // recheck sempre que a aba volta ao primeiro plano ou a conexão
@@ -243,10 +251,7 @@ export function ServiceWorkerManager() {
       }, 10_000);
     };
 
-    // A recuperação do microsite é um caso excepcional: não espera a janela
-    // ociosa, pois o usuário já está vendo um fallback incorreto da versão antiga.
-    if (isNesploraMicrositePath) register();
-    else if (document.readyState === "complete") scheduleRegistration();
+    if (document.readyState === "complete") scheduleRegistration();
     else window.addEventListener("load", scheduleRegistration, { once: true });
 
     navigator.serviceWorker.addEventListener("message", handleMessage);
@@ -276,10 +281,26 @@ export function ServiceWorkerManager() {
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-foreground">Nova versão disponível</p>
-        <p className="text-xs text-muted-foreground">Atualize para usar as correções mais recentes.</p>
+        <p className="text-xs text-muted-foreground">
+          {confirmingUnsaved
+            ? "Há trabalho possivelmente não salvo nesta tela. Atualizar agora pode descartá-lo."
+            : "Atualize quando terminar o que está fazendo — nada muda até você confirmar."}
+        </p>
       </div>
-      <Button size="sm" onClick={applyPendingUpdate} className="shrink-0">Atualizar</Button>
-      <Button variant="ghost" size="icon" onClick={() => setUpdate(null)} aria-label="Fechar aviso de atualização" className="h-8 w-8 shrink-0">
+      <Button
+        size="sm"
+        onClick={() => {
+          if (hasUnsavedWork() && !confirmingUnsaved) {
+            setConfirmingUnsaved(true);
+            return;
+          }
+          applyPendingUpdate();
+        }}
+        className="min-h-11 shrink-0"
+      >
+        {confirmingUnsaved ? "Atualizar mesmo assim" : "Atualizar"}
+      </Button>
+      <Button variant="ghost" size="icon" onClick={() => { setUpdate(null); setConfirmingUnsaved(false); }} aria-label="Fechar aviso de atualização" className="h-11 w-11 shrink-0">
         <X className="h-4 w-4" />
       </Button>
     </aside>

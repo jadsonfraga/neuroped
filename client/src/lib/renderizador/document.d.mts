@@ -5,10 +5,19 @@ export interface CoverMetadata {
   detail: string;
   title: string;
   subtitle: string;
+  /** "definitive" só após revisão médica; qualquer outro valor é rascunho. */
+  releaseStatus?: "draft" | "definitive";
+  /**
+   * Instante ISO do aceite médico. Fixa o CreationDate do PDF para a
+   * reimpressão ser byte a byte idêntica e o SHA-256 do manifesto conferir.
+   */
+  releaseAcceptedAt?: string | null;
 }
 export interface RenderAssets {
   fonts: { normal: string; bold: string; italic: string };
   logo: string;
+  /** Assinatura manuscrita; só é desenhada na versão definitiva. */
+  signature?: string;
 }
 export interface MarkdownBlock {
   type: string;

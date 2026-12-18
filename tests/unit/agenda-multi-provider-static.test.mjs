@@ -17,7 +17,8 @@ const recepcao = read("client/src/pages/recepcao.tsx");
 
 // O profissional vai na chave da consulta: o cache de uma agenda nunca aparece em outra.
 assert.match(agenda, /const dashboardKey = dashboardKeyFor\(providerId\)/);
-assert.match(agenda, /useQuery<OperationsDashboard>\(\{ queryKey: \[dashboardKey\] \}\)/);
+// A chave continua sendo a do profissional; a leitura passou a ser conferida e com prazo.
+assert.match(agenda, /useQuery<CheckedDashboard>\(\{ queryKey: \[dashboardKey\], queryFn: readOperationsDashboard, networkMode: "always" \}\)/);
 assert.doesNotMatch(agenda, /DASHBOARD_KEY/, "a chave fixa sem profissional saiu: cada agenda tem a sua");
 
 // As ações vão para o profissional escolhido pela query; o corpo nunca o carrega.
@@ -85,7 +86,7 @@ assert.match(agenda, /title=\{agendaOf \? `\$\{statusLabel\[status\]\}\$\{agenda
 assert.match(agenda, /const activeProviderId = data\?\.access\.providerUserId \?\? null/);
 assert.match(
   agenda,
-  /setManual\(\{ serviceId: "", startsAtLocal: "", patientId: "", guardianName: "", patientName: "", phone: "", email: "" \}\);\s+setRescheduling\(null\);\s+setPatientSearch\(""\);\s+\}, \[activeProviderId\]\)/,
+  /setManual\(\{ serviceId: "", startsAtLocal: "", patientId: "", guardianName: "", patientName: "", phone: "", email: "" \}\);\s+setRescheduling\(null\);\s+setWaitlistBooking\(null\);\s+setPatientSearch\(""\);\s+\}, \[activeProviderId\]\)/,
 );
 
 // Só a recepção com vários profissionais manda `provider`; escolha obsoleta é esquecida.

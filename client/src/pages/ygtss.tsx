@@ -220,6 +220,7 @@ export default function YgtssPage() {
     <div className="space-y-6">
       <ScaleDraftRestoredNotice
         visible={draftRestored}
+        answerCount={answered}
         onClear={() => {
           void clearDraft();
           setShowResult(false);

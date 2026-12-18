@@ -30,7 +30,7 @@ export interface LaudoCapa {
 /** Tipos de bloco de conteúdo dentro de uma seção (espelham os helpers de L). */
 export type LaudoBloco =
   | { tipo: "abertura"; inicial: string; texto: string }          // capitular
-  | { tipo: "p"; texto: string }                                  // parágrafo (**negrito** permitido)
+  | { tipo: "p"; inicial?: string; texto: string }                // parágrafo (**negrito** permitido); `inicial` = frase de abertura composta pelo gerador (ex.: "Foram aplicados")
   | { tipo: "sub"; texto: string }                                // subtítulo curto
   | { tipo: "tabela"; cabec: string[]; linhas: string[][]; larguras?: string[] }
   | { tipo: "diagnosticos"; itens: LaudoDiagnostico[] }

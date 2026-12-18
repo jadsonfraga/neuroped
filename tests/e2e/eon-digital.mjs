@@ -62,30 +62,30 @@ try {
       if (station === 0) {
         await tiles().first().click();
         assert.equal(await instruction.innerText(), "Agora é a vez da assistente.");
-        await button("Pausar · controles da assistente").click();
+        await button("Pausar · controles da assistente").press("Enter");
         await root.locator(".eon-adult-turn button.eon-tile").first().click();
         await tiles().first().click();
         assert.equal(await child.locator(".eon-assembly span").count(), 3);
       } else if (station === 1) {
-        await button("Pausar · controles da assistente").click();
+        await button("Pausar · controles da assistente").press("Enter");
         await button("Revelar / corrigir agora").click();
         await child.locator(".eon-reveal").waitFor();
       } else if (station === 2) {
         await tiles().first().click();
-        if (age === 2) await button("Abrir baú agora").click();
-        else if (age === 3) await button("Corrigir entrega agora").click();
+        if (age === 2) await button("Abrir baú agora").press("Enter");
+        else if (age === 3) await button("Corrigir entrega agora").press("Enter");
         else {
-          await button("Pausar · controles da assistente").click();
+          await button("Pausar · controles da assistente").press("Enter");
           await button("Ocultar figura escolhida").click();
           await child.locator(".eon-hidden").waitFor();
           if (age === 5) await tiles().first().click();
-          await button("Pausar · controles da assistente").click();
+          await button("Pausar · controles da assistente").press("Enter");
           await button("Revelar / corrigir agora").click();
         }
       } else if (station === 5 || (station === 3 && age === 2)) {
         if (station === 5 && age === 4) assert.equal(await instruction.innerText(), "Escolha as figuras azuis.");
         await tiles().first().click();
-        await button("Pausar · controles da assistente").click();
+        await button("Pausar · controles da assistente").press("Enter");
         await button("Apresentar a segunda situação").click();
         if (station === 5 && age === 4) assert.equal(await instruction.innerText(), "Agora escolha os círculos.");
         await tiles().first().click();
@@ -111,7 +111,7 @@ try {
         await tiles().first().click();
         if (await tiles().count() > 1) await tiles().nth(1).click();
       }
-      await button("Registrar observação").click();
+      await button("Registrar observação").press("Enter");
       const selects = root.locator(".eon-field select");
       assert.equal(await selects.count(), 3);
       for (let i = 0; i < 3; i++) await selects.nth(i).selectOption("Observado após solicitação");
@@ -167,7 +167,7 @@ try {
   await root.locator("#eon-notes").fill("Sem ocasião de aplicar a primeira missão.");
   await button("Próxima missão").click();
   await button("Abrir atividade infantil").click();
-  await button("Parar atividade").click();
+  await button("Parar atividade").press("Enter");
   await root.locator(".eon-field select").first().selectOption("Preferiu parar");
   await root.locator("#eon-notes").fill("Recusa sintética; atividade interrompida.");
   await button("Encerrar sessão e revisar").click();

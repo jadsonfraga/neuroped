@@ -27,7 +27,8 @@ import {
   REPORTER_LABELS,
   voidLiveDiaryEntry,
 } from "@/lib/liveDiaryClient";
-import { isLiveDiaryId, LIVE_DIARY_REPORTERS, type LiveDiaryReporter } from "@shared/live-diaries";
+import { diaryCommentEnabled, isLiveDiaryId, LIVE_DIARY_REPORTERS, type LiveDiaryReporter } from "@shared/live-diaries";
+import { DiarioComentario } from "@/components/DiarioComentario";
 import { MAX_SECURE_PLAINTEXT_BYTES, secureGet, secureSet } from "@/lib/secureStorage";
 import { neutralizeCsvFormula } from "@/lib/csv";
 
@@ -145,6 +146,8 @@ export function DiarioClinico({ config }: { config: DiarioConfig }) {
   // Sessão LIVE: o diário vive no prontuário da clínica (/api/live/diaries),
   // cifrado e vinculado ao paciente. Nada é lido ou gravado no navegador.
   const live = !localDraftEnabled && isLiveDiaryId(config.id);
+  // Lacuna 16: comentário do clínico só com VITE_DIARIO_COMENTARIO (desligada por padrão).
+  const diaryCommentOn = diaryCommentEnabled(import.meta.env?.VITE_DIARIO_COMENTARIO);
   const { activeClinicId } = useClinic();
   const [livePatientId, setLivePatientId] = useState(() => readRouteParam("patientId"));
   const [reportedBy, setReportedBy] = useState<LiveDiaryReporter>("family");
@@ -634,6 +637,10 @@ export function DiarioClinico({ config }: { config: DiarioConfig }) {
                         </div>
                       ))}
                   </dl>
+                  {live && diaryCommentOn && activeClinicId && livePatientId && (
+                    <DiarioComentario entry={entry} clinicId={activeClinicId} patientId={livePatientId} diaryId={config.id}
+                      onSaved={() => setLiveReload((value) => value + 1)} />
+                  )}
                 </CardContent>
               </Card>
             ))

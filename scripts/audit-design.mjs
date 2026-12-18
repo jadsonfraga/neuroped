@@ -68,10 +68,21 @@ if (typeof limit === "number") {
   console.log("[design] baseline.designRawValues = null — execução informativa (catraca ainda não travada).");
 }
 
-const brandCss = readFileSync(
-  resolve(repoRoot, "client/src/styles/brand-signature-v14.css"),
+// Consolidação B1 (2026-12-17): brand-signature-v14.css e
+// premium-app-shell-v12.css viraram seções de styles/signature-shell.css,
+// sem alteração de conteúdo; os contratos abaixo leem cada seção.
+const shellCssAll = readFileSync(
+  resolve(repoRoot, "client/src/styles/signature-shell.css"),
   "utf8",
 );
+function cssSection(name) {
+  const marker = `/* ===== origem: ${name} ===== */`;
+  const start = shellCssAll.indexOf(marker);
+  if (start < 0) throw new Error(`seção ${name} ausente em signature-shell.css`);
+  const next = shellCssAll.indexOf("/* ===== origem:", start + marker.length);
+  return shellCssAll.slice(start, next === -1 ? undefined : next);
+}
+const brandCss = cssSection("brand-signature-v14.css");
 const pageHero = readFileSync(
   resolve(repoRoot, "client/src/components/PageHero.tsx"),
   "utf8",
@@ -88,10 +99,7 @@ const layout = readFileSync(
   resolve(repoRoot, "client/src/components/Layout.tsx"),
   "utf8",
 );
-const appShellCss = readFileSync(
-  resolve(repoRoot, "client/src/styles/premium-app-shell-v12.css"),
-  "utf8",
-);
+const appShellCss = cssSection("premium-app-shell-v12.css");
 const homePage = readFileSync(
   resolve(repoRoot, "client/src/pages/home.tsx"),
   "utf8",
@@ -156,7 +164,7 @@ if (!/header\.fixed\.lg\\:hidden:not\(\.np-app-mobile-header\)/.test(appShellCss
 // regressão de 06/09/2026. Nenhum teste automatizado olhava para home.tsx até
 // aqui — sem este contrato, remover qualquer um desses elementos silenciosamente
 // derrubaria a entrada de volta ao estado anterior sem quebrar gate nenhum.
-if (!/brandAssets\.photography\.atendimentoCrianca/.test(homePage)) {
+if (!/brandAssets\.photography\.(atendimentoCrianca|consultorioCapa)/.test(homePage)) {
   contractFailures.push("entrada da home perdeu a fotografia real do atendimento");
 }
 if (!/np-hero-signature__crm/.test(homePage) || !/CRM-PE 25227/.test(homePage)) {
@@ -164,7 +172,7 @@ if (!/np-hero-signature__crm/.test(homePage) || !/CRM-PE 25227/.test(homePage)) 
 }
 // A prop `priority` sem valor (JSX boolean shorthand) deve aparecer no bloco do
 // <SafeAssetImage> que carrega a foto do hero — não em qualquer lugar do arquivo.
-const heroImageBlock = homePage.match(/<SafeAssetImage[^>]*atendimentoCrianca[\s\S]*?\/>/);
+const heroImageBlock = homePage.match(/<SafeAssetImage[^>]*(atendimentoCrianca|consultorioCapa)[\s\S]*?\/>/);
 if (!heroImageBlock || !/\bpriority\b/.test(heroImageBlock[0])) {
   contractFailures.push("foto do hero da home perdeu `priority` (volta a carregar como LCP lento)");
 }

@@ -73,7 +73,7 @@ async function runAxe() {
       }, ACCEPTED_FIRST_VISIT_STORAGE);
       const page = await context.newPage();
       await page.goto(`${server.origin}${route}`, { waitUntil: "networkidle" });
-      // Páginas de passagem (ex.: /#/eletroencefalograma) chamam
+      // Páginas de passagem (que levam a um site externo) chamam
       // window.location.assign() para um site externo assim que montam. O
       // goto acima navega para a SPA, mas o efeito da própria página pode
       // completar a navegação de verdade antes daqui — e o axe passaria a

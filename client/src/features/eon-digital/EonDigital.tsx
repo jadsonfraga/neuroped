@@ -1,8 +1,11 @@
+import { SaveToolToProntuario } from "@/components/SaveToolToProntuario";
+import { EON_DIGITAL_PRONTUARIO, buildToolReportItems } from "@/lib/toolReportProntuario";
 import { supportsEmbeddedEon } from "@/features/amanda/eonEmbedding";
 import { useRef, useState, type PointerEvent } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClinic } from "@/contexts/ClinicContext";
 import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
+import { adultHoldHint, useAdultHold } from "@/hooks/useAdultHold";
 import { copyText, downloadTextDocument } from "@/lib/shareText";
 import { Button } from "@/components/ui/button";
 import { ActivityAgeContext, ActivityPath } from "@/components/ActivityAgeContext";
@@ -147,8 +150,10 @@ function Game({ mission, play, select, onStroke }: {
 }
 
 /** A missão selecionada, sem formulário, cronômetro, telemetria ou relatório do EON. */
-export function EonSingleMission({ mission, sequence, challenge }: {
+export function EonSingleMission({ mission, sequence, challenge, mode = "combined" }: {
   mission: EonMission;
+  /** Circuito separates the child's stimulus from adult controls; Amanda legacy keeps its existing layout. */
+  mode?: "combined" | "child" | "assistant";
   sequence?: { order: readonly string[]; values: readonly string[]; onAdd: (value: string) => void; onRemove: () => void };
   challenge?: {
     round: 1 | 2; selected?: string; revealed: boolean;
@@ -165,8 +170,8 @@ export function EonSingleMission({ mission, sequence, challenge }: {
     : controlled ? { ...localPlay, assembled, selected: assembled.at(-1) ?? null } : localPlay;
   if (!supportsEmbeddedEon(renderedMission)) return null;
   return <div className="eon-workspace">
-    {mission.kind === "switch" && challenge && <p className="font-semibold">Rodada {challenge.round} de 2</p>}
-    <Game mission={renderedMission} play={play} onStroke={() => undefined} select={option => {
+    {mode !== "assistant" && mission.kind === "switch" && challenge && <p className="font-semibold">Rodada {challenge.round} de 2</p>}
+    {mode !== "assistant" && <Game mission={renderedMission} play={play} onStroke={() => undefined} select={option => {
       if (controlled) { controlled.onAdd(option.label); return; }
       if (challenge) { challenge.onChoose(option.label); return; }
       setPlay(old => {
@@ -174,8 +179,8 @@ export function EonSingleMission({ mission, sequence, challenge }: {
         return { ...old, selected: option, adultTurn: mission.kind === "turn",
           assembled: mission.kind === "reveal" ? old.assembled : [...old.assembled, option] };
       });
-    }} />
-    <div className="flex flex-wrap gap-2">
+    }} />}
+    {mode !== "child" && <div className="flex flex-wrap gap-2">
       {mission.kind === "wrong" && challenge && play.selected && !challenge.revealed &&
         <Button variant="outline" onClick={challenge.onReveal}>Mostrar escolha original (aplicadora)</Button>}
       {mission.kind === "switch" && challenge?.round === 1 &&
@@ -188,7 +193,7 @@ export function EonSingleMission({ mission, sequence, challenge }: {
       {play.assembled.length > 0 && <Button variant="outline" onClick={() => controlled ? controlled.onRemove() : setPlay(old => ({ ...old, assembled: old.assembled.slice(0, -1), adultTurn: false }))}>
         Retirar última peça (aplicadora)
       </Button>}
-    </div>
+    </div>}
   </div>;
 }
 
@@ -302,6 +307,12 @@ function EonWorkspace() {
   }
   const report = phase === "review" && age ? eonReport(months, records, startedAt, context, selectedAge) : "";
 
+  // Na tela da criança, os controles da assistente pedem toque longo (teclado ativa direto).
+  const holdReveal = useAdultHold(reveal, true);
+  const holdPause = useAdultHold(pause, true);
+  const holdRecord = useAdultHold(() => finishMission(false), true);
+  const holdStop = useAdultHold(() => finishMission(true), true);
+  const holdState = [holdReveal, holdPause, holdRecord, holdStop].map(h => h.state).find(st => st !== "idle") ?? "idle";
   return <section className="eon-workspace" data-testid="eon-digital">
     {phase !== "game" && <header className="eon-hero">
       <span className="eon-eyebrow">NEUROPED · EXPERIÊNCIA MEDIADA</span>
@@ -353,11 +364,12 @@ function EonWorkspace() {
             current={play.adultTurn ? 2 : 1} />
           <Game mission={mission} play={play} select={select} onStroke={stroke} />
           <div className="eon-adult-controls">
-            {mission.kind === "request" && !play.revealed && <Button variant="outline" onClick={reveal}>Abrir baú agora</Button>}
-            {mission.kind === "wrong" && play.selected && !play.revealed && <Button variant="outline" onClick={reveal}>Corrigir entrega agora</Button>}
-            <Button variant="outline" onClick={pause}>Pausar · controles da assistente</Button>
-            <Button onClick={() => finishMission(false)}>Registrar observação</Button>
-            <Button variant="ghost" onClick={() => finishMission(true)}>Parar atividade</Button>
+            {mission.kind === "request" && !play.revealed && <Button variant="outline" {...holdReveal.props}>Abrir baú agora</Button>}
+            {mission.kind === "wrong" && play.selected && !play.revealed && <Button variant="outline" {...holdReveal.props}>Corrigir entrega agora</Button>}
+            <Button variant="outline" {...holdPause.props}>Pausar · controles da assistente</Button>
+            <Button {...holdRecord.props}>Registrar observação</Button>
+            <Button variant="ghost" {...holdStop.props}>Parar atividade</Button>
+            <p className="w-full text-xs text-muted-foreground" aria-live="polite" data-testid="eon-adult-hint">{adultHoldHint(holdState)}</p>
           </div>
         </>}
         {phase === "pause" && <div className="eon-panel">
@@ -433,7 +445,8 @@ function EonWorkspace() {
             }}>Baixar registro</Button>
           </div>
           {message && <p role="status">{message}</p>}
-          <p className="text-sm text-muted-foreground">Não houve envio nem salvamento automático no prontuário. Proteja o arquivo e a área de transferência; não compartilhe fora do ambiente autorizado.</p>
+          <SaveToolToProntuario {...EON_DIGITAL_PRONTUARIO} instrumentVersion={EON_VERSION} items={buildToolReportItems([{ label: "Registro EON Digital", text: report }])} />
+          <p className="text-sm text-muted-foreground">Nada é salvo no prontuário sem o botão acima. Proteja o arquivo e a área de transferência; não compartilhe fora do ambiente autorizado.</p>
           <Button variant="outline" onClick={reset}>Nova sessão (descartar registro atual)</Button>
         </div>}
       </>}

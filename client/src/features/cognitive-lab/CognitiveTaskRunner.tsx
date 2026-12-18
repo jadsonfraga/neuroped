@@ -22,7 +22,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { ANTICIPATION_MS, computeStats, evaluateValidity, mulberry32 } from "./stats";
 import { ResultsPanel } from "./ResultsPanel";
-import type { CognitiveSession, CognitiveTaskConfig, TrialRecord, TrialSpec } from "./types";
+import type { CognitiveSession, CognitiveTaskConfig, EmbeddedRunnerOptions, StimulusSpec, TrialRecord, TrialSpec } from "./types";
 
 type Phase = "intro" | "tutorial" | "practice" | "interblock" | "test" | "results";
 type TrialState = "fixation" | "stimulus" | "blank" | "feedback";
@@ -54,7 +54,18 @@ function beep(freq: number, durationMs = 120) {
   }
 }
 
-export function CognitiveTaskRunner({ task }: { task: CognitiveTaskConfig }) {
+/** Dois itens lado a lado, cada um no seu tamanho (Stroop numérico). */
+function PairStimulus({ pair, label }: { pair: NonNullable<StimulusSpec["pair"]>; label: string }) {
+  const size = (large: boolean) => (large ? "text-8xl sm:text-9xl" : "text-4xl sm:text-5xl");
+  return (
+    <span className="flex w-full items-center justify-around font-black tabular-nums" role="img" aria-label={label}>
+      <span className={size(pair.leftLarge)}>{pair.left}</span>
+      <span className={size(pair.rightLarge)}>{pair.right}</span>
+    </span>
+  );
+}
+
+export function CognitiveTaskRunner({ task, embedded }: { task: CognitiveTaskConfig; embedded?: EmbeddedRunnerOptions }) {
   const [phase, setPhase] = useState<Phase>("intro");
   const [kidMode, setKidMode] = useState(true);
   const [soundOn, setSoundOn] = useState(false);
@@ -290,9 +301,15 @@ export function CognitiveTaskRunner({ task }: { task: CognitiveTaskConfig }) {
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-4">
       <div className="flex items-center justify-between gap-2">
-        <Link href="/cognitive-lab" className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-4 w-4" /> Cognitive Lab
-        </Link>
+        {embedded ? (
+          <button type="button" onClick={embedded.onExit} className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="h-4 w-4" /> {embedded.exitLabel ?? "Voltar às tarefas"}
+          </button>
+        ) : (
+          <Link href="/cognitive-lab" className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="h-4 w-4" /> Cognitive Lab
+          </Link>
+        )}
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -330,8 +347,10 @@ export function CognitiveTaskRunner({ task }: { task: CognitiveTaskConfig }) {
               <p className="text-sm leading-relaxed">{task.instructions}</p>
               <div className="rounded-xl border border-border bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
                 Tarefa cognitiva cronometrada com relatório <strong>descritivo</strong> — não é teste
-                normatizado e não estabelece diagnóstico. {task.ageLabel} · {task.durationLabel}. Os
-                dados ficam apenas neste dispositivo.
+                normatizado e não estabelece diagnóstico. {task.ageLabel} · {task.durationLabel}.{" "}
+                {embedded
+                  ? "Nada fica salvo neste aparelho; o resultado pode ser salvo no prontuário ao final."
+                  : "Os dados ficam apenas neste dispositivo."}
               </div>
               <Button onClick={() => setPhase("tutorial")} className="w-full gap-2" size="lg">
                 <Play className="h-4 w-4" /> Ver como funciona
@@ -344,9 +363,13 @@ export function CognitiveTaskRunner({ task }: { task: CognitiveTaskConfig }) {
               <p className="text-sm font-semibold">{tut.text}</p>
               {tut.stimulus && (
                 <div className={`flex min-h-32 items-center ${tut.stimulus.position === "left" ? "justify-start pl-6" : tut.stimulus.position === "right" ? "justify-end pr-6" : "justify-center"}`}>
-                  <span className={`${stimSize} font-bold ${tut.stimulus.colorClass ?? ""} float-gentle`} role="img" aria-label={tut.stimulus.ariaLabel ?? tut.stimulus.display}>
-                    {tut.stimulus.display}
-                  </span>
+                  {tut.stimulus.pair ? (
+                    <PairStimulus pair={tut.stimulus.pair} label={tut.stimulus.ariaLabel ?? tut.stimulus.display} />
+                  ) : (
+                    <span className={`${stimSize} font-bold ${tut.stimulus.colorClass ?? ""} float-gentle`} role="img" aria-label={tut.stimulus.ariaLabel ?? tut.stimulus.display}>
+                      {tut.stimulus.display}
+                    </span>
+                  )}
                 </div>
               )}
               <p className="text-xs text-muted-foreground">
@@ -381,9 +404,13 @@ export function CognitiveTaskRunner({ task }: { task: CognitiveTaskConfig }) {
               <div className={`flex min-h-44 items-center rounded-2xl border border-border bg-muted/30 ${posClass}`} aria-live="off">
                 {trialState === "fixation" && <span className="w-full text-center text-4xl text-muted-foreground" aria-hidden="true">+</span>}
                 {trialState === "stimulus" && current && (
-                  <span className={`${stimSize} font-bold ${current.stimulus.colorClass ?? ""}`} role="img" aria-label={current.stimulus.ariaLabel ?? current.stimulus.display}>
-                    {current.stimulus.display}
-                  </span>
+                  current.stimulus.pair ? (
+                    <PairStimulus pair={current.stimulus.pair} label={current.stimulus.ariaLabel ?? current.stimulus.display} />
+                  ) : (
+                    <span className={`${stimSize} font-bold ${current.stimulus.colorClass ?? ""}`} role="img" aria-label={current.stimulus.ariaLabel ?? current.stimulus.display}>
+                      {current.stimulus.display}
+                    </span>
+                  )
                 )}
                 {trialState === "feedback" && (
                   <span className={`w-full text-center text-3xl font-bold ${lastFeedback === "acerto" ? "text-emerald-500" : "text-red-500"} ${kidMode ? "celebrate" : ""}`}>
@@ -423,7 +450,8 @@ export function CognitiveTaskRunner({ task }: { task: CognitiveTaskConfig }) {
 
           {phase === "results" && session && (
             <div className="space-y-4">
-              <ResultsPanel session={session} />
+              <ResultsPanel session={session} localPersistence={!embedded} />
+              {embedded?.resultsFooter?.(session)}
               <Button variant="outline" onClick={restart} className="w-full gap-2">
                 <RotateCcw className="h-4 w-4" /> Aplicar novamente
               </Button>

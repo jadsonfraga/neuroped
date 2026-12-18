@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -99,6 +103,11 @@ jobs:
       # Ownership isolation unit tests
       - name: Test Patient And Result Ownership
         run: npm run test:ownership
+        continue-on-error: false
+
+      # Controles do adulto nas telas da criança (toque longo e confirmações)
+      - name: Test Adult Controls On Child Screens
+        run: node --import tsx --test tests/unit/controles-adulto.test.ts
         continue-on-error: false
 
       # Type check

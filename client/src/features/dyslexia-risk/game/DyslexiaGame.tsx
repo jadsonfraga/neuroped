@@ -2,6 +2,7 @@ import { DESCRIPTIVE_NOTICE } from "@/lib/descriptiveNotice";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pause } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { AdultHoldButton } from "@/components/AdultHoldButton";
 import { useSpeech } from "@/hooks/useSpeech";
 import { useIssuer, issuerCredentials } from "@/lib/issuer";
 import { issuerLines } from "@/features/super-neuropad/pdf";
@@ -249,7 +250,7 @@ export default function DyslexiaGame() {
         <section className="space-y-2" aria-label="Mapa de mundos">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="snp-pixel min-w-0 flex-1 text-base">Mapa · faixa {bank.label}</h2>
-            <button type="button" className="snp-btn snp-btn--paper drx-tap px-3 text-[11px]" onClick={() => { if (window.confirm("Encerrar a partida agora? Mundos não jogados ficam como não aplicados.")) setGame((g) => (g ? { ...g, endedReason: "encerrado" } : g)); }}>Encerrar partida</button>
+            <AdultHoldButton className="snp-btn snp-btn--paper drx-tap px-3 text-[11px]" onHold={() => { if (window.confirm("Encerrar a partida agora? Mundos não jogados ficam como não aplicados.")) setGame((g) => (g ? { ...g, endedReason: "encerrado" } : g)); }}>Encerrar partida</AdultHoldButton>
           </div>
           <ol className="drx-map grid gap-1.5">
             {WORLDS.map((w, i) => {
@@ -300,7 +301,7 @@ export default function DyslexiaGame() {
       {screen === "fim" && (
         <section className="snp-panel snp-scanlines snp-panel--sun p-6 text-center">
           <div className="drx-bob text-6xl" aria-hidden="true">🏆</div>
-          <h2 className="snp-pixel text-xl">{game.endedReason === "tempo" ? "Tempo de jogo completo!" : "Aventura concluída!"}</h2>
+          <h2 className="snp-pixel text-xl">{game.endedReason === "tempo" ? "Tempo de jogo completo!" : game.endedReason === "encerrado" ? "Partida encerrada antes do fim" : "Aventura concluída!"}</h2>
           <p className="font-bold">{game.avatar} Você juntou {game.xp} XP e a maior sequência foi {game.bestStreak}. Obrigado pelo esforço!</p>
           <button type="button" className="snp-btn snp-btn--sky drx-tap mt-4 px-6" onClick={() => setScreen("painel")}>Painel do aplicador</button>
         </section>
@@ -470,7 +471,8 @@ function DitadoView({ item, speech, onAnswer }: { item: DitadoItem; speech: Spee
         <button type="submit" className="snp-btn snp-btn--grass drx-tap px-6 text-base" disabled={!value.trim()}>Pronto ✓</button>
         <button type="button" className="snp-btn snp-btn--paper drx-tap px-4" onClick={() => submit("")}>Não sei · pular</button>
       </div>
-      <button type="button" aria-pressed={reveal} className="snp-chip" onClick={() => setReveal((r) => !r)}>Aplicador: {reveal ? "esconder" : "mostrar"} palavra</button>
+      {/* A palavra escrita é a resposta do ditado: um toque rápido da criança não pode abri-la. */}
+      <AdultHoldButton aria-pressed={reveal} className="snp-chip" onHold={() => setReveal((r) => !r)}>Aplicador: {reveal ? "esconder" : "mostrar"} palavra</AdultHoldButton>
       {reveal && <p className="text-sm font-bold" data-testid="drx-ditado-reveal">“{item.target}” — {item.sentence}</p>}
     </form>
   );

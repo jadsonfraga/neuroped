@@ -1,0 +1,165 @@
+#!/usr/bin/env node
+/**
+ * Prova de restauração do backup de produção em cópia separada — apoio
+ * metadata-only do workflow `dr-production-restore-drill.yml`.
+ *
+ * Nada aqui imprime conteúdo de linha. As únicas saídas são nomes de tabela,
+ * contagens e um SHA-256 do esquema (tipo + nome dos objetos), suficientes
+ * para reconciliar o backup restaurado com a origem sem expor PHI.
+ *
+ * Modos:
+ *   baseline <dump.sql>              carrega o backup num SQLite em memória e
+ *                                    imprime {tables, counts, schemaSha256}
+ *   count-sql <baseline.json>        imprime UM SELECT de contagens por tabela
+ *   schema-sql                       imprime o SELECT do inventário de esquema
+ *   observed <counts.json> <schema.json>
+ *                                    converte a saída --json do Wrangler em
+ *                                    {counts, schemaSha256}
+ *   compare <baseline.json> <observed.json> [--tolerate-drift]
+ *                                    compara e imprime o relatório; sai 1 se
+ *                                    houver divergência (exceto com
+ *                                    --tolerate-drift, usado para a produção
+ *                                    viva, que recebe escritas durante o run)
+ */
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+
+const TABLE_NAME = /^[A-Za-z0-9_]+$/;
+
+export const SCHEMA_SQL =
+  "SELECT type, name FROM sqlite_master " +
+  "WHERE type IN ('table','index','trigger','view') " +
+  "AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' " +
+  "ORDER BY type, name";
+
+export function schemaSha256(rows) {
+  const lines = rows
+    .map((row) => `${row.type}\t${row.name}`)
+    .sort();
+  return createHash("sha256").update(lines.join("\n")).digest("hex");
+}
+
+export function buildCountSql(tables) {
+  if (!Array.isArray(tables) || tables.length === 0) {
+    throw new Error("Lista de tabelas vazia; contagem recusada.");
+  }
+  const columns = tables.map((name) => {
+    if (typeof name !== "string" || !TABLE_NAME.test(name)) {
+      throw new Error(`Nome de tabela fora do padrão aceito: ${String(name).slice(0, 40)}`);
+    }
+    return `(SELECT COUNT(*) FROM "${name}") AS "${name}"`;
+  });
+  return `SELECT ${columns.join(", ")}`;
+}
+
+/** Extrai as linhas de resultado da saída --json do Wrangler (com ruído). */
+export function wranglerRows(raw) {
+  const text = String(raw).replace(/\u001b\[[0-9;]*m/g, "");
+  const start = text.indexOf("[");
+  const end = text.lastIndexOf("]");
+  if (start < 0 || end <= start) throw new Error("Saída do Wrangler sem JSON.");
+  const payload = JSON.parse(text.slice(start, end + 1));
+  const envelopes = Array.isArray(payload) ? payload : [payload];
+  const rows = envelopes.flatMap((envelope) =>
+    envelope?.success && Array.isArray(envelope.results) ? envelope.results : [],
+  );
+  if (rows.length === 0) throw new Error("Wrangler não devolveu linhas de resultado.");
+  return rows;
+}
+
+export async function baselineFromDump(sqlText) {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec(sqlText);
+    const schemaRows = db.prepare(SCHEMA_SQL).all();
+    const tables = schemaRows
+      .filter((row) => row.type === "table")
+      .map((row) => row.name)
+      .filter((name) => TABLE_NAME.test(name));
+    const counts = {};
+    for (const name of tables) {
+      counts[name] = Number(db.prepare(`SELECT COUNT(*) AS n FROM "${name}"`).get().n);
+    }
+    return { tables, counts, schemaSha256: schemaSha256(schemaRows) };
+  } finally {
+    db.close();
+  }
+}
+
+export function observedFrom(countsRaw, schemaRaw) {
+  const [row] = wranglerRows(countsRaw);
+  const counts = {};
+  for (const [name, value] of Object.entries(row)) counts[name] = Number(value);
+  return { counts, schemaSha256: schemaSha256(wranglerRows(schemaRaw)) };
+}
+
+export function compare(baseline, observed, { tolerateDrift = false } = {}) {
+  const mismatches = [];
+  for (const name of baseline.tables) {
+    const expected = baseline.counts[name];
+    const actual = observed.counts[name];
+    if (actual !== expected) mismatches.push({ table: name, expected, actual: actual ?? null });
+  }
+  const schemaOk = baseline.schemaSha256 === observed.schemaSha256;
+  const totalRows = baseline.tables.reduce((sum, name) => sum + baseline.counts[name], 0);
+  const ok = schemaOk && mismatches.length === 0;
+  return { ok, pass: ok || tolerateDrift, schemaOk, tables: baseline.tables.length, totalRows, mismatches };
+}
+
+async function main(argv) {
+  const [mode, ...args] = argv;
+  switch (mode) {
+    case "baseline": {
+      let result;
+      try {
+        result = await baselineFromDump(readFileSync(args[0], "utf8"));
+      } catch {
+        // A mensagem do SQLite pode citar um trecho do SQL (e portanto de
+        // dado); só o fato da falha sai do processo.
+        throw new Error("o backup não carregou no SQLite local de conferência.");
+      }
+      process.stdout.write(JSON.stringify(result));
+      return 0;
+    }
+    case "count-sql": {
+      const baseline = JSON.parse(readFileSync(args[0], "utf8"));
+      process.stdout.write(buildCountSql(baseline.tables));
+      return 0;
+    }
+    case "schema-sql":
+      process.stdout.write(SCHEMA_SQL);
+      return 0;
+    case "observed": {
+      const result = observedFrom(readFileSync(args[0], "utf8"), readFileSync(args[1], "utf8"));
+      process.stdout.write(JSON.stringify(result));
+      return 0;
+    }
+    case "compare": {
+      const baseline = JSON.parse(readFileSync(args[0], "utf8"));
+      const observed = JSON.parse(readFileSync(args[1], "utf8"));
+      const result = compare(baseline, observed, { tolerateDrift: args.includes("--tolerate-drift") });
+      process.stdout.write(
+        `tabelas=${result.tables} linhas=${result.totalRows} esquema=${result.schemaOk ? "igual" : "DIVERGENTE"} ` +
+          `divergencias=${result.mismatches.length}\n`,
+      );
+      for (const item of result.mismatches) {
+        process.stdout.write(`  ${item.table}: esperado ${item.expected}, obtido ${item.actual}\n`);
+      }
+      return result.pass ? 0 : 1;
+    }
+    default:
+      console.error("Modo inválido. Use baseline | count-sql | schema-sql | observed | compare.");
+      return 2;
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main(process.argv.slice(2)).then(
+    (code) => process.exit(code),
+    (error) => {
+      console.error(`restore-copy: ${error instanceof Error ? error.message : "falha"}`);
+      process.exit(1);
+    },
+  );
+}

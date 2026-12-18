@@ -229,6 +229,16 @@ export async function decryptClinicalJson<T>(
   }
 }
 
+/**
+ * Valor canônico da identidade do paciente (nome + nascimento) para o blind
+ * index: sem diacríticos, para "João" e "Joao" caírem no mesmo hash. Só a
+ * identidade usa esta forma; os demais blind indexes não mudam.
+ */
+export function patientIdentityValue(name: string, birthDate: string): string {
+  const semAcento = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return `${semAcento}|${birthDate}`;
+}
+
 export async function clinicalBlindIndex(
   env: TenantEnv,
   clinicId: string,

@@ -122,6 +122,17 @@ jobs:
           VITE_API_URL: ""
           VITE_ZONE: full
           VITE_ALLOWED_HOSTS: ""
+          # Piloto Circuito Amanda 60 aprovado clinicamente pelo Dr. Jadson em
+          # 2026-12-12 (aprovação clínica, não validação psicométrica). Reverter: "0".
+          # Cenas pragmáticas (VITE_PRAGMATICA_CENAS) seguem desligadas: auditoria
+          # clínica do Dr. Jadson de 13/12/2026 não recomenda liberação ainda.
+          VITE_CIRCUITO_AMANDA_60: "1"
+          # Grupo (i) da matriz de lacunas: ligado por decisão do titular em
+          # 17/12/2026 ("Sim, ligar todas"). Reverter: "0".
+          VITE_IDADE_CORRIGIDA: "1"
+          VITE_CIRCUITO_COMPARTILHAVEL: "1"
+          VITE_PLANO_FAMILIA: "1"
+          VITE_DIARIO_COMENTARIO: "1"
         run: VITE_PIN_HASH= npm run build:client
 
       - name: Auditar carga inicial real do JavaScript
@@ -369,6 +380,94 @@ jobs:
             exit 1
           fi
           echo "✅ 0047 verificada: tabela da linha do tempo e índice presentes."
+
+      # Migração aditiva da confirmação de presença pelo lembrete (lacuna 8;
+      # somente CREATE ... IF NOT EXISTS, sem tocar em dado existente). O código
+      # que a usa fica desligado por ATTENDANCE_CONFIRMATION_ENABLED; mesmo
+      # assim a tabela entra antes do deploy e divergência interrompe a publicação.
+      - name: Migrar D1 — Confirmação de presença (0049)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx wrangler@4 d1 execute neuroped-db --remote \
+            --command "SELECT COUNT(*) AS prerequisitos FROM sqlite_master WHERE type='table' AND name IN ('users','appointments','notification_outbox');" \
+            > /tmp/attendance-prereq.txt 2>&1
+          cat /tmp/attendance-prereq.txt
+          if ! grep -qE '(prerequisitos[^0-9]*3[^0-9]|"prerequisitos":\s*3)' /tmp/attendance-prereq.txt; then
+            echo "::error::users, appointments e notification_outbox precisam existir antes da 0049."
+            exit 1
+          fi
+          npx wrangler@4 d1 execute neuroped-db --remote --yes \
+            --file=./db/migrations/0049_attendance_confirmations.sql
+          npx wrangler@4 d1 execute neuroped-db --remote \
+            --command "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='appointment_attendance_confirmations') AS tabela, (SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='idx_attendance_confirmations_appointment') AS indice;" \
+            > /tmp/attendance-verify.txt 2>&1
+          cat /tmp/attendance-verify.txt
+          if ! grep -qE '(tabela[^0-9]*1[^0-9]|"tabela":\s*1)' /tmp/attendance-verify.txt \
+            || ! grep -qE '(indice[^0-9]*1[^0-9]|"indice":\s*1)' /tmp/attendance-verify.txt; then
+            echo "::error::appointment_attendance_confirmations ou seu índice ausente após a 0049."
+            exit 1
+          fi
+          echo "✅ 0049 verificada: tabela de confirmação de presença e índice presentes."
+
+      # Migração aditiva do lembrete de questionário remoto pendente (lacuna 7;
+      # somente CREATE ... IF NOT EXISTS). O código fica desligado por
+      # SCALE_INVITE_REMINDER_ENABLED; a tabela entra antes do deploy e
+      # divergência interrompe a publicação (fail-closed).
+      - name: Migrar D1 — Lembrete de questionário remoto (0050)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx wrangler@4 d1 execute neuroped-db --remote \
+            --command "SELECT COUNT(*) AS prerequisitos FROM sqlite_master WHERE type='table' AND name IN ('clinics','live_scale_invitations');" \
+            > /tmp/scale-reminder-prereq.txt 2>&1
+          cat /tmp/scale-reminder-prereq.txt
+          if ! grep -qE '(prerequisitos[^0-9]*2[^0-9]|"prerequisitos":\s*2)' /tmp/scale-reminder-prereq.txt; then
+            echo "::error::clinics e live_scale_invitations precisam existir antes da 0050."
+            exit 1
+          fi
+          npx wrangler@4 d1 execute neuroped-db --remote --yes \
+            --file=./db/migrations/0050_scale_invitation_reminders.sql
+          npx wrangler@4 d1 execute neuroped-db --remote \
+            --command "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='live_scale_invitation_reminders') AS tabela, (SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='idx_live_scale_invitation_reminders_due') AS indice;" \
+            > /tmp/scale-reminder-verify.txt 2>&1
+          cat /tmp/scale-reminder-verify.txt
+          if ! grep -qE '(tabela[^0-9]*1[^0-9]|"tabela":\s*1)' /tmp/scale-reminder-verify.txt \
+            || ! grep -qE '(indice[^0-9]*1[^0-9]|"indice":\s*1)' /tmp/scale-reminder-verify.txt; then
+            echo "::error::live_scale_invitation_reminders ou seu índice ausente após a 0050."
+            exit 1
+          fi
+          echo "✅ 0050 verificada: tabela de lembretes de questionário e índice presentes."
+      - name: Migrar D1 — Pesquisa pós-consulta (0052)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx wrangler@4 d1 execute neuroped-db --remote \
+            --command "SELECT COUNT(*) AS prerequisitos FROM sqlite_master WHERE type='table' AND name IN ('users','appointments','notification_outbox');" \
+            > /tmp/satisfaction-prereq.txt 2>&1
+          cat /tmp/satisfaction-prereq.txt
+          if ! grep -qE '(prerequisitos[^0-9]*3[^0-9]|"prerequisitos":\s*3)' /tmp/satisfaction-prereq.txt; then
+            echo "::error::users, appointments e notification_outbox precisam existir antes da 0052."
+            exit 1
+          fi
+          npx wrangler@4 d1 execute neuroped-db --remote --yes \
+            --file=./db/migrations/0052_appointment_satisfaction.sql
+          npx wrangler@4 d1 execute neuroped-db --remote \
+            --command "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='appointment_satisfaction_surveys') AS tabela, (SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='idx_satisfaction_surveys_clinic') AS indice;" \
+            > /tmp/satisfaction-verify.txt 2>&1
+          cat /tmp/satisfaction-verify.txt
+          if ! grep -qE '(tabela[^0-9]*1[^0-9]|"tabela":\s*1)' /tmp/satisfaction-verify.txt \
+            || ! grep -qE '(indice[^0-9]*1[^0-9]|"indice":\s*1)' /tmp/satisfaction-verify.txt; then
+            echo "::error::appointment_satisfaction_surveys ou seu índice ausente após a 0052."
+            exit 1
+          fi
+          echo "✅ 0052 verificada: tabela da pesquisa pós-consulta e índice presentes."
 
       - name: Configurar secrets/vars de auth no Pages
         env:
