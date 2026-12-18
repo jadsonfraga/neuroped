@@ -44,6 +44,8 @@ import { LiveDocumentsPanel } from "@/components/LiveDocumentsPanel";
 import { OpenChildEncounterPanel } from "@/components/clinical/OpenChildEncounterPanel";
 import { childOpeningEventKeys, childOpeningSchema, type ChildEncounterOpening } from "@shared/child-encounter-opening";
 
+const followupCheckinVisible = import.meta.env.VITE_FOLLOWUP_CHECKIN_ENABLED === "true";
+
 // ─── helpers ────────────────────────────────────────────────────────────────
 
 // Data LOCAL em YYYY-MM-DD (não UTC). `toISOString()` usa UTC e, no fuso do
@@ -2124,8 +2126,12 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
             <FollowupAgreements key={`${followupContextAuthorized ? "write" : "read"}:${followupRequested ? "handoff" : "chart"}`}
               clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId}
               draft={followupRequested && followupContextAuthorized ? followupDraft : null} />
-            {followupContextAuthorized && (
-              <FollowupCheckinPanel clinicId={activeClinicId} patientId={patientId} />
+            {followupContextAuthorized && followupCheckinVisible && (
+              <FollowupCheckinPanel
+                key={JSON.stringify([activeClinicId, patientId])}
+                clinicId={activeClinicId}
+                patientId={patientId}
+              />
             )}
           </div>
         )}

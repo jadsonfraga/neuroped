@@ -11,6 +11,9 @@ head passam. Rodada 5 (head 2dbc73ca, reconciliado com a main 55bf6555):
   passo do Seguimento no workflow — o merge, quando o CI deixar, não quebra o
   deploy. Migração 0055 NÃO será aplicada automaticamente (pendência nomeada);
   flag FOLLOWUP_CHECKIN_ENABLED desligada (503 fail-closed; demo ?demo=1).
+  O prontuário só monta o painel com `VITE_FOLLOWUP_CHECKIN_ENABLED=true` no build.
+  A publicação do piloto exige a migração 0055 verificada e a ativação coordenada
+  das duas flags. A API continua exigindo autenticação, autorização e a flag do servidor.
 - Durações de 35–119s são incompatíveis com falha de conteúdo nos jobs longos
   (o Verify da main leva dezenas de minutos): assinatura de morte em
   setup/infraestrutura do executor.
