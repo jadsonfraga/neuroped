@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PUBLIC_IDENTITY } from "@shared/public-identity";
 import { drJadsonMasterShieldLogo } from "@/assets/drJadsonMasterShieldLogo";
 import { drJadsonSignatureDecorative } from "@/assets/drJadsonSignatureDecorative";
+import { BRASAO } from "@/lib/brasaoAssets";
 import neuralAbstractImg from "@assets/images/neural-abstract.webp";
 import drSelfie from "@assets/images/dr-jadson-selfie.jpeg";
 import drArte from "@assets/images/dr-jadson-arte.jpeg";
@@ -155,6 +156,22 @@ export default function SobrePage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Camada Brasão (2026-12-17): placa institucional creme com moldura
+          dourada logo após o cartão de credenciais (CRM/RQE) — a seção de
+          credibilidade da página, sem competir com o herói nem com a
+          assinatura decorativa do cartão principal. */}
+      <figure className="overflow-hidden rounded-3xl border border-amber-500/20 shadow-lg">
+        <img
+          src={BRASAO.largoCreme}
+          alt="Placa institucional do Dr. Jadson Fraga — Neurologia Infantil"
+          width="960"
+          height="540"
+          loading="lazy"
+          decoding="async"
+          className="w-full object-cover"
+        />
+      </figure>
 
       <div className="space-y-3">
         <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
