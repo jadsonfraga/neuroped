@@ -28,6 +28,7 @@ concurrency:
 
 jobs:
   coletar:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     name: Buscar, traduzir e publicar novidades
     steps:
