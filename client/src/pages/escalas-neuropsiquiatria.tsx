@@ -406,14 +406,16 @@ export default function EscalasNeuropsiquiatriaPage() {
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">resultado</p>
           <h2 className="text-lg font-bold text-foreground">{filtradas.length} instrumentos encontrados</h2>
         </div>
-        <button
-          type="button"
-          onClick={limparFiltros}
-          disabled={!filtrosAtivos}
-          className="rounded-full border border-border bg-background px-3 py-2 text-xs font-bold hover:border-primary/50 disabled:opacity-50"
-        >
-          Limpar filtros
-        </button>
+        {filtradas.length > 0 && (
+          <button
+            type="button"
+            onClick={limparFiltros}
+            disabled={!filtrosAtivos}
+            className="rounded-full border border-border bg-background px-3 py-2 text-xs font-bold hover:border-primary/50 disabled:opacity-50"
+          >
+            Limpar filtros
+          </button>
+        )}
       </section>
 
       {filtradas.length === 0 && (
@@ -421,8 +423,9 @@ export default function EscalasNeuropsiquiatriaPage() {
           <EmptyState
             mascot="vazio"
             title="Nenhum instrumento encontrado"
+            titleAs="h3"
             description="Tente outra sigla ou remova filtros para ampliar a busca."
-            action={{ label: "Limpar filtros", onClick: limparFiltros }}
+            action={filtrosAtivos ? { label: "Limpar filtros", onClick: limparFiltros } : undefined}
           />
         </section>
       )}
