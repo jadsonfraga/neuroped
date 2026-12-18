@@ -49,6 +49,10 @@ const MUST_BE_PUBLIC = [
   "/familia", "/agendar", "/marcacao", "/pre-retorno", "/efeitos-colaterais", "/verificar",
   "/orientacao-parental", "/glossario", "/portal-familia",
   "/portal-familia/novidades", "/portal-familia/acesso",
+  // Área da família com login próprio (login + código gerados na consulta):
+  // a página pública é só a casca de entrada; nenhum dado clínico é exibido
+  // sem a credencial familiar válida, revalidada no servidor a cada chamada.
+  "/area-familia",
   "/marcos-desenvolvimento", "/caa",
   "/brincando-e-aprendendo", "/missao-saude",
   "/sobre", "/sobre-neuroped", "/servicos-clinica", "/termos", "/ajuda", "/acessibilidade", "/consentimento-lgpd",
