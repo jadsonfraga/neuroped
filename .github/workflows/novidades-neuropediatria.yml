@@ -3,7 +3,7 @@ name: Novidades em Neuropediatria — coleta diária PubMed
 # Coleta diária de artigos recentes do PubMed (API pública gratuita, sem
 # chave), tradução automática gratuita para pt-BR e publicação do JSON que
 # a página /novidades-neuropediatria consome. Sem servidor novo, sem
-# serviço pago: roda no agendamento do GitHub e faz commit do JSON.
+# serviço pago: roda no agendamento do GitHub e envia o JSON por PR.
 #
 # Cadeia de tradução (scripts/novidades/fetch-novidades.mjs):
 #   1. Argos Translate offline (modelo aberto en->pt, instalado aqui);
@@ -20,6 +20,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: novidades-neuropediatria
@@ -31,6 +32,8 @@ jobs:
     name: Buscar, traduzir e publicar novidades
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -52,14 +55,33 @@ jobs:
           NCBI_API_KEY: ${{ secrets.NCBI_API_KEY }}
         run: node scripts/novidades/fetch-novidades.mjs
 
-      - name: Publicar JSON atualizado (somente se mudou)
+      - name: Encaminhar JSON atualizado para revisão (somente se mudou)
+        env:
+          GH_TOKEN: ${{ secrets.NEUROPED_AUTOMATION_TOKEN || github.token }}
         run: |
-          if git diff --quiet -- client/public/data/novidades.json; then
-            echo "Sem novidades hoje: JSON inalterado."
+          set -euo pipefail
+          branch="automation/novidades-pubmed-${GITHUB_RUN_ID}"
+          existing_pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --state all --base main --head "$branch" --json url --jq '.[0].url // empty')"
+          if [ -n "$existing_pr" ]; then
+            echo "A coleta desta execução já foi encaminhada em $existing_pr."
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add client/public/data/novidades.json
-          git commit -m "chore(novidades): coleta diária do PubMed ($(date -u +%F))"
-          git push
+
+          git_auth=(git -c credential.helper= -c 'credential.helper=!gh auth git-credential')
+          remote_ref="refs/heads/$branch"
+          existing_ref="$("${git_auth[@]}" ls-remote --heads origin "$remote_ref")"
+          if [ -z "$existing_ref" ]; then
+            if git diff --quiet -- client/public/data/novidades.json; then
+              echo "Sem novidades hoje: JSON inalterado."
+              exit 0
+            fi
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add client/public/data/novidades.json
+            git commit -m "chore(novidades): coleta diária do PubMed ($(date -u +%F))"
+            "${git_auth[@]}" push origin "HEAD:$remote_ref"
+          fi
+
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+            --title "chore(novidades): atualizar coleta diária do PubMed" \
+            --body "Atualiza o JSON público após coleta automática do PubMed. Execução: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. Reversão: reverter o PR."
