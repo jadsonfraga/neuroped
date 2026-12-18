@@ -231,6 +231,42 @@
   }
 }
 
+/* Camada C1 (Dossiê Visual Premium, 2026-12-18): saída cerimonial curta.
+   O brasão faz um único gesto de assentimento (escala contida + anel
+   dourado) enquanto o restante do cartão recua; a capa inteira se despede
+   em fade no fim dos 520ms e o conteúdo do app sobe em seguida
+   (signature-shell.css, seção motion-coherence). Só opacity/transform. */
+.entry-cover--leaving {
+  pointer-events: none;
+  animation: entry-cover-leave 0.52s ease both;
+}
+@keyframes entry-cover-leave {
+  0% { opacity: 1; }
+  55% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.entry-cover--leaving .entry-cover__brasao {
+  animation: entry-cover-brasao-ceremony 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes entry-cover-brasao-ceremony {
+  0% { transform: scale(1); }
+  45% {
+    transform: scale(1.04);
+    box-shadow:
+      var(--splash-shield-shadow),
+      0 0 0 3px hsl(40.6 64.9% 53.1% / 0.55);
+  }
+  100% { transform: scale(1.06); }
+}
+
+.entry-cover--leaving .entry-cover__card > *:not(.entry-cover__brasao) {
+  animation: entry-cover-fade-down 0.4s ease both;
+}
+@keyframes entry-cover-fade-down {
+  to { opacity: 0; transform: translateY(8px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .entry-cover,
   .entry-cover__rise {
@@ -238,5 +274,10 @@
   }
   .entry-cover__enter {
     transition: none;
+  }
+  .entry-cover--leaving,
+  .entry-cover--leaving .entry-cover__brasao,
+  .entry-cover--leaving .entry-cover__card > * {
+    animation: none;
   }
 }
