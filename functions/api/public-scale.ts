@@ -1,4 +1,4 @@
-import { getRemoteScaleDescriptor, isRetiredRemoteScaleId, REMOTE_SCALE_CONSENT_NOTICE, REMOTE_SCALE_CONSENT_VERSION, REMOTE_SCALE_SAFETY_NOTICE, type RemoteScaleId, type RemoteScaleRespondentKind } from "../../shared/remoteScaleCatalog";
+import { getRemoteScaleDescriptor, isRetiredRemoteScaleId, remoteScaleRespondentLabel, REMOTE_SCALE_CONSENT_NOTICE, REMOTE_SCALE_CONSENT_VERSION, REMOTE_SCALE_SAFETY_NOTICE, type RemoteScaleId, type RemoteScaleRespondentKind } from "../../shared/remoteScaleCatalog";
 import {
   cleanScaleText,
   parseRemoteScaleToken,
@@ -112,6 +112,7 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
   return tenantJson({
     clinicName: resolved.row.clinic_name,
     respondentKind: resolved.row.respondent_kind,
+    respondentLabel: remoteScaleRespondentLabel(resolved.row.respondent_kind),
     scaleId: resolved.row.scale_id,
     // Só texto/opções — sem `value` de pontuação nem `bands` de interpretação.
     scale: {

@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'client/src/features/social-mind/**'
+      - 'client/src/pages/expressoes-idiomaticas.tsx'
+      - 'tests/e2e/expressoes-idiomaticas.mjs'
       - 'client/src/components/SocialMindEntry.tsx'
       - 'client/src/components/ClinicalReport.tsx'
       - 'client/src/components/SaveToPatient.tsx'
@@ -11,6 +13,8 @@ on:
       - 'client/src/data/socialMindDiscovery.ts'
       - 'shared/social-mind-contract.ts'
       - 'tests/**/*social-mind*'
+      - 'tests/unit/clinical-report-not-applied.test.ts'
+      - 'client/src/lib/scaleResponseReport.ts'
       - 'tests/e2e/prontuario-release-gate.mjs'
       - 'tests/e2e/fixtures/run-live-scale-save-retry.mjs'
       - '.github/workflows/social-mind-pr.yml'
@@ -18,13 +22,21 @@ on:
     branches: [main]
     paths:
       - 'client/src/features/social-mind/**'
+      - 'client/src/pages/expressoes-idiomaticas.tsx'
+      - 'tests/e2e/expressoes-idiomaticas.mjs'
       - 'client/src/components/SocialMindEntry.tsx'
       - 'client/src/components/SaveToPatient.tsx'
       - 'shared/social-mind-contract.ts'
       - 'tests/**/*social-mind*'
+      - 'tests/unit/clinical-report-not-applied.test.ts'
+      - 'client/src/lib/scaleResponseReport.ts'
       - '.github/workflows/social-mind-pr.yml'
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   integrity-and-synthetic-application:
     runs-on: ubuntu-latest
@@ -41,5 +53,6 @@ jobs:
       - run: npm run test:social-mind
       - run: npx playwright install --with-deps chromium
       - run: node tests/e2e/prontuario-release-gate.mjs --social-mind
+      - run: node tests/e2e/prontuario-release-gate.mjs --expressoes-idiomaticas
       - run: node tests/e2e/social-mind.mjs
       - run: node tests/e2e/social-mind-navigation.mjs

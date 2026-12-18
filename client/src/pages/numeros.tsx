@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Hash, Shuffle } from "lucide-react";
 import { makeRecognitionDeck, type RecognitionUpper } from "@/lib/numerosReconhecimento";
+import { PartDone } from "@/components/aventura";
 
 const control = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border bg-card px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50";
 const pressed = (active: boolean) => active ? " border-primary bg-primary/10" : "";
@@ -53,9 +54,16 @@ export default function Numeros() {
       {mode === "card" ? (
         <div className="space-y-3 rounded-3xl border bg-card p-3 sm:p-4">
           <div className="grid min-h-36 place-items-center rounded-2xl border border-primary/25 bg-primary/5 p-4 text-center" aria-live="polite">
-            {finished ? <p className="text-xl font-semibold">Fim dos cartões</p> :
+            {finished ? <PartDone show sound={false} message="Fim dos cartões" /> :
               <span data-testid="numero-atual" className="text-7xl font-bold leading-none tabular-nums">{deck[index]}</span>}
           </div>
+          <progress
+            data-testid="numeros-progresso"
+            className="h-3 w-full overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-amber-300 [&::-moz-progress-bar]:bg-amber-300"
+            max={deck.length}
+            value={finished ? deck.length : index}
+            aria-label={`Cartões vistos: ${finished ? deck.length : index} de ${deck.length}`}
+          />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button type="button" className={control} disabled={index === 0}
               onClick={() => { if (finished) setFinished(false); else setIndex(current => current - 1); }}>Anterior</button>

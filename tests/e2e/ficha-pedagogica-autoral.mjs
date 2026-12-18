@@ -27,17 +27,21 @@ try {
   await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
   await page.getByTestId("login-form").locator('button[type="submit"]').click();
   await page.getByRole("heading",{name:"Ficha pedagógica autoral",exact:true}).waitFor();
+  await page.getByTestId("input-child-age").fill("9");
   await page.getByTestId("age-group-8-9").click();
   await page.getByTestId("button-start").click();
   assert.ok(await page.getByTestId("button-submit").isDisabled());
   await page.getByTestId("card-item-0-0").getByText("Não observado",{exact:true}).click();
   await page.getByTestId("card-item-0-1").getByText("0 — Não consegue",{exact:true}).click();
+  assert.ok(await page.getByTestId("button-submit").isDisabled(), "resposta pontuada sem origem não pode ser revisada");
+  await page.getByTestId("origin-0-1").selectOption("observada");
   await page.getByTestId("button-submit").click();
   await page.getByText("Ficha pedagógica autoral",{exact:true}).waitFor();
   await page.getByText(/Ficha autoral, não padronizada, sem escore normativo/).first().waitFor();
-  for (const answer of ["Não observado","Não consegue","Sem registro nesta aplicação"]){
+  for (const answer of ["Não observado","Sem registro nesta aplicação"]){
     assert.ok(await page.getByText(answer,{exact:true}).count()>0,answer);
   }
+  assert.ok(await page.getByText("Não consegue · origem: observada pelo profissional",{exact:true}).count()>0,"resposta pontuada sem origem gravada");
   assert.equal(await page.getByText("TDE-2 Adaptado",{exact:true}).count(),0);
   const download = page.waitForEvent("download");
   await page.getByTestId("button-print-report").click();

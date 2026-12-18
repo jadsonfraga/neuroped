@@ -1,10 +1,17 @@
 import { useState } from "react";
 import { Baby, Move, Hand, MessageCircle, Users, AlertTriangle, AlertCircle } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Checkbox } from "@/components/ui/checkbox";
 import { PageHero } from "@/components/PageHero";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import {
+  CORRECTION_UNTIL_MONTHS,
+  correctedAgeFromBirth,
+  idadeCorrigidaEnabled,
+  parseGestationalWeeks,
+  PRETERM_LIMIT_WEEKS,
+  suggestedMilestoneBand,
+} from "@shared/correctedAge";
 
 interface Milestone {
   id: string;
@@ -579,33 +586,25 @@ const AGE_DATA: AgeData[] = [
   },
 ];
 
-function AgeTab({ data }: { data: AgeData }) {
-  // checked = milestone was observed/present (default: checked = done)
-  const allIds = data.domains.flatMap((d) => d.milestones.map((m) => m.id));
-  const [checked, setChecked] = useState<Set<string>>(new Set(allIds)); // start all checked
+type Observation = "unassessed" | "present" | "absent";
+type Observations = Partial<Record<string, Observation>>;
 
-  function toggle(id: string) {
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
+function AgeTab({ data, observations, onObservation }: {
+  data: AgeData;
+  observations: Observations;
+  onObservation: (id: string, value: Observation) => void;
+}) {
+  const milestones = data.domains.flatMap((domain) => domain.milestones);
+  const count = (value: Observation) => milestones.filter(({ id }) => observations[id] === value).length;
+  const done = count("present");
+  const missed = count("absent");
+  const reviewed = done + missed;
+  const total = milestones.length;
+  const domainMissed = (domain: DomainData) =>
+    domain.milestones.filter(({ id }) => observations[id] === "absent").length;
 
-  const total = allIds.length;
-  const done = checked.size;
-  const missed = total - done;
-  const progress = Math.round((done / total) * 100);
-
-  // Per-domain missed count
-  const domainMissed = data.domains.map((d) => ({
-    name: d.name,
-    missed: d.milestones.filter((m) => !checked.has(m.id)).length,
-  }));
-  const maxDomainMissed = Math.max(...domainMissed.map((d) => d.missed));
-
-  const showDomainWarning = maxDomainMissed >= 2;
+  // As regras existentes só consideram ausências registradas explicitamente.
+  const showDomainWarning = data.domains.some((domain) => domainMissed(domain) >= 2);
   const showTotalWarning = missed >= 4;
 
   return (
@@ -613,28 +612,31 @@ function AgeTab({ data }: { data: AgeData }) {
       {/* Progress */}
       <div className="space-y-1.5">
         <div className="flex justify-between items-center text-xs text-muted-foreground">
-          <span>Marcos atingidos</span>
-          <span className={`font-semibold ${done === total ? "text-emerald-600" : done < total * 0.75 ? "text-amber-600" : "text-foreground"}`}>
-            {done}/{total}
-          </span>
+          <span>Marcos avaliados</span>
+          <span className="font-semibold text-foreground">{reviewed}/{total}</span>
         </div>
-        <Progress value={progress} className="h-2" />
+        <Progress value={Math.round((reviewed / total) * 100)} aria-label="Progresso de preenchimento" className="h-2" />
+        <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground" aria-live="polite">
+          <span>{done} {done === 1 ? "atingido" : "atingidos"}</span>
+          <span>{missed} {missed === 1 ? "não atingido" : "não atingidos"}</span>
+          <span>{total - reviewed} {total - reviewed === 1 ? "não avaliado" : "não avaliados"}</span>
+        </div>
       </div>
 
       {/* Alerts */}
       {showTotalWarning && (
-        <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400">
+        <div role="status" data-testid="marcos-aviso-consulta" className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300">
           <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <p className="text-xs font-medium">
-            {missed} ou mais marcos não atingidos — <strong>encaminhar para avaliação especializada</strong>.
+            {missed} marcos marcados como não atingidos. <strong>Leve estas respostas à consulta</strong> para conversar com o médico.
           </p>
         </div>
       )}
       {!showTotalWarning && showDomainWarning && (
-        <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400">
+        <div role="status" data-testid="marcos-aviso-dominio" className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300">
           <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <p className="text-xs font-medium">
-            Atenção — 2 ou mais marcos ausentes em um domínio. Considerar avaliação especializada.
+            Há 2 ou mais marcos não atingidos numa mesma área. Leve estas respostas à consulta.
           </p>
         </div>
       )}
@@ -642,7 +644,7 @@ function AgeTab({ data }: { data: AgeData }) {
       {/* Domains */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {data.domains.map((domain) => {
-          const domainMissedCount = domain.milestones.filter((m) => !checked.has(m.id)).length;
+          const domainMissedCount = domainMissed(domain);
           return (
             <div
               key={domain.name}
@@ -663,25 +665,18 @@ function AgeTab({ data }: { data: AgeData }) {
               </div>
               <div className="space-y-2">
                 {domain.milestones.map((milestone) => (
-                  <div key={milestone.id} className="flex items-start gap-2.5">
-                    <Checkbox
-                      id={milestone.id}
-                      checked={checked.has(milestone.id)}
-                      onCheckedChange={() => toggle(milestone.id)}
-                      data-testid={`checkbox-${milestone.id}`}
-                      className="mt-0.5 flex-shrink-0"
-                    />
-                    <label
-                      htmlFor={milestone.id}
-                      className={`text-xs cursor-pointer leading-snug ${
-                        checked.has(milestone.id)
-                          ? "text-foreground"
-                          : "text-muted-foreground line-through"
-                      }`}
+                  <label key={milestone.id} className="grid gap-1.5 text-xs leading-snug text-foreground">
+                    <span>{milestone.label}</span>
+                    <select
+                      value={observations[milestone.id] ?? "unassessed"}
+                      onChange={(event) => onObservation(milestone.id, event.currentTarget.value as Observation)}
+                      className="min-h-10 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      {milestone.label}
-                    </label>
-                  </div>
+                      <option value="unassessed">Não avaliado</option>
+                      <option value="present">Atingido</option>
+                      <option value="absent">Não atingido</option>
+                    </select>
+                  </label>
                 ))}
               </div>
             </div>
@@ -692,7 +687,85 @@ function AgeTab({ data }: { data: AgeData }) {
   );
 }
 
+const BAND_MONTHS = AGE_DATA.map((a) => Number.parseInt(a.age, 10));
+
+function todayISO(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function monthsLabel(months: number): string {
+  return `${months} ${months === 1 ? "mês" : "meses"}`;
+}
+
+/**
+ * Idade corrigida (lacuna 4, VITE_IDADE_CORRIGIDA desligada por padrão): a
+ * família informa a data de nascimento e, se nasceu antes de 37 semanas, as
+ * semanas de gestação. Tudo é calculado neste aparelho; nada é guardado nem
+ * enviado. Só sugere a faixa de marcos — não avalia, não pontua, não classifica.
+ */
+function IdadeParaFaixa({ onChooseBand }: { onChooseBand: (age: string) => void }) {
+  const [birth, setBirth] = useState("");
+  const [weeksText, setWeeksText] = useState("");
+  const weeks = parseGestationalWeeks(weeksText);
+  const result = birth && weeks !== "invalid" ? correctedAgeFromBirth(birth, todayISO(), weeks) : null;
+  const usedMonths = result ? result.correctedMonths ?? result.chronologicalMonths : null;
+  const band = usedMonths !== null ? suggestedMilestoneBand(usedMonths, BAND_MONTHS) : null;
+  const bandAge = band !== null ? `${band}m` : null;
+  const bandLabel = AGE_DATA.find((a) => a.age === bandAge)?.label;
+  return (
+    <section className="space-y-3 rounded-xl border border-border/60 bg-muted/30 p-4" data-testid="idade-corrigida">
+      <div>
+        <h2 className="text-sm font-semibold text-foreground">Qual faixa olhar?</h2>
+        <p className="text-xs text-muted-foreground">
+          Informe a data de nascimento. Se o bebê nasceu antes de {PRETERM_LIMIT_WEEKS} semanas, informe também as semanas de gestação:
+          até os {CORRECTION_UNTIL_MONTHS} meses usamos a idade corrigida. Os dados ficam só neste aparelho e não são enviados.
+        </p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="grid gap-1 text-xs font-medium">
+          Data de nascimento
+          <input type="date" max={todayISO()} value={birth} onChange={(event) => setBirth(event.target.value)}
+            data-testid="idade-nascimento" className="h-10 rounded-md border border-input bg-background px-3 text-sm" />
+        </label>
+        <label className="grid gap-1 text-xs font-medium">
+          Semanas de gestação ao nascer (opcional)
+          <input inputMode="numeric" maxLength={2} value={weeksText} placeholder="Ex.: 32"
+            onChange={(event) => setWeeksText(event.target.value)} data-testid="idade-semanas"
+            aria-invalid={weeks === "invalid"} className="h-10 rounded-md border border-input bg-background px-3 text-sm" />
+        </label>
+      </div>
+      <p role="status" aria-live="polite" className="text-xs text-muted-foreground" data-testid="idade-resultado">
+        {weeks === "invalid"
+          ? "Confira as semanas de gestação: use um número inteiro entre 22 e 42."
+          : birth && !result
+            ? "Confira a data de nascimento."
+            : result
+              ? result.correctedMonths !== null
+                ? `Idade: ${monthsLabel(result.chronologicalMonths)}. Idade corrigida: ${monthsLabel(result.correctedMonths)}${result.beforeTermDate ? " (ainda antes da data em que completaria 40 semanas)" : ""}. Usamos a idade corrigida para sugerir a faixa.`
+                : `Idade: ${monthsLabel(result.chronologicalMonths)}.${weeks !== null && weeks < PRETERM_LIMIT_WEEKS ? ` A partir dos ${CORRECTION_UNTIL_MONTHS} meses usamos a idade sem correção.` : ""}`
+              : "Sem a data, escolha a faixa nos botões abaixo."}
+      </p>
+      {bandAge && bandLabel && (
+        <button type="button" onClick={() => onChooseBand(bandAge)} data-testid="idade-ir-faixa"
+          className="min-h-9 rounded-md border border-primary/40 px-3 text-xs font-semibold text-primary">
+          Ver os marcos dos {bandLabel}
+        </button>
+      )}
+      <p className="text-[11px] text-muted-foreground">A faixa sugerida só organiza a leitura dos marcos. Leve suas observações à consulta.</p>
+    </section>
+  );
+}
+
 export default function MarcosDesenvolvimentoPage() {
+  const [observations, setObservations] = useState<Observations>({});
+  const [tab, setTab] = useState("12m");
+  const correctedAgeOn = idadeCorrigidaEnabled(import.meta.env?.VITE_IDADE_CORRIGIDA);
+
+  function recordObservation(id: string, value: Observation) {
+    setObservations((previous) => ({ ...previous, [id]: value }));
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -700,18 +773,20 @@ export default function MarcosDesenvolvimentoPage() {
         icon={Baby}
         eyebrow="desenvolvimento infantil"
         title="Marcos do Desenvolvimento"
-        subtitle="Checklist baseado nos marcos OMS/CDC. Desmarque os marcos não atingidos para avaliação."
+        subtitle="Checklist baseado nos marcos OMS/CDC. Registre apenas os marcos avaliados."
         gradient="from-amber-500 to-orange-500"
       />
 
       <div className="text-xs text-muted-foreground bg-muted/50 rounded-lg px-3 py-2 flex items-start gap-2">
         <AlertTriangle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-amber-500" />
         <span>
-          Por padrão todos os marcos estão marcados como atingidos. <strong>Desmarque</strong> os que a criança ainda não apresenta.
+          Todos os marcos começam como <strong>Não avaliado</strong>. Marque <strong>Atingido</strong> ou <strong>Não atingido</strong> apenas após avaliar o item.
         </span>
       </div>
 
-      <Tabs defaultValue="12m" className="w-full">
+      {correctedAgeOn && <IdadeParaFaixa onChooseBand={setTab} />}
+
+      <Tabs value={tab} onValueChange={setTab} className="w-full">
         <TabsList className="flex flex-wrap h-auto gap-1 p-1 mb-2">
           {AGE_DATA.map((a) => (
             <TabsTrigger key={a.age} value={a.age} className="text-xs py-1.5 px-2.5" data-testid={`tab-age-${a.age}`}>
@@ -725,7 +800,7 @@ export default function MarcosDesenvolvimentoPage() {
               <h2 className="text-base font-semibold text-foreground">Marcos dos {a.label}</h2>
               <span className="text-xs text-muted-foreground">(OMS / CDC)</span>
             </div>
-            <AgeTab data={a} />
+            <AgeTab data={a} observations={observations} onObservation={recordObservation} />
           </TabsContent>
         ))}
       </Tabs>

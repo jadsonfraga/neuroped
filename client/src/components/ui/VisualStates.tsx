@@ -18,6 +18,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { WifiOff, AlertCircle, CheckCircle2, RefreshCw, Loader2, Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Mascote, type MascoteContexto } from "@/components/Mascote";
+import { BRASAO } from "@/lib/brasaoAssets";
 import { probePublicApiConnectivity, type ConnectivityStatus } from "@/lib/connectivityProbe";
 
 // ====================================================
@@ -114,7 +115,19 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon, title, description, action, mascot }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 px-4 text-center space-y-4">
+    <div className="relative flex flex-col items-center justify-center py-16 px-4 text-center space-y-4">
+      {/* Camada Brasão (2026-12-17): marca d'água monoline dourada no canto
+          do estado vazio — alfa real a 5%, decorativa, sem competir com a
+          mensagem nem com a ação. */}
+      <img
+        src={BRASAO.monolineMarca}
+        alt=""
+        aria-hidden="true"
+        width="512"
+        height="512"
+        decoding="async"
+        className="pointer-events-none absolute bottom-3 right-3 w-24 select-none opacity-[0.05]"
+      />
       {mascot ? (
         <Mascote contexto={mascot} size="sm" fala="" className="mb-1" />
       ) : (

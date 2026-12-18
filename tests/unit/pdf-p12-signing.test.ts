@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import forge from "node-forge";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import {
@@ -90,5 +91,16 @@ const cmsTampered = Buffer.from(signedPdf);
 const cmsOffset = Number(range[1]) + 20;
 cmsTampered[cmsOffset] = cmsTampered[cmsOffset] === 48 ? 49 : 48;
 await assert.rejects(assertSignedPdfIntegrity(cmsTampered), /Integridade/);
+
+// Um documento realista com fontes/imagens pode exceder o limite de
+// argumentos de String.fromCharCode.apply sem exceder os limites do PDF.
+const largeDoc = await PDFDocument.load(originalPdf);
+await largeDoc.attach(randomBytes(180 * 1024), "fixture-sintetica.bin");
+const largeBytes = await largeDoc.save({ useObjectStreams: false });
+assert.ok(largeBytes.length > 180 * 1024);
+const signedLarge = await signPdfWithP12(largeBytes, p12, PASSWORD, {
+  reason: "Teste de integridade de PDF maior com certificado efêmero",
+});
+await assertSignedPdfIntegrity(signedLarge, 1);
 
 console.log("[pdf-p12-signing] ✓ PDF real assinado com PFX/P12 efêmero e reaberto com integridade estrutural.");

@@ -1,22 +1,18 @@
 export interface ExpressHealthEnvironment {
   NEUROPED_JWT_SECRET?: string;
-  STORAGE_PROVIDER?: string;
 }
 
-/** Contrato compartilhado com o health do Cloudflare consumido pelo cliente. */
+/**
+ * Contrato público mínimo, espelho do GET /api/health do Cloudflare:
+ * só o que o cliente consome (status/database/authentication). Stack,
+ * versão, ambiente e provedor de storage não são expostos sem autenticação.
+ */
 export function buildExpressHealth(
   env: ExpressHealthEnvironment = process.env as ExpressHealthEnvironment,
-  now = new Date(),
 ) {
   const jwtConfigured = (env.NEUROPED_JWT_SECRET?.trim().length ?? 0) >= 32;
   return {
     status: "ok",
-    service: "neuroped-edj-api",
-    time: now.toISOString(),
-    timestamp: now.toISOString(),
-    version: "2.1.0-cloud",
-    environment: "express",
-    storage: env.STORAGE_PROVIDER || "not-configured",
     // Todas as rotas Express usam o mesmo adapter better-sqlite3. Produção
     // canônica usa Cloudflare Functions + D1; DATABASE_URL não é anunciado.
     database: "sqlite",

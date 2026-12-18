@@ -2,23 +2,26 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
-import { startStaticServer, auditBrowserLaunchOptions, ACCEPTED_FIRST_VISIT_STORAGE } from "../../scripts/lib/browser-audit-runtime.mjs";
+import { fileURLToPath } from "node:url";
+import { ensureClientBuild, startStaticServer, auditBrowserLaunchOptions, ACCEPTED_FIRST_VISIT_STORAGE } from "../../scripts/lib/browser-audit-runtime.mjs";
 import { createSyntheticClinicalApi, SYNTHETIC_CREDENTIALS } from "../../scripts/lib/synthetic-clinical-api.mjs";
 
 const dir = process.env.EVOLUCAO_ARTIFACT_DIR || "/tmp/escalas-evolucao";
 await mkdir(dir, { recursive: true });
 const PATIENT = "paciente-sintetico-alfa";
 const live = process.env.EVOLUCAO_TEST_PROFILE === "live";
+ensureClientBuild(fileURLToPath(new URL("../../", import.meta.url)), live ? "authenticated" : "open");
 const server = await startStaticServer("dist/public", { port: 0, apiHandler: createSyntheticClinicalApi({ patients: "populated" }) });
 const browser = await chromium.launch(auditBrowserLaunchOptions());
-const context = await browser.newContext({ viewport: { width: 1280, height: 1000 }, reducedMotion: "reduce" });
+const context = await browser.newContext({ viewport: { width: 1280, height: 1000 }, reducedMotion: "reduce", serviceWorkers: "block" });
 await context.addInitScript((st) => { for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v); }, ACCEPTED_FIRST_VISIT_STORAGE);
 const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 const outbound = [];
-page.on("request", (r) => { if (!r.url().startsWith(server.origin) && !r.url().startsWith("data:")) outbound.push(r.url()); });
+page.on("request", (r) => { if (!r.url().startsWith(server.origin + "/") && !r.url().startsWith("data:")) outbound.push(r.url()); });
 await page.route("**/*", route => route.request().url().startsWith(server.origin + "/") ? route.continue() : route.abort());
+if (!live) await page.route("**/api/health", (route) => route.fulfill({ json: { authentication: { required: false, configured: false } } }));
 
 let resultados = [
     { id: "a1", scaleName: "PHQ-A", totalScore: 4, createdAt: "2026-03-01T12:00:00.000Z" },

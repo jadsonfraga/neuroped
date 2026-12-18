@@ -6,7 +6,7 @@ const origins = (process.env.PUBLISHED_ORIGINS ?? "https://neuroped.pages.dev,ht
   .split(",")
   .map((value) => value.trim().replace(/\/$/, ""))
   .filter(Boolean);
-const routes = ["/", "/#/filtro", "/#/snap", "/#/marcacao", "/#/missao-saude", "/#/eletroencefalograma", "/#/prontuario"];
+const routes = ["/", "/#/filtro", "/#/snap", "/#/marcacao", "/#/missao-saude", "/#/prontuario"];
 const result = { startedAt: new Date().toISOString(), origins, environments: [] };
 const e2eEmail = process.env.PUBLISHED_E2E_EMAIL?.trim();
 const e2ePassword = process.env.PUBLISHED_E2E_PASSWORD;

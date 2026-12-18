@@ -78,7 +78,17 @@ assert.ok(
   resultsFetch >= 0 && blobCreation > resultsFetch,
   "o arquivo só pode nascer depois do carregamento de resultados",
 );
-assert.match(patientsPage, /Backup completo de/);
+assert.match(patientsPage, /Backup cifrado de/);
+// O backup exportado sai sempre cifrado por senha: o Blob nasce do envelope
+// cifrado, nunca do JSON em claro (dossiê 11/12/2026, P1).
+const encryptCall = patientsPage.indexOf("await encryptBackup(backup, passphrase)", resultsFetch);
+assert.ok(
+  encryptCall > resultsFetch && blobCreation > encryptCall,
+  "o arquivo exportado só pode nascer do envelope cifrado",
+);
+assert.match(patientsPage, /new Blob\(\[JSON\.stringify\(envelope\)\]/);
+assert.doesNotMatch(patientsPage, /new Blob\(\[JSON\.stringify\(backup/);
+assert.match(patientsPage, /\.cifrado\.json/);
 assert.match(patientsPage, /Nenhum arquivo parcial foi salvo/);
 
 // A importação distingue paciente integral, parcial e não criado; um erro de
@@ -186,6 +196,24 @@ assert.match(confirmDialog, /<AlertDialogPrimitive\.Description/);
 assert.match(confirmDialog, /<AlertDialogPrimitive\.Cancel asChild>/);
 assert.match(confirmDialog, /<AlertDialogPrimitive\.Action asChild>/);
 assert.doesNotMatch(confirmDialog, /role="alertdialog"/);
+
+// Nascimento futuro é barrado na UI (max + validação) nas duas telas, e o
+// diálogo live diz a verdade: arquivar preserva dados, não exclui.
+for (const page of [patientsPage, patientDetail]) {
+  assert.match(page, /Data de nascimento não pode estar no futuro\./);
+}
+// Detalhe: max direto; lista: o mesmo dia de hoje, em constante usada também na
+// validação do envio (forma canônica da #1638, travada em patient-birth-date-and-archive).
+assert.match(patientDetail, /type="date"\s*\n\s*max=\{localIsoDate\(\)\}/);
+assert.match(patientsPage, /const maxBirthDate = localIsoDate\(\);/);
+assert.match(patientsPage, /id="patient-birth"\s*\n\s*type="date"\s*\n\s*value=\{formBirth\}\s*\n\s*max=\{maxBirthDate\}/);
+assert.match(patientsPage, /Arquivar \$\{confirmingDelete\?\.name/);
+assert.match(patientsPage, /Arquivar não é excluir definitivamente/);
+assert.match(
+  patientsPage,
+  /onError: \(error\) => \{[\s\S]*?setConfirmingDelete\(null\);[\s\S]*?invalidateApiQueries/,
+  "erro ao arquivar/remover fecha o diálogo e atualiza a lista (erro visível)",
+);
 
 console.log(
   "[patient-ui-safety] ✓ estados, backup e exclusão falham de forma segura",

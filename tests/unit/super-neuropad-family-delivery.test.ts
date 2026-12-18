@@ -117,7 +117,7 @@ test("PDF para a família usa o construtor clínico, tem rodapé LGPD e nunca cl
   }
 });
 
-test("anti-regressão da página: cadastro na 1\u00aa tela e disparo automático no encerramento permanecem ligados", () => {
+test("anti-regressão da página: cadastro na 1\u00aa tela e envio à família só depois da revisão da aplicadora", () => {
   const page = readFileSync("client/src/pages/super-neuropad-game.tsx", "utf8");
   assert.match(page, /data-testid="super-neuropad-family-delivery"/, "bloco de cadastro na 1\u00aa página");
   assert.match(page, /buildFamilySummary/, "resumo para a família");
@@ -127,8 +127,10 @@ test("anti-regressão da página: cadastro na 1\u00aa tela e disparo automático
   assert.match(page, /function finishGame\(finalAnswers: AnswerRecord\[\] = answers/, "encerramento recebe a resposta final");
   assert.match(page, /finishGame\(next\)/, "última resposta enviada ao encerramento");
   assert.match(page, /finishGame\(answers, nextSkipped\)/, "último mundo pulado enviado ao encerramento");
-  assert.match(page, /setScreen\("results"\);\s*\n\s*if \(familyContact && familyDeliveryStatus === "ready" && deliverySnapshot\)/, "disparo somente com contato válido e retrato atual");
-  assert.match(page, /deliverToFamily\(familyContact, deliverySnapshot\)/, "entrega recebe retrato atualizado");
+  assert.match(page, /setFamilyReview\(familyContact && familyDeliveryStatus === "ready" && deliverySnapshot \? deliverySnapshot : null\)/, "encerramento só guarda o retrato para revisão");
+  assert.doesNotMatch(page, /deliverToFamily\(familyContact, deliverySnapshot\)/, "encerramento nunca dispara o envio sozinho");
+  assert.match(page, /data-testid="super-neuropad-family-review"/, "revisão visível no resultado");
+  assert.match(page, /deliverToFamily\(familyContact, familyReview\)/, "envio só pelo botão de revisão, com o retrato final");
   assert.match(page, /buildFamilySummary\(deliveredSession, contact\)/, "mensagem usa o retrato atualizado");
   assert.match(page, /buildFamilyDocSpec\(deliveredSession,/, "PDF usa o mesmo retrato");
   assert.doesNotMatch(page, /\b(?:localStorage|sessionStorage|indexedDB)\s*\./, "contato da família nunca persiste no navegador (LGPD)");

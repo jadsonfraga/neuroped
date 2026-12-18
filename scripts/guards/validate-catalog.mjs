@@ -20,7 +20,7 @@
  *   docs/PROVENIENCIA_CLINICA.md, sem travar o pipeline. Instrumentos sem
  *   `fonte` são reportados como `pendente_validacao = sim`.
  */
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
 import { awaitsPsychometricValidation } from "./lib/catalog-validation.mjs";
@@ -38,23 +38,16 @@ const errors = [];
 const provRows = [];
 const seen = new Map();
 
-// O mesmo catálogo é consumido por superfícies diferentes do repositório.
-// Enquanto as duas cópias físicas existirem, qualquer edição precisa chegar às
-// duas no mesmo commit. Comparar bytes evita que JSON semanticamente parecido,
-// mas efetivamente divergente, seja publicado em uma das superfícies.
+// Curadoria de 15/12/2026: o catálogo neuropsiquiátrico tem fonte única em
+// data/ e só é servido com login (GET /api/scales/catalog). Uma cópia em
+// client/public voltaria a publicá-lo para qualquer pessoa, sem login.
 const publicCatalogPath = resolve(
   repoRoot,
   "client/public/data/neuroped_escalas_neuropsiquiatria_infantil_100.json",
 );
-const dataCatalogPath = resolve(
-  repoRoot,
-  "data/neuroped_escalas_neuropsiquiatria_infantil_100.json",
-);
-const publicCatalogBytes = readFileSync(publicCatalogPath);
-const dataCatalogBytes = readFileSync(dataCatalogPath);
-if (!publicCatalogBytes.equals(dataCatalogBytes)) {
+if (existsSync(publicCatalogPath)) {
   errors.push(
-    "Catálogo neuropsiquiátrico divergente: sincronize client/public/data/neuroped_escalas_neuropsiquiatria_infantil_100.json e data/neuroped_escalas_neuropsiquiatria_infantil_100.json no mesmo commit.",
+    "Catálogo neuropsiquiátrico de volta à pasta pública: remova client/public/data/neuroped_escalas_neuropsiquiatria_infantil_100.json (fonte única em data/, servida só com login).",
   );
 }
 
@@ -135,8 +128,8 @@ writeFileSync(resolve(repoRoot, "docs/PROVENIENCIA_CLINICA.md"), docLines.join("
 
 console.log(`[validate-catalog] ${total} instrumentos | ${comFonte} com fonte | ${semFonte} sem fonte | ${aguardandoValidacao} aguardando validação`);
 console.log(`[validate-catalog] docs/PROVENIENCIA_CLINICA.md regenerado.`);
-if (publicCatalogBytes.equals(dataCatalogBytes)) {
-  console.log("[validate-catalog] ✓ cópias físicas do catálogo neuropsiquiátrico sincronizadas.");
+if (!existsSync(publicCatalogPath)) {
+  console.log("[validate-catalog] ✓ catálogo neuropsiquiátrico fora da pasta pública (fonte única em data/).");
 }
 
 if (errors.length > 0) {

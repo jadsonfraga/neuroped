@@ -6,6 +6,7 @@ import { sessionElapsed } from "../safety";
 import { MaterialPicture, TaskPicture } from "../PracticalVisuals";
 import { TaskResources } from "../FrameResources";
 import { GUIDED_STYLE } from "../guidedStyle";
+import { useScreenWakeLock, wakeLockNote } from "@/hooks/useScreenWakeLock";
 import { reviewText } from "../review";
 import { printPlainTextDocument } from "@/lib/printDocument";
 import {
@@ -101,6 +102,7 @@ export default function FasesMode({ signature, onState }: Props) {
     focusNext.current = true;
     setStage("end");
   }, [nowSecond]);
+  const wake = useScreenWakeLock(stage === "play");
   useEffect(() => {
     if (stage !== "play") return;
     const tick = () => {
@@ -319,6 +321,7 @@ export default function FasesMode({ signature, onState }: Props) {
       <button type="button" onClick={endEarly}><span aria-hidden="true">■</span> Encerrar</button>
       <button type="button" className="obs10-danger" onClick={emergency}><span aria-hidden="true">🆘</span> Parar e chamar médico</button>
     </div>
+    {wakeLockNote(wake) && <p className="obs10-wake-note" role="status" data-testid="obs10-wake-lock">{wakeLockNote(wake)}</p>}
     {path}
     {!interlude && expected > currentPhase && <div className="fases-hint" role="status">
       <span>⏱ O relógio já está na fase {expected + 1}: {PHASES[expected].title}. Não prolongue.</span>

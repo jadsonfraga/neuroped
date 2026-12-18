@@ -72,7 +72,8 @@ function stopNarration() {
   if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
 }
 
-export function SocialMindChild({ task, months, sensory, onSensoryChange, onRelease }: {
+export function SocialMindChild({ task, months, sensory, onSensoryChange, onRelease, pragmaticsOnly = false }: {
+  pragmaticsOnly?: boolean;
   task: ChildTask;
   months: number;
   sensory: SensoryPreferences;
@@ -141,7 +142,7 @@ export function SocialMindChild({ task, months, sensory, onSensoryChange, onRele
         >
           <div className="sm-child-inner">
             <header className="sm-child-bar">
-              <span className="sm-child-brand"><BookOpen aria-hidden="true" /> Social Mind</span>
+              <span className="sm-child-brand"><BookOpen aria-hidden="true" /> {pragmaticsOnly ? "Pragmática" : "Social Mind"}</span>
               <div className="sm-child-tools">
                 <Button
                   type="button" variant="ghost" aria-pressed={sensory.low}
@@ -242,7 +243,7 @@ export function SocialMindChild({ task, months, sensory, onSensoryChange, onRele
                         <ArrowLeft aria-hidden="true" /> Voltar uma cena
                       </Button>
                     )}
-                    {sensory.sound && !sensory.low && narrationAvailable && (
+                    {(sensory.sound || months < 72) && !sensory.low && narrationAvailable && (
                       <Button type="button" variant="outline" className="sm-child-secondary" onClick={narrate}><Volume2 aria-hidden="true" /> Ouvir</Button>
                     )}
                   </div>

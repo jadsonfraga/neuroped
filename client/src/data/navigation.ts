@@ -1,3 +1,4 @@
+import { GUIDED_ACTIVITY_ROUTE, guidedActivities, guidedActivityHref, supplementaryActivities } from "@/features/atividades-guiadas/manifest";
 import type { LucideIcon } from "lucide-react";
 import { LEGACY_DIRECT_TEST_REDIRECTS } from "@/data/legacyInstrumentRoutes";
 import {
@@ -24,6 +25,7 @@ import {
   ListChecks,
   MessageCircle,
   Moon,
+  Newspaper,
   PenLine,
   Pill,
   Ruler,
@@ -46,6 +48,14 @@ export interface NavItem {
   icon: LucideIcon;
   tone?: NavTone;
   description?: string;
+  /** Nomes antigos e sinônimos: não aparecem no menu, mas a busca (palette e Home) os encontra. */
+  aliases?: string[];
+  /**
+   * Fora do menu lateral e dos destaques, mas a rota continua abrindo por link
+   * direto e sendo reconhecida (cabeçalho, seção, busca de rota). Usado para
+   * edições repetidas que não precisam ocupar o menu.
+   */
+  menuHidden?: boolean;
   /**
    * Destaque vermelho de atalho clínico: no bloco "Atalhos clínicos" o item
    * vira cartão-herói (np-side-hero), o mesmo tratamento do Super NeuroPad
@@ -98,8 +108,14 @@ const dyslexiaRiskNavigation: NavItem = {
 };
 
 const amandaNavigation: NavItem = {
-  href: "/amanda", label: "Amanda", icon: ClipboardList, tone: "priority",
-  description: "Avaliação direta guiada por idade · até 45 min",
+  href: "/amanda", label: "Amanda · Observação por idade", icon: ClipboardList, tone: "priority",
+  description: "Roteiro de observação por faixa etária · aplicação com assistente · sem escore",
+  aliases: ["Amanda", "Amanda 60", "Circuito Amanda 60", "Amanda 60 · Circuito de observação"],
+};
+
+const superpowersNavigation: NavItem = {
+  href: "/superpowers", label: "Superpowers", icon: Sparkles, tone: "priority",
+  description: "Dez roteiros observacionais em abas · sem escore",
 };
 
 const direct5Navigation: NavItem = {
@@ -118,6 +134,32 @@ const obs10Navigation: NavItem = {
   description: "Observação guiada · 13 faixas etárias · guia da assistente",
 };
 
+const observaTeaNavigation: NavItem = {
+  href: "/observa-tea-2a6",
+  label: "OBSERVA-TEA-2A6",
+  icon: Target,
+  tone: "priority",
+  description: "Trilha TEA · 2 a 6 anos · 8 estações lúdicas, sem escore",
+};
+
+/**
+ * Roteiros Superpowers em destaque e em triagem: uma entrada por aba, com a mesma prioridade
+ * de OBSERVA-TEA-2A6. Os nomes batem com shared/superpowers/catalog.ts;
+ * tests/unit/superpowers-tools.test.ts confere.
+ */
+const superpowersToolNavigation: NavItem[] = [
+  { href: "/superpowers-trilha-6-12-ed1", label: "Trilha 6–12 · Edição 1 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore" },
+  { href: "/superpowers-trilha-6-12-ed2", label: "Trilha 6–12 · Edição 2 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore", menuHidden: true },
+  { href: "/superpowers-trilha-6-12-ed3", label: "Trilha 6–12 · Edição 3 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore", menuHidden: true },
+  { href: "/superpowers-trilha-6-12-ed4", label: "Trilha 6–12 · Edição 4 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore", menuHidden: true },
+  { href: "/superpowers-trilha-6-12-ed5", label: "Trilha 6–12 · Edição 5 · Superpowers", icon: Sparkles, tone: "priority", description: "Trilha de observação · 6 a 12 anos · sem escore", menuHidden: true },
+  { href: "/superpowers-circuito-visual-2-6", label: "Circuito Visual 2–6 · Superpowers", icon: Sparkles, tone: "priority", description: "Circuito visual · 2 a 6 anos · sem escore" },
+  { href: "/superpowers-circuito-habilidades-2-6", label: "Circuito de Habilidades 2–6 · Superpowers", icon: Sparkles, tone: "priority", description: "Circuito de habilidades · 2 a 6 anos · sem escore" },
+  { href: "/superpowers-circuito-habilidades-6-13", label: "Circuito de Habilidades 6–13 · Superpowers", icon: Sparkles, tone: "priority", description: "Circuito de habilidades · 6 a 13 anos · sem escore" },
+  { href: "/superpowers-oficina-descobertas-2-6", label: "Oficina de Descobertas 2–6 · Superpowers", icon: Sparkles, tone: "priority", description: "Oficina de descobertas · 2 a 6 anos · sem escore" },
+  { href: "/superpowers-oficina-descobertas-6-17", label: "Oficina de Descobertas 6–17 · Superpowers", icon: Sparkles, tone: "priority", description: "Oficina de descobertas · 6 a 17 anos · sem escore" },
+];
+
 /**
  * Sonda Dez e OBS-10 abrem o bloco clínico; a rotina de atendimento vem a
  * seguir. Conexões usam um grupo compacto separado, independente da cor.
@@ -132,6 +174,8 @@ export const featuredNavigation: NavItem[] = [
     description: "Avaliação direta pré-consulta · 10 min",
   },
   obs10Navigation,
+  observaTeaNavigation,
+  ...superpowersToolNavigation,
   {
     href: "/testes-reconhecimento",
     label: "Reconhecimento Visual",
@@ -148,24 +192,27 @@ export const featuredNavigation: NavItem[] = [
   },
   {
     href: "/pacientes",
-    label: "Pacientes / Prontuário",
+    label: "Prontuários",
     icon: Users,
     tone: "priority",
     description: "Abrir prontuário longitudinal",
+    aliases: ["Pacientes", "Pacientes / Prontuário", "Prontuário"],
   },
   {
     href: "/agenda",
-    label: "Agenda & Gestão",
+    label: "Agenda da clínica",
     icon: Calendar,
     tone: "priority",
     description: "Consultas e organização do atendimento",
+    aliases: ["Agenda & Gestão", "Agenda"],
   },
   {
     href: "/laudo-neuroped",
-    label: "Laudos",
+    label: "Editor de laudos",
     icon: FileText,
     tone: "priority",
-    description: "Documentação clínica",
+    description: "Editar laudos · rascunho, revisão e emissão são passos distintos",
+    aliases: ["Laudos"],
   },
   {
     href: "/receita-c1",
@@ -184,22 +231,24 @@ export const featuredNavigation: NavItem[] = [
     href: "/receita-b1", label: "Receita B1", icon: Pill, tone: "priority",
     description: "Notificação física B · número fornecido pela VISA",
   },
-  { href: "/avaliar-direto", label: "Avaliar direto", icon: Target, tone: "priority", description: "Por idade, objetivo e forma de resposta" },
+  { href: "/avaliar-direto", label: "Escolher atividade por idade", icon: Target, tone: "priority", description: "Atividade avulsa por idade, objetivo e forma de resposta", aliases: ["Avaliar direto"] },
   { href: "/eon-digital", label: "EON Digital · Tablet único", icon: Gamepad2, tone: "priority", description: "32 missões mediadas · 2–5 anos · registro observacional" },
   {
     href: "/renderizador",
-    label: "Renderizador",
+    label: "PANT Studio · Gerar PDF",
     icon: FileText,
     tone: "priority",
-    description: "PANT Studio · Markdown para PDF",
+    description: "Markdown para PDF · revise o texto antes de gerar",
+    aliases: ["Renderizador", "PANT Studio"],
   },
   arenaNavigation,
   {
     href: "/por-faixa-etaria",
-    label: "Por faixa etária",
+    label: "Leitura e ditado",
     icon: PenLine,
     tone: "priority",
     description: "Ditado e leitura · 5–19 anos · acertos e erros em detalhe",
+    aliases: ["Por faixa etária"],
   },
   dyslexiaRiskNavigation,
   {
@@ -230,12 +279,20 @@ export const featuredNavigation: NavItem[] = [
     tone: "priority",
     description: "Apoio ao cálculo clínico",
   },
+  ...supplementaryActivities.map((item): NavItem => ({
+    href: guidedActivityHref(item),
+    label: `${item.title} · ${item.age}`,
+    icon: Gamepad2,
+    tone: "priority",
+    description: item.mode ?? item.group,
+  })),
   {
     href: "/marcacao",
-    label: "Secretaria IA",
+    label: "Contato e lista de espera",
     icon: Calendar,
     tone: "connection",
-    description: "Agendamento próprio NeuroPad · 1 hora por paciente",
+    description: "Contato com a recepção · lista de espera · sem reserva de horário",
+    aliases: ["Secretaria IA", "Marcação", "Lista de espera"],
   },
   // prettier-ignore — formato preservado pelo guard de integração do Conecta.
   { href: "/conecta", label: "NeuroPed Conecta", icon: Activity, tone: "connection", description: "Portais e conexões" },
@@ -252,29 +309,32 @@ export const navSections: NavSection[] = [
   {
     title: SOCIAL_NAV_SECTION_TITLE,
     items: [
-      { href: "/social-mind", label: "Social Mind", icon: Brain, tone: "priority", description: "Cognição social e comunicação" },
+      { href: "/social-mind", label: "Social Mind", icon: Brain, tone: "priority", description: "Situações sociais · cognição social e comunicação" },
       { href: "/habilidades-sociais", label: "Habilidades Sociais", icon: Users, tone: "priority", description: "Roteiro de interação · 17 faixas etárias" },
       { href: "/pragmatica", label: "Pragmática", icon: MessageCircle, tone: "priority", description: "Uso da comunicação no contexto" },
+      { href: "/expressoes-idiomaticas", label: "Expressões idiomáticas", icon: MessageCircle, tone: "priority", description: "Linguagem figurada por faixa etária" },
     ],
   },
   {
     title: "ATENDIMENTO",
     items: [
+      { href: GUIDED_ACTIVITY_ROUTE, label: `Atividades guiadas · ${guidedActivities.length} abas`, icon: Gamepad2, tone: "priority", description: "Circuitos por idade, observação social e foco em ação" },
       amandaNavigation,
+      superpowersNavigation,
       { href: "/exame-neurologico-mental", label: "Exame neurológico e mental", icon: Brain, description: "Roteiro de exame por faixa etária" },
       { href: "/exame-via-assistente", label: "Exame via assistente", icon: ClipboardCheck, description: "Guia observacional temporário" },
-      { href: "/avaliar-direto", label: "Avaliar direto", icon: Target, tone: "priority", description: "Por idade, objetivo e forma de resposta" },
+      { href: "/avaliar-direto", label: "Escolher atividade por idade", icon: Target, tone: "priority", description: "Atividade avulsa por idade, objetivo e forma de resposta", aliases: ["Avaliar direto"] },
       { href: "/eon-digital", label: "EON Digital · Tablet único", icon: Gamepad2, tone: "priority", description: "32 missões mediadas · 2–5 anos · registro observacional" },
       { href: "/so-tablet", label: "Só tablet", icon: Tablet, tone: "priority", description: "34 atividades virtuais · 17 faixas" },
       { href: "/observacao-motora", label: "Observação Motora", icon: Activity, tone: "priority", description: "O que observar no movimento espontâneo" },
       { href: "/guia-neurologico", label: "Guia Neurológico", icon: BrainCog, tone: "priority", description: "O que pode e o que não pode ser observado no tablet" },
       { href: "/alfabeto", label: "Alfabeto", icon: BookOpen, description: "Reconhecimento de letras bastão e cursivas" },
       { href: "/numeros", label: "Números", icon: Hash, description: "Reconhecimento de números fora de ordem" },
-      { href: "/pacientes", label: "Pacientes / Prontuário", icon: Users, tone: "priority" },
-      { href: "/agenda", label: "Agenda & Gestão", icon: Calendar, tone: "priority" },
-      { href: "/laudo-neuroped", label: "Laudos", icon: FileText, tone: "priority" },
-      { href: "/renderizador", label: "Renderizador", icon: FileText, tone: "priority", description: "PANT Studio · Markdown para PDF" },
-      { href: "/laudo-um-clique", label: "Laudo em um clique", icon: FileText },
+      { href: "/pacientes", label: "Prontuários", icon: Users, tone: "priority", aliases: ["Pacientes", "Pacientes / Prontuário", "Prontuário"] },
+      { href: "/agenda", label: "Agenda da clínica", icon: Calendar, tone: "priority", aliases: ["Agenda & Gestão", "Agenda"] },
+      { href: "/laudo-neuroped", label: "Editor de laudos", icon: FileText, tone: "priority", aliases: ["Laudos"] },
+      { href: "/renderizador", label: "PANT Studio · Gerar PDF", icon: FileText, tone: "priority", description: "Markdown para PDF · revise o texto antes de gerar", aliases: ["Renderizador", "PANT Studio"] },
+      { href: "/laudo-um-clique", label: "Montar rascunho de laudo", icon: FileText, description: "Rascunho para revisão do médico · não é o PDF final", aliases: ["Laudo em um clique"] },
       { href: "/checagem-dose", label: "Checagem de dose (apoio)", icon: ShieldCheck },
       { href: "/receita-c1", label: "Receita C1", icon: Pill, tone: "priority" },
       { href: "/receita-a1", label: "Receita A1", icon: Pill, tone: "priority", description: "Notificação física A · Lista A1" },
@@ -287,7 +347,7 @@ export const navSections: NavSection[] = [
     title: "CLÍNICA E ACOMPANHAMENTO",
     items: [
       { href: "/especialidades", label: "Especialidades", icon: Stethoscope, tone: "golden" },
-      { href: "/neuroacompanhamento", label: "NeuroAcompanhamento", icon: Baby },
+      { href: "/neuroacompanhamento", label: "Acompanhamento", icon: Baby, description: "NeuroAcompanhamento · evolução ao longo do tempo", aliases: ["NeuroAcompanhamento"] },
       { href: "/diario-escola", label: "Diário escolar", icon: ClipboardList },
       { href: "/avaliacao-multiprofissional", label: "Avaliação multiprofissional", icon: ClipboardCheck },
       { href: "/neuropsicologia", label: "Neuropsicologia", icon: BrainCog },
@@ -298,7 +358,7 @@ export const navSections: NavSection[] = [
     title: "TRIAGEM E FERRAMENTAS",
     items: [
       direct5Navigation,
-      { href: "/filtro-escalas", label: "Triar sem cadastrar", icon: Filter, tone: "priority" },
+      { href: "/filtro-escalas", label: "Triar sem cadastrar", icon: Filter, tone: "priority", description: "Escolher instrumentos sem gravar cadastro ou vincular paciente" },
       {
         href: "/testes-reconhecimento",
         label: "Teste de Reconhecimento Visual",
@@ -315,10 +375,11 @@ export const navSections: NavSection[] = [
       },
       {
         href: "/por-faixa-etaria",
-        label: "Por faixa etária",
+        label: "Leitura e ditado",
         icon: PenLine,
         tone: "priority",
         description: "Ditado e leitura por faixa etária · 5–19 anos · acertos e erros em detalhe",
+        aliases: ["Por faixa etária"],
       },
       dyslexiaRiskNavigation,
       {
@@ -328,13 +389,15 @@ export const navSections: NavSection[] = [
         tone: "priority",
         description: "Aplicação guiada em 10 minutos",
       },
+      observaTeaNavigation,
+      ...superpowersToolNavigation,
       { href: "/bateria-jadson", label: "Bateria Jadson", icon: ClipboardCheck },
       { href: "/fluxograma", label: "Fluxograma Clínico", icon: Target },
       { href: "/pac", label: "PAC", icon: Brain },
       { href: "/inventarios-auto", label: "Autoavaliação", icon: ClipboardList },
       { href: "/ahsd-tea", label: "AH/SD × TEA", icon: Sparkles },
       { href: "/psiquiatria", label: "Guia psiquiátrico", icon: BrainCog },
-      { href: "/caa", label: "CAA · Vou Falar", icon: MessageCircle },
+      { href: "/caa", label: "CAA · Vou Falar", icon: MessageCircle, description: "Comunicação alternativa · recurso de comunicação, não é teste" },
     ],
   },
   {
@@ -357,6 +420,7 @@ export const navSections: NavSection[] = [
     title: "REFERÊNCIA",
     items: [
       { href: "/biblioteca-clinica", label: "Biblioteca Clínica · Capítulos", icon: BookOpen, description: "Guias ilustrados, casos didáticos e evidências" },
+      { href: "/novidades-neuropediatria", label: "Novidades em Neuropediatria", icon: Newspaper, description: "Artigos recentes do PubMed, traduzidos automaticamente · atualização diária", aliases: ["Novidades", "PubMed", "Artigos científicos", "Notícias da ciência"] },
       { href: "/instrumentos-padronizados", label: "Instrumentos padronizados", icon: BookOpen },
       { href: "/biblioteca-instrumentos", label: "Biblioteca de instrumentos", icon: ListChecks },
       { href: "/fluxogramas", label: "Fluxogramas", icon: Brain },
@@ -369,15 +433,22 @@ export const navSections: NavSection[] = [
     ],
   },
   {
+    title: "FAMÍLIAS",
+    items: [
+      { href: "/familia", label: "Espaço das Famílias", icon: Users, tone: "priority", description: "Início das famílias · tour do app, marcos e orientações" },
+      { href: "/portal-familia/alfabetizacao", label: "Alfabetização · Do som à leitura", icon: BookOpen, tone: "priority", description: "Cartilha fônica e missões diárias para praticar em casa" },
+    ],
+  },
+  {
     title: "PORTAIS E SUPORTE",
     items: [
       { href: "/brincando-e-aprendendo", label: "Brincando e Aprendendo", icon: Sparkles },
       { href: "/missao-saude", label: "Missão Saúde", icon: HeartPulse },
       { href: "/portal-familia/acesso", label: "Política de acesso", icon: KeyRound },
       { href: "/ajuda", label: "Ajuda", icon: HelpCircle },
+      { href: "/acessibilidade", label: "Acessibilidade", icon: KeyRound },
       { href: "/sobre", label: "Sobre", icon: ShieldCheck },
       { href: "/sobre-neuroped", label: "Sobre o NeuroPed", icon: ShieldCheck },
-      { href: "/acessibilidade", label: "Acessibilidade", icon: KeyRound },
       { href: "/qualidade", label: "Qualidade", icon: ShieldCheck },
     ],
   },
@@ -386,13 +457,116 @@ export const navSections: NavSection[] = [
 const featuredSection: NavSection = { title: "DESTAQUES", items: featuredNavigation };
 const allNavigationSections = [featuredSection, ...navSections];
 
-export const navigablePages = Array.from(
-  new Map(
-    allNavigationSections
-      .flatMap((section) => section.items)
-      .map((item) => [item.href, item]),
-  ).values(),
-);
+/** Itens que o menu desenha; os marcados com menuHidden só abrem por link direto. */
+export function isMenuVisible(item: NavItem): boolean {
+  return !item.menuHidden;
+}
+
+// Camada de apresentação: o catálogo, seus IDs/URLs e a regra de seleção
+// continuam sendo a fonte para busca, cabeçalhos e outras superfícies.
+const sidebarTaskLabels: Readonly<Record<string, string>> = {
+  "/escuta-clinica": "Estruturar anamnese por áudio",
+  "/inventarios-auto": "Responder autoavaliação",
+  "/medicamentos": "Acompanhar medicamentos",
+  "/sobre": "Conhecer o Dr. Jadson",
+  "/sobre-neuroped": "Como funciona o NeuroPed",
+};
+
+/**
+ * Ordem dos atalhos em destaque na barra lateral (reorganização 16/12/2026):
+ * a sequência é a do trilho recolhido (contrato do E2E featured-navigation:
+ * jogo, Sonda e OBS no topo; Secretaria e Conecta no fim). No modo expandido
+ * os cartões-herói são o primeiro atalho + os marcados com `hero` (Super
+ * NeuroPad e Dyslexia), e os blocos seguintes sobem os fluxos de maior
+ * impacto do dia — Amanda/Circuito, Agenda e Filtro de Escalas — sem tirar
+ * nenhum destino. /amanda, /direct5, /marcacao e /conecta já são contratos
+ * dos E2E respectivos.
+ */
+const sidebarShortcutOrder = [
+  "/super-neuropad-game", "/testes-diretos", "/avaliacao-pre-consulta-faixa-etaria",
+  "/dyslexia-risk",
+  "/amanda", "/agenda", "/filtro", "/pacientes", "/direct5",
+  "/marcacao", "/conecta",
+];
+const sidebarPinned = new Set(sidebarShortcutOrder);
+const sidebarDocuments = new Set([
+  "/laudo-neuroped", "/renderizador", "/laudo-um-clique",
+  "/receita-c1", "/receita-a1", "/receita-b1", "/laudo-super",
+]);
+
+export function buildSidebarNavigation(canShow: (href: string) => boolean, publicZone: boolean) {
+  const filter = (item: NavItem) => isMenuVisible(item) && canShow(item.href);
+  const display = (item: NavItem): NavItem => sidebarTaskLabels[item.href]
+    ? { ...item, label: sidebarTaskLabels[item.href] }
+    : item;
+
+  if (publicZone) {
+    return { shortcuts: [] as NavItem[], sections: navSections
+      .map(section => ({...section, items: section.items.filter(filter)}))
+      .filter(section => section.items.length > 0) };
+  }
+
+  const featured = featuredNavigation.filter(filter);
+  const shortcuts = featured
+    .filter(item => sidebarPinned.has(item.href))
+    .sort((a, b) => sidebarShortcutOrder.indexOf(a.href) - sidebarShortcutOrder.indexOf(b.href));
+  const seen = new Set(shortcuts.map(item => item.href));
+  const sections = navSections.map(section => ({
+    ...section,
+    items: section.items.filter(item => {
+      if (!filter(item) || seen.has(item.href)) return false;
+      seen.add(item.href);
+      return true;
+    }),
+  }));
+  const ungrouped = featured.filter(item => !seen.has(item.href));
+  const attendance = sections.find(section => section.title === "ATENDIMENTO");
+  const triage = sections.find(section => section.title === "TRIAGEM E FERRAMENTAS");
+  const clinical = sections.find(section => section.title === "ACOMPANHAMENTO CLÍNICO");
+  const docs = attendance?.items.filter(item => sidebarDocuments.has(item.href)) ?? [];
+  if (attendance) {
+    attendance.items = [
+      ...attendance.items.filter(item => !sidebarDocuments.has(item.href) && item.href !== "/checagem-dose"),
+      ...ungrouped.filter(item => item.href === "/escuta-clinica"),
+    ];
+  }
+  if (triage) triage.items = [...ungrouped.filter(item => item.href === "/filtro"), ...triage.items];
+  const doseSupport = navSections.find(section => section.title === "ATENDIMENTO")?.items
+    .find(item => item.href === "/checagem-dose" && filter(item));
+  if (clinical && doseSupport) {
+    const calculatorIndex = clinical.items.findIndex(item => item.href === "/calculadora-dose");
+    clinical.items = [...clinical.items.slice(0, calculatorIndex+1), doseSupport, ...clinical.items.slice(calculatorIndex+1)];
+  }
+  const ordered = [
+    sections.find(section => !section.title),
+    attendance,
+    sections.find(section => section.title === "PRÉ-CONSULTA GUIADA"),
+    {title:"DOCUMENTOS",items:docs},
+    sections.find(section => section.title === "FAMÍLIAS"),
+    triage,
+    sections.find(section => section.title === SOCIAL_NAV_SECTION_TITLE),
+    clinical,
+    ...sections.filter(section => !["", "ATENDIMENTO", "PRÉ-CONSULTA GUIADA", "TRIAGEM E FERRAMENTAS",
+      SOCIAL_NAV_SECTION_TITLE, "ACOMPANHAMENTO CLÍNICO", "FAMÍLIAS"].includes(section.title)),
+    {title:"OUTRAS ATIVIDADES GUIADAS",items:ungrouped.filter(item => !["/filtro","/escuta-clinica"].includes(item.href))},
+  ].filter((section): section is NavSection => !!section && section.items.length > 0);
+  return { shortcuts: shortcuts.map(display), sections: ordered.map(section => ({
+    ...section, items:section.items.map(display),
+  })) };
+}
+
+const byHref = new Map<string, NavItem>();
+for (const item of allNavigationSections.flatMap(section => section.items)) {
+  const previous = byHref.get(item.href);
+  const aliases = [...new Set([
+    ...(previous?.aliases ?? []),
+    ...(item.aliases ?? []),
+    previous?.label,
+    sidebarTaskLabels[item.href],
+  ].filter((label): label is string => !!label && label !== item.label))];
+  byHref.set(item.href, aliases.length ? { ...item, aliases } : item);
+}
+export const navigablePages = Array.from(byHref.values());
 
 export function normalizeNavigationPath(pathname: string): string {
   const withoutHash = (pathname || "/").replace(/^#/, "");

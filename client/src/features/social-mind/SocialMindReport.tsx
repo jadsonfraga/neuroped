@@ -6,9 +6,10 @@ import { useClinic } from "@/contexts/ClinicContext";
 import { roleHasPermission } from "@shared/permissions";
 import { SOCIAL_MIND_VERSION } from "@shared/social-mind-contract";
 import type { AssessmentEntry, PatientProfile } from "./taskTypes";
-import { buildSocialMindRows, socialMindDescription, socialMindTitle } from "./reportRows";
+import { buildSocialMindRows, socialMindDescription, socialMindRecordTitle } from "./reportRows";
 
-export function SocialMindReport({ months, entries, patientId, profile, applicationDate, savedPatientId, onSaved, onSavePending }: {
+export function SocialMindReport({ months, entries, patientId, profile, applicationDate, savedPatientId, onSaved, onSavePending, pragmaticsOnly = false }: {
+  pragmaticsOnly?: boolean;
   months: number;
   entries: readonly AssessmentEntry[];
   patientId?: string;
@@ -24,7 +25,8 @@ export function SocialMindReport({ months, entries, patientId, profile, applicat
     activeClinic.id === activeClinicId && roleHasPermission(activeClinic.role, "clinical.write");
   if (entries.length === 0) return null;
 
-  const items = buildSocialMindRows(months, entries, profile);
+  const items = buildSocialMindRows(months, entries, profile, pragmaticsOnly);
+  const recordTitle = socialMindRecordTitle(pragmaticsOnly);
   const patientAge = `${months} meses completos`;
   const storedRows = items.map(({ id, question, answer }, itemPosition) => ({
     itemId: id, itemPosition, value: { question, answer },
@@ -33,7 +35,7 @@ export function SocialMindReport({ months, entries, patientId, profile, applicat
   return (
     <section className="space-y-4" data-testid="social-mind-record">
       <ClinicalReport
-        scaleName={socialMindTitle}
+        scaleName={recordTitle}
         scaleFullName={`${SOCIAL_MIND_VERSION} · ${socialMindDescription}`}
         patientAge={patientAge}
         applicationDate={applicationDate}
@@ -49,7 +51,7 @@ export function SocialMindReport({ months, entries, patientId, profile, applicat
       )}
       {canSave && !savedPatientId && !exceedsAssessmentLimit && (
         <SaveToPatient
-          scaleName={socialMindTitle}
+          scaleName={recordTitle}
           instrumentVersion={SOCIAL_MIND_VERSION}
           patientAge={patientAge}
           applicationDate={applicationDate}

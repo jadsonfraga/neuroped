@@ -1,0 +1,3434 @@
+/* ==========================================================================
+   signature-shell.css — camada única de polimento global do NeuroPed.
+   Consolidação B1 do Dossiê Visual Premium (2026-12-17): concatenação
+   mecânica, na ordem de importação do main.tsx, das 10 folhas globais
+   anteriores (proportion-guards, visual-reset, premium-polish-10, flow-os,
+   premium-app-shell-v12, sidebar-v13, tablet-coarse-perf,
+   brand-signature-v14, product-signature, motion-coherence-v15).
+   Nenhum valor, regra ou ordem interna foi alterado; cada seção abaixo
+   preserva o conteúdo exato da folha de origem, comentários incluídos.
+   ========================================================================== */
+
+/* ===== origem: proportion-guards.css ===== */
+/*
+ * NeuroPed — Guardas globais de zoom, viewport e proporção
+ * Objetivo: impedir cortes, zoom visual inesperado, overflow horizontal e distorção
+ * de imagens/mascotes sem redesenhar a identidade do app.
+ */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overflow-x: hidden;
+}
+
+body,
+#root {
+  min-width: 320px;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+* {
+  min-width: 0;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+  display: block;
+  object-fit: contain;
+}
+
+.proportion-safe-page {
+  width: min(100%, 1280px);
+  margin-inline: auto;
+  overflow-x: clip;
+}
+
+.viewport-stable-shell {
+  width: min(100%, 1180px);
+  margin-inline: auto;
+  overflow-x: clip;
+}
+
+.media-proportion-box,
+.asset-proportion-box,
+.mascot-proportion-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.media-proportion-box img,
+.asset-proportion-box img,
+.mascot-proportion-box img,
+.no-zoom-media {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+  transform: none !important;
+}
+
+.asset-proportion-box.cover-soft img,
+.cover-soft.no-zoom-media {
+  object-fit: cover;
+  object-position: center;
+}
+
+.text-overlay-safe,
+.elementos-texto {
+  pointer-events: none;
+  z-index: 2;
+}
+
+.emoji,
+.emotion,
+.asset-emoji,
+[class*="emoji"] {
+  line-height: normal;
+  vertical-align: -0.08em;
+}
+
+.aspect-square-safe {
+  aspect-ratio: 1 / 1;
+}
+
+.aspect-card-safe {
+  aspect-ratio: 4 / 3;
+}
+
+.aspect-wide-safe {
+  aspect-ratio: 16 / 9;
+}
+
+@media (max-width: 420px) {
+  .proportion-safe-page,
+  .viewport-stable-shell {
+    width: 100%;
+  }
+
+  .hide-on-tiny {
+    display: none !important;
+  }
+}
+
+/* ===== origem: visual-reset.css ===== */
+/*
+ * NeuroPed — Signature Clinical / Premium Product v2
+ *
+ * Camada final e reversível do sistema visual. O objetivo não é “decorar” o app,
+ * e sim dar acabamento de produto clínico de alto valor: hierarquia nítida,
+ * superfícies nobres, movimento contido, contraste forte e identidade própria.
+ * Nenhuma regra clínica, rota, dado ou permissão é alterada aqui.
+ */
+
+:root {
+  /* Paleta assinatura — pearl / ink / deep teal / muted wine */
+  --background: 42 24% 97.4%;
+  --foreground: 222 34% 14%;
+  --border: 220 13% 87.5%;
+  --card: 42 30% 99.2%;
+  --card-foreground: 222 34% 14%;
+  --card-border: 220 13% 89%;
+  --sidebar: 216 28% 97.1%;
+  --sidebar-foreground: 222 34% 14%;
+  --sidebar-border: 218 15% 88.5%;
+  --sidebar-primary: 173 52% 28%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 216 18% 93.5%;
+  --sidebar-accent-foreground: 222 34% 14%;
+  --sidebar-ring: 173 52% 31%;
+  --popover: 42 32% 99.4%;
+  --popover-foreground: 222 34% 14%;
+  --popover-border: 220 13% 88%;
+  --primary: 173 52% 28%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 42 24% 92.8%;
+  --secondary-foreground: 222 30% 18%;
+  --muted: 38 18% 93.5%;
+  --muted-foreground: 220 11% 40%;
+  --accent: 338 22% 92%;
+  --accent-foreground: 338 38% 28%;
+  --input: 220 14% 79%;
+  --ring: 173 52% 31%;
+  --chart-1: 173 52% 28%;
+  --chart-2: 338 38% 38%;
+  --chart-3: 208 40% 38%;
+  --chart-4: 37 43% 46%;
+  --chart-5: 18 46% 48%;
+
+  --np-premium-canvas: hsl(42 24% 97.4%);
+  --np-premium-surface: hsl(42 30% 99.2%);
+  --np-premium-surface-strong: hsl(0 0% 100%);
+  --np-premium-ink: hsl(222 34% 14%);
+  --np-premium-teal: hsl(173 52% 28%);
+  --np-premium-wine: hsl(338 38% 38%);
+  --np-premium-gold: hsl(37 43% 46%);
+  --np-premium-hairline: hsl(220 13% 87.5% / 0.9);
+  --np-premium-shadow: 0 1px 1px hsl(222 34% 14% / 0.025), 0 12px 34px -28px hsl(222 34% 14% / 0.38);
+  --np-premium-shadow-raised: 0 1px 2px hsl(222 34% 14% / 0.04), 0 18px 48px -30px hsl(222 34% 14% / 0.34);
+  --np-premium-shadow-floating: 0 18px 55px -32px hsl(222 34% 14% / 0.42);
+  --np-premium-inset: inset 0 1px 0 hsl(0 0% 100% / 0.78);
+}
+
+.dark {
+  --background: 222 26% 7.6%;
+  --foreground: 40 18% 93.5%;
+  --border: 220 16% 17%;
+  --card: 222 24% 10.4%;
+  --card-foreground: 40 18% 93.5%;
+  --card-border: 220 16% 17.5%;
+  --sidebar: 222 25% 8.6%;
+  --sidebar-foreground: 40 18% 93.5%;
+  --sidebar-border: 220 16% 16%;
+  --sidebar-primary: 172 44% 57%;
+  --sidebar-primary-foreground: 222 30% 8%;
+  --sidebar-accent: 220 18% 14.5%;
+  --sidebar-accent-foreground: 40 18% 93.5%;
+  --sidebar-ring: 172 44% 57%;
+  --popover: 222 23% 11.6%;
+  --popover-foreground: 40 18% 93.5%;
+  --popover-border: 220 16% 18%;
+  --primary: 172 44% 57%;
+  --primary-foreground: 222 30% 8%;
+  --secondary: 220 18% 16%;
+  --secondary-foreground: 40 16% 90%;
+  --muted: 220 18% 15.5%;
+  --muted-foreground: 220 10% 68%;
+  --accent: 338 22% 17%;
+  --accent-foreground: 338 45% 75%;
+  --input: 220 14% 28%;
+  --ring: 172 44% 57%;
+  --chart-1: 172 44% 57%;
+  --chart-2: 338 42% 64%;
+  --chart-3: 208 46% 63%;
+  --chart-4: 38 48% 63%;
+  --chart-5: 18 52% 64%;
+
+  --np-premium-canvas: hsl(222 26% 7.6%);
+  --np-premium-surface: hsl(222 24% 10.4%);
+  --np-premium-surface-strong: hsl(222 23% 12%);
+  --np-premium-ink: hsl(40 18% 93.5%);
+  --np-premium-teal: hsl(172 44% 57%);
+  --np-premium-wine: hsl(338 42% 64%);
+  --np-premium-gold: hsl(38 48% 63%);
+  --np-premium-hairline: hsl(220 16% 18% / 0.95);
+  --np-premium-shadow: 0 1px 1px hsl(0 0% 0% / 0.2), 0 16px 44px -30px hsl(0 0% 0% / 0.72);
+  --np-premium-shadow-raised: 0 1px 1px hsl(0 0% 0% / 0.28), 0 22px 54px -30px hsl(0 0% 0% / 0.78);
+  --np-premium-shadow-floating: 0 22px 64px -34px hsl(0 0% 0% / 0.86);
+  --np-premium-inset: inset 0 1px 0 hsl(0 0% 100% / 0.035);
+}
+
+html {
+  background: hsl(var(--background));
+}
+
+body {
+  background:
+    radial-gradient(900px 520px at 92% -12%, hsl(var(--primary) / 0.055), transparent 66%),
+    radial-gradient(700px 460px at -12% 18%, hsl(var(--chart-2) / 0.025), transparent 68%),
+    hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+::selection {
+  background: hsl(var(--primary) / 0.18);
+  color: hsl(var(--foreground));
+}
+
+/* ── Superfícies / componentes-base ───────────────────────────── */
+.shadcn-card {
+  border-radius: 1.25rem !important;
+  border-color: hsl(var(--card-border) / 0.92) !important;
+  background: hsl(var(--card) / 0.97) !important;
+  box-shadow: var(--np-premium-shadow), var(--np-premium-inset) !important;
+  backdrop-filter: none !important;
+}
+
+.card-hover:hover,
+.card-premium:hover,
+.hover-elevate:hover {
+  transform: none !important;
+  box-shadow: var(--np-premium-shadow-raised) !important;
+}
+
+.active-elevate-2:active {
+  transform: translateY(0) !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shadcn-card,
+  .shadcn-card:hover,
+  button,
+  [role="button"],
+  [role="tab"],
+  input,
+  textarea,
+  select {
+    transition-duration: 180ms !important;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  .shadcn-card:hover {
+    border-color: hsl(var(--primary) / 0.16) !important;
+  }
+
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active {
+    transform: scale(0.992) !important;
+  }
+}
+
+input,
+textarea,
+select {
+  border-color: hsl(var(--border) / 0.92) !important;
+  background: hsl(var(--card) / 0.72) !important;
+  box-shadow: inset 0 1px 1px hsl(var(--foreground) / 0.018) !important;
+}
+
+input:hover,
+textarea:hover,
+select:hover {
+  border-color: hsl(var(--foreground) / 0.18) !important;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  border-color: hsl(var(--primary) / 0.5) !important;
+  box-shadow: 0 0 0 3px hsl(var(--primary) / 0.11), inset 0 1px 1px hsl(var(--foreground) / 0.02) !important;
+}
+
+[role="tablist"] {
+  border: 1px solid hsl(var(--border) / 0.78) !important;
+  background: hsl(var(--muted) / 0.48) !important;
+  box-shadow: inset 0 1px 0 hsl(var(--card) / 0.72) !important;
+}
+
+[role="tab"] {
+  border-radius: 0.72rem !important;
+  box-shadow: none !important;
+}
+
+[role="tab"][data-state="active"] {
+  background: hsl(var(--card)) !important;
+  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.05), 0 7px 18px -14px hsl(var(--foreground) / 0.32) !important;
+}
+
+/* ── Atmosfera ────────────────────────────────────────────────── */
+.np-ambient-aurora {
+  opacity: 0.24 !important;
+  animation: none !important;
+  background:
+    radial-gradient(52% 44% at 10% 2%, hsl(var(--primary) / 0.05), transparent 74%),
+    radial-gradient(44% 38% at 96% 14%, hsl(var(--chart-2) / 0.025), transparent 76%);
+}
+
+.np-ambient-noise {
+  opacity: 0.007 !important;
+}
+
+/* ── Shell premium ────────────────────────────────────────────── */
+/* As regras da sidebar migraram para styles/sidebar-v13.css (fonte única).
+   Aqui permanece só o cabeçalho móvel, que não pertence à sidebar. */
+header.fixed.md\:hidden > div:first-child > div:first-child {
+  background: hsl(var(--primary)) !important;
+  border: 1px solid hsl(var(--primary) / 0.68) !important;
+  box-shadow: 0 8px 24px -16px hsl(var(--primary) / 0.72), inset 0 1px 0 hsl(var(--primary-foreground) / 0.2) !important;
+  border-radius: 0.9rem !important;
+}
+
+header.fixed.md\:hidden {
+  background: hsl(var(--sidebar) / 0.9) !important;
+  border-bottom-color: hsl(var(--border) / 0.8) !important;
+  box-shadow: 0 10px 30px -28px hsl(var(--foreground) / 0.42) !important;
+  backdrop-filter: blur(22px) saturate(120%) !important;
+}
+
+/* A barra de sete chips duplicava informação e diminuía percepção de produto. */
+#main-content > .sticky {
+  display: none !important;
+}
+
+#main-content {
+  background: transparent !important;
+}
+
+#main-content > div:last-child {
+  max-width: 1480px !important;
+  padding: clamp(0.9rem, 2vw, 1.8rem) clamp(0.85rem, 2.3vw, 2.25rem) 1.8rem !important;
+}
+
+/* Avisos globais continuam integrais, mas sem competir com a tarefa principal. */
+#main-content aside[aria-label="Aviso de finalidade educativa"] {
+  max-width: 76rem;
+  margin: 2.8rem auto 0 !important;
+  padding: 0.85rem 0 0 !important;
+  gap: 0 !important;
+  border: 0 !important;
+  border-top: 1px solid hsl(var(--border) / 0.75) !important;
+  background: transparent !important;
+  color: hsl(var(--muted-foreground)) !important;
+  font-size: 10px !important;
+  line-height: 1.6 !important;
+  box-shadow: none !important;
+}
+
+#main-content aside[aria-label="Aviso de finalidade educativa"] > span[aria-hidden="true"] {
+  display: none !important;
+}
+
+/* ── Home assinatura ──────────────────────────────────────────── */
+.np-home-hero {
+  position: relative;
+  min-height: 0 !important;
+  padding: clamp(1.65rem, 3.3vw, 3.4rem) !important;
+  border-radius: 1.65rem !important;
+  border-color: hsl(var(--border) / 0.82) !important;
+  background:
+    radial-gradient(440px 300px at 96% 0%, hsl(var(--primary) / 0.075), transparent 70%),
+    linear-gradient(145deg, hsl(var(--card) / 0.99), hsl(var(--background) / 0.9)) !important;
+  box-shadow: 0 1px 0 hsl(var(--card) / 0.9), 0 30px 84px -60px hsl(var(--foreground) / 0.5) !important;
+  isolation: isolate;
+}
+
+.np-home-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0.9rem auto 0.9rem 0;
+  width: 2px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, transparent, hsl(var(--primary) / 0.7), hsl(var(--chart-2) / 0.28), transparent);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.np-home-orb {
+  opacity: 0.2 !important;
+  filter: blur(42px) !important;
+}
+
+.np-home-orb-one {
+  width: 12rem !important;
+  height: 12rem !important;
+  right: -4rem !important;
+  top: -6rem !important;
+}
+
+.np-home-orb-two {
+  width: 9rem !important;
+  height: 9rem !important;
+  bottom: -6rem !important;
+}
+
+.np-home-hero h1 {
+  max-width: 15ch !important;
+  font-size: clamp(2.65rem, 6.1vw, 4.85rem) !important;
+  line-height: 0.96 !important;
+  letter-spacing: -0.052em !important;
+  text-wrap: balance;
+}
+
+.np-title-gradient {
+  background: none !important;
+  -webkit-text-fill-color: initial !important;
+  color: hsl(var(--primary)) !important;
+}
+
+.np-primary-cta {
+  background: hsl(var(--primary)) !important;
+  border: 1px solid hsl(var(--primary) / 0.72) !important;
+  box-shadow: 0 10px 24px -18px hsl(var(--primary) / 0.9), inset 0 1px 0 hsl(var(--primary-foreground) / 0.2) !important;
+}
+
+.np-primary-cta:hover {
+  transform: none !important;
+  filter: saturate(1.04);
+  box-shadow: 0 14px 30px -20px hsl(var(--primary) / 0.92), inset 0 1px 0 hsl(var(--primary-foreground) / 0.2) !important;
+}
+
+.np-home-hero [data-testid="input-search"] {
+  background: hsl(var(--card) / 0.9) !important;
+  border-color: hsl(var(--border) / 0.86) !important;
+  box-shadow: 0 10px 32px -26px hsl(var(--foreground) / 0.42), var(--np-premium-inset) !important;
+}
+
+/* Métricas do hero: herança das eras anteriores (253 escalas, 269 filtráveis…).
+   Conteúdo informativo querido do produto — permanece visível, com a moldura
+   premium atual aplicada logo abaixo. */
+.np-home-hero [aria-label="Métricas do app"] {
+  border-color: hsl(var(--border) / 0.7) !important;
+  background: hsl(var(--card) / 0.55) !important;
+  box-shadow: var(--np-premium-shadow);
+}
+
+/* Entre o shell mobile e o desktop largo, o hero colapsa numa coluna para o
+   texto respirar. Em lg+ o grid volta a duas colunas e o Nino — personagem
+   herdado das primeiras eras — ocupa a coluna direita como assinatura da home. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .np-home-hero > .relative {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .np-home-hero > .relative > div:last-child {
+    display: none !important;
+  }
+}
+
+[data-testid^="home-flow-"] {
+  border-radius: 1.25rem !important;
+  border-color: hsl(var(--border) / 0.78) !important;
+  /* Superfície OPACA: com 0.94 de alfa o texto secundário do cartão herdava o
+     fundo da página e o axe reprovava o contraste em tablet claro. O cartão é
+     conteúdo, não vidro. */
+  background: hsl(var(--card)) !important;
+  box-shadow: var(--np-premium-shadow) !important;
+  backdrop-filter: none !important;
+  padding: 1.1rem !important;
+  gap: 0.95rem !important;
+  transform: none !important;
+}
+
+[data-testid^="home-flow-"]:hover {
+  transform: none !important;
+  border-color: hsl(var(--primary) / 0.2) !important;
+  box-shadow: var(--np-premium-shadow-raised) !important;
+}
+
+/* ── PageHero / headers editoriais ────────────────────────────── */
+#main-content header[class*="bg-gradient-to-br"] {
+  background-image: none !important;
+  background-color: hsl(var(--card) / 0.94) !important;
+  border-color: hsl(var(--border) / 0.82) !important;
+  box-shadow: var(--np-premium-shadow) !important;
+}
+
+#main-content [class*="rounded-[2rem]"] {
+  border-radius: 1.45rem !important;
+}
+
+/* ── Patient Cockpit: dashboard clínico executivo ─────────────── */
+[data-testid="patient-cockpit"] {
+  position: relative;
+  padding-top: 0.25rem;
+}
+
+[data-testid="patient-cockpit"] > div:first-child {
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid hsl(var(--border) / 0.75);
+}
+
+[data-testid="patient-cockpit"] > div.grid:nth-of-type(2) .shadcn-card {
+  min-height: 8.8rem;
+  background:
+    linear-gradient(180deg, hsl(var(--card) / 0.99), hsl(var(--card) / 0.92)) !important;
+}
+
+[data-testid="patient-cockpit"] > div.grid:nth-of-type(2) .shadcn-card p.text-2xl {
+  font-size: clamp(1.9rem, 3vw, 2.35rem) !important;
+  letter-spacing: -0.045em !important;
+}
+
+[data-testid="patient-cockpit"] .shadcn-card [class*="rounded-lg"][class*="border"] {
+  border-radius: 0.85rem !important;
+}
+
+[data-testid="patient-cockpit"] ol li {
+  border-left-color: hsl(var(--primary) / 0.24) !important;
+  padding-left: 0.95rem !important;
+}
+
+/* ── Estados e densidade operacional ──────────────────────────── */
+#main-content .shadcn-card > div[class*="p-4"],
+#main-content .shadcn-card > div[class*="p-5"] {
+  border-radius: inherit;
+}
+
+#main-content [role="status"][class*="rounded-3xl"],
+#main-content [role="alert"][class*="rounded-3xl"] {
+  border-radius: 1.25rem !important;
+  box-shadow: var(--np-premium-shadow) !important;
+}
+
+.animate-pulse {
+  animation-duration: 1.7s !important;
+  animation-timing-function: ease-in-out !important;
+}
+
+/* ── Mobile: premium sem encolher demais ─────────────────────── */
+@media (max-width: 767px) {
+  .np-home-hero {
+    padding: 1.35rem !important;
+    border-radius: 1.25rem !important;
+  }
+
+  .np-home-hero::before {
+    inset: 0.8rem auto 0.8rem 0;
+  }
+
+  .np-home-hero h1 {
+    font-size: clamp(2.25rem, 11.5vw, 3.35rem) !important;
+    line-height: 0.99 !important;
+  }
+
+  #main-content > div:last-child {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+  }
+
+  .shadcn-card {
+    border-radius: 1.1rem !important;
+  }
+
+  [role="tablist"] {
+    border-radius: 0.9rem !important;
+  }
+}
+
+@media print {
+  .np-ambient-layer,
+  #main-content > .sticky {
+    display: none !important;
+  }
+
+  body,
+  #main-content,
+  .shadcn-card {
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+}
+
+/* ===== origem: premium-polish-10.css ===== */
+/*
+ * NeuroPed — Premium Polish 10
+ *
+ * Camada final, carregada depois de Signature Clinical v2.
+ * Referência de qualidade: apps de consumo maduros (hierarquia imediata,
+ * touch-first, scroll natural, estados claros e acabamento consistente),
+ * sem copiar identidade visual de terceiros e sem tocar em lógica clínica.
+ */
+
+:root {
+  --np-appbar-height: 58px;
+  --np-touch: 48px;
+  --np-section-gap: clamp(1.25rem, 2.2vw, 2rem);
+  --np-consumer-shadow: 0 1px 2px hsl(var(--foreground) / 0.03), 0 16px 46px -34px hsl(var(--foreground) / 0.32);
+  --np-consumer-shadow-hover: 0 2px 5px hsl(var(--foreground) / 0.035), 0 22px 54px -35px hsl(var(--foreground) / 0.36);
+  --np-soft-ring: 0 0 0 1px hsl(var(--foreground) / 0.035);
+}
+
+html {
+  text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+  /* O scroller real do app é document.scrollingElement (HTML). Aplicar o
+   * contrato no body é inócuo/variável entre engines e não governa o viewport. */
+  overscroll-behavior-y: contain;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* iOS/iPadOS dá ZOOM AUTOMÁTICO ao focar qualquer campo com fonte < 16px —
+ * e a página fica ampliada depois que o teclado fecha, desalinhando o shell
+ * fixo e travando o arraste. Todos os campos do app usavam 14px (text-sm).
+ * Em ponteiro grosso (touch), o mínimo vira 16px; campos maiores mantêm o
+ * tamanho (max()). A alternativa — maximum-scale no viewport — é vetada pelo
+ * guard de acessibilidade (axe: meta-viewport, impacto critical). */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
+}
+
+button,
+a,
+[role="button"],
+[role="tab"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--foreground) / 0.14) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--foreground) / 0.13);
+  border-radius: 999px;
+}
+
+#main-content > div:last-child {
+  max-width: 1480px !important;
+}
+
+.proportion-safe-page,
+.page-enter {
+  scroll-margin-top: 5rem;
+}
+
+.shadcn-card {
+  box-shadow: var(--np-consumer-shadow), var(--np-premium-inset) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shadcn-card:hover {
+    box-shadow: var(--np-consumer-shadow-hover), var(--np-premium-inset) !important;
+  }
+}
+
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active,
+a.np-primary-cta:active {
+  opacity: 0.92;
+}
+
+[role="status"] {
+  border-color: hsl(var(--border) / 0.75) !important;
+  background: hsl(var(--card) / 0.76) !important;
+  box-shadow: var(--np-soft-ring) !important;
+}
+
+@media screen and (max-width: 767px) {
+  header.fixed.md\:hidden {
+    height: calc(var(--np-appbar-height) + env(safe-area-inset-top)) !important;
+    padding-top: env(safe-area-inset-top) !important;
+    padding-left: 0.85rem !important;
+    padding-right: 0.65rem !important;
+    background: hsl(var(--card) / 0.93) !important;
+    border-bottom-color: hsl(var(--border) / 0.72) !important;
+    box-shadow: 0 10px 36px -30px hsl(var(--foreground) / 0.42) !important;
+    backdrop-filter: blur(24px) saturate(135%) !important;
+  }
+
+  header.fixed.md\:hidden > div:first-child {
+    gap: 0.65rem !important;
+  }
+
+  header.fixed.md\:hidden > div:first-child > div:first-child {
+    width: 2.15rem !important;
+    height: 2.15rem !important;
+    border-radius: 0.82rem !important;
+  }
+
+  header.fixed.md\:hidden button {
+    min-width: 2.75rem !important;
+    min-height: 2.75rem !important;
+    border-radius: 0.95rem !important;
+  }
+
+  /* Regras da sidebar (largura do drawer, itens de navegação) migraram para
+     styles/sidebar-v13.css — fonte única de estilo da sidebar. */
+
+  #main-content {
+    padding-top: calc(var(--np-appbar-height) + env(safe-area-inset-top)) !important;
+  }
+
+  #main-content > div:last-child {
+    padding-left: 0.85rem !important;
+    padding-right: 0.85rem !important;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)) !important;
+  }
+
+  :where(#main-content) button:where(:not([data-size="icon"])),
+  #main-content [role="tab"] {
+    min-height: 44px;
+  }
+}
+
+.np-home-hero {
+  isolation: isolate;
+  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.025), 0 28px 72px -52px hsl(var(--foreground) / 0.34) !important;
+}
+
+.np-home-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto 7% 0 7%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.34), hsl(var(--chart-2) / 0.2), transparent);
+}
+
+.np-home-hero [data-testid="search-container"] input,
+[data-testid="search-container"] input {
+  min-height: 58px !important;
+  border-radius: 1.2rem !important;
+  background: hsl(var(--card) / 0.96) !important;
+  border-color: hsl(var(--border) / 0.78) !important;
+  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.025), 0 16px 38px -30px hsl(var(--foreground) / 0.34) !important;
+}
+
+[data-testid^="home-flow-"] {
+  min-height: 13.5rem;
+  box-shadow: var(--np-consumer-shadow) !important;
+}
+
+[data-testid^="home-flow-"] h2 {
+  letter-spacing: -0.025em !important;
+}
+
+@media (max-width: 639px) {
+  .np-home-hero {
+    margin-left: -0.1rem;
+    margin-right: -0.1rem;
+    padding: 1.35rem !important;
+    border-radius: 1.35rem !important;
+  }
+
+  .np-home-hero h1 {
+    max-width: 10.5ch !important;
+    font-size: clamp(2.45rem, 12.8vw, 3.45rem) !important;
+    line-height: 0.98 !important;
+  }
+
+  .np-home-hero p {
+    max-width: 34rem;
+  }
+
+  .np-home-hero .np-primary-cta {
+    flex: 1 1 100%;
+    justify-content: center;
+    min-height: var(--np-touch) !important;
+    border-radius: 1rem !important;
+  }
+
+  .np-home-hero .np-primary-cta + a {
+    flex: 1 1 100%;
+    justify-content: center;
+    min-height: var(--np-touch) !important;
+    border-radius: 1rem !important;
+  }
+
+  section[aria-labelledby="fluxos-principais"] > div.grid {
+    display: flex !important;
+    gap: 0.85rem !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 0.2rem;
+    padding: 0.15rem 0.15rem 0.75rem !important;
+    margin-left: -0.15rem;
+    margin-right: -0.85rem;
+    padding-right: 0.9rem !important;
+    scrollbar-width: none;
+  }
+
+  section[aria-labelledby="fluxos-principais"] > div.grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  section[aria-labelledby="fluxos-principais"] > div.grid > a {
+    flex: 0 0 min(82vw, 20.5rem);
+    scroll-snap-align: start;
+  }
+
+  [data-testid^="home-flow-"] {
+    min-height: 12.5rem !important;
+    border-radius: 1.2rem !important;
+    padding: 1.05rem !important;
+  }
+}
+
+.np-page-hero {
+  box-shadow: 0 1px 1px hsl(var(--foreground) / 0.025), 0 18px 46px -38px hsl(var(--foreground) / 0.34) !important;
+}
+
+@media (max-width: 639px) {
+  .np-page-hero {
+    padding: 1.05rem !important;
+    border-radius: 1.15rem !important;
+  }
+
+  .np-page-hero > div:last-child {
+    gap: 0.8rem !important;
+  }
+
+  .np-page-hero h1 {
+    font-size: 1.6rem !important;
+  }
+}
+
+#main-content:has(header a[href="/recepcao"]) header:first-of-type {
+  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.025), 0 22px 56px -42px hsl(var(--foreground) / 0.38) !important;
+}
+
+#main-content:has(header a[href="/recepcao"]) [role="tablist"] {
+  gap: 0.22rem;
+  padding: 0.3rem !important;
+}
+
+#main-content:has(header a[href="/recepcao"]) [role="tab"] {
+  min-height: 42px;
+  padding-inline: 0.95rem !important;
+}
+
+#main-content:has(header a[href="/recepcao"]) [role="tab"][data-state="active"] {
+  color: hsl(var(--primary)) !important;
+}
+
+@media (max-width: 767px) {
+  #main-content:has(header a[href="/recepcao"]) header:first-of-type {
+    padding: 1.15rem !important;
+    border-radius: 1.25rem !important;
+  }
+
+  #main-content:has(header a[href="/recepcao"]) header:first-of-type ~ section.grid {
+    display: flex !important;
+    gap: 0.75rem !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 0.55rem;
+    margin-right: -0.85rem;
+    padding-right: 0.85rem;
+    scrollbar-width: none;
+  }
+
+  #main-content:has(header a[href="/recepcao"]) header:first-of-type ~ section.grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  #main-content:has(header a[href="/recepcao"]) header:first-of-type ~ section.grid > * {
+    flex: 0 0 min(72vw, 16rem);
+    scroll-snap-align: start;
+  }
+
+  #main-content:has(header a[href="/recepcao"]) [role="tablist"] {
+    position: sticky;
+    top: calc(var(--np-appbar-height) + env(safe-area-inset-top) + 0.35rem);
+    z-index: 24;
+    justify-content: flex-start !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x proximity;
+    background: hsl(var(--card) / 0.94) !important;
+    box-shadow: 0 10px 34px -28px hsl(var(--foreground) / 0.44) !important;
+    backdrop-filter: blur(22px) saturate(120%);
+    scrollbar-width: none;
+  }
+
+  #main-content:has(header a[href="/recepcao"]) [role="tablist"]::-webkit-scrollbar {
+    display: none;
+  }
+
+  #main-content:has(header a[href="/recepcao"]) [role="tab"] {
+    scroll-snap-align: start;
+  }
+}
+
+[data-testid="patient-cockpit"] {
+  --cockpit-accent: hsl(var(--primary));
+}
+
+[data-testid="patient-cockpit"] > div:first-child {
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid hsl(var(--border) / 0.64);
+}
+
+[data-testid="patient-cockpit"] .shadcn-card {
+  background: hsl(var(--card) / 0.985) !important;
+}
+
+[data-testid="patient-cockpit"] ol li {
+  position: relative;
+}
+
+[data-testid="patient-cockpit"] ol li::before {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  left: -0.29rem;
+  top: 0.42rem;
+  border-radius: 999px;
+  background: hsl(var(--primary));
+  box-shadow: 0 0 0 3px hsl(var(--card));
+}
+
+@media (max-width: 639px) {
+  [data-testid="patient-cockpit"] > div.grid:first-of-type {
+    display: flex !important;
+    gap: 0.75rem !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory;
+    margin-right: -0.85rem;
+    padding-right: 0.85rem;
+    padding-bottom: 0.5rem;
+    scrollbar-width: none;
+  }
+
+  [data-testid="patient-cockpit"] > div.grid:first-of-type::-webkit-scrollbar {
+    display: none;
+  }
+
+  [data-testid="patient-cockpit"] > div.grid:first-of-type > * {
+    flex: 0 0 min(72vw, 16rem);
+    scroll-snap-align: start;
+  }
+}
+
+label {
+  letter-spacing: -0.005em;
+}
+
+input,
+textarea,
+select,
+[role="combobox"] {
+  font-variant-numeric: tabular-nums;
+}
+
+[role="alert"] {
+  border-radius: 1rem !important;
+}
+
+.dark .shadcn-card,
+.dark [role="tablist"],
+.dark input,
+.dark textarea,
+.dark select {
+  border-color: hsl(var(--border) / 0.92) !important;
+}
+
+.dark #main-content:has(header a[href="/recepcao"]) [role="tablist"] {
+  background: hsl(var(--card) / 0.96) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@media print {
+  section[aria-labelledby="fluxos-principais"] > div.grid,
+  #main-content:has(header a[href="/recepcao"]) header:first-of-type ~ section.grid,
+  [data-testid="patient-cockpit"] > div.grid:first-of-type {
+    display: grid !important;
+    overflow: visible !important;
+  }
+}
+
+/* ===== origem: flow-os.css ===== */
+/* Flow OS — continuidade de navegação mobile e tablet.
+ * Sem barra inferior desde 16/12/2026 (ordem do titular): a navegação é só
+ * pela sidebar, nenhum espaço é reservado embaixo e a única ajuda flutuante
+ * sai de cena com drawer aberto ou jogo em andamento. */
+
+/* Ownership aditivo: fechar um overlay remove apenas a sua classe e nunca
+ * libera outro overlay ainda aberto. Evita restauração cruzada de overflow. */
+html.np-mobile-drawer-open,
+html.np-legal-gate-open,
+body.np-mobile-drawer-open,
+body.np-legal-gate-open {
+  overflow: hidden;
+}
+
+@media screen and (max-width: 1023px) {
+  /* Sem barra inferior desde 16/12/2026: a navegação é só pela sidebar.
+     Drawer aberto ou jogo em andamento seguem escondendo o botão de ajuda. */
+  body.np-mobile-drawer-open [data-testid="button-floating-help"] {
+    display: none !important;
+  }
+
+  body.np-task-running [data-testid="button-floating-help"] {
+    display: none !important;
+  }
+
+  /* Toasts seguem embaixo no shell compacto — agora rente à base da tela,
+     sem a reserva que existia para a barra inferior removida. */
+  [data-radix-toast-viewport] {
+    top: auto !important;
+    bottom: calc(1rem + env(safe-area-inset-bottom)) !important;
+    pointer-events: none !important;
+  }
+}
+
+
+/* ===== origem: premium-app-shell-v12.css ===== */
+/*
+ * NeuroPed — Premium App Shell v12
+ *
+ * Camada estritamente visual. Recupera o que funcionava melhor no legado
+ * (safe areas, touch-first, glass, profundidade, superfícies de cockpit,
+ * microinterações e presença de mascotes) sem alterar lógica clínica.
+ * Carregada depois das camadas atuais para funcionar como acabamento final.
+ */
+
+:root {
+  --np-safe-top: env(safe-area-inset-top, 0px);
+  --np-safe-right: env(safe-area-inset-right, 0px);
+  --np-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --np-safe-left: env(safe-area-inset-left, 0px);
+  --np-app-touch: 46px;
+  --np-app-radius: 1.45rem;
+  --np-app-radius-lg: 1.8rem;
+  --np-app-stroke: hsl(var(--border) / 0.64);
+  --np-app-glass: hsl(var(--card) / 0.76);
+  --np-app-glass-strong: hsl(var(--card) / 0.9);
+  --np-app-ambient-1: hsl(var(--primary) / 0.105);
+  --np-app-ambient-2: hsl(var(--chart-2) / 0.085);
+  --np-app-ambient-warm: hsl(39 88% 64% / 0.07);
+  --np-app-shadow-soft:
+    0 1px 2px hsl(var(--foreground) / 0.025),
+    0 18px 48px -34px hsl(var(--foreground) / 0.32);
+  --np-app-shadow-float:
+    0 2px 8px hsl(var(--foreground) / 0.035),
+    0 28px 76px -42px hsl(var(--foreground) / 0.43);
+  --np-app-inner: inset 0 1px 0 hsl(0 0% 100% / 0.5);
+  /* Dourado do brasão Dr. Jadson — fio condutor entre logo, mascote e acervo. */
+  --np-brand-gold: 41 72% 52%;
+}
+
+.dark {
+  --np-app-glass: hsl(var(--card) / 0.72);
+  --np-app-glass-strong: hsl(var(--card) / 0.88);
+  --np-app-ambient-1: hsl(var(--primary) / 0.12);
+  --np-app-ambient-2: hsl(var(--chart-2) / 0.1);
+  --np-app-ambient-warm: hsl(39 75% 58% / 0.035);
+  --np-app-inner: inset 0 1px 0 hsl(0 0% 100% / 0.045);
+  --np-brand-gold: 43 78% 58%;
+}
+
+html {
+  background: hsl(var(--background));
+}
+
+/* ───────────────────────── Acabamento de plataforma ─────────────────────────
+   Scrollbar fina e temática + seleção de texto com a cor da marca: detalhes
+   que elevam a percepção de produto sem nenhum custo de JS. */
+::selection {
+  background: hsl(var(--primary) / 0.24);
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted-foreground) / 0.35) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-color: hsl(var(--muted-foreground) / 0.32);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: hsl(var(--muted-foreground) / 0.5);
+}
+
+body {
+  min-height: 100dvh;
+  background:
+    radial-gradient(
+      72rem 38rem at 78% -8%,
+      var(--np-app-ambient-1),
+      transparent 68%
+    ),
+    radial-gradient(
+      58rem 34rem at 14% 92%,
+      var(--np-app-ambient-2),
+      transparent 72%
+    ),
+    radial-gradient(
+      42rem 24rem at 55% 45%,
+      var(--np-app-ambient-warm),
+      transparent 75%
+    ),
+    hsl(var(--background));
+  background-attachment: fixed;
+}
+
+#root {
+  isolation: isolate;
+  background: transparent !important;
+}
+
+#root::before,
+#root::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 999px;
+  filter: blur(3px);
+}
+
+#root::before {
+  width: min(42vw, 38rem);
+  height: min(42vw, 38rem);
+  right: -16vw;
+  top: 16vh;
+  background: radial-gradient(
+    circle,
+    hsl(var(--primary) / 0.07),
+    transparent 66%
+  );
+}
+
+#root::after {
+  width: min(36vw, 32rem);
+  height: min(36vw, 32rem);
+  left: -14vw;
+  bottom: 3vh;
+  background: radial-gradient(
+    circle,
+    hsl(var(--chart-2) / 0.055),
+    transparent 68%
+  );
+}
+
+main,
+#main-content {
+  background: transparent !important;
+}
+
+/* ───────────────────────── Shell desktop ───────────────────────── */
+/* O casco da sidebar migrou para styles/sidebar-v13.css (fonte única). */
+@media screen and (min-width: 1024px) {
+  #main-content > div:last-child {
+    position: relative;
+    margin-top: 1rem;
+    margin-bottom: 1.25rem;
+    border: 1px solid var(--np-app-stroke);
+    border-radius: 2rem;
+    background: linear-gradient(
+      180deg,
+      hsl(var(--card) / 0.58),
+      hsl(var(--background) / 0.82)
+    );
+    box-shadow: var(--np-app-shadow-float), var(--np-app-inner);
+    backdrop-filter: blur(16px) saturate(112%);
+    overflow: clip;
+  }
+
+  #main-content > div:last-child::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 7rem;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        38rem 8rem at 78% -20%,
+        hsl(var(--primary) / 0.085),
+        transparent 68%
+      ),
+      linear-gradient(180deg, hsl(0 0% 100% / 0.13), transparent);
+    z-index: 0;
+  }
+
+  #main-content > div:last-child > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* ───────────────────────── App bar / clinical flow ───────────────────────── */
+#main-content > .sticky {
+  border-bottom-color: hsl(var(--border) / 0.5) !important;
+  background: hsl(var(--background) / 0.74) !important;
+  box-shadow: 0 12px 32px -30px hsl(var(--foreground) / 0.45);
+  backdrop-filter: blur(24px) saturate(135%) !important;
+}
+
+#main-content > .sticky > div {
+  scrollbar-width: none;
+}
+
+#main-content > .sticky > div::-webkit-scrollbar {
+  display: none;
+}
+
+#main-content > .sticky span.rounded-full {
+  min-height: 1.8rem;
+  display: inline-flex;
+  align-items: center;
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.38);
+}
+
+/* ───────────────────────── Sidebar ─────────────────────────
+   Regras internas da sidebar (cabeçalho, busca, itens de navegação)
+   migraram para styles/sidebar-v13.css — fonte única de estilo. */
+
+/* ───────────────────────── Superfícies premium ───────────────────────── */
+.np-home-hero,
+.np-page-hero,
+.shadcn-card,
+[data-testid^="home-flow-"] {
+  border-color: hsl(var(--border) / 0.64) !important;
+  box-shadow: var(--np-app-shadow-soft), var(--np-app-inner) !important;
+  backdrop-filter: blur(18px) saturate(112%);
+}
+
+.np-home-hero {
+  background:
+    radial-gradient(
+      34rem 22rem at 88% 18%,
+      hsl(var(--primary) / 0.13),
+      transparent 66%
+    ),
+    radial-gradient(
+      24rem 18rem at 18% 92%,
+      hsl(var(--chart-2) / 0.08),
+      transparent 70%
+    ),
+    linear-gradient(145deg, hsl(var(--card) / 0.98), hsl(var(--card) / 0.78)) !important;
+  border-radius: 2rem !important;
+}
+
+/* Assinatura da marca: fio dourado no topo das superfícies-hero. */
+.np-home-hero,
+.np-page-hero {
+  border-top-color: hsl(var(--np-brand-gold) / 0.42) !important;
+}
+
+.np-home-hero::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  width: 11rem;
+  height: 11rem;
+  right: 5%;
+  top: 8%;
+  border-radius: 999px;
+  border: 1px solid hsl(var(--primary) / 0.1);
+  box-shadow:
+    0 0 0 1.65rem hsl(var(--primary) / 0.022),
+    0 0 0 3.3rem hsl(var(--chart-2) / 0.018),
+    0 0 0 5rem hsl(var(--np-brand-gold) / 0.016);
+}
+
+/* Microinteração premium nos cartões da jornada (hover-only, sem JS). */
+[data-testid^="home-flow-"] {
+  transition:
+    transform 0.24s ease,
+    box-shadow 0.24s ease,
+    border-color 0.24s ease;
+}
+
+[data-testid^="home-flow-"]:hover {
+  transform: translateY(-3px);
+  border-color: hsl(var(--np-brand-gold) / 0.34) !important;
+  box-shadow:
+    var(--np-app-shadow-float),
+    inset 0 1px 0 hsl(var(--np-brand-gold) / 0.28) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-testid^="home-flow-"] {
+    transition: none;
+  }
+
+  [data-testid^="home-flow-"]:hover {
+    transform: none;
+  }
+}
+
+.np-page-hero {
+  background:
+    radial-gradient(
+      20rem 12rem at 92% 0%,
+      hsl(var(--primary) / 0.09),
+      transparent 72%
+    ),
+    linear-gradient(135deg, hsl(var(--card) / 0.98), hsl(var(--card) / 0.82)) !important;
+  border-radius: 1.55rem !important;
+}
+
+.np-page-hero::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: auto 1.1rem 0 1.1rem;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    hsl(var(--primary) / 0.16),
+    transparent
+  );
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shadcn-card,
+  [data-testid^="home-flow-"] {
+    transition:
+      transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 220ms ease,
+      border-color 220ms ease;
+  }
+
+  .shadcn-card:hover,
+  [data-testid^="home-flow-"]:hover {
+    transform: translateY(-3px);
+    border-color: hsl(var(--primary) / 0.18) !important;
+    box-shadow:
+      0 3px 8px hsl(var(--foreground) / 0.035),
+      0 30px 68px -42px hsl(var(--primary) / 0.34),
+      var(--np-app-inner) !important;
+  }
+}
+
+/* ───────────────────────── Inputs e botões táteis ───────────────────────── */
+button,
+[role="button"],
+[role="tab"],
+a[class*="inline-flex"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+:where(#main-content) button:where(:not([data-size="icon"])),
+#main-content [role="tab"] {
+  min-height: 44px;
+}
+
+input,
+textarea,
+select,
+[role="combobox"] {
+  border-radius: 0.95rem;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  box-shadow:
+    0 0 0 3px hsl(var(--primary) / 0.085),
+    0 12px 30px -24px hsl(var(--primary) / 0.42);
+}
+
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active,
+a[class*="inline-flex"]:active {
+  transform: scale(0.985);
+}
+
+/* ───────────────────────── Mobile: tela nativa ───────────────────────── */
+@media screen and (max-width: 1023px) {
+  /* O cabeçalho do app (np-app-mobile-header) sai desta regra: sua cor é
+     decidida em brand-signature-v14.css, fonte única do chrome. Antes as duas
+     folhas disputavam com `!important` e a mais específica vencia aqui, então o
+     rail lateral ficava marinho e a barra do topo, creme — a mesma marca com
+     duas cores dependendo da viewport. */
+  header.fixed.lg\:hidden:not(.np-app-mobile-header) {
+    background: linear-gradient(
+      180deg,
+      hsl(var(--card) / 0.97),
+      hsl(var(--card) / 0.88)
+    ) !important;
+    border-bottom-color: hsl(var(--border) / 0.58) !important;
+    box-shadow: 0 14px 42px -34px hsl(var(--foreground) / 0.5) !important;
+  }
+
+  .np-app-mobile-header {
+    box-shadow: 0 14px 42px -34px hsl(214 76% 6% / 0.6) !important;
+  }
+
+  #main-content > div:last-child {
+    padding-left: 0.8rem !important;
+    padding-right: 0.8rem !important;
+  }
+
+  .np-home-hero,
+  .np-page-hero,
+  .shadcn-card,
+  [data-testid^="home-flow-"] {
+    backdrop-filter: blur(14px) saturate(108%);
+  }
+
+  .np-home-hero {
+    border-radius: 1.55rem !important;
+  }
+
+  .np-page-hero {
+    border-radius: 1.3rem !important;
+  }
+}
+
+/* ───────────────────────── Composição responsiva verificável ───────────────────────── */
+@media screen and (min-width: 768px) and (max-width: 1023px) {
+  #main-content > div:last-child {
+    padding-left: 1.25rem !important;
+    padding-right: 1.25rem !important;
+  }
+
+}
+
+/* Cinco atalhos sem “célula órfã”: 2+2+1 vira 2+2+largura total e, em telas
+   largas, 3+2 centralizado pela malha de seis colunas. */
+@media screen and (min-width: 640px) and (max-width: 1279px) {
+  .np-home-flow-grid > a:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media screen and (min-width: 1280px) {
+  .np-home-flow-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+
+  .np-home-flow-grid > a {
+    grid-column: span 2;
+  }
+
+  .np-home-flow-grid > a:nth-last-child(-n + 2) {
+    grid-column: span 3;
+  }
+}
+
+/* Faixas horizontais tornam o gesto explícito e previsível sem encolher texto. */
+.np-horizontal-chips,
+.np-prontuario-tabs {
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.np-horizontal-chips::-webkit-scrollbar,
+.np-prontuario-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.np-horizontal-chips > *,
+.np-prontuario-tabs > [role="tab"] {
+  scroll-snap-align: start;
+}
+
+.np-legal-disclosure > summary {
+  list-style: none;
+}
+
+.np-legal-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+@media screen and (max-width: 639px) {
+  .np-prontuario-tabs {
+    padding-right: 1rem;
+  }
+
+  [data-testid="prontuario-header"] {
+    box-shadow: 0 12px 30px -28px hsl(var(--foreground) / 0.55);
+  }
+}
+
+/* ───────────────────────── Mascotes: integração de interface ───────────────────────── */
+.np-mascot-layer {
+  --np-mascot-halo: hsl(var(--primary) / 0.13);
+}
+
+.np-mascot-orb {
+  position: absolute;
+  inset: 12%;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 38% 32%, hsl(0 0% 100% / 0.68), transparent 30%),
+    radial-gradient(
+      circle at 72% 84%,
+      hsl(var(--np-brand-gold) / 0.17),
+      transparent 56%
+    ),
+    radial-gradient(circle, var(--np-mascot-halo), transparent 66%);
+  filter: blur(1px);
+}
+
+.np-mascot-nino img {
+  filter: drop-shadow(0 18px 24px hsl(var(--foreground) / 0.18));
+}
+
+.np-mascot-chip {
+  position: absolute;
+  right: 72%;
+  top: 58%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+  border: 1px solid hsl(var(--np-brand-gold) / 0.32);
+  border-radius: 999px;
+  padding: 0.35rem 0.55rem;
+  background: hsl(var(--card) / 0.86);
+  box-shadow:
+    0 10px 26px -18px hsl(var(--foreground) / 0.42),
+    inset 0 1px 0 hsl(0 0% 100% / 0.38);
+  backdrop-filter: blur(18px);
+  color: hsl(var(--foreground) / 0.78);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+}
+
+.np-mascot-chip::before {
+  content: "";
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 999px;
+  background: hsl(var(--np-brand-gold));
+  box-shadow: 0 0 0 0.18rem hsl(var(--np-brand-gold) / 0.14);
+}
+
+.np-mascot-legacy-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid hsl(var(--np-brand-gold) / 0.36);
+  border-radius: 1.15rem;
+  padding: 0.28rem;
+  background: linear-gradient(
+    145deg,
+    hsl(var(--card) / 0.9),
+    hsl(var(--card) / 0.68)
+  );
+  box-shadow:
+    0 16px 34px -22px hsl(var(--foreground) / 0.4),
+    0 0 0 3px hsl(var(--np-brand-gold) / 0.08),
+    inset 0 1px 0 hsl(var(--np-brand-gold) / 0.3);
+  backdrop-filter: blur(18px);
+}
+
+/* Sheen + selo "Acervo": identifica a galeria viva sem custo de JS. */
+.np-mascot-legacy-card::after {
+  content: "Acervo";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 0.36rem;
+  font-size: 0.45rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: hsl(0 0% 100% / 0.94);
+  text-shadow: 0 1px 4px hsl(240 22% 10% / 0.6);
+  background:
+    linear-gradient(to top, hsl(240 18% 12% / 0.5), transparent 36%),
+    linear-gradient(135deg, hsl(0 0% 100% / 0.2), transparent 45%);
+}
+
+@media screen and (max-width: 1023px) {
+  .np-mascot-chip,
+  .np-mascot-nino,
+  .np-mascot-legacy {
+    display: none !important;
+  }
+}
+
+/* ───────────────────────── Acessibilidade e movimento ───────────────────────── */
+:focus-visible {
+  outline-color: hsl(var(--primary));
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+
+  .np-home-hero::before,
+  .np-mascot-nino,
+  .np-mascot-legacy {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media print {
+  #root::before,
+  #root::after,
+  .np-mascot-layer {
+    display: none !important;
+  }
+
+  #main-content > div:last-child {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: white !important;
+  }
+}
+
+/* ───────────────────────── NeuroPed App Shell — navegação orientada ───────────────────────── */
+.np-app-shell {
+  --np-sidebar-gap: 0.375rem;
+}
+
+/* Regras internas da sidebar migraram para styles/sidebar-v13.css. */
+@media screen and (min-width: 1024px) {
+  .np-app-main {
+    min-height: 100dvh;
+  }
+
+  .np-app-content {
+    width: min(100%, 1680px);
+  }
+}
+
+.np-app-mobile-header {
+  box-shadow: 0 10px 26px -24px hsl(var(--foreground) / 0.72);
+}
+
+/* ===== origem: sidebar-v13.css ===== */
+/**
+ * sidebar-v13.css — fonte única de estilo da sidebar do NeuroPed.
+ *
+ * Antes, três gerações de folhas (visual-reset, premium-polish-10 e
+ * premium-app-shell-v12) disputavam a sidebar com `!important`; o resultado
+ * era imprevisível e impossível de evoluir. As regras de sidebar daqueles
+ * arquivos foram removidas e centralizadas aqui. Estrutura correspondente em
+ * components/Layout.tsx:
+ *
+ *   marca (np-side-brand)
+ *   └─ área rolável (np-sidebar-scroll)
+ *      ├─ busca (button-command-palette)
+ *      ├─ Destaques: heróis dourados (np-side-hero)
+ *      ├─ Ações rápidas: grade de blocos (np-side-tile)
+ *      └─ navegação (#sidebar-nav .np-nav-item[data-tone][data-active])
+ *   rodapé (np-side-footer: sessão + utilitários)
+ */
+
+/* ─────────────────────────── Casco ─────────────────────────── */
+
+.np-app-sidebar {
+  background: linear-gradient(
+    180deg,
+    hsl(var(--sidebar) / 0.99),
+    hsl(var(--sidebar) / 0.94)
+  );
+  border-right-color: hsl(var(--sidebar-border) / 0.8);
+  backdrop-filter: blur(24px) saturate(120%);
+}
+
+@media (max-width: 1023.98px) {
+  /* O drawer respira mais largo que os 16rem do rail desktop. Único
+     `!important` do arquivo: precisa vencer a utility `w-64` do Layout. */
+  .np-app-sidebar {
+    width: min(86vw, 21.5rem) !important;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (min-width: 1024px) {
+  .np-app-sidebar {
+    box-shadow:
+      12px 0 34px -30px hsl(var(--foreground) / 0.42),
+      inset -1px 0 0 hsl(0 0% 100% / 0.16);
+  }
+}
+
+/* ─────────────────────────── Marca ─────────────────────────── */
+
+.np-side-brand {
+  background:
+    radial-gradient(
+      11rem 6rem at 10% -10%,
+      hsl(var(--primary) / 0.12),
+      transparent 70%
+    ),
+    linear-gradient(180deg, hsl(var(--card) / 0.3), transparent);
+}
+
+/* ─────────────────────────── Área rolável ─────────────────────────── */
+
+.np-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--sidebar-foreground) / 0.16) transparent;
+  /* O primeiro e o último destino precisam ficar legíveis até a borda. */
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 0.35rem;
+  padding-bottom: 0.6rem;
+}
+
+/* ─────────────────────────── Busca ─────────────────────────── */
+
+[data-testid="button-command-palette"] {
+  border-radius: 0.9rem;
+  border-color: hsl(var(--sidebar-border) / 0.85);
+  background: hsl(var(--card) / 0.55);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.28);
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+[data-testid="button-command-palette"]:hover {
+  border-color: hsl(var(--primary) / 0.28);
+  background: hsl(var(--sidebar-accent) / 0.8);
+}
+
+[data-testid="button-command-palette"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px hsl(var(--ring) / 0.6);
+}
+
+/* ─────────────────────────── Kickers de seção ─────────────────────────── */
+
+.np-side-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.35rem 0.45rem;
+}
+
+.np-side-kicker p {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: hsl(var(--muted-foreground));
+}
+
+.np-side-kicker--sub {
+  margin-top: 0.9rem;
+}
+
+.np-side-kicker__badge {
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--sidebar-border));
+  background: hsl(var(--sidebar-accent) / 0.45);
+  padding: 0.125rem 0.4rem;
+  font-size: 9px;
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+}
+
+/* ───────────────────── Herói clínico (cor do produto) ───────────────────── */
+/* O topo da sidebar deixou de ser uma vitrine dourada: o único cartão alto é o
+ * atalho clínico de maior frequência, na cor primária do NeuroPed. O ouro
+ * migrou para o bloco "Conexões" mais abaixo, em linhas compactas. */
+
+.np-side-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 4rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 1rem;
+  border: 1px solid hsl(var(--primary) / 0.28);
+  background: linear-gradient(
+    135deg,
+    hsl(var(--primary) / 0.14),
+    hsl(var(--primary) / 0.08) 60%,
+    hsl(var(--card) / 0.6)
+  );
+  color: hsl(var(--foreground));
+  box-shadow: 0 12px 28px -22px hsl(var(--primary) / 0.55);
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.np-side-hero:hover {
+  transform: translateY(-1px);
+  border-color: hsl(var(--primary) / 0.45);
+  box-shadow: 0 16px 32px -22px hsl(var(--primary) / 0.6);
+}
+
+.np-side-hero:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* Estado ativo inequívoco: anel cheio na cor primária, o mesmo sinal que a
+ * lista de navegação usa — nada mais na sidebar recebe esse anel. */
+.np-side-hero[data-active] {
+  border-color: hsl(var(--primary) / 0.6);
+  box-shadow:
+    0 0 0 2px hsl(var(--primary) / 0.55),
+    0 12px 28px -22px hsl(var(--primary) / 0.55);
+}
+
+.dark .np-side-hero {
+  border-color: hsl(var(--primary) / 0.4);
+  background: linear-gradient(
+    135deg,
+    hsl(var(--primary) / 0.22),
+    hsl(var(--primary) / 0.12) 60%,
+    hsl(var(--card) / 0.5)
+  );
+  color: hsl(var(--foreground));
+}
+
+.np-side-hero__glow {
+  position: absolute;
+  right: -2rem;
+  top: -2rem;
+  height: 6rem;
+  width: 6rem;
+  border-radius: 9999px;
+  background: hsl(var(--primary) / 0.16);
+  filter: blur(24px);
+  transition: transform 0.5s ease;
+  pointer-events: none;
+}
+
+.dark .np-side-hero__glow {
+  background: hsl(var(--primary) / 0.22);
+}
+
+.np-side-hero:hover .np-side-hero__glow {
+  transform: scale(1.5);
+}
+
+.np-side-hero__icon {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem;
+  width: 2.25rem;
+  flex-shrink: 0;
+  border-radius: 0.75rem;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.25);
+}
+
+.dark .np-side-hero__icon {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+.np-side-hero__label {
+  position: relative;
+  z-index: 1;
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.np-side-hero__desc {
+  position: relative;
+  z-index: 1;
+  /* Duas linhas em vez de reticências: "Avaliação direta pré-consulta · 10 min"
+     não cabe numa linha de 10 px ao lado do ícone e do chevron. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin-top: 0.125rem;
+  font-size: 10px;
+  line-height: 1.25;
+  opacity: 0.72;
+}
+
+.np-side-hero__go {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  opacity: 0.6;
+  transition: transform 0.2s ease;
+}
+
+.np-side-hero:hover .np-side-hero__go {
+  transform: translateX(2px);
+}
+
+/* ─────────────────────── Conexões institucionais ─────────────────────── */
+/* Linha compacta com um traço dourado fino à esquerda: preserva a identidade
+ * Nesplora/EEG e a descoberta das ferramentas sem transformar duas parcerias
+ * no elemento mais pesado do menu. */
+
+.np-side-connection {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.6rem 0.35rem 0.75rem;
+  border-radius: 0.75rem;
+  cursor: pointer;
+  color: hsl(var(--sidebar-foreground));
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.np-side-connection::before {
+  content: "";
+  position: absolute;
+  left: 0.25rem;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 2px;
+  border-radius: 9999px;
+  background: hsl(43 88% 52%);
+  opacity: 0.85;
+}
+
+.np-side-connection:hover {
+  background: hsl(var(--sidebar-accent) / 0.65);
+}
+
+.np-side-connection[data-active] {
+  background: hsl(var(--primary) / 0.12);
+  box-shadow: inset 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+
+.np-side-connection__icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 1.6rem;
+  width: 1.6rem;
+  border-radius: 0.5rem;
+  background: hsl(43 88% 52% / 0.16);
+  color: hsl(38 80% 34%);
+}
+
+.dark .np-side-connection__icon {
+  color: hsl(45 90% 68%);
+}
+
+.np-side-connection__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.np-side-connection__go {
+  flex-shrink: 0;
+  opacity: 0.45;
+  transition: transform 0.2s ease;
+}
+
+.np-side-connection:hover .np-side-connection__go {
+  transform: translateX(2px);
+}
+
+/* ─────────────────────────── Ações rápidas ─────────────────────────── */
+
+.np-side-tile-grid > a {
+  min-width: 0;
+  border-radius: 0.95rem;
+}
+
+.np-side-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.4rem;
+  height: 100%;
+  min-height: 4.4rem;
+  padding: 0.6rem 0.45rem;
+  border-radius: 0.95rem;
+  border: 1px solid hsl(var(--sidebar-border) / 0.75);
+  background: hsl(var(--card) / 0.5);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.np-side-tile:hover {
+  transform: translateY(-1px);
+  border-color: hsl(var(--primary) / 0.35);
+  background: hsl(var(--primary) / 0.06);
+  box-shadow: 0 10px 22px -20px hsl(var(--primary) / 0.6);
+}
+
+.np-side-tile:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.np-side-tile[data-active] {
+  border-color: hsl(var(--primary) / 0.5);
+  background: hsl(var(--primary) / 0.1);
+}
+
+.np-side-tile__icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 1.9rem;
+  width: 1.9rem;
+  border-radius: 0.6rem;
+  background: hsl(var(--primary) / 0.1);
+  color: hsl(var(--primary));
+  border: 1px solid hsl(var(--primary) / 0.14);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.np-side-tile:hover .np-side-tile__icon,
+.np-side-tile[data-active] .np-side-tile__icon {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+.np-side-tile__label {
+  overflow-wrap: anywhere;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: hsl(var(--foreground) / 0.92);
+}
+
+.np-side-tile[data-active] .np-side-tile__label {
+  color: hsl(var(--primary));
+}
+
+/* ─────────────────────────── Rail (desktop recolhido) ─────────────────────────── */
+
+.np-side-rail-icon {
+  display: flex;
+  height: 2.5rem;
+  width: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  border: 1px solid hsl(var(--primary) / 0.3);
+  background: hsl(var(--primary) / 0.12);
+  color: hsl(var(--primary));
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.np-side-rail-icon:hover {
+  transform: translateY(-1px);
+  background: hsl(var(--primary) / 0.2);
+}
+
+.np-side-rail-icon--golden {
+  border-color: hsl(43 90% 55% / 0.7);
+  background: hsl(45 93% 80% / 0.8);
+  color: hsl(28 70% 30%);
+}
+
+.dark .np-side-rail-icon--golden {
+  border-color: hsl(40 70% 40% / 0.7);
+  background: hsl(34 60% 20% / 0.6);
+  color: hsl(46 90% 82%);
+}
+
+.np-side-rail-icon[data-active] {
+  box-shadow: 0 0 0 2px hsl(var(--primary) / 0.3);
+}
+
+/* ─────────────────────────── Navegação ─────────────────────────── */
+
+#sidebar-nav > div > button {
+  min-height: 2rem;
+  border-radius: 0.7rem;
+}
+
+.np-nav-item {
+  border: 1px solid transparent;
+  color: hsl(var(--sidebar-foreground));
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.np-nav-item__icon {
+  color: hsl(var(--muted-foreground));
+  transition:
+    color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.np-nav-item:hover {
+  background: hsl(var(--sidebar-accent) / 0.75);
+  transform: translateX(2px);
+}
+
+.np-nav-item:hover .np-nav-item__icon {
+  color: hsl(var(--foreground));
+}
+
+.np-nav-item:active {
+  transform: translateX(2px) scale(0.99);
+}
+
+/* Rota ativa: fundo tintado + barra de acento — um único sinal, sempre o
+   mesmo, em toda a lista. */
+.np-nav-item[data-active="true"] {
+  background: hsl(var(--primary) / 0.09);
+  color: hsl(var(--primary));
+  font-weight: 600;
+  box-shadow:
+    inset 3px 0 0 hsl(var(--primary)),
+    inset 0 0 0 1px hsl(var(--primary) / 0.08);
+}
+
+.np-nav-item[data-active="true"] .np-nav-item__icon {
+  color: hsl(var(--primary));
+  transform: scale(1.08);
+}
+
+/* Tons especiais sinalizam pelo tinte do ícone — não por fundos em série,
+   que achatavam a hierarquia (tudo importante = nada importante). */
+.np-nav-item[data-tone="priority"] .np-nav-item__icon {
+  color: hsl(36 80% 42%);
+}
+
+.dark .np-nav-item[data-tone="priority"] .np-nav-item__icon {
+  color: hsl(43 85% 62%);
+}
+
+.np-nav-item[data-tone="connection"] .np-nav-item__icon {
+  color: hsl(192 70% 38%);
+}
+
+.dark .np-nav-item[data-tone="connection"] .np-nav-item__icon {
+  color: hsl(190 75% 68%);
+}
+
+.np-nav-item__link-mark {
+  color: hsl(192 70% 40% / 0.7);
+}
+
+.dark .np-nav-item__link-mark {
+  color: hsl(190 75% 70% / 0.7);
+}
+
+/* A assinatura dourada (vídeo-EEG) permanece — única linha com fundo próprio. */
+.np-nav-item[data-tone="golden"] {
+  border-color: hsl(43 90% 55% / 0.6);
+  background: linear-gradient(
+    90deg,
+    hsl(48 96% 92% / 0.9),
+    hsl(45 93% 82% / 0.55)
+  );
+  color: hsl(24 60% 14%);
+  font-weight: 600;
+}
+
+.np-nav-item[data-tone="golden"]:hover {
+  background: linear-gradient(
+    90deg,
+    hsl(48 96% 90%),
+    hsl(45 93% 78% / 0.7)
+  );
+}
+
+.np-nav-item[data-tone="golden"] .np-nav-item__icon {
+  color: hsl(30 70% 34%);
+}
+
+.dark .np-nav-item[data-tone="golden"] {
+  border-color: hsl(40 70% 40% / 0.6);
+  background: linear-gradient(
+    90deg,
+    hsl(32 55% 16% / 0.85),
+    hsl(36 60% 22% / 0.5)
+  );
+  color: hsl(46 90% 90%);
+}
+
+.dark .np-nav-item[data-tone="golden"] .np-nav-item__icon {
+  color: hsl(45 85% 70%);
+}
+
+.np-nav-item[data-tone="golden"][data-active="true"] {
+  box-shadow:
+    inset 3px 0 0 hsl(40 85% 45%),
+    inset 0 0 0 1px hsl(43 90% 55% / 0.3);
+  color: hsl(24 60% 12%);
+}
+
+.dark .np-nav-item[data-tone="golden"][data-active="true"] {
+  color: hsl(46 90% 92%);
+}
+
+.np-nav-item__zap {
+  background: hsl(30 70% 25% / 0.15);
+  color: hsl(30 70% 28%);
+}
+
+.dark .np-nav-item__zap {
+  background: hsl(46 90% 85% / 0.2);
+  color: hsl(46 90% 85%);
+}
+
+@media (max-width: 1023.98px) {
+  .np-nav-item {
+    min-height: 2.75rem;
+  }
+
+  .np-nav-item .np-nav-item__label {
+    font-size: 0.8rem;
+  }
+}
+
+/* ─────────────────────────── Rodapé ─────────────────────────── */
+
+.np-side-footer {
+  background: linear-gradient(180deg, transparent, hsl(var(--sidebar) / 0.7));
+}
+
+/* Assinatura discreta da marca, última linha do rodapé. */
+.np-side-brandline {
+  padding-top: 0.45rem;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground) / 0.85);
+}
+
+.np-side-session {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.9rem;
+  border: 1px solid hsl(var(--sidebar-border) / 0.7);
+  background: hsl(var(--card) / 0.5);
+}
+
+@media (min-width: 1024px) {
+  .np-side-session--rail {
+    justify-content: center;
+    padding: 0.3rem;
+    border-color: transparent;
+    background: transparent;
+  }
+}
+
+.np-side-session__avatar {
+  display: grid;
+  place-items: center;
+  height: 2rem;
+  width: 2rem;
+  flex-shrink: 0;
+  border-radius: 0.6rem;
+  border: 1px solid hsl(var(--primary) / 0.2);
+  background: hsl(var(--primary) / 0.12);
+  color: hsl(var(--primary));
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.np-side-session__id {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.np-side-session__name {
+  /* Nome de quem está logado é identidade, não decoração: cabe em duas linhas
+     antes de qualquer reticência. O atributo title guarda o nome completo. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: hsl(var(--foreground));
+}
+
+.np-side-session__role {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  line-height: 1.3;
+  color: hsl(var(--muted-foreground));
+}
+
+.np-side-session__exit {
+  margin-left: auto;
+  color: hsl(var(--muted-foreground));
+}
+
+.np-side-session__exit:hover {
+  color: hsl(var(--destructive));
+}
+
+.np-side-login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  border-radius: 0.9rem;
+  border: 1px solid hsl(var(--primary) / 0.35);
+  background: hsl(var(--primary) / 0.1);
+  color: hsl(var(--primary));
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.np-side-login:hover {
+  background: hsl(var(--primary) / 0.16);
+  transform: translateY(-1px);
+}
+
+.np-side-utility {
+  min-height: 2.25rem;
+  border-radius: 0.7rem;
+  color: hsl(var(--muted-foreground));
+}
+
+/* ─────────────────────────── Movimento com respeito ─────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .np-side-hero,
+  .np-side-hero__glow,
+  .np-side-hero__go,
+  .np-side-tile,
+  .np-side-tile__icon,
+  .np-side-rail-icon,
+  .np-nav-item,
+  .np-nav-item__icon,
+  .np-side-login,
+  [data-testid="button-command-palette"] {
+    transition: none !important;
+  }
+
+  .np-side-hero:hover,
+  .np-side-tile:hover,
+  .np-side-rail-icon:hover,
+  .np-nav-item:hover,
+  .np-side-login:hover {
+    transform: none !important;
+  }
+}
+
+/* Janela baixa (ex.: 974×521): marca e rodapé compactam para a navegação
+   não ficar esmagada, e a área rolável ganha respiro final real em vez de
+   depender só do fade, que fazia o último item parecer cortado. */
+@media (max-height: 600px) {
+  .np-side-brand {
+    padding-block: 0.35rem;
+  }
+
+  .np-side-footer {
+    flex-shrink: 0;
+    padding-block: 0.35rem;
+  }
+
+  .np-sidebar-scroll {
+    padding-bottom: 1.25rem;
+    scroll-padding-bottom: 1.25rem;
+  }
+}
+
+/* ===== origem: tablet-coarse-perf.css ===== */
+/**
+ * tablet-coarse-perf.css — perfil de desempenho para dispositivos touch
+ * (celulares e tablets, Android e iOS).
+ *
+ * Motivação (P1 UX/touch): o app combina backdrop-filter em header/sidebar/
+ * cards com animações decorativas contínuas — no shell compacto de celulares
+ * e tablets (<1024px, premium-app-shell-v12). Em
+ * GPUs móveis, backdrop-filter força repintura da área atrás do elemento a
+ * cada frame de rolagem, e é a principal causa de engasgo no scroll por toque.
+ *
+ * Contrato de detecção: `any-pointer: coarse`, não `pointer`. Em tablets
+ * Android/Samsung (modo desktop/DeX, S Pen ou mouse pareado) o ponteiro
+ * PRIMÁRIO pode ser reportado como `fine` mesmo com o usuário tocando a tela.
+ *
+ * Escopo: qualquer dispositivo com capacidade touch até 1366px — celulares,
+ * tablets em viewport normal e tablets em desktop-site/DeX. Desktops sem
+ * touch não mudam em nenhuma largura. Nada de lógica clínica, breakpoints,
+ * acessibilidade ou bloqueio de pinch-zoom.
+ *
+ * Deve continuar vencendo camadas visuais carregadas depois. Além da cascata,
+ * os alvos fixos usam especificidade superior para que nenhum acabamento
+ * posterior reative blur no perfil touch.
+ */
+
+@media (any-pointer: coarse) and (max-width: 1366px) {
+  /* 1 — backdrop-filter é o efeito mais caro no compositor móvel. As
+     superfícies que o usam já têm fundo ≥70% opaco, então removê-lo degrada
+     pouco o visual e muito o custo. Universal para vencer as várias fontes
+     (shell v12, polish-10, visual-reset e utilitários backdrop-blur-*). */
+  *,
+  *::before,
+  *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* Regras do shell com !important e especificidade alta recebem alvos
+     deliberadamente mais específicos. Assim a mitigação touch permanece
+     soberana mesmo se uma camada estética for carregada depois. */
+  body header.fixed.lg\:hidden,
+  body #main-content:has(header a[href="/recepcao"]) [role="tablist"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* Única superfície com fundo mais translúcido (0.7): compensa a perda do
+     blur com opacidade maior para manter legibilidade do texto sobre ela. */
+  .glass {
+    background: hsl(var(--card) / 0.96) !important;
+  }
+
+  /* 2 — Android/Chromium sofre especialmente quando a página combina scroll
+     com background-attachment: fixed e pseudo-elementos fixed. No touch o
+     canvas fica visualmente equivalente, mas acompanha o documento e não
+     exige recomposição fixa a cada frame. */
+  body {
+    background-attachment: scroll !important;
+  }
+
+  #root::before,
+  #root::after {
+    display: none !important;
+  }
+
+  /* 3 — animações decorativas contínuas mantêm o compositor acordado durante
+     todo o gesto (aurora, partículas, brilhos, shimmer). Mesmo princípio do
+     prefers-reduced-motion, condicionado aqui ao perfil de hardware. */
+  .np-ambient-aurora,
+  .np-particle,
+  .np-home-orb,
+  .glow-pulse,
+  .float-gentle,
+  .shimmer::after,
+  .np-anim-float,
+  .np-anim-glow,
+  .np-anim-sparkle,
+  .np-shimmer,
+  .filter-260-card.tier-ouro::before,
+  .animate-ping,
+  .animate-pulse {
+    animation: none !important;
+  }
+
+  /* Partículas ambientais usam filter: blur(40px) — camada cara mesmo
+     estática em GPU móvel. A aurora (gradientes) permanece como fundo. */
+  .np-particle {
+    display: none !important;
+  }
+
+  /* 4 — transition-all anima qualquer propriedade que mude, inclusive
+     layout/filter. Restringe às propriedades compostas baratas, mantendo a
+     sensação de resposta (cor, opacidade, transform, sombra). */
+  .transition-all {
+    transition-property: color, background-color, border-color, opacity,
+      transform, box-shadow !important;
+  }
+
+  /* 5 — superfícies verticais reais do filtro priorizam pan-y. O escopo fica
+     nos cards, seletor de sintomas e pódio OPB; nunca sobe para wrappers que
+     contêm tabelas/linhas horizontais. Pinch-zoom continua permitido. */
+  .filter-260-card,
+  .filter-touch-pan-y {
+    touch-action: pan-y pinch-zoom;
+  }
+}
+
+/* ===== origem: brand-signature-v14.css ===== */
+/*
+ * NeuroPed — Brand Signature v14
+ * Camada estritamente visual inspirada nas artes aprovadas em 06/09/2026.
+ * Não altera regras clínicas, persistência, rotas ou contratos de dados.
+ * Valores HSL evitam reintroduzir hex/rgb fora do design system.
+ */
+
+:root {
+  --np-signature-navy: hsl(214.1 75.9% 11.4%);
+  --np-signature-navy-2: hsl(212 69.8% 16.9%);
+  --np-signature-red: hsl(353.8 68.5% 38.6%);
+  --np-signature-red-2: hsl(355.7 63.3% 48%);
+  --np-signature-gold: hsl(40.6 64.9% 53.1%);
+  --np-signature-gold-soft: hsl(42.5 82.2% 71.4%);
+  /* O ouro da marca (53% de luminosidade) fica em ~2,6:1 sobre o creme do hero
+   * e reprova em AA mesmo como texto grande. Esta é a versão para tinta: mesmo
+   * matiz, escurecida até ~5,3:1, para que o acento dourado exista como texto
+   * de verdade e não só como enfeite ilegível. */
+  --np-signature-gold-ink: hsl(41 72% 31%);
+  --np-signature-cream: hsl(40 100% 97.1%);
+  --np-signature-paper: hsl(42.9 100% 98.6%);
+  --np-signature-ink: hsl(213.3 58.4% 15.1%);
+  --np-signature-shadow:
+    0 1px 2px hsl(214.5 44% 14.7% / 0.04),
+    0 24px 70px -42px hsl(214.1 75.9% 11.4% / 0.42);
+}
+
+/* A marca entra como luz, não como tinta de fundo em toda a aplicação. */
+html:not(.dark) body {
+  background:
+    radial-gradient(72rem 36rem at 88% -10%, hsl(40.6 64.9% 53.1% / 0.055), transparent 68%),
+    hsl(var(--background));
+}
+
+/* Sidebar e barra móvel: assinatura azul-marinho + ouro do escudo.
+ *
+ * `color` explícito é obrigatório, não decorativo. Estas duas superfícies levam
+ * a classe `dark` no Layout, o que troca os tokens para o conjunto escuro — mas
+ * `color` herdado é resolvido no elemento que o declarou, e quem apenas herda
+ * (todo `<button>`, por causa do `color: inherit` do preflight) continuava
+ * puxando a tinta calculada no `body`, quase preta. Declarar a tinta aqui é o
+ * que fecha o contrato: superfície escura, texto claro, sem exceção. */
+.np-app-sidebar,
+.np-app-mobile-header {
+  color: hsl(var(--sidebar-foreground));
+  background:
+    radial-gradient(16rem 11rem at 8% -8%, hsl(40.6 64.9% 53.1% / 0.15), transparent 65%),
+    linear-gradient(180deg, var(--np-signature-navy-2), var(--np-signature-navy)) !important;
+  border-color: hsl(40.6 64.9% 53.1% / 0.24) !important;
+}
+
+.np-side-brand {
+  background:
+    linear-gradient(90deg, hsl(40.6 64.9% 53.1% / 0.12), transparent 62%),
+    linear-gradient(180deg, hsl(0 0% 100% / 0.035), transparent) !important;
+  border-bottom-color: hsl(40.6 64.9% 53.1% / 0.22) !important;
+}
+
+.np-side-brand img,
+.np-app-mobile-header img {
+  box-shadow:
+    0 0 0 1px hsl(0 0% 100% / 0.16),
+    0 0 0 2px hsl(40.6 64.9% 53.1% / 0.28),
+    0 12px 26px -15px hsl(0 0% 0% / 0.7);
+}
+
+#sidebar-nav .np-nav-item[data-active],
+.np-side-hero[data-active] {
+  border-color: hsl(40.6 64.9% 53.1% / 0.52) !important;
+  background:
+    linear-gradient(110deg, hsl(40.6 64.9% 53.1% / 0.14), hsl(353.8 68.5% 38.6% / 0.11) 52%, hsl(0 0% 100% / 0.035)) !important;
+  box-shadow:
+    inset 3px 0 0 var(--np-signature-gold),
+    0 16px 34px -26px hsl(0 0% 0% / 0.72) !important;
+}
+
+.np-side-hero__icon,
+.np-side-tile__icon {
+  background: linear-gradient(145deg, var(--np-signature-red-2), hsl(352.8 72.5% 27.1%)) !important;
+  color: hsl(40 100% 95.9%) !important;
+}
+
+/* HOME: fotografia real + mensagem editorial. Um único protagonista por área. */
+.np-home-hero {
+  border-color: hsl(40.6 64.9% 53.1% / 0.34) !important;
+  background:
+    radial-gradient(38rem 22rem at 78% 15%, hsl(40.6 64.9% 53.1% / 0.17), transparent 68%),
+    radial-gradient(30rem 18rem at 8% 94%, hsl(353.8 68.5% 38.6% / 0.07), transparent 72%),
+    linear-gradient(135deg, hsl(42.9 100% 98.6% / 0.99), hsl(41.1 100% 96.3% / 0.94)) !important;
+  box-shadow:
+    0 1px 0 hsl(0 0% 100% / 0.8) inset,
+    0 34px 90px -50px hsl(214.1 75.9% 11.4% / 0.46) !important;
+}
+
+/* Título navy com o acento em ouro, como na arte institucional. O ouro entra
+ * na versão tinta (`--np-signature-gold-ink`): o ouro de superfície reprovaria
+ * em AA sobre o creme.
+ *
+ * Cor sólida, não degradê: texto pintado por `background-clip` tem
+ * `color: transparent`, o que o torna invisível para qualquer medidor de
+ * contraste — inclusive o gate audit:contrast. O `!important` é necessário
+ * porque `.np-title-gradient` de visual-reset.css também usa `!important`. */
+.np-home-hero .np-title-gradient {
+  background: none !important;
+  -webkit-text-fill-color: var(--np-signature-gold-ink) !important;
+  color: var(--np-signature-gold-ink) !important;
+}
+
+.dark .np-home-hero .np-title-gradient {
+  -webkit-text-fill-color: var(--np-signature-gold-soft) !important;
+  color: var(--np-signature-gold-soft) !important;
+}
+
+.np-home-hero .np-primary-cta {
+  background: linear-gradient(135deg, var(--np-signature-red-2), hsl(353.3 71.8% 32%)) !important;
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.2),
+    0 14px 30px -18px hsl(353.8 68.5% 38.6% / 0.75) !important;
+}
+
+.np-home-hero .np-primary-cta:hover {
+  filter: brightness(1.04) saturate(1.04);
+}
+
+/* ─────────────────── Entrada institucional (vitrine) ───────────────────
+ *
+ * A home tem duas caras: o cockpit do médico autenticado e esta vitrine, que
+ * é o que visitante, mirror público e modo local veem primeiro. Só a vitrine
+ * é tratada aqui — o cockpit continua sóbrio e denso, como o trabalho pede.
+ *
+ * A fotografia saiu do CSS e virou markup (<figure> + legenda). Antes vivia
+ * como `background-image` numa regra que alcançava `div:last-child` do grid:
+ * qualquer reordenação do JSX apagava a foto sem quebrar teste nenhum. */
+
+/* Os orbes decorativos vinham de trás do hero antigo e cruzavam o título. Numa
+ * composição editorial eles não leem como luz, leem como mancha sobre a
+ * tipografia — e a superfície já tem o brilho dourado da própria assinatura. */
+.np-home-hero .np-home-orb {
+  display: none;
+}
+
+/* Mesmo motivo, para o halo de anéis concêntricos que premium-app-shell-v12
+ * desenha em `.np-home-hero::before`: no layout antigo ele ficava atrás do
+ * mascote; nesta composição cai em cima da primeira palavra do título. */
+.np-home-hero::before {
+  display: none !important;
+}
+
+.np-hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--np-signature-gold-ink);
+}
+
+/* O ouro-tinta é escuro para vencer o creme; sobre o navy do modo escuro ele
+ * cai para 2,8:1. No escuro o papel se inverte e quem contrasta é o ouro claro. */
+.dark .np-hero-eyebrow {
+  color: var(--np-signature-gold-soft);
+}
+
+/* Sem o limite o texto ocupa toda a coluna, quebra em duas linhas curtas e
+ * empurra o fio para longe — ele passa a flutuar solto em vez de encostar. */
+.np-hero-eyebrow > span:first-child {
+  flex: 0 1 auto;
+  max-width: 30ch;
+}
+
+.np-hero-eyebrow__rule {
+  flex: 1 1 2rem;
+  height: 1px;
+  max-width: 6.5rem;
+  background: linear-gradient(90deg, var(--np-signature-gold), transparent);
+}
+
+.np-hero-title {
+  font-size: clamp(2.5rem, 5.4vw, 4.2rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.042em;
+  color: var(--np-signature-navy);
+  text-wrap: balance;
+}
+
+.dark .np-hero-title {
+  color: hsl(var(--foreground));
+}
+
+/* Assinatura do médico: o nome em display itálico, credencial em caixa alta.
+ * Fio dourado à esquerda em vez de caixa — é rubrica, não cartão. */
+.np-hero-signature {
+  border-left: 2px solid var(--np-signature-gold);
+  padding-left: 0.9rem;
+}
+
+.np-hero-signature__name {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--np-signature-navy);
+}
+
+.dark .np-hero-signature__name {
+  color: hsl(var(--foreground));
+}
+
+.np-hero-signature__role {
+  margin-top: 0.2rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--np-signature-gold-ink);
+}
+
+.dark .np-hero-signature__role {
+  color: var(--np-signature-gold-soft);
+}
+
+.np-hero-signature__crm {
+  margin-top: 0.15rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: hsl(var(--muted-foreground));
+}
+
+/* Especificidade alta de propósito: premium-polish-10.css pinta este input por
+ * `.np-home-hero [data-testid="search-container"] input` com `!important`. Sem
+ * empatar o alcance do seletor, a borda dourada do hero não existiria. */
+.np-home-hero [data-testid="search-container"] input.np-hero-search {
+  border-color: hsl(40.6 64.9% 53.1% / 0.34) !important;
+  background: hsl(var(--card) / 0.9) !important;
+  box-shadow: 0 14px 35px -24px hsl(214.1 75.9% 11.4% / 0.5) !important;
+}
+
+.np-home-hero [data-testid="search-container"] input.np-hero-search:focus-visible {
+  border-color: hsl(40.6 64.9% 53.1% / 0.62) !important;
+}
+
+.np-hero-cta-ghost {
+  border: 1px solid hsl(40.6 64.9% 53.1% / 0.34);
+  background: hsl(var(--card) / 0.72);
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.np-hero-cta-ghost:hover {
+  border-color: hsl(40.6 64.9% 53.1% / 0.55);
+  background: hsl(var(--card) / 0.95);
+}
+
+.np-hero-metrics {
+  border: 1px solid hsl(40.6 64.9% 53.1% / 0.26);
+  background: hsl(40.6 64.9% 53.1% / 0.2);
+}
+
+.np-hero-metrics__cell {
+  background: hsl(var(--card) / 0.82);
+}
+
+/* Fotografia: proporção estável, moldura dourada e legenda ancorada. */
+.np-hero-photo {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.6rem;
+  border: 1px solid hsl(40.6 64.9% 53.1% / 0.38);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.5),
+    0 30px 70px -42px hsl(214.1 75.9% 11.4% / 0.6);
+  aspect-ratio: 4 / 3;
+}
+
+@media (min-width: 1024px) {
+  .np-hero-photo {
+    aspect-ratio: 5 / 5.2;
+  }
+}
+
+.np-hero-photo__img {
+  height: 100%;
+  width: 100%;
+  /* Enquadramento à esquerda de propósito: é o lado que carrega o escudo
+     inteiro, a criança e as mãos na torre de blocos. Centralizar cortava o
+     escudo ao meio, o que lê como recorte descuidado da própria marca. */
+  object-fit: cover;
+  object-position: 12% 38%;
+}
+
+.np-hero-photo__caption {
+  position: absolute;
+  left: 0.9rem;
+  bottom: 0.9rem;
+  max-width: calc(100% - 1.8rem);
+  border: 1px solid hsl(0 0% 100% / 0.28);
+  border-radius: 0.9rem;
+  background: hsl(214.1 75.9% 11.4% / 0.78);
+  padding: 0.6rem 0.8rem;
+  color: hsl(0 0% 100% / 0.97);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  box-shadow: 0 14px 32px -22px hsl(214.1 75.9% 11.4% / 0.82);
+  backdrop-filter: blur(10px);
+}
+
+/* Camada A5 (Dossiê Visual Premium, 2026-12-17): o tratamento da
+   foto-herói vira o tratamento fotográfico ÚNICO das demais fotos do
+   Dr. Jadson — mesma moldura dourada fina, mesma sombra marinho, véu
+   duotone teal/vinho sutil e legenda ancorada em faixa marinho.
+   O enquadramento uniforme usa o modificador `cover-soft` dos
+   proportion-guards (cover em vez de contain), com foco no terço
+   superior, onde ficam os rostos. */
+.np-photo-frame {
+  border: 1px solid hsl(40.6 64.9% 53.1% / 0.38);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.5),
+    0 24px 50px -34px hsl(214.1 75.9% 11.4% / 0.55);
+}
+
+.np-photo-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    140deg,
+    hsl(var(--primary) / 0.12),
+    transparent 46%,
+    hsl(var(--chart-2) / 0.12)
+  );
+}
+
+.np-photo-frame.cover-soft img {
+  object-position: center 22%;
+}
+
+.np-photo-frame .np-photo-caption-bar {
+  background: linear-gradient(
+    to top,
+    hsl(214.1 75.9% 11.4% / 0.84),
+    hsl(214.1 75.9% 11.4% / 0)
+  );
+}
+
+/* Chip de atendimento: onde o cuidado acontece, dito sem abrir outra página. */
+.np-hero-place {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  border-radius: 1.1rem;
+  border: 1px solid hsl(40.6 64.9% 53.1% / 0.3);
+  background: linear-gradient(120deg, var(--np-signature-navy-2), var(--np-signature-navy));
+  padding: 0.7rem 0.95rem;
+  box-shadow: 0 20px 44px -34px hsl(214.1 75.9% 11.4% / 0.85);
+}
+
+.np-hero-place__pin {
+  display: flex;
+  height: 1.9rem;
+  width: 1.9rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.7rem;
+  background: hsl(40.6 64.9% 53.1% / 0.18);
+  color: var(--np-signature-gold-soft);
+}
+
+.np-hero-place__id {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.np-hero-place__kicker {
+  font-size: 0.56rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--np-signature-gold-soft);
+}
+
+.np-hero-place__city {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: hsl(0 0% 100% / 0.97);
+}
+
+.np-hero-place__note {
+  flex: 1 1 11rem;
+  min-width: 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: hsl(0 0% 100% / 0.82);
+}
+
+/* Faixa dos cinco pilares: fecha o hero, como na arte institucional. */
+.np-hero-trust {
+  position: relative;
+  margin-top: 2.2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  border-radius: 1.2rem;
+  border: 1px solid hsl(40.6 64.9% 53.1% / 0.3);
+  background: linear-gradient(120deg, var(--np-signature-navy-2), var(--np-signature-navy));
+  padding: 1rem 1.1rem;
+  box-shadow: 0 26px 56px -42px hsl(214.1 75.9% 11.4% / 0.85);
+}
+
+@media (min-width: 640px) {
+  .np-hero-trust {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .np-hero-trust {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1.1rem;
+  }
+}
+
+.np-hero-trust__item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.np-hero-trust__icon {
+  height: 1.35rem;
+  width: 1.35rem;
+  flex-shrink: 0;
+  color: var(--np-signature-gold-soft);
+}
+
+.np-hero-trust__title {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: hsl(0 0% 100% / 0.96);
+}
+
+.np-hero-trust__note {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.62rem;
+  line-height: 1.3;
+  color: hsl(0 0% 100% / 0.8);
+}
+
+@media (max-width: 1023.98px) {
+  .np-home-hero {
+    background:
+      radial-gradient(26rem 18rem at 90% 0%, hsl(40.6 64.9% 53.1% / 0.15), transparent 70%),
+      linear-gradient(155deg, hsl(42.9 100% 98.6% / 0.98), hsl(40 100% 95.9% / 0.94)) !important;
+  }
+}
+
+.dark .np-home-hero {
+  border-color: hsl(40.6 64.9% 53.1% / 0.28) !important;
+  background:
+    radial-gradient(36rem 22rem at 82% 10%, hsl(40.6 64.9% 53.1% / 0.1), transparent 70%),
+    linear-gradient(145deg, hsl(212 69.8% 16.9% / 0.94), hsl(214.1 75.9% 11.4% / 0.93)) !important;
+}
+
+/* PageHero e painéis compartilhados recebem o mesmo tratamento editorial. */
+.np-page-hero,
+.np-brand-page-hero,
+.np-brand-visual-panel {
+  border-color: hsl(40.6 64.9% 53.1% / 0.26) !important;
+  box-shadow: var(--np-signature-shadow) !important;
+}
+
+.np-brand-page-hero {
+  background:
+    radial-gradient(30rem 12rem at 86% 0%, hsl(40.6 64.9% 53.1% / 0.1), transparent 70%),
+    linear-gradient(135deg, hsl(var(--card) / 0.99), hsl(41.1 100% 96.3% / 0.58)) !important;
+}
+
+.dark .np-brand-page-hero {
+  background:
+    radial-gradient(26rem 12rem at 86% 0%, hsl(40.6 64.9% 53.1% / 0.08), transparent 70%),
+    linear-gradient(135deg, hsl(212 69.8% 16.9% / 0.92), hsl(214.1 75.9% 11.4% / 0.9)) !important;
+}
+
+/* Profundidade em todos; movimento somente onde existe intenção de clique. */
+.shadcn-card {
+  border-color: hsl(var(--card-border)) !important;
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.42),
+    0 20px 50px -38px hsl(214.1 75.9% 11.4% / 0.42) !important;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shadcn-card.cursor-pointer:hover,
+  a .shadcn-card:hover,
+  button .shadcn-card:hover,
+  .shadcn-card[data-interactive="true"]:hover {
+    transform: translateY(-2px);
+    border-color: hsl(40.6 64.9% 53.1% / 0.32) !important;
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 0.55),
+      0 26px 56px -36px hsl(214.1 75.9% 11.4% / 0.5) !important;
+  }
+}
+
+/* Inputs e botões importantes ganham a leitura navy/gold sem alterar variantes. */
+#main-content input:focus-visible,
+#main-content textarea:focus-visible,
+#main-content button:focus-visible,
+#main-content a:focus-visible {
+  outline-color: var(--np-signature-gold) !important;
+}
+
+/* Mobile: manter brilho, reduzir ornamentos e preservar 390 px sem overflow. */
+@media (max-width: 640px) {
+  .np-brand-page-hero,
+  .np-brand-visual-panel,
+  .shadcn-card {
+    border-radius: 1.35rem !important;
+  }
+
+  .np-app-mobile-header {
+    min-height: calc(3.5rem + env(safe-area-inset-top, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shadcn-card,
+  .np-home-hero .np-primary-cta {
+    transition: none !important;
+  }
+}
+
+/* ===== origem: product-signature.css ===== */
+/* NeuroPed SDG — acabamento de produto. Apenas apresentação; impressão preservada. */
+@media screen {
+  :root {
+    --np-signature-navy: hsl(214.47 68.12% 13.53%);
+    --np-signature-navy-2: hsl(214.47 60% 18%);
+    --np-signature-red: hsl(350.87 60.53% 29.8%);
+    --np-signature-red-2: hsl(350.87 60.53% 38%);
+    --np-signature-gold: hsl(41.57 54.04% 53.92%);
+    --np-signature-cream: hsl(40 39.13% 95.49%);
+    --np-signature-teal: hsl(175.34 77.44% 26.08%);
+    --np-product-radius: 1.25rem;
+    --np-product-shadow: 0 2px 4px hsl(214 68% 13% / .025), 0 16px 36px -24px hsl(214 68% 13% / .18);
+    --primary: 350.87 60.53% 29.8%;
+    --primary-foreground: 0 0% 100%;
+    --background: 40 39.13% 95.49%;
+    --foreground: 214.47 68.12% 13.53%;
+    --ring: 175.34 77.44% 26.08%;
+  }
+  .dark {
+    --primary: 350 64% 77%;
+    --primary-foreground: 214.47 68.12% 13.53%;
+    --background: 215 53% 9%;
+    --foreground: 40 28% 96%;
+    --card: 214 44% 13%;
+    --card-foreground: 40 28% 96%;
+    --ring: 172 45% 65%;
+  }
+  .np-app-content { padding: clamp(.875rem, 1.7vw, 1.75rem); }
+  .np-signature-eyebrow { font-size: .6875rem; font-weight: 700; letter-spacing: .13em; color: hsl(var(--muted-foreground)); }
+  /* Navegação: a estrutura e os destinos existentes permanecem inalterados. */
+  #sidebar-nav .np-nav-item { min-height: 2.75rem; border-radius: .75rem; }
+  #sidebar-nav .np-nav-item[data-active], .np-side-hero[data-active] {
+    background: var(--np-signature-red) !important;
+    border-color: hsl(41 54% 54% / .35) !important;
+    box-shadow: inset 3px 0 0 var(--np-signature-gold) !important;
+    color: hsl(40 28% 96%) !important;
+  }
+  #sidebar-nav .np-nav-item[data-active] svg { color: var(--np-signature-gold-soft); }
+  .shadcn-card { border-radius: var(--np-product-radius); box-shadow: var(--np-product-shadow) !important; }
+  .np-brand-page-hero { border-radius: var(--np-product-radius); }
+  .np-signature-login {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    width: 100%; max-width: 70rem; margin: 1rem auto; overflow: hidden;
+    border: 1px solid hsl(var(--border)); border-radius: 1.75rem;
+    background: hsl(var(--card)); box-shadow: var(--np-product-shadow);
+  }
+  .np-signature-login__brand {
+    min-width: 0; padding: 1.75rem; color: hsl(40 28% 96%);
+    background: var(--np-signature-navy); display: flex; flex-direction: column;
+  }
+  .np-signature-login__wordmark { display: flex; align-items: center; gap: .85rem; }
+  .np-signature-login__shield { width: 3rem; height: 3rem; border-radius: .875rem; object-fit: cover; }
+  .np-signature-login__wordmark p { font-size: 1.75rem; line-height: 1.1; font-weight: 600; letter-spacing: -.04em; }
+  .np-signature-login__wordmark span { display: block; margin-top: .5rem; font-size: .56rem; letter-spacing: .13em; color: var(--np-signature-gold-soft); }
+  .np-signature-login__portrait { position: relative; overflow: hidden; margin-top: 1.75rem; border-radius: 1.125rem; aspect-ratio: 4 / 3.1; }
+  .np-signature-login__photo { width: 100%; height: 100%; object-fit: cover; object-position: 50% 27%; }
+  .np-signature-login__portrait figcaption { position: absolute; inset: auto 0 0; display: grid; gap: .25rem; padding: 1.25rem 1rem .85rem; background: linear-gradient(transparent, hsl(214 68% 8% / .95)); color: hsl(0 0% 100%); }
+  .np-signature-login__portrait strong { font-size: .875rem; }
+  .np-signature-login__portrait figcaption span { font-size: .625rem; line-height: 1.5; }
+  .np-signature-login__message { margin-top: 1.5rem; }
+  .np-signature-login__message h2 { color: inherit; font-family: var(--font-display); font-size: clamp(1.75rem, 2.6vw, 2.5rem); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
+  .np-signature-login__message p { margin-top: .75rem; font-size: .8125rem; line-height: 1.6; color: hsl(40 28% 90%); }
+  .np-signature-login__message > span { display: block; margin-top: 1.25rem; padding-top: .875rem; border-top: 1px solid hsl(41 54% 54% / .3); font-size: .6875rem; color: var(--np-signature-gold-soft); }
+  /* Camada Brasão: selo monoline no fim da coluna da marca (login). */
+  .np-signature-login__brasao { margin-top: auto; padding-top: 1.5rem; width: 9rem; max-width: 60%; align-self: center; opacity: .85; }
+  .np-signature-login__access { min-width: 0; padding: 2rem clamp(1.25rem, 3vw, 3rem); }
+  .np-signature-login__access > div:first-child { background: var(--np-signature-navy); box-shadow: none; color: hsl(0 0% 100%); }
+  .np-signature-login__access > div:first-child svg { color: hsl(0 0% 100%); }
+  .np-signature-login__access h1 { margin-top: .5rem; text-align: center; font-size: clamp(1.3rem, 2vw, 1.75rem); letter-spacing: -.035em; }
+  .np-signature-login__form { margin-top: 1.5rem; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .np-signature-login__form input { min-height: 3rem; border-radius: .875rem; background: hsl(var(--background)); font-size: 1rem; }
+  .np-signature-submit { min-height: 3rem; background: var(--np-signature-red); color: hsl(0 0% 100%); box-shadow: 0 10px 20px -14px hsl(351 61% 30% / .5); }
+  .np-signature-submit:hover:not(:disabled) { background: var(--np-signature-red-2); }
+  .np-password-toggle { position: absolute; top: 50%; right: .15rem; display: grid; place-items: center; transform: translateY(-50%); width: 2.75rem; height: 2.75rem; border-radius: .65rem; color: hsl(var(--muted-foreground)); }
+  .np-password-toggle:hover { background: hsl(var(--muted)); }
+  .np-signature-login__links { gap: .25rem; }
+  .np-signature-login__links a { min-height: 2.75rem; font-size: .8125rem; }
+  .np-workspace-welcome { position: relative; display: flex; align-items: stretch; min-width: 0; overflow: hidden; border: 1px solid hsl(var(--border)); border-radius: 1.25rem; background: hsl(var(--card)); box-shadow: var(--np-product-shadow); }
+  .np-workspace-welcome__copy { flex: 1; min-width: 0; padding: 1.5rem; }
+  .np-workspace-welcome h2 { margin-top: .65rem; max-width: 32ch; font-size: clamp(1.35rem, 2.3vw, 2rem); font-weight: 650; letter-spacing: -.035em; line-height: 1.18; color: hsl(var(--foreground)); text-wrap: balance; }
+  .np-workspace-welcome__copy > p:not(:first-child) { margin-top: .65rem; max-width: 52ch; font-size: .8125rem; line-height: 1.6; color: hsl(var(--muted-foreground)); }
+  .np-workspace-clinic { display: inline-block; margin-top: .8rem; padding: .35rem .65rem; border-radius: .5rem; color: hsl(var(--foreground)); background: hsl(var(--muted)); font-size: .6875rem; overflow-wrap: anywhere; }
+  .np-workspace-welcome__portrait { flex: 0 0 9rem; min-width: 0; position: relative; overflow: hidden; }
+  .np-workspace-welcome__photo { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+  .np-workspace-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+  .np-workspace-action { min-width: 0; min-height: 5rem; padding: .875rem; border: 1px solid hsl(var(--border)); border-radius: 1rem; background: hsl(var(--card)); box-shadow: var(--np-product-shadow); }
+  .np-workspace-action:hover { border-color: hsl(var(--primary) / .35); background: hsl(var(--muted) / .45); }
+  .np-workspace-action > span:first-child { background: hsl(var(--primary) / .08); color: hsl(var(--primary)); box-shadow: none; border-radius: .8rem; }
+  .np-workspace-action:nth-child(2) > span:first-child { background: hsl(175 77% 26% / .08); color: var(--np-signature-teal); }
+  .np-workspace-action:nth-child(3) > span:first-child { background: hsl(41 54% 54% / .12); color: var(--np-signature-gold-ink); }
+  .np-workspace-action > svg { color: hsl(var(--muted-foreground)); }
+  .np-workspace-action > span:nth-child(2) > span:first-child { font-size: .8125rem; }
+  .np-workspace-action > span:nth-child(2) > span:last-child { font-size: .6875rem; }
+  .np-workspace-context { border-radius: 1.25rem; background: hsl(var(--card)); box-shadow: var(--np-product-shadow); }
+  .np-workspace-support > article { background: hsl(var(--card)); border-radius: 1.25rem; box-shadow: var(--np-product-shadow); }
+  .dark .np-workspace-action { background: hsl(var(--card)); border-color: hsl(var(--border)); }
+  .dark .np-workspace-action:hover { background: hsl(var(--muted)); }
+  .dark .np-workspace-action:nth-child(2) > span:first-child { color: hsl(174 50% 72%); }
+  .dark .np-workspace-action:nth-child(3) > span:first-child { color: var(--np-signature-gold-soft); }
+  #main-content :is(input, textarea, button, a, [role="tab"]):focus-visible { outline: 2px solid hsl(var(--ring)) !important; outline-offset: 3px; }
+  /* Somente o chrome legado do prontuário; não altera alertas, escalas ou PDF. */
+  [data-testid="prontuario-shell"] { background: transparent !important; }
+  [data-testid="prontuario-shell"] [class*="border-violet-"] { border-color: hsl(var(--border)) !important; }
+  [data-testid="prontuario-shell"] .from-violet-600, [data-testid="prontuario-shell"] .bg-violet-600 { background: var(--np-signature-navy) !important; }
+  [data-testid="prontuario-shell"] .from-purple-600 { background: var(--np-signature-red) !important; }
+  [data-testid="prontuario-shell"] .from-indigo-600 { background: var(--np-signature-teal) !important; }
+  @media (max-width: 1199px) {
+    .np-signature-login { grid-template-columns: minmax(0, 1fr); max-width: 34rem; }
+    .np-signature-login__brand { flex-direction: row; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem; }
+    .np-signature-login__portrait { flex: 0 0 3.75rem; height: 3.75rem; margin: 0; border-radius: 50%; aspect-ratio: 1; }
+    .np-signature-login__portrait figcaption, .np-signature-login__message { display: none; }
+    .np-signature-login__photo { object-position: 50% 22%; }
+    .np-workspace-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 639px) {
+    .np-signature-login { margin: .5rem auto; border-radius: 1.25rem; }
+    .np-signature-login__access { padding: 1.5rem 1rem; }
+    .np-signature-login__wordmark p { font-size: 1.5rem; }
+    .np-signature-login__wordmark span { font-size: .5rem; letter-spacing: .05em; }
+    .np-signature-login__shield { width: 2.5rem; height: 2.5rem; }
+    .np-signature-login__portrait { flex-basis: 3.25rem; height: 3.25rem; }
+    .np-workspace-welcome__copy { padding: 1.125rem; }
+    .np-workspace-welcome__portrait { position: absolute; right: 1.125rem; top: 1.125rem; width: 3.25rem; height: 3.25rem; border-radius: 50%; }
+    .np-workspace-welcome h2 { padding-right: 3.4rem; font-size: 1.15rem; }
+    .np-workspace-welcome .np-signature-eyebrow { padding-right: 3.4rem; font-size: .5625rem; letter-spacing: .07em; }
+    .np-workspace-welcome__copy > p:not(:first-child) { font-size: .75rem; }
+    .np-workspace-action { flex-direction: row; align-items: center; gap: .625rem; min-height: 4rem; padding: .75rem; }
+    .np-workspace-action > svg, .np-workspace-action > span:nth-child(2) > span:last-child { display: none; }
+    .np-workspace-action > span:nth-child(2) > span:first-child { font-size: .75rem; white-space: normal; overflow-wrap: anywhere; }
+    #main-content :is(input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="number"], textarea, select) { font-size: 1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .np-workspace-action, .np-signature-submit, .np-password-toggle { transition: none !important; }
+  }
+}
+@media print {
+  .np-workspace-welcome, .np-workspace-actions { display: none; }
+}
+
+/* Passagem final: menos ruído e mais sensação de produto nativo. */
+@media screen {
+  .np-mascot-layer[data-route="/login"] { display: none !important; }
+  .np-workspace-context > .flex:first-child h2 { display: none; }
+  .np-workspace-context > .flex:first-child {
+    align-items: center;
+    min-height: 1.75rem;
+  }
+  .np-workspace-context > .flex:first-child p:first-child {
+    letter-spacing: .18em;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  .np-workspace-support {
+    display: flex !important;
+    grid-template-columns: none !important;
+    gap: .75rem;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin-inline: -.875rem;
+    padding-inline: .875rem;
+    padding-bottom: .25rem;
+  }
+  .np-workspace-support::-webkit-scrollbar { display: none; }
+  .np-workspace-support > article {
+    flex: 0 0 min(82vw, 20rem);
+    scroll-snap-align: start;
+  }
+  .np-workspace-context { padding: .9rem !important; }
+  .np-workspace-context > .flex:first-child { margin-bottom: .3rem; }
+}
+
+/* ===== origem: motion-coherence-v15.css ===== */
+/*
+ * NeuroPed — Motion & Coherence v15
+ *
+ * Última camada de acabamento: movimento com propósito e coerência geométrica.
+ * Três princípios (rodada estética "+2 pontos", set/2026):
+ *  1. Toda transição serve à orientação (de onde vim → onde estou), nunca ao
+ *     espetáculo: durações 180–420ms, easing de saída suave, deslocamentos ≤8px.
+ *  2. `prefers-reduced-motion` desliga TUDO desta camada — o app inteiro
+ *     permanece funcional sem nenhum movimento.
+ *  3. Nenhuma regra aqui altera layout, cor de texto ou contraste — apenas
+ *     opacidade, transform e sombra. Os guards de contraste/a11y não veem
+ *     esta camada.
+ */
+
+/* ── Transição de rota ────────────────────────────────────────────────────
+ * Replay via classe (Layout re-aplica .np-route-in ao trocar de rota), sem
+ * remount do conteúdo: apenas fade + leve subida do bloco da página. */
+@keyframes np-route-enter {
+  from {
+    opacity: 0.94;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.np-route-in {
+  animation: np-route-enter 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ── Entrada escalonada de grades ─────────────────────────────────────────
+ * Aplicar .np-stagger no contêiner de uma grade de cards estáticos: os oito
+ * primeiros filhos sobem em cascata curta (60ms de passo). Sem JS. */
+@keyframes np-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.np-stagger > * {
+  animation: np-rise-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.np-stagger > :nth-child(1) { animation-delay: 0ms; }
+.np-stagger > :nth-child(2) { animation-delay: 55ms; }
+.np-stagger > :nth-child(3) { animation-delay: 110ms; }
+.np-stagger > :nth-child(4) { animation-delay: 165ms; }
+.np-stagger > :nth-child(5) { animation-delay: 220ms; }
+.np-stagger > :nth-child(6) { animation-delay: 275ms; }
+.np-stagger > :nth-child(7) { animation-delay: 330ms; }
+.np-stagger > :nth-child(8) { animation-delay: 385ms; }
+/* do nono em diante, entra junto com o oitavo — cascata não vira espera */
+.np-stagger > :nth-child(n + 9) { animation-delay: 385ms; }
+
+/* ── Pressão tátil ────────────────────────────────────────────────────────
+ * Feedback de toque uniforme para superfícies clicáveis marcadas. Escala
+ * mínima (0.985) para não "pular" — contrato do guard de cards estáticos. */
+/* ── Retrato do cockpit fundido à superfície ──────────────────────────────
+ * A foto institucional era colada com corte vertical seco na borda do hero.
+ * A máscara funde a borda esquerda ao card — colagem vira composição. No
+ * mobile o retrato vira avatar circular (product-signature) e não é mascarado. */
+@media (min-width: 640px) {
+  .np-workspace-welcome__photo {
+    -webkit-mask-image: linear-gradient(to right, transparent, black 34%);
+    mask-image: linear-gradient(to right, transparent, black 34%);
+  }
+}
+@media (min-width: 1200px) {
+  .np-workspace-welcome__portrait {
+    flex-basis: 11.5rem;
+  }
+}
+
+/* ── Grade de atalhos da sidebar sem tile órfão ───────────────────────────
+ * Com contagem ímpar, o último atalho ocupava meia linha solta; agora ele
+ * fecha a grade em largura total. */
+.np-side-tile-grid > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.np-pressable {
+  transition: transform 0.16s ease, box-shadow 0.2s ease;
+}
+.np-pressable:active {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-route-in,
+  .np-stagger > * {
+    animation: none;
+  }
+  .np-pressable,
+  .np-pressable:active {
+    transition: none;
+    transform: none;
+  }
+}
+
+
+/* Confirma a pressão, sem mover a alternativa, sem mudar o estímulo e
+ * sem distinguir respostas certas de erradas. Independente do áudio. */
+.np-neutral-press:active:not(:disabled):not([aria-disabled="true"]) {
+  box-shadow: inset 0 0 0 2px hsl(var(--primary) / 0.32);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-neutral-press { transition: none !important; }
+}

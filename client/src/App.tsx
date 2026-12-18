@@ -1,3 +1,6 @@
+import { isGuidedCatalogueJourney } from "@/features/atividades-guiadas/manifest";
+import { GuidedCatalogueFilterScope } from "@/features/atividades-guiadas/CatalogueFilters";
+import { KidActivityFrame } from "@/components/kid/KidActivityFrame";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { Switch, Route, Router, Redirect, useLocation } from "wouter";
 import {
@@ -15,6 +18,7 @@ import {
   AvisoLegalGate,
   hasAcceptedLegalNotice,
 } from "@/components/AvisoLegalGate";
+import { hasDismissedEntryCover } from "@/data/entryCover";
 import { ToastProvider } from "@/components/Toast";
 import { SkeletonShimmer } from "@/components/SkeletonShimmer";
 
@@ -22,7 +26,6 @@ import { PrivateGate } from "@/components/PrivateGate";
 import { RouteGuard } from "@/components/RouteGuard";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { ServiceWorkerManager } from "@/components/ServiceWorkerManager";
-import { MobilePrimaryDock } from "@/components/MobilePrimaryDock";
 
 import NotFound from "@/pages/not-found";
 // O shell reúne ícones, menu longo e animações. Carregá-lo junto à rota ativa
@@ -68,6 +71,11 @@ const SplashScreen = lazy(() =>
     default: SplashScreen,
   })),
 );
+const EntryCover = lazy(() =>
+  import("@/components/EntryCover").then(({ EntryCover }) => ({
+    default: EntryCover,
+  })),
+);
 const SnapPage = lazy(() => import("@/pages/snap"));
 const PantPage = lazy(() => import("@/pages/pant"));
 const RenderizadorPage = lazy(() => import("@/pages/renderizador"));
@@ -81,6 +89,7 @@ const NeuropedAcompanhamentoPage = lazy(() => import("@/pages/neuroped-acompanha
 const HeadacheCalendarPage = lazy(() => import("@/pages/headache-calendar"));
 const TeaPage = lazy(() => import("@/pages/tea"));
 const TeaBehaviorsPage = lazy(() => import("@/pages/tea-behaviors"));
+const TrilhaTeaPage = lazy(() => import("@/pages/trilha-tea"));
 const PsiquiatriaGuiaPage = lazy(() => import("@/pages/psiquiatria-guia"));
 const BateriaJadsonPage = lazy(() => import("@/pages/bateria-jadson"));
 const EmdiPage = lazy(() => import("@/pages/emdi"));
@@ -106,10 +115,10 @@ const DiarioDesregulacaoPage = lazy(() => import("@/pages/diario-desregulacao"))
 const DiarioDietaSensorialPage = lazy(() => import("@/pages/diario-dieta-sensorial"));
 const SobrePage = lazy(() => import("@/pages/sobre"));
 const ServicosClinicaPage = lazy(() => import("@/pages/servicos-clinica"));
-const EletroencefalogramaPage = lazy(() => import("@/pages/eletroencefalograma"));
 const TermosPage = lazy(() => import("@/pages/termos"));
 const TermosDeUsoPage = lazy(() => import("@/pages/termos-de-uso"));
 const PrivacidadePage = lazy(() => import("@/pages/privacidade"));
+const ExclusaoDeContaPage = lazy(() => import("@/pages/exclusao-de-conta"));
 const NeuropsicologiaPage = lazy(() => import("@/pages/neuropsicologia"));
 const PacPage = lazy(() => import("@/pages/pac"));
 const AhsdTeaPage = lazy(() => import("@/pages/ahsd-tea"));
@@ -122,7 +131,11 @@ const TestesDiretosPage = lazy(() => import("@/pages/sonda-dez-daily"));
 const TestesReconhecimentoPage = lazy(() => import("@/pages/teste-reconhecimento-visual"));
 const TestesCognitivosPage = lazy(() => import("@/pages/testes-cognitivos-faixa-etaria"));
 const AmandaPage = lazy(() => import("@/features/amanda/Amanda"));
+const SuperpowersPage = lazy(() => import("@/features/superpowers/SuperpowersPage"));
+const SuperpowersToolPage = lazy(() => import("@/features/superpowers/SuperpowersToolPage"));
+const AtividadesGuiadas = lazy(() => import("@/features/atividades-guiadas/AtividadesGuiadas"));
 const Direct5Page = lazy(() => import("@/features/direct5/Direct5"));
+const ExpressoesIdiomaticasPage = lazy(() => import("@/pages/expressoes-idiomaticas"));
 const SocialMindPage = lazy(() => import("@/features/social-mind/SocialMind"));
 const EonDigitalPage = lazy(() => import("@/features/eon-digital/EonDigital"));
 const PorFaixaEtariaPage = lazy(() => import("@/pages/por-faixa-etaria"));
@@ -139,6 +152,9 @@ const Aq50Page = lazy(() => import("@/pages/aq50"));
 const ClassificacaoPage = lazy(() => import("@/pages/classificacao"));
 const BallardPage = lazy(() => import("@/pages/ballard"));
 const BibliotecaClinicaPage = lazy(() => import("@/pages/biblioteca-clinica"));
+const NovidadesNeuropediatriaPage = lazy(
+  () => import("@/pages/novidades-neuropediatria"),
+);
 const BibliotecaInstrumentosPage = lazy(
   () => import("@/pages/biblioteca-instrumentos"),
 );
@@ -160,9 +176,11 @@ const AvaliacaoMultiprofissionalPage = lazy(
 );
 const CalculadoraDosePage = lazy(() => import("@/pages/calculadora-dose"));
 const PortalFamiliaPage = lazy(() => import("@/pages/portal-familia"));
+const AlfabetizacaoFamiliaPage = lazy(() => import("@/pages/alfabetizacao-familia"));
 const FamiliaPage = lazy(() => import("@/pages/familia"));
 const PortalNovidadesPage = lazy(() => import("@/pages/portal-novidades-safe"));
 const PortalAcessoPage = lazy(() => import("@/pages/portal-acesso"));
+const AreaFamiliaPage = lazy(() => import("@/pages/area-familia"));
 const AcessibilidadePage = lazy(() => import("@/pages/acessibilidade"));
 const SobreNeuropedPage = lazy(() => import("@/pages/sobre-neuroped"));
 const GlossarioPage = lazy(() => import("@/pages/glossario"));
@@ -177,6 +195,7 @@ const AgendaPage = lazy(() => import("@/pages/agenda"));
 const MemoriaClinicaPage = lazy(() => import("@/pages/memoria-clinica"));
 const AgendarPage = lazy(() => import("@/pages/agendar"));
 const MarcacaoPage = lazy(() => import("@/pages/marcacao"));
+const EyeLabPage = lazy(() => import("@/pages/eye-lab"));
 const RecepcaoPage = lazy(() => import("@/pages/recepcao"));
 const ExamePorIdade = lazy(() => import("@/pages/exame-por-idade"));
 const HabilidadesSociais = lazy(() => import("@/pages/habilidades-sociais"));
@@ -187,6 +206,7 @@ const Alfabeto = lazy(() => import("@/pages/alfabeto"));
 const Numeros = lazy(() => import("@/pages/numeros"));
 const PreConsultaPage = lazy(() => import("@/pages/pre-consulta"));
 const PreConsultaObs10Page = lazy(() => import("@/pages/pre-consulta-obs10"));
+const JogosFamiliaPage = lazy(() => import("@/pages/jogos-familia"));
 const PreRetornoPage = lazy(() => import("@/pages/pre-retorno"));
 const ProntuarioPage = lazy(() => import("@/pages/prontuario"));
 const EscutaClinicaPage = lazy(() => import("@/pages/escuta-clinica"));
@@ -299,21 +319,10 @@ function AppRouter() {
     );
   }
 
-  // O Vídeo-EEG é um handoff institucional para famílias, sem dados clínicos
-  // nem redirecionamento externo. Ele não deve herdar o layout ou o gate médico.
-  if (location === "/eletroencefalograma") {
-    return (
-      <Suspense fallback={<LoadingSpinner />}>
-        <EletroencefalogramaPage />
-      </Suspense>
-    );
-  }
-
-  return (
-    <Suspense fallback={<LoadingSpinner />}>
-      <Layout>
-        <Suspense fallback={<LoadingSpinner />}>
+  const isGuidedCatalogue = isGuidedCatalogueJourney(location);
+  const guardedRoutes = (
           <RouteGuard>
+          <KidActivityFrame>
             <PageTransition>
           <Switch>
             <Route path="/login" component={LoginPage} />
@@ -343,8 +352,10 @@ function AppRouter() {
             <Route path="/cefaleia" component={HeadacheCalendarPage} />
             <Route path="/tea" component={TeaPage} />
             <Route path="/tea-comportamentos" component={TeaBehaviorsPage} />
+            <Route path="/observa-tea-2a6" component={TrilhaTeaPage} />
             <Route path="/psiquiatria" component={PsiquiatriaGuiaPage} />
             <Route path="/bateria-jadson" component={BateriaJadsonPage} />
+            <Route path="/eye-lab" component={EyeLabPage} />
             <Route path="/emdi" component={EmdiPage} />
             <Route path="/eaf" component={EafPage} />
             <Route path="/ecsm" component={EcsmPage} />
@@ -370,10 +381,10 @@ function AppRouter() {
             <Route path="/diario-dieta-sensorial" component={DiarioDietaSensorialPage} />
             <Route path="/sobre" component={SobrePage} />
             <Route path="/servicos-clinica" component={ServicosClinicaPage} />
-            <Route path="/eletroencefalograma" component={EletroencefalogramaPage} />
             <Route path="/termos" component={TermosPage} />
             <Route path="/termos-de-uso" component={TermosDeUsoPage} />
             <Route path="/privacidade" component={PrivacidadePage} />
+            <Route path="/exclusao-de-conta" component={ExclusaoDeContaPage} />
             <Route path="/neuropsicologia" component={NeuropsicologiaPage} />
             <Route path="/pac" component={PacPage} />
             <Route path="/ahsd-tea" component={AhsdTeaPage} />
@@ -385,10 +396,24 @@ function AppRouter() {
             <Route path="/testes-diretos" component={TestesDiretosPage} />
             <Route path="/testes-reconhecimento" component={TestesReconhecimentoPage} />
             <Route path="/testes-cognitivos" component={TestesCognitivosPage} />
+            <Route path="/atividades-guiadas/:atividade" component={AtividadesGuiadas} />
+            <Route path="/atividades-guiadas" component={AtividadesGuiadas} />
             <Route path="/amanda" component={AmandaPage} />
+            <Route path="/superpowers" component={SuperpowersPage} />
+            <Route path="/superpowers-trilha-6-12-ed1">{() => <SuperpowersToolPage toolId="trilha-observacao-6-a-12" />}</Route>
+            <Route path="/superpowers-trilha-6-12-ed2">{() => <SuperpowersToolPage toolId="trilha-observacao-6-a-12-v2" />}</Route>
+            <Route path="/superpowers-trilha-6-12-ed3">{() => <SuperpowersToolPage toolId="trilha-observacao-6-a-12-v3" />}</Route>
+            <Route path="/superpowers-trilha-6-12-ed4">{() => <SuperpowersToolPage toolId="trilha-observacao-6-a-12-v4" />}</Route>
+            <Route path="/superpowers-trilha-6-12-ed5">{() => <SuperpowersToolPage toolId="trilha-observacao-6-a-12-v5" />}</Route>
+            <Route path="/superpowers-circuito-visual-2-6">{() => <SuperpowersToolPage toolId="circuito-visual-2-a-6" />}</Route>
+            <Route path="/superpowers-circuito-habilidades-2-6">{() => <SuperpowersToolPage toolId="circuito-de-habilidades-2-a-6" />}</Route>
+            <Route path="/superpowers-circuito-habilidades-6-13">{() => <SuperpowersToolPage toolId="circuito-de-habilidades-6-a-13" />}</Route>
+            <Route path="/superpowers-oficina-descobertas-2-6">{() => <SuperpowersToolPage toolId="oficina-de-descobertas-2-a-6" />}</Route>
+            <Route path="/superpowers-oficina-descobertas-6-17">{() => <SuperpowersToolPage toolId="oficina-de-descobertas-6-a-17" />}</Route>
             <Route path="/direct5" component={Direct5Page} />
             <Route path="/social-mind">{() => <SocialMindPage />}</Route>
             <Route path="/habilidades-sociais" component={HabilidadesSociais} />
+            <Route path="/expressoes-idiomaticas" component={ExpressoesIdiomaticasPage} />
             <Route path="/pragmatica">{() => <SocialMindPage pragmaticsOnly />}</Route>
             <Route path="/por-faixa-etaria" component={PorFaixaEtariaPage} />
             <Route path="/memoria-clinica" component={MemoriaClinicaPage} />
@@ -413,6 +438,10 @@ function AppRouter() {
               component={BibliotecaInstrumentosPage}
             />
             <Route path="/biblioteca-clinica" component={BibliotecaClinicaPage} />
+            <Route
+              path="/novidades-neuropediatria"
+              component={NovidadesNeuropediatriaPage}
+            />
             <Route path="/espasticidade" component={EspasticidadePage} />
             <Route path="/classificacoes" component={ClassificacoesPage} />
             <Route path="/fluxogramas" component={FluxogramasPage} />
@@ -448,6 +477,8 @@ function AppRouter() {
             ))}
 
             <Route path="/avaliacao-pre-consulta-faixa-etaria" component={PreConsultaObs10Page} />
+            {/* Versão para os pais (Sonda 10 e OBS-10 objetivos). Mesmo acesso das versões da equipe. */}
+            <Route path="/jogos-familia" component={JogosFamiliaPage} />
             <Route path="/exame-neurologico-mental"><RouteGuard roles={["admin", "professional"]}><ExamePorIdade /></RouteGuard></Route>
             <Route path="/exame-via-assistente" component={ExameViaAssistente} />
             <Route path="/avaliar-direto" component={AvaliarDireto} />
@@ -581,11 +612,13 @@ function AppRouter() {
 
             <Route path="/familia" component={FamiliaPage} />
             <Route path="/portal-familia" component={PortalFamiliaPage} />
+            <Route path="/portal-familia/alfabetizacao" component={AlfabetizacaoFamiliaPage} />
             <Route
               path="/portal-familia/novidades"
               component={PortalNovidadesPage}
             />
             <Route path="/portal-familia/acesso" component={PortalAcessoPage} />
+            <Route path="/area-familia" component={AreaFamiliaPage} />
             <Route path="/acessibilidade" component={AcessibilidadePage} />
             <Route path="/sobre-neuroped" component={SobreNeuropedPage} />
             <Route path="/glossario" component={GlossarioPage} />
@@ -599,7 +632,14 @@ function AppRouter() {
             <Route component={NotFound} />
           </Switch>
             </PageTransition>
+          </KidActivityFrame>
           </RouteGuard>
+  );
+  return (
+    <Suspense fallback={<LoadingSpinner />}>
+      <Layout>
+        <Suspense fallback={<LoadingSpinner />}>
+          {isGuidedCatalogue ? <GuidedCatalogueFilterScope>{guardedRoutes}</GuidedCatalogueFilterScope> : guardedRoutes}
         </Suspense>
       </Layout>
     </Suspense>
@@ -635,6 +675,10 @@ function shouldShowOnboarding(): boolean {
 function App() {
   const [showOnboarding, setShowOnboarding] = useState(shouldShowOnboarding);
   const [splashComplete, setSplashComplete] = useState(canSkipSplash);
+  const [coverDismissed, setCoverDismissed] = useState(hasDismissedEntryCover);
+  // A porta de entrada é a rota inicial: a raiz redireciona ao login em
+  // ~1s, então a decisão da capa congela o caminho de ENTRADA, não o atual.
+  const [enteredAtRoot] = useState(() => getCurrentHashPath() === "/");
   const [appReady, setAppReady] = useState(false);
   const [legalAccepted, setLegalAccepted] = useState(hasAcceptedLegalNotice);
   const [currentPath, setCurrentPath] = useState(getCurrentHashPath);
@@ -669,6 +713,10 @@ function App() {
   // O hash real também entra na condição para que o clique em "Ler Termos"
   // esconda o onboarding já no mesmo render em que registra o aceite.
   const isRootRoute = currentPath === "/" && getCurrentHashPath() === "/";
+  // Capa de entrada obrigatória: só para quem entra pela porta da frente
+  // (raiz), uma vez por sessão, depois do splash — links profundos nunca
+  // passam por ela.
+  const coverVisible = splashComplete && enteredAtRoot && !coverDismissed;
   const onboardingVisible =
     splashComplete && legalAccepted && showOnboarding && isRootRoute;
   const auxiliarySurfacesVisible =
@@ -693,6 +741,11 @@ function App() {
                       awaiting={!appReady}
                       onComplete={() => setSplashComplete(true)}
                     />
+                  </Suspense>
+                )}
+                {coverVisible && (
+                  <Suspense fallback={null}>
+                    <EntryCover onEnter={() => setCoverDismissed(true)} />
                   </Suspense>
                 )}
                 {onboardingVisible && (
@@ -728,7 +781,6 @@ function App() {
                   </>
                 )}
                 <ServiceWorkerManager />
-                <MobilePrimaryDock />
               </ToastProvider>
             </TooltipProvider>
             </ClinicProvider>

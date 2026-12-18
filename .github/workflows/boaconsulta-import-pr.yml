@@ -8,7 +8,15 @@ on:
       - "functions/api/integrations/_middleware.ts"
       - "functions/api/billing/_guard.ts"
       - "shared/boaconsulta-import.ts"
+      - "shared/agenda-reconciliation.ts"
+      - "shared/history-provenance.ts"
+      - "tests/unit/conciliacao-virada.test.ts"
       - "client/public/historico-boaconsulta/**"
+      - "functions/historico-boaconsulta/**"
+      - "functions/api/tools/**"
+      - "client/src/lib/boaconsultaHistoryLink.ts"
+      - "tests/unit/boaconsulta-history-login.test.ts"
+      - "vercel.json"
       - "client/src/pages/resumo-pre-consulta.tsx"
       - "tests/unit/boaconsulta-history-preview.test.mjs"
       - "tests/e2e/boaconsulta-history-preview.mjs"
@@ -22,6 +30,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate-bridge:
@@ -48,8 +60,14 @@ jobs:
       - name: Testar gate de tenant/billing do bridge (AUTHZ-P1-09)
         run: node --import tsx tests/unit/integrations-tenant-gate.test.ts
 
+      - name: Testar simulação de agenda e recuperação sintética do original
+        run: node --import tsx tests/unit/conciliacao-virada.test.ts
+
       - name: Testar critérios do histórico local
         run: node --test tests/unit/boaconsulta-history-preview.test.mjs
+
+      - name: Testar a tranca do histórico local (só equipe logada)
+        run: node --import tsx tests/unit/boaconsulta-history-login.test.ts
 
       - name: Instalar Chromium
         run: npx playwright install --with-deps chromium
