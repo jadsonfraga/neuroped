@@ -7,6 +7,9 @@ import type { ClinicalEvent } from "@shared/clinical-core";
 import { TherapyGoalsPanel } from "@/components/clinical/TherapyGoalsPanel";
 import { DiaryReturnPanel } from "@/components/clinical/DiaryReturnPanel";
 import { FamilyPortalPanel } from "@/components/clinical/FamilyPortalPanel";
+import { FamilyAccessPanel } from "@/components/clinical/FamilyAccessPanel";
+import { ConsultaProsaPanel } from "@/components/clinical/ConsultaProsaPanel";
+import { gerarResumoPosConsultaFamilia, hashTexto } from "@/lib/consultaProsa";
 import { AiUseRegistryPanel } from "@/components/clinical/AiUseRegistryPanel";
 import { RemoteIntakePanel } from "@/components/clinical/RemoteIntakePanel";
 import { RemoteScalePanel } from "@/components/clinical/RemoteScalePanel";
@@ -119,7 +122,7 @@ function eventHeadline(event: ClinicalEvent): string {
 }
 
 export function PatientCockpit({ patientId, scaleCount }: PatientCockpitProps) {
-  const { accessMode, isAuthenticated } = useAuth();
+  const { accessMode, isAuthenticated, user } = useAuth();
   const { activeClinicId } = useClinic();
   const live = accessMode === "remote" && isAuthenticated;
   const source: ClinicalEventsSource = { live, clinicId: live ? activeClinicId ?? null : null };
@@ -241,7 +244,34 @@ export function PatientCockpit({ patientId, scaleCount }: PatientCockpitProps) {
 
       <RemoteIntakePanel patientId={patientId} />
       <RemoteScalePanel patientId={patientId} />
+      {(() => {
+        const encontros = events.filter((e): e is Extract<ClinicalEvent, { eventType: "encounter" }> => e.eventType === "encounter" && e.status === "active")
+          .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime());
+        const ultimo = encontros[0];
+        const combinados = events
+          .filter((e): e is Extract<ClinicalEvent, { eventType: "plan" }> => e.eventType === "plan" && e.status === "active" && (e.data.status === "planned" || e.data.status === "in_progress"))
+          .map((e) => e.data.target);
+        const resumoFamilia = gerarResumoPosConsultaFamilia({
+          campos: [
+            { rotulo: "O que conversamos", valor: ultimo?.data.reason ?? "" },
+            { rotulo: "Combinados", valor: combinados.join("; ") },
+            { rotulo: "Plano registrado na consulta", valor: ultimo?.data.plan ?? "" },
+          ],
+        });
+        return (
+          <ConsultaProsaPanel
+            key={hashTexto(resumoFamilia.texto)}
+            tipo="pos"
+            titulo="Resumo pós-consulta para a família (rascunho)"
+            descricao="Linguagem simples só de campos já registrados. O validador barra promessa de cura/resultado, dose e diagnóstico novo; liberação só após sua aprovação e nada é enviado automaticamente."
+            textoInicial={resumoFamilia.texto}
+            quem={user?.name?.trim() || "equipe"}
+            testId="pos-consulta-familia"
+          />
+        );
+      })()}
       <FamilyPortalPanel patientId={patientId} />
+      <FamilyAccessPanel patientId={patientId} />
       <DiaryReturnPanel patientId={patientId} />
       <AiUseRegistryPanel patientId={patientId} />
 

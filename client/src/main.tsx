@@ -19,22 +19,15 @@ import {
 } from "./lib/clinicalBrowserPersistencePolicy";
 import { isAuthorizedHost, printProprietaryNotice } from "./lib/domainGuard";
 import { pathDeepLinkToHash } from "./lib/pathDeepLink";
+import "./styles/fonts.css";
 import "./index.css";
-import "./styles/proportion-guards.css";
-import "./styles/visual-reset.css";
-import "./styles/premium-polish-10.css";
-import "./styles/flow-os.css";
-import "./styles/premium-app-shell-v12.css";
-// Fonte única de estilo da sidebar; depois do shell para vencer sem !important.
-import "./styles/sidebar-v13.css";
-// Perfil touch preserva tamanho de alvo e performance em tablet/coarse pointer.
-import "./styles/tablet-coarse-perf.css";
-// Direção editorial homogênea Dr. Jadson, sem tocar no núcleo clínico.
-import "./styles/brand-signature-v14.css";
-// Acabamento de produto: entrada, navegação e área de trabalho; sem regras clínicas.
-import "./styles/product-signature.css";
-// Movimento com propósito e coerência geométrica — última palavra do acabamento.
-import "./styles/motion-coherence-v15.css";
+// Camada única de polimento global (consolidação B1, 2026-12-17): as 10 folhas
+// globais anteriores vivem em signature-shell.css, na mesma ordem e sem nenhuma
+// alteração de valores — guardas de proporção, reset visual, polish, Flow OS,
+// app shell, sidebar (fonte única, depois do shell para vencer sem !important),
+// perfil touch de tablet/coarse pointer, assinatura de marca, acabamento de
+// produto e coerência de movimento (última palavra do acabamento).
+import "./styles/signature-shell.css";
 
 // Instalada antes de qualquer rota clínica: após login remoto, namespaces de PHI
 // conhecidos falham fechados inclusive quando código legado usa Storage direto.

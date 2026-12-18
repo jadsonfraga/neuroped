@@ -150,12 +150,15 @@ export async function ensureVisitorAccount(
 
 /**
  * Allowlist do visitante. Tudo o que não está aqui é 403, qualquer método.
- * Só a leitura da própria sessão. (Login, refresh, logout, health e version já
+ * Só a leitura da própria sessão e do catálogo de escalas. (Login, refresh, logout, health e version já
  * são públicos e nem chegam a este gate.) A UI não chama clínicas nem perfil
  * para o visitante; um 403 aqui não dispara renovação de sessão no cliente.
  */
 const VISITOR_ALLOWED_REQUESTS: ReadonlyArray<readonly [string, string]> = [
   ["GET", "/api/auth/me"],
+  // Catálogo de referência das escalas (curadoria de 15/12/2026): saiu da pasta
+  // pública e só é servido logado; o visitante abre as escalas, então lê também.
+  ["GET", "/api/scales/catalog"],
 ];
 
 export function visitorApiAllowed(method: string, path: string): boolean {

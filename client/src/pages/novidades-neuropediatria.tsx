@@ -1,0 +1,161 @@
+import { useEffect, useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { BookOpen, ExternalLink, Languages, Newspaper } from "lucide-react";
+import {
+  parseNovidadesPayload,
+  formatNovidadeData,
+  type NovidadeItem,
+  type NovidadesPayload,
+} from "@/lib/novidades";
+
+/**
+ * Novidades em Neuropediatria — artigos científicos recentes do PubMed,
+ * coletados diariamente por robô (scripts/novidades) e traduzidos
+ * automaticamente para pt-BR. Conteúdo exclusivamente da fonte, com
+ * atribuição e link: nenhum texto clínico autoral, nenhum escore,
+ * nenhum diagnóstico, nenhuma promessa terapêutica.
+ */
+
+type Estado =
+  | { fase: "carregando" }
+  | { fase: "pronto"; payload: NovidadesPayload }
+  | { fase: "vazio" };
+
+function autoresCurtos(autores: string[]): string {
+  if (autores.length === 0) return "";
+  if (autores.length <= 3) return autores.join(", ");
+  return `${autores.slice(0, 3).join(", ")} et al.`;
+}
+
+function CartaoNovidade({ item }: { item: NovidadeItem }) {
+  const data = formatNovidadeData(item.dataPublicacao);
+  return (
+    <Card className="overflow-hidden">
+      <CardContent className="space-y-3 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {data && <span className="font-semibold uppercase tracking-wide">{data}</span>}
+          {item.periodico && (
+            <span className="inline-flex items-center gap-1">
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              {item.periodico}
+            </span>
+          )}
+        </div>
+
+        <h2 className="text-lg font-bold leading-snug">{item.titulo}</h2>
+        {item.traduzido && item.tituloOriginal && item.tituloOriginal !== item.titulo && (
+          <p className="text-xs italic text-muted-foreground">
+            Título original: {item.tituloOriginal}
+          </p>
+        )}
+        {item.autores.length > 0 && (
+          <p className="text-sm text-muted-foreground">{autoresCurtos(item.autores)}</p>
+        )}
+
+        {item.resumo && (
+          <p className="text-sm leading-6 text-foreground/90 line-clamp-4">{item.resumo}</p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {item.traduzido ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-teal-100 px-2.5 py-1 text-[11px] font-semibold text-teal-800 dark:bg-teal-950 dark:text-teal-200">
+              <Languages className="h-3 w-3" aria-hidden="true" />
+              Tradução automática
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+              <Languages className="h-3 w-3" aria-hidden="true" />
+              Texto original (inglês)
+            </span>
+          )}
+          <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+            Fonte: PubMed
+          </span>
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noreferrer"
+            className="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+          >
+            Ler na fonte
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          </a>
+        </div>
+        {item.doi && <p className="text-[11px] text-muted-foreground">DOI: {item.doi}</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function NovidadesNeuropediatriaPage() {
+  const [estado, setEstado] = useState<Estado>({ fase: "carregando" });
+
+  useEffect(() => {
+    let ativo = true;
+    fetch("/data/novidades.json", { headers: { Accept: "application/json" } })
+      .then(async (resp) => (resp.ok ? resp.json() : null))
+      .then((json) => {
+        if (!ativo) return;
+        const payload = parseNovidadesPayload(json);
+        setEstado(payload.itens.length > 0 ? { fase: "pronto", payload } : { fase: "vazio" });
+      })
+      .catch(() => {
+        if (ativo) setEstado({ fase: "vazio" });
+      });
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  return (
+    <div className="space-y-6 pb-12">
+      <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-primary/15 via-chart-2/10 to-transparent p-6">
+        <div className="mb-2 flex items-center gap-2">
+          <Newspaper className="h-6 w-6 text-primary" aria-hidden="true" />
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Atualizado diariamente · Ciência publicada
+          </span>
+        </div>
+        <h1 className="text-2xl font-bold">Novidades em Neuropediatria</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          Artigos científicos recentes sobre neuropediatria, TEA, TDAH, epilepsia infantil,
+          linguagem, aprendizagem e neurodesenvolvimento, coletados todos os dias no{" "}
+          <strong>PubMed</strong> e traduzidos automaticamente para português. O conteúdo é
+          integralmente da fonte, com link para o artigo original — esta página não substitui a
+          leitura do estudo completo nem a avaliação do profissional.
+        </p>
+      </div>
+
+      {estado.fase === "carregando" && (
+        <p className="text-sm text-muted-foreground" role="status">
+          Carregando as novidades mais recentes…
+        </p>
+      )}
+
+      {estado.fase === "vazio" && (
+        <Card>
+          <CardContent className="space-y-2 p-6 text-center sm:p-10">
+            <Newspaper className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
+            <h2 className="text-base font-bold">Nenhuma novidade por aqui ainda</h2>
+            <p className="mx-auto max-w-md text-sm text-muted-foreground">
+              A coleta diária está sendo preparada ou não encontrou artigos novos nos temas
+              acompanhados. Volte amanhã: a lista é atualizada todos os dias pela manhã.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {estado.fase === "pronto" && (
+        <div className="space-y-4">
+          {estado.payload.itens.map((item) => (
+            <CartaoNovidade key={item.pmid || item.url} item={item} />
+          ))}
+          <p className="pt-2 text-center text-xs text-muted-foreground">
+            Fonte: PubMed (NCBI E-utilities). Títulos e resumos traduzidos automaticamente;
+            prevalece sempre o texto original do artigo.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

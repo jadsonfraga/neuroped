@@ -94,7 +94,12 @@ async function play(age) {
   await nextWorld().click();
   await page.getByTestId("drx-world-ditado").waitFor();
   for (let i = 0; i < 8; i++) {
-    await btn("Aplicador: mostrar palavra").click();
+    if (i === 0) {
+      await btn("Aplicador: mostrar palavra").click();
+      await page.waitForTimeout(300);
+      assert.equal(await page.getByTestId("drx-ditado-reveal").count(), 0, "um toque rápido não mostra a palavra do ditado");
+    }
+    await btn("Aplicador: mostrar palavra").press("Enter"); // segurar é o gesto do adulto; teclado ativa direto
     const reveal = (await page.getByTestId("drx-ditado-reveal").textContent()) ?? "";
     const target = /“([^”]+)”/.exec(reveal)?.[1] ?? "";
     if (i === 0) await shot("04-ditado");
@@ -218,6 +223,20 @@ async function play(age) {
   if (overlap != null) assert.ok(overlap <= 0, `dock cobre ${overlap}px do fim da aba`);
   await shot("11-iced8-fim-sem-dock");
   if (age === 5) {
+    // Portão do ICED-8: idade não vem preenchida e a data da aplicação é a de hoje.
+    await page.getByRole("button", { name: /1\. Portão/ }).click();
+    assert.equal(await page.getByTestId("iced-gate-idade").inputValue(), "", "idade começa vazia");
+    const hoje = await page.evaluate(() => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    });
+    assert.equal(await page.getByTestId("iced-gate-data").inputValue(), hoje, "data da aplicação = hoje");
+    await page.getByTestId("iced-idade-ausente").waitFor();
+    await page.getByTestId("iced-gate-idade").fill("5");
+    await page.getByTestId("iced-idade-ausente").waitFor({ state: "detached" });
+    await btn("Mapa").click();
+  }
+  if (age === 5) {
     await page.getByRole("button", { name: /Corrida do Parque/ }).click();
     assert.ok(await btn("Parar").isDisabled(), "sem iniciar não há tempo registrado");
     await btn("Iniciar 60 s").click();
@@ -238,7 +257,55 @@ async function play(age) {
   await context.close();
 }
 
+async function verifyLegacyIcedAge() {
+  const context = await browser.newContext({
+    viewport: { width: 974, height: 577 }, reducedMotion: "reduce",
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  await context.addInitScript((storage) => {
+    for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, v);
+    const key = "neuroped-dyslexia-risk-v1";
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+      v: 1, savedAt: Date.now(),
+      data: { nome: "Paciente Fictício", idade: "8", observacoes: "Observação sintética preservada" },
+    }));
+  }, ACCEPTED_FIRST_VISIT_STORAGE);
+  const page = await context.newPage();
+  page.on("pageerror", (error) => errors.push(`ICED-8 legado: ${error.message}`));
+  await login(page, "/dyslexia-risk");
+  await page.getByRole("button", { name: "📋 ICED-8 clínico", exact: true }).click();
+  const gate = page.getByRole("button", { name: /1\. Portão/ });
+  const map = page.getByRole("button", { name: "Mapa", exact: true });
+  const treasure = page.getByRole("button", { name: /11\. Tesouro/ });
+  const ageInput = page.getByLabel("Idade (anos)", { exact: true });
+  const pending = page.getByTestId("iced-idade-legado");
+  await gate.click();
+  assert.equal(await ageInput.inputValue(), "", "idade padrão legada não pode parecer confirmada");
+  await pending.waitFor();
+  assert.equal(await page.getByLabel("Nome completo", { exact: true }).inputValue(), "Paciente Fictício");
+  await map.click();
+  await treasure.click();
+  assert.equal(await page.getByTestId("iced-observacoes").inputValue(), "Observação sintética preservada");
+  await page.getByRole("button", { name: "Copiar registro completo", exact: true }).click();
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Idade: não informado/);
+  await page.reload();
+  await gate.click();
+  await pending.waitFor();
+  await ageInput.fill("8");
+  await pending.waitFor({ state: "detached" });
+  await page.reload();
+  await gate.click();
+  assert.equal(await ageInput.inputValue(), "8", "8 digitado explicitamente sobrevive à recarga");
+  assert.equal(await pending.count(), 0);
+  await map.click();
+  await treasure.click();
+  await page.getByRole("button", { name: "Copiar registro completo", exact: true }).click();
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Idade: 8/);
+  await context.close();
+}
+
 try {
+  await verifyLegacyIcedAge();
   await play(5);
   await play(15);
 

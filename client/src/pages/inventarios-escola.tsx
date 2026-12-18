@@ -1,4 +1,3 @@
-import { printCurrentPageWithOwnerFacsimile } from "@/lib/printDocument";
 import { useState } from "react";
 import {
   School, Eye, Puzzle, BookOpen, Brain,
@@ -12,16 +11,6 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
-
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-interface ClassificationBand {
-  min: number;
-  max: number;
-  label: string;
-  color: "green" | "yellow" | "orange" | "red";
-  description: string;
-}
 
 // ─── INVENTÁRIO 1: Observação do Comportamento em Sala de Aula ───────────────
 
@@ -94,13 +83,6 @@ const inv1Categories = [
   },
 ];
 
-const _inv1Bands: ClassificationBand[] = [
-  { min: 48, max: 60, label: "Adequado", color: "green", description: "O aluno apresenta desempenho dentro do esperado para a faixa etária/série. Manter acompanhamento de rotina." },
-  { min: 36, max: 47, label: "Dificuldades Leves — Monitorar", color: "yellow", description: "Foram identificadas dificuldades leves em alguns domínios. Recomenda-se monitoramento regular e estratégias de suporte pedagógico." },
-  { min: 24, max: 35, label: "Dificuldades Moderadas — Avaliação Recomendada", color: "orange", description: "O perfil sugere dificuldades moderadas. Encaminhar para avaliação com equipe multidisciplinar (psicopedagogo, psicólogo, neuropediatra)." },
-  { min: 0, max: 23, label: "Dificuldades Significativas — Encaminhamento Urgente", color: "red", description: "O perfil indica dificuldades significativas em múltiplos domínios. Encaminhamento prioritário para avaliação especializada." },
-];
-
 // ─── INVENTÁRIO 2: Sinais de Alerta para TEA ─────────────────────────────────
 
 const inv2Items = [
@@ -119,12 +101,6 @@ const inv2Items = [
   "Alinha objetos ou organiza de forma peculiar",
   "Reações emocionais desproporcionais",
   "Dificuldade em esperar sua vez",
-];
-
-const _inv2Bands: ClassificationBand[] = [
-  { min: 0, max: 3, label: "Baixo Risco", color: "green", description: "Poucos sinais de alerta identificados. Manter observação regular do desenvolvimento." },
-  { min: 4, max: 7, label: "Risco Moderado — Avaliação Recomendada", color: "yellow", description: "Presença de sinais de alerta para TEA em quantidade moderada. Recomenda-se avaliação neuropediátrica e/ou com especialista em desenvolvimento." },
-  { min: 8, max: 15, label: "Alto Risco — Encaminhamento Prioritário", color: "red", description: "Número significativo de sinais de alerta para TEA. Encaminhamento prioritário para avaliação diagnóstica especializada." },
 ];
 
 // ─── INVENTÁRIO 3: Perfil de Habilidades para Alfabetização ──────────────────
@@ -146,12 +122,6 @@ const inv3Items = [
   "Identifica cores básicas",
 ];
 
-const _inv3Bands: ClassificationBand[] = [
-  { min: 20, max: 24, label: "Pronto para Alfabetização", color: "green", description: "O aluno demonstra as pré-habilidades esperadas para o processo de alfabetização." },
-  { min: 14, max: 19, label: "Em Desenvolvimento — Estimulação Recomendada", color: "yellow", description: "Algumas habilidades ainda estão em desenvolvimento. Recomenda-se estimulação direcionada e acompanhamento pedagógico." },
-  { min: 0, max: 13, label: "Dificuldades Significativas — Investigar Atraso", color: "red", description: "O perfil indica dificuldades significativas nas pré-habilidades de alfabetização. Investigar possível atraso no desenvolvimento e encaminhar para avaliação." },
-];
-
 // ─── INVENTÁRIO 4: Funções Executivas ────────────────────────────────────────
 
 const inv4Labels = ["Nunca", "Raramente", "Frequentemente", "Sempre"];
@@ -168,20 +138,6 @@ const inv4Items = [
   "Monitora próprios erros e corrige",
   "Persiste em tarefas difíceis",
 ];
-
-const _inv4Bands: ClassificationBand[] = [
-  { min: 24, max: 30, label: "Funções Executivas Adequadas", color: "green", description: "O aluno demonstra funções executivas compatíveis com a faixa etária." },
-  { min: 16, max: 23, label: "Dificuldades Leves — Monitorar", color: "yellow", description: "Foram identificadas dificuldades leves nas funções executivas. Recomenda-se monitoramento e estratégias de organização em sala." },
-  { min: 8, max: 15, label: "Dificuldades Moderadas — Avaliação Recomendada", color: "orange", description: "O perfil sugere comprometimento moderado das funções executivas. Avaliação neuropsicológica recomendada." },
-  { min: 0, max: 7, label: "Comprometimento Significativo — Encaminhar", color: "red", description: "Comprometimento significativo das funções executivas identificado. Encaminhamento prioritário para avaliação neuropsicológica e neuropediátrica." },
-];
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function _getBand(score: number, bands: ClassificationBand[]): ClassificationBand {
-  return bands.find((b) => score >= b.min && score <= b.max) ?? bands[bands.length - 1];
-}
-
 
 // ─── Subcomponents ────────────────────────────────────────────────────────────
 
@@ -210,6 +166,9 @@ function AnswersReview({
       <Card className="border-card-border">
         <CardContent className="p-5 space-y-3">
           <h3 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">Perguntas e respostas</h3>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Registro descritivo do que foi observado em sala. Sem escore, sem ponto de corte e sem classificação de risco: a leitura é do profissional que acompanha o aluno.
+          </p>
           <div className="space-y-2.5">
             {items.map((it, i) => (
               <div key={i} className="rounded-xl border border-border bg-card p-3">
@@ -244,8 +203,6 @@ function Inventario1() {
   const answered = allItems.filter((k) => answers[k] !== undefined).length;
   const allAnswered = answered === allItems.length;
 
-  const _score = Object.values(answers).reduce((a, b) => a + b, 0);
-
   if (showResult) {
     const reviewItems = inv1Categories.flatMap((cat) =>
       cat.items.map((item, i) => {
@@ -267,7 +224,7 @@ function Inventario1() {
         <div className="flex items-start gap-2">
           <Info className="w-4 h-4 text-violet-600 dark:text-violet-400 mt-0.5 flex-shrink-0" />
           <p className="text-xs text-violet-800 dark:text-violet-300 leading-relaxed">
-            <strong>Instruções:</strong> Para cada item, selecione a frequência que melhor descreve o comportamento do aluno em sala de aula. Escala: 0 = Nunca, 1 = Raramente, 2 = Frequentemente, 3 = Sempre.
+            <strong>Instruções:</strong> Para cada item, selecione a frequência que melhor descreve o comportamento do aluno em sala de aula.
           </p>
         </div>
       </div>
@@ -312,7 +269,7 @@ function Inventario1() {
                                 : "bg-card text-foreground border-border hover:bg-muted"
                             }`}
                           >
-                            <span className="font-mono mr-1">{j}</span>{label}
+                            {label}
                           </Label>
                         </div>
                       ))}
@@ -331,7 +288,7 @@ function Inventario1() {
         className="w-full"
         size="lg"
       >
-        {allAnswered ? "Ver Resultado" : `Responda todas as ${allItems.length} perguntas (${answered}/${allItems.length})`}
+        {allAnswered ? "Ver registro das observações" : `Responda todas as ${allItems.length} perguntas (${answered}/${allItems.length})`}
       </Button>
     </div>
   );
@@ -345,7 +302,6 @@ function Inventario2() {
 
   const answered = Object.values(answers).filter((v) => v !== null && v !== undefined).length;
   const allAnswered = answered === inv2Items.length;
-  const _score = Object.values(answers).filter(Boolean).length;
 
   if (showResult) {
     const reviewItems = inv2Items.map((item, i) => {
@@ -393,9 +349,7 @@ function Inventario2() {
                       htmlFor={`inv2-${i}-${opt}`}
                       className={`text-xs px-4 py-1.5 rounded-full border cursor-pointer transition-colors font-medium ${
                         (answers[i] === true && opt === "sim") || (answers[i] === false && opt === "nao")
-                          ? opt === "sim"
-                            ? "bg-red-500 text-white border-red-500"
-                            : "bg-emerald-500 text-white border-emerald-500"
+                          ? "bg-primary text-primary-foreground border-primary"
                           : "bg-card text-foreground border-border hover:bg-muted"
                       }`}
                     >
@@ -415,7 +369,7 @@ function Inventario2() {
         className="w-full"
         size="lg"
       >
-        {allAnswered ? "Ver Resultado" : `Responda todos os ${inv2Items.length} itens (${answered}/${inv2Items.length})`}
+        {allAnswered ? "Ver registro das observações" : `Responda todos os ${inv2Items.length} itens (${answered}/${inv2Items.length})`}
       </Button>
     </div>
   );
@@ -429,7 +383,6 @@ function Inventario3() {
 
   const answered = Object.keys(answers).length;
   const allAnswered = answered === inv3Items.length;
-  const _score = Object.values(answers).reduce((a, b) => a + b, 0);
 
   if (showResult) {
     const reviewItems = inv3Items.map((item, i) => {
@@ -450,7 +403,7 @@ function Inventario3() {
         <div className="flex items-start gap-2">
           <Info className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 flex-shrink-0" />
           <p className="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed">
-            <strong>Instruções:</strong> Para cada habilidade, selecione o nível de desenvolvimento observado: 0 = Não consegue, 1 = Em desenvolvimento, 2 = Consegue com independência.
+            <strong>Instruções:</strong> Para cada habilidade, selecione o que foi observado: Não consegue, Em desenvolvimento ou Consegue com independência.
           </p>
         </div>
       </div>
@@ -477,15 +430,11 @@ function Inventario3() {
                       htmlFor={`inv3-${i}-${j}`}
                       className={`np-neutral-press peer-focus-visible:ring-2 peer-focus-visible:ring-ring text-xs px-3 py-1.5 rounded-full border cursor-pointer transition-colors ${
                         answers[i] === j
-                          ? j === 0
-                            ? "bg-red-500 text-white border-red-500"
-                            : j === 1
-                            ? "bg-yellow-500 text-white border-yellow-500"
-                            : "bg-emerald-500 text-white border-emerald-500"
+                          ? "bg-primary text-primary-foreground border-primary"
                           : "bg-card text-foreground border-border hover:bg-muted"
                       }`}
                     >
-                      <span className="font-mono mr-1">{j}</span>{label}
+                      {label}
                     </Label>
                   </div>
                 ))}
@@ -501,7 +450,7 @@ function Inventario3() {
         className="w-full"
         size="lg"
       >
-        {allAnswered ? "Ver Resultado" : `Responda todos os ${inv3Items.length} itens (${answered}/${inv3Items.length})`}
+        {allAnswered ? "Ver registro das observações" : `Responda todos os ${inv3Items.length} itens (${answered}/${inv3Items.length})`}
       </Button>
     </div>
   );
@@ -515,7 +464,6 @@ function Inventario4() {
 
   const answered = Object.keys(answers).length;
   const allAnswered = answered === inv4Items.length;
-  const _score = Object.values(answers).reduce((a, b) => a + b, 0);
 
   if (showResult) {
     const reviewItems = inv4Items.map((item, i) => {
@@ -536,7 +484,7 @@ function Inventario4() {
         <div className="flex items-start gap-2">
           <Info className="w-4 h-4 text-violet-600 dark:text-violet-400 mt-0.5 flex-shrink-0" />
           <p className="text-xs text-violet-800 dark:text-violet-300 leading-relaxed">
-            <strong>Instruções:</strong> Avalie a frequência com que o aluno demonstra cada comportamento executivo em sala de aula. Escala: 0 = Nunca, 1 = Raramente, 2 = Frequentemente, 3 = Sempre.
+            <strong>Instruções:</strong> Avalie a frequência com que o aluno demonstra cada comportamento executivo em sala de aula.
           </p>
         </div>
       </div>
@@ -567,7 +515,7 @@ function Inventario4() {
                           : "bg-card text-foreground border-border hover:bg-muted"
                       }`}
                     >
-                      <span className="font-mono mr-1">{j}</span>{label}
+                      {label}
                     </Label>
                   </div>
                 ))}
@@ -583,7 +531,7 @@ function Inventario4() {
         className="w-full"
         size="lg"
       >
-        {allAnswered ? "Ver Resultado" : `Responda todos os ${inv4Items.length} itens (${answered}/${inv4Items.length})`}
+        {allAnswered ? "Ver registro das observações" : `Responda todos os ${inv4Items.length} itens (${answered}/${inv4Items.length})`}
       </Button>
     </div>
   );
@@ -600,7 +548,7 @@ const tabConfig = [
     gradient: "from-blue-500 to-indigo-500",
     component: Inventario1,
     items: 20,
-    scale: "0–60 pts",
+    scale: "registro descritivo",
   },
   {
     value: "tea",
@@ -610,7 +558,7 @@ const tabConfig = [
     gradient: "from-amber-500 to-orange-500",
     component: Inventario2,
     items: 15,
-    scale: "0–15 sinais",
+    scale: "registro descritivo",
   },
   {
     value: "alfabetizacao",
@@ -620,7 +568,7 @@ const tabConfig = [
     gradient: "from-emerald-500 to-teal-500",
     component: Inventario3,
     items: 12,
-    scale: "0–24 pts",
+    scale: "registro descritivo",
   },
   {
     value: "executivas",
@@ -630,7 +578,7 @@ const tabConfig = [
     gradient: "from-violet-500 to-purple-600",
     component: Inventario4,
     items: 10,
-    scale: "0–30 pts",
+    scale: "registro descritivo",
   },
 ];
 
@@ -652,10 +600,10 @@ export default function InventariosEscolaPage() {
           variant="outline"
           size="sm"
           className="gap-2 flex-shrink-0 print:hidden"
-          onClick={() => void printCurrentPageWithOwnerFacsimile()}
+          onClick={() => window.print()}
         >
           <Printer className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Imprimir</span>
+          <span className="sr-only sm:not-sr-only">Imprimir</span>
         </Button>
       </div>
 

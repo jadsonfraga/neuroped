@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { parseDocumentedAgeRangeMonths } from "@/lib/ageRangeParse";
 import { compactKey, normalizeSearchText } from "@/lib/scaleSearch";
+import { loadNeuropsychRegistry } from "@/lib/neuropsychRegistry";
 
 type Selo = "Ouro" | "Prata" | "Bronze";
 type Politica = "embed" | "permission" | "link";
@@ -34,7 +35,6 @@ type CompactRow =
 
 // Mesma cópia servida pela própria origem que o filtro usa — ver a nota em
 // client/src/pages/filtro.tsx sobre por que o fetch saiu do raw.githubusercontent.
-const DATA_URL = `${import.meta.env.BASE_URL}data/neuroped_escalas_neuropsiquiatria_infantil_100.json`;
 
 const fallbackScales: EscalaLivre[] = [
   { n: 1, sigla: "SWYC Milestones", nome: "Survey of Well-being of Young Children – Developmental Milestones", categoria: "Desenvolvimento e TEA", idade: "0–5.5", respondente: "Pais/cuidadores", selo: "Ouro", politica: "embed", score: "Marcos por idade; atraso = marcos ausentes", cutoff: "Marcos ausentes para a idade = atraso", diagnostico: "Triagem do desenvolvimento (0–60 meses)", sintomas: ["marcos ausentes", "atraso de linguagem", "atraso motor"], queixas: ["atraso", "funcionalidade"], pubmed: "https://pubmed.ncbi.nlm.nih.gov/26708859/", idadeMinMeses: 0, idadeMaxMeses: 66 },
@@ -159,9 +159,7 @@ export default function EscalasNeuropsiquiatriaPage() {
     let alive = true;
     async function loadRegistry() {
       try {
-        const response = await fetch(DATA_URL, { cache: "no-store" });
-        if (!response.ok) throw new Error(`Falha ao carregar registro: ${response.status}`);
-        const payload = await response.json() as { escalas?: CompactRow[] };
+        const payload = await loadNeuropsychRegistry<CompactRow>();
         const parsed = (payload.escalas || []).map(compactRowToScale);
         if (parsed.length < 100) throw new Error(`Registro incompleto: ${parsed.length}`);
         if (alive) {
@@ -260,12 +258,13 @@ export default function EscalasNeuropsiquiatriaPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">NeuroPed · catálogo mundial gratuito/sem custo</p>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">100 escalas de neuropsiquiatria infantil</h1>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{escalas.length} escalas de neuropsiquiatria infantil</h1>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Registro operacional para triagem, escolha de instrumento e curadoria clínica, com filtros inteligentes por faixa etária, sinais/sintomas e diagnóstico-alvo (curadoria baseada em evidência e referências PubMed). A tela não copia itens protegidos: mostra metadados, nome por extenso, sistema de escore, pontos de corte e política de incorporação.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div role="group" aria-labelledby="catalogo-totais-globais" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <p id="catalogo-totais-globais" className="col-span-full text-xs font-semibold text-muted-foreground">Totais globais do catálogo</p>
             <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 dark:border-amber-900 dark:bg-amber-950/20">
               <div className="text-xl font-bold text-amber-900 dark:text-amber-100">{escalas.length}</div>
               <div className="text-[10px] uppercase tracking-wide text-amber-800 dark:text-amber-200">escalas</div>

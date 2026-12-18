@@ -13,7 +13,9 @@ import {
   savedScaleResponses as storedResponses,
 } from "@/lib/savedScaleResult";
 import { safeTextFilename } from "@/lib/shareText";
+import { fichaOriginLabel } from "@/lib/fichaPedagogicaAutoral";
 import { formatClinicalDateTime, localIsoDate } from "@/lib/clinicalDate";
+import { userFacingErrorMessage } from "@/lib/apiErrorMessage";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -188,6 +190,12 @@ export default function PacienteDetalhePage() {
       setEditOpen(false);
       toast({ title: "Paciente atualizado!" });
     },
+    onError: (error) => {
+      toast({
+        title: userFacingErrorMessage(error, "Erro ao atualizar paciente."),
+        variant: "destructive",
+      });
+    },
   });
 
   const deleteResultMutation = useMutation({
@@ -227,6 +235,13 @@ export default function PacienteDetalhePage() {
   }
 
   function handleUpdate() {
+    if (formBirth && formBirth > localIsoDate()) {
+      toast({
+        title: "Data de nascimento não pode estar no futuro.",
+        variant: "destructive",
+      });
+      return;
+    }
     const data: any = { name: formName.trim() };
     if (formBirth) data.birthDate = formBirth;
     else data.birthDate = null;
@@ -523,6 +538,7 @@ export default function PacienteDetalhePage() {
                   </label>
                   <Input
                     type="date"
+                    max={localIsoDate()}
                     value={formBirth}
                     onChange={(e) => setFormBirth(e.target.value)}
                   />
@@ -594,6 +610,8 @@ export default function PacienteDetalhePage() {
           ) : (
             sortedResultsDesc.map((r: any) => {
               const responses = storedResponses(r);
+              // Registros antigos da ficha não têm origem por item; não se presume observação.
+              const origemNaoRegistrada = fichaOriginLabel(r.instrumentId, r.scaleVersion) !== null;
               return (
                 <Card key={r.id} className="border-card-border">
                   <CardContent className="space-y-4 p-4">
@@ -665,6 +683,11 @@ export default function PacienteDetalhePage() {
                             <p className="mt-0.5 text-sm font-semibold text-primary">
                               → {item.answer}
                             </p>
+                            {origemNaoRegistrada && (
+                              <p className="mt-0.5 text-xs text-amber-700 dark:text-amber-300">
+                                Origem não registrada
+                              </p>
+                            )}
                           </li>
                         ))}
                       </ol>
@@ -738,6 +761,7 @@ export default function PacienteDetalhePage() {
                       </h4>
                       {sortedResultsDesc.map((r: any) => {
                         const responses = storedResponses(r);
+                        const origemNaoRegistrada = fichaOriginLabel(r.instrumentId, r.scaleVersion) !== null;
                         return (
                           <section
                             key={r.id}
@@ -772,6 +796,9 @@ export default function PacienteDetalhePage() {
                                     <p className="pl-4 font-semibold text-purple-800">
                                       Resposta: {item.answer}
                                     </p>
+                                    {origemNaoRegistrada && (
+                                      <p className="pl-4 text-[10px] text-amber-700">Origem não registrada</p>
+                                    )}
                                   </li>
                                 ))}
                               </ol>

@@ -12,7 +12,10 @@
  * instalam relógio falso no navegador, o que congela requestAnimationFrame e
  * qualquer animação dirigida por JavaScript.
  */
-import { softTap } from "@/lib/softSounds";
+import { useEffect } from "react";
+import { Volume2 } from "lucide-react";
+import { useSpeech } from "@/hooks/useSpeech";
+import { softSuccess, softTap } from "@/lib/softSounds";
 
 export const HEROES = [
   { id: "raposa", emoji: "🦊", name: "Raposa" },
@@ -147,6 +150,48 @@ export function StarCounter({ stars, label = "estrelas" }: { stars: number; labe
       >
         {stars}
       </span>
+    </div>
+  );
+}
+
+/**
+ * Botão "Ouvir": lê em voz alta a fala que o adulto diria à criança. Só a
+ * instrução: nunca passe o estímulo de nomeação nem a resposta esperada.
+ * Some quando o navegador não tem voz.
+ */
+export function ListenButton({ text, label = "Ouvir", className = "" }: { text: string; label?: string; className?: string }) {
+  const { supported, speaking, speak } = useSpeech();
+  if (!supported || !text.trim()) return null;
+  return (
+    <button
+      type="button"
+      data-testid="kid-listen"
+      aria-label={`${label}: ler a instrução em voz alta`}
+      aria-pressed={speaking}
+      onClick={() => speak(text)}
+      className={`inline-flex min-h-12 items-center gap-2 rounded-2xl border-2 border-primary/40 bg-background px-4 text-base font-bold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${speaking ? "bg-primary/10" : ""} ${className}`}
+    >
+      <Volume2 className={`h-5 w-5 ${speaking ? "motion-safe:animate-pulse" : ""}`} aria-hidden="true" />
+      {label}
+    </button>
+  );
+}
+
+/**
+ * Comemoração curta ao fim de uma parte: celebra ter chegado ao fim, nunca o
+ * acerto. Só CSS (motion-safe) e som suave quando o som está ligado.
+ */
+export function PartDone({ show, message = "Você chegou ao fim desta parte!", sound = true }: { show: boolean; message?: string; sound?: boolean }) {
+  useEffect(() => { if (show && sound) softSuccess(); }, [show, sound]);
+  if (!show) return null;
+  return (
+    <div
+      role="status"
+      data-testid="kid-part-done"
+      className="flex flex-col items-center gap-2 rounded-3xl border-2 border-amber-300 bg-amber-50 px-5 py-6 text-center text-amber-950 motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:fade-in dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-50"
+    >
+      <span className="text-5xl motion-safe:animate-bounce" aria-hidden="true">⭐</span>
+      <p className="text-xl font-black sm:text-2xl">{message}</p>
     </div>
   );
 }

@@ -8,3 +8,7 @@ A Arena tentava salvar a ficha por uma chamada que é neutralizada pela polític
 - Configuração local explícita conserva o caminho de armazenamento anterior. Nada é enviado ao prontuário. Nenhuma permissão, política de privacidade, banco, protocolo, faixa ou mecânica alterados.
 - Teste de navegador: `node tests/e2e/arena-live-temporaria.mjs`. Exercita aviso, cancelamento de saída/recarga, exportação, partida limpa ao retornar e ausência de chave em sessão sintética. Teste do motor: `node --import tsx --test tests/unit/arena.test.ts`.
 - Rollback: reverta o PR; nenhuma mudança de esquema ou dados.
+
+## 16/12/2026 · Arena como instrumento de pré-consulta
+
+O Dr. decidiu que a NeuroPad Arena é instrumento de pré-consulta, não material de treino. A tela da criança deixa de ter o botão Lanterna (que marcava a resposta ou mostrava a palavra) e deixa de mostrar estrelas apagadas por erro. O retorno de cada letra na constelação passa a ser neutro (“Letra registrada.”). A mecânica do jogo, o banco por faixa, o registro e a leitura para a equipe não mudam; as funções de lanterna continuam no motor, sem caminho na tela. Teste: `tests/unit/arena-pre-consulta.test.ts`. Reversão por revert do PR, sem migração.

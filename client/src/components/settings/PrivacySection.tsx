@@ -14,6 +14,7 @@ import {
   type RetentionCategory,
   type SubjectRequestType,
 } from "@shared/lgpd-compliance";
+import { DeletionRequestsPanel } from "./DeletionRequestsPanel";
 
 interface RetentionRule {
   category: RetentionCategory;
@@ -125,6 +126,8 @@ export function PrivacySection({ clinicId }: { clinicId: string }) {
         </div>
         <p className="rounded-md bg-muted/50 p-3 text-xs" data-testid="subject-outcome" data-decision={outcome.decision}>{outcome.reason}</p>
       </section>
+
+      <DeletionRequestsPanel clinicId={clinicId} />
 
       <section className="space-y-3 rounded-2xl border bg-card p-5" data-testid="audit-card">
         <h2 className="flex items-center gap-2 text-sm font-bold"><ScrollText className="h-4 w-4" /> Trilha de auditoria</h2>

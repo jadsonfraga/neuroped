@@ -103,25 +103,58 @@ jobs:
       - name: Run hard release verification gate
         run: npm run verify
 
+      # O Cloudflare só publica depois da própria catraca, da fila D1 e das
+      # migrações, num job que pode começar minutos depois deste com os runners
+      # saturados. Um relógio fixo de 15 min expirava 1–2 min antes da
+      # publicação do mesmo SHA (11/12 c392870, 12/12 fc78196) e o espelho ficava
+      # preso. A espera segue o estado real: libera só quando o backend serve
+      # este SHA com health íntegro; encerra cedo quando o Cloudflare reporta
+      # falha neste SHA ou já serve um commit posterior (este SHA foi substituído
+      # e nunca será servido); o prazo máximo é só proteção.
       - name: Wait for matching Cloudflare backend release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           sentinel=https://neuroped.pages.dev/deploy-check.json
           health=https://neuroped.pages.dev/api/health
-          for attempt in $(seq 1 90); do
+          cloudflare_context="NeuroPed / Cloudflare production"
+          max_attempts=270
+          for attempt in $(seq 1 "$max_attempts"); do
             cache_buster="run=${GITHUB_RUN_ID}&attempt=$attempt"
-            if curl -fsSL "$sentinel?$cache_buster" -o /tmp/cloudflare-sentinel.json \
-              && jq -e --arg sha "$GITHUB_SHA" \
+            rm -f /tmp/cloudflare-sentinel.json /tmp/cloudflare-health.json
+            served=""
+            if curl -fsSL "$sentinel?$cache_buster" -o /tmp/cloudflare-sentinel.json; then
+              served=$(jq -r 'select(.provider == "cloudflare-pages") | .commit // empty' \
+                /tmp/cloudflare-sentinel.json 2>/dev/null || true)
+              if jq -e --arg sha "$GITHUB_SHA" \
                 '.provider == "cloudflare-pages" and .commit == $sha' \
                 /tmp/cloudflare-sentinel.json >/dev/null \
-              && curl -fsSL "$health?$cache_buster" -o /tmp/cloudflare-health.json \
-              && jq -e \
-                '.database == "ok" and .authentication.required == true and .authentication.configured == true' \
-                /tmp/cloudflare-health.json >/dev/null; then
-              echo "Backend canônico confirma ${GITHUB_SHA}."
-              exit 0
+                && curl -fsSL "$health?$cache_buster" -o /tmp/cloudflare-health.json \
+                && jq -e \
+                  '.database == "ok" and .authentication.required == true and .authentication.configured == true' \
+                  /tmp/cloudflare-health.json >/dev/null; then
+                echo "Backend canônico confirma ${GITHUB_SHA}."
+                exit 0
+              fi
             fi
-            echo "Aguardando backend canônico do mesmo commit ($attempt/90)."
+
+            cloudflare_state=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/statuses?per_page=100" \
+              --jq "[.[] | select(.context == \"$cloudflare_context\")][0].state // \"\"" 2>/dev/null || true)
+            if [ "$cloudflare_state" = "failure" ] || [ "$cloudflare_state" = "error" ]; then
+              echo "::error::Cloudflare reportou ${cloudflare_state} em ${GITHUB_SHA}; Vercel não será publicado."
+              exit 1
+            fi
+            if [ -n "$served" ] && [ "$served" != "$GITHUB_SHA" ]; then
+              relation=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_SHA}...${served}" \
+                --jq '.status' 2>/dev/null || true)
+              if [ "$relation" = "ahead" ]; then
+                echo "::error::Backend canônico já serve ${served}, posterior a ${GITHUB_SHA}; este SHA foi substituído e o Vercel não publica frontend desalinhado."
+                exit 1
+              fi
+            fi
+
+            echo "Aguardando backend canônico do mesmo commit ($attempt/$max_attempts; Cloudflare: ${cloudflare_state:-sem status})."
             sleep 10
           done
           cat /tmp/cloudflare-sentinel.json 2>/dev/null || true

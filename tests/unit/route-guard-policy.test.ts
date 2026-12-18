@@ -76,7 +76,6 @@ for (const path of [
   "/familia",
   "/brincando-e-aprendendo",
   "/missao-saude",
-  "/pre-consulta",
   "/pre-retorno",
   "/efeitos-colaterais",
   "/verificar",
@@ -84,14 +83,31 @@ for (const path of [
   "/portal-familia/novidades/",
   "/portal-familia/acesso",
   "/portal-familia/acesso?origem=app",
-  "/filtro",
-  "/filtro-escalas",
 ]) {
   assert.equal(
     getAccessLevel(path),
     "public",
     `${path} deve permanecer pública`,
   );
+}
+
+// Curadoria de 15/12/2026: estas saíram da área livre dos pais e pedem login.
+{
+  const remote = (path: string, userRole?: "admin" | "professional" | "reader" | "operator", authenticated = Boolean(userRole)) =>
+    decideRouteAccess({ path, accessMode: "remote", isAuthenticated: authenticated, isLoading: false, userRole });
+  for (const path of ["/pre-consulta", "/filtro", "/filtro-escalas", "/curvas-crescimento"]) {
+    assert.equal(getAccessLevel(path), "clinical", `${path} não pode voltar a ser pública`);
+    assert.equal(remote(path), "login", `${path} sem login deve ir para a tela de login`);
+    assert.equal(remote(path, "professional"), "allow", `${path} abre para o profissional`);
+    assert.equal(remote(path, "admin"), "allow", `${path} abre para o administrador`);
+  }
+  // A recepção continua preenchendo a pré-consulta; filtro e curvas não são dela.
+  assert.equal(remote("/pre-consulta", "operator"), "allow");
+  assert.equal(remote("/pre-consulta", "reader"), "forbidden");
+  for (const path of ["/filtro", "/filtro-escalas", "/curvas-crescimento"]) {
+    assert.equal(remote(path, "reader"), "allow", `${path} mantém a leitura do reader`);
+    assert.equal(remote(path, "operator"), "forbidden", `${path} não abre para a recepção`);
+  }
 }
 
 assert.equal(
@@ -201,11 +217,18 @@ for (const route of READER_CLINICAL_ROUTES) {
 // Matrix independente do código de produção: apenas as páginas observacionais
 // já autorizadas para assistentes, sem acesso às rotas do exame médico.
 const operatorClinicalRoutes = new Set([
-  "/recepcao", "/exame-via-assistente", "/avaliar-direto", "/so-tablet", "/observacao-motora",
+  "/recepcao", "/pre-consulta", "/exame-via-assistente", "/avaliar-direto", "/so-tablet", "/observacao-motora",
   "/guia-neurologico", "/eon-digital", "/amanda", "/alfabeto", "/numeros", "/agenda", "/super-neuropad-game",
   "/super-neuropad-nao-verbal", "/neuropad-arena", "/testes-diretos",
   "/testes-reconhecimento", "/testes-cognitivos", "/direct5", "/por-faixa-etaria",
   "/avaliacao-pre-consulta-faixa-etaria",
+  // Versão para os pais da Sonda 10/OBS-10: mesmo acesso das versões da equipe.
+  "/jogos-familia",
+  "/superpowers",
+  "/superpowers-trilha-6-12-ed1", "/superpowers-trilha-6-12-ed2", "/superpowers-trilha-6-12-ed3",
+  "/superpowers-trilha-6-12-ed4", "/superpowers-trilha-6-12-ed5",
+  "/superpowers-circuito-visual-2-6", "/superpowers-circuito-habilidades-2-6", "/superpowers-circuito-habilidades-6-13",
+  "/superpowers-oficina-descobertas-2-6", "/superpowers-oficina-descobertas-6-17",
 ]);
 
 for (const path of clinicalRouteSamples) {
@@ -622,8 +645,8 @@ for (const path of ["/avaliacao-pre-consulta-faixa-etaria/interno", "/avaliacao-
   for (const route of VISITOR_ROUTES) {
     assert.equal(isRouteSensitive(route), false, `${route} está em SENSITIVE_ROUTES e não pode ser do visitante`);
     assert.ok(
-      (READER_CLINICAL_ROUTES as readonly string[]).includes(route) || ["/filtro", "/filtro-escalas"].includes(route),
-      `${route} precisa ser uma rota que o papel reader já tinha (ou o filtro público)`,
+      (READER_CLINICAL_ROUTES as readonly string[]).includes(route),
+      `${route} precisa ser uma rota que o papel reader já tinha`,
     );
   }
   assert.ok(isVisitorRoute(VISITOR_HOME), "o destino pós-login precisa ser permitido");

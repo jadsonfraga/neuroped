@@ -23,6 +23,7 @@ import { InteractiveScaleRunner } from "@/components/InteractiveScaleRunner";
 import { ClinicalReport } from "@/components/ClinicalReport";
 import { SaveToPatient } from "@/components/SaveToPatient";
 import {
+  aplicacaoInterativaLiberada,
   getImplementationStatus,
   getImplementationLabel,
   getApplicationMode,
@@ -438,7 +439,10 @@ export default function GenericScalePage() {
   // Escalas interativas "runner" (acervo novo: dor/FPS-R, Q-CHAT, Viking, MACS…)
   // — renderizadas pelo InteractiveScaleRunner. Conjunto à parte do acervo de
   // itens (interactiveScaleItems), por isso é checado primeiro e independe de allScales.
-  const runnerDef = getInteractiveRunnerScale(scaleId);
+  // Instrumento incompleto no catálogo (metadata_only com pendência) nunca abre
+  // a aplicação pontuável, mesmo que o acervo tenha itens parciais.
+  const aplicacaoLiberada = aplicacaoInterativaLiberada(scale);
+  const runnerDef = aplicacaoLiberada ? getInteractiveRunnerScale(scaleId) : undefined;
   if (runnerDef) {
     return (
       <div className="p-1">
@@ -471,7 +475,7 @@ export default function GenericScalePage() {
 
   // Quando a escala já tem itens interativos cadastrados (acervo de 257), renderiza
   // a APLICAÇÃO REAL (itens respondíveis + cálculo de escore) no lugar da ficha.
-  const itemDef = getInteractiveItemScale(scaleId);
+  const itemDef = aplicacaoLiberada ? getInteractiveItemScale(scaleId) : undefined;
   if (itemDef) {
     return (
       <div className="max-w-2xl mx-auto p-3 sm:p-4">
@@ -531,6 +535,11 @@ export default function GenericScalePage() {
               <strong>ficha técnica/referência clínica</strong> — não é a
               aplicação completa do instrumento (sem itens nem cálculo de escore
               embutidos).
+              {scale.pendencia && (
+                <span className="mt-2 block font-normal" data-testid="scale-pendencia">
+                  Pendência: {scale.pendencia}
+                </span>
+              )}
             </CardContent>
           </Card>
         )}

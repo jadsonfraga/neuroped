@@ -24,6 +24,7 @@ import { getContextUser, isAdmin } from "../auth/_authorization";
 import { prepareSaasAudit, tenantError, tenantJson, type TenantEnv } from "../tenant/_core";
 import {
   clinicalBlindIndex,
+  patientIdentityValue,
   clinicalCryptoReady,
   currentClinicalEncryptionVersion,
   encryptClinicalJson,
@@ -231,7 +232,7 @@ export const onRequestPost: PagesFunction<MigrationEnv> = async (context) => {
   const encryptionVersion = currentClinicalEncryptionVersion(context.env);
   const profileEncrypted = await encryptClinicalJson(context.env, clinicId, `patient-profile:${patientId}`, profile);
   const identityHash = birthDate
-    ? await clinicalBlindIndex(context.env, clinicId, "patient-identity", `${profile.name}|${birthDate}`)
+    ? await clinicalBlindIndex(context.env, clinicId, "patient-identity", patientIdentityValue(profile.name, birthDate))
     : null;
 
   const assessments = await Promise.all(

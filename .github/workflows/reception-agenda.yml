@@ -1,0 +1,76 @@
+name: Agenda da recepção
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "shared/receptionAgenda.ts"
+      - "shared/clinicFeatures.ts"
+      - "shared/operations.ts"
+      - "client/src/components/reception-agenda/**"
+      - "client/src/pages/agenda.tsx"
+      - "functions/api/operations/**"
+      - "tests/unit/reception-agenda*.test.ts"
+      - "tests/unit/clinic-feature-flags.test.ts"
+      - ".github/workflows/reception-agenda.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  reception-agenda:
+    runs-on: ubuntu-latest
+    name: Agenda da recepção — testes, tipos, lint e build
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+          npm_config_ignore_scripts: false
+
+      - name: Agenda da recepção (funções puras + handler real)
+        run: |
+          set -e
+          for test in tests/unit/reception-agenda*.test.ts; do
+            echo "::group::$test"
+            node --import tsx "$test"
+            echo "::endgroup::"
+          done
+
+      - name: Chaves por clínica
+        run: node --import tsx tests/unit/clinic-feature-flags.test.ts
+
+      - name: Agenda existente sem regressão
+        run: |
+          set -e
+          for test in tests/unit/operations-*.test.ts; do
+            echo "::group::$test"
+            node --import tsx "$test"
+            echo "::endgroup::"
+          done
+
+      - name: TypeScript
+        run: npm run check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build client
+        env:
+          NODE_ENV: production
+        run: npm run build:client

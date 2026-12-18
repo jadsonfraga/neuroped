@@ -19,6 +19,12 @@ on:
       - "tests/e2e/clinic-context-readiness.mjs"
       - "tests/e2e/agenda-multi-provider.mjs"
       - "tests/e2e/agenda-tab-legibility.mjs"
+      - "tests/e2e/agenda-robustez-abas.mjs"
+      - "client/src/lib/agendaResponses.ts"
+      - "client/src/components/AgendaTabGuard.tsx"
+      - "client/src/components/AgendaReceptionDay.tsx"
+      - "client/src/components/AgendaClinicDay.tsx"
+      - "client/src/components/AgendaFinancialReport.tsx"
       - "tests/e2e/public-booking-page.mjs"
       - "client/src/pages/agendar.tsx"
       - "client/src/lib/apiErrorMessage.ts"
@@ -31,6 +37,8 @@ on:
       - "client/src/contexts/ClinicContext.tsx"
       - "client/src/components/ClinicSwitcher.tsx"
       - "client/src/features/cognitive-lab/**"
+      - "tests/e2e/cogteste-timed-tasks.mjs"
+      - "tests/unit/cognitive-timed-tasks.test.ts"
       - "client/src/pages/caa.tsx"
       - "client/src/pages/assinatura-digital.tsx"
       - "client/src/pages/pacientes.tsx"
@@ -112,6 +120,11 @@ jobs:
       - name: Run adversarial global persistence journey
         run: node tests/e2e/live-browser-persistence-block.mjs
 
+      - name: Prove Cogteste timed tasks open inside the tab without browser storage
+        run: |
+          node --import tsx tests/helpers/build-cognitive-lab-preview.mts
+          node tests/e2e/cogteste-timed-tasks.mjs
+
       - name: Prove clinic switch and logout login session boundaries
         run: node tests/e2e/live-tenant-session-boundary.mjs
       - name: Prove clinic context bootstrap and recovery contracts
@@ -125,6 +138,9 @@ jobs:
 
       - name: Verify agenda tab labels and keyboard navigation at four widths
         run: node tests/e2e/agenda-tab-legibility.mjs
+
+      - name: Prove each agenda tab contains malformed, slow, failing and offline reads at four widths
+        run: node tests/e2e/agenda-robustez-abas.mjs
 
       - name: Prove the public booking page shows clean messages and Portuguese states
         run: node tests/e2e/public-booking-page.mjs

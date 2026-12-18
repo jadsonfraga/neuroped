@@ -647,7 +647,7 @@ export default function InventariosAutoPage() {
                 className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg data-[state=active]:shadow-sm"
               >
                 <Icon className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{inv.tabLabel}</span>
+                <span className="sr-only sm:not-sr-only">{inv.tabLabel}</span>
                 {done && <CheckCircle2 className="w-3 h-3 text-emerald-500" />}
                 {!done && cnt > 0 && (
                   <span className="text-amber-500 text-xs">{cnt}</span>

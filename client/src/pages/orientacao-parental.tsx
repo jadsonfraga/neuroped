@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Heart, ChevronDown, ChevronUp, CheckCircle, XCircle, AlertTriangle, PhoneCall } from "lucide-react";
 import { PageHero } from "@/components/PageHero";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
-interface Disorder {
+export interface Disorder {
   id: string;
   title: string;
   emoji: string;
@@ -15,7 +15,7 @@ interface Disorder {
   whenToSeekHelp: string[];
 }
 
-const disorders: Disorder[] = [
+export const disorders: Disorder[] = [
   {
     id: "tdah",
     title: "TDAH",
@@ -460,6 +460,7 @@ function DisorderCard({ disorder }: { disorder: Disorder }) {
 }
 
 export default function OrientacaoParentalPage() {
+  const searchId = useId();
   const [search, setSearch] = useState("");
 
   const filtered = disorders.filter(d =>
@@ -482,8 +483,10 @@ export default function OrientacaoParentalPage() {
       </PageHero>
 
       {/* Search */}
+      <label htmlFor={searchId} className="sr-only">Buscar orientações</label>
       <input
-        type="text"
+        id={searchId}
+        type="search"
         placeholder="Buscar por transtorno ou orientação..."
         value={search}
         onChange={e => setSearch(e.target.value)}

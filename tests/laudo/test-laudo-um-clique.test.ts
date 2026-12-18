@@ -90,6 +90,33 @@ describe("escalas pontuadas", () => {
     assert.equal(cbcl.escore, null); assert.equal(cbcl.origem, "sem-escore"); assert.equal(cbcl.incluir, false);
   });
 
+  it("preserva versão e fonte no anexo e separa reaplicação histórica do escore não registrado", () => {
+    const e = caso();
+    e.escalas = escalasDeResultados([
+      { id: "atual", scaleName: "PHQ-A", scaleVersion: "app-v2", provenanceSource: "family",
+        totalScore: null, responses: [{ value: 99 }], appliedAt: "2026-10-15" },
+      { id: "hist-recente", scaleName: "SNAP-IV", instrument_version: "arquivo-v1", provenance_source: "school",
+        totalScore: 20, createdAt: "2026-05-15", respondent: "Professora fictícia" },
+      { id: "hist-antiga", scaleName: "SNAP-IV", scaleVersion: "arquivo-v0", provenanceSource: "clinician",
+        totalScore: 10, createdAt: "2026-02-15" },
+      { id: "hist-conflito", scaleName: "Outra escala", scaleVersion: "v1", instrumentVersion: "v2",
+        totalScore: 5, createdAt: "2026-06-15" },
+    ]);
+    assert.deepEqual(
+      e.escalas.map(({ id, versao, fonte, versaoConflitante, escore, incluir }) => [id, versao, fonte, versaoConflitante, escore, incluir]),
+      [
+        ["atual", "app-v2", "family", false, null, false],
+        ["hist-conflito", "", "", true, 5, true],
+        ["hist-recente", "arquivo-v1", "school", false, 20, true],
+        ["hist-antiga", "arquivo-v0", "clinician", false, 10, false],
+      ],
+    );
+    const anexo = gerarLaudoUmClique(e).laudo.anexoTecnico ?? "";
+    assert.match(anexo, /SNAP-IV.*Professora fictícia.*Escola.*arquivo-v1.*escore 20/);
+    assert.match(anexo, /Outra escala.*Não informada.*Conflitante.*escore 5/);
+    assert.doesNotMatch(anexo, /escore 10|escore 99|PHQ-A|arquivo-v0/);
+  });
+
   it("repetições da mesma escala ficam desmarcadas (mais recente vence)", () => {
     const l = escalasDeResultados([
       { id: "a", scaleName: "SNAP-IV", totalScore: 10, classification: "x", createdAt: "2026-01-01" },

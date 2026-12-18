@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useClinic } from "@/contexts/ClinicContext";
 import { authFetch } from "@/lib/authClient";
+import { confirmRetranscribe, escutaDisabledMessage } from "@/lib/escutaFlow";
+import { useSondaExitGuard } from "@/hooks/useSondaExitGuard";
 import { EscutaRecorder, base64Audio, decodeAudioFile, wavChunks, type RecordingState } from "@/lib/escutaRecorder";
 import { ESCUTA_VERSION, SECTION_LABELS, noteText, type EscutaNote } from "@shared/escuta/core";
 import { patientOptions } from "@shared/escuta/patients";
@@ -16,9 +18,10 @@ export default function EscutaClinicaPage() {
   const [ack,setAck] = useState(false); const [busy,setBusy] = useState(false); const [message,setMessage] = useState(""); const [progress,setProgress] = useState("");
   const [ready,setReady] = useState(false); const [audioUrl,setAudioUrl] = useState(""); const [patientId,setPatientId] = useState("");
   const [patients,setPatients] = useState<Array<{ id: string; name: string }>>([]); const [history,setHistory] = useState<HistoryItem[]>([]);
-  const recorder = useRef<EscutaRecorder|null>(null); const controller = useRef<AbortController|null>(null); const transcribed = useRef(new Map<number,string>()); const documentId = useRef<string|null>(null);
+  const recorder = useRef<EscutaRecorder|null>(null); const controller = useRef<AbortController|null>(null); const transcribed = useRef(new Map<number,string>()); const transcriptEdited = useRef(false); const documentId = useRef<string|null>(null);
   const mounted = useRef(true); const inFlight = useRef(false);
   const active = state === "recording" || state === "paused" || state === "requesting";
+  useSondaExitGuard(active || Boolean(transcript) || Boolean(note), "Sair descarta o áudio e o rascunho desta Escuta Clínica que não foram salvos no prontuário. Deseja sair mesmo assim?");
   useEffect(()=> {
     mounted.current = true; const chunks = transcribed.current; recorder.current = new EscutaRecorder((s,t,v,warning)=>{if(mounted.current){setState(s);setSeconds(t);setLevel(v);if(warning)setMessage(warning);}});
     return ()=>{ mounted.current=false; controller.current?.abort(); recorder.current?.destroy(); chunks.clear(); };
@@ -33,7 +36,7 @@ export default function EscutaClinicaPage() {
   useEffect(()=> {
     const c = new AbortController(); setReady(false); setPatients([]); setPatientId(""); setHistory([]);
     if (!activeClinicId) return ()=>c.abort();
-    void authFetch(`/api/live/escuta?clinicId=${encodeURIComponent(activeClinicId)}`,{signal:c.signal,cache:"no-store"}).then(async r=>{const b=await r.json();if(!c.signal.aborted){setReady(Boolean(r.ok && b.configured && b.enabled));if(!r.ok)setMessage(b.error || "Serviço indisponível.");}}).catch(()=>{if(!c.signal.aborted)setMessage("Não foi possível verificar o processamento online.");});
+    void authFetch(`/api/live/escuta?clinicId=${encodeURIComponent(activeClinicId)}`,{signal:c.signal,cache:"no-store"}).then(async r=>{const b=await r.json();if(!c.signal.aborted){setReady(Boolean(r.ok && b.configured && b.enabled));if(!r.ok)setMessage(b.error || "Serviço indisponível.");else if(!(b.configured && b.enabled))setMessage(escutaDisabledMessage(b));}}).catch(()=>{if(!c.signal.aborted)setMessage("Não foi possível verificar o processamento online.");});
     void authFetch(`/api/live/patients?clinicId=${encodeURIComponent(activeClinicId)}`,{signal:c.signal,cache:"no-store"}).then(async r=>{const b=await r.json();if(c.signal.aborted)return;if(r.ok)setPatients(patientOptions(b.data));else setMessage(b.error || "Cadastro clínico indisponível.");}).catch(()=>{if(!c.signal.aborted)setMessage("Não foi possível carregar o cadastro clínico.");});
     return ()=>c.abort();
   },[activeClinicId]);
@@ -48,7 +51,7 @@ export default function EscutaClinicaPage() {
     if(!r.ok){const error=new Error(data.error || `Falha HTTP ${r.status}`) as Error & {code?:string};error.code=data.code;throw error;}return data;
   }
   function clearDraft(){setNote(null);setReviewed(false);documentId.current=null;}
-  function clearAudio(){recorder.current?.destroy();transcribed.current.clear();setAudioUrl("");setState("idle");setSeconds(0);setLevel(0);}
+  function clearAudio(){transcriptEdited.current=false;recorder.current?.destroy();transcribed.current.clear();setAudioUrl("");setState("idle");setSeconds(0);setLevel(0);}
   async function generate(text: string) {
     if(!ready || !ack)throw new Error("O processamento precisa estar habilitado e autorizado.");
     clearDraft();setProgress("Organizando a anamnese a partir da transcrição…");
@@ -97,8 +100,8 @@ export default function EscutaClinicaPage() {
       <label className="escuta-upload">Ou abrir arquivo de áudio (até 25 MB)<input type="file" accept="audio/*" disabled={active||busy} onChange={e=>{const f=e.target.files?.[0];if(f)void task(async()=>{if((recorder.current?.parts.length||transcript||note)&&!window.confirm("Substituir o áudio e rascunho atuais?"))return;const parts=await decodeAudioFile(f);clearAudio();if(recorder.current){recorder.current.parts=parts;recorder.current.state="stopped";}setState("stopped");setSeconds(parts.reduce((n,p)=>n+p.length,0)/16000);setTranscript("");setPatientId("");setHistory([]);clearDraft();previewAudio();});e.target.value="";}}/></label>
       {audioUrl&&<audio aria-label="Conferir áudio capturado" controls src={audioUrl}/>}
       {seconds>60&&<p className="escuta-help">Áudio segmentado em blocos válidos de até 60 segundos para processamento. A reprodução permite conferir a gravação completa.</p>}
-      <div className="escuta-actions"><button disabled={active||busy||!ready||!ack||!seconds} onClick={()=>void task(processAudio)}>Transcrever e gerar anamnese</button><button disabled={busy||active||!seconds} onClick={()=>void task(async()=>{recorder.current?.ensureAudible();download(audioBlob(),"wav","audio/wav");})}>Exportar áudio</button></div>
-    </section><section className="escuta-card no-print"><h2>2. Conferir a transcrição</h2><p className="escuta-help">Correções no texto invalidam a anamnese anterior. Texto colado é uma entrada alternativa, não teste do microfone.</p><textarea aria-label="Transcrição da consulta" disabled={busy||active} value={transcript} maxLength={60000} onChange={e=>{setTranscript(e.target.value);clearDraft();}} placeholder="A transcrição real aparecerá aqui. Também é possível colar uma conversa anonimizada."/>
+      <div className="escuta-actions"><button disabled={active||busy||!ready||!ack||!seconds} onClick={()=>{if(!confirmRetranscribe(transcriptEdited.current,transcript))return;transcriptEdited.current=false;void task(processAudio);}}>Transcrever e gerar anamnese</button><button disabled={busy||active||!seconds} onClick={()=>void task(async()=>{recorder.current?.ensureAudible();download(audioBlob(),"wav","audio/wav");})}>Exportar áudio</button></div>
+    </section><section className="escuta-card no-print"><h2>2. Conferir a transcrição</h2><p className="escuta-help">Correções no texto invalidam a anamnese anterior. Texto colado é uma entrada alternativa, não teste do microfone.</p><textarea aria-label="Transcrição da consulta" disabled={busy||active} value={transcript} maxLength={60000} onChange={e=>{transcriptEdited.current=true;setTranscript(e.target.value);clearDraft();}} placeholder="A transcrição real aparecerá aqui. Também é possível colar uma conversa anonimizada."/>
       <div className="escuta-actions"><button disabled={busy||active||!ready||!ack||transcript.trim().length<15} onClick={()=>void task(()=>generate(transcript))}>Gerar a partir do texto</button><button disabled={busy||active} onClick={()=>{if((transcript||note||seconds)&&!window.confirm("Substituir o rascunho atual pelo exemplo fictício?"))return;clearAudio();setTranscript(FIXTURE);setPatientId("");setHistory([]);clearDraft();}}>Carregar exemplo fictício</button></div>
     </section></div>
     {busy&&<p role="status" className="escuta-message">{progress||"Processando…"} {progress&&<button onClick={()=>controller.current?.abort()}>Cancelar processamento</button>}</p>}{message&&<p role="status" className="escuta-message">{message}</p>}

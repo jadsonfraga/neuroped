@@ -15,6 +15,8 @@ import {
   CheckCircle2,
   AlertTriangle,
 } from "lucide-react";
+import { storageStatementForAccessMode } from "@/lib/storageModeStatement";
+import { useAuth } from "@/contexts/AuthContext";
 
 /**
  * Qualidade NeuroPed — princípios de qualidade e segurança.
@@ -24,17 +26,28 @@ import {
  * e expor falhas de carregamento sem bloquear a navegação.
  */
 
-const PRINCIPIOS = [
-  { icon: Lock, titulo: "Dados sensíveis protegidos", texto: "Prontuário, documentos e dados identificáveis nunca são expostos publicamente. O acesso ao app é controlado pelo PIN master." },
-  { icon: Database, titulo: "Armazenamento local por padrão", texto: "Diários, CAA e registros ficam apenas no dispositivo (localStorage). Nada é enviado a servidores sem ação explícita do profissional." },
-  { icon: KeyRound, titulo: "Acesso por PIN master", texto: "Todo o conteúdo é protegido pelo PIN master (PrivateGate). Nenhuma tela exige email, CPF ou senha adicional." },
+function principlesFor(storage: ReturnType<typeof storageStatementForAccessMode>) {
+  return [
+  { icon: Lock, titulo: "Dados sensíveis protegidos", texto: "Prontuário, documentos e dados identificáveis nunca são expostos publicamente." },
+  { icon: Database, titulo: storage.title, texto: storage.storage },
+  { icon: KeyRound, titulo: "Acesso à área clínica", texto: storage.access },
   { icon: Smartphone, titulo: "PWA e responsividade", texto: "Funciona offline para conteúdos locais, instala como app e adapta-se a celular, tablet e desktop, com áreas de toque ampliadas." },
   { icon: Eye, titulo: "Acessibilidade", texto: "Compromisso WCAG 2.2 AA: contraste, foco visível, navegação por teclado e semântica HTML5. Ver a Declaração de Acessibilidade." },
   { icon: Server, titulo: "Transparência clínica", texto: "Instrumentos de terceiros remetem à fonte oficial e não reproduzem itens protegidos. Triagens autorais são identificadas como não normatizadas." },
   { icon: GitBranch, titulo: "Evolução versionada", texto: "Cada release significativa passa por revisão de qualidade e acessibilidade antes de ir ao ar." },
 ];
+}
 
 export default function QualidadePage() {
+  // Dossiê 11/12/2026 (P1): o painel de auditoria de assets é ferramenta
+  // interna de manutenção. Fica só para administrador (ou o modo local de
+  // desenvolvimento); profissionais e visitantes veem apenas os princípios.
+  const { user, accessMode } = useAuth();
+  const principles = principlesFor(storageStatementForAccessMode(accessMode));
+  const showAssetAudit = accessMode === "local" || user?.role === "admin";
+  // Fotos reais aprovadas (4 exatas + 4 da segunda leva): ganham moldura de
+  // retrato integral em destaque, em vez da miniatura 4/3 da grade de auditoria.
+  const featuredPhotos = visualAssetRegistry.filter((asset) => asset.portrait && asset.caption);
   const [assetStatus, setAssetStatus] = useState<Record<string, boolean>>({});
   const loadedCount = useMemo(
     () => visualAssetRegistry.filter((asset) => assetStatus[asset.id] === true).length,
@@ -63,7 +76,7 @@ export default function QualidadePage() {
       </div>
 
       <div className="grid sm:grid-cols-2 gap-3">
-        {PRINCIPIOS.map((p) => {
+        {principles.map((p) => {
           const Icon = p.icon;
           return (
             <Card key={p.titulo}>
@@ -81,7 +94,8 @@ export default function QualidadePage() {
         })}
       </div>
 
-      <section className="space-y-3">
+      {showAssetAudit && (
+      <section className="space-y-3" data-testid="qualidade-auditoria-assets">
         <div className="flex flex-col gap-3 rounded-3xl border border-border bg-card/80 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -104,16 +118,44 @@ export default function QualidadePage() {
           </div>
         </div>
 
+        <div className="space-y-3" data-testid="qualidade-fotos-destaque">
+          <div>
+            <h3 className="text-base font-bold text-foreground">Fotografia do médico — fotos aprovadas</h3>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              As oito fotos reais aprovadas pelo Dr. Jadson — quatro exatas e quatro da segunda leva — em moldura de retrato integral, sem corte de cabeça ou de corpo.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {featuredPhotos.map((asset) => (
+              <Card key={asset.id} className="overflow-hidden border-border/70 bg-card/90">
+                <div className="relative aspect-[4/5] bg-muted/40">
+                  <SafeAssetImage
+                    src={asset.src}
+                    alt={asset.name}
+                    className="h-full w-full object-cover object-[center_12%]"
+                    fallbackClassName="h-full"
+                    onLoadStateChange={(loaded) => setLoaded(asset.id, loaded)}
+                  />
+                </div>
+                <CardContent className="space-y-1.5 p-4">
+                  <p className="text-sm font-semibold text-foreground">{asset.name}</p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">{asset.caption}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {visualAssetRegistry.map((asset) => {
             const ok = assetStatus[asset.id];
             return (
               <Card key={asset.id} className="overflow-hidden border-border/70 bg-card/90">
-                <div className="relative flex aspect-[4/3] items-center justify-center bg-muted/40 p-3">
+                <div className={`relative flex items-center justify-center bg-muted/40 ${asset.portrait ? "aspect-[4/5]" : "aspect-[4/3] p-3"}`}>
                   <SafeAssetImage
                     src={asset.src}
                     alt={asset.name}
-                    className="h-full w-full rounded-2xl object-contain"
+                    className={asset.portrait ? "h-full w-full object-cover object-[center_12%]" : "h-full w-full rounded-2xl object-contain"}
                     fallbackClassName="h-full"
                     onLoadStateChange={(loaded) => setLoaded(asset.id, loaded)}
                   />
@@ -132,14 +174,14 @@ export default function QualidadePage() {
                     </div>
                     <Badge variant="outline" className="shrink-0 text-[10px]">{asset.status}</Badge>
                   </div>
-                  <p className="text-[11px] text-muted-foreground break-all">{asset.path}</p>
-                  <p className="text-xs leading-relaxed text-muted-foreground">{asset.usage}</p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">{asset.caption ?? asset.usage}</p>
                 </CardContent>
               </Card>
             );
           })}
         </div>
       </section>
+      )}
 
       <p className="text-[11px] text-muted-foreground border-t border-border pt-3 text-center">
         Dr. Jadson Fraga Araújo Júnior · Neuropediatria · CRM-PE 25227 · RQE 17756

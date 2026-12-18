@@ -23,7 +23,14 @@ import { softSuccess, softTap } from "@/lib/softSounds";
 import {
   buildScaleResponseText,
   normalizeScaleResponseItems,
+  scaleResponseAnswerLabel,
+  scaleResponseAnswerText,
+  scaleResponseCountLabel,
+  scaleResponseCounts,
+  sessionHeaderLines,
+  type ScaleResponseItemKind,
   type ScaleResponseItem,
+  type ScaleSessionInfo,
   type ScaleResponseReport,
 } from "@/lib/scaleResponseReport";
 import { formatClinicalDate, formatClinicalDateTime } from "@/lib/clinicalDate";
@@ -44,6 +51,8 @@ const SERVICE_LINE = "NeuroPed — Escalas de Neuropediatria";
 interface ReportItem {
   question: string;
   answer: string;
+  /** Opcional: sem ele a linha é resposta, como sempre foi. */
+  kind?: ScaleResponseItemKind;
 }
 
 interface ClinicalReportProps {
@@ -53,6 +62,7 @@ interface ClinicalReportProps {
   patientAge?: string;
   applicationDate?: string | Date;
   localExportOnly?: boolean;
+  session?: ScaleSessionInfo;
 }
 
 function resolveApplicationDate(
@@ -78,6 +88,7 @@ function normalizeReportProps(
     items,
     patientAge: p.patientAge,
     applicationDate,
+    session: p.session,
   };
 }
 
@@ -231,7 +242,10 @@ export function ClinicalReport(rawProps: ClinicalReportProps) {
       const answerBody = props.items
         .map(
           (item, index) =>
-            `${index + 1}. ${item.question}\nResposta: ${item.answer || "Não respondida"}`,
+            `${index + 1}. ${item.question}\n` +
+            (item.kind
+              ? `${scaleResponseAnswerLabel(item.kind)}: ${scaleResponseAnswerText(item)}`
+              : `Resposta: ${item.answer || "Não respondida"}`),
         )
         .join("\n\n");
       const bytes = await buildDocumentPdf({
@@ -250,7 +264,11 @@ export function ClinicalReport(rawProps: ClinicalReportProps) {
               `Escala: ${props.scaleName}`,
               `Idade informada: ${props.patientAge || "Não informada"}`,
               `Data da aplicação: ${formatClinicalDateTime(applicationDate)}`,
-              `Itens registrados no relatório: ${props.items.length}`,
+              ...sessionHeaderLines(props.session, applicationDate),
+              `Itens registrados no relatório: ${scaleResponseCounts(props.items).answered}`,
+              ...(scaleResponseCounts(props.items).notApplied
+                ? [`Itens não aplicados nesta sessão: ${scaleResponseCounts(props.items).notApplied}`]
+                : []),
             ].join("\n"),
           },
           { heading: "Perguntas e respostas completas", body: answerBody },
@@ -393,10 +411,14 @@ export function ClinicalReport(rawProps: ClinicalReportProps) {
                       {props.scaleFullName}
                     </p>
                   )}
+                  <ul data-testid="clinical-session-header" className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                    <li>{formatClinicalDateTime(applicationDate)}</li>
+                    <li>Idade: {props.patientAge || "Não informada"}</li>
+                    {sessionHeaderLines(props.session, applicationDate).map((line) => <li key={line}>{line}</li>)}
+                  </ul>
                 </div>
-                <Badge variant="secondary" className="text-xs">
-                  {props.items.length}{" "}
-                  {props.items.length === 1 ? "item registrado" : "itens registrados"}
+                <Badge variant="secondary" className="text-xs" data-testid="clinical-report-count">
+                  {scaleResponseCountLabel(props.items)}
                 </Badge>
               </div>
 
@@ -404,7 +426,8 @@ export function ClinicalReport(rawProps: ClinicalReportProps) {
                 {props.items.map((item, index) => (
                   <li
                     key={`${index}-${item.question}`}
-                    className="rounded-xl border border-border/70 bg-background p-4"
+                    data-item-kind={item.kind ?? "answer"}
+                    className={`rounded-xl border p-4 ${item.kind ? "border-dashed border-border/70 bg-muted/30" : "border-border/70 bg-background"}`}
                   >
                     <div className="flex items-start gap-3">
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
@@ -414,12 +437,12 @@ export function ClinicalReport(rawProps: ClinicalReportProps) {
                         <p className="text-sm font-medium leading-relaxed text-foreground">
                           {item.question}
                         </p>
-                        <div className="rounded-lg border-l-4 border-primary bg-primary/5 px-3 py-2">
+                        <div className={item.kind ? "rounded-lg border-l-4 border-muted-foreground/40 bg-muted/40 px-3 py-2" : "rounded-lg border-l-4 border-primary bg-primary/5 px-3 py-2"}>
                           <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                            Resposta entregue
+                            {item.kind === "not_applied" ? "Não aplicado" : item.kind === "context" ? "Informação da sessão" : "Resposta entregue"}
                           </p>
-                          <p className="mt-0.5 whitespace-pre-wrap text-sm font-semibold leading-relaxed text-primary">
-                            {item.answer}
+                          <p className={item.kind ? "mt-0.5 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground" : "mt-0.5 whitespace-pre-wrap text-sm font-semibold leading-relaxed text-primary"}>
+                            {item.kind ? scaleResponseAnswerText(item) : item.answer}
                           </p>
                         </div>
                       </div>

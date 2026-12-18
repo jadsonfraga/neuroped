@@ -8,7 +8,6 @@ Disallow: /intake.html
 Disallow: /escala.html
 Disallow: /integracoes/
 Disallow: /obs10-global/
-Disallow: /nesplora/
 Disallow: /offline.html
 
 Sitemap: https://neuroped.pages.dev/sitemap.xml

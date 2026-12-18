@@ -7,6 +7,13 @@
   "git": {
     "deploymentEnabled": false
   },
+  "redirects": [
+    {
+      "source": "/historico-boaconsulta/:path*",
+      "destination": "https://neuroped.pages.dev/historico-boaconsulta/:path*",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/((?!api/|obs10-global(?:/|$)|historico-boaconsulta(?:/|$)).*)",
