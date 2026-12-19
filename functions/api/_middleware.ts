@@ -82,6 +82,13 @@ const PUBLIC_API_PATHS = new Set([
   "/api/public-intake",
   "/api/public-scale",
   "/api/public-family-portal",
+  // Área da família (login de 6 meses): o login é a própria credencial
+  // (login + código) e as demais visões exigem o token de sessão familiar;
+  // o handler valida a credencial/sessão em cada uso, como no portal.
+  "/api/public-family-access",
+  // BrincaMente da família: o handler exige sessão familiar válida e a flag
+  // BRINCAMENTE_ENABLED (desligada, responde 503 antes de qualquer leitura).
+  "/api/public-brincamente",
   "/api/public-followup",
   "/api/public-followup-checkin",
   // Confirmação de presença a partir do lembrete (desligada por padrão por

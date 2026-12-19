@@ -41,6 +41,8 @@ const APPROVED_PUBLIC = [
   "/api/health",
   "/api/public-attendance",
   "/api/public-booking",
+  "/api/public-brincamente",
+  "/api/public-family-access",
   "/api/public-family-portal",
   "/api/public-followup",
   "/api/public-followup-checkin",
