@@ -203,10 +203,10 @@ export function ParentTour({ open, onClose }: ParentTourProps) {
         aria-modal="true"
         aria-label="Tour guiada do Espaço das Famílias"
         data-testid="parent-tour"
-        className="np-escola w-full max-w-md overflow-hidden rounded-3xl border border-border bg-card shadow-2xl"
+        className="np-escola flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="pt-stage aspect-[16/9]">
+        <div className="pt-stage aspect-[16/9] shrink-0">
           <SceneArt step={step} />
           <img
             src={neuropedLogo}
@@ -225,7 +225,7 @@ export function ParentTour({ open, onClose }: ParentTourProps) {
           </button>
         </div>
 
-        <div className="space-y-3 p-5">
+        <div className="space-y-3 overflow-y-auto p-5">
           <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             Conheça o NeuroPed · passo {index + 1} de {PARENT_TOUR_STEPS.length}
