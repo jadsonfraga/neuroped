@@ -39,13 +39,14 @@ import { Link, useSearch } from "wouter";
 import { useHashLocation } from "wouter/use-hash-location";
 import { readRouteParam } from "@/lib/routeQuery";
 import { FollowupAgreements } from "@/components/followup/FollowupAgreements";
-import { BrincaMenteStaff } from "@/components/followup/BrincaMenteStaff";
 import { FollowupCheckinPanel } from "@/components/followup/FollowupCheckinPanel";
+import { BrincaMentePanel } from "@/components/family/BrincaMentePanel";
 import { LiveDocumentsPanel } from "@/components/LiveDocumentsPanel";
 import { OpenChildEncounterPanel } from "@/components/clinical/OpenChildEncounterPanel";
 import { childOpeningEventKeys, childOpeningSchema, type ChildEncounterOpening } from "@shared/child-encounter-opening";
 
 const followupCheckinVisible = import.meta.env.VITE_FOLLOWUP_CHECKIN_ENABLED === "true";
+const brincamenteVisible = import.meta.env.VITE_BRINCAMENTE_ENABLED === "true";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -2134,9 +2135,9 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
                 patientId={patientId}
               />
             )}
-            {followupContextAuthorized && (
-              <BrincaMenteStaff
-                key={JSON.stringify([userId, activeClinicId, patientId])}
+            {brincamenteVisible && (
+              <BrincaMentePanel
+                key={`brincamente:${JSON.stringify([activeClinicId, patientId])}`}
                 clinicId={activeClinicId}
                 patientId={patientId}
               />
