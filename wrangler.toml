@@ -19,6 +19,13 @@ ATTENDANCE_CONFIRMATION_ENABLED = "true"
 SCALE_INVITE_REMINDER_ENABLED = "true"
 DIARY_COMMENTS_ENABLED = "true"
 SATISFACTION_SURVEY_ENABLED = "true"
+# Novidades da família filtradas por faixa etária: metadata MeSH do coletor
+# (scripts/novidades) + filtro fail-closed (item sem marcação de idade da
+# fonte não aparece à família). Ligado por decisão do titular em 19/12/2026
+# ("Implemente o metadata das Novidades e ligue a flag"), após a condição
+# dele — metadata consistente — ser cumprida e provada. Desligar: remover
+# a linha e publicar.
+FAMILY_NEWS_ENABLED = "true"
 
 [ai]
 binding = "AI"
