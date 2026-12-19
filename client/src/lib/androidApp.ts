@@ -5,7 +5,9 @@
 // referrer android-app:// do pacote) e vale só para aquela aba
 // (sessionStorage), sem passar para o Chrome comum do mesmo aparelho.
 
-export const ANDROID_APP_PACKAGE = "br.com.superneuroped.app";
+// Package id unificado por decisão do Dr. Jadson em 2026-12-18, antes de
+// qualquer upload (o id anterior foi substituído; ver android-twa/README.md).
+export const ANDROID_APP_PACKAGE = "br.com.neuroped.app";
 export const ANDROID_APP_LAUNCH_PARAM = "app";
 export const ANDROID_APP_LAUNCH_VALUE = "android";
 const SESSION_KEY = "neuroped:android-app";
