@@ -9,6 +9,7 @@ import { AreaIllustration } from "@/components/AreaIllustration";
 import { BRASAO } from "@/lib/brasaoAssets";
 import { brandAssets } from "@/components/BrandAssets";
 import { hasSeenParentTour } from "@/data/parentTour";
+import { visibleInAndroidApp } from "@/lib/androidApp";
 
 interface FamilyLink {
   href: string;
@@ -172,7 +173,7 @@ export default function FamiliaPage() {
       {/* Grade de atalhos */}
       <section aria-label="Conteúdo para famílias">
         <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
-          {LINKS.map((l) => (
+          {visibleInAndroidApp(LINKS, (l) => l.href).map((l) => (
             <Link key={l.href} href={l.href}>
               <div className="group flex h-full cursor-pointer flex-col gap-3 rounded-2xl border border-border/70 bg-card/90 p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg">
                 <div className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${l.gradient} text-white shadow-sm ring-1 ring-white/20`}>

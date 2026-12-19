@@ -32,6 +32,7 @@ import {
   Puzzle,
   ShieldCheck,
 } from "lucide-react";
+import { visibleInAndroidApp } from "@/lib/androidApp";
 
 interface FamilyDocument {
   id: string;
@@ -274,7 +275,7 @@ export default function PortalFamiliaPage() {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {parentResources.map((resource) => {
+          {visibleInAndroidApp(parentResources, (r) => r.href).map((resource) => {
             const Icon = resource.icon;
             return (
               <Link key={resource.href} href={resource.href}>

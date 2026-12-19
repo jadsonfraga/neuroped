@@ -118,7 +118,7 @@ if (existsSync(join(root, "client/public/icon-maskable-512.png"))) {
 
 // Ficha completa e honesta: classificacao, publico 18+ sem mirar crianca,
 // saude, exclusao descrita sem declarar o que ainda nao esta no ar.
-for (const needle of [/[Cc]lassifica/, /18\+/, /não é dirigido a crianças/, /declaração de apps de saúde/i, /exclusao-de-conta/, /mergeado na `main`/, /não marcar 18\+ por\s+padrão/, /[Aa]núncios: \*\*nenhum\*\*/]) {
+for (const needle of [/[Cc]lassifica/, /18\+/, /não é dirigido a crianças/, /declaração de apps de saúde/i, /exclusao-de-conta/, /mergeado na `main`/, /Público-alvo: adultos \(18\+\)\*\*, decidido/, /[Aa]núncios: \*\*nenhum\*\*/]) {
   assert.match(listing, needle, `ficha sem: ${needle}`);
 }
 
