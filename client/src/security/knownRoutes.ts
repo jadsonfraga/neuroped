@@ -125,6 +125,7 @@ export const KNOWN_ROUTE_PATTERNS: readonly string[] = [
   "/neuroacompanhamento",
   "/neuropad-arena",
   "/neuropsicologia",
+  "/novidades",
   "/novidades-neuropediatria",
   "/onboarding",
   "/orientacao-parental",
