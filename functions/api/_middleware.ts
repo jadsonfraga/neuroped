@@ -11,6 +11,7 @@ interface Env extends ApiMetricsEnv {
   RATE_LIMIT_KV?: KVNamespace;
   ENVIRONMENT?: string;
   DEMO_API_WRITES_ENABLED?: string;
+  BRINCAMENTE_ENABLED?: string;
   NEUROPED_JWT_SECRET?: string;
   ADMIN_EMAIL?: string;
   NEUROPED_E2E_EMAIL?: string;
@@ -220,6 +221,22 @@ async function authorizeClinicalApi(request: Request, env: Env): Promise<Authori
   if (!env.DB) return { failure: null, user: null };
   const path = new URL(request.url).pathname.replace(/\/+$/, "") || "/";
   if (PUBLIC_API_PATHS.has(path)) return { failure: null, user: null };
+  // Transporte familiar dedicado: não é JWT de equipe. Só o login existente
+  // e as operações indispensáveis para montar/fechar o Portal chegam aos
+  // handlers com a flag ativa. Os handlers validam a credencial em cada uso.
+  if (env.BRINCAMENTE_ENABLED === "true") {
+    const method = request.method;
+    const family = request.headers.get("Authorization")?.startsWith("Family ");
+    const view = new URL(request.url).searchParams.get("view");
+    if (
+      (path === "/api/public-brincamente" && family && (method === "GET" || method === "POST"))
+      || (path === "/api/public-family-access" && (
+        (method === "POST" && (view === null || view === "login"))
+        || (family && ((method === "GET" && view === "area") || (method === "POST" && view === "logout")))
+      ))
+    ) return { failure: null, user: null };
+  }
+
   // Auth opcional: sem header a requisição segue anônima e o handler aplica o
   // próprio gate (token de convite); com header, validação integral abaixo.
   if (OPTIONAL_AUTH_API_PATHS.has(path) && !request.headers.get("Authorization")) {

@@ -39,6 +39,7 @@ import { Link, useSearch } from "wouter";
 import { useHashLocation } from "wouter/use-hash-location";
 import { readRouteParam } from "@/lib/routeQuery";
 import { FollowupAgreements } from "@/components/followup/FollowupAgreements";
+import { BrincaMenteStaff } from "@/components/followup/BrincaMenteStaff";
 import { FollowupCheckinPanel } from "@/components/followup/FollowupCheckinPanel";
 import { LiveDocumentsPanel } from "@/components/LiveDocumentsPanel";
 import { OpenChildEncounterPanel } from "@/components/clinical/OpenChildEncounterPanel";
@@ -2129,6 +2130,13 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
             {followupContextAuthorized && followupCheckinVisible && (
               <FollowupCheckinPanel
                 key={JSON.stringify([activeClinicId, patientId])}
+                clinicId={activeClinicId}
+                patientId={patientId}
+              />
+            )}
+            {followupContextAuthorized && (
+              <BrincaMenteStaff
+                key={JSON.stringify([userId, activeClinicId, patientId])}
                 clinicId={activeClinicId}
                 patientId={patientId}
               />

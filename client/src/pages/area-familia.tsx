@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { BrincaMenteFamily } from "@/components/family/BrincaMenteFamily";
 import { FamilyEvolutionChart } from "@/components/clinical/FamilyEvolutionChart";
 import {
   filterNovidadesForFamily,
@@ -13,7 +14,8 @@ import type { EvolutionChart } from "@shared/family-evolution";
 /**
  * Área da família — login de 6 meses gerado na consulta.
  * A sessão guarda só o token (sessionStorage). Todo o conteúdo vem de
- * /api/public-family-access, sempre escopado à criança desta família.
+ * /api/public-family-access, sempre escopado à criança desta família. O
+ * BrincaMente valida a mesma sessão no seu endpoint antes de exibir a aba.
  * Este espaço NÃO marca consultas: agendamento é com a recepção, pelo WhatsApp.
  */
 
@@ -399,6 +401,8 @@ export default function AreaFamiliaPage() {
           {error && <p className="text-sm text-destructive">{error}</p>}
         </CardContent>
       </Card>
+
+      {area && <BrincaMenteFamily key={token} token={token} />}
 
       <Card>
         <CardHeader className="pb-2">

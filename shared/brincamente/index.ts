@@ -33,15 +33,19 @@ export function brincamenteEnabled(env: { BRINCAMENTE_ENABLED?: string }): boole
   return env.BRINCAMENTE_ENABLED === "true";
 }
 
-/** Select only already released IDs; this presentation filter is not authorization. */
-export function releasedBrincaActivities(ageMonths: number, releasedIds: readonly string[]): BrincaActivity[] {
+/** Editorial age matching only, not authorization. */
+export function eligibleBrincaActivities(ageMonths: number): BrincaActivity[] {
   const current = cognitivaBandForMonths(ageMonths);
   if (!current || ageMonths < 24 || ageMonths >= 216) return [];
   const bandIndex = (id: string) => cognitivaBands.findIndex(b => b.id === (id as CognitivaBandId));
   const ageIndex = bandIndex(current.id);
-  const allowed = new Set(releasedIds);
   return rawCatalog.filter(a => {
     const first = bandIndex(a.fromBand), last = bandIndex(a.toBand);
-    return allowed.has(a.id) && first >= 0 && ageIndex >= first && ageIndex <= last;
+    return first >= 0 && ageIndex >= first && ageIndex <= last;
   });
+}
+
+export function releasedBrincaActivities(ageMonths: number, releasedIds: readonly string[]): BrincaActivity[] {
+  const allowed = new Set(releasedIds);
+  return eligibleBrincaActivities(ageMonths).filter(a => allowed.has(a.id));
 }

@@ -1,0 +1,241 @@
+/** Chromium + compiled Cloudflare Pages + isolated D1; no live records/network. */
+import assert from "node:assert/strict";
+import { randomBytes, randomUUID } from "node:crypto";
+import { readFileSync, mkdirSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { chromium } from "playwright";
+import { ACCEPTED_FIRST_VISIT_STORAGE, auditBrowserLaunchOptions, ensureClientBuild, startStaticServer } from "../../scripts/lib/browser-audit-runtime.mjs";
+import { fixture, ALFA, BETA } from "../unit/_multiclinic-fixture.ts";
+import { hashPassword } from "../../functions/api/auth/_crypto.ts";
+import { encryptClinicalJson } from "../../functions/api/tenant/_crypto.ts";
+import { followupToday } from "../../shared/followup-timeline.ts";
+
+const { BRINCA_MINIFLARE, BRINCA_WORKER, BRINCA_E2E_ARTIFACTS = "/tmp/brinca-live-artifacts" } = process.env;
+assert.ok(BRINCA_MINIFLARE && BRINCA_WORKER, "Use Miniflare e o worker Pages compilado.");
+const { Miniflare, convertV4MiniflareOptions } = await import(pathToFileURL(BRINCA_MINIFLARE));
+ensureClientBuild(process.cwd(),"authenticated");
+const password = randomBytes(24).toString("base64url");
+const dataKey = randomBytes(48).toString("base64url");
+const indexKey = randomBytes(48).toString("base64url");
+const A = "paciente-alfa", B = "paciente-alfa-dois", C = "paciente-beta";
+const store = await fixture();
+const alpha = (patientId = A) => ({clinicId: ALFA,patientId});
+const today = followupToday();
+const yob = Number(today.slice(0,4)) - 5;
+const note = "Brincadeira sintética: pediu para ver a figura de novo.";
+const ineligible = "letras-e-numeros-escolhas";
+const eligible = "lembra-duas";
+const workers = [];
+let server, browser;
+let escaped = false;
+let lost = false;
+
+async function worker(flag) {
+  const options = {
+    modules: true, compatibilityDate: "2024-11-01", compatibilityFlags: ["nodejs_compat"],
+    script: readFileSync(BRINCA_WORKER, "utf8"),
+    d1Databases: { DB: "isolado-sem-dados-reais" },
+    outboundService: async () => { escaped = true; return new Response(null, { status: 418 }); },
+    bindings: {
+      ENVIRONMENT: "production", CLINICAL_LIVE_ENABLED: "true", FOLLOWUP_CHECKIN_ENABLED: "true",
+      NEUROPED_JWT_SECRET: randomBytes(48).toString("base64url"),
+      CLINICAL_DATA_KEY: dataKey, CLINICAL_DATA_KEY_ID: "k-mc-1", CLINICAL_INDEX_KEY: indexKey,
+      ...(flag === undefined ? {} : {BRINCAMENTE_ENABLED:flag}),
+    },
+  };
+  const mf = new Miniflare(convertV4MiniflareOptions ? convertV4MiniflareOptions(options) : options);
+  workers.push(mf);
+  const db = await mf.getD1Database("DB");
+  const raw = store.raw;
+  const kinds = new Map(raw.prepare("PRAGMA table_list").all().map(r=>[r.name,r.type]));
+  const schema = raw.prepare("SELECT * FROM sqlite_schema WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'").all();
+  const table = name => kinds.get(name)==="table" && !name.startsWith("live_brincamente_");
+  const tables = schema.filter(x=>x.type==="table" && table(x.name));
+  const quote = s => '"' + s.replaceAll('"','""') + '"';
+  const statements = tables.flatMap(({name}) => {
+    const cols = raw.prepare("PRAGMA table_info("+quote(name)+")").all().map(x=>quote(x.name));
+    return raw.prepare("SELECT "+cols.map(col=>"quote("+col+")").join("||','||")+" AS vals FROM "+quote(name)).all()
+      .map(({vals})=>"INSERT INTO "+quote(name)+" ("+cols.join(",")+") VALUES ("+vals+")");
+  });
+  const extras = schema.filter(x => ["index","trigger"].includes(x.type) && table(x.tbl_name)
+    && !/notifications_fts|clinical_notes_fts|memory_fts/.test(x.sql));
+  const parents = extras.filter(x=>x.name==="ux_live_patients_clinic_patient_scope");
+  for (const statementsToRun of [
+    [...tables,...parents].map(r=>r.sql),
+    ["PRAGMA defer_foreign_keys=ON",...statements],
+    extras.filter(x=>!parents.includes(x)).map(r=>r.sql),
+  ]) if (statementsToRun.length) await db.batch(statementsToRun.map(sql=>db.prepare(sql)));
+
+  // Execute the exact versioned SQL statements, without splitting trigger bodies.
+  const migration = readFileSync("db/migrations/0056_brincamente.sql","utf8");
+  const chunks = migration.split(/(?=^CREATE (?:TABLE|UNIQUE INDEX|INDEX|TRIGGER) )/m)
+    .map(x=>x.replace(/^--[^\n]*$/gm,"").trim()).filter(Boolean);
+  assert.ok(chunks.some(s=>s.startsWith("CREATE TRIGGER")));
+  await db.batch(chunks.map(sql=>db.prepare(sql)));
+  return { mf, db };
+}
+
+try {
+  const profileEnv = {...store.env, CLINICAL_DATA_KEY:dataKey};
+  const hash = await hashPassword(password);
+  store.raw.prepare("UPDATE users SET password_hash=?,email_verified_at=?").run(hash,new Date().toISOString());
+  for (const [id,clinic,user] of [[A,ALFA,"owner-a"],[B,ALFA,"owner-a"],[C,BETA,"owner-b"]]) {
+    const cipher = await encryptClinicalJson(profileEnv,clinic,"patient-profile:"+id,{name:"Criança fictícia "+id,birthDate:yob+"-01-01"});
+    store.raw.prepare("INSERT INTO live_patients(id,clinic_id,created_by_user_id,profile_encrypted) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET profile_encrypted=excluded.profile_encrypted")
+      .run(id,clinic,user,cipher);
+  }
+
+  const {mf,db} = await worker("true");
+  server = await startStaticServer("dist/public",{port:0,async apiHandler(req,res) {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const url = new URL(req.url,server.origin);
+    const response = await mf.dispatchFetch(url, {method:req.method,headers:req.headers,
+      body:/^(GET|HEAD)$/.test(req.method)?undefined:Buffer.concat(chunks)});
+    const headers = Object.fromEntries(response.headers);
+    delete headers["content-length"]; delete headers["content-encoding"];
+    // The real Worker and D1 commit; only the first browser delivery is lost.
+    if (!lost && req.headers["x-synthetic-lose-once"]==="1" && url.pathname==="/api/public-brincamente"
+      && req.method==="POST" && response.status===201) {
+      lost=true; await response.arrayBuffer();
+      res.writeHead(503, {"Content-Type":"application/json","Cache-Control":"no-store"});
+      res.end(JSON.stringify({error:"Confirmação perdida no transporte sintético."})); return true;
+    }
+    res.writeHead(response.status,headers);res.end(Buffer.from(await response.arrayBuffer()));return true;
+  }});
+  const origin=server.origin;
+  assert.equal(new URL(origin).hostname,"127.0.0.1");
+  browser=await chromium.launch(auditBrowserLaunchOptions());
+  async function context(ip,lose=false) {
+    const ctx=await browser.newContext({serviceWorkers:"block",viewport:{width:390,height:844},extraHTTPHeaders:{
+      "CF-Connecting-IP":ip,...(lose?{"X-Synthetic-Lose-Once":"1"}:{}),
+    }});
+    await ctx.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+    await ctx.addInitScript(st=>{ for (const[k,v] of Object.entries(st)) localStorage.setItem(k,v); },ACCEPTED_FIRST_VISIT_STORAGE);
+    return ctx;
+  }
+  const staff=await context("203.0.113.10");
+  const page=await staff.newPage();
+  page.setDefaultTimeout(15000);
+  await page.goto(origin+"/?next="+encodeURIComponent("/prontuario?patientId="+A)+"#/login");
+  await page.locator("#login-email").fill("owner-a@example.test");
+  await page.locator("#login-password").fill(password);
+  const authResponse=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/auth/login"&&r.request().method()==="POST");
+  await page.getByTestId("login-form").locator('button[type="submit"]').click();
+  const logged=await authResponse;
+  assert.equal(logged.status(),200);
+  const {accessToken}=await logged.json();
+  const auth={Authorization:"Bearer "+accessToken};
+  const target="/api/live/brincamente";
+  const endpoint="/api/public-brincamente";
+  const q=scope=>target+"?"+new URLSearchParams(scope);
+  const region=page.getByRole("region",{name:"BrincaMente no seguimento"});
+  await region.waitFor().catch(async error=>{ console.error("Tela após login",page.url(),(await page.locator("body").innerText()).slice(0,1500)); throw error; });
+  const invalidAge=await staff.request.post(origin+target,{headers:auth,data:{...alpha(),activityId:ineligible}});
+  assert.equal(invalidAge.status(),422);
+
+  await region.getByLabel("Escolher brincadeira para liberar").selectOption(eligible);
+  const assigning=page.waitForResponse(r=>new URL(r.url()).pathname===target&&r.request().method()==="POST");
+  await region.getByRole("button",{name:"Liberar brincadeira",exact:true}).click();
+  const assignment=await assigning;
+  assert.equal(assignment.status(),201);
+  const assignmentId=(await assignment.json()).data.id;
+  await region.getByRole("status").getByText("Brincadeira liberada.").waitFor();
+  assert.equal(await db.prepare("SELECT patient_id FROM live_brincamente_assignments WHERE id=?").bind(assignmentId).first("patient_id"),A);
+
+  async function credentials(scope, headers=auth) {
+    const r=await staff.request.post(origin+"/api/live/family-access",{headers,data:{...scope,consultationDate:today}});
+    assert.equal(r.status(),201,await r.text());
+    return r.json();
+  }
+  const a=await credentials(alpha()), b=await credentials(alpha(B));
+  const other=await staff.request.post(origin+"/api/auth/login",{data:{email:"owner-b@example.test",password}});
+  assert.equal(other.status(),200);
+  const c=await credentials({clinicId:BETA,patientId:C},{Authorization:"Bearer "+(await other.json()).accessToken});
+  async function familyApi(creds,ip) {
+    const ctx=await context(ip);
+    const login=await ctx.request.post(origin+"/api/public-family-access",{data:{login:creds.login,code:creds.code}});
+    assert.equal(login.status(),200);
+    return {ctx,headers:{Authorization:"Family "+(await login.json()).sessionToken}};
+  }
+  for (const [credentialsToTest,ip] of [[b,"203.0.113.11"],[c,"203.0.113.12"]]) {
+    const f=await familyApi(credentialsToTest,ip);
+    const list=await f.ctx.request.get(origin+endpoint,{headers:f.headers});
+    assert.equal(list.status(),200);
+    assert.deepEqual((await list.json()).data.released,[]);
+  }
+
+  const fam=await context("203.0.113.13",true);
+  const play=await fam.newPage();
+  play.setDefaultTimeout(15000);
+  await play.goto(origin+"/#/area-familia");
+  await play.getByLabel("Login",{exact:true}).fill(a.login);
+  await play.getByLabel("Código de acesso").fill(a.code);
+  await play.getByRole("button",{name:"Entrar",exact:true}).click();
+  await play.locator("summary").filter({hasText:"BrincaMente"}).click();
+  await play.getByRole("button",{name:"Olhou, guardou!",exact:true}).click();
+  await play.getByRole("button",{name:"Começar a brincar"}).click();
+  await play.getByRole("button",{name:"Esconder o modelo e mostrar as escolhas"}).click();
+  await play.getByRole("button",{name:"Peixe",exact:true}).click();
+  await play.getByRole("button",{name:"Parar e registrar"}).click();
+  await play.getByRole("radio",{name:"fez com apoio",exact:true}).check();
+  await play.getByLabel("Observação livre").fill(note);
+  await play.getByRole("button",{name:"Enviar registro"}).click();
+  await play.getByRole("alert").waitFor();
+  assert.ok(lost);
+  assert.equal(await db.prepare("SELECT COUNT(*) n FROM live_brincamente_sessions WHERE assignment_id=?").bind(assignmentId).first("n"),1);
+  await play.getByRole("button",{name:"Enviar registro"}).click();
+  await play.getByRole("heading",{name:"Registro recebido"}).waitFor();
+  const saved=await db.prepare("SELECT outcome,engagement_seconds,observation_encrypted FROM live_brincamente_sessions WHERE assignment_id=?")
+    .bind(assignmentId).all();
+  assert.equal(saved.results.length,1);
+  assert.equal(saved.results[0].outcome,"fez com apoio");
+  assert.equal(saved.results[0].engagement_seconds,null);
+  assert.ok(saved.results[0].observation_encrypted && !saved.results[0].observation_encrypted.includes(note));
+  await region.getByRole("button",{name:"Atualizar relatos"}).click();
+  await region.getByText(note,{exact:true}).waitFor();
+  mkdirSync(BRINCA_E2E_ARTIFACTS,{recursive:true});
+  await region.screenshot({path:BRINCA_E2E_ARTIFACTS+"/01-seguimento-sintetico.png"});
+  await play.getByRole("region",{name:"BrincaMente",exact:true}).screenshot({path:BRINCA_E2E_ARTIFACTS+"/02-familia-sintetica.png"});
+
+  const sibling=await staff.request.get(origin+q(alpha(B)),{headers:auth});
+  assert.deepEqual((await sibling.json()).data.sessions,[]);
+  const notTenant=await staff.request.get(origin+q({clinicId:BETA,patientId:C}),{headers:auth});
+  assert.ok([403,404].includes(notTenant.status()));
+  const assistant=await staff.request.post(origin+"/api/auth/login",{data:{email:"sec-a@example.test",password}});
+  assert.equal(assistant.status(),200);
+  const secretary=await staff.request.get(origin+q(alpha()),{headers:{Authorization:"Bearer "+(await assistant.json()).accessToken}});
+  assert.ok([403,404].includes(secretary.status()));
+
+  await region.getByRole("button",{name:"Revogar liberação: Olhou, guardou!"}).click();
+  await region.getByRole("status").getByText("Liberação revogada.").waitFor();
+  const liveFamily=await familyApi(a,"203.0.113.14");
+  const stale = await liveFamily.ctx.request.post(origin+endpoint,{headers:liveFamily.headers,data:{
+    assignmentId,requestId:randomUUID(),outcome:"não observado",engagementSeconds:0,observation:null,
+  }});
+  assert.equal(stale.status(),404);
+  assert.equal(await db.prepare("SELECT COUNT(*) n FROM live_brincamente_sessions WHERE assignment_id=?").bind(assignmentId).first("n"),1);
+  const noLonger=await liveFamily.ctx.request.get(origin+endpoint,{headers:liveFamily.headers});
+  assert.deepEqual((await noLonger.json()).data.released,[]);
+  const noSession=await liveFamily.ctx.request.get(origin+endpoint);
+  assert.equal(noSession.status(),401);
+  await db.prepare("UPDATE family_access_sessions SET expires_at=? WHERE patient_id=? AND clinic_id=?").bind("2000-01-01T00:00:00.000Z",A,ALFA).run();
+  const expired=await liveFamily.ctx.request.get(origin+endpoint,{headers:liveFamily.headers});
+  assert.equal(expired.status(),404);
+  for (const flag of [undefined,"false","TRUE"]) {
+    const off=await worker(flag);
+    const get=await off.mf.dispatchFetch("http://localhost"+endpoint,{headers:liveFamily.headers});
+    const post=await off.mf.dispatchFetch("http://localhost"+endpoint,{method:"POST",headers:{
+      ...liveFamily.headers,"Content-Type":"application/json",
+    },body:JSON.stringify({assignmentId,requestId:randomUUID(),outcome:"não observado",engagementSeconds:0,observation:null})});
+    assert.equal(get.status,401); assert.equal(post.status,401);
+    assert.equal(await off.db.prepare("SELECT COUNT(*) n FROM live_brincamente_sessions").first("n"),0);
+  }
+  assert.equal(escaped,false);
+  console.log("BrincaMente real: 3 crianças, 2 clínicas, login, liberação, jogo, registro único após perda de resposta, releitura no Seguimento, revogação, expiração e flags.");
+} finally {
+  await browser?.close();
+  await server?.close();
+  for (const mf of workers) await mf.dispose();
+  store.raw.close();
+}

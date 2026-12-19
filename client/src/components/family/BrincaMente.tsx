@@ -10,13 +10,14 @@ type Props = {
   ageMonths: number;
   releasedIds: readonly string[];
   onSave: (session: BrincaSession) => Promise<void>;
+  freezeUnconfirmed?: boolean;
 };
 
 /** The host must provide release IDs from the authenticated child's server session. */
-export function BrincaMente({ enabled, ageMonths, releasedIds, onSave }: Props) {
+export function BrincaMente({ enabled, ageMonths, releasedIds, onSave, freezeUnconfirmed = false }: Props) {
   if (!enabled) return null;
   return <PlayPanel key={JSON.stringify([ageMonths, releasedIds])}
-    activities={releasedBrincaActivities(ageMonths, releasedIds)} onSave={onSave} />;
+    activities={releasedBrincaActivities(ageMonths, releasedIds)} onSave={onSave} freezeUnconfirmed={freezeUnconfirmed} />;
 }
 
 function BrincaIllustration() {
@@ -29,7 +30,9 @@ function BrincaIllustration() {
   </svg>;
 }
 
-function PlayPanel({ activities, onSave }: { activities: BrincaActivity[]; onSave: Props["onSave"] }) {
+function PlayPanel({ activities, onSave, freezeUnconfirmed }: {
+  activities: BrincaActivity[]; onSave: Props["onSave"]; freezeUnconfirmed: boolean;
+}) {
   const [id, setId] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const moveFocus = useRef(false);
@@ -38,7 +41,7 @@ function PlayPanel({ activities, onSave }: { activities: BrincaActivity[]; onSav
     if (moveFocus.current && !id) { heading.current?.focus(); moveFocus.current = false; }
   }, [id]);
   return <section className="bm-panel" aria-label="BrincaMente">
-    {activity ? <Activity key={id} activity={activity} onSave={onSave} onExit={() => {
+    {activity ? <Activity key={id} activity={activity} onSave={onSave} freezeUnconfirmed={freezeUnconfirmed} onExit={() => {
       moveFocus.current = true;
       setId("");
     }} /> : <>
@@ -61,8 +64,8 @@ function PlayPanel({ activities, onSave }: { activities: BrincaActivity[]; onSav
   </section>;
 }
 
-function Activity({ activity, onSave, onExit }: {
-  activity: BrincaActivity; onSave: Props["onSave"]; onExit: () => void;
+function Activity({ activity, onSave, onExit, freezeUnconfirmed }: {
+  activity: BrincaActivity; onSave: Props["onSave"]; onExit: () => void; freezeUnconfirmed: boolean;
 }) {
   const [phase, setPhase] = useState<"guide" | "play" | "record" | "saved">("guide");
   const [round, setRound] = useState(0);
@@ -71,6 +74,7 @@ function Activity({ activity, onSave, onExit }: {
   const [outcome, setOutcome] = useState<BrincaOutcome | "">("");
   const [seconds, setSeconds] = useState("");
   const [observation, setObservation] = useState("");
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
@@ -97,7 +101,10 @@ function Activity({ activity, onSave, onExit }: {
       await onSave({ activityId: activity.id, outcome, engagementSeconds: duration, observation: observation.trim() });
       setPhase("saved");
     } catch {
-      setError("O registro não foi confirmado. Seu relato continua aqui. Tente novamente.");
+      setUnconfirmed(true);
+      setError(freezeUnconfirmed
+        ? "O envio ainda não foi confirmado. Seu relato está nesta tela. Tente novamente para confirmar o mesmo envio."
+        : "O registro não foi confirmado. Seu relato continua aqui. Tente novamente.");
     } finally {
       setSaving(false);
       lock.current = false;
@@ -145,7 +152,7 @@ function Activity({ activity, onSave, onExit }: {
     </>}
     {phase === "record" && <form onSubmit={save}>
       <p>Conte o que aconteceu. Este relato não é uma avaliação.</p>
-      <fieldset disabled={saving}>
+      <fieldset disabled={saving || (unconfirmed && freezeUnconfirmed)}>
         <legend>Como foi nesta vez?</legend>
         {BRINCAMENTE_OUTCOMES.map(v => (
           <label className="bm-radio" key={v}><input required type="radio" name="brinca-outcome" value={v}
@@ -163,7 +170,7 @@ function Activity({ activity, onSave, onExit }: {
       {error && <p role="alert">{error}</p>}
       <div className="bm-actions">
         <button className="bm-primary" type="submit" disabled={saving}>{saving ? "Enviando…" : "Enviar registro"}</button>
-        <button type="button" disabled={saving} onClick={onExit}>Sair sem enviar</button>
+        <button type="button" disabled={saving || (unconfirmed && freezeUnconfirmed)} onClick={onExit}>Sair sem enviar</button>
       </div>
     </form>}
     {phase === "saved" && <button type="button" onClick={onExit}>Voltar às brincadeiras</button>}
