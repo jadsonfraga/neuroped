@@ -261,6 +261,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { accessMode, isAuthenticated, isLoading, logout, user } = useAuth();
   // Login de visitante: só escalas. Sem clínica, sem páginas institucionais.
   const isVisitor = user?.role === "visitor";
+  // Superfície de login: nasce sem o chrome do shell. A regra
+  // `body:has([data-testid='signature-login'])` de app-store-finish.css
+  // define o estado final dessa rota (sidebar fora, margem/padding do
+  // <main> zerados); montar o shell COM chrome para a regra removê-lo no
+  // frame seguinte arrastava o conteúdo inteiro por 256px (CLS 0,19 no
+  // desktop, medido na Missão 9,0 — frente performance/desktop). O shell
+  // já nasce no estado final; a regra CSS segue como rede de segurança.
+  const isLoginSurface = location === "/login";
   const isClinicalNotice = !isPublicRoute(location) && !isVisitor &&
     (isAuthenticated || (accessMode === "local" && isMasterPinUnlocked()));
   const { soundOn, toggleSound } = useUiPreferences();
@@ -586,6 +594,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <header
         ref={mobileHeaderRef}
         className="dark np-app-mobile-header print:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 h-14 border-b border-sidebar-border bg-sidebar/95 backdrop-blur-md lg:hidden"
+        style={isLoginSurface ? { display: "none" } : undefined}
       >
         <div className="flex items-center gap-3">
           <motion.div
@@ -736,6 +745,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           "w-64",
         ].join(" ")}
         style={{
+          display: isLoginSurface ? "none" : undefined,
           boxShadow: mobileOpen
             ? "0 0 60px hsl(var(--foreground) / 0.25)"
             : undefined,
@@ -1208,6 +1218,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         tabIndex={-1}
         aria-label="Conteúdo principal"
         className={`np-app-main flex-1 min-w-0 transition-all duration-300 pt-14 lg:pt-0 print:!ml-0 print:!pt-0 ${collapsed ? "lg:ml-16" : "lg:ml-64"}`}
+        style={isLoginSurface ? { marginLeft: 0, paddingTop: 0 } : undefined}
       >
         {showClinicalFlow && (
           <div className="sticky top-14 lg:top-0 z-30 border-b border-border bg-background/90 backdrop-blur px-3 py-2">

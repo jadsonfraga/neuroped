@@ -100,8 +100,8 @@ export default function SobrePage() {
           <div className="asset-proportion-box h-20 w-20 flex-shrink-0 overflow-hidden rounded-2xl border-4 border-background bg-white shadow-2xl">
             <img src={drJadsonMasterShieldLogo} alt="Dr. Jadson Fraga" className="no-zoom-media h-full w-full object-contain" />
           </div>
-          <div>
-            <Badge className="mb-1 border-amber-500/30 bg-amber-500/20 text-amber-600 dark:text-amber-400">
+          <div className="min-w-0">
+            <Badge className="mb-1 max-w-full whitespace-normal border-amber-500/30 bg-amber-500/20 text-amber-600 dark:text-amber-400">
               <Star className="mr-1 h-3 w-3" /> Neuropediatria infantil em Petrolina
             </Badge>
             <h1 className="text-xl font-bold text-foreground">{PUBLIC_IDENTITY.doctorName}</h1>
@@ -297,9 +297,9 @@ export default function SobrePage() {
 
           <div className="grid gap-3">
             <div className="space-y-2 rounded-xl border bg-muted/50 p-4">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <MapPin className="h-4 w-4 text-primary" />
-                <span className="text-sm font-bold text-foreground">{PUBLIC_IDENTITY.clinicName} · {PUBLIC_IDENTITY.cityLine}</span>
+                <span className="min-w-0 text-sm font-bold text-foreground">{PUBLIC_IDENTITY.clinicName} · {PUBLIC_IDENTITY.cityLine}</span>
                 <Badge variant="outline" className="text-[10px]">Principal</Badge>
               </div>
               <p className="pl-6 text-xs text-muted-foreground">{PUBLIC_IDENTITY.addressLine}</p>
