@@ -3099,6 +3099,17 @@ html:not(.dark) body {
     0 34px 64px -36px hsl(0 0% 0% / 0.9);
 }
 
+/* Assinatura decorativa da Sobre (frente da avaliação 7,5 para 9,0,
+   18/12/2026): o JPEG da assinatura tem fundo branco próprio. No claro ele
+   se funde ao cartão; no escuro virava um bloco branco destoante. O
+   tratamento é só do escuro: inverter a imagem e misturar em screen
+   dissolve o fundo (que vira preto, transparente na mistura) e deixa o
+   traço em claro sobre o cartão escuro. Sem cor nova, sem tocar no claro. */
+.dark .np-signature-decorative {
+  filter: invert(1);
+  mix-blend-mode: screen;
+}
+
 /* Chip de atendimento: onde o cuidado acontece, dito sem abrir outra página. */
 .np-hero-place {
   display: flex;
