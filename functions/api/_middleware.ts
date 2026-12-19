@@ -163,6 +163,13 @@ function roleFailure(request: Request, user: PublicUser): Response | null {
   const isFollowupReceiptWrite =
     (user.role === "operator" || user.role === "reader") &&
     path === "/api/operations/followup-receipts" && method === "POST";
+  // A recepção libera/revoga brincadeiras do BrincaMente (ato operacional);
+  // a rota tem seu próprio gate de membership (brincamente.release) e não
+  // concede leitura de relatos nem de notas clínicas.
+  const isBrincamenteReleaseWrite =
+    user.role === "operator" &&
+    path === "/api/live/brincamente" &&
+    (method === "POST" || method === "PATCH");
 
   if (
     isWrite &&
@@ -172,6 +179,7 @@ function roleFailure(request: Request, user: PublicUser): Response | null {
     !isOwnProfileWrite &&
     !isDelegatedOperationalWrite &&
     !isFollowupReceiptWrite &&
+    !isBrincamenteReleaseWrite &&
     !canWriteClinicalData(user)
   ) {
     return apiError("Perfil sem permissão para alterar dados clínicos.", "FORBIDDEN", 403);
