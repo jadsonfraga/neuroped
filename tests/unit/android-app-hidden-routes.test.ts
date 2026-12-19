@@ -24,9 +24,13 @@ const mod = await import("../../client/src/lib/androidApp.ts");
 const { isAndroidLaunch, detectAndroidApp, isAndroidApp, isHiddenRouteInAndroid, visibleInAndroidApp, ANDROID_HIDDEN_ROUTES, __resetAndroidAppForTests } = mod;
 
 // Sinais do TWA: parametro do launchUrl ou referrer do pacote. Nada mais liga.
+// Package id unificado em 2026-12-18 (antes de qualquer upload): so o pacote
+// novo e origem Android aceita; o anterior foi substituido e NAO liga o modo.
+const OLD_PACKAGE = ["br.com.", "super", "neuroped", ".app"].join("");
 assert.equal(isAndroidLaunch({ search: "?app=android", referrer: "" }), true);
-assert.equal(isAndroidLaunch({ search: "", referrer: "android-app://br.com.superneuroped.app/" }), true);
-assert.equal(isAndroidLaunch({ search: "", referrer: "android-app://br.com.superneuroped.app.outro/" }), false);
+assert.equal(isAndroidLaunch({ search: "", referrer: "android-app://br.com.neuroped.app/" }), true);
+assert.equal(isAndroidLaunch({ search: "", referrer: "android-app://br.com.neuroped.app.outro/" }), false);
+assert.equal(isAndroidLaunch({ search: "", referrer: `android-app://${OLD_PACKAGE}/` }), false, "pacote antigo nao e mais origem Android aceita");
 assert.equal(isAndroidLaunch({ search: "", referrer: "" }), false);
 assert.equal(isAndroidLaunch({ search: "?app=ios", referrer: "https://www.google.com/" }), false);
 assert.equal(isAndroidLaunch({ search: "", referrer: "android-app://com.google.android.gm/" }), false, "outro app Android (ex.: Gmail) nao liga o modo");
