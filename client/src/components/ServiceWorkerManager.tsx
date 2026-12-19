@@ -3,6 +3,27 @@ import { RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const VERSION_KEY = "neuroped:sw-version";
+const DISMISS_KEY = "neuroped:sw-update-dismissed";
+
+// Dispensa do aviso de atualização, lembrada por versão durante a sessão:
+// fechar o banner não pode ser desfeito pelo poll de 15 min, pela volta da
+// aba ou pelo evento "online" — todos reanunciam a mesma versão. Uma versão
+// DIFERENTE da dispensada volta a avisar normalmente.
+function wasUpdateDismissed(version: string): boolean {
+  try {
+    return sessionStorage.getItem(DISMISS_KEY) === version;
+  } catch {
+    return false;
+  }
+}
+
+function dismissUpdate(version: string): void {
+  try {
+    sessionStorage.setItem(DISMISS_KEY, version);
+  } catch {
+    // Sem persistência disponível, a dispensa vale só em memória nesta sessão.
+  }
+}
 
 interface UpdateInfo {
   version: string;
@@ -173,7 +194,7 @@ export function ServiceWorkerManager() {
       } catch {
         // Sem persistência, a atualização ainda pode ser aplicada normalmente.
       }
-      if (previous && previous !== version) setUpdate({ version });
+      if (previous && previous !== version && !wasUpdateDismissed(version)) setUpdate({ version });
     };
 
     const handleMessage = (event: MessageEvent) => {
@@ -214,7 +235,7 @@ export function ServiceWorkerManager() {
           askCurrentVersion();
           // Worker novo aguardando (sem assumir a aba): só avisa no banner.
           const announceWaiting = () => {
-            if (registration.waiting && navigator.serviceWorker.controller) {
+            if (registration.waiting && navigator.serviceWorker.controller && !wasUpdateDismissed("aguardando-confirmacao")) {
               setUpdate({ version: "aguardando-confirmacao" });
             }
           };
@@ -300,7 +321,7 @@ export function ServiceWorkerManager() {
       >
         {confirmingUnsaved ? "Atualizar mesmo assim" : "Atualizar"}
       </Button>
-      <Button variant="ghost" size="icon" onClick={() => { setUpdate(null); setConfirmingUnsaved(false); }} aria-label="Fechar aviso de atualização" className="h-11 w-11 shrink-0">
+      <Button variant="ghost" size="icon" onClick={() => { dismissUpdate(update.version); setUpdate(null); setConfirmingUnsaved(false); }} aria-label="Fechar aviso de atualização" className="h-11 w-11 shrink-0">
         <X className="h-4 w-4" />
       </Button>
     </aside>
