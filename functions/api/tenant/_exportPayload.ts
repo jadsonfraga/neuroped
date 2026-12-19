@@ -54,7 +54,7 @@ export interface TenantExportCounts {
  * clínica em uma tabela ainda listada aqui.
  */
 export const EXPORT_UNCOVERED_CLINIC_TABLES: ReadonlyArray<string> = [
-  "live_brincamente_assignments", "live_brincamente_sessions", "live_brincamente_family_audit",
+  "live_brincamente_releases", "live_brincamente_sessions",
 ];
 
 /** Só a ausência da tabela consultada representa schema anterior à migração. */
