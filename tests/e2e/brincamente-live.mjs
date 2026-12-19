@@ -1,4 +1,9 @@
-/** Chromium + compiled Cloudflare Pages + isolated D1; no live records/network. */
+/** Chromium + compiled Cloudflare Pages + isolated D1; no live records/network.
+ * Portado na reconciliação da #1971 sobre o contrato vigente da #1969:
+ * liberações em live_brincamente_releases (status), relatos em
+ * live_brincamente_sessions (release_id + client_request_id), API de equipe
+ * com activityIds/lista de releases/relatos e API da família com
+ * {activityId, outcome, engagementSeconds, observation, clientRequestId}. */
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync, mkdirSync } from "node:fs";
@@ -21,10 +26,13 @@ const A = "paciente-alfa", B = "paciente-alfa-dois", C = "paciente-beta";
 const store = await fixture();
 const alpha = (patientId = A) => ({clinicId: ALFA,patientId});
 const today = followupToday();
-const yob = Number(today.slice(0,4)) - 5;
+// Nascimento exatamente 48 meses antes de hoje (dia limitado a 28): a faixa
+// etária do catálogo é revalidada no servidor e no componente.
+const [ty, tm, td] = today.split("-").map(Number);
+const birthDate = `${ty - 4}-${String(tm).padStart(2, "0")}-${String(Math.min(td, 28)).padStart(2, "0")}`;
 const note = "Brincadeira sintética: pediu para ver a figura de novo.";
-const ineligible = "letras-e-numeros-escolhas";
-const eligible = "lembra-duas";
+const activity = "iguais-da-sala";
+const activityTitle = "Cadê o igual?";
 const workers = [];
 let server, browser;
 let escaped = false;
@@ -38,7 +46,7 @@ async function worker(flag) {
     outboundService: async () => { escaped = true; return new Response(null, { status: 418 }); },
     bindings: {
       ENVIRONMENT: "production", CLINICAL_LIVE_ENABLED: "true", FOLLOWUP_CHECKIN_ENABLED: "true",
-      NEUROPED_JWT_SECRET: randomBytes(48).toString("base64url"),
+      NEUROPED_JWT_SECRET: <redacted>
       CLINICAL_DATA_KEY: dataKey, CLINICAL_DATA_KEY_ID: "k-mc-1", CLINICAL_INDEX_KEY: indexKey,
       ...(flag === undefined ? {} : {BRINCAMENTE_ENABLED:flag}),
     },
@@ -70,7 +78,8 @@ async function worker(flag) {
   const migration = readFileSync("db/migrations/0056_brincamente.sql","utf8");
   const chunks = migration.split(/(?=^CREATE (?:TABLE|UNIQUE INDEX|INDEX|TRIGGER) )/m)
     .map(x=>x.replace(/^--[^\n]*$/gm,"").trim()).filter(Boolean);
-  assert.ok(chunks.some(s=>s.startsWith("CREATE TRIGGER")));
+  assert.ok(chunks.some(s=>s.startsWith("CREATE TABLE IF NOT EXISTS live_brincamente_releases")));
+  assert.ok(chunks.some(s=>s.startsWith("CREATE TABLE IF NOT EXISTS live_brincamente_sessions")));
   await db.batch(chunks.map(sql=>db.prepare(sql)));
   return { mf, db };
 }
@@ -80,7 +89,7 @@ try {
   const hash = await hashPassword(password);
   store.raw.prepare("UPDATE users SET password_hash=?,email_verified_at=?").run(hash,new Date().toISOString());
   for (const [id,clinic,user] of [[A,ALFA,"owner-a"],[B,ALFA,"owner-a"],[C,BETA,"owner-b"]]) {
-    const cipher = await encryptClinicalJson(profileEnv,clinic,"patient-profile:"+id,{name:"Criança fictícia "+id,birthDate:yob+"-01-01"});
+    const cipher = await encryptClinicalJson(profileEnv,clinic,"patient-profile:"+id,{name:"Criança fictícia "+id,birthDate});
     store.raw.prepare("INSERT INTO live_patients(id,clinic_id,created_by_user_id,profile_encrypted) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET profile_encrypted=excluded.profile_encrypted")
       .run(id,clinic,user,cipher);
   }
@@ -115,33 +124,25 @@ try {
     return ctx;
   }
   const staff=await context("203.0.113.10");
-  const page=await staff.newPage();
-  page.setDefaultTimeout(15000);
-  await page.goto(origin+"/?next="+encodeURIComponent("/prontuario?patientId="+A)+"#/login");
-  await page.locator("#login-email").fill("owner-a@example.test");
-  await page.locator("#login-password").fill(password);
-  const authResponse=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/auth/login"&&r.request().method()==="POST");
-  await page.getByTestId("login-form").locator('button[type="submit"]').click();
-  const logged=await authResponse;
-  assert.equal(logged.status(),200);
-  const {accessToken}=await logged.json();
-  const auth={Authorization:"Bearer "+accessToken};
+  const loginOwner=await staff.request.post(origin+"/api/auth/login",{data:{email:"owner-a@example.test",password}});
+  assert.equal(loginOwner.status(),200);
+  const auth={Authorization:"Bearer "+(await loginOwner.json()).accessToken};
   const target="/api/live/brincamente";
   const endpoint="/api/public-brincamente";
-  const q=scope=>target+"?"+new URLSearchParams(scope);
-  const region=page.getByRole("region",{name:"BrincaMente no seguimento"});
-  await region.waitFor().catch(async error=>{ console.error("Tela após login",page.url(),(await page.locator("body").innerText()).slice(0,1500)); throw error; });
-  const invalidAge=await staff.request.post(origin+target,{headers:auth,data:{...alpha(),activityId:ineligible}});
-  assert.equal(invalidAge.status(),422);
+  const q=(scope,view)=>target+"?"+new URLSearchParams({...scope,view});
 
-  await region.getByLabel("Escolher brincadeira para liberar").selectOption(eligible);
-  const assigning=page.waitForResponse(r=>new URL(r.url()).pathname===target&&r.request().method()==="POST");
-  await region.getByRole("button",{name:"Liberar brincadeira",exact:true}).click();
-  const assignment=await assigning;
-  assert.equal(assignment.status(),201);
-  const assignmentId=(await assignment.json()).data.id;
-  await region.getByRole("status").getByText("Brincadeira liberada.").waitFor();
-  assert.equal(await db.prepare("SELECT patient_id FROM live_brincamente_assignments WHERE id=?").bind(assignmentId).first("patient_id"),A);
+  // Liberação pela API de equipe (contrato vigente): activityIds, 201.
+  const invalidRelease=await staff.request.post(origin+target,{headers:auth,data:{...alpha(),activityIds:["nao-existe"]}});
+  assert.equal(invalidRelease.status(),400);
+  const releasing=await staff.request.post(origin+target,{headers:auth,data:{...alpha(),activityIds:[activity]}});
+  assert.equal(releasing.status(),201,await releasing.text());
+  assert.deepEqual((await releasing.json()).data.created,[activity]);
+  const releasesList=await staff.request.get(origin+q(alpha(),"releases"),{headers:auth});
+  assert.equal(releasesList.status(),200);
+  const release=(await releasesList.json()).data.releases.find(r=>r.activityId===activity&&r.status==="active");
+  assert.ok(release,"liberação ativa não encontrada");
+  const releaseId=release.id;
+  assert.equal(await db.prepare("SELECT patient_id FROM live_brincamente_releases WHERE id=?").bind(releaseId).first("patient_id"),A);
 
   async function credentials(scope, headers=auth) {
     const r=await staff.request.post(origin+"/api/live/family-access",{headers,data:{...scope,consultationDate:today}});
@@ -162,9 +163,10 @@ try {
     const f=await familyApi(credentialsToTest,ip);
     const list=await f.ctx.request.get(origin+endpoint,{headers:f.headers});
     assert.equal(list.status(),200);
-    assert.deepEqual((await list.json()).data.released,[]);
+    assert.deepEqual((await list.json()).releasedIds,[]);
   }
 
+  // Fluxo real da família no navegador: login, aba, jogo, registro.
   const fam=await context("203.0.113.13",true);
   const play=await fam.newPage();
   play.setDefaultTimeout(15000);
@@ -172,67 +174,77 @@ try {
   await play.getByLabel("Login",{exact:true}).fill(a.login);
   await play.getByLabel("Código de acesso").fill(a.code);
   await play.getByRole("button",{name:"Entrar",exact:true}).click();
-  await play.locator("summary").filter({hasText:"BrincaMente"}).click();
-  await play.getByRole("button",{name:"Olhou, guardou!",exact:true}).click();
+  await play.goto(origin+"/#/portal-familia/brincamente");
+  await play.getByRole("button",{name:activityTitle,exact:true}).click();
   await play.getByRole("button",{name:"Começar a brincar"}).click();
-  await play.getByRole("button",{name:"Esconder o modelo e mostrar as escolhas"}).click();
-  await play.getByRole("button",{name:"Peixe",exact:true}).click();
+  await play.getByRole("group",{name:"Escolhas da brincadeira"}).locator("button").first().click();
   await play.getByRole("button",{name:"Parar e registrar"}).click();
   await play.getByRole("radio",{name:"fez com apoio",exact:true}).check();
-  await play.getByLabel("Observação livre").fill(note);
+  await play.getByLabel("Observação livre do adulto (opcional)").fill(note);
   await play.getByRole("button",{name:"Enviar registro"}).click();
   await play.getByRole("alert").waitFor();
   assert.ok(lost);
-  assert.equal(await db.prepare("SELECT COUNT(*) n FROM live_brincamente_sessions WHERE assignment_id=?").bind(assignmentId).first("n"),1);
+  assert.equal(await db.prepare("SELECT COUNT(*) n FROM live_brincamente_sessions WHERE release_id=?").bind(releaseId).first("n"),1);
   await play.getByRole("button",{name:"Enviar registro"}).click();
   await play.getByRole("heading",{name:"Registro recebido"}).waitFor();
-  const saved=await db.prepare("SELECT outcome,engagement_seconds,observation_encrypted FROM live_brincamente_sessions WHERE assignment_id=?")
-    .bind(assignmentId).all();
+  const saved=await db.prepare("SELECT outcome,engagement_seconds,observation_encrypted FROM live_brincamente_sessions WHERE release_id=?")
+    .bind(releaseId).all();
   assert.equal(saved.results.length,1);
   assert.equal(saved.results[0].outcome,"fez com apoio");
   assert.equal(saved.results[0].engagement_seconds,null);
   assert.ok(saved.results[0].observation_encrypted && !saved.results[0].observation_encrypted.includes(note));
-  await region.getByRole("button",{name:"Atualizar relatos"}).click();
-  await region.getByText(note,{exact:true}).waitFor();
   mkdirSync(BRINCA_E2E_ARTIFACTS,{recursive:true});
-  await region.screenshot({path:BRINCA_E2E_ARTIFACTS+"/01-seguimento-sintetico.png"});
-  await play.getByRole("region",{name:"BrincaMente",exact:true}).screenshot({path:BRINCA_E2E_ARTIFACTS+"/02-familia-sintetica.png"});
+  await play.getByRole("region",{name:"BrincaMente",exact:true}).screenshot({path:BRINCA_E2E_ARTIFACTS+"/01-familia-sintetica.png"});
 
-  const sibling=await staff.request.get(origin+q(alpha(B)),{headers:auth});
-  assert.deepEqual((await sibling.json()).data.sessions,[]);
-  const notTenant=await staff.request.get(origin+q({clinicId:BETA,patientId:C}),{headers:auth});
+  // Releitura profissional: relato descriptografado, fonte identificada.
+  const reports=await staff.request.get(origin+q(alpha(),"reports"),{headers:auth});
+  assert.equal(reports.status(),200);
+  const reportList=(await reports.json()).data.reports;
+  assert.equal(reportList.length,1);
+  assert.equal(reportList[0].observation,note);
+  assert.equal(reportList[0].source,"registro da família");
+  assert.equal(reportList[0].activityTitle,activityTitle);
+
+  // Isolamento: irmão sem liberação, outra clínica, recepção sem leitura.
+  const sibling=await staff.request.get(origin+q(alpha(B),"releases"),{headers:auth});
+  assert.deepEqual((await sibling.json()).data.releases,[]);
+  const notTenant=await staff.request.get(origin+q({clinicId:BETA,patientId:C},"releases"),{headers:auth});
   assert.ok([403,404].includes(notTenant.status()));
   const assistant=await staff.request.post(origin+"/api/auth/login",{data:{email:"sec-a@example.test",password}});
   assert.equal(assistant.status(),200);
-  const secretary=await staff.request.get(origin+q(alpha()),{headers:{Authorization:"Bearer "+(await assistant.json()).accessToken}});
-  assert.ok([403,404].includes(secretary.status()));
+  const secretaryAuth={Authorization:"Bearer "+(await assistant.json()).accessToken};
+  const secretaryReports=await staff.request.get(origin+q(alpha(),"reports"),{headers:secretaryAuth});
+  assert.equal(secretaryReports.status(),403);
+  const secretaryReleases=await staff.request.get(origin+q(alpha(),"releases"),{headers:secretaryAuth});
+  assert.equal(secretaryReleases.status(),200);
 
-  await region.getByRole("button",{name:"Revogar liberação: Olhou, guardou!"}).click();
-  await region.getByRole("status").getByText("Liberação revogada.").waitFor();
+  // Revogação: a família perde a brincadeira na hora; reenvio tardio é negado.
+  const revoking=await staff.request.patch(origin+target,{headers:auth,data:{...alpha(),action:"revoke_release",releaseId}});
+  assert.equal(revoking.status(),200,await revoking.text());
   const liveFamily=await familyApi(a,"203.0.113.14");
   const stale = await liveFamily.ctx.request.post(origin+endpoint,{headers:liveFamily.headers,data:{
-    assignmentId,requestId:randomUUID(),outcome:"não observado",engagementSeconds:0,observation:null,
+    activityId,clientRequestId:randomUUID(),outcome:"não observado",engagementSeconds:0,observation:"",
   }});
-  assert.equal(stale.status(),404);
-  assert.equal(await db.prepare("SELECT COUNT(*) n FROM live_brincamente_sessions WHERE assignment_id=?").bind(assignmentId).first("n"),1);
+  assert.equal(stale.status(),403);
+  assert.equal(await db.prepare("SELECT COUNT(*) n FROM live_brincamente_sessions WHERE release_id=?").bind(releaseId).first("n"),1);
   const noLonger=await liveFamily.ctx.request.get(origin+endpoint,{headers:liveFamily.headers});
-  assert.deepEqual((await noLonger.json()).data.released,[]);
+  assert.deepEqual((await noLonger.json()).releasedIds,[]);
   const noSession=await liveFamily.ctx.request.get(origin+endpoint);
   assert.equal(noSession.status(),401);
   await db.prepare("UPDATE family_access_sessions SET expires_at=? WHERE patient_id=? AND clinic_id=?").bind("2000-01-01T00:00:00.000Z",A,ALFA).run();
   const expired=await liveFamily.ctx.request.get(origin+endpoint,{headers:liveFamily.headers});
-  assert.equal(expired.status(),404);
+  assert.equal(expired.status(),410);
   for (const flag of [undefined,"false","TRUE"]) {
     const off=await worker(flag);
     const get=await off.mf.dispatchFetch("http://localhost"+endpoint,{headers:liveFamily.headers});
     const post=await off.mf.dispatchFetch("http://localhost"+endpoint,{method:"POST",headers:{
       ...liveFamily.headers,"Content-Type":"application/json",
-    },body:JSON.stringify({assignmentId,requestId:randomUUID(),outcome:"não observado",engagementSeconds:0,observation:null})});
-    assert.equal(get.status,401); assert.equal(post.status,401);
+    },body:JSON.stringify({activityId,clientRequestId:"req-flag-off-0001",outcome:"não observado",engagementSeconds:0,observation:""})});
+    assert.equal(get.status,503); assert.equal(post.status,503);
     assert.equal(await off.db.prepare("SELECT COUNT(*) n FROM live_brincamente_sessions").first("n"),0);
   }
   assert.equal(escaped,false);
-  console.log("BrincaMente real: 3 crianças, 2 clínicas, login, liberação, jogo, registro único após perda de resposta, releitura no Seguimento, revogação, expiração e flags.");
+  console.log("BrincaMente real: 3 crianças, 2 clínicas, liberação, jogo no navegador, registro único após perda de resposta, releitura profissional, revogação, expiração e flags.");
 } finally {
   await browser?.close();
   await server?.close();
