@@ -1,0 +1,40 @@
+name: BrincaMente · atividades mediadas
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/brincamente-mediado.yml'
+      - 'shared/brincamente/**'
+      - 'shared/cognitiva.ts'
+      - 'client/src/components/family/BrincaMente.tsx'
+      - 'client/src/components/family/brincamente.css'
+      - 'tests/unit/brincamente-*'
+      - 'tests/fixtures/brincamente/**'
+      - 'tests/e2e/brincamente.mjs'
+      - 'package-lock.json'
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  atividades-mediadas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: node --import tsx --test tests/unit/brincamente-{catalog.test.mjs,boundary.test.ts}
+      - run: npm exec -- vite build --config tests/fixtures/brincamente/vite.config.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/e2e/brincamente.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: brincamente-sintetico
+          path: /tmp/brincamente-artifacts/*.png

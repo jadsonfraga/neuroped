@@ -21,6 +21,8 @@ def validate(config):
         "SCALE_INVITE_REMINDER_ENABLED": "true",
         "DIARY_COMMENTS_ENABLED": "true",
         "SATISFACTION_SURVEY_ENABLED": "true",
+        # Seguimento Online: ligado por decisão do titular em 19/12/2026.
+        "FOLLOWUP_CHECKIN_ENABLED": "true",
     }
     assert config["ai"] == {"binding": "AI"}
     assert config["d1_databases"] == [{

@@ -133,6 +133,7 @@ jobs:
           VITE_CIRCUITO_COMPARTILHAVEL: "1"
           VITE_PLANO_FAMILIA: "1"
           VITE_DIARIO_COMENTARIO: "1"
+          VITE_FOLLOWUP_CHECKIN_ENABLED: "true"
         run: VITE_PIN_HASH= npm run build:client
 
       - name: Auditar carga inicial real do JavaScript

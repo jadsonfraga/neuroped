@@ -99,14 +99,14 @@ conteúdo e dados exibidos.
 
 ## Público-alvo e conteúdo
 
-- **Público-alvo: decisão pendente do Dr. Jadson — não marcar 18+ por
-  padrão.** O app Android abre o site inteiro, que hoje tem atividades
-  públicas feitas para a criança usar (brincadeiras, alfabetização, CAA).
-  Mapa por módulo e os caminhos em `politica-no-ar-publico-e-revisor.md`.
-  Recomendação para o primeiro teste interno: esconder no app Android os
-  módulos de uso direto pela criança e então declarar **18+**, porque aí o
-  app **não é dirigido a crianças**; se as brincadeiras ficarem, marcar as
-  faixas infantis reais e cumprir a Política para Famílias.
+- **Público-alvo: adultos (18+)**, decidido pelo Dr. Jadson em 2026-12-17
+  junto com esconder no app Android os módulos que a criança usa sozinha
+  (Brincando e Aprendendo, Missão Saúde, Do som à leitura e CAA ·
+  Vou Falar). Eles continuam no site pelo navegador. Com isso o app
+  **não é dirigido a crianças**: responsáveis e equipe usam; o Circuito Amanda fica,
+  porque é aplicado pelo profissional, com login. Não foi 18+ por padrão:
+  mapa por módulo em `politica-no-ar-publico-e-revisor.md`. Conferir no
+  teste interno que esses quatro módulos não aparecem no app.
 - Anúncios: **nenhum** (declarar "não contém anúncios").
 - App governamental: **não**.
 

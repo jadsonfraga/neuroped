@@ -19,6 +19,7 @@ import {
 } from "./lib/clinicalBrowserPersistencePolicy";
 import { isAuthorizedHost, printProprietaryNotice } from "./lib/domainGuard";
 import { pathDeepLinkToHash } from "./lib/pathDeepLink";
+import { detectAndroidApp } from "./lib/androidApp";
 import "./styles/fonts.css";
 import "./index.css";
 // Camada única de polimento global (consolidação B1, 2026-12-17): as 10 folhas
@@ -67,6 +68,9 @@ try {
     window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
 }
+
+// App Android (TWA): marca a aba antes do roteamento; no navegador não liga.
+detectAndroidApp();
 
 // Link por caminho (ex.: /agendar?provider=x) vira a rota por hash equivalente
 // antes de qualquer decisão de rota; sem isso, a família caía no login.

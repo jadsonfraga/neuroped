@@ -19,6 +19,10 @@ ATTENDANCE_CONFIRMATION_ENABLED = "true"
 SCALE_INVITE_REMINDER_ENABLED = "true"
 DIARY_COMMENTS_ENABLED = "true"
 SATISFACTION_SURVEY_ENABLED = "true"
+# Seguimento Online (check-in da família): ligado por decisão do titular em
+# 19/12/2026 ("autorizo ativar tudo"). Exige a migração 0055 aplicada pelo
+# workflow followup-checkin-d1.yml. Desligar: remover a linha e publicar.
+FOLLOWUP_CHECKIN_ENABLED = "true"
 
 [ai]
 binding = "AI"
