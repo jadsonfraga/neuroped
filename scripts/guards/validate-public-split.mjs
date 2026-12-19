@@ -61,6 +61,10 @@ const MUST_BE_PUBLIC = [
   "/marcos-desenvolvimento", "/caa",
   "/brincando-e-aprendendo", "/missao-saude",
   "/sobre", "/sobre-neuroped", "/servicos-clinica", "/termos", "/ajuda", "/acessibilidade", "/consentimento-lgpd",
+  // Qualidade e segurança (frente da avaliação 7,5→9,0, 18/12/2026): página
+  // institucional de princípios e fotos aprovadas; o painel interno de
+  // auditoria de assets segue restrito ao admin dentro da própria página.
+  "/qualidade",
   // Termos de Uso da assinatura e Política de Privacidade: quem vai se cadastrar
   // precisa lê-los antes de existir uma conta. Texto institucional, sem dado clínico.
   "/termos-de-uso", "/privacidade",

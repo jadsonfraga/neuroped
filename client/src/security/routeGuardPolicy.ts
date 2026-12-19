@@ -141,6 +141,7 @@ export const READER_CLINICAL_ROUTES = [
   "/classificacao/:id",
   "/ballard",
   "/biblioteca-clinica",
+  "/novidades-neuropediatria",
   "/biblioteca-instrumentos",
   "/espasticidade",
   "/classificacoes",
@@ -149,7 +150,6 @@ export const READER_CLINICAL_ROUTES = [
   "/pdae",
   "/eusm10",
   "/instrumentos-padronizados",
-  "/qualidade",
   // Superfície canônica de instrumento (ficha/aplicação). O reader sempre teve
   // acesso às páginas de escala (/mchat, /cars, /cbcl…) e às antigas fichas
   // nominais (/vineland, /wisc5…); ao consolidar tudo em /generic-scale/:id,
