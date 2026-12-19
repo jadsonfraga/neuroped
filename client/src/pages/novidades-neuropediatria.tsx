@@ -31,7 +31,7 @@ function CartaoNovidade({ item }: { item: NovidadeItem }) {
   const data = formatNovidadeData(item.dataPublicacao);
   return (
     <Card className="overflow-hidden">
-      <CardContent className="space-y-3 p-5 sm:p-6">
+      <CardContent className="space-y-3 p-5 pr-14 [overflow-wrap:anywhere] sm:p-6 sm:pr-14 2xl:pr-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           {data && <span className="font-semibold uppercase tracking-wide">{data}</span>}
           {item.periodico && (
@@ -105,11 +105,13 @@ export default function NovidadesNeuropediatriaPage() {
   }, []);
 
   return (
+    // pr-14 reserva a lateral dos cartões durante a rolagem. O botão fixo
+    // continua acessível sem cobrir títulos, citações ou o link da fonte.
     // pb-28: folga segura no fim da página para o botão flutuante da central
     // de assistência (fixo no canto inferior direito) nunca cobrir o último
     // cartão nem a nota de fonte ao rolar até o fim (rodada 2 mobile, 360px).
     <div className="space-y-6 pb-28">
-      <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-primary/15 via-chart-2/10 to-transparent p-6">
+      <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-primary/15 via-chart-2/10 to-transparent p-6 pr-14 [overflow-wrap:anywhere] 2xl:pr-6">
         <div className="mb-2 flex items-center gap-2">
           <Newspaper className="h-6 w-6 text-primary" aria-hidden="true" />
           <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -134,7 +136,7 @@ export default function NovidadesNeuropediatriaPage() {
 
       {estado.fase === "vazio" && (
         <Card>
-          <CardContent className="space-y-2 p-6 text-center sm:p-10">
+          <CardContent className="space-y-2 p-6 pr-14 text-center sm:p-10 sm:pr-14 2xl:pr-10">
             <Newspaper className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
             <h2 className="text-base font-bold">Nenhuma novidade por aqui ainda</h2>
             <p className="mx-auto max-w-md text-sm text-muted-foreground">
@@ -150,7 +152,7 @@ export default function NovidadesNeuropediatriaPage() {
           {estado.payload.itens.map((item) => (
             <CartaoNovidade key={item.pmid || item.url} item={item} />
           ))}
-          <p className="pt-2 text-center text-xs text-muted-foreground">
+          <p className="pt-2 pr-14 text-center text-xs 2xl:pr-0 text-muted-foreground">
             Fonte: PubMed (NCBI E-utilities). Títulos traduzidos automaticamente;
             prevalece sempre o texto original do artigo.
           </p>
