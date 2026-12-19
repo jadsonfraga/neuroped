@@ -233,7 +233,7 @@ export function dedupeArtigos(lista) {
 export function mergeNovidades(existentes, novos, limite = NOVIDADES_LIMIT) {
   const uniao = dedupeArtigos([...(novos ?? []), ...(existentes ?? [])]);
   uniao.sort((a, b) => String(b.dataPublicacao ?? "").localeCompare(String(a.dataPublicacao ?? "")));
-  return uniao.slice(0, Math.max(0, limite));
+  return uniao.slice(0, Math.max(0, limite)).map(({ resumo, resumoOriginal, ...referencia }) => referencia);
 }
 
 /**

@@ -4,6 +4,7 @@
 // para tradução e a cadeia de tradução com fallback honesto (sem provedor
 // disponível, o texto original volta marcado como não traduzido).
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   parsePubmedXml,
@@ -171,6 +172,24 @@ test("mergeNovidades prioriza os mais recentes, deduplica e respeita o teto", ()
   const merged = mergeNovidades(antigos, novos, 2);
   assert.deepEqual(merged.map((x) => x.pmid), ["12", "10"]);
   assert.ok(NOVIDADES_LIMIT >= 1 && NOVIDADES_LIMIT <= 50);
+});
+
+test("mergeNovidades remove resumos legados sem perder referências e faixas", () => {
+  const [item] = mergeNovidades([{ pmid: "1", titulo: "Título", url: "https://pubmed.ncbi.nlm.nih.gov/1/", periodico: "Revista", faixasEtarias: ["2-3"], resumo: "tradução", resumoOriginal: "abstract" }], []);
+  assert.equal("resumo" in item, false);
+  assert.equal("resumoOriginal" in item, false);
+  assert.equal(item.titulo, "Título");
+  assert.deepEqual(item.faixasEtarias, ["2-3"]);
+});
+
+test("JSON público versionado contém referências sem resumos", () => {
+  const payload = JSON.parse(readFileSync(new URL("../../client/public/data/novidades.json", import.meta.url), "utf8"));
+  assert.ok(payload.itens.length > 0);
+  for (const item of payload.itens) {
+    assert.ok(item.titulo && item.periodico && item.url);
+    assert.equal("resumo" in item, false);
+    assert.equal("resumoOriginal" in item, false);
+  }
 });
 
 test("chunkText divide textos longos sem cortar palavras e sem perder conteúdo", () => {
