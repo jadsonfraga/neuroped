@@ -30,3 +30,28 @@ Este commit de registro re-dispara a rodada integral. Nenhum teste foi
 enfraquecido, nenhum arquivo da frente foi alterado por causa dos
 vermelhos. Se os mesmos jobs morrerem cedo de novo, a leitura do log de
 um deles (navegador logado) nomeia o passo exato.
+
+## Correção do registro (mesma noite, após leitura do comentário do PR Check)
+
+A rodada 2 repetiu mortes precoces (portal-alfabetizacao 31 s pela 3ª vez;
+Build & Lint 99 s; Verify 4 min 39 s; tenant-isolation 4 min 27 s), MAS o
+comentário automático do PR Check (tabela de etapas) nomeou uma falha REAL
+desta frente, que a primeira versão deste registro não podia ver sem o log:
+
+- **Etapa "Acesso fail-closed" ❌** — o guarda independente
+  `scripts/guards/validate-public-split.mjs` mantém o contrato exato das
+  rotas públicas (`MUST_BE_PUBLIC`): uma rota nova na allowlist sem registro
+  no contrato é rejeitada por desenho ("Rota pública não aprovada pelo
+  contrato independente"). As demais etapas do PR Check passaram
+  (TypeScript ✅, Build ✅, Lint ✅, Functions ✅, Conecta ✅, Clinical
+  Core ✅, Agenda ✅, Migrations ✅).
+
+**Correção na causa raiz:** `/novidades` e `/novidades-neuropediatria`
+registradas em `MUST_BE_PUBLIC` com a justificativa da frente (página
+editorial do PubMed, sem dado clínico) — o guarda volta a passar localmente
+(38 rotas públicas exatas) sem nenhuma trava removida: o contrato continua
+rejeitando qualquer rota pública não registrada.
+
+Os demais vermelhos seguem com a assinatura de morte precoce de runner
+(início no mesmo minuto, duração incompatível com a carga), sem relação
+com esta correção; a rodada seguinte a este commit os reexecuta.
