@@ -44,8 +44,8 @@ export interface TenantExportCounts {
  * `collectTenantExportPayload` AINDA NÃO leva no payload. S12B (2026-09-26,
  * docs/audits/SAAS_TENANCY_AUDIT_2026-09-26.md#LTB-02) cobriu as oito
  * originais — documentos versionados, avaliações e respostas,
- * convites/submissões de intake e de escala remota — então esta lista está
- * vazia hoje. Ela continua existindo como o ponto de extensão: um domínio
+ * convites/submissões de intake e de escala remota. Os registros do
+ * BrincaMente permanecem bloqueados até prova da integração LGPD. Ela continua existindo como o ponto de extensão: um domínio
  * clínico NOVO com `clinic_id` deve entrar aqui primeiro (fail-closed no
  * purge e `complete: false` no export) e só sair quando
  * `collectTenantExportPayload` de fato o levar no payload. A mesma lista é
@@ -53,7 +53,9 @@ export interface TenantExportCounts {
  * 'clinic' recusa (EXPORT_MANIFEST_INCOMPLETE) se sobrar qualquer linha da
  * clínica em uma tabela ainda listada aqui.
  */
-export const EXPORT_UNCOVERED_CLINIC_TABLES: ReadonlyArray<string> = [];
+export const EXPORT_UNCOVERED_CLINIC_TABLES: ReadonlyArray<string> = [
+  "live_brincamente_releases", "live_brincamente_sessions",
+];
 
 /** Só a ausência da tabela consultada representa schema anterior à migração. */
 export function isMissingExportTable(error: unknown, table: string): boolean {
@@ -73,10 +75,10 @@ export function validExportRowCount(row: { n: number } | null): number {
  * Conta, por tabela, quantas linhas da clínica ficam FORA do payload
  * exportado hoje. Tabela ausente neste banco conta como zero — o objetivo é
  * nunca afirmar incompletude por um schema mais antigo, só pela lacuna real.
- * `tables` tem `EXPORT_UNCOVERED_CLINIC_TABLES` (hoje vazia, ver acima) como
+ * `tables` tem `EXPORT_UNCOVERED_CLINIC_TABLES` (ver acima) como
  * padrão; o parâmetro existe para o teste exercitar as duas ramificações de
- * erro (tabela ausente vs. coluna ausente) mesmo quando a lista real de
- * produção não tem nenhum membro para isso.
+ * erro (tabela ausente vs. coluna ausente) sem depender de quais tabelas a lista real de
+ * de produção contém.
  */
 export async function countExportUncoveredRows(
   db: D1Database,
@@ -496,6 +498,27 @@ export async function collectTenantExportPayload(
     }
   }
 
+  // A single schema row, as in followupExportSchema: known types only.
+  // The same read is repeated in the transaction to detect migration races.
+  type UncoveredSchema = Record<string, string | null>;
+  const uncoveredSchemaQuery = () => db.prepare(
+    `SELECT ${EXPORT_UNCOVERED_CLINIC_TABLES.map((_, index) =>
+      `(SELECT type FROM sqlite_master WHERE name = ? COLLATE NOCASE) AS t${index}`).join(", ")}`,
+  ).bind(...EXPORT_UNCOVERED_CLINIC_TABLES);
+  const readUncoveredSchema = (row: UncoveredSchema | null | undefined): Array<string | null> | null => {
+    if (!row) return null;
+    const types = EXPORT_UNCOVERED_CLINIC_TABLES.map((_, index) => row[`t${index}`]);
+    return types.every(type => type === "table" || type === null) ? types : null;
+  };
+  let uncoveredSchema: Array<string | null>;
+  try {
+    const discovery = readUncoveredSchema(await uncoveredSchemaQuery().first<UncoveredSchema>());
+    if (!discovery) return coverageFailure();
+    uncoveredSchema = discovery;
+  } catch {
+    return coverageFailure();
+  }
+  const uncoveredPresent = new Set(EXPORT_UNCOVERED_CLINIC_TABLES.filter((_, index) => uncoveredSchema[index] === "table"));
   let snapshot: D1Result[];
   const followupOffset = 19 + EXPORT_UNCOVERED_CLINIC_TABLES.length;
   try {
@@ -648,18 +671,18 @@ export async function collectTenantExportPayload(
              FROM live_retention_policies WHERE clinic_id = ? LIMIT 1`,
         )
         .bind(clinicId),
-      ...EXPORT_UNCOVERED_CLINIC_TABLES.map((table) =>
-        db
-          .prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE clinic_id = ?`)
-          .bind(clinicId),
+      ...EXPORT_UNCOVERED_CLINIC_TABLES.map((table) => uncoveredPresent.has(table)
+        ? db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE clinic_id = ?`).bind(clinicId)
+        : db.prepare("SELECT 0 AS n"),
       ),
       followupExportSchema(db),
       followup.count,
       followup.agreements,
       followup.changes,
+      uncoveredSchemaQuery(),
     ]);
     if (
-      snapshot.length !== followupOffset + 4 ||
+      snapshot.length !== followupOffset + 5 ||
       snapshot.some(
         (result) => !result.success || !Array.isArray(result.results),
       )
@@ -693,6 +716,10 @@ export async function collectTenantExportPayload(
   const followupCounts = rows<FollowupCounts>(followupOffset + 1)[0];
   const followupAgreementRows = rows<FollowupAgreementExportRow>(followupOffset + 2);
   const followupChangeRows = rows<FollowupChangeExportRow>(followupOffset + 3);
+  // Never certify completeness if a pending migration appeared during export.
+  if (JSON.stringify(readUncoveredSchema(rows<UncoveredSchema>(followupOffset + 4)[0])) !== JSON.stringify(uncoveredSchema)) {
+    return coverageFailure();
+  }
   // A migration may have committed after discovery. Verify the schema in the
   // snapshot before accepting any empty projection based on discovery.
   if (!snapshotSchema || snapshotSchema.agreements !== followupSchema.agreements ||
@@ -708,7 +735,7 @@ export async function collectTenantExportPayload(
       EXPORT_UNCOVERED_CLINIC_TABLES.map((table, index) => [
         table,
         validExportRowCount(rows<{ n: number }>(19 + index)[0] ?? null),
-      ]),
+      ] as const).filter(([, count]) => count > 0),
     );
   } catch {
     return coverageFailure();
