@@ -47,10 +47,11 @@ const SYNTHETIC_PERMISSIONS_BY_ROLE = {
     "clinical.read",
     "clinical.write",
     "outcomes.read",
+    "brincamente.release",
   ],
-  professional: ["clinical.read", "clinical.write", "outcomes.read"],
-  // Secretaria/recepção: nenhuma permissão de tenant (agenda e cadastro vivem no módulo de operações).
-  assistant: [],
+  professional: ["clinical.read", "clinical.write", "outcomes.read", "brincamente.release"],
+  // Secretaria/recepção: só a liberação do BrincaMente (agenda e cadastro vivem no módulo de operações).
+  assistant: ["brincamente.release"],
 };
 
 const CLINIC_PRIMARY = {
@@ -1035,6 +1036,62 @@ export function createSyntheticClinicalApi(scenario = {}) {
       }
       send(response, 200, { data: [], unseenUploads: 0, unreadFamilyMessages: 0 });
       return true;
+    }
+
+    if (pathname === "/api/live/brincamente") {
+      // BrincaMente sintético: catálogo reduzido e um relato fictício, só para
+      // exercitar o painel real no prontuário (o contrato é o da API real).
+      const catalogoSintetico = [
+        { id: "iguais-da-sala", title: "Cadê o igual?", group: "pareamento-identico", level: "primeiros-passos", fromBand: "b08", toBand: "b11" },
+        { id: "lembra-duas", title: "Olhou, guardou!", group: "memoria-visual", level: "primeiros-passos", fromBand: "b08", toBand: "b11" },
+        { id: "letras-e-numeros-escolhas", title: "Letras e números com escolhas", group: "letras-numeros", level: "mais-escolhas", fromBand: "b12", toBand: "b14" },
+      ];
+      state.brincamenteReleases ??= new Map();
+      const liberacoesDe = (patientId) => {
+        if (!state.brincamenteReleases.has(patientId)) {
+          state.brincamenteReleases.set(patientId, patientId === "paciente-sintetico-alfa"
+            ? [{ id: "liberacao-sintetica-1", activityId: "iguais-da-sala", status: "active", releasedByUserId: user.id, createdAt: "2026-12-10T13:00:00.000Z", revokedAt: null }]
+            : []);
+        }
+        return state.brincamenteReleases.get(patientId);
+      };
+      if (request.method === "GET" && searchParams.get("view") === "reports") {
+        const reports = searchParams.get("patientId") === "paciente-sintetico-alfa"
+          ? [{ id: "relato-sintetico-1", activityId: "iguais-da-sala", activityTitle: "Cadê o igual?", outcome: "fez com apoio", engagementSeconds: 43, observation: "Relato sintético de demonstração.", createdAt: "2026-12-12T15:30:00.000Z", source: "registro da família" }]
+          : [];
+        send(response, 200, { data: { reports } });
+        return true;
+      }
+      if (request.method === "GET") {
+        send(response, 200, { data: { activities: catalogoSintetico, releases: liberacoesDe(searchParams.get("patientId") ?? "") } });
+        return true;
+      }
+      const body = await readBody(request);
+      const current = liberacoesDe(String(body?.patientId ?? ""));
+      if (request.method === "POST") {
+        const created = [];
+        const already = [];
+        for (const activityId of body?.activityIds ?? []) {
+          if (current.some((r) => r.activityId === activityId && r.status === "active")) already.push(activityId);
+          else {
+            created.push(activityId);
+            current.push({ id: `liberacao-sintetica-${activityId}`, activityId, status: "active", releasedByUserId: user.id, createdAt: new Date().toISOString(), revokedAt: null });
+          }
+        }
+        send(response, created.length ? 201 : 200, { data: { created, already } });
+        return true;
+      }
+      if (request.method === "PATCH") {
+        const release = current.find((r) => r.id === body?.releaseId && r.status === "active");
+        if (!release) {
+          send(response, 409, { error: "A liberação não foi alterada.", code: "BRINCAMENTE_CONFLICT" });
+          return true;
+        }
+        release.status = "revoked";
+        release.revokedAt = new Date().toISOString();
+        send(response, 200, { updated: true });
+        return true;
+      }
     }
 
     if (pathname === "/api/live/family-portal") {

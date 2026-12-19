@@ -34,6 +34,7 @@ export const tenantPermissions = [
   "clinical.read",
   "clinical.write",
   "outcomes.read",
+  "brincamente.release",
 ] as const;
 
 export type TenantPermission = (typeof tenantPermissions)[number];
@@ -65,6 +66,10 @@ const GRANTS: Readonly<
   // Painel de resultados: agregados clínicos da própria clínica (sem identificadores).
   // Secretaria e financeiro não veem métricas clínicas.
   "outcomes.read": CLINICAL,
+  // BrincaMente: liberar/revogar brincadeiras para a família é ato operacional
+  // da recepção (e da equipe clínica) — não concede leitura de relatos nem de
+  // notas clínicas, que seguem em clinical.read.
+  "brincamente.release": ["owner", "clinic_admin", "professional", "assistant"],
 });
 
 const PERMISSION_SET = new Set<string>(tenantPermissions);
