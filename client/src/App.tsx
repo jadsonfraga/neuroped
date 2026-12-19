@@ -721,7 +721,10 @@ function App() {
     }
   }
 
-  function handleCoverEnter() {
+  function handleCoverEnter(destination: "/portal-familia" | "/login") {
+    // A escolha explícita antecede a montagem do roteador, que na raiz
+    // encaminharia o visitante ao login profissional.
+    window.location.hash = destination;
     setCoverDismissed(true);
     // Camada C1 (Dossiê Visual Premium): marca a entrada por ~1s para o
     // conteúdo subir em fade sob a saída cerimonial da capa — a regra
@@ -780,7 +783,7 @@ function App() {
                     <Onboarding onComplete={dismissOnboarding} />
                   </Suspense>
                 )}
-                <PrivateGate>
+                {!(enteredAtRoot && !coverDismissed) && <PrivateGate>
                   <Router hook={useAppHashLocation}>
                     <AppRouter />
                   </Router>
@@ -794,7 +797,7 @@ function App() {
                       <WelcomeTour />
                     </Suspense>
                   )}
-                </PrivateGate>
+                </PrivateGate>}
                 {splashComplete && (
                   <AvisoLegalGate onAccepted={() => setLegalAccepted(true)} />
                 )}

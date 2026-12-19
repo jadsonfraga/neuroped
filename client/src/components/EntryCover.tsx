@@ -13,7 +13,8 @@ const COVER_EXIT_MS = 520;
  *
  * Tela cheia na porta de entrada (rota raiz), uma vez por sessão: mostra
  * a identidade NeuroPed SDG e só sai por ação deliberada da pessoa —
- * botão "Entrar" ou tecla ESC. Não interfere em rotas, autenticação nem
+ * escolha entre família e profissional ou tecla ESC (profissional). Não
+ * altera a autorização das rotas privadas nem
  * nas demais camadas (splash vem antes; aviso legal, onboarding e a tour
  * dos pais seguem o fluxo de sempre, depois da capa).
  *
@@ -23,23 +24,25 @@ const COVER_EXIT_MS = 520;
  * `np-cover-entered` no App). Com prefers-reduced-motion, a saída é
  * imediata, como antes.
  */
-export function EntryCover({ onEnter }: { onEnter: () => void }) {
+type EntryDestination = "/portal-familia" | "/login";
+
+export function EntryCover({ onEnter }: { onEnter: (destination: EntryDestination) => void }) {
   const enterRef = useRef<HTMLButtonElement>(null);
   const exitTimerRef = useRef<number | null>(null);
   const [leaving, setLeaving] = useState(false);
 
-  const dismiss = useCallback(() => {
+  const dismiss = useCallback((destination: EntryDestination) => {
     if (exitTimerRef.current !== null) return;
     markEntryCoverDismissed();
     const reduceMotion =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduceMotion) {
-      onEnter();
+      onEnter(destination);
       return;
     }
     setLeaving(true);
-    exitTimerRef.current = window.setTimeout(onEnter, COVER_EXIT_MS);
+    exitTimerRef.current = window.setTimeout(() => onEnter(destination), COVER_EXIT_MS);
   }, [onEnter]);
 
   useEffect(() => {
@@ -57,7 +60,7 @@ export function EntryCover({ onEnter }: { onEnter: () => void }) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") dismiss();
+      if (event.key === "Escape") dismiss("/login");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -151,15 +154,16 @@ export function EntryCover({ onEnter }: { onEnter: () => void }) {
           <p className="entry-cover__motto">Soli Deo Gloria</p>
         </div>
 
-        <button
-          ref={enterRef}
-          type="button"
-          className="entry-cover__enter entry-cover__rise entry-cover__rise--3"
-          onClick={dismiss}
-          data-testid="entry-cover-enter"
-        >
-          Entrar
-        </button>
+        <div className="entry-cover__choices entry-cover__rise entry-cover__rise--3">
+          <button ref={enterRef} type="button" className="entry-cover__enter"
+            onClick={() => dismiss("/portal-familia")} data-testid="entry-cover-family">
+            Sou da família
+          </button>
+          <button type="button" className="entry-cover__enter"
+            onClick={() => dismiss("/login")} data-testid="entry-cover-professional">
+            Sou profissional
+          </button>
+        </div>
       </div>
     </div>
   );
