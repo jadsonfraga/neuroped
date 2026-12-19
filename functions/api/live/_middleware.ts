@@ -72,8 +72,22 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     }), { status: 409, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   }
 
-  const denial = await requireBillingEntitlement(db, user.id, clinicId, "clinical");
-  if (denial) return denial;
+  // Exceção estreita e documentada — BrincaMente (/api/live/brincamente):
+  // liberar/revogar é ato operacional gated no próprio handler pela
+  // permissão de membership `brincamente.release`, que inclui a recepção
+  // (assistant). O entitlement blanket "clinical" admite só
+  // owner/clinic_admin/professional e negaria a recepção antes do handler,
+  // derrotando o desenho aprovado. A leitura dos relatos continua clínica:
+  // o handler impõe membership de leitura clínica + este mesmo entitlement
+  // "clinical" apenas nesse modo. Todo o restante deste middleware segue
+  // valendo para a rota: identidade técnica reservada, contexto de clínica
+  // obrigatório (409) e auditoria de leitura.
+  const isBrincamenteRoute =
+    new URL(context.request.url).pathname.replace(/\/+$/, "") === "/api/live/brincamente";
+  if (!isBrincamenteRoute) {
+    const denial = await requireBillingEntitlement(db, user.id, clinicId, "clinical");
+    if (denial) return denial;
+  }
 
   const response = await context.next();
   if (shouldAuditClinicalLiveRead(context.request, response)) {
