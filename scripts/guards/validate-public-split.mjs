@@ -49,6 +49,11 @@ const MUST_BE_PUBLIC = [
   "/familia", "/agendar", "/marcacao", "/pre-retorno", "/efeitos-colaterais", "/verificar",
   "/orientacao-parental", "/glossario", "/portal-familia",
   "/portal-familia/novidades", "/portal-familia/acesso",
+  // Novidades em Neuropediatria (frente da avaliação 7,5→9,0, 18/12/2026):
+  // página editorial que só republica título, referência e link do PubMed,
+  // com rótulo de tradução automática — nenhum dado clínico, nenhuma escrita.
+  // O atalho /novidades só redireciona para a rota canônica.
+  "/novidades", "/novidades-neuropediatria",
   // Área da família com login próprio (login + código gerados na consulta):
   // a página pública é só a casca de entrada; nenhum dado clínico é exibido
   // sem a credencial familiar válida, revalidada no servidor a cada chamada.

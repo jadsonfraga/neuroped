@@ -442,6 +442,9 @@ function AppRouter() {
               path="/novidades-neuropediatria"
               component={NovidadesNeuropediatriaPage}
             />
+            <Route path="/novidades">
+              <Redirect to="/novidades-neuropediatria" replace />
+            </Route>
             <Route path="/espasticidade" component={EspasticidadePage} />
             <Route path="/classificacoes" component={ClassificacoesPage} />
             <Route path="/fluxogramas" component={FluxogramasPage} />
