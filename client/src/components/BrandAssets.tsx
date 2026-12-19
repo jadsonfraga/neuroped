@@ -52,6 +52,12 @@ import drScrubMarinho from "@assets/images/dr-jadson-scrub-marinho.svg";
 import drCapaJalecoEscudo from "@assets/images/dr-jadson-capa-jaleco-escudo.svg";
 import drSobreDiplomas from "@assets/images/dr-jadson-sobre-diplomas.svg";
 import drEditorialTernoCinza from "@assets/images/dr-jadson-editorial-terno-cinza.svg";
+// Fotos profissionais enviadas pelo Dr. Jadson em 19/12/2026: retrato de
+// jaleco branco com o laço do autismo (página Sobre) e retrato de terno
+// cinza sentado, sem jaleco (Espaço das Famílias). Arquivos exatos dele,
+// sem retoque; mesmo envelope SVG das levas anteriores.
+import drProfissionalJaleco from "@assets/images/dr-jadson-profissional-jaleco.svg";
+import drProfissionalTerno from "@assets/images/dr-jadson-profissional-terno.svg";
 import heroBrain from "@assets/images/hero-brain.webp";
 import childAssessment from "@assets/images/child-assessment.webp";
 import childDevelopment from "@assets/images/child-development.webp";
@@ -121,6 +127,10 @@ export const brandAssets = {
     sobreDiplomas: drSobreDiplomas,
     /** Seleção 17/12/2026: terno cinza sentado na bancada — retrato editorial da página de qualidade. */
     editorialTernoCinza: drEditorialTernoCinza,
+    /** Profissional 19/12/2026: jaleco branco com o laço do autismo no bolso, braços cruzados — retrato de credibilidade clínica da página Sobre. */
+    profissionalJaleco: drProfissionalJaleco,
+    /** Profissional 19/12/2026: terno cinza sentado, sorrindo, sem jaleco — apresentação acolhedora do médico no Espaço das Famílias. */
+    profissionalTerno: drProfissionalTerno,
   },
   illustrations: {
     heroBrain,
@@ -535,6 +545,30 @@ export const visualAssetRegistry: VisualAssetRegistryItem[] = [
     status: "ativo",
     usage: "retrato editorial em destaque na página de qualidade; arquivo exato enviado pelo Dr. Jadson",
     caption: "Dr. Jadson de terno cinza, sentado na bancada do consultório. Retrato editorial da página de qualidade: a apresentação de quem responde pelo que o app promete.",
+    portrait: true,
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-profissional-jaleco",
+    group: "Fotografia aprovada 2026-12-19",
+    name: "Profissional — jaleco branco com laço do autismo",
+    path: "attached_assets/images/dr-jadson-profissional-jaleco.svg",
+    src: brandAssets.photography.profissionalJaleco,
+    status: "ativo",
+    usage: "retrato de credibilidade clínica da página Sobre o médico, logo após o cartão de credenciais; arquivo exato enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson de jaleco branco, com o laço colorido do autismo no bolso e os braços cruzados. Retrato profissional da página Sobre: a credibilidade clínica de quem assina o cuidado.",
+    portrait: true,
+    auditRoute: "/qualidade",
+  },
+  {
+    id: "dr-profissional-terno",
+    group: "Fotografia aprovada 2026-12-19",
+    name: "Profissional — terno cinza sentado, sem jaleco",
+    path: "attached_assets/images/dr-jadson-profissional-terno.svg",
+    src: brandAssets.photography.profissionalTerno,
+    status: "ativo",
+    usage: "apresentação do médico às famílias no Espaço das Famílias (/familia), em seção própria de boas-vindas; arquivo exato enviado pelo Dr. Jadson",
+    caption: "Dr. Jadson de terno cinza, sentado e sorrindo, sem jaleco. Recebe as famílias no Espaço das Famílias: a apresentação de quem cuida, em tom de conversa.",
     portrait: true,
     auditRoute: "/qualidade",
   },
