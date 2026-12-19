@@ -138,6 +138,43 @@ export default function FamiliaPage() {
         </div>
       </section>
 
+      {/* Fotos profissionais (19/12/2026): retrato de terno cinza, sem
+          jaleco — apresentação acolhedora do médico às famílias, em seção
+          própria. Aditivo: não substitui o brasão nem a foto do cabeçalho. */}
+      <section aria-labelledby="family-doctor" className="overflow-hidden rounded-3xl border border-primary/20 bg-card p-5 shadow-sm sm:p-6">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+          <figure className="m-0 shrink-0 self-center">
+            <img
+              src={brandAssets.photography.profissionalTerno}
+              alt="Dr. Jadson Fraga de terno cinza, sentado e sorrindo, sem jaleco"
+              width="864"
+              height="1152"
+              loading="lazy"
+              decoding="async"
+              className="h-56 w-[168px] rounded-3xl object-cover object-top shadow-md ring-1 ring-primary/20 sm:h-64 sm:w-48"
+            />
+            <figcaption className="mt-2 max-w-[168px] text-center text-[11px] font-semibold text-muted-foreground sm:max-w-48">
+              Dr. Jadson Fraga — o médico da sua família
+            </figcaption>
+          </figure>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Quem cuida</p>
+            <h2 id="family-doctor" className="mt-1.5 text-2xl font-bold text-foreground">O médico por trás do NeuroPed</h2>
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+              Neuropediatra em Petrolina, o Dr. Jadson Fraga recebe cada família com escuta,
+              ciência e calma. Este espaço é a extensão desse cuidado: informação clara para
+              você acompanhar o desenvolvimento da sua criança, no seu ritmo.
+            </p>
+            <Link
+              href="/sobre"
+              className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-xl border border-primary/25 bg-primary/10 px-3.5 py-2.5 text-xs font-bold text-primary transition-colors hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              Conheça o Dr. Jadson <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* Assinatura autoral: reconhecimento sem transformar o espaço em publicidade invasiva. */}
       <section aria-labelledby="author-story" className="rounded-3xl border border-primary/20 bg-card/80 p-5 shadow-sm sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
