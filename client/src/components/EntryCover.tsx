@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Shield } from "lucide-react";
 import { markEntryCoverDismissed } from "@/data/entryCover";
 import { BRASAO } from "@/lib/brasaoAssets";
+import { brandAssets } from "@/components/BrandAssets";
 import "./EntryCover.css";
+
+/** Duração da saída cerimonial da capa (Camada C1) — casar com o CSS. */
+const COVER_EXIT_MS = 520;
 
 /**
  * Capa de entrada obrigatória do NeuroPed.
@@ -12,18 +16,44 @@ import "./EntryCover.css";
  * botão "Entrar" ou tecla ESC. Não interfere em rotas, autenticação nem
  * nas demais camadas (splash vem antes; aviso legal, onboarding e a tour
  * dos pais seguem o fluxo de sempre, depois da capa).
+ *
+ * Camada C1 (Dossiê Visual Premium, 2026-12-18): a dispensa ganha uma
+ * saída cerimonial curta — o brasão faz um gesto de assentimento e a
+ * capa se despede em fade enquanto o conteúdo do app sobe (marca
+ * `np-cover-entered` no App). Com prefers-reduced-motion, a saída é
+ * imediata, como antes.
  */
 export function EntryCover({ onEnter }: { onEnter: () => void }) {
   const enterRef = useRef<HTMLButtonElement>(null);
+  const exitTimerRef = useRef<number | null>(null);
+  const [leaving, setLeaving] = useState(false);
 
   const dismiss = useCallback(() => {
+    if (exitTimerRef.current !== null) return;
     markEntryCoverDismissed();
-    onEnter();
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) {
+      onEnter();
+      return;
+    }
+    setLeaving(true);
+    exitTimerRef.current = window.setTimeout(onEnter, COVER_EXIT_MS);
   }, [onEnter]);
 
   useEffect(() => {
     enterRef.current?.focus();
   }, []);
+
+  useEffect(
+    () => () => {
+      if (exitTimerRef.current !== null) {
+        window.clearTimeout(exitTimerRef.current);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -35,7 +65,7 @@ export function EntryCover({ onEnter }: { onEnter: () => void }) {
 
   return (
     <div
-      className="entry-cover"
+      className={leaving ? "entry-cover entry-cover--leaving" : "entry-cover"}
       role="dialog"
       aria-modal="true"
       aria-label="Capa de entrada do NeuroPed"
@@ -67,6 +97,15 @@ export function EntryCover({ onEnter }: { onEnter: () => void }) {
         <rect width="100%" height="100%" fill="url(#entry-cover-mesh)" />
       </svg>
 
+      {/* Camada Escola: formas flutuantes suaves sobre a paleta da capa.
+          Decorativas, somem em prefers-reduced-motion (escola.css). */}
+      <div className="np-escola-shapes" aria-hidden="true">
+        <span className="np-escola-shape np-escola-shape--sun" />
+        <span className="np-escola-shape np-escola-shape--blob" />
+        <span className="np-escola-shape np-escola-shape--ring" />
+        <span className="np-escola-shape np-escola-shape--dot" />
+      </div>
+
       <div className="entry-cover__card">
         {/* Camada Brasão (2026-12-17): a peça vertical azul-marinho é a
             composição principal da capa — placa emoldurada sobre o fundo
@@ -76,6 +115,14 @@ export function EntryCover({ onEnter }: { onEnter: () => void }) {
             src={BRASAO.capaEscura}
             alt="Brasão do Dr. Jadson Fraga — Neurologia Infantil"
             className="entry-cover__brasao-img"
+          />
+        </figure>
+
+        <figure className="entry-cover__photo entry-cover__rise entry-cover__rise--1">
+          <img
+            src={brandAssets.photography.capaJalecoEscudo}
+            alt="Dr. Jadson Fraga de jaleco com o escudo NeuroPed SDG, segurando um martelo de reflexos e sorrindo no consultório"
+            className="entry-cover__photo-img"
           />
         </figure>
 

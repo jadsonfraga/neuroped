@@ -70,6 +70,18 @@ assert.ok(PUBLISHED_HEALTH_CHECKS.some(
 assert.ok(PUBLISHED_HEALTH_CHECKS.some(
   (check) => check.platform === "cloudflare" && check.kind === "api-health",
 ));
+// O espelho precisa expor a saúde real do backend canônico, sem inventar
+// uma resposta estática de sucesso nem absorver /api/health no shell.
+assert.ok(PUBLISHED_HEALTH_CHECKS.some(
+  (check) => check.platform === "vercel" && check.kind === "api-health" && check.url === "https://superneuroped.vercel.app/api/health",
+));
+{
+  const { readFileSync } = await import("node:fs");
+  const vercel = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url), "utf8"));
+  assert.ok(vercel.rewrites?.some((rewrite) =>
+    rewrite.source === "/api/health" && rewrite.destination === "https://neuroped.pages.dev/api/health"
+  ), "espelho deve encaminhar /api/health para a autoridade canônica");
+}
 
 // A rota pública depende do diretório para abrir o formulário sem sessão.
 assert.ok(PUBLISHED_HEALTH_CHECKS.some(

@@ -178,6 +178,7 @@ const AvaliacaoMultiprofissionalPage = lazy(
 const CalculadoraDosePage = lazy(() => import("@/pages/calculadora-dose"));
 const PortalFamiliaPage = lazy(() => import("@/pages/portal-familia"));
 const AlfabetizacaoFamiliaPage = lazy(() => import("@/pages/alfabetizacao-familia"));
+const BrincaMenteFamiliaPage = lazy(() => import("@/pages/brincamente-familia"));
 const FamiliaPage = lazy(() => import("@/pages/familia"));
 const PortalNovidadesPage = lazy(() => import("@/pages/portal-novidades-safe"));
 const PortalAcessoPage = lazy(() => import("@/pages/portal-acesso"));
@@ -448,6 +449,9 @@ function AppRouter() {
               path="/novidades-neuropediatria"
               component={NovidadesNeuropediatriaPage}
             />
+            <Route path="/novidades">
+              <Redirect to="/novidades-neuropediatria" replace />
+            </Route>
             <Route path="/espasticidade" component={EspasticidadePage} />
             <Route path="/classificacoes" component={ClassificacoesPage} />
             <Route path="/fluxogramas" component={FluxogramasPage} />
@@ -619,6 +623,7 @@ function AppRouter() {
             <Route path="/familia" component={FamiliaPage} />
             <Route path="/portal-familia" component={PortalFamiliaPage} />
             <Route path="/portal-familia/alfabetizacao" component={AlfabetizacaoFamiliaPage} />
+            <Route path="/portal-familia/brincamente" component={BrincaMenteFamiliaPage} />
             <Route
               path="/portal-familia/novidades"
               component={PortalNovidadesPage}
@@ -716,6 +721,22 @@ function App() {
     }
   }
 
+  function handleCoverEnter() {
+    setCoverDismissed(true);
+    // Camada C1 (Dossiê Visual Premium): marca a entrada por ~1s para o
+    // conteúdo subir em fade sob a saída cerimonial da capa — a regra
+    // vive na seção motion-coherence de signature-shell.css e se apaga
+    // sozinha; com reduced-motion ela não anima nada.
+    try {
+      document.documentElement.classList.add("np-cover-entered");
+      window.setTimeout(() => {
+        document.documentElement.classList.remove("np-cover-entered");
+      }, 1000);
+    } catch {
+      /* a marca é só cerimônia visual — silencioso */
+    }
+  }
+
   // O hash real também entra na condição para que o clique em "Ler Termos"
   // esconda o onboarding já no mesmo render em que registra o aceite.
   const isRootRoute = currentPath === "/" && getCurrentHashPath() === "/";
@@ -751,7 +772,7 @@ function App() {
                 )}
                 {coverVisible && (
                   <Suspense fallback={null}>
-                    <EntryCover onEnter={() => setCoverDismissed(true)} />
+                    <EntryCover onEnter={handleCoverEnter} />
                   </Suspense>
                 )}
                 {onboardingVisible && (
