@@ -827,7 +827,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <>
                 <span className="min-w-0 truncate whitespace-nowrap text-xs">Buscar escala, teste ou módulo</span>
                 <kbd className="ml-auto hidden shrink-0 whitespace-nowrap text-[10px] font-mono px-1.5 py-0.5 rounded border border-sidebar-border bg-background/50 lg:inline-flex">
-                  Ctrl K
+                  Ctrl+K
                 </kbd>
               </>
             )}
