@@ -16,6 +16,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/health",
+      "destination": "https://neuroped.pages.dev/api/health"
+    },
+    {
       "source": "/((?!api/|obs10-global(?:/|$)|historico-boaconsulta(?:/|$)).*)",
       "destination": "/index.html"
     }
