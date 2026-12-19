@@ -203,7 +203,7 @@ export function ParentTour({ open, onClose }: ParentTourProps) {
         aria-modal="true"
         aria-label="Tour guiada do Espaço das Famílias"
         data-testid="parent-tour"
-        className="w-full max-w-md overflow-hidden rounded-3xl border border-border bg-card shadow-2xl"
+        className="np-escola w-full max-w-md overflow-hidden rounded-3xl border border-border bg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="pt-stage aspect-[16/9]">
