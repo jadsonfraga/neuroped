@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "wouter";
 import { ArrowLeft, ArrowRight, Check, Heart, Lock, Sparkles, X } from "lucide-react";
 import neuropedLogo from "@assets/neuroped-logo.webp";
@@ -192,7 +193,9 @@ export function ParentTour({ open, onClose }: ParentTourProps) {
   const isFirst = index === 0;
   const isLast = index === PARENT_TOUR_STEPS.length - 1;
 
-  return (
+  // O contêiner animado da rota pode virar a referência do elemento fixo.
+  // A tour precisa seguir a janela, inclusive após rolar a página.
+  return createPortal(
     <div
       className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-950/55 p-3 sm:items-center sm:p-6"
       role="presentation"
@@ -299,6 +302,7 @@ export function ParentTour({ open, onClose }: ParentTourProps) {
           </p>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
