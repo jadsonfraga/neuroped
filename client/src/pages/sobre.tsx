@@ -136,7 +136,7 @@ export default function SobrePage() {
               draggable={false}
               loading="lazy"
               decoding="async"
-              className="no-zoom-media pointer-events-none mx-auto w-full max-w-[320px] select-none rounded-lg sm:mx-0"
+              className="no-zoom-media np-signature-decorative pointer-events-none mx-auto w-full max-w-[320px] select-none rounded-lg sm:mx-0"
             />
             <figcaption className="text-[10px] text-muted-foreground">
               Assinatura decorativa, sem validade para documentos.
