@@ -190,6 +190,17 @@
   backdrop-filter: blur(6px);
   transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
+.entry-cover__choices {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.entry-cover__choices .entry-cover__enter {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 1rem;
+}
 .entry-cover__enter:hover {
   background: var(--splash-button-bg-hover);
   box-shadow: var(--splash-button-shadow);
@@ -229,6 +240,14 @@
     width: 6.25rem;
     border-radius: 1.15rem;
   }
+}
+
+@media (max-width: 360px) and (max-height: 720px) {
+  .entry-cover__card { gap: 0.55rem; padding: 0.5rem 1rem; }
+  .entry-cover__brasao { width: min(7rem, 38vw); }
+  .entry-cover__photo { width: 4.5rem; }
+  .entry-cover__choices { flex-direction: column; gap: 0.4rem; }
+  .entry-cover__enter { min-height: 2.75rem; padding: 0.55rem 1rem; font-size: 0.85rem; }
 }
 
 /* Camada C1 (Dossiê Visual Premium, 2026-12-18): saída cerimonial curta.

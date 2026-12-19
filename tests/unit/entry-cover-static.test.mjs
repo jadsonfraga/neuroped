@@ -1,6 +1,6 @@
 // Capa de entrada obrigatória do NeuroPed — contrato estático executável.
 // Garante: capa em tela cheia na porta de entrada (raiz), uma vez por sessão
-// (sessionStorage), saída só por ação deliberada (botão Entrar ou ESC),
+// (sessionStorage), saída só por escolha deliberada ou ESC,
 // acessibilidade (diálogo modal, foco no botão, reduced-motion), identidade
 // NeuroPed SDG com o lema, e nenhuma promessa proibida.
 import assert from "node:assert/strict";
@@ -28,7 +28,10 @@ assert.match(`${component}\n${brasaoAssets}`, /dr-jadson-shield-logo|neuroped-lo
 // --- Comportamento: uma vez por sessão, saída deliberada ---
 assert.match(data, /np_capa_entrada_v1_done/, "chave de sessão versionada");
 assert.match(data, /sessionStorage/, "a dispensa é por sessão (sessionStorage)");
-assert.match(component, /Entrar/, "precisa ter o botão Entrar");
+assert.match(component, /Sou da família/, "capa oferece entrada direta à família");
+assert.match(component, /Sou profissional/, "capa oferece entrada profissional");
+assert.match(component, /\/portal-familia/, "família segue ao portal público");
+assert.match(app, /!\(enteredAtRoot && !coverDismissed\)/, "roteador aguarda escolha desde o splash");
 assert.match(component, /Escape/, "ESC também dispensa a capa");
 assert.match(component, /markEntryCoverDismissed/, "dispensar grava a sessão");
 
