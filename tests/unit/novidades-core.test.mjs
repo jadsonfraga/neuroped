@@ -12,6 +12,8 @@ import {
   chunkText,
   translateWithChain,
   buildSearchTerm,
+  classifyAgeBands,
+  extractAgeDescriptors,
   NOVIDADES_LIMIT,
 } from "../../scripts/novidades/novidades-core.mjs";
 
@@ -71,6 +73,73 @@ test("parsePubmedXml extrai título, autores, periódico, data, resumo e DOI", (
   // Sem dia no XML: usa o primeiro dia do mês, sem inventar precisão.
   assert.equal(b.dataPublicacao, "2026-11-01");
   assert.equal(b.resumoOriginal, "");
+});
+
+const XML_MESH = `<?xml version="1.0" ?>
+<PubmedArticleSet>
+  <PubmedArticle>
+    <MedlineCitation>
+      <PMID Version="1">39000003</PMID>
+      <Article>
+        <ArticleTitle>Early language support in toddlers</ArticleTitle>
+        <Journal>
+          <Title>Developmental Medicine</Title>
+          <JournalIssue><PubDate><Year>2026</Year><Month>Dec</Month></PubDate></JournalIssue>
+        </Journal>
+      </Article>
+      <MeshHeadingList>
+        <MeshHeading><DescriptorName UI="D007223" MajorTopicYN="N">Infant</DescriptorName></MeshHeading>
+        <MeshHeading><DescriptorName UI="D002675" MajorTopicYN="N">Child, Preschool</DescriptorName></MeshHeading>
+        <MeshHeading><DescriptorName UI="D006801" MajorTopicYN="N">Humans</DescriptorName></MeshHeading>
+      </MeshHeadingList>
+    </MedlineCitation>
+  </PubmedArticle>
+  <PubmedArticle>
+    <MedlineCitation>
+      <PMID Version="1">39000004</PMID>
+      <Article>
+        <ArticleTitle>Registry study without age indexing yet</ArticleTitle>
+        <Journal>
+          <Title>Registry Reports</Title>
+          <JournalIssue><PubDate><Year>2026</Year><Month>Dec</Month></PubDate></JournalIssue>
+        </Journal>
+      </Article>
+    </MedlineCitation>
+  </PubmedArticle>
+</PubmedArticleSet>`;
+
+test("parsePubmedXml classifica faixas etárias a partir dos descritores MeSH da fonte", () => {
+  const artigos = parsePubmedXml(XML_MESH);
+  assert.equal(artigos.length, 2);
+  // Infant (1–23 meses) → 0-1; Child, Preschool (2–5 anos) → 2-3 e 4-5.
+  assert.deepEqual(artigos[0].faixasEtarias, ["0-1", "2-3", "4-5"]);
+  // Sem MeshHeadingList: o campo nem existe (fail-closed na família).
+  assert.equal("faixasEtarias" in artigos[1], false);
+});
+
+test("classifyAgeBands mapeia descritores MeSH para as faixas do filtro da família", () => {
+  assert.deepEqual(classifyAgeBands(["Infant, Newborn"]), ["0-1"]);
+  assert.deepEqual(classifyAgeBands(["Infant"]), ["0-1"]);
+  assert.deepEqual(classifyAgeBands(["Child, Preschool"]), ["2-3", "4-5"]);
+  assert.deepEqual(classifyAgeBands(["Child"]), ["6-9", "10-13"]);
+  // Adolescent (13–18 anos) intersecta 10-13 (13), 14-17 e 18+ (18).
+  assert.deepEqual(classifyAgeBands(["Adolescent"]), ["10-13", "14-17", "18+"]);
+  assert.deepEqual(classifyAgeBands(["Adult"]), ["18+"]);
+  assert.deepEqual(classifyAgeBands(["Young Adult", "Aged"]), ["18+"]);
+  // União ordenada, sem duplicar.
+  assert.deepEqual(classifyAgeBands(["Child", "Infant"]), ["0-1", "6-9", "10-13"]);
+  // Descritor que não é de idade (ou desconhecido) não classifica nada.
+  assert.deepEqual(classifyAgeBands(["Humans", "Epilepsy"]), []);
+  assert.deepEqual(classifyAgeBands([]), []);
+});
+
+test("extractAgeDescriptors só lê a MeshHeadingList e ignora não-idades", () => {
+  const bloco = `<MeshHeadingList>
+      <MeshHeading><DescriptorName UI="D000293">Adolescent</DescriptorName><QualifierName>therapy</QualifierName></MeshHeading>
+      <MeshHeading><DescriptorName UI="D006801">Humans</DescriptorName></MeshHeading>
+    </MeshHeadingList>`;
+  assert.deepEqual(extractAgeDescriptors(bloco), ["Adolescent"]);
+  assert.deepEqual(extractAgeDescriptors("<ArticleTitle>x</ArticleTitle>"), []);
 });
 
 test("parsePubmedXml com XML vazio ou inválido devolve lista vazia", () => {

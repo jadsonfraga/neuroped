@@ -23,6 +23,9 @@ def validate(config):
         "SATISFACTION_SURVEY_ENABLED": "true",
         # Seguimento Online: ligado por decisão do titular em 19/12/2026.
         "FOLLOWUP_CHECKIN_ENABLED": "true",
+        # Novidades da família por faixa etária (metadata MeSH + fail-closed),
+        # ligado por decisão do titular em 19/12/2026.
+        "FAMILY_NEWS_ENABLED": "true",
     }
     assert config["ai"] == {"binding": "AI"}
     assert config["d1_databases"] == [{
@@ -77,3 +80,4 @@ class ReleaseBindings(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

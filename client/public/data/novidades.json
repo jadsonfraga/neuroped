@@ -23,7 +23,15 @@
       "traduzido": true,
       "doi": "10.1007/s00381-026-07572-7",
       "url": "https://pubmed.ncbi.nlm.nih.gov/43170998/",
-      "coletadoEm": "2026-12-17"
+      "coletadoEm": "2026-12-17",
+      "faixasEtarias": [
+        "2-3",
+        "4-5",
+        "6-9",
+        "10-13",
+        "14-17",
+        "18+"
+      ]
     },
     {
       "pmid": "43170953",
@@ -46,7 +54,13 @@
       "traduzido": true,
       "doi": "10.1007/s00415-026-14309-8",
       "url": "https://pubmed.ncbi.nlm.nih.gov/43170953/",
-      "coletadoEm": "2026-12-17"
+      "coletadoEm": "2026-12-17",
+      "faixasEtarias": [
+        "6-9",
+        "10-13",
+        "14-17",
+        "18+"
+      ]
     },
     {
       "pmid": "43170731",
@@ -69,7 +83,12 @@
       "traduzido": true,
       "doi": "10.7189/jogh.16.04385",
       "url": "https://pubmed.ncbi.nlm.nih.gov/43170731/",
-      "coletadoEm": "2026-12-17"
+      "coletadoEm": "2026-12-17",
+      "faixasEtarias": [
+        "10-13",
+        "14-17",
+        "18+"
+      ]
     },
     {
       "pmid": "43170288",
@@ -91,7 +110,13 @@
       "traduzido": true,
       "doi": "10.1017/S0033291726106849",
       "url": "https://pubmed.ncbi.nlm.nih.gov/43170288/",
-      "coletadoEm": "2026-12-17"
+      "coletadoEm": "2026-12-17",
+      "faixasEtarias": [
+        "2-3",
+        "4-5",
+        "6-9",
+        "10-13"
+      ]
     },
     {
       "pmid": "43172744",
@@ -109,7 +134,11 @@
       "traduzido": true,
       "doi": "10.1136/bmjopen-2026-122423",
       "url": "https://pubmed.ncbi.nlm.nih.gov/43172744/",
-      "coletadoEm": "2026-12-17"
+      "coletadoEm": "2026-12-17",
+      "faixasEtarias": [
+        "6-9",
+        "10-13"
+      ]
     },
     {
       "pmid": "43167298",
@@ -132,7 +161,12 @@
       "traduzido": true,
       "doi": "10.1038/s41572-026-00761-3",
       "url": "https://pubmed.ncbi.nlm.nih.gov/43167298/",
-      "coletadoEm": "2026-12-17"
+      "coletadoEm": "2026-12-17",
+      "faixasEtarias": [
+        "10-13",
+        "14-17",
+        "18+"
+      ]
     },
     {
       "pmid": "43167222",
@@ -149,7 +183,11 @@
       "traduzido": true,
       "doi": "10.1136/bmjpo-2026-004770",
       "url": "https://pubmed.ncbi.nlm.nih.gov/43167222/",
-      "coletadoEm": "2026-12-17"
+      "coletadoEm": "2026-12-17",
+      "faixasEtarias": [
+        "6-9",
+        "10-13"
+      ]
     },
     {
       "pmid": "43165098",
@@ -191,7 +229,10 @@
       "traduzido": true,
       "doi": "10.1017/S0033291726106801",
       "url": "https://pubmed.ncbi.nlm.nih.gov/43164457/",
-      "coletadoEm": "2026-12-17"
+      "coletadoEm": "2026-12-17",
+      "faixasEtarias": [
+        "18+"
+      ]
     },
     {
       "pmid": "43176497",
@@ -214,7 +255,16 @@
       "traduzido": true,
       "doi": "10.3390/ijms272311058",
       "url": "https://pubmed.ncbi.nlm.nih.gov/43176497/",
-      "coletadoEm": "2026-12-17"
+      "coletadoEm": "2026-12-17",
+      "faixasEtarias": [
+        "0-1",
+        "2-3",
+        "4-5",
+        "6-9",
+        "10-13",
+        "14-17",
+        "18+"
+      ]
     },
     {
       "pmid": "43176421",
@@ -235,7 +285,14 @@
       "traduzido": true,
       "doi": "10.3390/ijms272310986",
       "url": "https://pubmed.ncbi.nlm.nih.gov/43176421/",
-      "coletadoEm": "2026-12-17"
+      "coletadoEm": "2026-12-17",
+      "faixasEtarias": [
+        "0-1",
+        "2-3",
+        "4-5",
+        "6-9",
+        "10-13"
+      ]
     },
     {
       "pmid": "43175047",
@@ -253,7 +310,13 @@
       "traduzido": true,
       "doi": "10.3390/nu18234082",
       "url": "https://pubmed.ncbi.nlm.nih.gov/43175047/",
-      "coletadoEm": "2026-12-17"
+      "coletadoEm": "2026-12-17",
+      "faixasEtarias": [
+        "2-3",
+        "4-5",
+        "6-9",
+        "10-13"
+      ]
     },
     {
       "pmid": "43171458",
@@ -273,7 +336,13 @@
       "traduzido": true,
       "doi": "10.1159/000547715",
       "url": "https://pubmed.ncbi.nlm.nih.gov/43171458/",
-      "coletadoEm": "2026-12-17"
+      "coletadoEm": "2026-12-17",
+      "faixasEtarias": [
+        "2-3",
+        "4-5",
+        "6-9",
+        "10-13"
+      ]
     },
     {
       "pmid": "43178354",
@@ -294,7 +363,10 @@
       "traduzido": true,
       "doi": "10.15766/mep_2374-8265.11664",
       "url": "https://pubmed.ncbi.nlm.nih.gov/43178354/",
-      "coletadoEm": "2026-12-17"
+      "coletadoEm": "2026-12-17",
+      "faixasEtarias": [
+        "18+"
+      ]
     },
     {
       "pmid": "43168523",
