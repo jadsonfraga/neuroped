@@ -46,7 +46,7 @@ async function worker(flag) {
     outboundService: async () => { escaped = true; return new Response(null, { status: 418 }); },
     bindings: {
       ENVIRONMENT: "production", CLINICAL_LIVE_ENABLED: "true", FOLLOWUP_CHECKIN_ENABLED: "true",
-      NEUROPED_JWT_SECRET: <redacted>
+      NEUROPED_JWT_SECRET: "segredo-sintetico-e2e-brincamente",
       CLINICAL_DATA_KEY: dataKey, CLINICAL_DATA_KEY_ID: "k-mc-1", CLINICAL_INDEX_KEY: indexKey,
       ...(flag === undefined ? {} : {BRINCAMENTE_ENABLED:flag}),
     },
