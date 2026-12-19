@@ -105,7 +105,10 @@ export default function NovidadesNeuropediatriaPage() {
   }, []);
 
   return (
-    <div className="space-y-6 pb-12">
+    // pb-28: folga segura no fim da página para o botão flutuante da central
+    // de assistência (fixo no canto inferior direito) nunca cobrir o último
+    // cartão nem a nota de fonte ao rolar até o fim (rodada 2 mobile, 360px).
+    <div className="space-y-6 pb-28">
       <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-primary/15 via-chart-2/10 to-transparent p-6">
         <div className="mb-2 flex items-center gap-2">
           <Newspaper className="h-6 w-6 text-primary" aria-hidden="true" />
