@@ -29,6 +29,7 @@ import {
   LogIn,
   MessageCircle,
   Newspaper,
+  Puzzle,
   ShieldCheck,
 } from "lucide-react";
 
@@ -86,6 +87,12 @@ const parentResources = [
     title: "Do som à leitura",
     description: "Brincadeiras com sons, letras e palavras para fazer em família. Sem login ou registro de dados.",
     icon: BookOpen,
+  },
+  {
+    href: "/portal-familia/brincamente",
+    title: "BrincaMente",
+    description: "Brincadeiras liberadas pela equipe para a sua criança, com guia do adulto e registro da família. Requer o acesso da família entregue pela clínica.",
+    icon: Puzzle,
   },
   {
     href: "/orientacao-parental",
