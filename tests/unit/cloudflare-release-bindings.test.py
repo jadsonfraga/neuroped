@@ -26,6 +26,8 @@ def validate(config):
         # Novidades da família por faixa etária (metadata MeSH + fail-closed),
         # ligado por decisão do titular em 19/12/2026.
         "FAMILY_NEWS_ENABLED": "true",
+        # BrincaMente: ligado por decisão do titular em 19/12/2026.
+        "BRINCAMENTE_ENABLED": "true",
     }
     assert config["ai"] == {"binding": "AI"}
     assert config["d1_databases"] == [{
