@@ -52,9 +52,6 @@ function CartaoNovidade({ item }: { item: NovidadeItem }) {
           <p className="text-sm text-muted-foreground">{autoresCurtos(item.autores)}</p>
         )}
 
-        {item.resumo && (
-          <p className="text-sm leading-6 text-foreground/90 line-clamp-4">{item.resumo}</p>
-        )}
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
           {item.traduzido ? (
@@ -120,7 +117,7 @@ export default function NovidadesNeuropediatriaPage() {
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Artigos científicos recentes sobre neuropediatria, TEA, TDAH, epilepsia infantil,
           linguagem, aprendizagem e neurodesenvolvimento, coletados todos os dias no{" "}
-          <strong>PubMed</strong> e traduzidos automaticamente para português. O conteúdo é
+          <strong>PubMed</strong>, com títulos traduzidos automaticamente para português. O conteúdo é
           integralmente da fonte, com link para o artigo original — esta página não substitui a
           leitura do estudo completo nem a avaliação do profissional.
         </p>
@@ -151,7 +148,7 @@ export default function NovidadesNeuropediatriaPage() {
             <CartaoNovidade key={item.pmid || item.url} item={item} />
           ))}
           <p className="pt-2 text-center text-xs text-muted-foreground">
-            Fonte: PubMed (NCBI E-utilities). Títulos e resumos traduzidos automaticamente;
+            Fonte: PubMed (NCBI E-utilities). Títulos traduzidos automaticamente;
             prevalece sempre o texto original do artigo.
           </p>
         </div>
