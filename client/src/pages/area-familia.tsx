@@ -3,8 +3,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { BrincaMenteFamily } from "@/components/family/BrincaMenteFamily";
 import { FamilyEvolutionChart } from "@/components/clinical/FamilyEvolutionChart";
+import { SchoolEmptyState } from "@/components/escola/SchoolEmptyState";
+import { SchoolSectionHeader } from "@/components/escola/SchoolSectionHeader";
 import {
   filterNovidadesForFamily,
   type FamilyNewsItem,
@@ -14,8 +15,7 @@ import type { EvolutionChart } from "@shared/family-evolution";
 /**
  * Área da família — login de 6 meses gerado na consulta.
  * A sessão guarda só o token (sessionStorage). Todo o conteúdo vem de
- * /api/public-family-access, sempre escopado à criança desta família. O
- * BrincaMente valida a mesma sessão no seu endpoint antes de exibir a aba.
+ * /api/public-family-access, sempre escopado à criança desta família.
  * Este espaço NÃO marca consultas: agendamento é com a recepção, pelo WhatsApp.
  */
 
@@ -314,7 +314,7 @@ export default function AreaFamiliaPage() {
 
   if (!token) {
     return (
-      <main className="mx-auto max-w-md space-y-4 p-4">
+      <main className="np-escola mx-auto max-w-md space-y-4 p-4">
         <Card>
           <CardHeader>
             <CardTitle>Área da família</CardTitle>
@@ -364,7 +364,8 @@ export default function AreaFamiliaPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-4 p-4">
+    <main className="np-escola mx-auto max-w-3xl space-y-4 p-4">
+      <SchoolSectionHeader kicker="Espaço da família" title="Área da família" />
       <Card>
         <CardContent className="space-y-2 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -402,8 +403,6 @@ export default function AreaFamiliaPage() {
         </CardContent>
       </Card>
 
-      {area && <BrincaMenteFamily key={token} token={token} />}
-
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base">Contato com a clínica</CardTitle>
@@ -411,10 +410,10 @@ export default function AreaFamiliaPage() {
         <CardContent className="space-y-3">
           <div className="max-h-80 space-y-2 overflow-y-auto">
             {messages.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                Nenhuma mensagem ainda. Escreva abaixo se precisar falar com a
-                clínica.
-              </p>
+              <SchoolEmptyState
+                title="Nenhuma mensagem ainda"
+                text="Escreva abaixo se precisar falar com a clínica."
+              />
             )}
             {messages.map((m) => (
               <div
@@ -681,9 +680,10 @@ export default function AreaFamiliaPage() {
           </CardHeader>
           <CardContent className="space-y-2">
             {news.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                Nenhuma novidade para mostrar agora.
-              </p>
+              <SchoolEmptyState
+                title="Nenhuma novidade para mostrar agora"
+                text="Quando houver conteúdo novo de Neuropediatria para a sua família, ele aparece aqui."
+              />
             )}
             {news.map((item) => (
               <p key={item.id} className="text-sm">
