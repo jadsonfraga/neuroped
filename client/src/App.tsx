@@ -448,6 +448,9 @@ function AppRouter() {
               path="/novidades-neuropediatria"
               component={NovidadesNeuropediatriaPage}
             />
+            <Route path="/novidades">
+              <Redirect to="/novidades-neuropediatria" replace />
+            </Route>
             <Route path="/espasticidade" component={EspasticidadePage} />
             <Route path="/classificacoes" component={ClassificacoesPage} />
             <Route path="/fluxogramas" component={FluxogramasPage} />
@@ -716,6 +719,22 @@ function App() {
     }
   }
 
+  function handleCoverEnter() {
+    setCoverDismissed(true);
+    // Camada C1 (Dossiê Visual Premium): marca a entrada por ~1s para o
+    // conteúdo subir em fade sob a saída cerimonial da capa — a regra
+    // vive na seção motion-coherence de signature-shell.css e se apaga
+    // sozinha; com reduced-motion ela não anima nada.
+    try {
+      document.documentElement.classList.add("np-cover-entered");
+      window.setTimeout(() => {
+        document.documentElement.classList.remove("np-cover-entered");
+      }, 1000);
+    } catch {
+      /* a marca é só cerimônia visual — silencioso */
+    }
+  }
+
   // O hash real também entra na condição para que o clique em "Ler Termos"
   // esconda o onboarding já no mesmo render em que registra o aceite.
   const isRootRoute = currentPath === "/" && getCurrentHashPath() === "/";
@@ -751,7 +770,7 @@ function App() {
                 )}
                 {coverVisible && (
                   <Suspense fallback={null}>
-                    <EntryCover onEnter={() => setCoverDismissed(true)} />
+                    <EntryCover onEnter={handleCoverEnter} />
                   </Suspense>
                 )}
                 {onboardingVisible && (
