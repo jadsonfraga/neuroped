@@ -162,6 +162,27 @@ export default function SobrePage() {
         </CardContent>
       </Card>
 
+      {/* Fotos profissionais (19/12/2026): retrato de jaleco branco com o
+          laço do autismo no bolso — retrato de credibilidade clínica logo
+          após o cartão de credenciais. Aditivo: não substitui o retrato do
+          cartão, a assinatura decorativa nem a placa do brasão. */}
+      <figure className="m-0 mx-auto w-full max-w-sm overflow-hidden rounded-3xl border border-primary/20 bg-card shadow-lg">
+        <div className="asset-proportion-box cover-soft np-photo-frame np-photo-frame--portrait aspect-[3/4] overflow-hidden bg-muted">
+          <img
+            src={brandAssets.photography.profissionalJaleco}
+            alt="Dr. Jadson Fraga de jaleco branco, com o laço colorido do autismo no bolso, de braços cruzados"
+            width="864"
+            height="1152"
+            loading="lazy"
+            decoding="async"
+            className="no-zoom-media h-full w-full"
+          />
+        </div>
+        <figcaption className="px-4 py-3 text-center text-xs text-muted-foreground">
+          Dr. Jadson Fraga — neuropediatra · NeuroPed SDG, Petrolina-PE
+        </figcaption>
+      </figure>
+
       {/* Camada Brasão (2026-12-17): placa institucional creme com moldura
           dourada logo após o cartão de credenciais (CRM/RQE) — a seção de
           credibilidade da página, sem competir com o herói nem com a
