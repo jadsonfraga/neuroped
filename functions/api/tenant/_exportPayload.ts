@@ -498,18 +498,27 @@ export async function collectTenantExportPayload(
     }
   }
 
+  // A single schema row, as in followupExportSchema: known types only.
+  // The same read is repeated in the transaction to detect migration races.
+  type UncoveredSchema = Record<string, string | null>;
   const uncoveredSchemaQuery = () => db.prepare(
-    `SELECT name FROM sqlite_master WHERE type='table' AND name IN (${EXPORT_UNCOVERED_CLINIC_TABLES.map(() => "?").join(",")}) ORDER BY name`,
+    `SELECT ${EXPORT_UNCOVERED_CLINIC_TABLES.map((_, index) =>
+      `(SELECT type FROM sqlite_master WHERE name = ? COLLATE NOCASE) AS t${index}`).join(", ")}`,
   ).bind(...EXPORT_UNCOVERED_CLINIC_TABLES);
-  let uncoveredSchema: string[];
+  const readUncoveredSchema = (row: UncoveredSchema | null | undefined): Array<string | null> | null => {
+    if (!row) return null;
+    const types = EXPORT_UNCOVERED_CLINIC_TABLES.map((_, index) => row[`t${index}`]);
+    return types.every(type => type === "table" || type === null) ? types : null;
+  };
+  let uncoveredSchema: Array<string | null>;
   try {
-    const discovery = await uncoveredSchemaQuery().all<{name:string}>();
-    if (!discovery.success || !Array.isArray(discovery.results)) return coverageFailure();
-    uncoveredSchema = discovery.results.map(row=>row.name);
+    const discovery = readUncoveredSchema(await uncoveredSchemaQuery().first<UncoveredSchema>());
+    if (!discovery) return coverageFailure();
+    uncoveredSchema = discovery;
   } catch {
     return coverageFailure();
   }
-  const uncoveredPresent = new Set(uncoveredSchema);
+  const uncoveredPresent = new Set(EXPORT_UNCOVERED_CLINIC_TABLES.filter((_, index) => uncoveredSchema[index] === "table"));
   let snapshot: D1Result[];
   const followupOffset = 19 + EXPORT_UNCOVERED_CLINIC_TABLES.length;
   try {
@@ -708,7 +717,7 @@ export async function collectTenantExportPayload(
   const followupAgreementRows = rows<FollowupAgreementExportRow>(followupOffset + 2);
   const followupChangeRows = rows<FollowupChangeExportRow>(followupOffset + 3);
   // Never certify completeness if a pending migration appeared during export.
-  if (JSON.stringify(rows<{name:string}>(followupOffset + 4).map(row=>row.name)) !== JSON.stringify(uncoveredSchema)) {
+  if (JSON.stringify(readUncoveredSchema(rows<UncoveredSchema>(followupOffset + 4)[0])) !== JSON.stringify(uncoveredSchema)) {
     return coverageFailure();
   }
   // A migration may have committed after discovery. Verify the schema in the
