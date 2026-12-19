@@ -30,3 +30,35 @@
   voltar verde, a falha da rodada 2 foi transitória; se repetir, é
   determinística na árvore combinada e o passo exato será lido no log
   do job (navegador logado) antes de qualquer correção.
+
+## Rodada 3 (head 212917ee) — 28/28 verde; Build & Lint verde
+
+- A única mudança entre as rodadas 2 e 3 é este documento: Build & Lint
+  voltou verde e a rodada fechou 28/28. A falha da rodada 2 foi,
+  portanto, transitória (infra), não da árvore combinada.
+
+## Rodadas 4–5 — reconciliações sobre mains de outras frentes
+
+- Rodada 4 (head 844ace4e, base b6ef6ba6 — fix do espelho Vercel):
+  28/28 verde.
+- Antes da rodada 5, a main avançou com merges de executores paralelos:
+  BrincaMente (6cbd7010), Android TWA (78e91deb) e a ATIVAÇÃO do
+  Seguimento Online (795d86c5 — migração 0055 + flag, executor de
+  ativações, ordem expressa do usuário de 19/12 06:44).
+  `package.json` reconciliado preservando os dois lados (conferido:
+  `test:brincamente` deles + `test:loose-ends` desta frente com os
+  testes das frentes 1, 2 e 3).
+- Rodada 5 (head 7bd4eec0, base 795d86c5): único vermelho =
+  **Zero PHI browser-side in LIVE** (failure, 11:30:56Z → 11:33:48Z);
+  todo o resto verde ou em execução na última leitura.
+  Registro de causa, conforme a orientação da coordenação: este check
+  inspeciona o app AO VIVO (produção), que uma PR não mergeada não
+  altera; ele estava verde nas rodadas 1–4 (bases sem a ativação) e
+  virou vermelho na primeira rodada cuja base inclui a ativação do
+  Seguimento em produção. NÃO é regressão desta frente (que só muda
+  classe CSS da assinatura na Sobre); a causa provável está no estado
+  ao vivo pós-ativação, campo do executor de ativações. Sem merge
+  enquanto houver qualquer vermelho, pela regra da casa.
+- Este adendo re-dispara a rodada: se o estado ao vivo for corrigido
+  pelo executor responsável, a rodada volta a 100% verde sem nenhuma
+  mudança desta frente.
