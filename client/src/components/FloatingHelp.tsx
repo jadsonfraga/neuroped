@@ -88,12 +88,12 @@ function contextualHelpFor(path: string): ContextualHelp {
   }
   return {
     title: "Nesta tela",
-    body: "Use a busca global (Ctrl K) para chegar a qualquer escala, teste ou módulo. O Filtro Clínico ajuda quando você sabe a queixa mas não o instrumento.",
+    body: "Use a busca global (Ctrl+K) para chegar a qualquer escala, teste ou módulo. O Filtro Clínico ajuda quando você sabe a queixa mas não o instrumento.",
   };
 }
 
 const SHORTCUTS: Array<{ keys: string; action: string }> = [
-  { keys: "Ctrl K", action: "Busca global de escalas, testes e módulos" },
+  { keys: "Ctrl+K", action: "Busca global de escalas, testes e módulos" },
   { keys: "Esc", action: "Fecha diálogos, menu lateral e o tour" },
   { keys: "← →", action: "Navega entre os passos do tour guiado" },
 ];
