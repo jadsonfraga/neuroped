@@ -97,6 +97,15 @@ export function EntryCover({ onEnter }: { onEnter: () => void }) {
         <rect width="100%" height="100%" fill="url(#entry-cover-mesh)" />
       </svg>
 
+      {/* Camada Escola: formas flutuantes suaves sobre a paleta da capa.
+          Decorativas, somem em prefers-reduced-motion (escola.css). */}
+      <div className="np-escola-shapes" aria-hidden="true">
+        <span className="np-escola-shape np-escola-shape--sun" />
+        <span className="np-escola-shape np-escola-shape--blob" />
+        <span className="np-escola-shape np-escola-shape--ring" />
+        <span className="np-escola-shape np-escola-shape--dot" />
+      </div>
+
       <div className="entry-cover__card">
         {/* Camada Brasão (2026-12-17): a peça vertical azul-marinho é a
             composição principal da capa — placa emoldurada sobre o fundo
