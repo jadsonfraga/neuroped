@@ -15,23 +15,23 @@ async function prepareExport(f: Awaited<ReturnType<typeof fixture>>, clinicId: s
 test("dados BrincaMente não viram exportação completa ou apagamento silencioso antes da integração LGPD", async () => {
   const f = await fixture();
   try {
-    f.raw.prepare("INSERT INTO live_brincamente_assignments(id,clinic_id,patient_id,activity_id,created_at) VALUES(?,?,?,?,?)")
-      .run("ativ-ficticia",ALFA,"paciente-alfa","lembra-duas","2026-12-19T08:00:00.000Z");
+    f.raw.prepare("INSERT INTO live_brincamente_releases(id,clinic_id,patient_id,activity_id,released_by_user_id,status,created_at) VALUES(?,?,?,?,?,?,?)")
+      .run("ativ-ficticia",ALFA,"paciente-alfa","lembra-duas","owner-a","active","2026-12-19T08:00:00.000Z");
     const counts = await countExportUncoveredRows(f.env.DB, ALFA);
-    assert.equal(counts.live_brincamente_assignments, 1);
-    assert.equal((await countExportUncoveredRows(f.env.DB, BETA)).live_brincamente_assignments, 0);
+    assert.equal(counts.live_brincamente_releases, 1);
+    assert.equal((await countExportUncoveredRows(f.env.DB, BETA)).live_brincamente_releases, 0);
     await prepareExport(f, ALFA, "paciente-alfa");
     await prepareExport(f, BETA, "paciente-beta");
     const alpha = await collectTenantExportPayload(f.env.DB,f.env,ALFA,{enforceSyncLimits:false});
     assert.ok(alpha.ok);
     assert.equal(alpha.complete,false);
-    assert.deepEqual(alpha.uncoveredCounts,{live_brincamente_assignments:1});
+    assert.deepEqual(alpha.uncoveredCounts,{live_brincamente_releases:1});
     const beta = await collectTenantExportPayload(f.env.DB,f.env,BETA,{enforceSyncLimits:false});
     assert.ok(beta.ok && beta.complete);
     assert.deepEqual(beta.uncoveredCounts,{});
     const purge = readFileSync("functions/api/live/governance/_purge.ts", "utf8");
     const guard = purge.slice(purge.indexOf("const UNREACHABLE_PATIENT_TABLES"), purge.indexOf("const RETENTION_FLOOR_TABLES"));
-    assert.match(guard, /table: "live_brincamente_assignments", tenantScoped: true/);
+    assert.match(guard, /table: "live_brincamente_releases", tenantScoped: true/);
     assert.match(guard, /table: "live_brincamente_sessions", tenantScoped: true/);
   } finally { f.raw.close(); }
 });
@@ -41,7 +41,7 @@ test("export antes da migração passa, mas tabela nova entre descoberta e snaps
   const {DB} = f.env;
   try {
     await prepareExport(f,ALFA,"paciente-alfa");
-    f.raw.exec("DROP TABLE live_brincamente_family_audit; DROP TABLE live_brincamente_sessions; DROP TABLE live_brincamente_assignments;");
+    f.raw.exec("DROP TABLE live_brincamente_sessions; DROP TABLE live_brincamente_releases;");
     const legacy = await collectTenantExportPayload(DB,f.env,ALFA,{enforceSyncLimits:false});
     assert.ok(legacy.ok && legacy.complete);
     const migrating = {
