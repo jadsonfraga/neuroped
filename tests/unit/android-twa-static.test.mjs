@@ -11,6 +11,12 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (p) => readFileSync(join(root, p), "utf8");
 
+// Package id canonico unico do app Android (decisao do Dr. Jadson de
+// 2026-12-18, antes de qualquer upload). Template, assetlinks, workflow do
+// AAB, detector e artefato gerado derivam TODOS deste valor; a secao final
+// deste arquivo quebra o teste se qualquer superficie divergir.
+const CANONICAL_PACKAGE = "br.com.neuroped.app";
+
 // Manifest instalavel: nome, icones 192/512 any+maskable, start_url, display.
 const manifest = JSON.parse(read("client/public/manifest.json"));
 assert.equal(manifest.short_name, "NeuroPed");
@@ -28,7 +34,7 @@ assert.ok(manifest.theme_color && manifest.background_color);
 
 // Modelo TWA parametrizado: sem dominio provisório travado como definitivo.
 const twa = JSON.parse(read("android-twa/twa-manifest.template.json"));
-assert.equal(twa.packageId, "br.com.superneuroped.app");
+assert.equal(twa.packageId, CANONICAL_PACKAGE);
 // Nome na loja decidido pelo Dr. Jadson em 2026-12-17; o rotulo sob o icone
 // fica curto para nao ser cortado pelo launcher.
 assert.equal(twa.name, "NeuroPed - Dr. Jadson");
@@ -40,6 +46,7 @@ assert.ok(!JSON.stringify(twa).includes("vercel.app"), "espelho nao pode virar h
 // assetlinks modelo: placeholders, nunca fingerprint inventado.
 const assetlinks = JSON.parse(read("android-twa/assetlinks.template.json"));
 assert.equal(assetlinks[0].target.package_name, twa.packageId);
+assert.equal(assetlinks[0].target.package_name, CANONICAL_PACKAGE);
 assert.ok(assetlinks[0].target.sha256_cert_fingerprints.every((f) => f.startsWith("__")));
 // O arquivo publico so nasce com fingerprint real; placeholder nao vai ao ar.
 if (existsSync(join(root, "client/public/.well-known/assetlinks.json"))) {
@@ -118,7 +125,7 @@ if (existsSync(join(root, "client/public/icon-maskable-512.png"))) {
 
 // Ficha completa e honesta: classificacao, publico 18+ sem mirar crianca,
 // saude, exclusao descrita sem declarar o que ainda nao esta no ar.
-for (const needle of [/[Cc]lassifica/, /18\+/, /não é dirigido a crianças/, /declaração de apps de saúde/i, /exclusao-de-conta/, /mergeado na `main`/, /não marcar 18\+ por\s+padrão/, /[Aa]núncios: \*\*nenhum\*\*/]) {
+for (const needle of [/[Cc]lassifica/, /18\+/, /não é dirigido a crianças/, /declaração de apps de saúde/i, /exclusao-de-conta/, /mergeado na `main`/, /Público-alvo: adultos \(18\+\)\*\*, decidido/, /[Aa]núncios: \*\*nenhum\*\*/]) {
   assert.match(listing, needle, `ficha sem: ${needle}`);
 }
 
@@ -161,6 +168,69 @@ assert.doesNotMatch(publico, /nesplora|\bEEG\b/i);
 
 // AAB de teste no CI: chave descartavel, sem publicar o AAB como artefato.
 const aabWorkflow = read(".github/workflows/android-twa-aab.yml");
-assert.match(aabWorkflow, /EXPECTED_PACKAGE: br\.com\.superneuroped\.app/);
+assert.match(aabWorkflow, /EXPECTED_PACKAGE: br\.com\.neuroped\.app/);
 assert.match(aabWorkflow, /teste-descartavel/);
 assert.doesNotMatch(aabWorkflow, /upload-artifact/, "AAB com chave descartavel nao pode virar artefato");
+
+// ---------------------------------------------------------------------------
+// Identidade Android unica (unificacao de 2026-12-18): nenhuma superficie
+// ativa pode divergir do package id canonico, e o id substituido so pode
+// sobreviver como registro historico marcado nos documentos de decisao.
+// O id antigo e montado por partes para esta varredura nao se autoflagrar.
+// ---------------------------------------------------------------------------
+const OLD_PACKAGE = ["br.com.", "super", "neuroped", ".app"].join("");
+const canonicalRe = CANONICAL_PACKAGE.replaceAll(".", "\\.");
+
+// Detector do app (client/src/lib/androidApp.ts): existe na arvore quando a
+// PR do detector esta presente; sem ela, esta parte pula sem quebrar a main.
+const detectorPath = "client/src/lib/androidApp.ts";
+if (existsSync(join(root, detectorPath))) {
+  const detector = read(detectorPath);
+  assert.match(
+    detector,
+    new RegExp(`ANDROID_APP_PACKAGE = "${canonicalRe}"`),
+    "detector Android divergiu do package id canonico",
+  );
+}
+
+// Artefato gerado: o prepare.mjs deriva o package do MESMO template (a saida
+// --check ja calculada acima, `out`, carrega o package que iria ao
+// twa-manifest.json e ao assetlinks.json gerados).
+assert.match(out, new RegExp(`package=${canonicalRe} `), "prepare.mjs geraria pacote divergente do canonico");
+// O gerador do projeto Android monta o TwaManifest a partir do mesmo
+// template, entao o applicationId do projeto gerado e o packageId canonico.
+const genProject = read("android-twa/scripts/generate-test-project.mjs");
+assert.match(genProject, /twa-manifest\.template\.json/, "gerador de projeto nao le o template canonico");
+
+// Varredura: o id substituido nao pode aparecer em nenhuma superficie ativa
+// (configuracao, codigo, scripts, workflow ou testes).
+for (const surface of [
+  "android-twa/twa-manifest.template.json",
+  "android-twa/assetlinks.template.json",
+  "android-twa/scripts/prepare.mjs",
+  "android-twa/scripts/generate-test-project.mjs",
+  ".github/workflows/android-twa-aab.yml",
+  "tests/unit/android-twa-static.test.mjs",
+  "tests/unit/android-app-hidden-routes.test.ts",
+  detectorPath,
+]) {
+  if (!existsSync(join(root, surface))) continue;
+  assert.ok(!read(surface).includes(OLD_PACKAGE), `id Android substituido ainda ativo em ${surface}`);
+}
+
+// Documentos de decisao: o id substituido so pode aparecer em linha que o
+// marca como historico/substituido — nunca como configuracao vigente.
+for (const doc of [
+  "android-twa/README.md",
+  "android-twa/store/checklist-loja-google-play.md",
+  "android-twa/store/ficha-loja-pt-br.md",
+  "android-twa/store/lancamento-e-assinatura.md",
+]) {
+  for (const line of read(doc).split("\n")) {
+    if (line.includes(OLD_PACKAGE)) {
+      assert.match(line, /substitu|históric/i, `${doc}: id substituido sem marca de historico: ${line.trim()}`);
+    }
+  }
+}
+
+console.log("android-twa identity: OK (pacote unico, sem divergencia)");

@@ -3,6 +3,7 @@ import { GuidedCatalogueFilterScope } from "@/features/atividades-guiadas/Catalo
 import { KidActivityFrame } from "@/components/kid/KidActivityFrame";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { Switch, Route, Router, Redirect, useLocation } from "wouter";
+import { ANDROID_HIDDEN_FALLBACK, isAndroidApp, isHiddenRouteInAndroid } from "@/lib/androidApp";
 import {
   LEGACY_DIRECT_TEST_REDIRECTS,
   LEGACY_INSTRUMENT_REDIRECTS,
@@ -177,6 +178,7 @@ const AvaliacaoMultiprofissionalPage = lazy(
 const CalculadoraDosePage = lazy(() => import("@/pages/calculadora-dose"));
 const PortalFamiliaPage = lazy(() => import("@/pages/portal-familia"));
 const AlfabetizacaoFamiliaPage = lazy(() => import("@/pages/alfabetizacao-familia"));
+const BrincaMenteFamiliaPage = lazy(() => import("@/pages/brincamente-familia"));
 const FamiliaPage = lazy(() => import("@/pages/familia"));
 const PortalNovidadesPage = lazy(() => import("@/pages/portal-novidades-safe"));
 const PortalAcessoPage = lazy(() => import("@/pages/portal-acesso"));
@@ -283,6 +285,11 @@ function AppRouter() {
       /* ambiente sem window (SSR/testes) — ignora */
     }
   }, [location]);
+  // App Android (18+): módulos que a criança usa sozinha ficam só no site.
+  if (isAndroidApp() && isHiddenRouteInAndroid(location)) {
+    return <Redirect to={ANDROID_HIDDEN_FALLBACK} />;
+  }
+
   // A experiência infantil é um microsite público completo, com header/main/footer
   // próprios. Mantê-la dentro do Layout clínico criaria dois landmarks <main> e
   // carregaria navegação clínica desnecessária para uma rota sem dados sensíveis.
@@ -616,6 +623,7 @@ function AppRouter() {
             <Route path="/familia" component={FamiliaPage} />
             <Route path="/portal-familia" component={PortalFamiliaPage} />
             <Route path="/portal-familia/alfabetizacao" component={AlfabetizacaoFamiliaPage} />
+            <Route path="/portal-familia/brincamente" component={BrincaMenteFamiliaPage} />
             <Route
               path="/portal-familia/novidades"
               component={PortalNovidadesPage}

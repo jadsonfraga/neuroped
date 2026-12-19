@@ -192,6 +192,9 @@ async function traduzirArtigos(artigos) {
       doi: a.doi,
       url: a.url,
       coletadoEm: hoje,
+      // Marcação de idade da fonte (MeSH → faixas do filtro da família);
+      // sem descritor classificável, o campo nem é emitido (fail-closed).
+      ...(a.faixasEtarias?.length ? { faixasEtarias: a.faixasEtarias } : {}),
     });
     console.log(`• PMID ${a.pmid} — ${titulo.traduzido ? `traduzido (${titulo.provedor})` : "original (sem tradutor disponível)"}`);
     await espera(120);

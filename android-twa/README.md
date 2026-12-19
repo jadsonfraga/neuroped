@@ -14,10 +14,12 @@ lista de espera — **sem reservar horário** (só a recepção agenda).
 - Este diretório é o pacote **parametrizado por domínio**. O domínio
   definitivo ainda é decisão do Dr. Jadson; nenhum domínio provisório
   (`*.pages.dev`) nem espelho (`*.vercel.app`) está travado como host do app.
-- Package id **decidido pelo Dr. Jadson em 2026-12-17**:
-  `br.com.superneuroped.app` (permanente após o primeiro upload; diferente do
-  antigo `com.drjadsonfraga.neuropedescalas`, do app de escalas para
-  profissionais em `capacitor.config.ts`/`store-assets/`).
+- Package id **decidido pelo Dr. Jadson**: `br.com.neuroped.app` (decisão
+  de 2026-12-17 revista em 2026-12-18, antes de qualquer upload; o id
+  anterior, `br.com.superneuroped.app`, foi substituído — registro histórico,
+  não é configuração nem alias aceito. Permanente após o primeiro upload;
+  diferente também do antigo `com.drjadsonfraga.neuropedescalas`, do app de
+  escalas para profissionais em `capacitor.config.ts`/`store-assets/`).
 - Nome na loja decidido em 2026-12-17: **NeuroPed - Dr. Jadson** (21/30).
   Rótulo sob o ícone (`launcherName`): **NeuroPed**, porque o launcher
   corta nomes longos (cerca de 12 caracteres).

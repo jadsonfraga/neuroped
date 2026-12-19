@@ -47,7 +47,7 @@ const js=source('client/public/obs10-global/site.js');
 for(const forbidden of [/\bfetch\s*\(/,/\b(?:localStorage|sessionStorage|indexedDB)\s*\./,/getUserMedia\s*\(/,/\b(?:eval|WebSocket|XMLHttpRequest)\s*\(/,/innerHTML\s*=/,/sendBeacon\s*\(/])check(!forbidden.test(js),'no data capture, hidden write or HTML injection');
 check(js.length<6000,'no framework weight added to public site');
 check(source('client/public/obs10-global/site.css').includes('prefers-reduced-motion'),'reduced-motion support');
-const rewrite=JSON.parse(source('vercel.json')).rewrites[0].source;
+const rewrite=JSON.parse(source('vercel.json')).rewrites.find((entry)=>entry.destination==='/index.html').source;
 const regexp=new RegExp('^'+rewrite+'$');
 for(const p of ['/obs10-global','/obs10-global/','/obs10-global/en/','/obs10-global/site.js','/obs10-global/partner-kit-en.md','/api/health'])check(!regexp.test(p),'public files and API not rewritten to clinical shell');
 for(const p of ['/','/other','/obs10-global-fake','/something/obs10-global/'])check(regexp.test(p),'only exact namespace excluded');
