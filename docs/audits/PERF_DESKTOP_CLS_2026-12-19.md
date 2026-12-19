@@ -86,3 +86,18 @@ Em viewports ≥1600px, as regras `:has()` de `.np-app-content`
 login monta; no fluxo vigente o Router já nasce no destino, logo não há
 flip observável no caminho medido. Registrado para transparência; não é
 a causa do 0,19 e não aparece nas medições acima.
+
+## Nota de CI (PR #1987, 1ª rodada)
+
+O job `game-proof` (workflow dyslexia-risk, disparado porque o PR toca
+`Layout.tsx`) falhou em 93 segundos no head `6d8c8222`
+(run 50519905795, job 155882704698) — tempo incompatível com qualquer
+etapa de teste desse job (`npm ci` + testes unitários + build + install
+do Playwright + 2 e2e levam minutos): morte precoce de runner, padrão já
+registrado neste repositório (PR #1941). Reprodução local de TODAS as
+etapas substantivas na árvore exata do PR, com o env do workflow
+(`VITE_AUTH_MODE=remote`, `VITE_OPEN_ACCESS=false`): cadeia
+`test:dyslexia-risk` verde, build verde, `tests/e2e/dyslexia-game.mjs`
+verde e `tests/e2e/featured-navigation.mjs` verde (login sintético real
++ navegação pela sidebar). Nenhuma assertiva foi alterada. Esta nota
+também serve de gatilho da 2ª rodada de CI.
