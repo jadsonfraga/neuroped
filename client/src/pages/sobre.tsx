@@ -21,6 +21,7 @@ const photos = [
   { src: brandAssets.photography.exataEscrevendo, alt: "Dr. Jadson Fraga escrevendo no caderno à mesa do consultório", caption: "No consultório — registro e escuta" },
   { src: brandAssets.photography.exataEmPe, alt: "Dr. Jadson Fraga em pé no consultório, de blazer", caption: "NeuroPed SDG — apresentação" },
   { src: brandAssets.photography.exataBracosCruzados, alt: "Dr. Jadson Fraga de braços cruzados à mesa do consultório", caption: "No consultório" },
+  { src: brandAssets.photography.sobreDiplomas, alt: "Dr. Jadson Fraga em pé no consultório, com diplomas e certificados emoldurados ao fundo", caption: "Formação e credibilidade — os diplomas no consultório" },
   { src: brandAssets.photography.retratoCinza, alt: "Dr. Jadson Fraga de blazer cinza sentado à mesa do consultório, sorrindo", caption: "Dr. Jadson Fraga — retrato" },
   { src: brandAssets.photography.livroBege, alt: "Dr. Jadson Fraga de blazer bege segurando um livro no consultório", caption: "Estudo, método e conhecimento" },
   { src: brandAssets.photography.escrevendoMarinho, alt: "Dr. Jadson Fraga de blazer azul-marinho escrevendo no caderno à mesa do consultório", caption: "Registro clínico — documentos e laudos" },
@@ -47,7 +48,9 @@ function PhotoCarousel() {
 
   return (
     <div className="group relative">
-      <div className="asset-proportion-box cover-soft np-photo-frame aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
+      {/* Camada C3 (2026-12-18): o carrossel é a foto principal da página
+          e adota a variante hero do sistema fotográfico (moldura única). */}
+      <div className="asset-proportion-box cover-soft np-photo-frame np-photo-frame--hero aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
         <img
           src={photos[current].src}
           alt={photos[current].alt}
@@ -110,8 +113,10 @@ export default function SobrePage() {
         <div className="h-1.5 bg-gradient-to-r from-primary via-chart-2 to-primary" />
         <CardContent className="space-y-5 p-6">
           <div className="flex flex-col items-center gap-5 sm:flex-row">
-            <div className="asset-proportion-box cover-soft np-photo-frame h-28 w-28 flex-shrink-0 overflow-hidden rounded-2xl bg-muted">
-              <img src={drSelfie} alt="Dr. Jadson Fraga" className="no-zoom-media h-full w-full" />
+            {/* Camada C3: o retrato adota a variante portrait do sistema
+                fotográfico — foco mais alto, onde fica o rosto. */}
+            <div className="asset-proportion-box cover-soft np-photo-frame np-photo-frame--portrait h-28 w-28 flex-shrink-0 overflow-hidden rounded-2xl bg-muted">
+              <img src={brandAssets.photography.capaJalecoEscudo} alt="Dr. Jadson Fraga de jaleco com o escudo NeuroPed SDG, segurando um martelo de reflexos" className="no-zoom-media h-full w-full" />
             </div>
             <div className="space-y-1.5 text-center sm:text-left">
               <h2 className="text-lg font-bold text-foreground">{PUBLIC_IDENTITY.specialty}</h2>

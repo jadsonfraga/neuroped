@@ -8,6 +8,8 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
+import { PageHero } from "@/components/PageHero";
+import { EmptyState } from "@/components/ui/VisualStates";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -518,25 +520,16 @@ export default function BibliotecaInstrumentosPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-md">
-          <Library className="h-5 w-5 text-white" strokeWidth={1.75} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h1
-            className="text-xl font-semibold leading-tight text-foreground"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            Biblioteca de Instrumentos
-          </h1>
-          <p className="mt-0.5 text-xs italic text-muted-foreground">
-            {scaleMessageCatalog2026.length} referências técnicas ·{" "}
-            {dailyAuthorialCatalog.length === 1
-              ? "1 inventário autoral diário"
-              : `${dailyAuthorialCatalog.length} inventários autorais diários`}
-          </p>
-        </div>
-      </div>
+      <PageHero
+        icon={Library}
+        eyebrow="biblioteca"
+        title="Biblioteca de Instrumentos"
+        subtitle={`${scaleMessageCatalog2026.length} referências técnicas · ${
+          dailyAuthorialCatalog.length === 1
+            ? "1 inventário autoral diário"
+            : `${dailyAuthorialCatalog.length} inventários autorais diários`
+        }`}
+      />
 
       <div className="grid gap-3 md:grid-cols-2">
         <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 dark:border-indigo-800/50 dark:bg-indigo-950/20">
@@ -736,8 +729,12 @@ export default function BibliotecaInstrumentosPage() {
 
       {totalShown === 0 && (
         <Card className="border-card-border">
-          <CardContent className="p-8 text-center text-sm text-muted-foreground">
-            Nenhum instrumento corresponde aos filtros selecionados.
+          <CardContent className="p-4">
+            <EmptyState
+              mascot="vazio"
+              title="Nenhum instrumento encontrado"
+              description="Nenhum instrumento corresponde aos filtros selecionados."
+            />
           </CardContent>
         </Card>
       )}

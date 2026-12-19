@@ -36,10 +36,13 @@ export const PUBLIC_ROUTES = [
   "/portal-familia", // Portal da Família (home pública)
   "/portal-familia/alfabetizacao", // Brincadeiras de alfabetização, sem dados de pacientes
   "/portal-familia/novidades", // Conteúdo editorial público do portal
+  "/novidades", // Atalho curto das Novidades em Neuropediatria (redireciona para a rota canônica)
+  "/novidades-neuropediatria", // Artigos do PubMed coletados por robô: título, referência e link da fonte, com rótulo de tradução automática — conteúdo editorial da fonte, sem dado clínico nem de paciente
   "/portal-familia/acesso", // Orientação pública de acesso ao portal
   "/area-familia", // Área da família: a página só abre dados após login familiar validado no servidor
   "/marcos-desenvolvimento", // Marcos do Desenvolvimento
   "/caa", // CAA · Vou Falar
+  "/qualidade", // Qualidade e segurança: página institucional (princípios e fotos aprovadas); o painel interno de auditoria de assets segue restrito ao admin na própria página
   "/sobre", // Sobre
   "/servicos-clinica", // Serviços institucionais do NeuroPed SDG
   "/termos", // Termos de uso e aviso legal público
