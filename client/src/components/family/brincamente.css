@@ -1,0 +1,35 @@
+.bm-panel {
+  font: 1rem/1.5 system-ui, sans-serif;
+  color: var(--np-navy-700, CanvasText);
+  background: var(--np-blue-50, Canvas);
+  border: 1px solid var(--np-navy-400, CanvasText);
+  border-radius: 1rem;
+  padding: clamp(.75rem, 4vw, 1.5rem);
+}
+.bm-panel h2 { margin-top: 0; font-size: clamp(1.35rem, 5vw, 1.85rem); }
+.bm-panel dt { font-weight: 750; }
+.bm-panel dd { margin: .2rem 0 .9rem; }
+.bm-panel button, .bm-panel input:not([type="radio"]), .bm-panel textarea {
+  font: inherit;
+  color: inherit;
+  background: Canvas;
+  border: 2px solid var(--np-navy-400, CanvasText);
+  border-radius: .625rem;
+  padding: .55rem .8rem;
+  min-height: 48px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.bm-panel button { margin: .25rem .4rem .25rem 0; cursor: pointer; overflow-wrap: anywhere; }
+.bm-panel button:disabled { cursor: default; }
+.bm-panel button[aria-pressed="true"] { background: var(--np-blue-900, Highlight); color: var(--np-blue-50, HighlightText); }
+.bm-panel :focus-visible { outline: 3px solid var(--np-wine-900, CanvasText); outline-offset: 2px; }
+.bm-panel .bm-activities { list-style: none; padding: 0; }
+.bm-panel .bm-targets { display: flex; flex-wrap: wrap; gap: .4rem; }
+.bm-panel .bm-targets button { flex: 1 1 7rem; min-height: 88px; }
+.bm-panel .bm-model span, .bm-panel .bm-targets span { display: block; font-size: 2rem; }
+.bm-panel label:not(.bm-radio) { display: block; margin-top: .8rem; }
+.bm-panel label input:not([type="radio"]), .bm-panel textarea { display: block; width: 100%; }
+.bm-panel .bm-radio { display: flex; min-height: 48px; align-items: center; gap: .45rem; cursor: pointer; }
+.bm-panel fieldset { min-width: 0; border: 0; padding: 0; margin: 0 0 .45rem; }
+.bm-panel .bm-feedback { min-height: 1.5em; }
