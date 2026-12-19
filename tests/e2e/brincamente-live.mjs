@@ -223,7 +223,7 @@ try {
   assert.equal(revoking.status(),200,await revoking.text());
   const liveFamily=await familyApi(a,"203.0.113.14");
   const stale = await liveFamily.ctx.request.post(origin+endpoint,{headers:liveFamily.headers,data:{
-    activityId,clientRequestId:randomUUID(),outcome:"não observado",engagementSeconds:0,observation:"",
+    activityId: activity,clientRequestId:randomUUID(),outcome:"não observado",engagementSeconds:0,observation:"",
   }});
   assert.equal(stale.status(),403);
   assert.equal(await db.prepare("SELECT COUNT(*) n FROM live_brincamente_sessions WHERE release_id=?").bind(releaseId).first("n"),1);
@@ -239,7 +239,7 @@ try {
     const get=await off.mf.dispatchFetch("http://localhost"+endpoint,{headers:liveFamily.headers});
     const post=await off.mf.dispatchFetch("http://localhost"+endpoint,{method:"POST",headers:{
       ...liveFamily.headers,"Content-Type":"application/json",
-    },body:JSON.stringify({activityId,clientRequestId:"req-flag-off-0001",outcome:"não observado",engagementSeconds:0,observation:""})});
+    },body:JSON.stringify({activityId: activity,clientRequestId:"req-flag-off-0001",outcome:"não observado",engagementSeconds:0,observation:""})});
     assert.equal(get.status,503); assert.equal(post.status,503);
     assert.equal(await off.db.prepare("SELECT COUNT(*) n FROM live_brincamente_sessions").first("n"),0);
   }
