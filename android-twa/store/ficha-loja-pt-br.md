@@ -8,8 +8,9 @@
 
 NeuroPed - Dr. Jadson
 
-Decidido pelo Dr. Jadson em 2026-12-17 (21/30). Package id:
-`br.com.superneuroped.app`. Sob o ícone do aparelho aparece só **NeuroPed**.
+Decidido pelo Dr. Jadson em 2026-12-17 (21/30); package id unificado em
+2026-12-18, antes de qualquer upload: `br.com.neuroped.app`. Sob o ícone
+do aparelho aparece só **NeuroPed**.
 
 ## Descrição curta (máx. 80 caracteres)
 
