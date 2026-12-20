@@ -30,6 +30,13 @@ import {
   textoLaudoDesatualizado,
 } from "@/lib/laudo/rascunhoEditor";
 import {
+  criarAprovacaoEditorPdf,
+  exigirPdfEditorLiberado,
+  motivosBloqueioPdfEditor,
+  sha256HexTexto,
+} from "@/lib/laudo/emissaoEditor";
+import type { AprovacaoPant, Auditoria5A } from "@/lib/laudo/fluxoPant";
+import {
   issuerCityLine,
   issuerCredentials,
   useIssuer,
@@ -264,6 +271,62 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, appointm
   const [showPreview, setShowPreview] = useState(false);
   const [copiado, setCopiado] = useState(false);
 
+  // Gate de emissão do PDF (decisão do titular, 2026-12-20): o mesmo gate
+  // do Renderizador — auditoria 5-A executada sobre o texto + aprovação
+  // explícita ligada ao SHA-256 dele. O hash acompanhado é o do texto
+  // aparado, que é exatamente o texto que entra no PDF.
+  const [auditoriaEditor, setAuditoriaEditor] = useState<Auditoria5A | null>(null);
+  const [aprovacaoEditor, setAprovacaoEditor] = useState<AprovacaoPant | null>(null);
+  const [hashTextoAtual, setHashTextoAtual] = useState<string | null>(null);
+  const [erroEmissao, setErroEmissao] = useState("");
+
+  useEffect(() => {
+    let cancelado = false;
+    const timer = setTimeout(() => {
+      const limpo = texto.trim();
+      if (!limpo) {
+        setHashTextoAtual(null);
+        return;
+      }
+      sha256HexTexto(limpo)
+        .then((h) => {
+          if (!cancelado) setHashTextoAtual(h);
+        })
+        .catch(() => {
+          if (!cancelado) setHashTextoAtual(null);
+        });
+    }, 300);
+    return () => {
+      cancelado = true;
+      clearTimeout(timer);
+    };
+  }, [texto]);
+
+  const motivosPdf = motivosBloqueioPdfEditor({
+    textoSha256Atual: hashTextoAtual,
+    auditoria: auditoriaEditor,
+    aprovacao: aprovacaoEditor,
+  });
+  const pdfLiberado = motivosPdf.length === 0;
+
+  const aprovarTextoParaPdf = async () => {
+    if (!userId) {
+      setErroEmissao("Sessão sem usuário identificado: não é possível registrar a aprovação.");
+      return;
+    }
+    try {
+      const { auditoria, aprovacao } = await criarAprovacaoEditorPdf({
+        texto: exigirTextoParaPdf(texto),
+        aprovadoPor: userId,
+      });
+      setAuditoriaEditor(auditoria);
+      setAprovacaoEditor(aprovacao);
+      setErroEmissao("");
+    } catch (error) {
+      setErroEmissao(error instanceof Error ? error.message : "Não foi possível registrar a aprovação.");
+    }
+  };
+
   const { source: patientSource, ready: patientSourceReady } = usePatientDataSource();
 
   // Aberto a partir de um paciente, o laudo já nasce identificado. Antes, o
@@ -323,6 +386,9 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, appointm
     setShowPreview(false);
     setEntradaDaGeracao(null);
     setRecuperadoEm(null);
+    setAuditoriaEditor(null);
+    setAprovacaoEditor(null);
+    setErroEmissao("");
   };
 
   const textoDesatualizado = textoLaudoDesatualizado(entrada, entradaDaGeracao);
@@ -369,10 +435,24 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, appointm
   const [printError, setPrintError] = useState("");
 
   const handlePrint = async () => {
+    setPrintError("");
+    try {
+      // Gate de emissão (decisão 2026-12-20): sem aprovação explícita do
+      // titular ligada ao hash do texto atual, nenhum PDF — nem o da
+      // impressão. A conferência é feita sobre o texto aparado, o mesmo
+      // que entra no documento.
+      await exigirPdfEditorLiberado({
+        texto: exigirTextoParaPdf(texto),
+        auditoria: auditoriaEditor,
+        aprovacao: aprovacaoEditor,
+      });
+    } catch (error) {
+      setPrintError(error instanceof Error ? error.message : "Não foi possível preparar o PDF.");
+      return;
+    }
     const win = window.open("", "_blank");
     if (!win) { setPrintError("Impressão bloqueada pelo navegador."); return; }
     win.opener = null;
-    setPrintError("");
     try {
       const assertSameScope = captureOwnerPdfScope();
       const image = await loadOwnerFacsimileDataUrl();
@@ -544,6 +624,52 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, appointm
         </section>
       )}
 
+      {/* ── Emissão do PDF: aprovação do titular ligada ao hash ──
+          Decisão de 2026-12-20: o PDF do Editor passa pelo mesmo gate do
+          Renderizador (auditoria 5-A + aprovação explícita com hash). */}
+      <section className="rounded-2xl border border-border/70 bg-card/80 p-4 space-y-3">
+        <div>
+          <h2 className="text-sm font-bold text-foreground">Emissão do PDF — aprovação do titular</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Mesmo gate do Renderizador: imprimir/salvar e o PDF do painel de assinatura só são gerados
+            depois da aprovação explícita do titular ligada ao hash (SHA-256) do texto atual, com a
+            auditoria 5-A executada sobre ele. Se o texto mudar depois da aprovação, o hash muda e o
+            PDF volta a ficar bloqueado.
+          </p>
+        </div>
+        {pdfLiberado ? (
+          <p role="status" className="flex flex-wrap items-center gap-2 text-sm text-emerald-900">
+            <CheckCircle2 className="h-4 w-4" />
+            Texto aprovado para PDF por {aprovacaoEditor?.aprovadoPor} em{" "}
+            {aprovacaoEditor ? new Date(aprovacaoEditor.aprovadoEm).toLocaleString("pt-BR") : ""} ·
+            hash {aprovacaoEditor?.markdownSha256.slice(0, 12)}…
+          </p>
+        ) : (
+          <div className="space-y-2">
+            <p role="status" className="flex flex-wrap items-center gap-2 text-sm text-amber-900">
+              <AlertCircle className="h-4 w-4" />
+              PDF ainda não liberado: {motivosPdf.join(", ")}.
+            </p>
+            <Button onClick={aprovarTextoParaPdf} size="sm" className="gap-2" disabled={!texto.trim() || !userId}>
+              <CheckCircle2 className="h-4 w-4" /> Aprovar este texto para PDF
+            </Button>
+          </div>
+        )}
+        {erroEmissao && (
+          <p role="alert" className="text-sm text-destructive">{erroEmissao}</p>
+        )}
+        {auditoriaEditor && auditoriaEditor.markdownSha256 === hashTextoAtual && auditoriaEditor.achados.length > 0 && (
+          <div className="rounded-lg border border-amber-400/70 bg-amber-50/70 p-3 text-xs text-amber-900">
+            <p className="font-semibold">Auditoria 5-A deste texto (só aponta; nunca altera o laudo):</p>
+            <ul className="mt-1 list-disc space-y-1 pl-4">
+              {auditoriaEditor.achados.map((a, i) => (
+                <li key={i}>{a.codigo} — {a.detalhe} Trecho: “{a.trecho}”</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+
       {/* ── Assinatura ICP-Brasil — bloco em destaque ─────────── */}
       <section
         className="rounded-3xl border-2 p-5 sm:p-6"
@@ -582,7 +708,18 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, appointm
               signerName: meta.signerName,
               certificateIssuer: meta.certificateIssuer,
               certificateValidUntil: meta.certificateValidUntil,
-              metadata: { patientId, source: "laudo-neuroped", textLength: texto.trim().length },
+              metadata: {
+                patientId,
+                source: "laudo-neuroped",
+                textLength: texto.trim().length,
+                emissaoPdf: aprovacaoEditor
+                  ? {
+                      aprovadoPor: aprovacaoEditor.aprovadoPor,
+                      aprovadoEm: aprovacaoEditor.aprovadoEm,
+                      textoSha256: aprovacaoEditor.markdownSha256,
+                    }
+                  : null,
+              },
             });
           }}
           buildPdf={async () => {
@@ -590,6 +727,14 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, appointm
             // nem o "sem assinar", nem o assinado. Antes, fora do atendimento
             // o painel gerava um PDF com "Sem conteudo informado." no corpo.
             const textoFinal = exigirTextoParaPdf(texto);
+            // Gate de emissão (decisão 2026-12-20): mesmo gate do
+            // Renderizador — sem aprovação+hash do texto atual, sem PDF,
+            // nos dois modos (com ou sem atendimento vinculado).
+            await exigirPdfEditorLiberado({
+              texto: textoFinal,
+              auditoria: auditoriaEditor,
+              aprovacao: aprovacaoEditor,
+            });
             const { buildDocumentPdf } = await import("@/lib/documentPdf");
             return buildDocumentPdf({
               includeOwnerFacsimile: !appointment,
