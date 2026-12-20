@@ -63,7 +63,21 @@ function duration(seconds: number | null) {
   return rest ? `${min} min e ${rest} s de engajamento` : `${min} min de engajamento`;
 }
 
-export function BrincaMentePanel({ clinicId, patientId }: { clinicId: string; patientId: string }) {
+type Scope = { clinicId: string; patientId: string };
+
+export function BrincaMenteReception(scope: Scope) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-3">
+      <Button type="button" variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
+        BrincaMente
+      </Button>
+      {open && <BrincaMentePanel {...scope} releasesOnly />}
+    </div>
+  );
+}
+
+export function BrincaMentePanel({ clinicId, patientId, releasesOnly = false }: Scope & { releasesOnly?: boolean }) {
   const alive = useRef(true);
   const lock = useRef(false);
   const [disabled, setDisabled] = useState(false);
@@ -102,6 +116,7 @@ export function BrincaMentePanel({ clinicId, patientId }: { clinicId: string; pa
       setLoadError(true);
       return;
     }
+    if (releasesOnly) return;
     try {
       const reportsResponse = await apiRequest("GET", `${path}?${query}&view=reports`);
       const reportsJson = await reportsResponse.json();
@@ -110,7 +125,7 @@ export function BrincaMentePanel({ clinicId, patientId }: { clinicId: string; pa
       // Sem leitura clínica (ex.: recepção): a seção de registros não aparece.
       if (alive.current) setReports(null);
     }
-  }, [path, query]);
+  }, [path, query, releasesOnly]);
 
   useEffect(() => {
     void refresh();
@@ -224,7 +239,7 @@ export function BrincaMentePanel({ clinicId, patientId }: { clinicId: string; pa
             </div>
           ))}
 
-          {reports !== null && (
+          {!releasesOnly && reports !== null && (
             <div className="mt-6">
               <h4 className="text-sm font-semibold">Registros da família</h4>
               {reports.length === 0 ? (

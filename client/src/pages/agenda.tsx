@@ -43,6 +43,7 @@ import { ReceptionImport } from "@/components/reception-agenda/ReceptionImport";
 import { ReceptionMonthlyReport } from "@/components/reception-agenda/ReceptionMonthlyReport";
 import { whatsappLink } from "@shared/receptionAgenda";
 import { AgendaDashboardTab, AgendaTabBoundary, type DashboardTabState } from "@/components/AgendaTabGuard";
+import { BrincaMenteReception } from "@/components/family/BrincaMentePanel";
 import { useClinic } from "@/contexts/ClinicContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -764,6 +765,16 @@ export default function AgendaPage() {
                       {(nextStatuses[apt.status] ?? []).map((status) => <Button key={status} size="sm" variant={status === "cancelled" || status === "no_show" ? "outline" : "default"} disabled={busy} title={agendaOf ? `${statusLabel[status]}${agendaOf}` : undefined} onClick={() => mutate({ action: "appointment_status", id: apt.id, status }, `Consulta: ${statusLabel[status]}${agendaOf}.`)}>{statusLabel[status]}</Button>)}
                     </div>
                   </div>
+                  {import.meta.env.VITE_BRINCAMENTE_ENABLED === "true" && apt.patientId &&
+                    actor?.role === "operator" && data.access.delegated && data.access.actorUserId === actor.id &&
+                    activeClinic?.status === "active" && activeClinic.id === clinicId &&
+                    roleHasPermission(activeClinic.role, "brincamente.release") && (
+                      <BrincaMenteReception
+                        key={JSON.stringify([actor.id, clinicId, data.access.providerUserId, apt.patientId])}
+                        clinicId={clinicId}
+                        patientId={apt.patientId}
+                      />
+                    )}
                   {receptionAgenda && (
                     <AppointmentExtras
                       appointmentId={apt.id}
