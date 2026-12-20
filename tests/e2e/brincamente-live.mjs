@@ -18,6 +18,8 @@ import { followupToday } from "../../shared/followup-timeline.ts";
 const { BRINCA_MINIFLARE, BRINCA_WORKER, BRINCA_E2E_ARTIFACTS = "/tmp/brinca-live-artifacts" } = process.env;
 assert.ok(BRINCA_MINIFLARE && BRINCA_WORKER, "Use Miniflare e o worker Pages compilado.");
 const { Miniflare, convertV4MiniflareOptions } = await import(pathToFileURL(BRINCA_MINIFLARE));
+// Mesma opção do deploy para a entrada da recepção na Agenda.
+process.env.VITE_BRINCAMENTE_ENABLED = "true";
 ensureClientBuild(process.cwd(),"authenticated");
 const password = randomBytes(24).toString("base64url");
 const dataKey = randomBytes(48).toString("base64url");
@@ -37,6 +39,7 @@ const workers = [];
 let server, browser;
 let escaped = false;
 let lost = false;
+let releaseResult;
 
 async function worker(flag) {
   const options = {
@@ -45,7 +48,7 @@ async function worker(flag) {
     d1Databases: { DB: "isolado-sem-dados-reais" },
     outboundService: async () => { escaped = true; return new Response(null, { status: 418 }); },
     bindings: {
-      ENVIRONMENT: "production", CLINICAL_LIVE_ENABLED: "true", FOLLOWUP_CHECKIN_ENABLED: "true",
+      OPERATIONAL_DATA_KEY: randomBytes(48).toString("base64url"), ENVIRONMENT: "production", CLINICAL_LIVE_ENABLED: "true", FOLLOWUP_CHECKIN_ENABLED: "true",
       NEUROPED_JWT_SECRET: randomBytes(48).toString("base64url"),
       CLINICAL_DATA_KEY: dataKey, CLINICAL_DATA_KEY_ID: "k-mc-1", CLINICAL_INDEX_KEY: indexKey,
       ...(flag === undefined ? {} : {BRINCAMENTE_ENABLED:flag}),
@@ -94,6 +97,7 @@ try {
       .run(id,clinic,user,cipher);
   }
 
+  store.raw.prepare("INSERT INTO booking_staff_links (provider_user_id,staff_user_id,active,created_by_user_id,created_at,updated_at) VALUES ('owner-a','sec-a',1,'owner-a',?,?)").run(new Date().toISOString(),new Date().toISOString());
   const {mf,db} = await worker("true");
   server = await startStaticServer("dist/public",{port:0,async apiHandler(req,res) {
     const chunks = [];
@@ -110,7 +114,11 @@ try {
       res.writeHead(503, {"Content-Type":"application/json","Cache-Control":"no-store"});
       res.end(JSON.stringify({error:"Confirmação perdida no transporte sintético."})); return true;
     }
-    res.writeHead(response.status,headers);res.end(Buffer.from(await response.arrayBuffer()));return true;
+    const payload = Buffer.from(await response.arrayBuffer());
+    if (url.pathname === "/api/live/brincamente" && req.method === "POST" && response.status === 201) {
+      releaseResult = JSON.parse(payload.toString("utf8"));
+    }
+    res.writeHead(response.status,headers);res.end(payload);return true;
   }});
   const origin=server.origin;
   assert.equal(new URL(origin).hostname,"127.0.0.1");
@@ -131,17 +139,55 @@ try {
   const endpoint="/api/public-brincamente";
   const q=(scope,view)=>target+"?"+new URLSearchParams({...scope,view});
 
-  // Liberação pela API de equipe (contrato vigente): activityIds, 201.
+  // A equipe rejeita uma atividade inválida antes da liberação pela recepção.
   const invalidRelease=await staff.request.post(origin+target,{headers:auth,data:{...alpha(),activityIds:["nao-existe"]}});
   assert.equal(invalidRelease.status(),400);
-  const releasing=await staff.request.post(origin+target,{headers:auth,data:{...alpha(),activityIds:[activity]}});
-  assert.equal(releasing.status(),201,await releasing.text());
-  assert.deepEqual((await releasing.json()).data.created,[activity]);
+  // A recepção opera na consulta vinculada, sem abrir prontuário ou buscar relatos.
+  const operations = async data => {
+    const r = await staff.request.post(origin+"/api/operations",{ headers:auth, data });
+    assert.equal(r.status(),200,await r.text());
+  };
+  await operations({action:"create_service",name:"Consulta sintética",durationMinutes:30,priceCents:50000});
+  const serviceId = await db.prepare("SELECT id FROM booking_services WHERE provider_user_id='owner-a' LIMIT 1").first("id");
+  const startsAtLocal = new Date(Date.now()+7*86400000).toISOString().slice(0,10)+"T09:00";
+  await operations({action:"create_appointment",serviceId,startsAtLocal,patientId:A,patientName:"Criança fictícia Alfa",guardianName:"Responsável fictício",guardianPhone:"+55 (81) 99000-0001"});
+  const reception = await context("203.0.113.20");
+  const agenda = await reception.newPage();
+  const reportsRequested = [];
+  agenda.on("request", req => {
+    const u = new URL(req.url());
+    if (u.pathname === target && u.searchParams.get("view")==="reports") reportsRequested.push(req.method());
+  });
+  await agenda.goto(origin+"/?next=%2Fagenda#/login");
+  await agenda.locator("#login-email").fill("sec-a@example.test");
+  await agenda.locator("#login-password").fill(password);
+  await agenda.getByTestId("login-form").locator("button[type=submit]").click();
+  await agenda.waitForURL(/#\/agenda/);
+  await agenda.getByText("Criança fictícia Alfa",{exact:true}).first().waitFor();
+  const open = agenda.getByRole("button",{name:"BrincaMente",exact:true});
+  assert.equal(await open.count(),1,"A consulta vinculada precisa permitir liberação pela recepção");
+  await open.click();
+  const catalog = agenda.getByTestId("brincamente-panel");
+  const row = catalog.getByRole("listitem").filter({hasText:activityTitle});
+  const savedRelease = agenda.waitForResponse(r=>r.url().endsWith(target)&&r.request().method()==="POST");
+  await row.getByRole("button",{name:"Liberar",exact:true}).click();
+  const releasing = await savedRelease;
+  await row.getByRole("button",{name:"Revogar",exact:true}).waitFor();
+  assert.deepEqual(reportsRequested,[]);
+  assert.equal(await catalog.getByText("Registros da família").count(),0);
+  await row.scrollIntoViewIfNeeded();
+  mkdirSync(BRINCA_E2E_ARTIFACTS,{recursive:true});
+  await agenda.screenshot({path:BRINCA_E2E_ARTIFACTS+"/02-recepcao.png"});
+
+  assert.equal(releasing.status(),201);
+  assert.deepEqual(releaseResult.data.created,[activity]);
+  await reception.close();
   const releasesList=await staff.request.get(origin+q(alpha(),"releases"),{headers:auth});
   assert.equal(releasesList.status(),200);
   const release=(await releasesList.json()).data.releases.find(r=>r.activityId===activity&&r.status==="active");
   assert.ok(release,"liberação ativa não encontrada");
   const releaseId=release.id;
+  assert.equal(release.releasedByUserId,"sec-a");
   assert.equal(await db.prepare("SELECT patient_id FROM live_brincamente_releases WHERE id=?").bind(releaseId).first("patient_id"),A);
 
   async function credentials(scope, headers=auth) {
@@ -174,6 +220,7 @@ try {
   await play.getByLabel("Login",{exact:true}).fill(a.login);
   await play.getByLabel("Código de acesso").fill(a.code);
   await play.getByRole("button",{name:"Entrar",exact:true}).click();
+  await play.getByRole("button",{name:"Sair",exact:true}).first().waitFor();
   await play.goto(origin+"/#/portal-familia/brincamente");
   await play.getByRole("button",{name:activityTitle,exact:true}).click();
   await play.getByRole("button",{name:"Começar a brincar"}).click();

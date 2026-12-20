@@ -36,3 +36,9 @@ A interface recebe somente IDs já liberados para a criança, idade em meses, fl
 - **Ativação:** a flag `BRINCAMENTE_ENABLED` permanece **desligada** ao fim desta entrega. Ligar exige, antes: aplicar a migração 0056 no ambiente, revisar o conteúdo do guia com a coordenação e validar o resultado no navegador móvel.
 
 Reversão: reverter este PR remove a aba, os endpoints, o painel, a permissão `brincamente.release`, a exceção do middleware e os testes. A migração 0056 é aditiva e versionada: se já tiver sido aplicada num ambiente, o rollback dela é o DROP documentado no cabeçalho do arquivo; nenhum dado de outra frente é tocado.
+
+## Liberação operacional na Agenda
+
+Na Agenda delegada, em **Próximas consultas**, a recepção abre **BrincaMente** na consulta já vinculada à criança e escolhe **Liberar**. A opção depende do recurso ativo, da identidade da recepção e da permissão existente na mesma clínica ativa. Sem vínculo clínico da consulta, a ação não aparece. O painel operacional consulta apenas liberações. Não solicita relatos, não abre prontuário e não emite credenciais da família.
+
+O teste de integração em Chromium e D1 isolado vincula uma consulta sintética e confere a autoria da liberação, a ausência de consulta a relatos pela recepção e o reenvio da família após perda de resposta. A reversão deste ajuste remove a entrada na Agenda e conserva os dados e as permissões.
