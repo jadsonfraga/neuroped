@@ -202,6 +202,11 @@ try {
   assert.equal(await page.getByRole("button", { name: "Imprimir / Salvar PDF" }).count(), 0);
   assert.equal(await page.getByTestId("button-sign").isDisabled(), true);
   await page.getByTestId("signing-blocked").getByText(/rascunho privado/i).waitFor();
+  // Gate de emissão do Editor (decisão do titular, 2026-12-20): sem a
+  // aprovação explícita ligada ao hash do texto, o painel não gera PDF —
+  // o fluxo aprova o texto gerado antes de pedir o PDF sem assinar.
+  await page.getByRole("button", { name: "Aprovar este texto para PDF", exact: true }).click();
+  await page.getByText(/Texto aprovado para PDF por/).waitFor();
   const failed = page.waitForResponse(response => matches(response, "/api/live/documents", "POST"));
   await download(page, save);
   console.log("Consultório: primeiro PDF local baixado.");
