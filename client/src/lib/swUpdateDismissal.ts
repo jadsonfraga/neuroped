@@ -2,7 +2,7 @@
  * Dispensa do aviso "Nova versão disponível" — por BUILD, neste perfil.
  *
  * Histórico do defeito:
- * - A Frente 5 (PR #1976) gravou a dispensa por versão, mas só em
+ * - A Frente 5 (PR 1976) gravou a dispensa por versão, mas só em
  *   sessionStorage, e um dos canais de anúncio usava a sentinela
  *   "aguardando-confirmacao" como identidade. Resultado (reinspeção da
  *   Missão 9,0, 19/12/2026): o aviso voltava depois de dispensado — a
