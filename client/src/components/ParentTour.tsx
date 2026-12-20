@@ -46,7 +46,7 @@ function SceneArt({ step }: { step: ParentTourStep }) {
       );
     case "growth":
       return (
-        <svg viewBox="0 0 320 180" className="h-full w-full" role="img" aria-label="Escadinha de crescimento: bebê, criança pequena, criança maior e adolescente">
+        <svg viewBox="-54 -30 428 240" className="h-full w-full" role="img" aria-label="Escadinha de crescimento: bebê, criança pequena, criança maior e adolescente">
           <ellipse className="pt-cloud" cx="52" cy="28" rx="26" ry="10" fill="var(--tour-white)" opacity="0.8" />
           <g>
             <rect className="pt-step-dot" x="36" y="118" width="52" height="30" rx="8" fill="hsl(var(--primary) / 0.35)" />
@@ -112,7 +112,7 @@ function SceneArt({ step }: { step: ParentTourStep }) {
       );
     case "chart":
       return (
-        <svg viewBox="0 0 320 180" className="h-full w-full" role="img" aria-label="Gráfico de evolução subindo, consulta após consulta">
+        <svg viewBox="-54 -30 428 240" className="h-full w-full" role="img" aria-label="Gráfico de evolução subindo, consulta após consulta">
           <g stroke="var(--tour-slate-300)" strokeWidth="2" strokeLinecap="round">
             <line x1="44" y1="18" x2="44" y2="146" />
             <line x1="44" y1="146" x2="292" y2="146" />

@@ -43,6 +43,30 @@ try {
       const rect = await tour.boundingBox();
       assert.ok(rect && rect.y >= 0 && rect.y + rect.height <= height + 0.5, "Tour fora da janela em " + width);
       await tour.getByRole("button", { name: "Fechar a tour" }).click({ trial: true });
+      if (i === 2 || i === 5) {
+        const scene = tour.locator(".pt-stage");
+        const result = await scene.evaluate(stage => {
+          const frame = stage.getBoundingClientRect();
+          const controls = [...stage.querySelectorAll("button, img")].map(el => el.getBoundingClientRect());
+          const subjects = [...stage.querySelectorAll(".pt-step-dot, .pt-chart-dot, .pt-line")];
+          const animations = stage.getAnimations({ subtree: true });
+          for (const time of [0, 3500]) {
+            for (const animation of animations) {
+              animation.pause();
+              animation.currentTime = time;
+            }
+            for (const el of subjects) {
+              const r = el.getBoundingClientRect();
+              if (!r.width || !r.height || r.left < frame.left || r.top < frame.top ||
+                  r.right > frame.right || r.bottom > frame.bottom) return "fora da cena";
+              if (controls.some(c => r.left < c.right && r.right > c.left &&
+                  r.top < c.bottom && r.bottom > c.top)) return "sob o logo ou o botão de fechar";
+            }
+          }
+          return subjects.length;
+        });
+        assert.equal(result, i === 2 ? 8 : 5, "Sujeitos da cena " + i + " em " + width + "px");
+      }
       if (i < 6) await page.keyboard.press("ArrowRight");
     }
     await page.keyboard.press("Escape");
