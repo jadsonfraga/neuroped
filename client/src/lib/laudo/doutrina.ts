@@ -9,6 +9,7 @@
 // Retorna { aprovado, violacoes } — use no gate/teste antes de emitir o PDF.
 // ============================================================================
 import type { Laudo, LaudoSecao } from "./types";
+import { blocoEmTexto } from "./paraTexto";
 
 // Conectores e marcadores de IA vetados pela doutrina (caixa-insensível).
 const CONECTORES_VETADOS = [
@@ -22,13 +23,16 @@ const CID10 = /\b[A-Z]\d{2}(\.\d+)?\b/;          // ex.: F84.0
 const CID11 = /\b\d[A-Z]\d{2}(\.\d+)?\b/;        // ex.: 6A02.0
 
 function textoDaSecao(s: LaudoSecao): string {
+  // Extração ÚNICA, idêntica à do texto emitido: cada bloco entra pela
+  // mesma composição de `laudoParaTexto` (`blocoEmTexto`). A extração
+  // anterior montava os blocos à mão e descartava o `inicial` dos blocos
+  // "p" — como a varredura é por substring, descartar texto não cria
+  // falso positivo; cria CEGUEIRA: um conector vetado sentado no
+  // `inicial` ("Vale ressaltar que o plano…") está no laudo emitido e
+  // era invisível ao QA, que aprovava o que deveria reprovar. Com a
+  // composição única, o QA julga exatamente o texto que será emitido.
   const out: string[] = [s.titulo];
-  for (const b of s.blocos) {
-    if (b.tipo === "abertura") out.push(b.inicial + b.texto);
-    else if (b.tipo === "p" || b.tipo === "sub" || b.tipo === "referencias") out.push(b.texto);
-    else if (b.tipo === "tabela") out.push(b.cabec.join(" "), ...b.linhas.map((l) => l.join(" ")));
-    else if (b.tipo === "diagnosticos") out.push(...b.itens.map((d) => `${d.dx} ${d.caracterizacao} ${d.cid10} ${d.cid11}`));
-  }
+  for (const b of s.blocos) out.push(blocoEmTexto(b));
   return out.join("\n");
 }
 

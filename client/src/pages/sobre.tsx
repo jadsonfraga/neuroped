@@ -48,7 +48,9 @@ function PhotoCarousel() {
 
   return (
     <div className="group relative">
-      <div className="asset-proportion-box cover-soft np-photo-frame aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
+      {/* Camada C3 (2026-12-18): o carrossel é a foto principal da página
+          e adota a variante hero do sistema fotográfico (moldura única). */}
+      <div className="asset-proportion-box cover-soft np-photo-frame np-photo-frame--hero aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
         <img
           src={photos[current].src}
           alt={photos[current].alt}
@@ -98,8 +100,8 @@ export default function SobrePage() {
           <div className="asset-proportion-box h-20 w-20 flex-shrink-0 overflow-hidden rounded-2xl border-4 border-background bg-white shadow-2xl">
             <img src={drJadsonMasterShieldLogo} alt="Dr. Jadson Fraga" className="no-zoom-media h-full w-full object-contain" />
           </div>
-          <div>
-            <Badge className="mb-1 border-amber-500/30 bg-amber-500/20 text-amber-600 dark:text-amber-400">
+          <div className="min-w-0">
+            <Badge className="mb-1 max-w-full whitespace-normal border-amber-500/30 bg-amber-500/20 text-amber-600 dark:text-amber-400">
               <Star className="mr-1 h-3 w-3" /> Neuropediatria infantil em Petrolina
             </Badge>
             <h1 className="text-xl font-bold text-foreground">{PUBLIC_IDENTITY.doctorName}</h1>
@@ -111,8 +113,10 @@ export default function SobrePage() {
         <div className="h-1.5 bg-gradient-to-r from-primary via-chart-2 to-primary" />
         <CardContent className="space-y-5 p-6">
           <div className="flex flex-col items-center gap-5 sm:flex-row">
-            <div className="asset-proportion-box cover-soft np-photo-frame h-28 w-28 flex-shrink-0 overflow-hidden rounded-2xl bg-muted">
-              <img src={brandAssets.photography.capaJalecoEscudo} alt="Dr. Jadson Fraga de jaleco com o escudo NeuroPed SDG, segurando um martelo de reflexos" className="no-zoom-media h-full w-full object-cover object-top" />
+            {/* Camada C3: o retrato adota a variante portrait do sistema
+                fotográfico — foco mais alto, onde fica o rosto. */}
+            <div className="asset-proportion-box cover-soft np-photo-frame np-photo-frame--portrait h-28 w-28 flex-shrink-0 overflow-hidden rounded-2xl bg-muted">
+              <img src={brandAssets.photography.capaJalecoEscudo} alt="Dr. Jadson Fraga de jaleco com o escudo NeuroPed SDG, segurando um martelo de reflexos" className="no-zoom-media h-full w-full" />
             </div>
             <div className="space-y-1.5 text-center sm:text-left">
               <h2 className="text-lg font-bold text-foreground">{PUBLIC_IDENTITY.specialty}</h2>
@@ -132,7 +136,7 @@ export default function SobrePage() {
               draggable={false}
               loading="lazy"
               decoding="async"
-              className="no-zoom-media pointer-events-none mx-auto w-full max-w-[320px] select-none rounded-lg sm:mx-0"
+              className="no-zoom-media np-signature-decorative pointer-events-none mx-auto w-full max-w-[320px] select-none rounded-lg sm:mx-0"
             />
             <figcaption className="text-[10px] text-muted-foreground">
               Assinatura decorativa, sem validade para documentos.
@@ -157,6 +161,27 @@ export default function SobrePage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Fotos profissionais (19/12/2026): retrato de jaleco branco com o
+          laço do autismo no bolso — retrato de credibilidade clínica logo
+          após o cartão de credenciais. Aditivo: não substitui o retrato do
+          cartão, a assinatura decorativa nem a placa do brasão. */}
+      <figure className="m-0 mx-auto w-full max-w-sm overflow-hidden rounded-3xl border border-primary/20 bg-card shadow-lg">
+        <div className="asset-proportion-box cover-soft np-photo-frame np-photo-frame--portrait aspect-[3/4] overflow-hidden bg-muted">
+          <img
+            src={brandAssets.photography.profissionalJaleco}
+            alt="Dr. Jadson Fraga de jaleco branco, com o laço colorido do autismo no bolso, de braços cruzados"
+            width="864"
+            height="1152"
+            loading="lazy"
+            decoding="async"
+            className="no-zoom-media h-full w-full"
+          />
+        </div>
+        <figcaption className="px-4 py-3 text-center text-xs text-muted-foreground">
+          Dr. Jadson Fraga — neuropediatra · NeuroPed SDG, Petrolina-PE
+        </figcaption>
+      </figure>
 
       {/* Camada Brasão (2026-12-17): placa institucional creme com moldura
           dourada logo após o cartão de credenciais (CRM/RQE) — a seção de
@@ -272,9 +297,9 @@ export default function SobrePage() {
 
           <div className="grid gap-3">
             <div className="space-y-2 rounded-xl border bg-muted/50 p-4">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <MapPin className="h-4 w-4 text-primary" />
-                <span className="text-sm font-bold text-foreground">{PUBLIC_IDENTITY.clinicName} · {PUBLIC_IDENTITY.cityLine}</span>
+                <span className="min-w-0 text-sm font-bold text-foreground">{PUBLIC_IDENTITY.clinicName} · {PUBLIC_IDENTITY.cityLine}</span>
                 <Badge variant="outline" className="text-[10px]">Principal</Badge>
               </div>
               <p className="pl-6 text-xs text-muted-foreground">{PUBLIC_IDENTITY.addressLine}</p>

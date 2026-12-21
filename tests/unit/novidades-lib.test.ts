@@ -16,8 +16,6 @@ const itemValido: NovidadeItem = {
   autores: ["Ana Silva", "John Smith"],
   periodico: "Journal of Child Neurology",
   dataPublicacao: "2026-12-10",
-  resumo: "Resumo traduzido do estudo.",
-  resumoOriginal: "Translated abstract of the study.",
   traduzido: true,
   doi: "10.1000/xyz123",
   url: "https://pubmed.ncbi.nlm.nih.gov/39000001/",
@@ -25,11 +23,13 @@ const itemValido: NovidadeItem = {
 };
 
 test("parseNovidadesPayload aceita o formato gerado pelo coletor", () => {
-  const payload = { geradoEm: "2026-12-17T09:00:00.000Z", fonte: "PubMed", itens: [itemValido] };
+  const payload = { geradoEm: "2026-12-17T09:00:00.000Z", fonte: "PubMed", itens: [{ ...itemValido, resumo: "legado", resumoOriginal: "legacy" }] };
   const out = parseNovidadesPayload(payload);
   assert.equal(out.itens.length, 1);
   assert.equal(out.itens[0].pmid, "39000001");
   assert.equal(out.geradoEm, "2026-12-17T09:00:00.000Z");
+  assert.equal("resumo" in out.itens[0], false);
+  assert.equal("resumoOriginal" in out.itens[0], false);
 });
 
 test("parseNovidadesPayload trata vazio/ausente/malformado como lista vazia", () => {

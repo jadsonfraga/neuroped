@@ -39,6 +39,7 @@ import { Input } from "@/components/ui/input";
 import { FilterAgeInputs } from "@/components/FilterAgeInputs";
 import { idadeCorrigidaEnabled } from "@shared/correctedAge";
 import { FilterReportInput } from "@/components/FilterReportInput";
+import { RoteiroAmandaPanel } from "@/components/RoteiroAmandaPanel";
 import { SocialMindEntry } from "@/components/SocialMindEntry";
 import { applyCorrectedFilterAge, resolveFilterAge, inferComplaintIds, analyzeComplaintMentions, filterComplaintOptions, parseFilterQueryIntent, type ExactFilterAge, type FilterQueryRespondent } from "@/lib/filterClinicalInput";
 import {
@@ -2097,6 +2098,8 @@ export default function FiltroPage() {
           </div>
         </div>
       </header>
+
+      <RoteiroAmandaPanel />
 
       {flashMode && (
         <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/25 dark:text-amber-100">

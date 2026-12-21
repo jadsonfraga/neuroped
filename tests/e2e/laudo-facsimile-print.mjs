@@ -45,6 +45,10 @@ try {
   assert.match(await preview.locator(".sig-area").innerText(), /sem assinatura digital/i);
   assert.match(await preview.locator(".footer").innerText(), /sem assinatura digital/i);
   assert.doesNotMatch(await preview.locator(".footer").innerText(), /assinatura digital ICP-Brasil PAdES-BES/i);
+  // Gate de emissão do Editor (decisão do titular, 2026-12-20): aprovar o
+  // texto (hash) antes de imprimir — sem aprovação+hash, nenhum PDF.
+  await page.getByRole("button", { name: "Aprovar este texto para PDF", exact: true }).click();
+  await page.getByText(/Texto aprovado para PDF por/).waitFor();
   await page.evaluate(() => {
     const open = window.open.bind(window);
     window.open = (...args) => {
