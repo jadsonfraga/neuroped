@@ -19,6 +19,7 @@ const PlanoDaFamilia = lazy(() => import("@/features/familia-plano/PlanoDaFamili
 import {
   BookOpen,
   Calendar,
+  ClipboardList,
   Eye,
   FileText,
   HeartHandshake,
@@ -94,6 +95,12 @@ const parentResources = [
     title: "BrincaMente",
     description: "Brincadeiras liberadas pela equipe para a sua criança, com guia do adulto e registro da família. Requer o acesso da família entregue pela clínica.",
     icon: Puzzle,
+  },
+  {
+    href: "/portal-familia/inventario-tea",
+    title: "Inventário TEA",
+    description: "Perguntas abertas pela equipe para a família contar, com exemplos da rotina, como a criança é no dia a dia. Requer o acesso da família entregue pela clínica.",
+    icon: ClipboardList,
   },
   {
     href: "/orientacao-parental",

@@ -134,6 +134,7 @@ jobs:
           VITE_PLANO_FAMILIA: "1"
           VITE_DIARIO_COMENTARIO: "1"
           VITE_FOLLOWUP_CHECKIN_ENABLED: "true"
+          VITE_FAMILY_NEWS_ENABLED: "true"
           VITE_BRINCAMENTE_ENABLED: "true"
         run: VITE_PIN_HASH= npm run build:client
 
