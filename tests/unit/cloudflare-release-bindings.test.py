@@ -28,6 +28,8 @@ def validate(config):
         "FAMILY_NEWS_ENABLED": "true",
         # BrincaMente: ligado por decisão do titular em 19/12/2026.
         "BRINCAMENTE_ENABLED": "true",
+        # Inventário TEA v1.0: ligado por decisão do titular em 21/12/2026.
+        "INVENTARIO_TEA_ENABLED": "true",
     }
     assert config["ai"] == {"binding": "AI"}
     assert config["d1_databases"] == [{
