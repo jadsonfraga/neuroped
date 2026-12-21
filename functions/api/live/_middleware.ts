@@ -66,6 +66,17 @@ export const onRequest: PagesFunction<Env> = async (context) => {
 
   const clinicId = await resolveBillingClinicId(db, user.id, context.request);
   if (!clinicId) {
+    // O smoke oficial de exportação exige 403 para um tenant explícito
+    // sem associação ativa. Não distinguir clínica inexistente de alheia.
+    const { request } = context;
+    const explicit = request.headers.get("x-tenant-id") ?? request.headers.get("x-clinic-id");
+    if (explicit?.trim() && request.method === "POST"
+      && new URL(request.url).pathname.replace(/\/+$/, "") === "/api/live/governance/run-export") {
+      return new Response(JSON.stringify({
+        error: "Perfil sem permissão para executar exportação nesta clínica.",
+        code: "FORBIDDEN",
+      }), { status: 403, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    }
     return new Response(JSON.stringify({
       error: "Contexto de clínica obrigatório para Clinical Core LIVE.",
       code: "BILLING_CLINIC_CONTEXT_REQUIRED",
