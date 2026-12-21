@@ -13,7 +13,7 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AuthProvider } from "@/contexts/AuthContext";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { ClinicProvider } from "@/contexts/ClinicContext";
 import {
   AvisoLegalGate,
@@ -273,7 +273,8 @@ function LoadingSpinner() {
 }
 
 function AppRouter() {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
+  const { accessMode, isAuthenticated, isLoading } = useAuth();
   useEffect(() => {
     // Ao trocar de rota (ex.: abrir uma escala a partir do filtro), sobe ao topo.
     // Sem isso, a nova página abre na mesma posição de rolagem e parece que
@@ -323,6 +324,33 @@ function AppRouter() {
       <Suspense fallback={<LoadingSpinner />}>
         <MarcacaoPage />
       </Suspense>
+    );
+  }
+
+  // A animação inicial continua uma vez por sessão. Ao voltar à raiz,
+  // quem está sem sessão pode escolher sem montar a página clínica da raiz.
+  if (location === "/" && accessMode === "remote" && !isLoading && !isAuthenticated && !isAndroidApp()) {
+    return (
+      <main className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-col justify-center gap-5 px-5 py-8">
+        <h1 className="text-2xl font-semibold">NeuroPed SDG</h1>
+        <p className="text-muted-foreground">Como você quer entrar?</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            className="min-h-12 rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            onClick={() => navigate("/portal-familia")}
+          >
+            Sou da família
+          </button>
+          <button
+            type="button"
+            className="min-h-12 rounded-lg border border-input bg-background px-4 py-3 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            onClick={() => navigate("/login")}
+          >
+            Sou profissional
+          </button>
+        </div>
+      </main>
     );
   }
 
