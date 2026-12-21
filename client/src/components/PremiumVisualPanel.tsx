@@ -47,10 +47,10 @@ export function PremiumVisualPanel({
         alt=""
         aria-hidden="true"
         loading="lazy"
-        className={`absolute inset-0 h-full w-full object-cover opacity-[0.18] saturate-[0.82] contrast-[1.03] dark:opacity-[0.14] ${imageClassName}`}
+        className={`absolute inset-0 h-full w-full object-cover opacity-[0.15] saturate-[0.82] contrast-[1.03] dark:opacity-[0.12] ${imageClassName}`}
       />
       <div
-        className="absolute inset-0 bg-[linear-gradient(100deg,hsl(var(--background)/0.98)_0%,hsl(var(--background)/0.94)_48%,hsl(var(--background)/0.58)_78%,hsl(var(--background)/0.35)_100%)]"
+        className="absolute inset-0 bg-[linear-gradient(100deg,hsl(var(--background)/0.98)_0%,hsl(var(--background)/0.94)_48%,hsl(var(--background)/0.72)_78%,hsl(var(--background)/0.55)_100%)]"
         aria-hidden="true"
       />
       <div

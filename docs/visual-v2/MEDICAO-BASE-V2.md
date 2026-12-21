@@ -92,7 +92,25 @@ O achado sistêmico **S1 (ajuda flutuante sobre texto)** e a expansão do
 **S2 (contraste medido)** ficam para os Lotes A/C com causa própria no shell e
 na auditoria — fora das âncoras, por serem transversais.
 
-## 4. Próximos lotes (após este checkpoint)
+## 4. Fase 2 executada — resultado das âncoras (2026-12-21)
+
+Correções aplicadas (teste estático vermelho antes, verde depois:
+`tests/unit/visual-v2-anchors-static.test.mjs`) e recapturadas com a mesma
+fixture/viewport/tema (`artifacts/visual-v2/depois/`, com diff de pixels):
+
+| Âncora | Correção | Diff | Item V2 | Nota da tela |
+|---|---|---|---|---|
+| Família — `PremiumVisualPanel` | Lavagem direita 0,35→0,55 (e 0,58→0,72 em 78%); imagem 0,18→0,15 | 0,01–0,04% dos pixels (a região do vazamento) | **I2: NÃO → SIM** (o texto embutido do diagrama não é mais legível; resta textura) | `/portal-familia` 70,0 → **74,0** |
+| Família — `/area-familia` | Título do login promovido a `h1` real, classes idênticas | 0,25% (renderização do título) | **A2: NÃO → SIM** (sonda confirma `h1=1`; foco já era visível) | 69,7 → **75,0** |
+| Profissional — `/filtro` | Rótulos das abas centralizados verticalmente (`flex items-center`) | 0,00–0,04% | I3/R4 **seguem NÃO**: a altura da fileira de abas continua desproporcional ao conteúdo — a causa restante é a altura da fileira, não o alinhamento; fica para o Lote B com a discussão H2 (guia × ferramenta) | 59,3 (inalterada) |
+| Criança — BrincaMente | Nenhum patch (sem defeito; estímulos intocados) | — | — | 95,6 (inalterada) |
+
+Média das 8 telas medidas após as âncoras: **70,3** (era 68,7). A missão
+**não** declara 10: cobertura parcial, S1/S2 abertos e D4 com NV em várias
+telas. Regressões na build das âncoras: `audit:visual-proof` 15/15,
+`audit:design`/`audit:color` verdes (catraca intacta), `npm run check` exit 0.
+
+## 5. Próximos lotes (após este checkpoint)
 
 A) Shell, leitura, sidebar, diálogos e sobreposições (S1 à frente);
 B) Superfícies de alto uso e propagação das âncoras (guia do Filtro ×
