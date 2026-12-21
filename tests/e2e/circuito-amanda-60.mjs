@@ -121,6 +121,20 @@ try {
     assert.doesNotMatch(await supportPanel.innerText(), /escore|percentil|ponto de corte|diagnóstico/i,
       "painel de apoio não pode pontuar nem concluir");
     assert.equal(await page.getByRole("button", { name: "Copiar resumo e revisão" }).count(), 1);
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: server.origin });
+    const summary = await page.getByRole("heading", { name: "Resumo legível da sessão" })
+      .locator("xpath=following-sibling::pre[1]").textContent();
+    assert.match(summary, /Faz de conta a dois: cuidar e conversar/i);
+    const copy = page.getByRole("button", { name: "Copiar só o resumo", exact: true });
+    assert.equal(await copy.count(), 1, "a revisão completa ultrapassa o limite da anamnese");
+    await copy.click();
+    await page.getByText(/Resumo copiado/).waitFor();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), summary);
+    await page.getByRole("button", { name: "Copiar resumo e revisão" }).click();
+    await page.getByText(/Resumo e revisão copiados/).waitFor();
+    const full = await page.evaluate(() => navigator.clipboard.readText());
+    assert.ok(full.startsWith(summary) && full.includes("Revisão para o médico"));
+    assert.ok(full.length > 1000 && summary.length <= 1000);
     await recordedCard.getByRole("button", { name: /Limpar desfecho/ }).click();
     assert.equal(await recordedCard.locator("select").inputValue(), "",
       "após limpar, o desfecho some da revisão (nota/toques/visita preservados no motor)");
