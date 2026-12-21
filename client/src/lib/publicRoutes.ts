@@ -36,6 +36,7 @@ export const PUBLIC_ROUTES = [
   "/portal-familia", // Portal da Família (home pública)
   "/portal-familia/alfabetizacao", // Brincadeiras de alfabetização, sem dados de pacientes
   "/portal-familia/brincamente", // BrincaMente: a página só mostra brincadeiras após login familiar validado no servidor; sem sessão, só orienta o acesso
+  "/portal-familia/inventario-tea", // Inventário TEA: a página só mostra perguntas após login familiar validado no servidor; sem sessão, só orienta o acesso
   "/portal-familia/novidades", // Conteúdo editorial público do portal
   "/novidades", // Atalho curto das Novidades em Neuropediatria (redireciona para a rota canônica)
   "/novidades-neuropediatria", // Artigos do PubMed coletados por robô: título, referência e link da fonte, com rótulo de tradução automática — conteúdo editorial da fonte, sem dado clínico nem de paciente
