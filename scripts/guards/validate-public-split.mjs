@@ -87,6 +87,13 @@ const MUST_BE_PUBLIC = [
   // criança e a clínica derivam exclusivamente da sessão familiar e o
   // servidor falha fechado (503) sem a flag BRINCAMENTE_ENABLED.
   "/portal-familia/brincamente",
+  // Inventário TEA (21/12/2026): mesmo desenho do BrincaMente — a página
+  // pública é só a casca de entrada da área da família; nenhum dado clínico
+  // é exibido sem a credencial familiar válida, revalidada no servidor a
+  // cada chamada, e o servidor falha fechado (503) sem a flag
+  // INVENTARIO_TEA_ENABLED. A família só vê/responde transversais e
+  // perguntas da faixa autorizada da aplicação em andamento.
+  "/portal-familia/inventario-tea",
 ];
 
 const errors = [];

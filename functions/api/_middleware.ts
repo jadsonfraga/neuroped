@@ -89,6 +89,11 @@ const PUBLIC_API_PATHS = new Set([
   // BrincaMente da família: o handler exige sessão familiar válida e a flag
   // BRINCAMENTE_ENABLED (desligada, responde 503 antes de qualquer leitura).
   "/api/public-brincamente",
+  // Inventário TEA da família: o handler exige sessão familiar válida e a
+  // flag INVENTARIO_TEA_ENABLED (desligada, responde 503 antes de qualquer
+  // leitura). A família só vê/responde transversais e perguntas da faixa
+  // autorizada da aplicação em andamento.
+  "/api/public-inventario-tea",
   "/api/public-followup",
   "/api/public-followup-checkin",
   // Confirmação de presença a partir do lembrete (desligada por padrão por
