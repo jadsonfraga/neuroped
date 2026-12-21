@@ -1,3 +1,4 @@
+import { setProfessionalLogoutRootPending } from "@/data/entryCover";
 import { confirmWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 // Navegação clínica com destaque por frequência e motion reduzido quando necessário.
 import { Link, useLocation } from "wouter";
@@ -578,6 +579,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
     await logout();
     await secureClearAll();
     window.location.hash = "#/";
+    if (accessMode === "remote") {
+      // Sair do consultório conserva o retorno ao gate. Uma visita normal à
+      // raiz (ou Voltar do Portal das Famílias) não carrega este marcador.
+      setProfessionalLogoutRootPending(true);
+    }
     window.location.reload();
   }
 
