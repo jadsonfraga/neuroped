@@ -14,6 +14,8 @@ import { stagePrevisitFollowupDraft, type PrevisitFollowupDraft } from "@/lib/pr
 import { formatIsoDateBr } from "@/lib/clinicalDate";
 import { Button } from "@/components/ui/button";
 import { PageHero } from "@/components/PageHero";
+import { ChildOpeningSummary } from "@/components/clinical/OpenChildEncounterPanel";
+import { childOpeningEventKeys, childOpeningSchema } from "@shared/child-encounter-opening";
 import { PrevisitDiscoverPanel } from "@/components/clinical/PrevisitDiscoverPanel";
 import { ConsultaProsaPanel } from "@/components/clinical/ConsultaProsaPanel";
 import { gerarPreConsultaProsa, hashTexto } from "@/lib/consultaProsa";
@@ -25,6 +27,19 @@ import { loadAllPatientResults } from "@/lib/patientResultsPagination";
 import { apiRequest } from "@/lib/queryClient";
 import { readRouteParam } from "@/lib/routeQuery";
 import { roleHasPermission } from "@shared/permissions";
+
+function childOpeningForVisit(events: unknown[], appointmentId: string) {
+  const key = childOpeningEventKeys(appointmentId)?.encounterId;
+  if (!key) return null;
+  const matches = events.filter((event): event is { payload?: { childOpening?: unknown } } => {
+    if (!event || typeof event !== "object") return false;
+    const row = event as Record<string, unknown>;
+    return row.status === "active" && row.eventType === "observation" && row.encounterId === key;
+  });
+  if (matches.length !== 1) return null;
+  const parsed = childOpeningSchema.safeParse(matches[0].payload?.childOpening);
+  return parsed.success ? parsed.data : null;
+}
 
 interface Carga { nome: string; nascimento: string; cid: string; eventos: unknown[]; resultados: unknown[] | null }
 
@@ -137,6 +152,7 @@ function ResumoPreConsultaWorkspace({ appointment, canReview, quem, patientId, r
     return () => controller.abort();
   }, [patientId, remoto, activeClinicId, prontoParaLer, tentativa]);
 
+  const childOpening = remoto && appointment && carga ? childOpeningForVisit(carga.eventos, appointment.id) : null;
   const resumo = useMemo(() => (carga ? montarResumo({ paciente: { nome: carga.nome, dataNascimento: carga.nascimento, cid: carga.cid }, eventos: carga.eventos, remoto, resultados: carga.resultados }) : null), [carga, remoto]);
 
   const copiar = async () => {
@@ -184,6 +200,13 @@ function ResumoPreConsultaWorkspace({ appointment, canReview, quem, patientId, r
             </p>
           </section>
 
+          {childOpening && (
+            <section aria-label="Primeira palavra registrada neste atendimento" className="space-y-2 rounded-2xl border bg-card p-4">
+              <h2 className="text-sm font-bold">Primeira palavra registrada neste atendimento</h2>
+              <p className="text-xs text-muted-foreground">Consulte a origem de cada contribuição antes de escrever a pergunta. Nada deste quadro é copiado ao combinado.</p>
+              <ChildOpeningSummary value={childOpening} />
+            </section>
+          )}
           <PrevisitDiscoverPanel descoberta={resumo.descoberta} abrirCombinado={abrirCombinado} />
 
           <section className="space-y-2 rounded-2xl border bg-card/80 p-4" data-testid="resumo-historico">

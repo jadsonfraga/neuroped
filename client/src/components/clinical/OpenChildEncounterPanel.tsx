@@ -4,6 +4,7 @@ import { CAA_FULL_CATEGORIES } from "@/data/caaExpandedBoard";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { CHILD_OPENING_BOARD_MAX_BYTES, parseChildOpeningBoard, type ChildOpeningBoard } from "@/lib/childOpeningBoard";
 import { apiRequest } from "@/lib/queryClient";
 import {
   CHILD_OPENING_MAX_SYMBOLS,
@@ -27,7 +28,7 @@ const SUPPORT_LABELS = {
   other: "Outra pessoa",
 } as const;
 
-function OpeningSummary({ value }: { value: ChildEncounterOpening }) {
+export function ChildOpeningSummary({ value }: { value: ChildEncounterOpening }) {
   const { child, support, interpretation } = value;
   return (
     <dl aria-label="Contribuições com fontes separadas" className="grid gap-2 text-sm sm:grid-cols-3">
@@ -77,6 +78,9 @@ export function OpenChildEncounterPanel({ clinicId, patientId, appointmentId, ex
   const [expression, setExpression] = useState("");
   const [symbols, setSymbols] = useState<string[]>([]);
   const [category, setCategory] = useState("Essencial");
+  const [familyBoard, setFamilyBoard] = useState<ChildOpeningBoard | null>(null);
+  const [boardError, setBoardError] = useState("");
+  const [readingBoard, setReadingBoard] = useState(false);
   const [support, setSupport] = useState("");
   const [supportSource, setSupportSource] = useState<keyof typeof SUPPORT_LABELS | "">("");
   const [interpretation, setInterpretation] = useState("");
@@ -91,7 +95,26 @@ export function OpenChildEncounterPanel({ clinicId, patientId, appointmentId, ex
   const published = saved ?? existing;
   const current = published ?? review;
   const core = CAA_FULL_CATEGORIES.Essencial.items.slice(0, 10);
-  const contextCards = CAA_FULL_CATEGORIES[category].items.slice(category === "Essencial" ? 10 : 0);
+  const familyCategory = familyBoard?.find((group) => group.name === category);
+  const contextCards = familyBoard ? familyCategory?.cards ?? []
+    : (CAA_FULL_CATEGORIES[category]?.items ?? []).slice(category === "Essencial" ? 10 : 0);
+  const categories = familyBoard?.map((group) => group.name) ?? Object.keys(CAA_FULL_CATEGORIES);
+
+  async function readFamilyBoard(file: File) {
+    if (readingBoard || symbols.length) return;
+    setBoardError("");
+    setReadingBoard(true);
+    try {
+      if (file.size > CHILD_OPENING_BOARD_MAX_BYTES) throw new Error("arquivo grande");
+      const next = parseChildOpeningBoard(await file.text());
+      setFamilyBoard(next);
+      setCategory(next[0].name);
+    } catch {
+      setBoardError("Não foi possível abrir a prancha. Use um arquivo JSON do Vou Falar! de até 2 MB. A prancha atual não mudou.");
+    } finally {
+      setReadingBoard(false);
+    }
+  }
 
   function selectMode(next: ChildOpeningMode) {
     if (next === mode) return;
@@ -170,7 +193,7 @@ export function OpenChildEncounterPanel({ clinicId, patientId, appointmentId, ex
     return (
       <div role="group" aria-label={label} className={essential ? "grid grid-cols-5 gap-2 lg:grid-cols-10" : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"}>
         {cards.map(([icon, label], index) => (
-          <button type="button" key={`${label}-${index}`} disabled={symbols.length >= CHILD_OPENING_MAX_SYMBOLS}
+          <button type="button" key={`${label}-${index}`} disabled={readingBoard || symbols.length >= CHILD_OPENING_MAX_SYMBOLS}
             onClick={() => setSymbols((items) => items.length < CHILD_OPENING_MAX_SYMBOLS ? [...items, label] : items)}
             className={`${essential ? "min-h-20 text-xs" : "min-h-[144px] text-base sm:min-h-[156px]"} min-w-0 break-words rounded-xl border border-primary/20 bg-background p-1 text-center font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 sm:p-2`}>
             <span aria-hidden="true" className={essential ? "block text-2xl" : "block text-5xl"}>{icon}</span>
@@ -196,7 +219,7 @@ export function OpenChildEncounterPanel({ clinicId, patientId, appointmentId, ex
       </div>
       {!keys && <p className="text-xs text-muted-foreground">Abra o prontuário pela consulta na Agenda para registrar a resposta neste atendimento.</p>}
       {published && <p role="status" className="text-sm font-medium text-primary">Incorporado ao prontuário.</p>}
-      {current && <OpeningSummary value={current} />}
+      {current && <ChildOpeningSummary value={current} />}
       {review && !published && (
         <div className="space-y-2">
           <p className="text-sm text-muted-foreground">Confira a origem de cada contribuição antes de incorporar ao prontuário.</p>
@@ -229,11 +252,33 @@ export function OpenChildEncounterPanel({ clinicId, patientId, appointmentId, ex
           {mode === "symbols" && (
             <div className="space-y-2 rounded-xl border bg-card p-2 sm:p-3">
               <h3 className="text-sm font-semibold">Vou Falar!</h3>
-              {cardGrid(core, "Palavras essenciais em posições fixas", true)}
+              <div className="space-y-1 rounded-md border p-2">
+                <Label htmlFor="child-opening-board">Abrir prancha familiar em JSON</Label>
+                <input id="child-opening-board" type="file" accept=".json,application/json"
+                  className="block w-full text-sm" disabled={readingBoard || symbols.length > 0}
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    event.currentTarget.value = "";
+                    if (file) void readFamilyBoard(file);
+                  }} />
+                <p className="text-xs text-muted-foreground">Só para esta tela, sem importar histórico ou salvar o arquivo. Para trocar de prancha, desfaça as escolhas primeiro.</p>
+                {readingBoard && <p role="status" className="text-sm">Abrindo prancha…</p>}
+                {boardError && <p role="alert" className="text-sm text-destructive">{boardError}</p>}
+                {familyBoard && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p role="status" className="text-sm">Prancha familiar desta consulta</p>
+                    <Button type="button" size="sm" variant="outline" disabled={readingBoard || symbols.length > 0}
+                      onClick={() => { setFamilyBoard(null); setCategory("Essencial"); setBoardError(""); }}>
+                      Usar prancha padrão
+                    </Button>
+                  </div>
+                )}
+              </div>
+              {!familyBoard && cardGrid(core, "Palavras essenciais em posições fixas", true)}
               <Label htmlFor="child-opening-category">Categoria da prancha</Label>
               <select id="child-opening-category" className="min-h-10 w-full rounded-md border bg-background px-2 text-sm"
                 value={category} onChange={(event) => setCategory(event.target.value)}>
-                {Object.keys(CAA_FULL_CATEGORIES).map((name) => <option key={name}>{name}</option>)}
+                {categories.map((name) => <option key={name}>{name}</option>)}
               </select>
               {cardGrid(contextCards, "Símbolos da categoria")}
               <p role="status" className="break-words text-sm">Escolhas da criança: {symbols.length ? symbols.join(" · ") : "nenhuma ainda"}</p>

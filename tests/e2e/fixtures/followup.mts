@@ -20,5 +20,7 @@ try {
   f.raw.prepare("INSERT INTO booking_services(id,provider_user_id,name,duration_minutes) VALUES('service-test','owner-a','Consulta fictícia',30)").run();
   f.raw.prepare(`INSERT INTO appointments(id,clinic_id,provider_user_id,service_id,patient_id,starts_at_local,ends_at_local,timezone,status,source,booking_token_hash)
     VALUES('appointment-a',?,'owner-a','service-test','paciente-alfa','2026-11-29T10:00','2026-11-29T10:30','America/Recife','in_care','professional','test-booking-hash')`).run(ALFA);
+  f.raw.prepare(`INSERT INTO appointments(id,clinic_id,provider_user_id,service_id,patient_id,starts_at_local,ends_at_local,timezone,status,source,booking_token_hash)
+    VALUES('appointment-return',?,'owner-a','service-test','paciente-alfa','2026-12-06T10:00','2026-12-06T10:30','America/Recife','in_care','professional','test-booking-return-hash')`).run(ALFA);
   await backup(f.raw,file);
 } finally {f.raw.close();}
