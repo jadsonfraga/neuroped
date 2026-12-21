@@ -25,7 +25,6 @@ f.raw
   .run(CRIANCA_B, ALFA, "prof-a");
 
 const scopeA = { clinicId: ALFA, patientId: CRIANCA_A };
-const scopeB = { clinicId: ALFA, patientId: CRIANCA_B };
 const informante = { informanteNome: "Mãe Sintética", informanteParentesco: "mãe" };
 
 async function staffCreate(user: string, body: Record<string, unknown>) {
