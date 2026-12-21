@@ -19,7 +19,7 @@ import {
   AvisoLegalGate,
   hasAcceptedLegalNotice,
 } from "@/components/AvisoLegalGate";
-import { hasDismissedEntryCover } from "@/data/entryCover";
+import { hasDismissedEntryCover, professionalLogoutRootPending, setProfessionalLogoutRootPending } from "@/data/entryCover";
 import { ToastProvider } from "@/components/Toast";
 import { SkeletonShimmer } from "@/components/SkeletonShimmer";
 
@@ -272,7 +272,7 @@ function LoadingSpinner() {
   );
 }
 
-function AppRouter() {
+function AppRouter({ professionalLogoutLanding }: { professionalLogoutLanding: boolean }) {
   const [location, navigate] = useLocation();
   const { accessMode, isAuthenticated, isLoading } = useAuth();
   useEffect(() => {
@@ -329,7 +329,8 @@ function AppRouter() {
 
   // A animação inicial continua uma vez por sessão. Ao voltar à raiz,
   // quem está sem sessão pode escolher sem montar a página clínica da raiz.
-  if (location === "/" && accessMode === "remote" && !isLoading && !isAuthenticated && !isAndroidApp()) {
+  if (location === "/" && accessMode === "remote" && !isLoading && !isAuthenticated &&
+      !isAndroidApp() && !professionalLogoutLanding) {
     return (
       <main className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-col justify-center gap-5 px-5 py-8">
         <h1 className="text-2xl font-semibold">NeuroPed SDG</h1>
@@ -714,7 +715,8 @@ function shouldShowOnboarding(): boolean {
 function App() {
   const [showOnboarding, setShowOnboarding] = useState(shouldShowOnboarding);
   const [splashComplete, setSplashComplete] = useState(canSkipSplash);
-  const [coverDismissed, setCoverDismissed] = useState(hasDismissedEntryCover);
+  const [professionalLogoutLanding, setProfessionalLogoutLanding] = useState(professionalLogoutRootPending);
+  const [coverDismissed, setCoverDismissed] = useState(() => hasDismissedEntryCover() || professionalLogoutLanding);
   // A porta de entrada é a rota inicial: a raiz redireciona ao login em
   // ~1s, então a decisão da capa congela o caminho de ENTRADA, não o atual.
   const [enteredAtRoot] = useState(() => getCurrentHashPath() === "/");
@@ -726,6 +728,12 @@ function App() {
     const t = setTimeout(() => setAppReady(true), 50);
     return () => clearTimeout(t);
   }, []);
+
+  useEffect(() => {
+    if (!professionalLogoutLanding) return;
+    setProfessionalLogoutRootPending(false);
+    if (currentPath !== "/") setProfessionalLogoutLanding(false);
+  }, [currentPath, professionalLogoutLanding]);
 
   useEffect(() => {
     const syncCurrentPath = () => {
@@ -813,7 +821,7 @@ function App() {
                 )}
                 {!(enteredAtRoot && !coverDismissed) && <PrivateGate>
                   <Router hook={useAppHashLocation}>
-                    <AppRouter />
+                    <AppRouter professionalLogoutLanding={professionalLogoutLanding} />
                   </Router>
                   {auxiliarySurfacesVisible && (
                     <Suspense fallback={null}>
