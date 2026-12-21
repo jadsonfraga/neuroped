@@ -29,6 +29,7 @@ import { ahsdPaisItems } from "./interactiveScaleItemsAhsdPais";
 import { onda1Items2026 } from "./interactiveScaleItemsOnda1_2026";
 import { onda2Items2026 } from "./interactiveScaleItemsOnda2_2026";
 import { openScaleItems } from "./openScalesIndex";
+import { comExemplosPaisB } from "./escalaExemplosPais";
 
 export interface InteractiveBand {
   /** Percentual mínimo do escore máximo (0-100) para cair nesta faixa. */
@@ -2920,5 +2921,11 @@ export const interactiveScaleItems: Record<string, InteractiveScaleDef> = {
 
 /** Retorna a definição interativa de uma escala, se existir. */
 export function getInteractiveScale(id: string | undefined): InteractiveScaleDef | undefined {
-  return id ? interactiveScaleItems[id] : undefined;
+  if (!id) return undefined;
+  const def = interactiveScaleItems[id];
+  // Camada aditiva de exemplos para pais (escalaExemplosPais.ts):
+  // preenche o `example` dos itens que ainda não têm, sem tocar no
+  // instrumento. Único consumidor deste getter é a página
+  // /generic-scale/:id (GenericScale), onde a família responde.
+  return def ? comExemplosPaisB(id, def) : undefined;
 }
