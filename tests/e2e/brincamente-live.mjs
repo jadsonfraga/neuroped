@@ -38,7 +38,7 @@ const activityTitle = "Cadê o igual?";
 const workers = [];
 let server, browser;
 let escaped = false;
-let lost = false;
+let lost = 0;
 let releaseResult;
 
 async function worker(flag) {
@@ -107,10 +107,10 @@ try {
       body:/^(GET|HEAD)$/.test(req.method)?undefined:Buffer.concat(chunks)});
     const headers = Object.fromEntries(response.headers);
     delete headers["content-length"]; delete headers["content-encoding"];
-    // The real Worker and D1 commit; only the first browser delivery is lost.
-    if (!lost && req.headers["x-synthetic-lose-once"]==="1" && url.pathname==="/api/public-brincamente"
-      && req.method==="POST" && response.status===201) {
-      lost=true; await response.arrayBuffer();
+    // The real Worker and D1 commit; lose confirmation twice, before and after an in-page retry.
+    if (lost < 2 && req.headers["x-synthetic-lose-confirmation"]==="1" && url.pathname==="/api/public-brincamente"
+      && req.method==="POST" && (lost === 0 ? response.status === 201 : response.ok)) {
+      lost++; await response.arrayBuffer();
       res.writeHead(503, {"Content-Type":"application/json","Cache-Control":"no-store"});
       res.end(JSON.stringify({error:"Confirmação perdida no transporte sintético."})); return true;
     }
@@ -125,7 +125,7 @@ try {
   browser=await chromium.launch(auditBrowserLaunchOptions());
   async function context(ip,lose=false) {
     const ctx=await browser.newContext({serviceWorkers:"block",viewport:{width:390,height:844},extraHTTPHeaders:{
-      "CF-Connecting-IP":ip,...(lose?{"X-Synthetic-Lose-Once":"1"}:{}),
+      "CF-Connecting-IP":ip,...(lose?{"X-Synthetic-Lose-Confirmation":"1"}:{}),
     }});
     await ctx.route("**/*",r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
     await ctx.addInitScript(st=>{ for (const[k,v] of Object.entries(st)) localStorage.setItem(k,v); },ACCEPTED_FIRST_VISIT_STORAGE);
@@ -222,18 +222,33 @@ try {
   await play.getByRole("button",{name:"Entrar",exact:true}).click();
   await play.getByRole("button",{name:"Sair",exact:true}).first().waitFor();
   await play.goto(origin+"/#/portal-familia/brincamente");
-  await play.getByRole("button",{name:activityTitle,exact:true}).click();
-  await play.getByRole("button",{name:"Começar a brincar"}).click();
-  await play.getByRole("group",{name:"Escolhas da brincadeira"}).locator("button").first().click();
-  await play.getByRole("button",{name:"Parar e registrar"}).click();
-  await play.getByRole("radio",{name:"fez com apoio",exact:true}).check();
-  await play.getByLabel("Observação livre do adulto (opcional)").fill(note);
+  async function repeatActivity() {
+    await play.getByRole("button",{name:activityTitle,exact:true}).click();
+    await play.getByRole("button",{name:"Começar a brincar"}).click();
+    await play.getByRole("group",{name:"Escolhas da brincadeira"}).locator("button").first().click();
+    await play.getByRole("button",{name:"Parar e registrar"}).click();
+    await play.getByRole("radio",{name:"fez com apoio",exact:true}).check();
+    await play.getByLabel("Observação livre do adulto (opcional)").fill(note);
+  }
+  await repeatActivity();
   await play.getByRole("button",{name:"Enviar registro"}).click();
   await play.getByRole("alert").waitFor();
-  assert.ok(lost);
+  assert.equal(lost,1);
+  const pendingCount = () => play.evaluate(() =>
+    Object.keys(sessionStorage).filter(k => k.startsWith("brincamente-pending:")).length);
+  assert.equal(await pendingCount(), 1);
+  assert.equal(await play.evaluate(value => JSON.stringify(sessionStorage).includes(value), note), false);
+  const secondLoss = play.waitForResponse(r => r.url().endsWith(endpoint) && r.request().method() === "POST" && r.status() === 503);
   assert.equal(await db.prepare("SELECT COUNT(*) n FROM live_brincamente_sessions WHERE release_id=?").bind(releaseId).first("n"),1);
   await play.getByRole("button",{name:"Enviar registro"}).click();
+  await secondLoss;
+  assert.equal(lost,2);
+  assert.equal(await db.prepare("SELECT COUNT(*) n FROM live_brincamente_sessions WHERE release_id=?").bind(releaseId).first("n"),1);
+  await play.reload();
+  await repeatActivity();
+  await play.getByRole("button",{name:"Enviar registro"}).click();
   await play.getByRole("heading",{name:"Registro recebido"}).waitFor();
+  assert.equal(await pendingCount(), 0);
   const saved=await db.prepare("SELECT outcome,engagement_seconds,observation_encrypted FROM live_brincamente_sessions WHERE release_id=?")
     .bind(releaseId).all();
   assert.equal(saved.results.length,1);
@@ -251,6 +266,45 @@ try {
   assert.equal(reportList[0].observation,note);
   assert.equal(reportList[0].source,"registro da família");
   assert.equal(reportList[0].activityTitle,activityTitle);
+
+  // Sessão profissional independente. Localizar A entre dois nomes semelhantes.
+  const doctor = await context("203.0.113.15");
+  const chart = await doctor.newPage();
+  chart.setDefaultTimeout(12000);
+  await chart.goto(origin + "/?next=%2Fpacientes#/login");
+  await chart.locator("#login-email").fill("prof-a@example.test");
+  await chart.locator("#login-password").fill(password);
+  await chart.getByTestId("login-form").locator("button[type=submit]").click();
+  const patientName = "Criança fictícia " + A;
+  const searched = chart.waitForResponse(r => r.url().includes("/api/live/patients/search"));
+  await chart.getByTestId("input-search-patients").fill(patientName);
+  assert.equal((await searched).status(), 200);
+  await chart.getByRole("heading", {name:patientName, exact:true}).click();
+  await chart.waitForURL(url => url.hash === "#/paciente/" + A);
+  await chart.getByTestId("button-open-prontuario").click();
+  const teamNote = chart.getByTestId("brincamente-panel").getByText(note, {exact:true});
+  await teamNote.waitFor();
+  const fresh = chart.waitForResponse(r => {
+    const u = new URL(r.url());
+    return u.pathname === target && u.searchParams.get("view") === "reports"
+      && u.searchParams.get("patientId") === A && u.searchParams.get("clinicId") === ALFA;
+  });
+  await chart.reload();
+  assert.deepEqual((await (await fresh).json()).data.reports, reportList);
+  await teamNote.waitFor();
+  assert.equal(await teamNote.count(), 1);
+
+  // B autenticada após a gravação de A, inclusive contra a rota de equipe.
+  const familyB = await familyApi(b,"203.0.113.16");
+  const visible = await familyB.ctx.request.get(origin+endpoint,{headers:familyB.headers});
+  assert.deepEqual((await visible.json()).releasedIds, []);
+  assert.ok(!(await visible.text()).includes(note));
+  const forbidden = await familyB.ctx.request.get(origin+q(alpha(),"reports"),{headers:familyB.headers});
+  assert.ok([401,403,404].includes(forbidden.status()));
+  assert.ok(!(await forbidden.text()).includes(note));
+  const reportsB = await staff.request.get(origin+q(alpha(B),"reports"),{headers:auth});
+  assert.deepEqual((await reportsB.json()).data.reports, []);
+  console.log("Prontuário A após recarga: 1 relato. B sem relato e sem leitura profissional.");
 
   // Isolamento: irmão sem liberação, outra clínica, recepção sem leitura.
   const sibling=await staff.request.get(origin+q(alpha(B),"releases"),{headers:auth});

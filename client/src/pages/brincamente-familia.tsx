@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { ArrowLeft } from "lucide-react";
 import { BrincaMente } from "@/components/family/BrincaMente";
 import type { BrincaSession } from "../../../shared/brincamente";
 
 /**
- * Aba BrincaMente do Portal das Famílias. A página em si não guarda nada:
+ * Aba BrincaMente do Portal das Famílias. Sem guardar o relato no navegador:
  * a sessão familiar (a mesma do Login da Família, em sessionStorage) é quem
  * diz ao servidor qual criança é — a família nunca escolhe a criança aqui.
  * Sem sessão, a página só orienta o acesso; com a flag desligada no servidor,
@@ -24,11 +24,6 @@ type LoadState =
 export default function BrincaMenteFamiliaPage() {
   const [token] = useState<string>(() => sessionStorage.getItem(STORAGE_KEY) ?? "");
   const [state, setState] = useState<LoadState>({ kind: "loading" });
-  // Reenvio após timeout: o mesmo relato (mesmo conteúdo) reutiliza o mesmo
-  // clientRequestId, e o servidor devolve o registro já gravado em vez de
-  // duplicar. Conteúdo diferente ganha um identificador novo.
-  const pending = useRef<{ key: string; requestId: string } | null>(null);
-
   const load = useCallback(async () => {
     if (!token) {
       setState({ kind: "no-session" });
@@ -60,20 +55,23 @@ export default function BrincaMenteFamiliaPage() {
 
   const save = useCallback(
     async (session: BrincaSession) => {
-      const key = JSON.stringify(session);
-      if (!pending.current || pending.current.key !== key) {
-        pending.current = { key, requestId: crypto.randomUUID() };
-      }
+      // Uma confirmação pode se perder mesmo depois do commit. Preserve na
+      // aba só o UUID e uma impressão vinculada à sessão, nunca o texto.
+      const bytes = new TextEncoder().encode(JSON.stringify([token, session]));
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      const key = "brincamente-pending:" + btoa(String.fromCharCode(...new Uint8Array(digest)));
+      const clientRequestId = sessionStorage.getItem(key) ?? crypto.randomUUID();
+      sessionStorage.setItem(key, clientRequestId);
       const response = await fetch("/api/public-brincamente", {
         method: "POST",
         headers: {
           Authorization: `Family ${token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ ...session, clientRequestId: pending.current.requestId }),
+        body: JSON.stringify({ ...session, clientRequestId }),
       });
       if (!response.ok) throw new Error("save failed");
-      pending.current = null;
+      sessionStorage.removeItem(key);
     },
     [token],
   );
