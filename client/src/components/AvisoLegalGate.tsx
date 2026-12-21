@@ -145,7 +145,7 @@ export function AvisoLegalGate({ onAccepted }: AvisoLegalGateProps) {
         <a
           href="#/termos"
           onClick={abrirTermos}
-          className="mt-3 block text-center text-xs font-semibold text-primary underline underline-offset-4 hover:opacity-80"
+          className="mt-3 flex min-h-11 items-center justify-center text-center text-xs font-semibold text-primary underline underline-offset-4 hover:opacity-80"
         >
           Ler os Termos de Uso e Aviso Legal completos
         </a>
