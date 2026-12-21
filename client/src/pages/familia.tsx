@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -35,6 +35,12 @@ export default function FamiliaPage() {
   // concluir marca como vista (markParentTourSeen, dentro da tour) e ela
   // não volta a abrir — reabrir é sempre escolha da família, no botão abaixo.
   const [tourOpen, setTourOpen] = useState(false);
+  const tourTriggerRef = useRef<HTMLButtonElement>(null);
+
+  function closeTour() {
+    setTourOpen(false);
+    tourTriggerRef.current?.focus();
+  }
 
   useEffect(() => {
     if (hasSeenParentTour()) return;
@@ -44,7 +50,7 @@ export default function FamiliaPage() {
 
   return (
     <div className="space-y-6 pb-10">
-      <ParentTour open={tourOpen} onClose={() => setTourOpen(false)} />
+      <ParentTour open={tourOpen} onClose={closeTour} />
       {/* Hero */}
       <header className="relative overflow-hidden rounded-3xl border border-border/60 bg-gradient-to-br from-primary/[0.08] via-card/70 to-chart-2/[0.06] p-6 shadow-sm backdrop-blur sm:p-8">
         <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-gradient-to-br from-primary/20 to-transparent blur-3xl" />
@@ -65,6 +71,7 @@ export default function FamiliaPage() {
           <button
             type="button"
             onClick={() => setTourOpen(true)}
+            ref={tourTriggerRef}
             data-testid="familia-rever-tour"
             className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
