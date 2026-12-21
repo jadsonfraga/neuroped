@@ -716,7 +716,7 @@ function App() {
   const [showOnboarding, setShowOnboarding] = useState(shouldShowOnboarding);
   const [splashComplete, setSplashComplete] = useState(canSkipSplash);
   const [professionalLogoutLanding, setProfessionalLogoutLanding] = useState(professionalLogoutRootPending);
-  const [coverDismissed, setCoverDismissed] = useState(() => hasDismissedEntryCover() || professionalLogoutLanding);
+  const [coverDismissed, setCoverDismissed] = useState(hasDismissedEntryCover);
   // A porta de entrada é a rota inicial: a raiz redireciona ao login em
   // ~1s, então a decisão da capa congela o caminho de ENTRADA, não o atual.
   const [enteredAtRoot] = useState(() => getCurrentHashPath() === "/");
