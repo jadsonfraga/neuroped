@@ -1,0 +1,36 @@
+# Análise CodeQL javascript-typescript: PR + push na main + varredura semanal.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Segunda-feira, 10:00 UTC (07:00 em America/Recife)
+    - cron: "0 10 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  analyze:
+    name: Analyze (javascript-typescript)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+
+      # JS/TS é linguagem interpretada pelo extrator do CodeQL:
+      # nenhum passo de autobuild é necessário entre o init e o analyze.
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:javascript-typescript"
