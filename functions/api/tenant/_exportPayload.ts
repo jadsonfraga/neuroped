@@ -55,6 +55,8 @@ export interface TenantExportCounts {
  */
 export const EXPORT_UNCOVERED_CLINIC_TABLES: ReadonlyArray<string> = [
   "live_brincamente_releases", "live_brincamente_sessions",
+  // A 0055 também tem dados clínicos fora do payload. Nunca exportar access_proof.
+  "live_followup_programs", "live_followup_checkins",
 ];
 
 /** Só a ausência da tabela consultada representa schema anterior à migração. */
