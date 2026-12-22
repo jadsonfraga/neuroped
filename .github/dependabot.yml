@@ -6,13 +6,28 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: daily
+      interval: weekly
+      day: monday
       time: "09:00"
       timezone: America/Recife
     open-pull-requests-limit: 6
     rebase-strategy: auto
     commit-message:
       prefix: "chore(deps)"
+    groups:
+      # Um PR semanal com todos os minor/patch de produção
+      npm-producao-minor-patch:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+      # Um PR semanal com todos os minor/patch de desenvolvimento
+      npm-dev-minor-patch:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+      # Majors continuam individuais (um PR por pacote), para revisão isolada
     ignore:
       # tailwind-merge 3.x só suporta Tailwind CSS v4 (README do pacote: "if you
       # use Tailwind v3, use tailwind-merge v2.6.0"). O projeto usa Tailwind 3.4;
@@ -36,3 +51,8 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: "chore(ci)"
+    groups:
+      # Todas as actions num único PR semanal
+      github-actions-todas:
+        patterns:
+          - "*"
