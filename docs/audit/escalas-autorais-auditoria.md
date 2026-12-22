@@ -17910,19 +17910,19 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Itens:** 7
 
 1. A. Raciocínio verbal e formação de conceitos (peso 20%). Exemplos fáceis por idade — 6–8 anos: diz o que é parecido entre gato e cachorro; 9–12 anos: explica uma ideia com as próprias palavras; 13–16 anos: dá opinião simples com um porquê — _opções próprias: 0=0 — Ainda não faz; 20=1 — Faz muito pouco, só com muita ajuda; 40=2 — Faz às vezes, com alguma ajuda; 60=3 — Faz como esperado para a idade; 80=4 — Faz com facilidade, acima do esperado_
-   - Exemplo: Ex.: observe se explica ideias com as próprias palavras e compara conceitos.
+   - Exemplo: Ex.: itens do documento: explica semelhanças entre objetos ou ideias, define palavras, conta fatos em sequência lógica, justifica respostas, diferencia causa e consequência e mantém conversa coerente.
 2. B. Raciocínio fluido / não verbal (peso 25%). Exemplos fáceis por idade — 6–8 anos: completa um desenho ou padrão simples; 9–12 anos: monta quebra-cabeça da idade; 13–16 anos: entende um esquema ou mapa simples — _opções próprias: 0=0 — Ainda não faz; 25=1 — Faz muito pouco, só com muita ajuda; 50=2 — Faz às vezes, com alguma ajuda; 75=3 — Faz como esperado para a idade; 100=4 — Faz com facilidade, acima do esperado_
-   - Exemplo: Ex.: observe se completa padrões e monta quebra-cabeças da idade.
+   - Exemplo: Ex.: itens do documento: completa padrões visuais, resolve sequência lógica sem depender de leitura, identifica o item que não pertence ao grupo, aprende a regra durante a atividade e corrige a estratégia quando percebe o erro.
 3. C. Organização visuoespacial (peso 15%). Exemplos fáceis por idade — 6–8 anos: copia formas simples (círculo, quadrado); 9–12 anos: copia um desenho com alguns detalhes; 13–16 anos: organiza o próprio material sem ajuda — _opções próprias: 0=0 — Ainda não faz; 15=1 — Faz muito pouco, só com muita ajuda; 30=2 — Faz às vezes, com alguma ajuda; 45=3 — Faz como esperado para a idade; 60=4 — Faz com facilidade, acima do esperado_
-   - Exemplo: Ex.: observe se copia formas e organiza o próprio material.
+   - Exemplo: Ex.: itens do documento: copia figuras, organiza-se no papel, monta com blocos ou peças, percebe direita e esquerda conforme a idade, orienta-se em trajetos simples e coordena olho-mão.
 4. D. Memória operacional (peso 15%). Exemplos fáceis por idade — 6–8 anos: guarda um recado curto; 9–12 anos: segue instrução de 2–3 passos; 13–16 anos: lembra os compromissos simples da semana — _opções próprias: 0=0 — Ainda não faz; 15=1 — Faz muito pouco, só com muita ajuda; 30=2 — Faz às vezes, com alguma ajuda; 45=3 — Faz como esperado para a idade; 60=4 — Faz com facilidade, acima do esperado_
-   - Exemplo: Ex.: observe se guarda recados e segue instruções de 2–3 passos.
+   - Exemplo: Ex.: itens do documento: repete sequência de números, segue comandos de 2, 3 ou mais etapas, faz cálculo mental simples, copia do quadro sem se perder e retoma a tarefa após interrupção.
 5. E. Velocidade e eficiência cognitiva (peso 10%). Exemplo fácil para qualquer idade: termina tarefas simples num tempo parecido com o da turma, sem se perder no meio da atividade — _opções próprias: 0=0 — Ainda não faz; 10=1 — Faz muito pouco, só com muita ajuda; 20=2 — Faz às vezes, com alguma ajuda; 30=3 — Faz como esperado para a idade; 40=4 — Faz com facilidade, acima do esperado_
-   - Exemplo: Ex.: observe se termina tarefas simples no ritmo da turma.
+   - Exemplo: Ex.: itens do documento: inicia tarefas em tempo adequado, conclui tarefas simples em ritmo funcional, resiste à fadiga, evita erros por pressa ou por lentidão e mantém a produtividade.
 6. F. Aprendizagem escolar funcional (peso 10%). Exemplos fáceis por idade — 6–8 anos: lê palavras e frases simples; 9–12 anos: lê um texto curto e faz contas básicas; 13–16 anos: usa leitura e escrita nas tarefas do dia a dia — _opções próprias: 0=0 — Ainda não faz; 10=1 — Faz muito pouco, só com muita ajuda; 20=2 — Faz às vezes, com alguma ajuda; 30=3 — Faz como esperado para a idade; 40=4 — Faz com facilidade, acima do esperado_
-   - Exemplo: Ex.: observe se lê textos curtos e faz contas básicas.
+   - Exemplo: Ex.: itens do documento: lê compatível com a série, compreende o que lê, produz escrita espontânea, faz matemática básica, resolve problemas e tem autonomia nas tarefas escolares.
 7. G. Autonomia adaptativa (peso 5%). Exemplos fáceis por idade — 6–8 anos: cuida dos pertences com lembretes; 9–12 anos: faz a rotina de higiene sozinho; 13–16 anos: assume pequenas responsabilidades fora de casa — _opções próprias: 0=0 — Ainda não faz; 5=1 — Faz muito pouco, só com muita ajuda; 10=2 — Faz às vezes, com alguma ajuda; 15=3 — Faz como esperado para a idade; 20=4 — Faz com facilidade, acima do esperado_
-   - Exemplo: Ex.: observe se cuida dos pertences e assume pequenas responsabilidades.
+   - Exemplo: Ex.: itens do documento: realiza cuidados pessoais da idade, organiza materiais, tem noção de perigo, tem autonomia na rotina, pede ajuda quando necessário e tolera frustração.
 
 **Faixas de interpretação** (pontos; direção: não declarada):
 
