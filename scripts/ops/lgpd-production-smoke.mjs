@@ -125,16 +125,29 @@ async function main() {
   // records. Inspect counts, never rows or encrypted profiles. Unknown tenant
   // domains with rows block instead of being silently ignored.
   const permitted = new Set(["clinic_memberships", "saas_audit_log", "billing_customers", "billing_subscriptions", "tenant_lifecycle"]);
-  const tables = await select("SELECT m.name AS name FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type = 'table' AND p.name = 'clinic_id' ORDER BY m.name");
+  // Transporte D1 REST: a API HTTP de consulta rejeita (HTTP 400) as duas
+  // construções que esta etapa usava — o JOIN sobre a função de tabela
+  // pragma_table_info() e o UNION ALL com parâmetros numerados reutilizados
+  // (?1/?2) — enquanto SELECTs simples com parâmetros ? sequenciais passam
+  // contra o mesmo banco/token (provado nas etapas anteriores desta mesma
+  // execução). A descoberta, então, lê o DDL de sqlite_master e detecta a
+  // coluna clinic_id localmente; a contagem roda uma consulta simples por
+  // tabela. A semântica é idêntica — e a detecção erra para o lado da
+  // INCLUSÃO: qualquer DDL que mencione a palavra clinic_id inclui a tabela
+  // no conjunto contado. Incluir a mais é inofensivo aqui, porque toda
+  // contagem é escopada aos dois IDs novos das fixtures; o risco seria
+  // excluir uma tabela tenant-scoped de verdade.
+  const master = await select("SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name");
+  const tables = master
+    .filter(t => typeof t.sql === "string" && /\bclinic_id\b/.test(t.sql))
+    .map(t => ({ name: t.name }));
   requireCondition(tables.length > 0 && tables.length <= 200 && tables.some(t => t.name === "live_patients") &&
     tables.some(t => t.name === "live_clinical_events") && tables.some(t => t.name === "live_export_requests"), "TENANT_SCHEMA_UNVERIFIED");
   const checkTables = tables.filter(t => !permitted.has(t.name));
-  for (let offset = 0; offset < checkTables.length; offset += 20) {
-    const batch = checkTables.slice(offset, offset + 20);
-    requireCondition(batch.every(t => /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(t.name)), "TABLE_NAME_INVALID");
-    const sql = batch.map(t => 'SELECT COUNT(*) AS n FROM "' + t.name + '" WHERE clinic_id IN (?1, ?2)').join(" UNION ALL ");
-    const counts = await select(sql, identities.map(i => i.clinicId));
-    requireCondition(counts.length === batch.length && counts.every(r => r.n === 0), "FIXTURE_NOT_EMPTY");
+  requireCondition(checkTables.every(t => /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(t.name)), "TABLE_NAME_INVALID");
+  for (const t of checkTables) {
+    const counts = await select('SELECT COUNT(*) AS n FROM "' + t.name + '" WHERE clinic_id IN (?, ?)', identities.map(i => i.clinicId));
+    requireCondition(counts.length === 1 && counts[0].n === 0, "FIXTURE_NOT_EMPTY");
   }
   stage = "canonical-requests";
   for (const i of identities) {
