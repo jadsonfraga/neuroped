@@ -39,6 +39,14 @@ export function schemaSha256(rows) {
   return createHash("sha256").update(lines.join("\n")).digest("hex");
 }
 
+/**
+ * O D1 recusa resultado com mais de 100 colunas ("too many columns in result
+ * set"), e a produção tem mais tabelas que isso. Cada SELECT conta no máximo
+ * COUNT_COLUMNS_PER_STATEMENT tabelas; os SELECTs vão juntos, separados por
+ * ";", num único --command, e o Wrangler devolve um resultado por SELECT.
+ */
+export const COUNT_COLUMNS_PER_STATEMENT = 50;
+
 export function buildCountSql(tables) {
   if (!Array.isArray(tables) || tables.length === 0) {
     throw new Error("Lista de tabelas vazia; contagem recusada.");
@@ -49,7 +57,30 @@ export function buildCountSql(tables) {
     }
     return `(SELECT COUNT(*) FROM "${name}") AS "${name}"`;
   });
-  return `SELECT ${columns.join(", ")}`;
+  const statements = [];
+  for (let i = 0; i < columns.length; i += COUNT_COLUMNS_PER_STATEMENT) {
+    statements.push(`SELECT ${columns.slice(i, i + COUNT_COLUMNS_PER_STATEMENT).join(", ")}`);
+  }
+  return statements.join(";\n");
+}
+
+/**
+ * Texto do erro de uma saída --json do Wrangler. Só consultas de contagem e de
+ * esquema passam por aqui, então a mensagem cita no máximo nomes de tabela.
+ */
+export function wranglerErrorText(raw) {
+  const text = String(raw).replace(/\u001b\[[0-9;]*m/g, "");
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return "sem detalhe na saída do Wrangler";
+  try {
+    const payload = JSON.parse(text.slice(start, end + 1));
+    const message = payload?.error?.text ?? payload?.error?.message;
+    if (typeof message === "string" && message.trim()) return message.trim().slice(0, 300);
+  } catch {
+    // saída fora do formato: cai no genérico
+  }
+  return "sem detalhe na saída do Wrangler";
 }
 
 /** Extrai as linhas de resultado da saída --json do Wrangler (com ruído). */
@@ -116,9 +147,10 @@ export async function baselineFromDump(sqlText) {
 }
 
 export function observedFrom(countsRaw, schemaRaw) {
-  const [row] = wranglerRows(countsRaw);
   const counts = {};
-  for (const [name, value] of Object.entries(row)) counts[name] = Number(value);
+  for (const row of wranglerRows(countsRaw)) {
+    for (const [name, value] of Object.entries(row)) counts[name] = Number(value);
+  }
   return { counts, schemaSha256: schemaSha256(wranglerRows(schemaRaw)) };
 }
 
@@ -155,6 +187,9 @@ async function main(argv) {
       process.stdout.write(buildCountSql(baseline.tables));
       return 0;
     }
+    case "wrangler-error":
+      console.error(`Wrangler recusou a consulta: ${wranglerErrorText(readFileSync(args[0], "utf8"))}`);
+      return 0;
     case "schema-sql":
       process.stdout.write(SCHEMA_SQL);
       return 0;
@@ -177,7 +212,7 @@ async function main(argv) {
       return result.pass ? 0 : 1;
     }
     default:
-      console.error("Modo inválido. Use baseline | count-sql | schema-sql | observed | compare.");
+      console.error("Modo inválido. Use baseline | count-sql | schema-sql | observed | compare | wrangler-error.");
       return 2;
   }
 }
