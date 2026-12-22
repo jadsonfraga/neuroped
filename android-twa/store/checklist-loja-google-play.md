@@ -15,10 +15,13 @@ Legenda: **[eu]** = Muse prepara/executa · **[Dr.]** = só o Dr. Jadson faz ·
 - [ ] **[decisão]** Conta Play Console de **organização** (empresa, nome da
   clínica na loja, sem teste fechado de 12/14) ou **pessoal** (nome pessoal,
   teste fechado obrigatório). Recomendação: organização.
-- [x] **[decisão]** Package id definitivo: `br.com.superneuroped.app`
-  (decidido em 2026-12-17; é permanente após o primeiro upload — o antigo
-  `com.drjadsonfraga.neuropedescalas` era do app de escalas para
-  profissionais e não deve ser reaproveitado para pacientes/clínica).
+- [x] **[decisão]** Package id definitivo: `br.com.neuroped.app`
+  (decidido em 2026-12-17 e unificado em 2026-12-18, antes do primeiro
+  upload; o id anterior, `br.com.superneuroped.app`, foi substituído —
+  registro histórico apenas, não é configuração nem alias. É permanente
+  após o primeiro upload — o antigo `com.drjadsonfraga.neuropedescalas`
+  era do app de escalas para profissionais e não deve ser reaproveitado
+  para pacientes/clínica).
 
 ## 1. Conta e verificação
 

@@ -133,6 +133,9 @@ jobs:
           VITE_CIRCUITO_COMPARTILHAVEL: "1"
           VITE_PLANO_FAMILIA: "1"
           VITE_DIARIO_COMENTARIO: "1"
+          VITE_FOLLOWUP_CHECKIN_ENABLED: "true"
+          VITE_FAMILY_NEWS_ENABLED: "true"
+          VITE_BRINCAMENTE_ENABLED: "true"
         run: VITE_PIN_HASH= npm run build:client
 
       - name: Auditar carga inicial real do JavaScript
@@ -469,6 +472,32 @@ jobs:
           fi
           echo "✅ 0052 verificada: tabela da pesquisa pós-consulta e índice presentes."
 
+      - name: Migrar D1 — BrincaMente (0056)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx wrangler@4 d1 execute neuroped-db --remote \
+            --command "SELECT COUNT(*) AS prerequisitos FROM sqlite_master WHERE type='table' AND name IN ('clinics','users','live_patients','family_access_credentials');" \
+            > /tmp/brincamente-prereq.txt 2>&1
+          cat /tmp/brincamente-prereq.txt
+          if ! grep -qE '(prerequisitos[^0-9]*4[^0-9]|\"prerequisitos\":\s*4)' /tmp/brincamente-prereq.txt; then
+            echo "::error::clinics, users, live_patients e family_access_credentials precisam existir antes da 0056."
+            exit 1
+          fi
+          npx wrangler@4 d1 execute neuroped-db --remote --yes \
+            --file=./db/migrations/0056_brincamente.sql
+          npx wrangler@4 d1 execute neuroped-db --remote \
+            --command "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('live_brincamente_releases','live_brincamente_sessions')) AS tabelas, (SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name IN ('ux_live_brincamente_releases_open','idx_live_brincamente_releases_patient','idx_live_brincamente_sessions_patient','idx_live_brincamente_sessions_release')) AS indices;" \
+            > /tmp/brincamente-verify.txt 2>&1
+          cat /tmp/brincamente-verify.txt
+          if ! grep -qE '(tabelas[^0-9]*2[^0-9]|\"tabelas\":\s*2)' /tmp/brincamente-verify.txt \
+            || ! grep -qE '(indices[^0-9]*4[^0-9]|\"indices\":\s*4)' /tmp/brincamente-verify.txt; then
+            echo "::error::tabelas ou índices do BrincaMente ausentes após a 0056."
+            exit 1
+          fi
+          echo "✅ 0056 verificada: tabelas e índices do BrincaMente presentes."
       - name: Configurar secrets/vars de auth no Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

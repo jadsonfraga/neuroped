@@ -134,10 +134,10 @@ export function PageMascotDecor() {
       {showGlobalNino && (
         <motion.div
           key={`guide-${pathname}`}
-          initial={reduceMotion ? false : { opacity: 0, x: 14, y: -5, scale: 0.9 }}
+          initial={reduceMotion ? false : { opacity: 0, x: 6, y: -5, scale: 0.9 }}
           animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
           transition={{ duration: 0.46, ease: "easeOut" }}
-          className="np-mascot-nino fixed -right-1 top-[4.9rem] z-20 h-[4.35rem] w-[4.35rem] sm:right-1 sm:h-20 sm:w-20 md:right-2 md:top-16 md:h-24 md:w-24 xl:right-5 xl:h-28 xl:w-28"
+          className="np-mascot-nino fixed right-2 top-[4.9rem] z-20 h-[4.35rem] w-[4.35rem] sm:right-1 sm:h-20 sm:w-20 md:right-2 md:top-16 md:h-24 md:w-24 xl:right-5 xl:h-28 xl:w-28"
           data-mascot-era="novo"
           data-mascot-id="dr-jadson-guide"
         >

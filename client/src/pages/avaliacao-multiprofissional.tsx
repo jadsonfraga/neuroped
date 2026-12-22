@@ -10,7 +10,7 @@ import {
   Tabs, TabsList, TabsTrigger, TabsContent
 } from "@/components/ui/tabs";
 
-import teamImg from "@assets/images/team-multiprofessional.webp";
+import { AreaIllustration } from "@/components/AreaIllustration";
 
 // ─── Sub-components ────────────────────────────────────────────────────────────
 
@@ -292,9 +292,7 @@ export default function AvaliacaoMultiprofissionalPage() {
       </div>
 
       {/* ── TEAM IMAGE ── */}
-      <div className="w-full h-48 rounded-2xl overflow-hidden mb-6 shadow-lg">
-        <img src={teamImg} alt="" className="w-full h-full object-cover" />
-      </div>
+      <AreaIllustration area="multiprofissional" />
 
       {/* ── SEÇÃO 1: O QUE É E POR QUE FAZER ── */}
       <section className="space-y-3">

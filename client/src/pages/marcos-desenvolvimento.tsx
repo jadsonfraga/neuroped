@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Baby, Move, Hand, MessageCircle, Users, AlertTriangle, AlertCircle } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHero } from "@/components/PageHero";
+import { AreaIllustration } from "@/components/AreaIllustration";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -776,6 +777,8 @@ export default function MarcosDesenvolvimentoPage() {
         subtitle="Checklist baseado nos marcos OMS/CDC. Registre apenas os marcos avaliados."
         gradient="from-amber-500 to-orange-500"
       />
+
+      <AreaIllustration area="marcos" />
 
       <div className="text-xs text-muted-foreground bg-muted/50 rounded-lg px-3 py-2 flex items-start gap-2">
         <AlertTriangle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-amber-500" />

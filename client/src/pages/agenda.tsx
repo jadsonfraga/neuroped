@@ -28,6 +28,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PageHero } from "@/components/PageHero";
+import { EmptyState } from "@/components/ui/VisualStates";
 import { useToast } from "@/hooks/use-toast";
 import { AgendaUnifiedDay } from "@/components/AgendaUnifiedDay";
 import { AgendaClinicDay } from "@/components/AgendaClinicDay";
@@ -41,6 +43,7 @@ import { ReceptionImport } from "@/components/reception-agenda/ReceptionImport";
 import { ReceptionMonthlyReport } from "@/components/reception-agenda/ReceptionMonthlyReport";
 import { whatsappLink } from "@shared/receptionAgenda";
 import { AgendaDashboardTab, AgendaTabBoundary, type DashboardTabState } from "@/components/AgendaTabGuard";
+import { BrincaMenteReception } from "@/components/family/BrincaMentePanel";
 import { useClinic } from "@/contexts/ClinicContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -531,24 +534,18 @@ export default function AgendaPage() {
 
   return (
     <div className="space-y-6 pb-16" data-testid="agenda-shell">
-      <header className="rounded-[2rem] border border-primary/15 bg-gradient-to-br from-primary/10 via-background to-indigo-500/10 p-5 sm:p-7">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <div className="mb-3 flex flex-wrap gap-2">
-              <Badge className="bg-primary/10 text-primary hover:bg-primary/10">NeuroPed Operacional</Badge>
-              {data.access.delegated && <Badge variant="outline">Recepção vinculada · {data.access.providerName}</Badge>}
-            </div>
-            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Agenda & Gestão</h1>
-            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-              Agenda cloud, pedidos de marcação pela recepção, check-in, lista de espera e comunicação em uma única fonte. Configurações, reputação e financeiro permanecem restritos ao profissional responsável.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {canConfigure && <Button asChild variant="outline" className="gap-2"><Link href={publicHref}><ExternalLink className="h-4 w-4" />Ver página pública</Link></Button>}
-            <Button asChild className="gap-2"><Link href="/recepcao"><Users className="h-4 w-4" />Recepção</Link></Button>
-          </div>
+      <PageHero
+        icon={CalendarRange}
+        eyebrow="NeuroPed Operacional"
+        title="Agenda & Gestão"
+        subtitle="Agenda cloud, pedidos de marcação pela recepção, check-in, lista de espera e comunicação em uma única fonte. Configurações, reputação e financeiro permanecem restritos ao profissional responsável."
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          {data.access.delegated && <Badge variant="outline">Recepção vinculada · {data.access.providerName}</Badge>}
+          {canConfigure && <Button asChild variant="outline" className="gap-2"><Link href={publicHref}><ExternalLink className="h-4 w-4" />Ver página pública</Link></Button>}
+          <Button asChild className="gap-2"><Link href="/recepcao"><Users className="h-4 w-4" />Recepção</Link></Button>
         </div>
-      </header>
+      </PageHero>
 
       {data.access.delegated && (
         <section
@@ -768,6 +765,16 @@ export default function AgendaPage() {
                       {(nextStatuses[apt.status] ?? []).map((status) => <Button key={status} size="sm" variant={status === "cancelled" || status === "no_show" ? "outline" : "default"} disabled={busy} title={agendaOf ? `${statusLabel[status]}${agendaOf}` : undefined} onClick={() => mutate({ action: "appointment_status", id: apt.id, status }, `Consulta: ${statusLabel[status]}${agendaOf}.`)}>{statusLabel[status]}</Button>)}
                     </div>
                   </div>
+                  {import.meta.env.VITE_BRINCAMENTE_ENABLED === "true" && apt.patientId &&
+                    actor?.role === "operator" && data.access.delegated && data.access.actorUserId === actor.id &&
+                    activeClinic?.status === "active" && activeClinic.id === clinicId &&
+                    roleHasPermission(activeClinic.role, "brincamente.release") && (
+                      <BrincaMenteReception
+                        key={JSON.stringify([actor.id, clinicId, data.access.providerUserId, apt.patientId])}
+                        clinicId={clinicId}
+                        patientId={apt.patientId}
+                      />
+                    )}
                   {receptionAgenda && (
                     <AppointmentExtras
                       appointmentId={apt.id}
@@ -1200,7 +1207,11 @@ function Field({
 }
 
 function Empty({ text }: { text: string }) {
-  return <div className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">{text}</div>;
+  return (
+    <div className="rounded-2xl border border-dashed">
+      <EmptyState mascot="vazio" title={text} />
+    </div>
+  );
 }
 
 /** Recepção com mais de um profissional: pede de qual agenda ela vai operar. */

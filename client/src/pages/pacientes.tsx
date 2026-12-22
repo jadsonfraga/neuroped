@@ -41,6 +41,7 @@ import { haptic } from "@/lib/haptic";
 import { localIsoDate } from "@/lib/clinicalDate";
 import { userFacingErrorMessage } from "@/lib/apiErrorMessage";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { PageHero } from "@/components/PageHero";
 import { isAcceptableBirthDate } from "@shared/patientBirthDate";
 import {
   EmptyState,
@@ -687,25 +688,14 @@ export default function PacientesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: duration.normal, ease: easing.smooth }}
-        className="flex items-center gap-3"
-      >
-        <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-primary to-chart-2 flex items-center justify-center shadow-md">
-          <Users className="w-5 h-5 text-white" strokeWidth={1.75} />
-        </div>
-        <div className="flex-1">
-          <h1
-            className="text-xl text-foreground leading-tight"
-            style={{ fontFamily: "var(--font-display)", fontWeight: 600 }}
-          >
-            Meus Pacientes
-          </h1>
-          <p className="text-xs text-muted-foreground italic">
-            Cadastro, histórico e exportação com aviso de privacidade visível
-          </p>
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <PageHero
+            icon={Users}
+            eyebrow="pacientes"
+            title="Meus Pacientes"
+            subtitle="Cadastro, histórico e exportação com aviso de privacidade visível"
+          />
         </div>
         <Dialog
           open={dialogOpen}
@@ -816,7 +806,7 @@ export default function PacientesPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </motion.div>
+      </div>
 
       <BackupPassphraseDialog
         open={backupPassDialog !== null}
