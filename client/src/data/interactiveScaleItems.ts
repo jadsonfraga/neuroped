@@ -537,25 +537,8 @@ const interactiveScaleItemsCore: Record<string, InteractiveScaleDef> = {
     ],
   },
 
-  rcads: {
-    icon: ShieldAlert,
-    gradient: "from-cyan-700 to-blue-800",
-    instruction: "Pontue sintomas de ansiedade e humor nas últimas semanas. Use como triagem dimensional e correlacione com entrevista clínica.",
-    infoBox: "Registro estruturado por domínios da RCADS. Escore maior = maior carga de sintomas; interpretação normativa exige escore padronizado quando aplicável.",
-    labels: FREQUENCY_0_3_LABELS,
-    optionPoints: [0, 1, 2, 3],
-    scoreDirection: "higher_worse",
-    totalLabel: "Carga ansiedade/depressão RCADS (0-90)",
-    bands: MENTAL_HEALTH_0_3_BANDS,
-    domains: [
-      { name: "Ansiedade de separação", color: "text-cyan-600 dark:text-cyan-400", items: [{ text: "Sofrimento ao separar-se de cuidadores", emoji: "😢", example: "Ex.: Chora e sofre muito toda vez que precisa se separar dos pais." }, { text: "Medo de perder ou algo acontecer aos cuidadores", emoji: "💔", example: "Ex.: Teme constantemente que algo aconteça e ela perca os pais." }, { text: "Evita dormir/sair sem cuidador", emoji: "🚪", example: "Ex.: Recusa dormir na casa de amigos ou sair sem um dos cuidadores." }, { text: "Preocupação antes de separações", emoji: "😟", example: "Ex.: Fica preocupada e agitada bem antes de uma separação prevista." }, { text: "Busca checagem/reasseguramento", emoji: "❓", example: "Ex.: Pergunta várias vezes se está tudo bem, buscando ser tranquilizada." }] },
-      { name: "Ansiedade social", color: "text-blue-600 dark:text-blue-400", items: [{ text: "Medo de parecer inadequado", emoji: "😓", example: "Ex.: Tem medo constante de agir de forma errada ou parecer inadequada." }, { text: "Evita desempenho público", emoji: "🎤", example: "Ex.: Evita apresentar trabalhos ou falar na frente da turma." }, { text: "Ansiedade com pessoas novas", emoji: "👥", example: "Ex.: Fica muito ansiosa ao conhecer pessoas novas." }, { text: "Medo de ser ridicularizado", emoji: "😰", example: "Ex.: Tem medo intenso de ser motivo de piada ou de ser zombada." }, { text: "Dificuldade de participar em sala/grupo", emoji: "🙊", example: "Ex.: Tem dificuldade de participar das atividades em sala ou em grupo." }] },
-      { name: "Ansiedade generalizada", color: "text-amber-600 dark:text-amber-400", items: [{ text: "Preocupações excessivas", emoji: "💭", example: "Ex.: Vive preocupada com coisas variadas, muito além do esperado para a idade." }, { text: "Tensão por desempenho/escola", emoji: "📝", example: "Ex.: Fica tensa e nervosa com provas, notas e cobranças da escola." }, { text: "Necessidade frequente de reasseguramento", emoji: "🔁", example: "Ex.: Precisa ouvir várias vezes que vai dar tudo certo para se acalmar." }, { text: "Dificuldade de relaxar", emoji: "🛀", example: "Ex.: Tem dificuldade de relaxar e parece sempre 'ligada' e tensa." }, { text: "Irritabilidade ligada a preocupação", emoji: "😠", example: "Ex.: Fica irritada e de pavio curto por causa das preocupações." }] },
-      { name: "Panico/somático", color: "text-red-600 dark:text-red-400", items: [{ text: "Medo abrupto intenso", emoji: "⚡", example: "Ex.: Tem um medo que surge de repente, muito forte e sem aviso." }, { text: "Sintomas fisicos de ansiedade", emoji: "💗", example: "Ex.: Sente sintomas no corpo, como coração acelerado e suor, quando fica ansiosa." }, { text: "Medo de nova crise", emoji: "😨", example: "Ex.: Depois de uma crise, vive com medo de ter outra." }, { text: "Evita locais por medo de sintomas", emoji: "🏃", example: "Ex.: Evita ir a certos lugares com medo de passar mal ali de novo." }, { text: "Procura fuga/segurança durante sintomas", emoji: "🚪", example: "Ex.: Durante a crise, procura sair correndo ou buscar um lugar seguro." }] },
-      { name: "TOC", color: "text-purple-600 dark:text-purple-400", items: [{ text: "Pensamentos repetitivos intrusivos", emoji: "🔁", example: "Ex.: Tem pensamentos incômodos que invadem a mente e se repetem sozinhos." }, { text: "Rituais/checagens", emoji: "🔒", example: "Ex.: Faz rituais ou checagens repetidas, como lavar as mãos muitas vezes." }, { text: "Tempo gasto com repetições", emoji: "⏳", example: "Ex.: Perde bastante tempo do dia preso a repetições e rituais." }, { text: "Sofrimento se interrompido", emoji: "😣", example: "Ex.: Fica muito angustiada se alguém a interrompe no meio de um ritual." }, { text: "Impacto em rotina por obsessão/compulsão", emoji: "🔁", example: "Ex.: A criança chega atrasada à escola porque precisa lavar as mãos várias vezes antes de sair." }] },
-      { name: "Humor depressivo", color: "text-slate-600 dark:text-slate-400", items: [{ text: "Tristeza ou vazio", emoji: "😔", example: "Ex.: A criança diz que se sente triste ou 'vazia' quase todos os dias, sem motivo aparente." }, { text: "Perda de interesse", emoji: "🎈", example: "Ex.: Deixou de querer brincar ou ver desenhos que antes adorava." }, { text: "Culpa/baixa autoestima", emoji: "💭", example: "Ex.: A criança se culpa por tudo e diz que 'não presta' ou 'faz tudo errado'." }, { text: "Fadiga ou lentificação", emoji: "🔋", example: "Ex.: Passa o dia cansada e lentificada, sem energia até para tarefas simples." }, { text: "Prejuizo escolar/social por humor", emoji: "🏫", example: "Ex.: As notas caíram e a criança se afastou dos amigos por causa do humor abatido." }] },
-    ],
-  },
+  // RCADS: versão interativa retirada em 22/12/2026 (issue #1352). Era paráfrase de 30 itens com faixas internas, sem a
+  // fonte do instrumento no repositório; a ficha documental continua no catálogo.
 
   "fas-pr": {
     icon: Heart,
@@ -2809,22 +2792,8 @@ const freeBatch3Items: Record<string, InteractiveScaleDef> = {
     ],
     domains: [{ name: "Intensidade da dor", color: "text-rose-600 dark:text-rose-400", items: [{ text: "Qual rosto mostra a dor agora?", emoji: "😣", example: "Ex.: Peça à criança para escolher, entre carinhas de sorridente a chorosa, a que mostra a dor agora." }] }],
   },
-  ppp: {
-    instruction: "Observando as últimas horas, marque o quanto cada sinal esteve presente. Útil quando a criança tem dificuldade de relatar dor (ex.: deficiência grave). Some (0–60).",
-    infoBox: "Adaptação observacional para triagem de dor (inspirada no Paediatric Pain Profile). Itens em redação própria. Pontuações mais altas indicam mais sinais de dor/desconforto; ≈14+ merece atenção. Não substitui avaliação clínica.",
-    labels: P0123_LABELS,
-    optionPoints: [0, 1, 2, 3],
-    scoreDirection: "higher_worse",
-    totalLabel: "sinais de dor (0–60)",
-    bands: SEV0123_BANDS(40, 20, "Considerar analgesia/medidas de conforto e reavaliar."),
-    domains: [{ name: "Sinais observáveis de dor", color: "text-amber-600 dark:text-amber-400", items: [
-      { text: "Choramingou, gemeu ou vocalizou sofrimento", emoji: "😢", example: "Ex.: Emitiu gemidos, choramingos ou sons de queixa demonstrando desconforto." }, { text: "Ficou agitado ou inquieto sem se acalmar", emoji: "😖", example: "Ex.: Ficou remexendo, sem parar quieto e sem conseguir se acalmar." }, { text: "Expressão facial de dor (testa franzida, olhos apertados)", emoji: "😧", example: "Ex.: Observe se está de testa franzida e olhos apertados, com cara de dor." },
-      { text: "Chorou e foi difícil de consolar", emoji: "😭", example: "Ex.: Chorou e foi muito difícil consolar, mesmo com colo e carinho." }, { text: "Ficou mais quieto ou retraído que o habitual", emoji: "🤐", example: "Ex.: Ficou mais calado e retraído do que é o seu normal." }, { text: "Enrijeceu o corpo ou aumentou o tônus muscular", emoji: "🧱", example: "Ex.: Observe se o corpo está endurecido e tenso, com os músculos contraídos." },
-      { text: "Fez caretas ou estremeceu ao ser tocado/movido", emoji: "😬", example: "Ex.: Faz careta ou se encolhe quando é tocado ou mudado de posição." }, { text: "Protegeu ou evitou mexer numa parte do corpo", emoji: "🛡️", example: "Ex.: Protege uma parte do corpo, como o braço, evitando que a toquem ou movam." }, { text: "Dormiu mal / sono interrompido", emoji: "🌙", example: "Ex.: Dormiu mal, com o sono interrompido várias vezes durante a noite." },
-      { text: "Comeu ou bebeu menos que o habitual", emoji: "🥄", example: "Ex.: Comeu e bebeu menos do que costuma nas refeições." }, { text: "Sudorese, palidez ou mudança de cor", emoji: "💦", example: "Ex.: Observe se está suando, pálido ou com a pele mudando de cor." }, { text: "Movimentos de defesa (afastar, empurrar) ao manuseio", emoji: "🙅", example: "Ex.: Empurra ou afasta suas mãos quando você tenta cuidar ou manuseá-lo." },
-      { text: "Ranger de dentes, morder ou autoestimulação aumentada", emoji: "😬", example: "Ex.: Range os dentes, morde ou aumenta os movimentos repetitivos de autoestímulo." }, { text: "Parecia sofrido mesmo em repouso", emoji: "😔", example: "Ex.: Mesmo deitado e parado, mantém uma expressão de sofrimento." }, { text: "Não se interessou pelo ambiente/brincadeira como de costume", emoji: "🧸", example: "Ex.: Não se interessou pelos brinquedos nem pelo ambiente como costuma fazer." },
-    ] }],
-  },
+  // PPP: versão interativa retirada em 22/12/2026 (issue #1352). Era adaptação de 15 itens com corte próprio, sem a
+  // fonte do instrumento no repositório; a ficha documental continua no catálogo.
   // ---- LOTE 4 · EPILEPSIA (adaptações de gravidade de crises) ----
   lsss: {
     instruction: "Pensando nas crises do último período, marque o quanto cada aspecto ocorre. Some para estimar a gravidade das crises (0–30).",
@@ -2855,20 +2824,8 @@ const freeBatch3Items: Record<string, InteractiveScaleDef> = {
     ] }],
   },
   // ---- LOTE 5 · COMPORTAMENTO + INTESTINO ----
-  hsq: {
-    instruction: "Para cada situação do dia a dia, marque o quanto o comportamento da criança é um problema (obediência, birra, agitação). Some (0–42).",
-    infoBox: "Adaptação para triagem de problemas de comportamento por situação (inspirada no Home Situations Questionnaire, Barkley). Itens em redação própria. Mostra ONDE o comportamento pesa mais; não substitui avaliação clínica.",
-    labels: P0123_LABELS,
-    optionPoints: [0, 1, 2, 3],
-    scoreDirection: "higher_worse",
-    totalLabel: "situações com problema (0–42)",
-    bands: SEV0123_BANDS(40, 15, "Orientar manejo comportamental e rotina; reavaliar."),
-    domains: [{ name: "Situações do dia a dia", color: "text-orange-600 dark:text-orange-400", items: [
-      { text: "Durante as refeições", emoji: "🍽️", example: "Ex.: Observe se o comportamento aparece principalmente durante as refeições." }, { text: "Ao brincar sozinho", emoji: "🧸", example: "Ex.: Observe se acontece quando a criança está brincando sozinha." }, { text: "Ao brincar com outras crianças", emoji: "🧒", example: "Ex.: Observe se acontece quando ela brinca junto com outras crianças." }, { text: "Na hora de se vestir", emoji: "👕", example: "Ex.: Observe se acontece na hora de se vestir e trocar de roupa." }, { text: "Durante o banho/higiene", emoji: "🛁", example: "Ex.: Observe se acontece durante o banho ou na hora da higiene." },
-      { text: "Ao assistir TV ou usar telas", emoji: "📱", example: "Ex.: Observe se acontece ao assistir TV ou usar celular e tablet." }, { text: "Quando há visitas em casa", emoji: "🏠", example: "Ex.: Observe se acontece quando chegam visitas em casa." }, { text: "Em casa de outras pessoas", emoji: "🚪", example: "Ex.: Observe se acontece quando estão na casa de outras pessoas." }, { text: "Em lojas ou lugares públicos", emoji: "🛒", example: "Ex.: Observe se acontece em lojas, mercado ou outros lugares públicos." },
-      { text: "Na hora do dever de casa / atividades", emoji: "📚", example: "Ex.: Observe se acontece na hora do dever de casa ou das atividades escolares." }, { text: "Na hora de dormir", emoji: "🌙", example: "Ex.: Observe se acontece na hora de ir para a cama dormir." }, { text: "No carro / transporte", emoji: "🚗", example: "Ex.: Observe se acontece dentro do carro ou no transporte." }, { text: "Quando o adulto está ao telefone / ocupado", emoji: "📞", example: "Ex.: Observe se acontece quando o adulto está ao telefone ou ocupado com outra coisa." }, { text: "Ao ser contrariado ou ouvir 'não'", emoji: "🚫", example: "Ex.: Observe se acontece quando ela é contrariada ou ouve um 'não'." },
-    ] }],
-  },
+  // HSQ: versão interativa retirada em 22/12/2026 (issue #1352). Era adaptação de 14 itens em redação própria, sem a
+  // fonte do instrumento no repositório; a ficha documental continua no catálogo.
   "bristol-stool": {
     instruction: "Selecione o tipo de fezes que melhor representa o padrão habitual da criança (formato e consistência).",
     infoBox: "Escala de forma das fezes (inspirada na Bristol Stool Form Scale). Tipos 1–2 sugerem constipação; 3–4 são normais; 5–7 sugerem fezes amolecidas/diarreia. Triagem, não diagnóstico.",

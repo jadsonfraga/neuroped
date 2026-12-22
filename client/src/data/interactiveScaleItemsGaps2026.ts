@@ -319,27 +319,8 @@ export const gapsPodium2026Items: Record<string, InteractiveScaleDef> = {
       ] },
     ],
   },
-  "pediatric-feeding-q": {
-    instruction: "Responda sobre a alimentação do bebê/criança pequena nas ÚLTIMAS 4 SEMANAS.",
-    infoBox: "Triagem de dificuldades alimentares do lactente (6–24 meses) em redação própria (base: Pediatric Feeding Questionnaire, uso livre). Sinais de alarme — engasgos frequentes, perda de peso, recusa total — pedem avaliação presencial rápida.",
-    labels: FREQ4,
-    optionPoints: [0, 1, 2, 3],
-    scoreDirection: "higher_worse",
-    totalLabel: "Alimentação do lactente — total (0–24)",
-    bands: [...TRIAGEM_BANDS],
-    domains: [
-      { name: "Como têm sido as refeições", items: [
-        { text: "Recusa a refeição: vira o rosto, fecha a boca, empurra a colher.", emoji: "🙅", example: "Ex.: fecha a boca e vira a cara já na primeira colherada." },
-        { text: "Aceita pouquíssima variedade de alimentos para a idade.", emoji: "🍽️", example: "Ex.: só aceita 4–5 alimentos e recusa qualquer novidade." },
-        { text: "As refeições demoram mais de 30 minutos ou viram uma 'batalha'.", emoji: "⏲️", example: "Ex.: cada refeição é longa, com choro e negociação." },
-        { text: "Engasga, tosse ou vomita durante as refeições.", emoji: "😖", example: "Ex.: ânsia ou vômito ao provar pedaços novos." },
-        { text: "Travou na transição de texturas (não evoluiu de papinha para amassados/pedaços).", emoji: "🥄", example: "Ex.: com 15 meses ainda só aceita alimentos liquidificados." },
-        { text: "Só come distraído(a) (telas, brinquedo, andando pela casa).", emoji: "📱", example: "Ex.: sem o desenho favorito, não abre a boca." },
-        { text: "A quantidade que come parece pequena e preocupa quanto ao ganho de peso.", emoji: "⚖️", example: "Ex.: poucas colheradas e o peso anda 'parado' na curva." },
-        { text: "Os cuidadores sentem estresse ou aflição na hora de alimentar.", emoji: "😥", example: "Ex.: a hora da comida virou o momento mais tenso do dia." },
-      ] },
-    ],
-  },
+  // pediatric-feeding-q: versão interativa retirada em 22/12/2026 (issue #1352). Era adaptação de 8 itens em redação própria, sem a
+  // fonte do instrumento no repositório; a ficha documental continua no catálogo.
   "podj-tea-prime-familiar": {
     instruction: "Entrevista com a FAMÍLIA (aplicada pelo clínico ou respondida pelos pais): marque a frequência de cada comportamento nos últimos 3 meses.",
     infoBox: "PODJ-TEA PRIME — Ficha de Entrevista Familiar (protocolo autoral Dr. Jadson Fraga). Observação estruturada de sinais do espectro autista relatados pela família, de 1 a 18 anos. Triagem/organização da entrevista — não substitui avaliação diagnóstica padronizada (ex.: ADOS-2, ADI-R).",
