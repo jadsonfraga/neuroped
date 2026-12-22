@@ -19,6 +19,7 @@ const PlanoDaFamilia = lazy(() => import("@/features/familia-plano/PlanoDaFamili
 import {
   BookOpen,
   Calendar,
+  ClipboardList,
   Eye,
   FileText,
   HeartHandshake,
@@ -29,8 +30,10 @@ import {
   LogIn,
   MessageCircle,
   Newspaper,
+  Puzzle,
   ShieldCheck,
 } from "lucide-react";
+import { visibleInAndroidApp } from "@/lib/androidApp";
 
 interface FamilyDocument {
   id: string;
@@ -86,6 +89,18 @@ const parentResources = [
     title: "Do som à leitura",
     description: "Brincadeiras com sons, letras e palavras para fazer em família. Sem login ou registro de dados.",
     icon: BookOpen,
+  },
+  {
+    href: "/portal-familia/brincamente",
+    title: "BrincaMente",
+    description: "Brincadeiras liberadas pela equipe para a sua criança, com guia do adulto e registro da família. Requer o acesso da família entregue pela clínica.",
+    icon: Puzzle,
+  },
+  {
+    href: "/portal-familia/inventario-tea",
+    title: "Inventário TEA",
+    description: "Perguntas abertas pela equipe para a família contar, com exemplos da rotina, como a criança é no dia a dia. Requer o acesso da família entregue pela clínica.",
+    icon: ClipboardList,
   },
   {
     href: "/orientacao-parental",
@@ -172,6 +187,14 @@ export default function PortalFamiliaPage() {
         className="min-h-48"
         headingLevel="h1"
         portrait="familia"
+        action={(
+          <Button asChild className="min-h-11">
+            <Link href="/area-familia" data-testid="portal-familia-hero-entrar">
+              Entrar na área da família
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </Button>
+        )}
       />
 
       <div className="flex items-start gap-3 rounded-[1.4rem] border border-primary/15 bg-primary/[0.035] p-4 shadow-sm sm:p-5">
@@ -267,7 +290,7 @@ export default function PortalFamiliaPage() {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {parentResources.map((resource) => {
+          {visibleInAndroidApp(parentResources, (r) => r.href).map((resource) => {
             const Icon = resource.icon;
             return (
               <Link key={resource.href} href={resource.href}>

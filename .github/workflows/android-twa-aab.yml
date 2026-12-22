@@ -34,7 +34,7 @@ jobs:
       # Host so para o build de teste; o dominio definitivo segue decisao do
       # Dr. Jadson e o modelo do repositorio continua parametrizado.
       NEUROPED_ANDROID_HOST: neuroped.pages.dev
-      EXPECTED_PACKAGE: br.com.superneuroped.app
+      EXPECTED_PACKAGE: br.com.neuroped.app
       EXPECTED_NAME: "NeuroPed - Dr. Jadson"
       BUBBLEWRAP_CORE_VERSION: "1.28.1"
       BUNDLETOOL_VERSION: "1.17.2"

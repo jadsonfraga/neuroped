@@ -1,3 +1,4 @@
+import * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { SafeImage } from "@/components/SafeImage";
 import { SafeAssetImage, brandAssets } from "@/components/BrandAssets";
@@ -10,6 +11,12 @@ interface PremiumVisualPanelProps {
   className?: string;
   imageClassName?: string;
   headingLevel?: "h1" | "h2" | "p";
+  /**
+   * Ação principal opcional da superfície (ex.: o CTA do hero do Portal
+   * da Família). Renderizada em fileira própria sob o subtítulo, antes
+   * do selo do rodapé. Quem não passa a prop não muda em nada.
+   */
+  action?: React.ReactNode;
   /**
    * Retrato da coluna direita. O padrão é o institucional (uniforme navy, que
    * repete o navy e o ouro do chrome); superfícies dirigidas à família pedem
@@ -27,6 +34,7 @@ export function PremiumVisualPanel({
   imageClassName = "",
   headingLevel = "p",
   portrait = "institucional",
+  action,
 }: PremiumVisualPanelProps) {
   const TitleTag = headingLevel;
   const portraitSrc =
@@ -47,10 +55,10 @@ export function PremiumVisualPanel({
         alt=""
         aria-hidden="true"
         loading="lazy"
-        className={`absolute inset-0 h-full w-full object-cover opacity-[0.18] saturate-[0.82] contrast-[1.03] dark:opacity-[0.14] ${imageClassName}`}
+        className={`absolute inset-0 h-full w-full object-cover opacity-[0.15] saturate-[0.82] contrast-[1.03] dark:opacity-[0.12] ${imageClassName}`}
       />
       <div
-        className="absolute inset-0 bg-[linear-gradient(100deg,hsl(var(--background)/0.98)_0%,hsl(var(--background)/0.94)_48%,hsl(var(--background)/0.58)_78%,hsl(var(--background)/0.35)_100%)]"
+        className="absolute inset-0 bg-[linear-gradient(100deg,hsl(var(--background)/0.98)_0%,hsl(var(--background)/0.94)_48%,hsl(var(--background)/0.72)_78%,hsl(var(--background)/0.55)_100%)]"
         aria-hidden="true"
       />
       <div
@@ -77,6 +85,9 @@ export function PremiumVisualPanel({
           <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
             {subtitle}
           </p>
+          {action ? (
+            <div className="mt-4 flex flex-wrap items-center gap-2">{action}</div>
+          ) : null}
           <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px] font-semibold uppercase tracking-[0.11em] text-muted-foreground">
             <span
               className="h-1.5 w-1.5 rounded-full bg-amber-500"

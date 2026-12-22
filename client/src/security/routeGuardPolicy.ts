@@ -64,6 +64,7 @@ export const SENSITIVE_ROUTES = [
   "/testes-reconhecimento",
   "/direct5",
   "/testes-cognitivos",
+  "/cognitiva",
   "/social-mind",
   "/habilidades-sociais",
   "/pragmatica",
@@ -141,7 +142,6 @@ export const READER_CLINICAL_ROUTES = [
   "/classificacao/:id",
   "/ballard",
   "/biblioteca-clinica",
-  "/novidades-neuropediatria",
   "/biblioteca-instrumentos",
   "/espasticidade",
   "/classificacoes",
@@ -150,7 +150,6 @@ export const READER_CLINICAL_ROUTES = [
   "/pdae",
   "/eusm10",
   "/instrumentos-padronizados",
-  "/qualidade",
   // Superfície canônica de instrumento (ficha/aplicação). O reader sempre teve
   // acesso às páginas de escala (/mchat, /cars, /cbcl…) e às antigas fichas
   // nominais (/vineland, /wisc5…); ao consolidar tudo em /generic-scale/:id,
@@ -308,6 +307,7 @@ const CLINICAL_ROLE_OVERRIDES: ReadonlyArray<{
   { route: "/testes-diretos", roles: DIRECT_TEST_ROLES },
   { route: "/testes-reconhecimento", roles: DIRECT_TEST_ROLES },
   { route: "/testes-cognitivos", roles: DIRECT_TEST_ROLES },
+  { route: "/cognitiva", roles: DIRECT_TEST_ROLES },
   { route: "/direct5", roles: DIRECT_TEST_ROLES },
   { route: "/por-faixa-etaria", roles: DIRECT_TEST_ROLES },
   { route: "/avaliacao-pre-consulta-faixa-etaria", roles: DIRECT_TEST_ROLES },

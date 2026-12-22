@@ -55,6 +55,7 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
     context.env,
     clinicId,
     {
+      includeFamilyReports: true,
       enforceSyncLimits: true,
     },
   );

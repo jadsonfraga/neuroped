@@ -4,6 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FamilyEvolutionChart } from "@/components/clinical/FamilyEvolutionChart";
+import { SchoolEmptyState } from "@/components/escola/SchoolEmptyState";
+import { SchoolSectionHeader } from "@/components/escola/SchoolSectionHeader";
 import {
   filterNovidadesForFamily,
   type FamilyNewsItem,
@@ -312,10 +314,13 @@ export default function AreaFamiliaPage() {
 
   if (!token) {
     return (
-      <main className="mx-auto max-w-md space-y-4 p-4">
+      <main className="np-escola mx-auto max-w-md space-y-4 p-4">
         <Card>
           <CardHeader>
-            <CardTitle>Área da família</CardTitle>
+            {/* h1 real (Régua Visual V2, A2): o CardTitle é um div e a tela de
+                login da família ficava sem título de nível 1 no DOM. Classes
+                idênticas às do CardTitle — nenhuma mudança visual. */}
+            <h1 className="text-xl font-semibold leading-tight tracking-[-0.02em]">Área da família</h1>
             <p className="text-sm text-muted-foreground">
               Entre com o login e o código que a clínica entregou na consulta. O
               acesso vale por 6 meses a partir da consulta; depois disso, um
@@ -362,7 +367,8 @@ export default function AreaFamiliaPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-4 p-4">
+    <main className="np-escola mx-auto max-w-3xl space-y-4 p-4">
+      <SchoolSectionHeader kicker="Espaço da família" title="Área da família" />
       <Card>
         <CardContent className="space-y-2 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -407,10 +413,10 @@ export default function AreaFamiliaPage() {
         <CardContent className="space-y-3">
           <div className="max-h-80 space-y-2 overflow-y-auto">
             {messages.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                Nenhuma mensagem ainda. Escreva abaixo se precisar falar com a
-                clínica.
-              </p>
+              <SchoolEmptyState
+                title="Nenhuma mensagem ainda"
+                text="Escreva abaixo se precisar falar com a clínica."
+              />
             )}
             {messages.map((m) => (
               <div
@@ -677,9 +683,10 @@ export default function AreaFamiliaPage() {
           </CardHeader>
           <CardContent className="space-y-2">
             {news.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                Nenhuma novidade para mostrar agora.
-              </p>
+              <SchoolEmptyState
+                title="Nenhuma novidade para mostrar agora"
+                text="Quando houver conteúdo novo de Neuropediatria para a sua família, ele aparece aqui."
+              />
             )}
             {news.map((item) => (
               <p key={item.id} className="text-sm">
