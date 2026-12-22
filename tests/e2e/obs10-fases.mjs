@@ -77,7 +77,14 @@ try {
   await page.getByTestId("obs10-track-tabs").waitFor({ state: "detached", timeout: 2000 }); // abas ocultas durante a coleta
   assert.match(await page.getByTestId("obs10-fases-clock").textContent(), /^00:0\d$/);
   await focusedHeading();
+  // Mapa de estações: trilha Preparo → 6 fases → Entrega; uma estação atual; faixa da estação no cartão.
+  const stationStates = () => page.locator('[data-testid="obs10-fases-path"] .fases-track > li').evaluateAll((items) => items.map((li) => li.dataset.stationState));
+  assert.deepEqual(await stationStates(), ["done", "current", "next", "idle", "idle", "idle", "idle", "idle"]);
+  assert.match(await page.getByTestId("obs10-fases-path").textContent(), /MAPA DA JORNADA.*Fase 1 ·.*Progresso de navegação, não desempenho/);
+  assert.match(await page.getByTestId("obs10-fases-checkpoint").textContent(), /^ESTAÇÃO1de \d+CARTÃO 1 DE \d+ DESTA FASE.*Depois: /);
   await screen("03-cartao-desktop");
+  await page.setViewportSize({ width: 390, height: 844 }); await screen("03b-cartao-celular");
+  await page.setViewportSize({ width: 1440, height: 1000 });
   const firstId = await page.getByTestId("obs10-fases-card").getAttribute("data-task-id");
   assert.doesNotMatch(await page.locator(".fases-say, .fases-steps, .fases-observe").allTextContents().then((t) => t.join(" ")), /c[aâ]mera|film|grava/i, "cartão sem câmera");
   await page.getByLabel("Nota rápida (opcional): o que fez ou falou", { exact: true }).fill("entrou de mãos dadas e sentou");
@@ -86,6 +93,15 @@ try {
   for (let guard = 0; guard < 60; guard++) {
     if (await page.getByTestId("obs10-fases-interlude").count()) {
       const final = await button("Encerrar e ver resumo").count();
+      if (interludes === 0) {
+        // Parada entre fases: ninguém é a estação atual; rota com estados factuais e a próxima estação.
+        assert.equal(await page.locator("#fases-interlude-title").textContent(), "Fase 1 percorrida");
+        assert.deepEqual((await stationStates()).slice(0, 3), ["done", "done", "next"]);
+        assert.equal((await stationStates()).includes("current"), false);
+        const route = await page.getByTestId("obs10-fases-route").textContent();
+        assert.match(route, /marcado/); assert.match(route, /próxima estação/);
+        assert.doesNotMatch(route, /Fez sem ajuda|com ajuda|Não fez|Não quis/, "a rota não mostra a categoria marcada");
+      }
       if (interludes === 0) { await focusedHeading(); await screen("04-fase-concluida"); assert.doesNotMatch(await page.getByTestId("obs10-fases-interlude").textContent(), /Câmera/); }
       interludes++;
       if (final) break;
@@ -122,6 +138,8 @@ try {
   await page.getByTestId("obs10-fases-end").waitFor();
   await focusedHeading();
   assert.match(await page.getByTestId("obs10-fases-end").textContent(), /Todas as fases percorridas; encerrado pela aplicadora\./);
+  assert.equal((await stationStates()).at(-1), "current", "ao final, a estação atual é a entrega");
+  assert.equal(await page.locator('[data-testid="obs10-fases-path"] button').count(), 0, "mapa final só informa, não navega");
   const result = await page.getByTestId("obs10-fases-result").textContent();
   assert.match(result, /Resultado pelo seu registro/);
   assert.match(result, /Para o médico conferir na consulta/);

@@ -67,9 +67,37 @@ export function wranglerRows(raw) {
   return rows;
 }
 
+/**
+ * Mensagens do SQLite que citam só nomes de objeto do esquema (nunca valores
+ * de linha) e podem sair do processo para diagnóstico. Qualquer outra
+ * mensagem (por exemplo "near ...: syntax error", que pode citar um trecho de
+ * INSERT) é substituída pelo aviso genérico.
+ */
+const SCHEMA_ONLY_SQLITE_ERRORS = [
+  /^FOREIGN KEY constraint failed$/,
+  /^(UNIQUE|NOT NULL|PRIMARY KEY) constraint failed: [A-Za-z0-9_]+\.[A-Za-z0-9_]+(, [A-Za-z0-9_]+\.[A-Za-z0-9_]+)*$/,
+  /^CHECK constraint failed: [A-Za-z0-9_ ]{1,80}$/,
+  /^no such (table|module|function|column|collation): [A-Za-z0-9_.]+$/,
+  /^(table|index|trigger|view) "?[A-Za-z0-9_]+"? already exists$/,
+  /^object name reserved for internal use: [A-Za-z0-9_]+$/,
+];
+
+export function safeSqliteError(error) {
+  const message = String(error?.message ?? "").trim();
+  const code = typeof error?.errcode === "number" ? ` (código SQLite ${error.errcode})` : "";
+  const known = SCHEMA_ONLY_SQLITE_ERRORS.some((pattern) => pattern.test(message));
+  return known ? `${message}${code}` : `motivo não exibido para não expor dado${code}`;
+}
+
 export async function baselineFromDump(sqlText) {
   const { DatabaseSync } = await import("node:sqlite");
-  const db = new DatabaseSync(":memory:");
+  // O export do D1 lista as tabelas na ordem de criação; depois de uma
+  // reconstrução de tabela (migração que recria e renomeia), linhas-filhas
+  // podem vir antes das linhas-mãe. A conferência só conta linhas e lê o
+  // esquema, então a checagem de chave estrangeira fica desligada aqui (o
+  // padrão do SQLite); a importação no D1 separado continua sendo a prova
+  // de que o backup restaura de verdade.
+  const db = new DatabaseSync(":memory:", { enableForeignKeyConstraints: false });
   try {
     db.exec(sqlText);
     const schemaRows = db.prepare(SCHEMA_SQL).all();
@@ -114,10 +142,10 @@ async function main(argv) {
       let result;
       try {
         result = await baselineFromDump(readFileSync(args[0], "utf8"));
-      } catch {
+      } catch (error) {
         // A mensagem do SQLite pode citar um trecho do SQL (e portanto de
-        // dado); só o fato da falha sai do processo.
-        throw new Error("o backup não carregou no SQLite local de conferência.");
+        // dado); só mensagens de esquema da lista acima saem do processo.
+        throw new Error(`o backup não carregou no SQLite local de conferência: ${safeSqliteError(error)}.`);
       }
       process.stdout.write(JSON.stringify(result));
       return 0;

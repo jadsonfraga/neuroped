@@ -187,6 +187,14 @@ export default function PortalFamiliaPage() {
         className="min-h-48"
         headingLevel="h1"
         portrait="familia"
+        action={(
+          <Button asChild className="min-h-11">
+            <Link href="/area-familia" data-testid="portal-familia-hero-entrar">
+              Entrar na área da família
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </Button>
+        )}
       />
 
       <div className="flex items-start gap-3 rounded-[1.4rem] border border-primary/15 bg-primary/[0.035] p-4 shadow-sm sm:p-5">

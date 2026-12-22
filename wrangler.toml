@@ -36,6 +36,13 @@ FAMILY_NEWS_ENABLED = "true"
 # deploy, e o gate de build VITE_BRINCAMENTE_ENABLED no mesmo workflow.
 # Desligar: remover a linha e publicar.
 BRINCAMENTE_ENABLED = "true"
+# Inventário Observacional de TEA v1.0: ligado por decisão do titular em
+# 21/12/2026 ("Liberar o Inventário TEA em produção"), após a homologação
+# sintética completa. Exige a migração 0057 aplicada e verificada pelo
+# passo "Migrar D1 — Inventário TEA (0057)" do workflow de deploy, e o
+# gate de build VITE_INVENTARIO_TEA_ENABLED no mesmo workflow.
+# Desligar: remover a linha e publicar.
+INVENTARIO_TEA_ENABLED = "true"
 
 [ai]
 binding = "AI"
