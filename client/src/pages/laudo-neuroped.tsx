@@ -41,7 +41,7 @@ import {
   type ConfirmacaoEmissaoQa,
 } from "@/lib/laudo/emissaoEditor";
 import type { AprovacaoPant, Auditoria5A } from "@/lib/laudo/fluxoPant";
-import { validarDoutrina } from "@/lib/laudo/doutrina";
+import { validarDoutrina, validarDoutrinaTexto } from "@/lib/laudo/doutrina";
 import {
   issuerCityLine,
   issuerCredentials,
@@ -317,14 +317,16 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, papelUsu
   });
   const pdfLiberado = motivosPdf.length === 0;
 
-  // Trava de emissão sobre QA reprovado (decisão do titular, 2026-12-20 —
-  // fases 2b/2c): o veredito é o da GERAÇÃO que produziu o texto (fixado
-  // em handleGerar); a confirmação do titular fica ligada ao hash do
-  // texto atual e registrada (quem, papel, quando, violações).
+  // A emissão preserva o QA da geração e também exige avaliar o texto atual,
+  // inclusive quando foi colado ou recuperado. A exceção do titular permanece
+  // vinculada ao hash, papel e registro de violações.
   const [qaDaGeracao, setQaDaGeracao] = useState<{ aprovado: boolean; violacoes: string[] } | null>(null);
   const [confirmacaoQa, setConfirmacaoQa] = useState<ConfirmacaoEmissaoQa | null>(null);
   const [erroQa, setErroQa] = useState("");
-  const qaAprovado = qaDaGeracao ? qaDaGeracao.aprovado : null;
+  const qaDoTexto = useMemo(() => (texto.trim() ? validarDoutrinaTexto(texto.trim()) : null), [texto]);
+  const qaAprovado = qaDaGeracao?.aprovado === false || qaDoTexto?.aprovado === false
+    ? false : (qaDoTexto?.aprovado ?? qaDaGeracao?.aprovado ?? null);
+  const violacoesQa = [...new Set([...(qaDaGeracao?.violacoes ?? []), ...(qaDoTexto?.violacoes ?? [])])];
   const motivosQa = motivosBloqueioEmissaoQa({
     qaAprovado,
     textoSha256Atual: hashTextoAtual,
@@ -341,7 +343,7 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, papelUsu
     try {
       const confirmacao = await criarConfirmacaoEmissaoQa({
         texto: exigirTextoParaPdf(texto),
-        violacoes: qaDaGeracao?.violacoes ?? [],
+        violacoes: violacoesQa,
         confirmadoPor: userId,
         papel: papelUsuario,
       });
@@ -675,7 +677,7 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, papelUsu
             </div>
           </div>
 
-          {configurado && resultado && (
+          {!texto.trim() && configurado && resultado && (
             <div
               className={`rounded-xl border p-4 text-sm ${aprovado ? "border-emerald-400/60 bg-emerald-50/60 text-emerald-900" : "border-amber-400/70 bg-amber-50/70 text-amber-900"}`}
             >
@@ -742,9 +744,9 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, papelUsu
               confirmação explícita do titular, registrada com quem confirmou, o papel, o instante e o
               texto (hash) confirmado.
             </p>
-            {qaDaGeracao && qaDaGeracao.violacoes.length > 0 && (
+            {violacoesQa.length > 0 && (
               <ul className="list-disc space-y-1 pl-4 text-xs text-amber-900">
-                {qaDaGeracao.violacoes.map((v, i) => (
+                {violacoesQa.map((v, i) => (
                   <li key={i}>{v}</li>
                 ))}
               </ul>
@@ -916,6 +918,11 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, papelUsu
           className="min-h-[520px] resize-y font-mono text-sm leading-relaxed"
           data-testid="textarea-laudo-integral"
         />
+        {qaDoTexto && (
+          <p role="status" className={qaAprovado ? "text-sm font-semibold text-emerald-900 dark:text-emerald-300" : "text-sm font-semibold text-destructive"}>
+            QA de doutrina do texto atual: {qaAprovado ? "APROVADO" : "REPROVADO"}
+          </p>
+        )}
       </section>
 
       {showPreview && texto && (
