@@ -537,25 +537,8 @@ const interactiveScaleItemsCore: Record<string, InteractiveScaleDef> = {
     ],
   },
 
-  rcads: {
-    icon: ShieldAlert,
-    gradient: "from-cyan-700 to-blue-800",
-    instruction: "Pontue sintomas de ansiedade e humor nas últimas semanas. Use como triagem dimensional e correlacione com entrevista clínica.",
-    infoBox: "Registro estruturado por domínios da RCADS. Escore maior = maior carga de sintomas; interpretação normativa exige escore padronizado quando aplicável.",
-    labels: FREQUENCY_0_3_LABELS,
-    optionPoints: [0, 1, 2, 3],
-    scoreDirection: "higher_worse",
-    totalLabel: "Carga ansiedade/depressão RCADS (0-90)",
-    bands: MENTAL_HEALTH_0_3_BANDS,
-    domains: [
-      { name: "Ansiedade de separação", color: "text-cyan-600 dark:text-cyan-400", items: [{ text: "Sofrimento ao separar-se de cuidadores", emoji: "😢", example: "Ex.: Chora e sofre muito toda vez que precisa se separar dos pais." }, { text: "Medo de perder ou algo acontecer aos cuidadores", emoji: "💔", example: "Ex.: Teme constantemente que algo aconteça e ela perca os pais." }, { text: "Evita dormir/sair sem cuidador", emoji: "🚪", example: "Ex.: Recusa dormir na casa de amigos ou sair sem um dos cuidadores." }, { text: "Preocupação antes de separações", emoji: "😟", example: "Ex.: Fica preocupada e agitada bem antes de uma separação prevista." }, { text: "Busca checagem/reasseguramento", emoji: "❓", example: "Ex.: Pergunta várias vezes se está tudo bem, buscando ser tranquilizada." }] },
-      { name: "Ansiedade social", color: "text-blue-600 dark:text-blue-400", items: [{ text: "Medo de parecer inadequado", emoji: "😓", example: "Ex.: Tem medo constante de agir de forma errada ou parecer inadequada." }, { text: "Evita desempenho público", emoji: "🎤", example: "Ex.: Evita apresentar trabalhos ou falar na frente da turma." }, { text: "Ansiedade com pessoas novas", emoji: "👥", example: "Ex.: Fica muito ansiosa ao conhecer pessoas novas." }, { text: "Medo de ser ridicularizado", emoji: "😰", example: "Ex.: Tem medo intenso de ser motivo de piada ou de ser zombada." }, { text: "Dificuldade de participar em sala/grupo", emoji: "🙊", example: "Ex.: Tem dificuldade de participar das atividades em sala ou em grupo." }] },
-      { name: "Ansiedade generalizada", color: "text-amber-600 dark:text-amber-400", items: [{ text: "Preocupações excessivas", emoji: "💭", example: "Ex.: Vive preocupada com coisas variadas, muito além do esperado para a idade." }, { text: "Tensão por desempenho/escola", emoji: "📝", example: "Ex.: Fica tensa e nervosa com provas, notas e cobranças da escola." }, { text: "Necessidade frequente de reasseguramento", emoji: "🔁", example: "Ex.: Precisa ouvir várias vezes que vai dar tudo certo para se acalmar." }, { text: "Dificuldade de relaxar", emoji: "🛀", example: "Ex.: Tem dificuldade de relaxar e parece sempre 'ligada' e tensa." }, { text: "Irritabilidade ligada a preocupação", emoji: "😠", example: "Ex.: Fica irritada e de pavio curto por causa das preocupações." }] },
-      { name: "Panico/somático", color: "text-red-600 dark:text-red-400", items: [{ text: "Medo abrupto intenso", emoji: "⚡", example: "Ex.: Tem um medo que surge de repente, muito forte e sem aviso." }, { text: "Sintomas fisicos de ansiedade", emoji: "💗", example: "Ex.: Sente sintomas no corpo, como coração acelerado e suor, quando fica ansiosa." }, { text: "Medo de nova crise", emoji: "😨", example: "Ex.: Depois de uma crise, vive com medo de ter outra." }, { text: "Evita locais por medo de sintomas", emoji: "🏃", example: "Ex.: Evita ir a certos lugares com medo de passar mal ali de novo." }, { text: "Procura fuga/segurança durante sintomas", emoji: "🚪", example: "Ex.: Durante a crise, procura sair correndo ou buscar um lugar seguro." }] },
-      { name: "TOC", color: "text-purple-600 dark:text-purple-400", items: [{ text: "Pensamentos repetitivos intrusivos", emoji: "🔁", example: "Ex.: Tem pensamentos incômodos que invadem a mente e se repetem sozinhos." }, { text: "Rituais/checagens", emoji: "🔒", example: "Ex.: Faz rituais ou checagens repetidas, como lavar as mãos muitas vezes." }, { text: "Tempo gasto com repetições", emoji: "⏳", example: "Ex.: Perde bastante tempo do dia preso a repetições e rituais." }, { text: "Sofrimento se interrompido", emoji: "😣", example: "Ex.: Fica muito angustiada se alguém a interrompe no meio de um ritual." }, { text: "Impacto em rotina por obsessão/compulsão", emoji: "🔁", example: "Ex.: A criança chega atrasada à escola porque precisa lavar as mãos várias vezes antes de sair." }] },
-      { name: "Humor depressivo", color: "text-slate-600 dark:text-slate-400", items: [{ text: "Tristeza ou vazio", emoji: "😔", example: "Ex.: A criança diz que se sente triste ou 'vazia' quase todos os dias, sem motivo aparente." }, { text: "Perda de interesse", emoji: "🎈", example: "Ex.: Deixou de querer brincar ou ver desenhos que antes adorava." }, { text: "Culpa/baixa autoestima", emoji: "💭", example: "Ex.: A criança se culpa por tudo e diz que 'não presta' ou 'faz tudo errado'." }, { text: "Fadiga ou lentificação", emoji: "🔋", example: "Ex.: Passa o dia cansada e lentificada, sem energia até para tarefas simples." }, { text: "Prejuizo escolar/social por humor", emoji: "🏫", example: "Ex.: As notas caíram e a criança se afastou dos amigos por causa do humor abatido." }] },
-    ],
-  },
+  // RCADS: versão interativa retirada em 22/12/2026 (issue 1352). Era paráfrase de 30 itens com faixas internas, sem a
+  // fonte do instrumento no repositório; a ficha documental continua no catálogo.
 
   "fas-pr": {
     icon: Heart,
@@ -1796,41 +1779,17 @@ const interactiveScaleItemsCore: Record<string, InteractiveScaleDef> = {
       { text: "Realiza as AVDs com a autonomia possível", emoji: "🧍", example: "Ex.: Faz as atividades diárias, como comer e se vestir, com a autonomia possível." },{ text: "Cuida da própria higiene e aparência", emoji: "🪥", example: "Ex.: Cuida da própria higiene e aparência, como banho, cabelo e dentes." },{ text: "Administra a própria rotina com o apoio adequado", emoji: "⏱️", example: "Ex.: Organiza sua rotina, como horários e compromissos, com o apoio adequado." },{ text: "Tem habilidades para tarefas domésticas", emoji: "🧹", example: "Ex.: Dá conta de tarefas de casa, como arrumar o quarto ou lavar louça." },{ text: "Comunica as suas necessidades e decisões", emoji: "🗣️", example: "Ex.: Consegue expressar o que precisa e as suas escolhas." },{ text: "Tem vida social e amizades", emoji: "👯", example: "Ex.: Tem amigos e uma vida social ativa." },{ text: "Tem um projeto profissional ou ocupacional", emoji: "💼", example: "Ex.: Tem um projeto de trabalho ou ocupação para o futuro." },{ text: "Participa de atividades na comunidade", emoji: "🌆", example: "Ex.: Participa de atividades no bairro, como cursos, grupos ou eventos." },{ text: "Tem noções de segurança e autocuidado", emoji: "⚠️", example: "Ex.: Sabe se cuidar e se proteger, como atravessar a rua com atenção." },{ text: "Lida com dinheiro e transações simples", emoji: "💵", example: "Ex.: Lida com dinheiro em compras simples, como pagar e conferir o troco." },{ text: "Recebeu orientação sobre sexualidade e relações", emoji: "❤️", example: "Ex.: Recebeu orientação sobre sexualidade, corpo e relacionamentos." },{ text: "Caminha para a maior independência possível", emoji: "🚀", example: "Ex.: Caminha rumo à maior independência que consegue alcançar." },
     ]}],
   },
-  "j26-189": {
-    icon: Activity, gradient: "from-teal-500 to-emerald-600", instruction: DEV_INSTRUCTION,
-    infoBox: "Avalia a funcionalidade motora grossa na PC (maior = mais funcional). Complementa a classificação GMFCS. Não é diagnóstico.",
-    labels: MILESTONE_LABELS, totalLabel: "Funcionalidade motora na PC (maior = melhor)", bands: DEV_BANDS,
-    domains: [{ name: "Função motora grossa", color: "text-teal-600 dark:text-teal-400", items: [
-      { text: "Controla a cabeça e o tronco", emoji: "🧠", example: "Ex.: Observe se sustenta a cabeça e mantém o tronco firme ao ser posicionada." },{ text: "Senta-se com a estabilidade possível", emoji: "🪑", example: "Ex.: Observe se consegue ficar sentada com a estabilidade possível para o nível dela." },{ text: "Faz transferências com a assistência esperada", emoji: "🔀", example: "Ex.: Observe se passa da cadeira para a cama com a ajuda esperada." },{ text: "Desloca-se pelo ambiente (anda, cadeira, engatinha)", emoji: "🦽", example: "Ex.: Observe como se desloca: andando, engatinhando ou na cadeira de rodas." },{ text: "Caminha em casa conforme o nível", emoji: "🚶", example: "Ex.: Observe se caminha dentro de casa conforme o nível motor dela." },{ text: "Caminha fora de casa ou na comunidade conforme o nível", emoji: "🌳", example: "Ex.: Observe se caminha na rua ou na comunidade conforme o nível motor." },{ text: "Sobe e desce superfícies ou degraus conforme o nível", emoji: "🪜", example: "Ex.: Observe se sobe e desce degraus ou rampas conforme o nível dela." },{ text: "Usa as mãos para tarefas funcionais", emoji: "✋", example: "Ex.: Observe se usa as mãos para tarefas úteis, como segurar objetos e manipular." },{ text: "Usa dispositivos ou órteses de forma efetiva", emoji: "🦿", example: "Ex.: Observe se usa órteses ou andador de forma que realmente ajude no dia a dia." },{ text: "Participa de atividades físicas adaptadas", emoji: "🤸", example: "Ex.: Observe se participa de atividades físicas adaptadas, como natação ou jogos." },{ text: "Mantém posturas funcionais ao longo do dia", emoji: "🧍", example: "Ex.: consegue ficar sentado à mesa e em pé para brincar sem se cansar demais." },{ text: "Tem a mobilidade necessária para a rotina", emoji: "🤸", example: "Ex.: move-se pela casa e troca de posição sem depender totalmente de ajuda." },
-    ]}],
-  },
 
   // ============================================================
   // LOTE 17 — Categoria 17: Neonatal e Prematuridade (autoral)
   // ============================================================
 
-  "j26-191": {
-    icon: Baby, gradient: "from-amber-500 to-orange-600", instruction: DEV_INSTRUCTION,
-    infoBox: "Avalia a prontidão para alimentação oral do prematuro (maior = mais pronto). Uso na UTIN. Não é diagnóstico.",
-    labels: MILESTONE_LABELS, totalLabel: "Prontidão alimentar (maior = mais pronto)", bands: DEV_BANDS,
-    domains: [{ name: "Prontidão para via oral", color: "text-amber-600 dark:text-amber-400", items: [
-      { text: "Mantém estado de alerta adequado", emoji: "👀", example: "Ex.: fica desperto e atento durante a mamada ou a brincadeira, sem apagar toda hora." },{ text: "Tem estabilidade respiratória", emoji: "🫁", example: "Ex.: respira de forma regular, sem pausas longas ou esforço visível no peito." },{ text: "Tem reflexo de sucção presente", emoji: "🍼", example: "Ex.: ao encostar o dedo ou o bico na boca, o bebê começa a sugar." },{ text: "Coordena sucção e deglutição", emoji: "🍼", example: "Ex.: consegue sugar e depois engolir o leite sem deixar escorrer pela boca." },{ text: "Coordena sucção, deglutição e respiração", emoji: "🍼", example: "Ex.: mama, engole e respira em ritmo, sem precisar parar ofegante." },{ text: "Mantém a saturação durante a tentativa", emoji: "📈", example: "Ex.: o oxímetro mantém a saturação boa enquanto o bebê tenta mamar." },{ text: "Não engasga nem aspira nas tentativas", emoji: "⚠️", example: "Ex.: mama sem tossir, engasgar ou ficar roxo durante a tentativa." },{ text: "Demonstra sinais de fome ou procura", emoji: "😋", example: "Ex.: fica inquieto, leva a mão à boca ou vira procurando o peito quando está com fome." },{ text: "Tem tônus oral adequado", emoji: "👄", example: "Ex.: observar se lábios e língua têm força adequada, sem ficarem moles ou tensos demais." },{ text: "Ganha peso de forma adequada", emoji: "⚖️", example: "Ex.: nas pesagens, o bebê ganha alguns gramas por dia de forma constante." },{ text: "Tolera o volume oferecido", emoji: "🥛", example: "Ex.: aceita a quantidade de leite oferecida sem vomitar ou ficar muito distendido." },{ text: "Mostra prontidão para retirar a sonda", emoji: "✅", example: "Ex.: já mama o suficiente pela boca, sinalizando que a sonda pode ser retirada." },
-    ]}],
-  },
   "j26-192": {
     icon: Baby, gradient: "from-rose-500 to-pink-600", instruction: DEV_INSTRUCTION,
     infoBox: "Monitorização do Método Canguru até 6 meses de idade corrigida (maior = melhor evolução). Não é diagnóstico.",
     labels: MILESTONE_LABELS, totalLabel: "Follow-up do canguru (maior = melhor)", bands: DEV_BANDS,
     domains: [{ name: "Vínculo, amamentação e evolução", color: "text-rose-600 dark:text-rose-400", items: [
       { text: "Os pais fazem a posição canguru regularmente", emoji: "🦘", example: "Ex.: os pais colocam o bebê pele a pele no peito todos os dias, por bons períodos." },{ text: "O vínculo pais-bebê está fortalecido", emoji: "❤️", example: "Ex.: os pais conversam, acariciam e reconhecem o bebê como parte da família." },{ text: "A amamentação está estabelecida ou evoluindo", emoji: "🤱", example: "Ex.: o bebê já pega bem o peito e as mamadas estão cada vez melhores." },{ text: "O bebê ganha peso adequadamente", emoji: "⚖️", example: "Ex.: o peso sobe de forma esperada a cada pesagem." },{ text: "O bebê regula bem a temperatura", emoji: "🌡️", example: "Ex.: mantém-se aquecido no colo, sem esfriar as mãos e os pés facilmente." },{ text: "Os pais se sentem confiantes nos cuidados", emoji: "💪", example: "Ex.: os pais dão banho, trocam e alimentam o bebê sem medo ou insegurança." },{ text: "Os pais percebem os sinais do bebê", emoji: "👂", example: "Ex.: percebem quando o bebê está com fome, com sono ou incomodado." },{ text: "O bebê tem bons períodos de sono", emoji: "😴", example: "Ex.: dorme por períodos tranquilos, sem acordar sobressaltado a cada instante." },{ text: "O bebê está mais calmo e regulado", emoji: "🧘", example: "Ex.: chora menos e se acalma com mais facilidade no colo." },{ text: "A família tem rede de apoio", emoji: "👨‍👩‍👧", example: "Ex.: avós, vizinhos ou amigos ajudam nos cuidados e nas tarefas de casa." },{ text: "O bebê comparece ao follow-up", emoji: "📅", example: "Ex.: a família leva o bebê às consultas de acompanhamento marcadas." },{ text: "No geral, o seguimento do canguru vai bem", emoji: "👍", example: "Ex.: de modo geral, o método canguru está indo bem para o bebê e a família." },
-    ]}],
-  },
-  "j26-194": {
-    icon: Baby, gradient: "from-emerald-500 to-teal-600", instruction: DEV_INSTRUCTION,
-    infoBox: "Avalia a prontidão para alta da UTIN e a transição para casa (maior = mais pronto). Reduz reinternações. Não é diagnóstico.",
-    labels: MILESTONE_LABELS, totalLabel: "Prontidão para alta (maior = mais pronto)", bands: DEV_BANDS,
-    domains: [{ name: "Prontidão de bebê e família", color: "text-emerald-600 dark:text-emerald-400", items: [
-      { text: "O bebê se alimenta o suficiente por via oral", emoji: "🍼", example: "Ex.: consegue toda a alimentação pela boca, sem precisar de sonda." },{ text: "Mantém a temperatura estável fora da incubadora", emoji: "🌡️", example: "Ex.: mantém a temperatura no berço comum, sem a incubadora." },{ text: "Tem ganho de peso consistente", emoji: "📈", example: "Ex.: o peso sobe de forma constante ao longo das semanas." },{ text: "Tem estabilidade respiratória e cardíaca", emoji: "💓", example: "Ex.: batimentos e respiração ficam estáveis, sem alarmes frequentes nos monitores." },{ text: "Não tem mais episódios de apneia significativos", emoji: "🫁", example: "Ex.: já não faz pausas longas na respiração que exijam estímulo." },{ text: "A mãe ou o pai foi treinado(a) nos cuidados", emoji: "🧑‍🏫", example: "Ex.: a mãe ou o pai já sabe dar banho, medicar e cuidar do bebê em casa." },{ text: "A família sabe reconhecer sinais de alerta", emoji: "🚨", example: "Ex.: sabe identificar febre, respiração difícil ou o bebê muito molinho e procurar ajuda." },{ text: "A amamentação ou a alimentação está estabelecida", emoji: "🤱", example: "Ex.: o bebê mama bem e a rotina de alimentação está firme." },{ text: "Há rede de apoio em casa", emoji: "🏠", example: "Ex.: em casa há familiares que ajudam nos cuidados do dia a dia." },{ text: "Os retornos e o seguimento estão agendados", emoji: "📅", example: "Ex.: as consultas de retorno e exames já estão agendados na alta." },{ text: "As medicações de casa estão organizadas", emoji: "💊", example: "Ex.: os remédios de casa estão separados, com horários e doses anotados." },{ text: "No geral, bebê e família estão prontos para a alta", emoji: "🏡", example: "Ex.: de modo geral, bebê e família reúnem condições para ir para casa." },
     ]}],
   },
   "j26-195": {
@@ -1877,14 +1836,6 @@ const interactiveScaleItemsCore: Record<string, InteractiveScaleDef> = {
       { text: "Usa transporte público", emoji: "🚌", example: "Ex.: pega o ônibus certo, valida a passagem e desce no ponto correto." },{ text: "Faz uma compra simples e confere o troco", emoji: "🛒", example: "Ex.: compra um pão na padaria, paga e confere se o troco está certo." },{ text: "Prepara um lanche ou refeição simples", emoji: "🥪", example: "Ex.: faz um sanduíche ou esquenta uma refeição simples com segurança." },{ text: "Usa o celular com segurança", emoji: "📱", example: "Ex.: liga, atende e usa aplicativos sem passar dados a estranhos." },{ text: "Administra dinheiro básico", emoji: "💵", example: "Ex.: sabe quanto tem, separa o dinheiro e não gasta tudo de uma vez." },{ text: "Cuida da própria higiene e aparência", emoji: "🧼", example: "Ex.: toma banho, escova os dentes e se veste de forma adequada sozinha." },{ text: "Faz tarefas domésticas", emoji: "🧹", example: "Ex.: arruma a cama, lava a louça ou guarda a roupa em casa." },{ text: "Toma os próprios medicamentos com supervisão", emoji: "💊", example: "Ex.: toma os próprios remédios nos horários, com um adulto por perto conferindo." },{ text: "Conhece regras de segurança (rua, estranhos)", emoji: "🚦", example: "Ex.: olha antes de atravessar e não sai com estranhos que oferecem carona." },{ text: "Pede ajuda quando necessário", emoji: "🆘", example: "Ex.: procura um adulto ou pede orientação quando se perde ou não sabe o que fazer." },{ text: "Organiza a própria rotina", emoji: "🗓️", example: "Ex.: organiza sozinha os horários de acordar, estudar e cumprir seus compromissos." },{ text: "Tem habilidades para uma ocupação ou trabalho apoiado", emoji: "🧑‍🔧", example: "Ex.: realiza tarefas de um trabalho apoiado, como organizar ou embalar itens." },
     ]}],
   },
-  "j26-209": {
-    icon: ShieldAlert, gradient: "from-pink-500 to-rose-600", instruction: DEV_INSTRUCTION,
-    infoBox: "Avalia conhecimento e proteção em saúde sexual de adolescentes com NEE (maior = mais protegido e orientado). Orienta a educação sexual adaptada. Não é diagnóstico.",
-    labels: MILESTONE_LABELS, totalLabel: "Saúde sexual e proteção (maior = melhor)", bands: DEV_BANDS,
-    domains: [{ name: "Educação e proteção sexual", color: "text-pink-600 dark:text-pink-400", items: [
-      { text: "Conhece as partes do corpo e a privacidade corporal", emoji: "🧍", example: "Ex.: nomeia as partes do corpo e entende que partes íntimas são privadas." },{ text: "Diferência toque adequado de inadequado", emoji: "✋", example: "Ex.: entende que um abraço combinado é ok, mas tocar as partes íntimas não é." },{ text: "Sabe dizer “não” a toques indesejados", emoji: "🚫", example: "Ex.: consegue dizer 'não' e se afastar quando um toque a incomoda." },{ text: "Sabe a quem recorrer se algo errado acontecer", emoji: "🆘", example: "Ex.: sabe contar para a mãe, o professor ou um adulto de confiança se algo ruim ocorrer." },{ text: "Entende noções de puberdade e mudanças do corpo", emoji: "🌱", example: "Ex.: entende que na puberdade o corpo muda, como o surgimento de pelos e a menstruação." },{ text: "Tem noções de relacionamentos saudáveis", emoji: "💞", example: "Ex.: entende que numa amizade ou namoro há respeito, e ninguém deve forçar nada." },{ text: "Entende limites e consentimento (no nível possível)", emoji: "🛑", example: "Ex.: entende, no seu nível, que só vale se os dois quiserem e sem obrigar ninguém." },{ text: "Tem a sua privacidade respeitada e compreende a dos outros", emoji: "🚪", example: "Ex.: pede privacidade para se trocar e também respeita a porta fechada dos outros." },{ text: "Conhece riscos básicos (abuso, exposição online)", emoji: "⚠️", example: "Ex.: sabe que não deve enviar fotos íntimas nem aceitar segredos que a assustem." },{ text: "Recebe educação sexual adaptada", emoji: "📚", example: "Ex.: recebe explicações sobre o corpo e a sexualidade adaptadas à sua compreensão." },{ text: "Comunica desconfortos relacionados ao corpo", emoji: "🗣️", example: "Ex.: consegue avisar quando algo no corpo dói, coça ou a deixa desconfortável." },{ text: "Tem proteção e orientação adequadas", emoji: "🛡️", example: "Ex.: observar se a criança recebe supervisão e orientação adequadas dos cuidadores." },
-    ]}],
-  },
   "j26-210": {
     icon: Sparkles, gradient: "from-blue-500 to-indigo-600", instruction:
       "Marque como está a criança HOJE em relação ao trimestre anterior. Responda todos os itens.",
@@ -1914,42 +1865,6 @@ const interactiveScaleItemsCore: Record<string, InteractiveScaleDef> = {
     domains: [{ name: "Regulação do recém-nascido", color: "text-pink-600 dark:text-pink-400", items: [
       { text: "Acalma-se quando embalado ou aconchegado", emoji: "🤗", example: "Ex.: para de chorar quando é embalado no colo ou enrolado com aconchego." },{ text: "Tolera o toque do cuidado (banho, troca)", emoji: "🛁", example: "Ex.: aceita o banho e a troca de fralda sem se irritar demais com o toque." },{ text: "Mantém-se calmo com estímulos comuns", emoji: "🧘", example: "Ex.: continua tranquilo diante de barulhos e movimentos comuns da casa." },{ text: "Tem períodos de alerta tranquilo", emoji: "😌", example: "Ex.: tem momentos acordado e calmo, olhando ao redor sem chorar." },{ text: "Transita suavemente entre sono e vigília", emoji: "🌙", example: "Ex.: passa do sono para o estado acordado sem sobressaltos ou choro intenso." },{ text: "Reage de forma proporcional a sons", emoji: "🔊", example: "Ex.: observar se reage a um som forte sem susto exagerado nem indiferença total." },{ text: "Reage de forma proporcional à luz", emoji: "💡", example: "Ex.: reage à luz acesa de forma moderada, sem se sobressaltar demais." },{ text: "Mantém o tônus organizado (nem muito mole, nem rígido)", emoji: "💪", example: "Ex.: observar se o corpo do bebê fica organizado, nem muito mole nem enrijecido." },{ text: "Suga e se alimenta de forma organizada", emoji: "🍼", example: "Ex.: mama em ritmo organizado, coordenando sucção sem se cansar rápido." },{ text: "Recupera-se após um estímulo intenso", emoji: "🔄", example: "Ex.: após um susto ou barulho forte, se acalma e volta ao normal em pouco tempo." },{ text: "Não se sobressalta excessivamente", emoji: "😲", example: "Ex.: não pula assustado a cada pequeno ruído ou movimento." },{ text: "No geral, regula bem os estímulos", emoji: "🌈", example: "Ex.: de modo geral, lida bem com luzes, sons e toques sem se desorganizar." },
     ]}],
-  },
-  "j26-010": {
-    icon: Baby, gradient: "from-blue-500 to-indigo-600", instruction: DEV_INSTRUCTION,
-    infoBox: "Triagem global de 24 a 36 meses nas 5 áreas (maior = mais marcos). O detalhamento por domínio mostra a área mais frágil. Não é diagnóstico.",
-    labels: MILESTONE_LABELS, totalLabel: "Triagem global 24–36 meses", bands: DEV_BANDS,
-    domains: [
-      { name: "Motor grosso", color: "text-amber-600 dark:text-amber-400", items: [{ text: "Corre sem cair", emoji: "🏃", example: "Ex.: corre pela sala ou pelo parque sem tropeçar e cair a toda hora." },{ text: "Sobe escada com apoio", emoji: "🪜", example: "Ex.: sobe os degraus segurando no corrimão ou na mão do adulto." },{ text: "Chuta uma bola", emoji: "⚽", example: "Ex.: chuta a bola parada sem perder o equilíbrio." }] },
-      { name: "Motor fino", color: "text-teal-600 dark:text-teal-400", items: [{ text: "Empilha 4 ou mais cubos", emoji: "🧱", example: "Ex.: empilha quatro ou mais cubos formando uma torre que se mantém em pé." },{ text: "Rabisca espontaneamente", emoji: "🖍️", example: "Ex.: pega o lápis e faz rabiscos no papel por vontade própria." },{ text: "Vira páginas de um livro", emoji: "📖", example: "Ex.: folheia um livro infantil virando as páginas, mesmo que várias de uma vez." }] },
-      { name: "Linguagem expressiva", color: "text-blue-600 dark:text-blue-400", items: [{ text: "Fala frases de 2-3 palavras", emoji: "🗣️", example: "Ex.: junta palavras como 'quer água' ou 'cadê mamãe'." },{ text: "Nomeia objetos comuns", emoji: "🧸", example: "Ex.: ao ver um brinquedo, diz \"bola\", \"cachorro\" ou \"copo\" sem precisar de ajuda." },{ text: "Usa o próprio nome ou “eu”", emoji: "🙋", example: "Ex.: diz \"eu quero\" ou fala o próprio nome, como \"Ana comeu\"." }] },
-      { name: "Linguagem receptiva", color: "text-sky-600 dark:text-sky-400", items: [{ text: "Segue ordens de 2 passos", emoji: "👟", example: "Ex.: entende \"pega o sapato e traz aqui\" e faz as duas coisas." },{ text: "Aponta figuras quando nomeadas", emoji: "👉", example: "Ex.: no livro, aponta o cachorro quando você pergunta \"cadê o au-au?\"." },{ text: "Entende conceitos (grande/pequeno)", emoji: "📏", example: "Ex.: sabe mostrar qual bola é a grande e qual é a pequena." }] },
-      { name: "Social", color: "text-pink-600 dark:text-pink-400", items: [{ text: "Brinca perto de outras crianças", emoji: "👫", example: "Ex.: brinca ao lado de outras crianças no parquinho, mesmo cada uma no seu." },{ text: "Imita tarefas do dia a dia", emoji: "🧹", example: "Ex.: finge varrer o chão ou passar pano imitando os adultos de casa." },{ text: "Faz de conta (boneca, telefone)", emoji: "📞", example: "Ex.: pega um bloco e finge que é telefone, ou dá comida à boneca." }] },
-    ],
-  },
-  "j26-011": {
-    icon: Baby, gradient: "from-indigo-500 to-blue-600", instruction: DEV_INSTRUCTION,
-    infoBox: "Triagem global de 36 a 60 meses, pré-escolar (maior = mais marcos). Útil antes da entrada na escola. Não é diagnóstico.",
-    labels: MILESTONE_LABELS, totalLabel: "Triagem global 36–60 meses", bands: DEV_BANDS,
-    domains: [
-      { name: "Motor grosso", color: "text-amber-600 dark:text-amber-400", items: [{ text: "Pula em um pé só", emoji: "🦵", example: "Ex.: consegue dar pulinhos apoiada em apenas um pé." },{ text: "Sobe escada alternando os pés", emoji: "🪜", example: "Ex.: sobe a escada colocando um pé em cada degrau, sem juntar os pés." },{ text: "Equilibra-se brevemente em um pé", emoji: "⚖️", example: "Ex.: fica parada em um pé só por alguns segundos sem se apoiar." }] },
-      { name: "Motor fino", color: "text-teal-600 dark:text-teal-400", items: [{ text: "Copia um círculo ou uma cruz", emoji: "⭕", example: "Ex.: olha um desenho de círculo ou cruz e tenta copiá-lo no papel." },{ text: "Usa a tesoura", emoji: "✂️", example: "Ex.: segura a tesoura sem ponta e corta uma tira de papel." },{ text: "Veste-se com pouca ajuda", emoji: "👕", example: "Ex.: veste a camiseta e o short quase sozinha, pedindo pouca ajuda." }] },
-      { name: "Linguagem", color: "text-blue-600 dark:text-blue-400", items: [{ text: "Conta uma história curta", emoji: "📖", example: "Ex.: conta o que fez no parque, com começo, meio e fim simples." },{ text: "Fala frases completas", emoji: "💬", example: "Ex.: fala frases como \"eu quero mais suco, mamãe\"." },{ text: "Faz perguntas", emoji: "❓", example: "Ex.: pergunta \"o que é isso?\" ou \"onde está o papai?\"." }] },
-      { name: "Cognição", color: "text-violet-600 dark:text-violet-400", items: [{ text: "Entende conceitos (cores, números)", emoji: "🔢", example: "Ex.: nomeia cores como azul e vermelho e conta até três." },{ text: "Segue ordens de 3 passos", emoji: "📝", example: "Ex.: cumpre \"pega o copo, joga fora e senta na cadeira\" na ordem." },{ text: "Entende “por quê”", emoji: "🤔", example: "Ex.: responde de forma simples quando você pergunta \"por que você chorou?\"." }] },
-      { name: "Autonomia e social", color: "text-pink-600 dark:text-pink-400", items: [{ text: "Usa o banheiro sozinha", emoji: "🚽", example: "Ex.: vai ao banheiro, faz xixi e cocô sozinha, sem precisar de fralda." },{ text: "Brinca cooperativamente", emoji: "🤝", example: "Ex.: monta um quebra-cabeça junto com um amiguinho, dividindo as peças." },{ text: "Espera a vez", emoji: "⏳", example: "Ex.: espera sua vez para descer no escorregador sem empurrar." }] },
-    ],
-  },
-  "j26-012": {
-    icon: Sparkles, gradient: "from-emerald-500 to-teal-600", instruction: DEV_INSTRUCTION,
-    infoBox: "Guia de estimulação e triagem tipo Portage adaptado (maior = mais marcos por área). Referência para estimulação domiciliar. Não é diagnóstico.",
-    labels: MILESTONE_LABELS, totalLabel: "Triagem tipo Portage (maior = mais marcos)", bands: DEV_BANDS,
-    domains: [
-      { name: "Socialização", color: "text-pink-600 dark:text-pink-400", items: [{ text: "Interage e busca o outro", emoji: "🫂", example: "Ex.: procura o adulto para mostrar algo ou chamar para brincar." },{ text: "Brinca com outras crianças", emoji: "🧒", example: "Ex.: participa de brincadeiras junto com outras crianças, como pega-pega." },{ text: "Demonstra afeto", emoji: "❤️", example: "Ex.: dá abraços, beijos e diz que gosta dos pais e dos irmãos." }] },
-      { name: "Linguagem", color: "text-blue-600 dark:text-blue-400", items: [{ text: "Comunica o que quer", emoji: "🗣️", example: "Ex.: consegue avisar quando está com fome, sede ou quer um brinquedo." },{ text: "Fala conforme a idade", emoji: "👶", example: "Ex.: fala com clareza e quantidade de palavras esperadas para a idade dela." },{ text: "Entende ordens", emoji: "👂", example: "Ex.: compreende pedidos como \"guarda os brinquedos\" e obedece." }] },
-      { name: "Autocuidado", color: "text-cyan-600 dark:text-cyan-400", items: [{ text: "Come e bebe com a autonomia da idade", emoji: "🍽️", example: "Ex.: come com garfo e bebe no copo sozinha, conforme esperado para a idade." },{ text: "Veste-se conforme a idade", emoji: "🧥", example: "Ex.: coloca a roupa e o casaco sozinha, no nível esperado para a idade." },{ text: "Faz a higiene conforme a idade", emoji: "🧼", example: "Ex.: lava as mãos e escova os dentes conforme o esperado para a idade." }] },
-      { name: "Cognição", color: "text-violet-600 dark:text-violet-400", items: [{ text: "Resolve problemas simples", emoji: "🧩", example: "Ex.: quando a peça não encaixa, tenta virá-la ou buscar outra." },{ text: "Reconhece formas/cores/números conforme a idade", emoji: "🔷", example: "Ex.: identifica quadrado, a cor verde e conta objetos, conforme a idade." },{ text: "Brinca de faz de conta", emoji: "🦸", example: "Ex.: brinca de super-herói, de médico ou de fazer comidinha." }] },
-      { name: "Motor", color: "text-amber-600 dark:text-amber-400", items: [{ text: "Tem motor grosso adequado", emoji: "🏃", example: "Ex.: corre, pula e sobe sem cair mais do que o esperado para a idade." },{ text: "Tem motor fino adequado", emoji: "✏️", example: "Ex.: segura o lápis e encaixa peças pequenas com boa destreza." },{ text: "Coordena os movimentos", emoji: "🤸", example: "Ex.: chuta a bola e pega objetos sem se atrapalhar com os movimentos." }] },
-    ],
   },
 
   // ============================================================
@@ -2091,35 +2006,8 @@ const interactiveScaleItemsCore: Record<string, InteractiveScaleDef> = {
       { text: "No carro, parado(a) por alguns minutos no trânsito", emoji: "🚦", example: "Ex.: Cochilar com o carro parado alguns minutos no trânsito." },
     ] }],
   },
-  "mfq": {
-    icon: Heart, gradient: "from-blue-500 to-indigo-600",
-    instruction: "Pensando nas ÚLTIMAS DUAS SEMANAS, marque o quanto cada frase descreveu você (ou seu filho[a], se respondendo como cuidador).",
-    infoBox: "Questionário de Humor e Sentimentos — versão curta (SMFQ, Angold & Costello; domínio público). Triagem de sintomas depressivos. Corte: ≥12 sugere possível depressão — confirmar com avaliação clínica. Não é diagnóstico.",
-    labels: ["Não é verdade", "Às vezes verdade", "Verdade"],
-    optionPoints: [0, 1, 2],
-    scoreDirection: "higher_worse",
-    totalLabel: "Escore SMFQ (0–26)",
-    bands: [
-      { minPct: 0, classification: "Sintomas mínimos", color: "emerald", description: "Escore <8: poucos sintomas depressivos nas últimas duas semanas." },
-      { minPct: 30, classification: "Sintomas leves / subliminares", color: "amber", description: "Escore 8–11: monitorar e reavaliar; considerar contexto e estressores." },
-      { minPct: 46, classification: "Possível depressão", color: "red", description: "Escore ≥12: triagem positiva — avaliação clínica para confirmar e conduzir." },
-    ],
-    domains: [{ name: "Humor e sentimentos (2 semanas)", color: "text-blue-600 dark:text-blue-400", items: [
-      { text: "Eu me senti muito triste ou infeliz", emoji: "😢", example: "Ex.: Passar o dia de baixo astral, com vontade de chorar." },
-      { text: "Eu não consegui aproveitar nada (não senti prazer nas coisas)", emoji: "😞", example: "Ex.: Nem as brincadeiras favoritas deram alegria ou vontade." },
-      { text: "Eu me senti tão cansado(a) que fiquei só sentado(a) sem fazer nada", emoji: "😴", example: "Ex.: Sentir o corpo pesado e ficar parado, sem energia para nada." },
-      { text: "Eu fiquei muito inquieto(a)", emoji: "😣", example: "Ex.: Não conseguir ficar parado, agitado o tempo todo." },
-      { text: "Eu senti que não valia nada", emoji: "😔", example: "Ex.: Achar que não sirvo para nada e não sou importante." },
-      { text: "Eu chorei muito", emoji: "😭", example: "Ex.: Chorar com facilidade, várias vezes ao dia." },
-      { text: "Eu tive dificuldade de pensar ou de me concentrar", emoji: "🤯", example: "Ex.: Não conseguir prestar atenção na tarefa da escola." },
-      { text: "Eu não gostei de mim mesmo(a)", emoji: "🪞", example: "Ex.: Não gostar do próprio jeito de ser." },
-      { text: "Eu achei que eu era uma pessoa ruim", emoji: "😟", example: "Ex.: Sentir-se uma pessoa ruim, mesmo sem motivo." },
-      { text: "Eu me senti sozinho(a)", emoji: "🧍", example: "Ex.: Sentir-se sozinho, mesmo perto de outras pessoas." },
-      { text: "Eu pensei que ninguém me amava de verdade", emoji: "💔", example: "Ex.: Achar que ninguém gosta de mim de verdade." },
-      { text: "Eu achei que eu nunca seria tão bom(boa) quanto outras pessoas", emoji: "📉", example: "Ex.: Achar que nunca vou ser tão bom quanto os colegas." },
-      { text: "Eu senti que fazia tudo errado", emoji: "❌", example: "Ex.: Sentir que erro em tudo o que tento fazer." },
-    ] }],
-  },
+  // MFQ: versão interativa retirada em 22/12/2026 (issue 1352). Era o SMFQ de 13 itens
+  // sob o id do MFQ de 33, duplicando a escala "smfq" já disponível (interactiveScales).
   "asq-suicide": {
     icon: ShieldAlert, gradient: "from-rose-500 to-red-600",
     instruction: "Pergunte em particular, com acolhimento e sem julgamento. Marque conforme o relato do paciente.",
@@ -2809,22 +2697,8 @@ const freeBatch3Items: Record<string, InteractiveScaleDef> = {
     ],
     domains: [{ name: "Intensidade da dor", color: "text-rose-600 dark:text-rose-400", items: [{ text: "Qual rosto mostra a dor agora?", emoji: "😣", example: "Ex.: Peça à criança para escolher, entre carinhas de sorridente a chorosa, a que mostra a dor agora." }] }],
   },
-  ppp: {
-    instruction: "Observando as últimas horas, marque o quanto cada sinal esteve presente. Útil quando a criança tem dificuldade de relatar dor (ex.: deficiência grave). Some (0–60).",
-    infoBox: "Adaptação observacional para triagem de dor (inspirada no Paediatric Pain Profile). Itens em redação própria. Pontuações mais altas indicam mais sinais de dor/desconforto; ≈14+ merece atenção. Não substitui avaliação clínica.",
-    labels: P0123_LABELS,
-    optionPoints: [0, 1, 2, 3],
-    scoreDirection: "higher_worse",
-    totalLabel: "sinais de dor (0–60)",
-    bands: SEV0123_BANDS(40, 20, "Considerar analgesia/medidas de conforto e reavaliar."),
-    domains: [{ name: "Sinais observáveis de dor", color: "text-amber-600 dark:text-amber-400", items: [
-      { text: "Choramingou, gemeu ou vocalizou sofrimento", emoji: "😢", example: "Ex.: Emitiu gemidos, choramingos ou sons de queixa demonstrando desconforto." }, { text: "Ficou agitado ou inquieto sem se acalmar", emoji: "😖", example: "Ex.: Ficou remexendo, sem parar quieto e sem conseguir se acalmar." }, { text: "Expressão facial de dor (testa franzida, olhos apertados)", emoji: "😧", example: "Ex.: Observe se está de testa franzida e olhos apertados, com cara de dor." },
-      { text: "Chorou e foi difícil de consolar", emoji: "😭", example: "Ex.: Chorou e foi muito difícil consolar, mesmo com colo e carinho." }, { text: "Ficou mais quieto ou retraído que o habitual", emoji: "🤐", example: "Ex.: Ficou mais calado e retraído do que é o seu normal." }, { text: "Enrijeceu o corpo ou aumentou o tônus muscular", emoji: "🧱", example: "Ex.: Observe se o corpo está endurecido e tenso, com os músculos contraídos." },
-      { text: "Fez caretas ou estremeceu ao ser tocado/movido", emoji: "😬", example: "Ex.: Faz careta ou se encolhe quando é tocado ou mudado de posição." }, { text: "Protegeu ou evitou mexer numa parte do corpo", emoji: "🛡️", example: "Ex.: Protege uma parte do corpo, como o braço, evitando que a toquem ou movam." }, { text: "Dormiu mal / sono interrompido", emoji: "🌙", example: "Ex.: Dormiu mal, com o sono interrompido várias vezes durante a noite." },
-      { text: "Comeu ou bebeu menos que o habitual", emoji: "🥄", example: "Ex.: Comeu e bebeu menos do que costuma nas refeições." }, { text: "Sudorese, palidez ou mudança de cor", emoji: "💦", example: "Ex.: Observe se está suando, pálido ou com a pele mudando de cor." }, { text: "Movimentos de defesa (afastar, empurrar) ao manuseio", emoji: "🙅", example: "Ex.: Empurra ou afasta suas mãos quando você tenta cuidar ou manuseá-lo." },
-      { text: "Ranger de dentes, morder ou autoestimulação aumentada", emoji: "😬", example: "Ex.: Range os dentes, morde ou aumenta os movimentos repetitivos de autoestímulo." }, { text: "Parecia sofrido mesmo em repouso", emoji: "😔", example: "Ex.: Mesmo deitado e parado, mantém uma expressão de sofrimento." }, { text: "Não se interessou pelo ambiente/brincadeira como de costume", emoji: "🧸", example: "Ex.: Não se interessou pelos brinquedos nem pelo ambiente como costuma fazer." },
-    ] }],
-  },
+  // PPP: versão interativa retirada em 22/12/2026 (issue 1352). Era adaptação de 15 itens com corte próprio, sem a
+  // fonte do instrumento no repositório; a ficha documental continua no catálogo.
   // ---- LOTE 4 · EPILEPSIA (adaptações de gravidade de crises) ----
   lsss: {
     instruction: "Pensando nas crises do último período, marque o quanto cada aspecto ocorre. Some para estimar a gravidade das crises (0–30).",
@@ -2855,20 +2729,8 @@ const freeBatch3Items: Record<string, InteractiveScaleDef> = {
     ] }],
   },
   // ---- LOTE 5 · COMPORTAMENTO + INTESTINO ----
-  hsq: {
-    instruction: "Para cada situação do dia a dia, marque o quanto o comportamento da criança é um problema (obediência, birra, agitação). Some (0–42).",
-    infoBox: "Adaptação para triagem de problemas de comportamento por situação (inspirada no Home Situations Questionnaire, Barkley). Itens em redação própria. Mostra ONDE o comportamento pesa mais; não substitui avaliação clínica.",
-    labels: P0123_LABELS,
-    optionPoints: [0, 1, 2, 3],
-    scoreDirection: "higher_worse",
-    totalLabel: "situações com problema (0–42)",
-    bands: SEV0123_BANDS(40, 15, "Orientar manejo comportamental e rotina; reavaliar."),
-    domains: [{ name: "Situações do dia a dia", color: "text-orange-600 dark:text-orange-400", items: [
-      { text: "Durante as refeições", emoji: "🍽️", example: "Ex.: Observe se o comportamento aparece principalmente durante as refeições." }, { text: "Ao brincar sozinho", emoji: "🧸", example: "Ex.: Observe se acontece quando a criança está brincando sozinha." }, { text: "Ao brincar com outras crianças", emoji: "🧒", example: "Ex.: Observe se acontece quando ela brinca junto com outras crianças." }, { text: "Na hora de se vestir", emoji: "👕", example: "Ex.: Observe se acontece na hora de se vestir e trocar de roupa." }, { text: "Durante o banho/higiene", emoji: "🛁", example: "Ex.: Observe se acontece durante o banho ou na hora da higiene." },
-      { text: "Ao assistir TV ou usar telas", emoji: "📱", example: "Ex.: Observe se acontece ao assistir TV ou usar celular e tablet." }, { text: "Quando há visitas em casa", emoji: "🏠", example: "Ex.: Observe se acontece quando chegam visitas em casa." }, { text: "Em casa de outras pessoas", emoji: "🚪", example: "Ex.: Observe se acontece quando estão na casa de outras pessoas." }, { text: "Em lojas ou lugares públicos", emoji: "🛒", example: "Ex.: Observe se acontece em lojas, mercado ou outros lugares públicos." },
-      { text: "Na hora do dever de casa / atividades", emoji: "📚", example: "Ex.: Observe se acontece na hora do dever de casa ou das atividades escolares." }, { text: "Na hora de dormir", emoji: "🌙", example: "Ex.: Observe se acontece na hora de ir para a cama dormir." }, { text: "No carro / transporte", emoji: "🚗", example: "Ex.: Observe se acontece dentro do carro ou no transporte." }, { text: "Quando o adulto está ao telefone / ocupado", emoji: "📞", example: "Ex.: Observe se acontece quando o adulto está ao telefone ou ocupado com outra coisa." }, { text: "Ao ser contrariado ou ouvir 'não'", emoji: "🚫", example: "Ex.: Observe se acontece quando ela é contrariada ou ouve um 'não'." },
-    ] }],
-  },
+  // HSQ: versão interativa retirada em 22/12/2026 (issue 1352). Era adaptação de 14 itens em redação própria, sem a
+  // fonte do instrumento no repositório; a ficha documental continua no catálogo.
   "bristol-stool": {
     instruction: "Selecione o tipo de fezes que melhor representa o padrão habitual da criança (formato e consistência).",
     infoBox: "Escala de forma das fezes (inspirada na Bristol Stool Form Scale). Tipos 1–2 sugerem constipação; 3–4 são normais; 5–7 sugerem fezes amolecidas/diarreia. Triagem, não diagnóstico.",
