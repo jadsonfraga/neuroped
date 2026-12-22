@@ -131,6 +131,7 @@ const DyslexiaRiskPage = lazy(() => import("@/pages/dyslexia-risk"));
 const TestesDiretosPage = lazy(() => import("@/pages/sonda-dez-daily"));
 const TestesReconhecimentoPage = lazy(() => import("@/pages/teste-reconhecimento-visual"));
 const TestesCognitivosPage = lazy(() => import("@/pages/testes-cognitivos-faixa-etaria"));
+const CognitivaPage = lazy(() => import("@/pages/cognitiva"));
 const AmandaPage = lazy(() => import("@/features/amanda/Amanda"));
 const SuperpowersPage = lazy(() => import("@/features/superpowers/SuperpowersPage"));
 const SuperpowersToolPage = lazy(() => import("@/features/superpowers/SuperpowersToolPage"));
@@ -433,6 +434,7 @@ function AppRouter({ professionalLogoutLanding }: { professionalLogoutLanding: b
             <Route path="/testes-diretos" component={TestesDiretosPage} />
             <Route path="/testes-reconhecimento" component={TestesReconhecimentoPage} />
             <Route path="/testes-cognitivos" component={TestesCognitivosPage} />
+            <Route path="/cognitiva" component={CognitivaPage} />
             <Route path="/atividades-guiadas/:atividade" component={AtividadesGuiadas} />
             <Route path="/atividades-guiadas" component={AtividadesGuiadas} />
             <Route path="/amanda" component={AmandaPage} />

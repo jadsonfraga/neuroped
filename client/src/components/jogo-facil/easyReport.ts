@@ -44,8 +44,13 @@ export function easyCounts(records: EasyRecord[]) {
   };
 }
 
-/** Quem conduz: equipe (versão original) ou família (versão para os pais). */
-export type EasyAudience = "equipe" | "familia";
+/**
+ * Quem conduz e como o resultado aparece: equipe (versão original, com
+ * certo/errado), família (versão para os pais, só o toque) ou descritivo
+ * (equipe sem veredito: toque e resposta prevista do item, sem Certo/Errado
+ * nem soma de acertos; o médico confere e interpreta).
+ */
+export type EasyAudience = "equipe" | "familia" | "descritivo";
 
 /**
  * Relatório da versão para os pais: o que a criança tocou em cada item, sem
@@ -78,6 +83,38 @@ export function buildFamilyReport(input: {
   return lines.join("\n");
 }
 
+/**
+ * Registro descritivo para a equipe: por item, o que a criança tocou e a
+ * resposta prevista do item. O aplicativo não classifica nem soma acertos;
+ * só conta itens com e sem resposta (participação, não desempenho).
+ */
+export function buildDescriptiveReport(input: {
+  title: string;
+  ageLabel: string;
+  nature: string;
+  records: EasyRecord[];
+  totalSteps: number;
+  footer?: string;
+  date?: string;
+}): string {
+  const answered = input.records.filter((r) => r.outcome !== "pulou").length;
+  const skipped = input.records.length - answered;
+  const lines = [
+    `${input.title} · Modo Fácil (registro descritivo)`,
+    `Idade: ${input.ageLabel} · Data: ${input.date ?? localIsoDate()}`,
+    "REGISTRO OBSERVACIONAL DESCRITIVO — NÃO É ESCORE, PERCENTIL NEM DIAGNÓSTICO",
+    "Por item: o que a criança tocou e a resposta prevista do item. O aplicativo não classifica nem soma respostas; leitura e conclusão pertencem ao médico.",
+    `Itens previstos: ${input.totalSteps} · Com resposta: ${answered} · Sem resposta: ${skipped}`,
+    "",
+    "Por item:",
+    ...input.records.map((r, i) => `${i + 1}. [${r.group}] ${r.title} — ${r.outcome === "pulou" || r.chosen === undefined ? "sem resposta" : `tocou: ${r.chosen}`}${r.correct !== undefined ? ` · resposta do item: ${r.correct}` : ""}`),
+    "",
+    input.nature,
+    ...(input.footer ? [input.footer] : []),
+  ];
+  return lines.join("\n");
+}
+
 export function buildEasyReport(input: {
   title: string;
   ageLabel: string;
@@ -92,6 +129,7 @@ export function buildEasyReport(input: {
   audience?: EasyAudience;
 }): string {
   if (input.audience === "familia") return buildFamilyReport(input);
+  if (input.audience === "descritivo") return buildDescriptiveReport(input);
   const counts = easyCounts(input.records);
   const label = input.objective ? OBJECTIVE_OUTCOME_LABEL : EASY_OUTCOME_LABEL;
   const lines = [

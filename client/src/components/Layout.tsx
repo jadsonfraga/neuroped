@@ -15,6 +15,7 @@ import {
   X,
   Search,
   ClipboardList,
+  HelpCircle,
   KeyRound,
   Settings2,
   Trash2,
@@ -230,6 +231,12 @@ function FeaturedShortcuts({ collapsed, activeHref, items, onNavigate }: {
     </nav>
   );
 }
+
+// Canal da central de assistência: os gatilhos vivem no chrome do shell
+// (cabeçalho móvel e rodapé da sidebar) e abrem o diálogo único de
+// FloatingHelp por evento — o mesmo padrão de handoff do tour/preferências.
+// Botão flutuante sobre o conteúdo foi removido (Missão Visual V2, Lote A/S1).
+const OPEN_ASSISTANCE_EVENT = "neuroped:open-assistance";
 
 const priorityNavHrefs = new Set([
   "/agenda",
@@ -550,6 +557,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
           !section.title || section.title === activeSidebarTitle,
       );
 
+  function openAssistance(event: React.MouseEvent<HTMLButtonElement>) {
+    softTap();
+    haptic.tap();
+    window.dispatchEvent(
+      new CustomEvent(OPEN_ASSISTANCE_EVENT, {
+        detail: { trigger: event.currentTarget },
+      }),
+    );
+  }
+
   async function handleSessionAction() {
     if (accessMode === "remote" && !confirmWorkspaceTransition("logout")) return;
     softTap();
@@ -693,6 +710,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <VolumeX className="w-4 h-4" aria-hidden="true" />
             )}
           </Button>
+          {!isDesktop && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-11 w-11 px-0"
+              onClick={openAssistance}
+              data-testid="button-floating-help"
+              aria-label="Abrir a central de assistência do NeuroPed"
+            >
+              <HelpCircle className="w-4 h-4" aria-hidden="true" />
+            </Button>
+          )}
           <Button
             ref={mobileMenuButtonRef}
             variant="ghost"
@@ -1114,6 +1143,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 className={`ml-2 text-sm ${collapsed ? "lg:hidden" : ""}`}
               >
                 Apagar dados locais
+              </span>
+            </Button>
+          )}
+          {isDesktop && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={`min-h-11 w-full ${collapsed ? "lg:justify-center lg:px-0" : "justify-start"}`}
+              onClick={openAssistance}
+              data-testid="button-floating-help"
+              aria-label="Abrir a central de assistência do NeuroPed"
+            >
+              <HelpCircle className="w-4 h-4" />
+              <span className={`ml-2 text-xs ${collapsed ? "lg:hidden" : ""}`}>
+                Assistência
               </span>
             </Button>
           )}
