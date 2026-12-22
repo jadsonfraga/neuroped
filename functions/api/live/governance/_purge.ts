@@ -78,6 +78,8 @@ const UNREACHABLE_PATIENT_TABLES = [
   // superfície não estiverem aprovadas e comprovadas no executor.
   { table: "live_brincamente_releases", tenantScoped: true },
   { table: "live_brincamente_sessions", tenantScoped: true },
+  { table: "live_followup_programs", tenantScoped: true },
+  { table: "live_followup_checkins", tenantScoped: true },
   ...FOLLOWUP_CLINICAL_TABLES.map(table => ({ table, tenantScoped: true })),
 ];
 

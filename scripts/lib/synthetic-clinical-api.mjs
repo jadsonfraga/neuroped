@@ -604,6 +604,17 @@ export function createSyntheticClinicalApi(scenario = {}) {
       return true;
     }
 
+    // Verificação em duas etapas (functions/api/auth/mfa/status.ts): a conta
+    // sintética não tem segundo fator e a clínica não o exige.
+    if (pathname === "/api/auth/mfa/status" && request.method === "GET") {
+      if (!authorized(request)) {
+        send(response, 401, { error: "Sessão inválida." });
+        return true;
+      }
+      send(response, 200, { enabled: false, pendingSetup: false, recoveryCodesRemaining: 0, required: false });
+      return true;
+    }
+
     // A partir daqui tudo é clínico: sem sessão válida, 401 — igual à produção.
     if (!authorized(request)) {
       send(response, 401, { error: "Sessão inválida." });
@@ -654,6 +665,22 @@ export function createSyntheticClinicalApi(scenario = {}) {
         return true;
       }
       send(response, 200, syntheticOnboardingSnapshot(id));
+      return true;
+    }
+
+    // Recursos por clínica (opt-in por cenário): sem `clinicFeatures` o
+    // comportamento anterior (404 de clínica) é preservado para as outras provas.
+    if (scenario.clinicFeatures && /^\/api\/tenants\/[^/]+\/features$/.test(pathname)) {
+      const id = pathname.split("/")[3];
+      if (!clinics.some((candidate) => candidate.id === id)) {
+        send(response, 403, { error: "Acesso negado para esta clínica.", code: "TENANT_FORBIDDEN" });
+        return true;
+      }
+      send(response, 200, {
+        clinicId: id,
+        canManage: true,
+        features: Object.entries(scenario.clinicFeatures).map(([key, enabled]) => ({ key, label: key, description: "", enabled: Boolean(enabled), source: "clinic", updatedAt: null })),
+      });
       return true;
     }
 
@@ -954,8 +981,17 @@ export function createSyntheticClinicalApi(scenario = {}) {
     if (pathname === "/api/live/events" || pathname === "/api/clinical-core/events") {
       const core = pathname === "/api/clinical-core/events";
       if (request.method === "POST" || request.method === "PUT" || request.method === "PATCH") {
-        await readBody(request);
-        send(response, 200, { id: `evento-sintetico-${Date.now()}` });
+        const body = await readBody(request);
+        const id = `evento-sintetico-${Date.now()}`;
+        // Persistência em memória só quando o cenário pede (prova de leitura longitudinal).
+        if (scenario.persistLiveEvents && !core && request.method === "POST" && body && typeof body === "object") {
+          state.liveEvents = [...state.liveEvents, {
+            id, clinicId: body.clinicId, patientId: body.patientId, eventType: body.eventType, status: "active",
+            occurredAt: body.occurredAt, encounterId: body.encounterId ?? "", payload: body.payload,
+          }];
+          state.postedLiveEvents = [...(state.postedLiveEvents ?? []), body];
+        }
+        send(response, 200, { id });
         return true;
       }
       const patientId = searchParams.get("patientId") ?? searchParams.get("patient_id");

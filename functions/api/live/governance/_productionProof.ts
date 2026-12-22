@@ -50,6 +50,7 @@ export function syntheticFixtureProof(
     "documentVersions", "intakeInvitations", "intakeSubmissions",
     "scaleInvitations", "scaleResponses", "aiUseRecords", "retentionRules", "diaryEntries",
     "followupAgreements", "followupTimelineChanges",
+    "brincamenteReleases", "brincamenteSessions", "followupPrograms", "followupCheckins",
   ]) {
     if (!Array.isArray(data[field]) || data[field].length !== 0) return undefined;
   }
