@@ -96,6 +96,25 @@ try {
   const { server, context, page } = await openApp({ clinicFeatures: { cognitiva: true }, persistLiveEvents: true });
   await page.getByTestId("cg-page").waitFor({ timeout: 45_000 });
   await axe(page, ".cg-page", "02-inicio");
+  // Busca visual: teclas numéricas e espaço entram pelo mesmo caminho do toque.
+  await page.getByLabel("Anos completos", { exact: true }).fill("7");
+  await page.getByLabel("Forma de resposta", { exact: true }).selectOption("teclado");
+  await startActivity(page, "caca-estrelas");
+  const gridBusca = page.getByTestId("cg-search");
+  const figuraUm = gridBusca.getByRole("button", { name: "Figura 1", exact: true });
+  const figuraDez = gridBusca.getByRole("button", { name: "Figura 10", exact: true });
+  assert.equal(await figuraUm.getAttribute("aria-pressed"), "false");
+  await figuraUm.press("1");
+  assert.equal(await figuraUm.getAttribute("aria-pressed"), "true", "tecla 1 responde pela primeira figura no modo teclado");
+  await figuraDez.press("Space");
+  assert.equal(await figuraDez.getAttribute("aria-pressed"), "true", "Espaço ainda alcança figuras acima de 9");
+  await page.getByRole("button", { name: "⏹ Encerrar" }).click();
+  await page.getByRole("button", { name: "Confirmar encerramento" }).click();
+  await page.getByTestId("cg-result").waitFor();
+  assert.equal(await page.getByRole("button", { name: "Gravar no prontuário" }).count(), 0, "sem gravação no modo demonstração");
+  await back(page);
+  await page.getByLabel("Forma de resposta", { exact: true }).selectOption("toque");
+
   await page.getByLabel("Paciente").selectOption({ label: "Paciente Sintético Alfa" });
   await page.getByTestId("cg-band").waitFor();
   assert.match(await page.getByTestId("cg-band").innerText(), /9 a 11 anos/);

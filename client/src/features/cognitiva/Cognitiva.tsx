@@ -392,7 +392,7 @@ export default function Cognitiva() {
                 <label className="cg-label">Forma de resposta
                   <select className="cg-input" aria-label="Forma de resposta" value={accessibility.responseMode} onChange={(event) => setAccessibility({ ...accessibility, responseMode: event.target.value as CognitivaAccessibility["responseMode"] })}>
                     <option value="toque">Toque na tela</option>
-                    <option value="teclado">Teclado (espaço e números)</option>
+                    <option value="teclado">Teclado</option>
                     <option value="apontar_adulto_registra">Aponta e o adulto toca</option>
                     <option value="caa">Comunicação alternativa (CAA)</option>
                   </select>
