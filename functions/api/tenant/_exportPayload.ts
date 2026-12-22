@@ -14,6 +14,7 @@
  * ou não sai — um arquivo com metade do prontuário legível é pior que nenhum.
  */
 import { clinicalCryptoReady, decryptClinicalJson } from "./_crypto";
+import { familyCount, familyQueries, familyPayload, familyTables } from "./_familyReportExport";
 import type { TenantEnv } from "./_core";
 import {
   decryptFollowupExport,
@@ -40,20 +41,14 @@ export interface TenantExportCounts {
 }
 
 /**
- * Tabelas clínicas do Clinical LIVE com `clinic_id` que
- * `collectTenantExportPayload` AINDA NÃO leva no payload. S12B (2026-09-26,
- * docs/audits/SAAS_TENANCY_AUDIT_2026-09-26.md#LTB-02) cobriu as oito
- * originais — documentos versionados, avaliações e respostas,
- * convites/submissões de intake e de escala remota — então esta lista está
- * vazia hoje. Ela continua existindo como o ponto de extensão: um domínio
- * clínico NOVO com `clinic_id` deve entrar aqui primeiro (fail-closed no
- * purge e `complete: false` no export) e só sair quando
- * `collectTenantExportPayload` de fato o levar no payload. A mesma lista é
- * usada por functions/api/live/governance/_purge.ts: o purge de escopo
- * 'clinic' recusa (EXPORT_MANIFEST_INCOMPLETE) se sobrar qualquer linha da
- * clínica em uma tabela ainda listada aqui.
+ * Domínios que o coletor básico não inclui. As rotas autorizadas podem
+ * solicitar os relatos da família. O manifesto só dá baixa na pendência
+ * quando todas as linhas conferem dentro da transação e a coleta é válida.
+ * A mesma lista bloqueia o expurgo da clínica, inclusive após exportação.
  */
-export const EXPORT_UNCOVERED_CLINIC_TABLES: ReadonlyArray<string> = [];
+export const EXPORT_UNCOVERED_CLINIC_TABLES: ReadonlyArray<string> = [
+  ...familyTables,
+];
 
 /** Só a ausência da tabela consultada representa schema anterior à migração. */
 export function isMissingExportTable(error: unknown, table: string): boolean {
@@ -71,12 +66,12 @@ export function validExportRowCount(row: { n: number } | null): number {
 
 /**
  * Conta, por tabela, quantas linhas da clínica ficam FORA do payload
- * exportado hoje. Tabela ausente neste banco conta como zero — o objetivo é
+ * da coleta básica. Tabela ausente neste banco conta como zero — o objetivo é
  * nunca afirmar incompletude por um schema mais antigo, só pela lacuna real.
- * `tables` tem `EXPORT_UNCOVERED_CLINIC_TABLES` (hoje vazia, ver acima) como
+ * `tables` tem `EXPORT_UNCOVERED_CLINIC_TABLES` (ver acima) como
  * padrão; o parâmetro existe para o teste exercitar as duas ramificações de
- * erro (tabela ausente vs. coluna ausente) mesmo quando a lista real de
- * produção não tem nenhum membro para isso.
+ * erro (tabela ausente vs. coluna ausente) sem depender de quais tabelas a lista real de
+ * de produção contém.
  */
 export async function countExportUncoveredRows(
   db: D1Database,
@@ -114,7 +109,7 @@ export type TenantExportPayloadResult =
       ok: true;
       data: Record<string, unknown>;
       counts: TenantExportCounts;
-      /** Falso quando alguma tabela de EXPORT_UNCOVERED_CLINIC_TABLES tem linha da clínica. */
+      /** Falso quando existem linhas da clínica fora da projeção solicitada. */
       complete: boolean;
       uncoveredCounts: Record<string, number>;
     }
@@ -366,7 +361,7 @@ export async function collectTenantExportPayload(
   db: D1Database,
   env: TenantEnv,
   clinicId: string,
-  options: { enforceSyncLimits: boolean },
+  options: { enforceSyncLimits: boolean; includeFamilyReports?: boolean },
 ): Promise<TenantExportPayloadResult> {
   const coverageFailure = (): TenantExportPayloadResult => ({
     ok: false,
@@ -472,6 +467,42 @@ export async function collectTenantExportPayload(
            AS other_rows`;
   const OTHER_ROWS_BINDS = Array<string>(8).fill(clinicId);
 
+  // A single schema row, as in followupExportSchema: known types only.
+  // The same read is repeated in the transaction to detect migration races.
+  type UncoveredSchema = Record<string, string | null>;
+  const uncoveredSchemaQuery = () => db.prepare(
+    `SELECT ${EXPORT_UNCOVERED_CLINIC_TABLES.map((_, index) =>
+      `(SELECT type FROM sqlite_master WHERE name = ? COLLATE NOCASE) AS t${index}`).join(", ")}`,
+  ).bind(...EXPORT_UNCOVERED_CLINIC_TABLES);
+  const readUncoveredSchema = (row: UncoveredSchema | null | undefined): Array<string | null> | null => {
+    if (!row) return null;
+    const types = EXPORT_UNCOVERED_CLINIC_TABLES.map((_, index) => row[`t${index}`]);
+    return types.every(type => type === "table" || type === null) ? types : null;
+  };
+  let uncoveredSchema: Array<string | null>;
+  try {
+    const discovery = readUncoveredSchema(await uncoveredSchemaQuery().first<UncoveredSchema>());
+    if (!discovery) return coverageFailure();
+    uncoveredSchema = discovery;
+  } catch {
+    return coverageFailure();
+  }
+  const uncoveredPresent = new Set(EXPORT_UNCOVERED_CLINIC_TABLES.filter((_, index) => uncoveredSchema[index] === "table"));
+  type FamilyCount = { n: number; bytes: number };
+  const familyStatements = options.includeFamilyReports
+    ? familyQueries(db, uncoveredPresent, clinicId, options.enforceSyncLimits) : [];
+  const domainCounts = EXPORT_UNCOVERED_CLINIC_TABLES.map(table => uncoveredPresent.has(table)
+    ? familyCount(db, table, clinicId) : db.prepare("SELECT 0 AS n, 0 AS bytes"));
+  const withFamily = (counts: TenantExportCounts, domains: (FamilyCount | null)[]) => {
+    if (!options.includeFamilyReports) return counts;
+    const total = { ...counts };
+    for (const row of domains) {
+      total.otherRows += validExportRowCount(row);
+      total.encryptedBytes += validExportRowCount(row && { n: row.bytes });
+    }
+    return total;
+  };
+
   // Pré-checagem evita carregar um tenant já grande. Não é a autoridade do
   // manifesto: a contagem é relida e validada dentro do snapshot abaixo.
   if (options.enforceSyncLimits) {
@@ -490,7 +521,9 @@ export async function collectTenantExportPayload(
       const followupCounts = await followup.count.first<FollowupCounts>();
       if (!followupCounts) return coverageFailure();
       const totals = withFollowup(normalizeCounts(counts), followupCounts);
-      if (!exportWithinSyncLimits(withDiaries(totals, await diaryExportCounts()))) return tooLarge();
+      const domains = options.includeFamilyReports
+        ? await Promise.all(domainCounts.map(q => q.first<FamilyCount>())) : [];
+      if (!exportWithinSyncLimits(withDiaries(withFamily(totals, domains), await diaryExportCounts()))) return tooLarge();
     } catch {
       return coverageFailure();
     }
@@ -648,18 +681,16 @@ export async function collectTenantExportPayload(
              FROM live_retention_policies WHERE clinic_id = ? LIMIT 1`,
         )
         .bind(clinicId),
-      ...EXPORT_UNCOVERED_CLINIC_TABLES.map((table) =>
-        db
-          .prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE clinic_id = ?`)
-          .bind(clinicId),
-      ),
+      ...domainCounts,
       followupExportSchema(db),
       followup.count,
       followup.agreements,
       followup.changes,
+      uncoveredSchemaQuery(),
+      ...familyStatements,
     ]);
     if (
-      snapshot.length !== followupOffset + 4 ||
+      snapshot.length !== followupOffset + 5 + familyStatements.length ||
       snapshot.some(
         (result) => !result.success || !Array.isArray(result.results),
       )
@@ -687,12 +718,17 @@ export async function collectTenantExportPayload(
       status: 409,
     };
   }
+  const familyResults = snapshot.slice(followupOffset + 5);
   let safeCounts: TenantExportCounts;
   let uncoveredCounts: Record<string, number>;
   const snapshotSchema = rows<FollowupSchema>(followupOffset)[0];
   const followupCounts = rows<FollowupCounts>(followupOffset + 1)[0];
   const followupAgreementRows = rows<FollowupAgreementExportRow>(followupOffset + 2);
   const followupChangeRows = rows<FollowupChangeExportRow>(followupOffset + 3);
+  // Never certify completeness if a pending migration appeared during export.
+  if (JSON.stringify(readUncoveredSchema(rows<UncoveredSchema>(followupOffset + 4)[0])) !== JSON.stringify(uncoveredSchema)) {
+    return coverageFailure();
+  }
   // A migration may have committed after discovery. Verify the schema in the
   // snapshot before accepting any empty projection based on discovery.
   if (!snapshotSchema || snapshotSchema.agreements !== followupSchema.agreements ||
@@ -701,6 +737,7 @@ export async function collectTenantExportPayload(
   }
   try {
     safeCounts = withFollowup(normalizeCounts(rows<CountRow>(1)[0] ?? null), followupCounts);
+    safeCounts = withFamily(safeCounts, domainCounts.map((_, i) => rows<FamilyCount>(19 + i)[0] ?? null));
     // Slot 19 em diante: 9 consultas-base + 8 domínios cobertos por S12B
     // (índices 9-16) + clinic_settings/retention_policy (17-18) vêm antes de
     // qualquer tabela ainda em EXPORT_UNCOVERED_CLINIC_TABLES — ver o batch acima.
@@ -708,17 +745,23 @@ export async function collectTenantExportPayload(
       EXPORT_UNCOVERED_CLINIC_TABLES.map((table, index) => [
         table,
         validExportRowCount(rows<{ n: number }>(19 + index)[0] ?? null),
-      ]),
+      ] as const).filter(([, count]) => count > 0),
     );
   } catch {
     return coverageFailure();
   }
   if (options.enforceSyncLimits && !exportWithinSyncLimits(safeCounts))
     return tooLarge();
+  if (options.includeFamilyReports) {
+    for (const [index, table] of familyTables.entries()) {
+      if ((uncoveredCounts[table] ?? 0) !== familyResults[index].results.length) return coverageFailure();
+      delete uncoveredCounts[table];
+    }
+  }
   if (followupCounts.agreements !== followupAgreementRows.length || followupCounts.changes !== followupChangeRows.length)
     return coverageFailure();
   if (
-    (safeCounts.patients > 0 || safeCounts.events > 0 || followupAgreementRows.length > 0 || followupChangeRows.length > 0) &&
+    (safeCounts.patients > 0 || safeCounts.events > 0 || followupAgreementRows.length > 0 || followupChangeRows.length > 0 || familyResults.some(r => r.results.length > 0)) &&
     !clinicalCryptoReady(env)
   ) {
     return {
@@ -771,6 +814,7 @@ export async function collectTenantExportPayload(
   let documentVersions: unknown[];
   let intakeSubmissions: unknown[];
   let scaleResponses: unknown[];
+  let familyData: Awaited<ReturnType<typeof familyPayload>>;
   let followupData: Awaited<ReturnType<typeof decryptFollowupExport>>;
   try {
     patients = await Promise.all(
@@ -924,6 +968,7 @@ export async function collectTenantExportPayload(
         createdAt: row.created_at,
       })),
     );
+    familyData = await familyPayload(env, clinicId, familyResults);
     followupData = await decryptFollowupExport(env, clinicId, followupAgreementRows, followupChangeRows);
   } catch (error) {
     console.error("[tenant.export] decrypt", error);
@@ -1145,6 +1190,7 @@ export async function collectTenantExportPayload(
       retentionRules,
       diaryEntries,
       ...followupData,
+      ...familyData,
       retentionPolicy: retentionPolicy
         ? {
             retentionDays: retentionPolicy.retention_days,

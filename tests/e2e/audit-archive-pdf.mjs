@@ -35,6 +35,15 @@ try{
  await p.getByTestId("input-paciente").fill("PACIENTE FICTÍCIO DE TESTE");
  await p.getByTestId("textarea-motivoAvaliacao").fill("SIMULAÇÃO DE SOFTWARE. Sem finalidade clínica, sem assinatura e sem emissão.");
  await p.getByRole("button",{name:"Gerar laudo",exact:true}).click();
+ // Gate de emissão do Editor (decisão do titular, 2026-12-20): aprovar o
+ // texto (hash) antes de gerar — sem aprovação+hash, o painel não gera PDF.
+ await p.getByRole("button",{name:"Aprovar este texto para PDF",exact:true}).click();
+ await p.getByText(/Texto aprovado para PDF por/).waitFor();
+ // Trava de QA (decisão do titular, 2026-12-20): esta geração (sem CIDs)
+ // é REPROVADA pela doutrina; a emissão exige a confirmação explícita do
+ // titular (owner, neste fluxo), registrada com quem/papel/quando/hash.
+ await p.getByRole("button",{name:"Confirmar emissão com QA reprovado",exact:true}).click();
+ await p.getByText(/Emissão com QA reprovado confirmada por/).waitFor();
  const save=p.getByRole("button",{name:"PDF sem assinar",exact:true});
  let posts=0,readbacks=0;
  p.on("request",r=>{const u=new URL(r.url());if(r.method()==="GET"&&u.pathname==="/api/live/documents"&&u.searchParams.has("draftArchivedAt"))readbacks++;});

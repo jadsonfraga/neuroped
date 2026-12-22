@@ -1,8 +1,37 @@
 import { useEffect, useState } from "react";
 import { RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  dismissUpdate as recordUpdateDismissal,
+  wasUpdateDismissed as isUpdateDismissed,
+} from "@/lib/swUpdateDismissal";
 
 const VERSION_KEY = "neuroped:sw-version";
+
+// Dispensa do aviso de atualização, lembrada por BUILD neste perfil
+// (localStorage, via lib/swUpdateDismissal): fechar o banner silencia
+// aquela build ao navegar, recarregar e reabrir o app — o poll de 15 min,
+// a volta da aba e o evento "online" reanunciam a mesma build e esbarram
+// na dispensa. Uma build DIFERENTE da dispensada volta a avisar
+// normalmente. Desde a Rodada 3, os dois canais de anúncio usam a mesma
+// identidade (a versão real do worker); a sentinela da Frente 5 (a
+// identidade fictícia do worker em waiting) fazia a dispensa de um canal
+// não valer para o outro e o aviso voltava na mesma sessão.
+function wasUpdateDismissed(version: string): boolean {
+  try {
+    return isUpdateDismissed(localStorage, version);
+  } catch {
+    return false;
+  }
+}
+
+function dismissUpdate(version: string): void {
+  try {
+    recordUpdateDismissal(localStorage, version);
+  } catch {
+    // Sem persistência disponível, a dispensa vale só em memória nesta sessão.
+  }
+}
 
 interface UpdateInfo {
   version: string;
@@ -173,14 +202,40 @@ export function ServiceWorkerManager() {
       } catch {
         // Sem persistência, a atualização ainda pode ser aplicada normalmente.
       }
-      if (previous && previous !== version) setUpdate({ version });
+      if (previous && previous !== version && !wasUpdateDismissed(version)) setUpdate({ version });
+    };
+
+    // Registra a versão ATIVA (resposta do controller) sem anunciar: ela é
+    // a linha de base da próxima comparação, não uma atualização pendente.
+    const recordSeenVersion = (version: string) => {
+      try {
+        localStorage.setItem(VERSION_KEY, version);
+      } catch {
+        // Sem persistência, nada a registrar.
+      }
     };
 
     const handleMessage = (event: MessageEvent) => {
       const version = typeof event.data?.version === "string" ? event.data.version : "";
       if (!version) return;
-      if (event.data?.type === "SW_UPDATED" || event.data?.type === "SW_VERSION") {
+      if (event.data?.type === "SW_UPDATED") {
         rememberVersion(version);
+        return;
+      }
+      if (event.data?.type === "SW_VERSION") {
+        // A resposta ao GET_VERSION pode vir do worker ATIVO (pergunta ao
+        // controller: é a versão corrente — só registra, nunca anuncia) ou
+        // do worker em WAITING (pergunta do announceWaiting: é a
+        // atualização pendente — anuncia pela identidade real). Separar
+        // pela origem é o que impede anúncio e dispensa de disputarem
+        // identidades diferentes para a mesma build.
+        const waiting = registrationRef?.waiting;
+        const source = event.source as ServiceWorker | null;
+        if (waiting && source && source !== waiting) {
+          recordSeenVersion(version);
+        } else {
+          rememberVersion(version);
+        }
       }
     };
 
@@ -212,10 +267,13 @@ export function ServiceWorkerManager() {
         .then(async (registration) => {
           registrationRef = registration;
           askCurrentVersion();
-          // Worker novo aguardando (sem assumir a aba): só avisa no banner.
+          // Worker novo aguardando (sem assumir a aba): pede a versão REAL
+          // dele ao próprio worker. A resposta volta como SW_VERSION com a
+          // origem identificada (o waiting) e o anúncio nasce dela, com a
+          // identidade única da build — nada de sentinela.
           const announceWaiting = () => {
             if (registration.waiting && navigator.serviceWorker.controller) {
-              setUpdate({ version: "aguardando-confirmacao" });
+              registration.waiting.postMessage({ type: "GET_VERSION" });
             }
           };
           announceWaiting();
@@ -300,7 +358,7 @@ export function ServiceWorkerManager() {
       >
         {confirmingUnsaved ? "Atualizar mesmo assim" : "Atualizar"}
       </Button>
-      <Button variant="ghost" size="icon" onClick={() => { setUpdate(null); setConfirmingUnsaved(false); }} aria-label="Fechar aviso de atualização" className="h-11 w-11 shrink-0">
+      <Button variant="ghost" size="icon" onClick={() => { dismissUpdate(update.version); setUpdate(null); setConfirmingUnsaved(false); }} aria-label="Fechar aviso de atualização" className="h-11 w-11 shrink-0">
         <X className="h-4 w-4" />
       </Button>
     </aside>

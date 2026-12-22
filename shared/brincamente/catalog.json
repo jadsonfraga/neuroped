@@ -1,0 +1,772 @@
+[
+  {
+    "id": "iguais-da-sala",
+    "group": "pareamento-identico",
+    "title": "Cadê o igual?",
+    "level": "primeiros-passos",
+    "fromBand": "b08",
+    "toBand": "b11",
+    "guide": {
+      "present": "Mostre o modelo. Diga “qual é igual a este?” e espere um pouco sem apontar para as opções.",
+      "observe": "Observe se ela aponta, nomeia ou mostra a escolha de outro jeito. Anote que ajuda você ofereceu.",
+      "whenToStop": "Se ela virar o rosto, empurrar o material ou pedir para sair, ofereça uma pausa sem insistir.",
+      "praise": "“Você olhou e me mostrou sua escolha. Obrigado por brincar comigo!”",
+      "withoutScreen": "Use duas meias iguais e uma diferente. Deixe um modelo na sua mão e as duas opções na mesa."
+    },
+    "rounds": [
+      {
+        "prompt": "Qual figura é igual ao modelo?",
+        "stimulus": {
+          "label": "Bola",
+          "symbol": "⚽"
+        },
+        "options": [
+          {
+            "label": "Bola",
+            "symbol": "⚽"
+          },
+          {
+            "label": "Sapato",
+            "symbol": "👟"
+          }
+        ]
+      },
+      {
+        "prompt": "Agora encontre a figura igual.",
+        "stimulus": {
+          "label": "Copo",
+          "symbol": "🥛"
+        },
+        "options": [
+          {
+            "label": "Livro",
+            "symbol": "📕"
+          },
+          {
+            "label": "Copo",
+            "symbol": "🥛"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "iguais-com-distratores",
+    "group": "pareamento-identico",
+    "title": "Gêmeos escondidos",
+    "level": "mais-escolhas",
+    "fromBand": "b10",
+    "toBand": "b13",
+    "guide": {
+      "present": "Mostre a figura de cima e diga “procure a cópia”. Não antecipe qual lado tem a cópia.",
+      "observe": "Observe se ela compara os detalhes antes de escolher ou se precisa que o modelo fique mais perto.",
+      "whenToStop": "Pare se a busca estiver cansativa. Não saia repetindo a mesma rodada para obter outra escolha.",
+      "praise": "“Gostei de como você procurou. Podemos tentar de outro jeito na próxima vez.”",
+      "withoutScreen": "Recorte pares de desenhos e coloque duas figuras diferentes junto da cópia. Use cartões grandes."
+    },
+    "rounds": [
+      {
+        "prompt": "Qual destas figuras é a cópia do gato?",
+        "stimulus": {
+          "label": "Gato",
+          "symbol": "🐱"
+        },
+        "options": [
+          {
+            "label": "Bola",
+            "symbol": "⚽"
+          },
+          {
+            "label": "Gato",
+            "symbol": "🐱"
+          },
+          {
+            "label": "Peixe",
+            "symbol": "🐟"
+          }
+        ]
+      },
+      {
+        "prompt": "Encontre a figura que repete o modelo.",
+        "stimulus": {
+          "label": "Guarda-chuva",
+          "symbol": "☂"
+        },
+        "options": [
+          {
+            "label": "Chuva",
+            "symbol": "🌧"
+          },
+          {
+            "label": "Sol",
+            "symbol": "☀"
+          },
+          {
+            "label": "Guarda-chuva",
+            "symbol": "☂"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "duplas-da-rotina",
+    "group": "pareamento-relacao",
+    "title": "O que combina?",
+    "level": "primeiros-passos",
+    "fromBand": "b09",
+    "toBand": "b12",
+    "guide": {
+      "present": "Diga “qual destes costuma aparecer com isto?” e espere. Aceite que ela explique uma associação inesperada.",
+      "observe": "Observe se relaciona os objetos pelo uso, pela aparência ou por uma lembrança da rotina.",
+      "whenToStop": "Pare se a criança ficar incomodada. Não transforme a conversa numa cobrança pela resposta esperada.",
+      "praise": "“Você me contou como pensou. Foi divertido descobrir sua ideia.”",
+      "withoutScreen": "Mostre um sapato e ofereça uma meia e uma colher grande, sempre sob supervisão."
+    },
+    "rounds": [
+      {
+        "prompt": "O que costuma combinar com chuva?",
+        "stimulus": {
+          "label": "Chuva",
+          "symbol": "🌧"
+        },
+        "options": [
+          {
+            "label": "Guarda-chuva",
+            "symbol": "☂"
+          },
+          {
+            "label": "Sapato",
+            "symbol": "👟"
+          }
+        ]
+      },
+      {
+        "prompt": "O que você usa para beber?",
+        "stimulus": {
+          "label": "Água",
+          "symbol": "💧"
+        },
+        "options": [
+          {
+            "label": "Livro",
+            "symbol": "📕"
+          },
+          {
+            "label": "Copo",
+            "symbol": "🥛"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "duplas-historias",
+    "group": "pareamento-relacao",
+    "title": "Duplas de uma história",
+    "level": "mais-escolhas",
+    "fromBand": "b11",
+    "toBand": "b14",
+    "guide": {
+      "present": "Conte a situação em uma frase. Disponibilize as figuras e escute o motivo da escolha se ela quiser explicar.",
+      "observe": "Observe se ela usa a finalidade dos objetos para relacioná-los e quais pistas a ajudam.",
+      "whenToStop": "Se a história distrair ou cansar, passe a outra atividade, sem exigir explicação verbal.",
+      "praise": "“Você imaginou uma solução. Gostei de ouvir a sua ideia!”",
+      "withoutScreen": "Encene estar perto da porta e precisar sair na chuva. Ofereça desenhos grandes de objetos da casa."
+    },
+    "rounds": [
+      {
+        "prompt": "Começou a chover no caminho. O que levar para se proteger?",
+        "stimulus": {
+          "label": "Chuva",
+          "symbol": "🌧"
+        },
+        "options": [
+          {
+            "label": "Copo",
+            "symbol": "🥛"
+          },
+          {
+            "label": "Guarda-chuva",
+            "symbol": "☂"
+          },
+          {
+            "label": "Livro",
+            "symbol": "📕"
+          }
+        ]
+      },
+      {
+        "prompt": "Vamos brincar de biblioteca. O que você escolheria para emprestar?",
+        "stimulus": {
+          "label": "Biblioteca",
+          "symbol": "📚"
+        },
+        "options": [
+          {
+            "label": "Bola",
+            "symbol": "⚽"
+          },
+          {
+            "label": "Sapato",
+            "symbol": "👟"
+          },
+          {
+            "label": "Livro",
+            "symbol": "📕"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lembra-duas",
+    "group": "memoria-visual",
+    "title": "Olhou, guardou!",
+    "level": "primeiros-passos",
+    "fromBand": "b09",
+    "toBand": "b12",
+    "guide": {
+      "present": "Mostre a figura inicial. Quando a criança disser que está pronta, esconda o modelo e só então apresente as opções.",
+      "observe": "Observe se ela pede para rever a imagem ou usa gestos. Rever faz parte da brincadeira.",
+      "whenToStop": "Se esconder o modelo causar desconforto, mostre de novo ou termine sem avaliar desempenho.",
+      "praise": "“Você me mostrou o que lembrou. Podemos olhar de novo juntos.”",
+      "withoutScreen": "Mostre um objeto conhecido, cubra-o com pano e apresente dois objetos para a criança escolher."
+    },
+    "rounds": [
+      {
+        "prompt": "Depois de esconder o modelo, mostre as opções.",
+        "stimulus": {
+          "label": "Peixe",
+          "symbol": "🐟"
+        },
+        "options": [
+          {
+            "label": "Peixe",
+            "symbol": "🐟"
+          },
+          {
+            "label": "Gato",
+            "symbol": "🐱"
+          }
+        ]
+      },
+      {
+        "prompt": "Agora procure o objeto que apareceu antes.",
+        "stimulus": {
+          "label": "Livro",
+          "symbol": "📕"
+        },
+        "options": [
+          {
+            "label": "Copo",
+            "symbol": "🥛"
+          },
+          {
+            "label": "Livro",
+            "symbol": "📕"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lembra-tres",
+    "group": "memoria-visual",
+    "title": "Detetive das figuras",
+    "level": "mais-escolhas",
+    "fromBand": "b11",
+    "toBand": "b14",
+    "guide": {
+      "present": "Mostre o modelo sem cronometrar. Esconda a figura com a autorização da criança e apresente três opções.",
+      "observe": "Observe se olhar com calma, repetir o nome ou ver a figura novamente facilita a escolha.",
+      "whenToStop": "Se ela pedir para parar, encerre. Não reduza o tempo nem prolongue para dificultar.",
+      "praise": "“Você escolheu como queria lembrar. Obrigado por me mostrar.”",
+      "withoutScreen": "Faça o mesmo com três objetos diferentes numa bandeja e uma folha grande para cobrir o modelo."
+    },
+    "rounds": [
+      {
+        "prompt": "Escolha a figura que estava na pista.",
+        "stimulus": {
+          "label": "Quadrado azul",
+          "symbol": "🟦"
+        },
+        "options": [
+          {
+            "label": "Círculo azul",
+            "symbol": "🔵"
+          },
+          {
+            "label": "Quadrado azul",
+            "symbol": "🟦"
+          },
+          {
+            "label": "Triângulo vermelho",
+            "symbol": "🔺"
+          }
+        ]
+      },
+      {
+        "prompt": "Qual objeto apareceu antes de escondermos a figura?",
+        "stimulus": {
+          "label": "Sapato",
+          "symbol": "👟"
+        },
+        "options": [
+          {
+            "label": "Bola",
+            "symbol": "⚽"
+          },
+          {
+            "label": "Livro",
+            "symbol": "📕"
+          },
+          {
+            "label": "Sapato",
+            "symbol": "👟"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ouca-escolha",
+    "group": "atencao-instrucao",
+    "title": "Um pedido de cada vez",
+    "level": "primeiros-passos",
+    "fromBand": "b08",
+    "toBand": "b12",
+    "guide": {
+      "present": "Leia o pedido uma vez, sem apontar. Se precisar repetir, use a mesma frase e dê mais tempo.",
+      "observe": "Observe se ela acompanha o pedido e se funciona melhor com fala, gesto ou com as duas pistas.",
+      "whenToStop": "Se estiver difícil ouvir ou se ela se cansar, diminua o barulho ou encerre a brincadeira.",
+      "praise": "“Obrigado por brincar e me mostrar do seu jeito.”",
+      "withoutScreen": "Coloque um livro e uma bola grandes na mesa e faça um pedido curto sem apontar."
+    },
+    "rounds": [
+      {
+        "prompt": "Mostre o objeto que a gente chuta.",
+        "stimulus": {
+          "label": "Pedido do adulto",
+          "symbol": "✦"
+        },
+        "options": [
+          {
+            "label": "Bola",
+            "symbol": "⚽"
+          },
+          {
+            "label": "Livro",
+            "symbol": "📕"
+          }
+        ]
+      },
+      {
+        "prompt": "Mostre o objeto que usamos para calçar.",
+        "stimulus": {
+          "label": "Pedido do adulto",
+          "symbol": "✦"
+        },
+        "options": [
+          {
+            "label": "Copo",
+            "symbol": "🥛"
+          },
+          {
+            "label": "Sapato",
+            "symbol": "👟"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "selecao-duas-pistas",
+    "group": "atencao-instrucao",
+    "title": "Missão de duas pistas",
+    "level": "mais-escolhas",
+    "fromBand": "b11",
+    "toBand": "b14",
+    "guide": {
+      "present": "Faça a frase inteira com calma. Se for preciso, divida em duas pistas, sem apressar.",
+      "observe": "Observe se ela usa cada pista e se a escolha muda quando o pedido é dividido.",
+      "whenToStop": "Pare se a criança cansar ou pedir ajuda para acabar. Não cobre rapidez nem contato visual.",
+      "praise": "“Você ficou atento às pistas. Obrigado por topar a missão!”",
+      "withoutScreen": "Desenhe três formas grandes. Faça uma pista sobre a cor e outra sobre a forma, dando tempo de olhar."
+    },
+    "rounds": [
+      {
+        "prompt": "Mostre a figura que é azul e redonda.",
+        "stimulus": {
+          "label": "Duas pistas",
+          "symbol": "✦"
+        },
+        "options": [
+          {
+            "label": "Quadrado azul",
+            "symbol": "🟦"
+          },
+          {
+            "label": "Círculo azul",
+            "symbol": "🔵"
+          },
+          {
+            "label": "Círculo vermelho",
+            "symbol": "🔴"
+          }
+        ]
+      },
+      {
+        "prompt": "Mostre a figura que é vermelha e tem três pontas.",
+        "stimulus": {
+          "label": "Duas pistas",
+          "symbol": "✦"
+        },
+        "options": [
+          {
+            "label": "Círculo vermelho",
+            "symbol": "🔴"
+          },
+          {
+            "label": "Quadrado verde",
+            "symbol": "🟩"
+          },
+          {
+            "label": "Triângulo vermelho",
+            "symbol": "🔺"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "carinhas-e-cenas",
+    "group": "emocoes",
+    "title": "Como foi para ele?",
+    "level": "primeiros-passos",
+    "fromBand": "b09",
+    "toBand": "b12",
+    "guide": {
+      "present": "Conte a cena sem imitar uma cara de forma exagerada. Pergunte como o personagem pode ter se sentido.",
+      "observe": "Observe as pistas que a criança usa. Emoções diferentes podem fazer sentido para a mesma situação.",
+      "whenToStop": "Se o tema lembrar algo desagradável, troque de história ou pare. Não peça que fale de si.",
+      "praise": "“Faz sentido pensar nisso. Gostei de descobrir como você viu a história.”",
+      "withoutScreen": "Use bonecos e conte uma cena curta com final aberto. Deixe que a criança escolha como mostrar o sentimento."
+    },
+    "rounds": [
+      {
+        "prompt": "O personagem encontrou seu brinquedo favorito. Como ele pode ter se sentido?",
+        "stimulus": {
+          "label": "Brinquedo encontrado",
+          "symbol": "🧸"
+        },
+        "options": [
+          {
+            "label": "Alegria",
+            "symbol": "☺"
+          },
+          {
+            "label": "Tristeza",
+            "symbol": "☹"
+          }
+        ]
+      },
+      {
+        "prompt": "O desenho do personagem rasgou. Como ele pode ter se sentido?",
+        "stimulus": {
+          "label": "Desenho rasgado",
+          "symbol": "✂"
+        },
+        "options": [
+          {
+            "label": "Tristeza",
+            "symbol": "☹"
+          },
+          {
+            "label": "Alegria",
+            "symbol": "☺"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "emocao-mais-de-uma",
+    "group": "emocoes",
+    "title": "Mais de um jeito de sentir",
+    "level": "mais-escolhas",
+    "fromBand": "b12",
+    "toBand": "b15",
+    "guide": {
+      "present": "Leia a cena e explique que não há resposta única. Convide a criança a justificar só se tiver vontade.",
+      "observe": "Observe se ela considera mais de uma possibilidade ou aponta alguma pista da história.",
+      "whenToStop": "Se a criança disser que não quer, acolha e encerre. Não peça exemplos privados ou dolorosos.",
+      "praise": "“Você lembrou que pessoas diferentes podem sentir coisas diferentes.”",
+      "withoutScreen": "Inventem uma história com personagens fictícios e escrevam ou desenhem possibilidades em cartões."
+    },
+    "rounds": [
+      {
+        "prompt": "O personagem ouviu “surpresa!” quando abriu a porta. O que ele pode ter sentido?",
+        "stimulus": {
+          "label": "Porta aberta",
+          "symbol": "🚪"
+        },
+        "options": [
+          {
+            "label": "Alegria",
+            "symbol": "☺"
+          },
+          {
+            "label": "Surpresa",
+            "symbol": "😮"
+          },
+          {
+            "label": "Raiva",
+            "symbol": "😠"
+          }
+        ]
+      },
+      {
+        "prompt": "O jogo acabou antes de o personagem brincar. Como ele pode ter ficado?",
+        "stimulus": {
+          "label": "Fim do jogo",
+          "symbol": "♟"
+        },
+        "options": [
+          {
+            "label": "Tristeza",
+            "symbol": "☹"
+          },
+          {
+            "label": "Raiva",
+            "symbol": "😠"
+          },
+          {
+            "label": "Surpresa",
+            "symbol": "😮"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "formas-na-casa",
+    "group": "cores-formas",
+    "title": "Que forma é essa?",
+    "level": "primeiros-passos",
+    "fromBand": "b08",
+    "toBand": "b12",
+    "guide": {
+      "present": "Mostre as formas e leia a pergunta. Você pode nomear as opções para facilitar o acesso.",
+      "observe": "Observe se a criança usa o contorno, a cor ou o nome para escolher. Não cobre que ela fale.",
+      "whenToStop": "Pare se a distinção visual estiver desconfortável; apresente objetos reais em vez da tela.",
+      "praise": "“Você encontrou uma forma para me mostrar. Vamos procurar outra na casa outro dia?”",
+      "withoutScreen": "Compare uma tampa grande redonda com um papel quadrado. Use contornos visíveis e fundo simples."
+    },
+    "rounds": [
+      {
+        "prompt": "Qual destas figuras é um círculo?",
+        "stimulus": {
+          "label": "Formas",
+          "symbol": "◈"
+        },
+        "options": [
+          {
+            "label": "Círculo azul",
+            "symbol": "🔵"
+          },
+          {
+            "label": "Quadrado azul",
+            "symbol": "🟦"
+          }
+        ]
+      },
+      {
+        "prompt": "Qual destas figuras é um quadrado?",
+        "stimulus": {
+          "label": "Formas",
+          "symbol": "◈"
+        },
+        "options": [
+          {
+            "label": "Triângulo vermelho",
+            "symbol": "🔺"
+          },
+          {
+            "label": "Quadrado verde",
+            "symbol": "🟩"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "formas-e-cores",
+    "group": "cores-formas",
+    "title": "Formas de várias cores",
+    "level": "mais-escolhas",
+    "fromBand": "b10",
+    "toBand": "b14",
+    "guide": {
+      "present": "Convide a agrupar pela forma primeiro e pela cor em outra rodada. Não use cor como única pista.",
+      "observe": "Observe se ela consegue manter a regra ou se precisa que o adulto repita ou nomeie as opções.",
+      "whenToStop": "Se a imagem ou a leitura atrapalhar, vá para cartões de alto contraste e encerre quando pedir.",
+      "praise": "“Você tentou separar de um jeito novo. Gostei de brincar junto.”",
+      "withoutScreen": "Ofereça círculos e quadrados com contornos diferentes. Escreva o nome da cor junto, se for útil."
+    },
+    "rounds": [
+      {
+        "prompt": "Que outra figura tem a mesma forma, mesmo com outra cor?",
+        "stimulus": {
+          "label": "Círculo azul",
+          "symbol": "🔵"
+        },
+        "options": [
+          {
+            "label": "Círculo vermelho",
+            "symbol": "🔴"
+          },
+          {
+            "label": "Quadrado azul",
+            "symbol": "🟦"
+          },
+          {
+            "label": "Quadrado verde",
+            "symbol": "🟩"
+          }
+        ]
+      },
+      {
+        "prompt": "Que outra figura tem a mesma cor, mesmo com outra forma?",
+        "stimulus": {
+          "label": "Quadrado azul",
+          "symbol": "🟦"
+        },
+        "options": [
+          {
+            "label": "Quadrado verde",
+            "symbol": "🟩"
+          },
+          {
+            "label": "Triângulo vermelho",
+            "symbol": "🔺"
+          },
+          {
+            "label": "Círculo azul",
+            "symbol": "🔵"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "letras-e-numeros-inicio",
+    "group": "letras-numeros",
+    "title": "Duas marcas conhecidas",
+    "level": "primeiros-passos",
+    "fromBand": "b11",
+    "toBand": "b13",
+    "guide": {
+      "present": "Mostre o símbolo original e diga como ele se chama. Convide a encontrar o mesmo símbolo.",
+      "observe": "Observe se ela usa o desenho, o nome ou alguma referência familiar; não avalie leitura.",
+      "whenToStop": "Se não conhece as marcas ou não quer brincar, mostre os nomes e termine sem corrigir.",
+      "praise": "“Você encontrou um jeito de comparar os sinais. Obrigado por brincar!”",
+      "withoutScreen": "Escreva letras e números grandes em papel. Use primeiro marcas familiares para a criança."
+    },
+    "rounds": [
+      {
+        "prompt": "Encontre a mesma letra do cartão.",
+        "stimulus": {
+          "label": "Letra A",
+          "symbol": "A"
+        },
+        "options": [
+          {
+            "label": "Letra A",
+            "symbol": "A"
+          },
+          {
+            "label": "Letra M",
+            "symbol": "M"
+          }
+        ]
+      },
+      {
+        "prompt": "Encontre o mesmo número do cartão.",
+        "stimulus": {
+          "label": "Número 2",
+          "symbol": "2"
+        },
+        "options": [
+          {
+            "label": "Número 1",
+            "symbol": "1"
+          },
+          {
+            "label": "Número 2",
+            "symbol": "2"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "letras-e-numeros-escolhas",
+    "group": "letras-numeros",
+    "title": "Caça aos símbolos",
+    "level": "mais-escolhas",
+    "fromBand": "b12",
+    "toBand": "b15",
+    "guide": {
+      "present": "Leia o pedido sem apontar. Se for útil, mostre um exemplo diferente antes da rodada.",
+      "observe": "Observe como ela escuta e compara as opções. Um pedido repetido é apoio, não erro.",
+      "whenToStop": "Se a tarefa lembrar uma cobrança escolar ou causar frustração, faça pausa e mude a brincadeira.",
+      "praise": "“Foi bom explorar esses símbolos com você, do seu jeito.”",
+      "withoutScreen": "Procurem letras e números em embalagens limpas; coloque um papel com cada opção ao lado."
+    },
+    "rounds": [
+      {
+        "prompt": "Mostre a letra que abre a palavra “mesa”.",
+        "stimulus": {
+          "label": "Pedido do adulto",
+          "symbol": "✦"
+        },
+        "options": [
+          {
+            "label": "Letra S",
+            "symbol": "S"
+          },
+          {
+            "label": "Letra M",
+            "symbol": "M"
+          },
+          {
+            "label": "Letra A",
+            "symbol": "A"
+          }
+        ]
+      },
+      {
+        "prompt": "Mostre o número que vem depois do dois.",
+        "stimulus": {
+          "label": "Pedido do adulto",
+          "symbol": "✦"
+        },
+        "options": [
+          {
+            "label": "Número 1",
+            "symbol": "1"
+          },
+          {
+            "label": "Número 2",
+            "symbol": "2"
+          },
+          {
+            "label": "Número 3",
+            "symbol": "3"
+          }
+        ]
+      }
+    ]
+  }
+]

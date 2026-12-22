@@ -74,6 +74,12 @@ const GOVERNANCE_PATIENT_REFERENCES: ReadonlyArray<string> = [
  */
 const UNREACHABLE_PATIENT_TABLES = [
   { table: "appointments", tenantScoped: false },
+  // Não alcançar por cascata enquanto retenção e exportação da nova
+  // superfície não estiverem aprovadas e comprovadas no executor.
+  { table: "live_brincamente_releases", tenantScoped: true },
+  { table: "live_brincamente_sessions", tenantScoped: true },
+  { table: "live_followup_programs", tenantScoped: true },
+  { table: "live_followup_checkins", tenantScoped: true },
   ...FOLLOWUP_CLINICAL_TABLES.map(table => ({ table, tenantScoped: true })),
 ];
 

@@ -64,7 +64,11 @@ seria declaração que não descreve o uso real.
 3. Declarar 18+ sem mudar o app: **não recomendado** (declaração imprecisa,
    risco de rejeição ou remoção).
 
-Até a decisão, a ficha não deve ser enviada com público marcado.
+**Decisão do Dr. Jadson em 2026-12-17: caminho 1.** O app abre o site com
+`?app=android` (`startUrl` do modelo); `client/src/lib/androidApp.ts` marca
+só aquela aba e esconde as quatro rotas da última linha (menu, Espaço das
+Famílias, Portal e Plano da Família; quem digita a rota volta a `/familia`).
+No navegador nada muda. Teste: `tests/unit/android-app-hidden-routes.test.ts`.
 
 ## 3. Conta de teste para o revisor do Google
 
