@@ -23,6 +23,9 @@ import {
   schemaSha256,
   wranglerErrorText,
   COUNT_COLUMNS_PER_STATEMENT,
+  reorderDump,
+  importErrorSummary,
+  orderTablesByForeignKeys,
 } from "../../scripts/dr/restore-copy.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -154,6 +157,62 @@ assert.equal(compare(baseline, lost, { tolerateDrift: true }).pass, true, "produ
   ].join("\n");
   const loaded = await baselineFromDump(reordered);
   assert.deepEqual(loaded.counts, { child_rows: 1, parent_rows: 1 }, "ordem de criação não impede a conferência");
+}
+
+// 5c) Backup regravado na ordem das chaves estrangeiras para o import no D1.
+{
+  const reordered = [
+    "PRAGMA defer_foreign_keys=TRUE;",
+    "CREATE TABLE child_rows (id TEXT PRIMARY KEY, parent_id TEXT REFERENCES parent_rows(id), note TEXT, b BLOB);",
+    "INSERT INTO child_rows VALUES('f-sint-1','m-sint-1','texto com ''aspas'' e\nquebra; e ponto-e-vírgula',X'00FF');",
+    "INSERT INTO child_rows VALUES('f-sint-2',NULL,NULL,NULL);",
+    "CREATE TABLE parent_rows (id TEXT PRIMARY KEY, up TEXT GENERATED ALWAYS AS (upper(id)) VIRTUAL);",
+    "INSERT INTO parent_rows (id) VALUES('m-sint-1');",
+    "CREATE INDEX idx_child_parent ON child_rows(parent_id);",
+    "CREATE VIEW v_child AS SELECT id FROM child_rows;",
+  ].join("\n");
+  const rewritten = await reorderDump(reordered);
+  assert.ok(
+    rewritten.indexOf("CREATE TABLE parent_rows") < rewritten.indexOf("CREATE TABLE child_rows"),
+    "mãe antes da filha",
+  );
+  assert.ok(rewritten.indexOf("CREATE INDEX") > rewritten.lastIndexOf("INSERT INTO"), "índices depois das linhas");
+  // Importar com chave estrangeira LIGADA (como o D1 faz) não falha mais.
+  const { DatabaseSync } = await import("node:sqlite");
+  const strict = new DatabaseSync(":memory:", { enableForeignKeyConstraints: true });
+  assert.throws(() => strict.exec(reordered), /no such table/, "o export original falharia no D1");
+  const strict2 = new DatabaseSync(":memory:", { enableForeignKeyConstraints: true });
+  strict2.exec(rewritten);
+  const before = await baselineFromDump(reordered);
+  const after = await baselineFromDump(rewritten);
+  assert.deepEqual(after.counts, before.counts, "mesmas contagens");
+  assert.equal(after.schemaSha256, before.schemaSha256, "mesmo esquema");
+  assert.equal(
+    strict2.prepare("SELECT note, hex(b) AS h FROM child_rows WHERE id='f-sint-1'").get().h,
+    "00FF",
+    "blob preservado",
+  );
+  assert.match(strict2.prepare("SELECT note FROM child_rows WHERE id='f-sint-1'").get().note, /aspas' e\nquebra; e/);
+  strict.close();
+  strict2.close();
+
+  assert.deepEqual(
+    orderTablesByForeignKeys(["a", "b", "c"], (t) => ({ a: ["c"], b: ["a"], c: [] })[t]),
+    ["c", "a", "b"],
+  );
+  assert.deepEqual(
+    orderTablesByForeignKeys(["x", "y"], (t) => ({ x: ["y"], y: ["x"] })[t]),
+    ["x", "y"],
+    "ciclo mantém a ordem original",
+  );
+
+  const log = "✘ [ERROR] no such table: main.parent_rows: SQLITE_ERROR\n" +
+    "near \"DADO-SENSIVEL-SINTETICO\": syntax error: SQLITE_ERROR\n[code: 7500]";
+  const summary = importErrorSummary(log);
+  assert.match(summary, /no such table: main\.parent_rows/);
+  assert.match(summary, /código da API 7500/);
+  assert.doesNotMatch(summary, /DADO-SENSIVEL-SINTETICO|near/);
+  assert.equal(importErrorSummary("qualquer coisa"), "motivo não exibido para não expor dado");
 }
 
 const missingIndex = observedFrom(wrap([{ clinics: 1, live_patients: 2 }]), wrap(schemaRows.slice(1)));

@@ -22,7 +22,7 @@
  *                                    viva, que recebe escritas durante o run)
  */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 const TABLE_NAME = /^[A-Za-z0-9_]+$/;
 
@@ -146,6 +146,104 @@ export async function baselineFromDump(sqlText) {
   }
 }
 
+function quoteIdent(name) {
+  return `"${String(name).replace(/"/g, '""')}"`;
+}
+
+/**
+ * Ordena as tabelas para que cada uma venha depois das que ela referencia
+ * por chave estrangeira. Ciclo ou referência a tabela ausente: a tabela
+ * entra na ordem original, depois das que já se resolveram.
+ */
+export function orderTablesByForeignKeys(tables, depsOf) {
+  const pending = [...tables];
+  const done = new Set();
+  const ordered = [];
+  let progressed = true;
+  while (pending.length > 0 && progressed) {
+    progressed = false;
+    for (let i = 0; i < pending.length; i += 1) {
+      const name = pending[i];
+      const deps = (depsOf(name) ?? []).filter((dep) => dep !== name && tables.includes(dep));
+      if (deps.every((dep) => done.has(dep))) {
+        ordered.push(name);
+        done.add(name);
+        pending.splice(i, 1);
+        i -= 1;
+        progressed = true;
+      }
+    }
+  }
+  return [...ordered, ...pending];
+}
+
+/**
+ * Regrava o backup numa ordem que o D1 aceita importar. O export do D1 lista
+ * as tabelas na ordem de criação; depois de uma reconstrução de tabela, uma
+ * tabela-filha (com linhas) pode vir antes da mãe, e o D1 recusa o INSERT
+ * ("no such table: main.<mãe>"). Aqui: todas as tabelas na ordem das chaves
+ * estrangeiras, cada uma com suas linhas (valores pelo quote() do SQLite),
+ * depois índices, gatilhos e visões. Nada é impresso; o arquivo de saída
+ * fica no diretório efêmero do job.
+ */
+export async function reorderDump(sqlText) {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(":memory:", { enableForeignKeyConstraints: false });
+  try {
+    db.exec(sqlText);
+    const objects = db
+      .prepare(
+        "SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL " +
+          "AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY rowid",
+      )
+      .all();
+    const tableSql = new Map(objects.filter((o) => o.type === "table").map((o) => [o.name, o.sql]));
+    const tables = [...tableSql.keys()];
+    const deps = new Map(
+      tables.map((name) => [
+        name,
+        db.prepare(`PRAGMA foreign_key_list(${quoteIdent(name)})`).all().map((row) => row.table),
+      ]),
+    );
+    const out = ["PRAGMA defer_foreign_keys=TRUE;"];
+    for (const name of orderTablesByForeignKeys(tables, (t) => deps.get(t))) {
+      out.push(`${tableSql.get(name)};`);
+      const columns = db
+        .prepare(`PRAGMA table_xinfo(${quoteIdent(name)})`)
+        .all()
+        .filter((col) => Number(col.hidden) === 0)
+        .map((col) => col.name);
+      if (columns.length === 0) continue;
+      const head = `INSERT INTO ${quoteIdent(name)} (${columns.map(quoteIdent).join(",")}) VALUES(`;
+      const select =
+        `SELECT ${columns.map((col) => `quote(${quoteIdent(col)})`).join(" || ',' || ")} AS v ` +
+        `FROM ${quoteIdent(name)}`;
+      for (const row of db.prepare(select).iterate()) out.push(`${head}${row.v});`);
+    }
+    for (const type of ["index", "trigger", "view"]) {
+      for (const object of objects.filter((o) => o.type === type)) out.push(`${object.sql};`);
+    }
+    return `${out.join("\n")}\n`;
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Do log da importação, só as mensagens de esquema da lista segura (nome de
+ * tabela/coluna) e códigos de erro da API; o resto do log nunca sai.
+ */
+export function importErrorSummary(raw) {
+  const text = String(raw).replace(/\u001b\[[0-9;]*m/g, "");
+  const found = new Set();
+  for (const match of text.matchAll(/([^\n:]+(?::[^\n:]+)?): SQLITE_[A-Z_]+/g)) {
+    const message = match[1].replace(/^.*\[ERROR\]\s*/, "").trim();
+    if (SCHEMA_ONLY_SQLITE_ERRORS.some((pattern) => pattern.test(message))) found.add(message);
+  }
+  for (const match of text.matchAll(/\[code: (\d{3,6})\]/g)) found.add(`código da API ${match[1]}`);
+  return found.size > 0 ? [...found].slice(0, 5).join("; ") : "motivo não exibido para não expor dado";
+}
+
 export function observedFrom(countsRaw, schemaRaw) {
   const counts = {};
   for (const row of wranglerRows(countsRaw)) {
@@ -187,6 +285,19 @@ async function main(argv) {
       process.stdout.write(buildCountSql(baseline.tables));
       return 0;
     }
+    case "reorder": {
+      let sql;
+      try {
+        sql = await reorderDump(readFileSync(args[0], "utf8"));
+      } catch (error) {
+        throw new Error(`o backup não pôde ser reordenado: ${safeSqliteError(error)}.`);
+      }
+      writeFileSync(args[1], sql, { mode: 0o600 });
+      return 0;
+    }
+    case "import-error":
+      console.error(`Import na cópia falhou: ${importErrorSummary(readFileSync(args[0], "utf8"))}`);
+      return 0;
     case "wrangler-error":
       console.error(`Wrangler recusou a consulta: ${wranglerErrorText(readFileSync(args[0], "utf8"))}`);
       return 0;
@@ -212,7 +323,7 @@ async function main(argv) {
       return result.pass ? 0 : 1;
     }
     default:
-      console.error("Modo inválido. Use baseline | count-sql | schema-sql | observed | compare | wrangler-error.");
+      console.error("Modo inválido. Use baseline | count-sql | schema-sql | observed | compare | reorder | import-error | wrangler-error.");
       return 2;
   }
 }
