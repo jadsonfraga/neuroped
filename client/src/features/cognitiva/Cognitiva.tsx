@@ -167,7 +167,8 @@ export default function Cognitiva() {
 
   const patient = patients.find((candidate) => candidate.id === patientId);
   const birthMonths = patient?.profile?.birthDate ? monthsBetween(patient.profile.birthDate) : null;
-  const manualMonths = years.trim() === "" ? null : Number(years) * 12 + Number(extraMonths || 0);
+  const invalidExtraMonths = !patientId && extraMonths !== "" && (!/^\d{1,2}$/.test(extraMonths) || Number(extraMonths) > 11);
+  const manualMonths = years.trim() === "" || invalidExtraMonths ? null : Number(years) * 12 + Number(extraMonths || 0);
   const ageMonths = patient ? birthMonths : manualMonths;
   const validAge = ageMonths !== null && Number.isInteger(ageMonths) && ageMonths >= 0 && ageMonths <= 239;
   const band = validAge ? cognitivaBandForMonths(ageMonths) : null;
@@ -379,10 +380,11 @@ export default function Cognitiva() {
               {!patientId ? (
                 <>
                   <label className="cg-label">Anos completos<input className="cg-input" aria-label="Anos completos" inputMode="numeric" value={years} onChange={(event) => setYears(event.target.value.replace(/\D/g, "").slice(0, 2))} /></label>
-                  <label className="cg-label">Meses adicionais<input className="cg-input" aria-label="Meses adicionais" inputMode="numeric" value={extraMonths} onChange={(event) => setExtraMonths(event.target.value.replace(/\D/g, "").slice(0, 2))} /></label>
+                  <label className="cg-label">Meses adicionais<input className="cg-input" aria-label="Meses adicionais" inputMode="numeric" value={extraMonths} aria-invalid={invalidExtraMonths || undefined} aria-describedby={invalidExtraMonths ? "cg-extra-months-error" : undefined} onChange={(event) => setExtraMonths(event.target.value)} /></label>
                 </>
               ) : null}
             </div>
+            {invalidExtraMonths ? <p id="cg-extra-months-error" role="alert" className="cg-error">Informe de 0 a 11 meses adicionais.</p> : null}
             {patientsError ? <p role="alert" className="cg-error">{patientsError}</p> : null}
             {patientId && birthMonths === null ? <p role="alert" className="cg-error">Este paciente não tem data de nascimento no cadastro. Complete o cadastro para usar a COGNITIVA.</p> : null}
             {band ? <p className="cg-band" data-testid="cg-band">Faixa: <strong>{band.label}</strong>{ageMonths !== null && ageMonths < COGNITIVA_SCREEN_MIN_MONTHS ? " · abaixo de 3 anos: só observação mediada pelo profissional, sem medida em tela." : ""}</p> : null}
