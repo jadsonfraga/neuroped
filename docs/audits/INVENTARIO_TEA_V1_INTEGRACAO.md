@@ -68,3 +68,26 @@ Esta entrega é código mergeado/deployado **com a flag desligada** e a
 migração **não aplicada**. Ligar exige, nesta ordem: aplicar a 0057 em
 produção, ligar `INVENTARIO_TEA_ENABLED` + `VITE_INVENTARIO_TEA_ENABLED` e a
 palavra do titular após esta homologação.
+
+## Ativação em produção (21/12/2026)
+
+Autorização do titular em 21/12/2026: "Liberar o Inventário TEA em
+produção", após o relatório de homologação sintética acima. Pacote de
+ativação (um PR, padrão das ativações 0055/0056):
+
+1. `wrangler.toml`: `INVENTARIO_TEA_ENABLED = "true"` em `[vars]`.
+2. `deploy-cloudflare.yml`: `VITE_INVENTARIO_TEA_ENABLED: "true"` no env
+   da etapa "Compilar frontend para Cloudflare Pages" e passo novo
+   "Migrar D1 — Inventário TEA (0057)" logo após o da 0056 —
+   pré-requisitos (clinics, users, live_patients,
+   family_access_credentials), aplicação idempotente da 0057 e
+   verificação fail-closed de 2 tabelas + 4 índices.
+3. Testes de contrato atualizados para o estado ligado (asserções de
+   presença da flag, sem afrouxar nenhuma verificação).
+
+Prova pós-deploy registrada no corpo do PR de ativação: log do passo de
+migração (contagens verificadas), `deploy-check.json` com o SHA do merge,
+`/api/health` ok e os endpoints pós-gate (`/api/public-inventario-tea`
+sem sessão deixa de responder 503 `INVENTARIO_TEA_DISABLED` e passa ao
+erro de sessão da família; `/api/live/inventario-tea` sem autenticação
+segue 401). A ativação não cria aplicação nem registro.

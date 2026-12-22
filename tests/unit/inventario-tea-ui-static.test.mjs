@@ -1,6 +1,7 @@
 /**
  * Inventário TEA v1.0 — fiação estática e caso de homologação "impressão":
- * flag desligada por padrão, rota da família registrada nas três listas,
+ * flag ligada por decisão do titular (21/12/2026), rota da família
+ * registrada nas três listas,
  * painel atrás da flag no prontuário e área de impressão dedicada.
  */
 import assert from "node:assert/strict";
@@ -35,9 +36,12 @@ const familyPage = read("client/src/pages/inventario-tea-familia.tsx");
 assert.match(familyPage, /\/api\/public-inventario-tea/, "página da família usa o endpoint público próprio");
 assert.match(familyPage, /family-access-session/, "sessão familiar é a mesma do Login da Família");
 
-// Flag do servidor NÃO entra ligada em nenhum lugar versionado.
-assert.ok(!read("wrangler.toml").includes("INVENTARIO_TEA_ENABLED"), "wrangler sem a flag (desligada)");
+// Flag LIGADA por decisão do titular em 21/12/2026 ("Liberar o Inventário
+// TEA em produção"), após a homologação sintética: wrangler e workflow de
+// deploy precisam declarar a flag, e o deploy aplica a migração 0057.
+assert.ok(read("wrangler.toml").includes('INVENTARIO_TEA_ENABLED = "true"'), "wrangler com a flag do servidor ligada");
 const deploy = read(".github/workflows/deploy-cloudflare.yml");
-assert.ok(!deploy.includes("VITE_INVENTARIO_TEA_ENABLED"), "deploy sem ligar a flag de build");
+assert.ok(deploy.includes('VITE_INVENTARIO_TEA_ENABLED: "true"'), "deploy liga a flag de build");
+assert.ok(deploy.includes("0057_inventario_tea.sql"), "deploy aplica a migração 0057");
 
 console.log("inventario-tea-ui-static ok");
