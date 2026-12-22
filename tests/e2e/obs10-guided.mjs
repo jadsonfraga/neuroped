@@ -61,11 +61,13 @@ try {
   await popup.close();
   await screen("01-recursos-preparacao");
   await button("Iniciar aplicação · 10 minutos").click();
-  // Camada de aventura: barra de estrelas no console da aplicadora (a criança
-  // não olha esta tela). Começa em zero e nunca aparece para fora deste console.
-  const starHud = page.getByLabel(/blocos com registro/);
-  assert.equal(await starHud.count(), 1, "barra de estrelas presente no console da aplicadora");
-  assert.match(await starHud.getAttribute("aria-label"), /^0 /);
+  // Indicador neutro de navegação no console da aplicadora: texto fixo, sem
+  // estrela. Começa em zero de seis blocos.
+  const blocksHud = page.getByLabel(/blocos com anotação/);
+  assert.equal(await blocksHud.count(), 1, "contador de blocos presente no console da aplicadora");
+  assert.match(await blocksHud.getAttribute("aria-label"), /^0 de 6 /);
+  assert.match(await blocksHud.innerText(), /^0 de 6 blocos com anotação$/);
+  assert.equal(await page.locator(".obs10-toolbar").getByText("⭐").count(), 0, "sem estrela no console");
   assert.equal(await card().locator(".obs10-frame-section-title").count(), 4);
   assert.equal(await card().getByRole("button", { name: /Imprimir/ }).count(), 0, "printing cannot steal the timed collection tab");
   await page.locator(".obs10-stepper button").nth(4).click();
