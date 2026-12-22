@@ -5,6 +5,7 @@
   "license": "Proprietary",
   "description": "NeuroPed EDJ - Plataforma fullstack de neuropediatria com auth, LGPD e criptografia",
   "scripts": {
+    "test:e2e:cognitiva": "node tests/e2e/cognitiva.mjs",
     "test:e2e:agenda-robustez": "node tests/e2e/agenda-robustez-abas.mjs",
     "test:e2e:acessibilidade-live": "node --test --test-concurrency=1 tests/e2e/auditoria-10dez-acessibilidade.mjs tests/e2e/evolucao-lote1-semantica.mjs",
     "audit:a11y:live": "node --test tests/e2e/axe-rotas-live.mjs",
