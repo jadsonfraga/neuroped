@@ -3,10 +3,10 @@
 > Documento gerado automaticamente por `scripts/guards/validate-catalog.mjs`.
 > Não edite à mão — rode `npm run verify` para regenerar.
 
-- **Total de instrumentos:** 340
-- **Com fonte declarada:** 340 (100.0%)
+- **Total de instrumentos:** 341
+- **Com fonte declarada:** 341 (100.0%)
 - **Sem fonte declarada:** 0
-- **Aguardando validação psicométrica publicada:** 174 — em geral instrumentos autorais, que têm origem declarada mas ainda não têm estudo de validação.
+- **Aguardando validação psicométrica publicada:** 175 — em geral instrumentos autorais, que têm origem declarada mas ainda não têm estudo de validação.
 
 > As duas últimas linhas medem coisas diferentes e não se somam: um
 > instrumento pode ter fonte e ainda assim aguardar validação.
@@ -60,6 +60,7 @@
 | `easi` | EASI-NEXUS | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `ecar-si` | ECAR-SI NEXUS | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `eci-fraga-qdce` | ECI-Fraga QDCe | ECI-Fraga Escala Cognitiva Infantil - uso clínico autoral (NeuroPed EDJ) — instrumento autoral Dr. Jadson Fraga (Google Drive, 2026-07) · Documento original: https://drive.google.com/file/d/1Kv2jBMTehLw7F4qBnQHZJYQRpypRXSXW/view | não | sim |
+| `eci-fraga-qief` | ECI-Fraga QIe-F | ECI-Fraga Escala Cognitiva Infantil - uso clínico autoral (NeuroPed EDJ) — instrumento autoral Dr. Jadson Fraga (Google Drive, 2026-07) · Documento original: https://drive.google.com/file/d/1Kv2jBMTehLw7F4qBnQHZJYQRpypRXSXW/view | não | sim |
 | `ecnfaj-1` | Escala de Cefaleia Neuropediátrica Fraga Araújo Júnior | ECNFAJ-1 — Escala de Cefaleia Neuropediátrica Fraga Araújo Júnior — Versão 1.0 — instrumento autoral Dr. Jadson Fraga (Google Drive, 2026-07) · Documento original: https://drive.google.com/file/d/1tY1r9Q7p54cLxeOqDW2XpfGMaawVwoDZ/view | não | sim |
 | `ecsm` | ECSM | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `edacs` | EDACS | Sellers D et al., 2014 (EDACS) | não | não |

@@ -1,8 +1,8 @@
 # Auditoria — Escalas com itens interativos (NeuroPed)
 
-> Gerado em 2026-12-16 a partir do código-fonte.
+> Gerado em 2026-12-22 a partir do código-fonte.
 > **Conteúdo gerado por IA — requer validação clínica antes de qualquer uso.**
-> Total: **354 escalas** com itens interativos: 94 autorais NEXUS, 58 instrumentos publicados, 185 de outros catálogos e 17 do motor runner (faixas por pontos).
+> Total: **350 escalas** com itens interativos: 94 autorais NEXUS, 55 instrumentos publicados, 184 de outros catálogos e 17 do motor runner (faixas por pontos).
 
 Para cada escala: confira os **itens**, as **opções de resposta** (com a pontuação usada), a **direção do escore** e as **faixas de corte**.
 Marcadores nos itens: _invertido_ (pontuação espelhada), _resposta livre_ (texto, não pontua), _opções próprias_ (substituem as da escala), _sentinela_ (alerta de segurança). O exemplo é o texto mostrado à família.
@@ -2951,53 +2951,6 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 | 65% | Sinais discretos - vigiar | amber | Alguns achados merecem seguimento, orientação e reavaliação seriada. |
 | 45% | Sinais neurológicos moderados | orange | Achados relevantes. Considere encaminhamento, imagem/exames conforme contexto e intervenção precoce. |
 | 0% | Sinais neurológicos importantes | red | Carga alta de achados neurológicos. Priorize avaliação especializada e plano de cuidado. |
-
----
-
-## hsq — HSQ
-- **Nome completo:** Home Situations Questionnaire
-- **Faixa etária:** 48–144 meses  |  **Respondente:** pais  |  **Tempo:** 5 min
-- **Descrição:** Avalia problemas de comportamento em 16 situações domésticas.
-- **Opções de resposta (pontos=rótulo):** `0=Nada (0)`  `1=Pouco (1)`  `2=Bastante (2)`  `3=Muito (3)`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
-- **Itens:** 14  |  **Domínios:** 1
-
-1. Durante as refeições
-   - Exemplo: Ex.: Observe se o comportamento aparece principalmente durante as refeições.
-2. Ao brincar sozinho
-   - Exemplo: Ex.: Observe se acontece quando a criança está brincando sozinha.
-3. Ao brincar com outras crianças
-   - Exemplo: Ex.: Observe se acontece quando ela brinca junto com outras crianças.
-4. Na hora de se vestir
-   - Exemplo: Ex.: Observe se acontece na hora de se vestir e trocar de roupa.
-5. Durante o banho/higiene
-   - Exemplo: Ex.: Observe se acontece durante o banho ou na hora da higiene.
-6. Ao assistir TV ou usar telas
-   - Exemplo: Ex.: Observe se acontece ao assistir TV ou usar celular e tablet.
-7. Quando há visitas em casa
-   - Exemplo: Ex.: Observe se acontece quando chegam visitas em casa.
-8. Em casa de outras pessoas
-   - Exemplo: Ex.: Observe se acontece quando estão na casa de outras pessoas.
-9. Em lojas ou lugares públicos
-   - Exemplo: Ex.: Observe se acontece em lojas, mercado ou outros lugares públicos.
-10. Na hora do dever de casa / atividades
-   - Exemplo: Ex.: Observe se acontece na hora do dever de casa ou das atividades escolares.
-11. Na hora de dormir
-   - Exemplo: Ex.: Observe se acontece na hora de ir para a cama dormir.
-12. No carro / transporte
-   - Exemplo: Ex.: Observe se acontece dentro do carro ou no transporte.
-13. Quando o adulto está ao telefone / ocupado
-   - Exemplo: Ex.: Observe se acontece quando o adulto está ao telefone ou ocupado com outra coisa.
-14. Ao ser contrariado ou ouvir 'não'
-   - Exemplo: Ex.: Observe se acontece quando ela é contrariada ou ouve um 'não'.
-
-**Faixas de interpretação** (situações com problema (0–42); direção: maior=pior):
-
-| ≥ % do máx. | Classificação | Cor | Descrição |
-| ---: | --- | --- | --- |
-| 40% | Gravidade alta | red | Sinais intensos e/ou frequentes. Orientar manejo comportamental e rotina; reavaliar. |
-| 15% | Gravidade leve a moderada | amber | Sinais presentes — reavaliar e acompanhar. Orientar manejo comportamental e rotina; reavaliar. |
-| 0% | Baixa gravidade | emerald | Poucos sinais neste momento. Orientar manejo comportamental e rotina; reavaliar. |
 
 ---
 
@@ -15115,42 +15068,6 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 
 ---
 
-## pediatric-feeding-q — Pediatric Feeding Q
-- **Nome completo:** Pediatric Feeding Questionnaire
-- **Faixa etária:** 6–24 meses  |  **Respondente:** pais  |  **Tempo:** 5–10 min
-- **Descrição:** Questionário para problemas de alimentação em lactentes 6-24 meses (23 itens).
-- **Opções de resposta (pontos=rótulo):** `0=Nunca ou raramente`  `1=Às vezes (1–2x/semana)`  `2=Frequentemente (3–4x/semana)`  `3=Quase sempre (diariamente)`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
-- **Itens:** 8  |  **Domínios:** 1
-
-1. Recusa a refeição: vira o rosto, fecha a boca, empurra a colher.
-   - Exemplo: Ex.: fecha a boca e vira a cara já na primeira colherada.
-2. Aceita pouquíssima variedade de alimentos para a idade.
-   - Exemplo: Ex.: só aceita 4–5 alimentos e recusa qualquer novidade.
-3. As refeições demoram mais de 30 minutos ou viram uma 'batalha'.
-   - Exemplo: Ex.: cada refeição é longa, com choro e negociação.
-4. Engasga, tosse ou vomita durante as refeições.
-   - Exemplo: Ex.: ânsia ou vômito ao provar pedaços novos.
-5. Travou na transição de texturas (não evoluiu de papinha para amassados/pedaços).
-   - Exemplo: Ex.: com 15 meses ainda só aceita alimentos liquidificados.
-6. Só come distraído(a) (telas, brinquedo, andando pela casa).
-   - Exemplo: Ex.: sem o desenho favorito, não abre a boca.
-7. A quantidade que come parece pequena e preocupa quanto ao ganho de peso.
-   - Exemplo: Ex.: poucas colheradas e o peso anda 'parado' na curva.
-8. Os cuidadores sentem estresse ou aflição na hora de alimentar.
-   - Exemplo: Ex.: a hora da comida virou o momento mais tenso do dia.
-
-**Faixas de interpretação** (Alimentação do lactente — total (0–24); direção: maior=pior):
-
-| ≥ % do máx. | Classificação | Cor | Descrição |
-| ---: | --- | --- | --- |
-| 0% | Sem sinais relevantes | emerald | Padrão dentro do esperado no período observado. Manter acompanhamento de rotina. Triagem não substitui avaliação clínica. |
-| 25% | Atenção — observar e reavaliar | amber | Alguns sinais presentes. Orientar família/escola, observar por 4–8 semanas e reavaliar; levar o resultado à consulta. |
-| 50% | Alterações moderadas — investigar | orange | Sinais frequentes com provável impacto funcional. Discutir com o clínico para investigação dirigida e plano de cuidado. |
-| 75% | Alterações importantes — priorizar avaliação | red | Sinais intensos e persistentes. Priorizar avaliação clínica detalhada e plano de intervenção. |
-
----
-
 ## pedmidas — PedMIDAS
 - **Nome completo:** Pediatric Migraine Disability Assessment
 - **Faixa etária:** 72–216 meses  |  **Respondente:** autoaplicavel, pais  |  **Tempo:** 5 min
@@ -16004,55 +15921,6 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 
 ---
 
-## ppp — PPP
-- **Nome completo:** Paediatric Pain Profile
-- **Faixa etária:** 12–216 meses  |  **Respondente:** pais, clinico  |  **Tempo:** 5 min
-- **Descrição:** 20 itens comportamentais para avaliação de dor em crianças com deficiência intelectual ou comunicação limitada.
-- **Opções de resposta (pontos=rótulo):** `0=Nada (0)`  `1=Pouco (1)`  `2=Bastante (2)`  `3=Muito (3)`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
-- **Itens:** 15  |  **Domínios:** 1
-
-1. Choramingou, gemeu ou vocalizou sofrimento
-   - Exemplo: Ex.: Emitiu gemidos, choramingos ou sons de queixa demonstrando desconforto.
-2. Ficou agitado ou inquieto sem se acalmar
-   - Exemplo: Ex.: Ficou remexendo, sem parar quieto e sem conseguir se acalmar.
-3. Expressão facial de dor (testa franzida, olhos apertados)
-   - Exemplo: Ex.: Observe se está de testa franzida e olhos apertados, com cara de dor.
-4. Chorou e foi difícil de consolar
-   - Exemplo: Ex.: Chorou e foi muito difícil consolar, mesmo com colo e carinho.
-5. Ficou mais quieto ou retraído que o habitual
-   - Exemplo: Ex.: Ficou mais calado e retraído do que é o seu normal.
-6. Enrijeceu o corpo ou aumentou o tônus muscular
-   - Exemplo: Ex.: Observe se o corpo está endurecido e tenso, com os músculos contraídos.
-7. Fez caretas ou estremeceu ao ser tocado/movido
-   - Exemplo: Ex.: Faz careta ou se encolhe quando é tocado ou mudado de posição.
-8. Protegeu ou evitou mexer numa parte do corpo
-   - Exemplo: Ex.: Protege uma parte do corpo, como o braço, evitando que a toquem ou movam.
-9. Dormiu mal / sono interrompido
-   - Exemplo: Ex.: Dormiu mal, com o sono interrompido várias vezes durante a noite.
-10. Comeu ou bebeu menos que o habitual
-   - Exemplo: Ex.: Comeu e bebeu menos do que costuma nas refeições.
-11. Sudorese, palidez ou mudança de cor
-   - Exemplo: Ex.: Observe se está suando, pálido ou com a pele mudando de cor.
-12. Movimentos de defesa (afastar, empurrar) ao manuseio
-   - Exemplo: Ex.: Empurra ou afasta suas mãos quando você tenta cuidar ou manuseá-lo.
-13. Ranger de dentes, morder ou autoestimulação aumentada
-   - Exemplo: Ex.: Range os dentes, morde ou aumenta os movimentos repetitivos de autoestímulo.
-14. Parecia sofrido mesmo em repouso
-   - Exemplo: Ex.: Mesmo deitado e parado, mantém uma expressão de sofrimento.
-15. Não se interessou pelo ambiente/brincadeira como de costume
-   - Exemplo: Ex.: Não se interessou pelos brinquedos nem pelo ambiente como costuma fazer.
-
-**Faixas de interpretação** (sinais de dor (0–60); direção: maior=pior):
-
-| ≥ % do máx. | Classificação | Cor | Descrição |
-| ---: | --- | --- | --- |
-| 40% | Gravidade alta | red | Sinais intensos e/ou frequentes. Considerar analgesia/medidas de conforto e reavaliar. |
-| 20% | Gravidade leve a moderada | amber | Sinais presentes — reavaliar e acompanhar. Considerar analgesia/medidas de conforto e reavaliar. |
-| 0% | Baixa gravidade | emerald | Poucos sinais neste momento. Considerar analgesia/medidas de conforto e reavaliar. |
-
----
-
 ## prime-screen — PRIME Screen
 - **Nome completo:** PRIME Screen for Psychosis Risk
 - **Faixa etária:** 144–216 meses  |  **Respondente:** autoaplicavel  |  **Tempo:** 10 min
@@ -16442,117 +16310,6 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 | 25% | Atenção — observar e reavaliar | amber | Alguns sinais presentes. Orientar família/escola, observar por 4–8 semanas e levar o resultado à consulta. |
 | 50% | Alterações moderadas — investigar | orange | Sinais frequentes com provável impacto funcional. Discutir com o clínico para investigação dirigida. |
 | 75% | Alterações importantes — priorizar avaliação | red | Sinais intensos e persistentes. Priorizar avaliação clínica detalhada e plano de intervenção. |
-
----
-
-## rcads — RCADS
-- **Nome completo:** Revised Children's Anxiety and Depression Scale
-- **Faixa etária:** 96–216 meses  |  **Respondente:** autoaplicavel, pais, crianca  |  **Tempo:** 10 min
-- **Descrição:** Ansiedade (generalizada, separação, pânico, social, fobia) + Depressão.
-Respondentes: Criança (8+) e Pais (5+). 47 itens. Mais abrangente que SCARED.
-
-EXEMPLOS:
-1. ANSIEDADE GENERALIZADA — "Você se preocupa muito?"
-   📌 Escala: Nunca (0) → Às vezes (1) → Frequentemente (2) → Sempre (3)
-
-2. TRANSTORNO DE PÂNICO — "Você sente desconforto no peito quando fica nervoso?"
-   📌 Exemplo: Palpitações, tremores, falta de ar, tonturas
-
-3. DEPRESSÃO — "Você se sente triste ou infeliz?"
-   📌 Exemplo: Apatia, isolamento, perda de interesse, choro
-
-4. FOBIA SOCIAL — "Você tem medo de falar em apresentação?"
-   📌 Exemplo: Recusa participar, muito nervoso, quer sair da aula
-
-AUTORRELATO VS PAIS:
-Crianças frequentemente mascaram ansiedade em casa (aparentam estar bem)
-Autorrelato adolescente é MAIS CONFIÁVEL que relato de pais
-→ Compare: Se pais marcam 15 mas criança marca 40 = criança está mascarando
-→ Confie mais no autorrelato em adolescentes
-- **Opções de resposta (pontos=rótulo):** `0=Nunca/quase nunca`  `1=Às vezes`  `2=Frequentemente`  `3=Quase sempre`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
-- **Itens:** 30  |  **Domínios:** 6
-
-### Domínio: Ansiedade de separação
-1. Sofrimento ao separar-se de cuidadores
-   - Exemplo: Ex.: Chora e sofre muito toda vez que precisa se separar dos pais.
-2. Medo de perder ou algo acontecer aos cuidadores
-   - Exemplo: Ex.: Teme constantemente que algo aconteça e ela perca os pais.
-3. Evita dormir/sair sem cuidador
-   - Exemplo: Ex.: Recusa dormir na casa de amigos ou sair sem um dos cuidadores.
-4. Preocupação antes de separações
-   - Exemplo: Ex.: Fica preocupada e agitada bem antes de uma separação prevista.
-5. Busca checagem/reasseguramento
-   - Exemplo: Ex.: Pergunta várias vezes se está tudo bem, buscando ser tranquilizada.
-
-### Domínio: Ansiedade social
-1. Medo de parecer inadequado
-   - Exemplo: Ex.: Tem medo constante de agir de forma errada ou parecer inadequada.
-2. Evita desempenho público
-   - Exemplo: Ex.: Evita apresentar trabalhos ou falar na frente da turma.
-3. Ansiedade com pessoas novas
-   - Exemplo: Ex.: Fica muito ansiosa ao conhecer pessoas novas.
-4. Medo de ser ridicularizado
-   - Exemplo: Ex.: Tem medo intenso de ser motivo de piada ou de ser zombada.
-5. Dificuldade de participar em sala/grupo
-   - Exemplo: Ex.: Tem dificuldade de participar das atividades em sala ou em grupo.
-
-### Domínio: Ansiedade generalizada
-1. Preocupações excessivas
-   - Exemplo: Ex.: Vive preocupada com coisas variadas, muito além do esperado para a idade.
-2. Tensão por desempenho/escola
-   - Exemplo: Ex.: Fica tensa e nervosa com provas, notas e cobranças da escola.
-3. Necessidade frequente de reasseguramento
-   - Exemplo: Ex.: Precisa ouvir várias vezes que vai dar tudo certo para se acalmar.
-4. Dificuldade de relaxar
-   - Exemplo: Ex.: Tem dificuldade de relaxar e parece sempre 'ligada' e tensa.
-5. Irritabilidade ligada a preocupação
-   - Exemplo: Ex.: Fica irritada e de pavio curto por causa das preocupações.
-
-### Domínio: Panico/somático
-1. Medo abrupto intenso
-   - Exemplo: Ex.: Tem um medo que surge de repente, muito forte e sem aviso.
-2. Sintomas fisicos de ansiedade
-   - Exemplo: Ex.: Sente sintomas no corpo, como coração acelerado e suor, quando fica ansiosa.
-3. Medo de nova crise
-   - Exemplo: Ex.: Depois de uma crise, vive com medo de ter outra.
-4. Evita locais por medo de sintomas
-   - Exemplo: Ex.: Evita ir a certos lugares com medo de passar mal ali de novo.
-5. Procura fuga/segurança durante sintomas
-   - Exemplo: Ex.: Durante a crise, procura sair correndo ou buscar um lugar seguro.
-
-### Domínio: TOC
-1. Pensamentos repetitivos intrusivos
-   - Exemplo: Ex.: Tem pensamentos incômodos que invadem a mente e se repetem sozinhos.
-2. Rituais/checagens
-   - Exemplo: Ex.: Faz rituais ou checagens repetidas, como lavar as mãos muitas vezes.
-3. Tempo gasto com repetições
-   - Exemplo: Ex.: Perde bastante tempo do dia preso a repetições e rituais.
-4. Sofrimento se interrompido
-   - Exemplo: Ex.: Fica muito angustiada se alguém a interrompe no meio de um ritual.
-5. Impacto em rotina por obsessão/compulsão
-   - Exemplo: Ex.: A criança chega atrasada à escola porque precisa lavar as mãos várias vezes antes de sair.
-
-### Domínio: Humor depressivo
-1. Tristeza ou vazio
-   - Exemplo: Ex.: A criança diz que se sente triste ou 'vazia' quase todos os dias, sem motivo aparente.
-2. Perda de interesse
-   - Exemplo: Ex.: Deixou de querer brincar ou ver desenhos que antes adorava.
-3. Culpa/baixa autoestima
-   - Exemplo: Ex.: A criança se culpa por tudo e diz que 'não presta' ou 'faz tudo errado'.
-4. Fadiga ou lentificação
-   - Exemplo: Ex.: Passa o dia cansada e lentificada, sem energia até para tarefas simples.
-5. Prejuizo escolar/social por humor
-   - Exemplo: Ex.: As notas caíram e a criança se afastou dos amigos por causa do humor abatido.
-
-**Faixas de interpretação** (Carga ansiedade/depressão RCADS (0-90); direção: maior=pior):
-
-| ≥ % do máx. | Classificação | Cor | Descrição |
-| ---: | --- | --- | --- |
-| 67% | Sintomas intensos | red | Escore elevado. Avalie risco, prejuizo funcional, comorbidades e necessidade de intervenção/encaminhamento. |
-| 45% | Sintomas moderados | orange | Carga moderada de sintomas. Correlacione com história, escola/família e exame do estado mental. |
-| 20% | Sintomas leves | amber | Sinais leves. Pode apoiar psicoeducação e monitorização longitudinal. |
-| 0% | Baixa carga sintomática | emerald | Baixa carga no registro atual. Não exclui diagnóstico se houver sinais clínicos relevantes. |
 
 ---
 
