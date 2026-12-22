@@ -44,15 +44,15 @@ try {
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto(`${server.origin}/#/super-neuropad-game`);
-      await page.waitForLoadState("networkidle");
       const login = page.locator("#login-email");
-      if (await login.count()) {
+      const root = page.getByTestId("super-neuropad-game");
+      await login.or(root).first().waitFor({ timeout: 20000 });
+      if (await login.isVisible()) {
         assert.equal(await page.getByTestId("nav-DrJadsoneye").count(), 0, "no shortcut before authentication");
         await login.fill(SYNTHETIC_CREDENTIALS.email);
         await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
         await page.locator('[data-testid="login-form"] button[type="submit"]').click();
       }
-      const root = page.getByTestId("super-neuropad-game");
       await root.waitFor({ timeout: 20000 });
       await page.locator('[data-testid="super-neuropad-game"][data-screen="setup"]').waitFor();
       await page.getByRole("group", { name: "Idade em anos" }).getByRole("button", { name: "6", exact: true }).click();
@@ -95,7 +95,7 @@ try {
         context.waitForEvent("page"),
         link.click(),
       ]);
-      await popup.waitForLoadState("domcontentloaded", { timeout: 30000 });
+      await popup.waitForURL(`${destination}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
       const actualUrl = new URL(popup.url());
       assert.equal(actualUrl.origin, destination);
       assert.equal(actualUrl.pathname, "/");

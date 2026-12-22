@@ -77,13 +77,28 @@ const reportsPathB = path + "?" + new URLSearchParams({ ...scopeB, view: "report
 
 // ── Liberação pela recepção (escopo dela) ──────────────────────────────────
 // A recepção (assistente) libera; o financeiro, não; outra clínica, não.
+// CRIANCA_A tem 48 meses: "iguais-da-sala" (b08–b11) está na faixa dela;
+// "letras-e-numeros-escolhas" (b12–b15) está fora — desde a correção de
+// 21/12/2026 a liberação fora da faixa é recusada na escrita (a família não
+// veria a brincadeira). A linha fora da faixa usada adiante para provar a
+// revalidação do lado da família é inserida direto no banco, simulando uma
+// liberação legada (como a que existia em produção).
 const released = await f.call("sec-a", staffPost, path, "POST", {
   ...scopeA,
-  activityIds: ["iguais-da-sala", "letras-e-numeros-escolhas"],
+  activityIds: ["iguais-da-sala"],
 });
 assert.equal(released.status, 201);
 const releasedData = await released.json();
-assert.deepEqual(releasedData.data.created.sort(), ["iguais-da-sala", "letras-e-numeros-escolhas"]);
+assert.deepEqual(releasedData.data.created.sort(), ["iguais-da-sala"]);
+assert.equal(
+  (await f.call("sec-a", staffPost, path, "POST", { ...scopeA, activityIds: ["letras-e-numeros-escolhas"] })).status,
+  400,
+);
+f.raw
+  .prepare(
+    "INSERT INTO live_brincamente_releases (id, clinic_id, patient_id, released_by_user_id, activity_id, status, created_at) VALUES (?, ?, ?, ?, ?, 'active', ?)",
+  )
+  .run("liberacao-legada-fora-da-faixa", ALFA, CRIANCA_A, "prof-a", "letras-e-numeros-escolhas", new Date().toISOString());
 assert.equal((await f.call("fin-a", staffPost, path, "POST", { ...scopeA, activityIds: ["lembra-duas"] })).status, 403);
 assert.equal((await f.call("prof-b", staffPost, path, "POST", { ...scopeA, activityIds: ["lembra-duas"] })).status, 403);
 // Paciente de outra clínica com clinicId da ALFA: anti-enumeração.
