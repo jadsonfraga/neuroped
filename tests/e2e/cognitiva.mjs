@@ -95,6 +95,24 @@ try {
   // 2) Chave ligada: uma atividade por núcleo, com gravação e histórico.
   const { server, context, page } = await openApp({ clinicFeatures: { cognitiva: true }, persistLiveEvents: true });
   await page.getByTestId("cg-page").waitFor({ timeout: 45_000 });
+  // Idade manual: um campo inválido não vira outra faixa nem libera atividades.
+  const anosDemo = page.getByLabel("Anos completos", { exact: true });
+  const mesesDemo = page.getByLabel("Meses adicionais", { exact: true });
+  await anosDemo.fill("8");
+  await mesesDemo.fill("11");
+  assert.match(await page.getByTestId("cg-band").innerText(), /6 a 8 anos/);
+  for (const meses of ["12", "99"]) {
+    await mesesDemo.fill(meses);
+    assert.equal(await page.getByTestId("cg-band").count(), 0, `idade inválida: ${meses} meses não define faixa`);
+    assert.equal(await page.locator("[data-activity]").count(), 0, "sem atividades até corrigir os meses");
+    assert.equal(await mesesDemo.getAttribute("aria-invalid"), "true", "erro associado ao campo");
+    await page.getByRole("alert").filter({ hasText: "Informe de 0 a 11 meses adicionais." }).waitFor();
+  }
+  await mesesDemo.fill("0");
+  assert.match(await page.getByTestId("cg-band").innerText(), /6 a 8 anos/);
+  assert.ok(await page.locator("[data-activity]").count() > 0, "corrigir o campo restaura as atividades");
+  await anosDemo.fill("");
+
   await axe(page, ".cg-page", "02-inicio");
   await page.getByLabel("Paciente").selectOption({ label: "Paciente Sintético Alfa" });
   await page.getByTestId("cg-band").waitFor();
