@@ -46,6 +46,16 @@ export interface AuthUser {
   role: "admin" | "professional" | "reader" | "operator" | "visitor";
   mustChangePassword?: boolean;
   isAppOwner?: boolean;
+  /** Vem do /api/auth/me: segundo fator ativo nesta conta. */
+  mfaEnabled?: boolean;
+  /** Vem do /api/auth/me: a clínica exige o segundo fator e esta conta ainda não ativou. */
+  mfaEnrollmentRequired?: boolean;
+}
+
+/** Resposta do login quando a conta tem segundo fator: falta o código. */
+export interface MfaChallenge {
+  mfaRequired: true;
+  mfaToken: string;
 }
 
 export interface LoginResponse {
@@ -177,7 +187,7 @@ export async function getAuthCapability(): Promise<AuthCapability> {
   }
 }
 
-export async function loginRequest(email: string, password: string): Promise<LoginResponse> {
+export async function loginRequest(email: string, password: string): Promise<LoginResponse | MfaChallenge> {
   const r = await fetch(`${API_BASE}/api/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -186,6 +196,34 @@ export async function loginRequest(email: string, password: string): Promise<Log
   if (!r.ok) {
     const err = await r.json().catch(() => ({}));
     throw new Error(err.error || `Login falhou (${r.status})`);
+  }
+  const data = await r.json();
+  // Senha certa numa conta com segundo fator: nenhuma sessão ainda.
+  if (data?.mfaRequired === true && typeof data.mfaToken === "string") {
+    return { mfaRequired: true, mfaToken: data.mfaToken };
+  }
+  replaceAuthSession(data as LoginResponse);
+  return data as LoginResponse;
+}
+
+/**
+ * Segunda etapa do login: código de 6 dígitos do app autenticador ou um
+ * código de recuperação (xxxxx-xxxxx).
+ */
+export async function verifyMfaRequest(mfaToken: string, code: string): Promise<LoginResponse> {
+  const trimmed = code.trim();
+  const isRecovery = /[a-z]/i.test(trimmed);
+  const r = await fetch(`${API_BASE}/api/auth/mfa/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(isRecovery ? { mfaToken, recoveryCode: trimmed } : { mfaToken, code: trimmed }),
+  });
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    const error = new Error(err.error || `Verificação falhou (${r.status})`) as Error & { code?: string; status?: number };
+    error.code = err.code;
+    error.status = r.status;
+    throw error;
   }
   const data: LoginResponse = await r.json();
   replaceAuthSession(data);
