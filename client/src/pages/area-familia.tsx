@@ -317,7 +317,10 @@ export default function AreaFamiliaPage() {
       <main className="np-escola mx-auto max-w-md space-y-4 p-4">
         <Card>
           <CardHeader>
-            <CardTitle>Área da família</CardTitle>
+            {/* h1 real (Régua Visual V2, A2): o CardTitle é um div e a tela de
+                login da família ficava sem título de nível 1 no DOM. Classes
+                idênticas às do CardTitle — nenhuma mudança visual. */}
+            <h1 className="text-xl font-semibold leading-tight tracking-[-0.02em]">Área da família</h1>
             <p className="text-sm text-muted-foreground">
               Entre com o login e o código que a clínica entregou na consulta. O
               acesso vale por 6 meses a partir da consulta; depois disso, um
