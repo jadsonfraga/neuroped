@@ -88,7 +88,20 @@ const PUBLIC_API_PATHS = new Set([
   "/api/public-intake",
   "/api/public-scale",
   "/api/public-family-portal",
+  // Área da família (login de 6 meses): o login é a própria credencial
+  // (login + código) e as demais visões exigem o token de sessão familiar;
+  // o handler valida a credencial/sessão em cada uso, como no portal.
+  "/api/public-family-access",
+  // BrincaMente da família: o handler exige sessão familiar válida e a flag
+  // BRINCAMENTE_ENABLED (desligada, responde 503 antes de qualquer leitura).
+  "/api/public-brincamente",
+  // Inventário TEA da família: o handler exige sessão familiar válida e a
+  // flag INVENTARIO_TEA_ENABLED (desligada, responde 503 antes de qualquer
+  // leitura). A família só vê/responde transversais e perguntas da faixa
+  // autorizada da aplicação em andamento.
+  "/api/public-inventario-tea",
   "/api/public-followup",
+  "/api/public-followup-checkin",
   // Confirmação de presença a partir do lembrete (desligada por padrão por
   // ATTENDANCE_CONFIRMATION_ENABLED; sem a flag responde 404). O handler valida
   // o token de 256 bits do link; só registra presença, nunca remarca/cancela.
@@ -180,6 +193,13 @@ function roleFailure(request: Request, user: PublicUser): Response | null {
   const isFollowupReceiptWrite =
     (user.role === "operator" || user.role === "reader") &&
     path === "/api/operations/followup-receipts" && method === "POST";
+  // A recepção libera/revoga brincadeiras do BrincaMente (ato operacional);
+  // a rota tem seu próprio gate de membership (brincamente.release) e não
+  // concede leitura de relatos nem de notas clínicas.
+  const isBrincamenteReleaseWrite =
+    user.role === "operator" &&
+    path === "/api/live/brincamente" &&
+    (method === "POST" || method === "PATCH");
 
   if (
     isWrite &&
@@ -190,6 +210,7 @@ function roleFailure(request: Request, user: PublicUser): Response | null {
     !isOwnProfileWrite &&
     !isDelegatedOperationalWrite &&
     !isFollowupReceiptWrite &&
+    !isBrincamenteReleaseWrite &&
     !canWriteClinicalData(user)
   ) {
     return apiError("Perfil sem permissão para alterar dados clínicos.", "FORBIDDEN", 403);

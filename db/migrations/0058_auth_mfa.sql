@@ -1,4 +1,4 @@
--- 0054 — Segundo fator (TOTP) no login da equipe.
+-- 0058 — Segundo fator (TOTP) no login da equipe.
 --
 -- Aditiva (somente CREATE ... IF NOT EXISTS). Nenhuma conta muda de
 -- comportamento até o próprio profissional ativar o segundo fator; a exigência

@@ -3,6 +3,7 @@ import { GuidedCatalogueFilterScope } from "@/features/atividades-guiadas/Catalo
 import { KidActivityFrame } from "@/components/kid/KidActivityFrame";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { Switch, Route, Router, Redirect, useLocation } from "wouter";
+import { ANDROID_HIDDEN_FALLBACK, isAndroidApp, isHiddenRouteInAndroid } from "@/lib/androidApp";
 import {
   LEGACY_DIRECT_TEST_REDIRECTS,
   LEGACY_INSTRUMENT_REDIRECTS,
@@ -12,13 +13,13 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AuthProvider } from "@/contexts/AuthContext";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { ClinicProvider } from "@/contexts/ClinicContext";
 import {
   AvisoLegalGate,
   hasAcceptedLegalNotice,
 } from "@/components/AvisoLegalGate";
-import { hasDismissedEntryCover } from "@/data/entryCover";
+import { hasDismissedEntryCover, professionalLogoutRootPending, setProfessionalLogoutRootPending } from "@/data/entryCover";
 import { ToastProvider } from "@/components/Toast";
 import { SkeletonShimmer } from "@/components/SkeletonShimmer";
 
@@ -177,6 +178,8 @@ const AvaliacaoMultiprofissionalPage = lazy(
 const CalculadoraDosePage = lazy(() => import("@/pages/calculadora-dose"));
 const PortalFamiliaPage = lazy(() => import("@/pages/portal-familia"));
 const AlfabetizacaoFamiliaPage = lazy(() => import("@/pages/alfabetizacao-familia"));
+const BrincaMenteFamiliaPage = lazy(() => import("@/pages/brincamente-familia"));
+const InventarioTeaFamiliaPage = lazy(() => import("@/pages/inventario-tea-familia"));
 const FamiliaPage = lazy(() => import("@/pages/familia"));
 const PortalNovidadesPage = lazy(() => import("@/pages/portal-novidades-safe"));
 const PortalAcessoPage = lazy(() => import("@/pages/portal-acesso"));
@@ -270,8 +273,9 @@ function LoadingSpinner() {
   );
 }
 
-function AppRouter() {
-  const [location] = useLocation();
+function AppRouter({ professionalLogoutLanding }: { professionalLogoutLanding: boolean }) {
+  const [location, navigate] = useLocation();
+  const { accessMode, isAuthenticated, isLoading } = useAuth();
   useEffect(() => {
     // Ao trocar de rota (ex.: abrir uma escala a partir do filtro), sobe ao topo.
     // Sem isso, a nova página abre na mesma posição de rolagem e parece que
@@ -283,6 +287,11 @@ function AppRouter() {
       /* ambiente sem window (SSR/testes) — ignora */
     }
   }, [location]);
+  // App Android (18+): módulos que a criança usa sozinha ficam só no site.
+  if (isAndroidApp() && isHiddenRouteInAndroid(location)) {
+    return <Redirect to={ANDROID_HIDDEN_FALLBACK} />;
+  }
+
   // A experiência infantil é um microsite público completo, com header/main/footer
   // próprios. Mantê-la dentro do Layout clínico criaria dois landmarks <main> e
   // carregaria navegação clínica desnecessária para uma rota sem dados sensíveis.
@@ -316,6 +325,34 @@ function AppRouter() {
       <Suspense fallback={<LoadingSpinner />}>
         <MarcacaoPage />
       </Suspense>
+    );
+  }
+
+  // A animação inicial continua uma vez por sessão. Ao voltar à raiz,
+  // quem está sem sessão pode escolher sem montar a página clínica da raiz.
+  if (location === "/" && accessMode === "remote" && !isLoading && !isAuthenticated &&
+      !isAndroidApp() && !professionalLogoutLanding) {
+    return (
+      <main className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-col justify-center gap-5 px-5 py-8">
+        <h1 className="text-2xl font-semibold">NeuroPed SDG</h1>
+        <p className="text-muted-foreground">Como você quer entrar?</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            className="min-h-12 rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            onClick={() => navigate("/portal-familia")}
+          >
+            Sou da família
+          </button>
+          <button
+            type="button"
+            className="min-h-12 rounded-lg border border-input bg-background px-4 py-3 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            onClick={() => navigate("/login")}
+          >
+            Sou profissional
+          </button>
+        </div>
+      </main>
     );
   }
 
@@ -442,6 +479,9 @@ function AppRouter() {
               path="/novidades-neuropediatria"
               component={NovidadesNeuropediatriaPage}
             />
+            <Route path="/novidades">
+              <Redirect to="/novidades-neuropediatria" replace />
+            </Route>
             <Route path="/espasticidade" component={EspasticidadePage} />
             <Route path="/classificacoes" component={ClassificacoesPage} />
             <Route path="/fluxogramas" component={FluxogramasPage} />
@@ -613,6 +653,8 @@ function AppRouter() {
             <Route path="/familia" component={FamiliaPage} />
             <Route path="/portal-familia" component={PortalFamiliaPage} />
             <Route path="/portal-familia/alfabetizacao" component={AlfabetizacaoFamiliaPage} />
+            <Route path="/portal-familia/brincamente" component={BrincaMenteFamiliaPage} />
+            <Route path="/portal-familia/inventario-tea" component={InventarioTeaFamiliaPage} />
             <Route
               path="/portal-familia/novidades"
               component={PortalNovidadesPage}
@@ -675,6 +717,7 @@ function shouldShowOnboarding(): boolean {
 function App() {
   const [showOnboarding, setShowOnboarding] = useState(shouldShowOnboarding);
   const [splashComplete, setSplashComplete] = useState(canSkipSplash);
+  const [professionalLogoutLanding, setProfessionalLogoutLanding] = useState(professionalLogoutRootPending);
   const [coverDismissed, setCoverDismissed] = useState(hasDismissedEntryCover);
   // A porta de entrada é a rota inicial: a raiz redireciona ao login em
   // ~1s, então a decisão da capa congela o caminho de ENTRADA, não o atual.
@@ -687,6 +730,12 @@ function App() {
     const t = setTimeout(() => setAppReady(true), 50);
     return () => clearTimeout(t);
   }, []);
+
+  useEffect(() => {
+    if (!professionalLogoutLanding) return;
+    setProfessionalLogoutRootPending(false);
+    if (currentPath !== "/") setProfessionalLogoutLanding(false);
+  }, [currentPath, professionalLogoutLanding]);
 
   useEffect(() => {
     const syncCurrentPath = () => {
@@ -707,6 +756,25 @@ function App() {
       localStorage.setItem("neuroped:onboarding-seen", "1");
     } catch {
       /* storage indisponível (modo privado/cota) — silencioso */
+    }
+  }
+
+  function handleCoverEnter(destination: "/portal-familia" | "/login") {
+    // A escolha explícita antecede a montagem do roteador, que na raiz
+    // encaminharia o visitante ao login profissional.
+    window.location.hash = destination;
+    setCoverDismissed(true);
+    // Camada C1 (Dossiê Visual Premium): marca a entrada por ~1s para o
+    // conteúdo subir em fade sob a saída cerimonial da capa — a regra
+    // vive na seção motion-coherence de signature-shell.css e se apaga
+    // sozinha; com reduced-motion ela não anima nada.
+    try {
+      document.documentElement.classList.add("np-cover-entered");
+      window.setTimeout(() => {
+        document.documentElement.classList.remove("np-cover-entered");
+      }, 1000);
+    } catch {
+      /* a marca é só cerimônia visual — silencioso */
     }
   }
 
@@ -745,7 +813,7 @@ function App() {
                 )}
                 {coverVisible && (
                   <Suspense fallback={null}>
-                    <EntryCover onEnter={() => setCoverDismissed(true)} />
+                    <EntryCover onEnter={handleCoverEnter} />
                   </Suspense>
                 )}
                 {onboardingVisible && (
@@ -753,9 +821,9 @@ function App() {
                     <Onboarding onComplete={dismissOnboarding} />
                   </Suspense>
                 )}
-                <PrivateGate>
+                {!(enteredAtRoot && !coverDismissed) && <PrivateGate>
                   <Router hook={useAppHashLocation}>
-                    <AppRouter />
+                    <AppRouter professionalLogoutLanding={professionalLogoutLanding} />
                   </Router>
                   {auxiliarySurfacesVisible && (
                     <Suspense fallback={null}>
@@ -767,7 +835,7 @@ function App() {
                       <WelcomeTour />
                     </Suspense>
                   )}
-                </PrivateGate>
+                </PrivateGate>}
                 {splashComplete && (
                   <AvisoLegalGate onAccepted={() => setLegalAccepted(true)} />
                 )}

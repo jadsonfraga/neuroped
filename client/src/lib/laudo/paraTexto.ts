@@ -8,7 +8,7 @@
 // ============================================================================
 import type { Laudo, LaudoBloco, LaudoSecao } from "./types";
 
-function blocoEmTexto(b: LaudoBloco): string {
+export function blocoEmTexto(b: LaudoBloco): string {
   switch (b.tipo) {
     case "abertura":
       return `${b.inicial}${b.texto}`;

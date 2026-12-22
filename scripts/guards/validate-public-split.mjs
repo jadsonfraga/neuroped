@@ -49,6 +49,11 @@ const MUST_BE_PUBLIC = [
   "/familia", "/agendar", "/marcacao", "/pre-retorno", "/efeitos-colaterais", "/verificar",
   "/orientacao-parental", "/glossario", "/portal-familia",
   "/portal-familia/novidades", "/portal-familia/acesso",
+  // Novidades em Neuropediatria (frente da avaliação 7,5→9,0, 18/12/2026):
+  // página editorial que só republica título, referência e link do PubMed,
+  // com rótulo de tradução automática — nenhum dado clínico, nenhuma escrita.
+  // O atalho /novidades só redireciona para a rota canônica.
+  "/novidades", "/novidades-neuropediatria",
   // Área da família com login próprio (login + código gerados na consulta):
   // a página pública é só a casca de entrada; nenhum dado clínico é exibido
   // sem a credencial familiar válida, revalidada no servidor a cada chamada.
@@ -56,6 +61,10 @@ const MUST_BE_PUBLIC = [
   "/marcos-desenvolvimento", "/caa",
   "/brincando-e-aprendendo", "/missao-saude",
   "/sobre", "/sobre-neuroped", "/servicos-clinica", "/termos", "/ajuda", "/acessibilidade", "/consentimento-lgpd",
+  // Qualidade e segurança (frente da avaliação 7,5→9,0, 18/12/2026): página
+  // institucional de princípios e fotos aprovadas; o painel interno de
+  // auditoria de assets segue restrito ao admin dentro da própria página.
+  "/qualidade",
   // Termos de Uso da assinatura e Política de Privacidade: quem vai se cadastrar
   // precisa lê-los antes de existir uma conta. Texto institucional, sem dado clínico.
   "/termos-de-uso", "/privacidade",
@@ -72,6 +81,19 @@ const MUST_BE_PUBLIC = [
   "/cadastro", "/invite", "/billing/retorno",
   // Material educativo para famílias, apenas em memória.
   "/portal-familia/alfabetizacao",
+  // BrincaMente (conclusão da #1969, 19/12/2026): a página pública é só a
+  // casca de entrada da área da família; nenhum dado clínico é exibido sem a
+  // credencial familiar válida, revalidada no servidor a cada chamada — a
+  // criança e a clínica derivam exclusivamente da sessão familiar e o
+  // servidor falha fechado (503) sem a flag BRINCAMENTE_ENABLED.
+  "/portal-familia/brincamente",
+  // Inventário TEA (21/12/2026): mesmo desenho do BrincaMente — a página
+  // pública é só a casca de entrada da área da família; nenhum dado clínico
+  // é exibido sem a credencial familiar válida, revalidada no servidor a
+  // cada chamada, e o servidor falha fechado (503) sem a flag
+  // INVENTARIO_TEA_ENABLED. A família só vê/responde transversais e
+  // perguntas da faixa autorizada da aplicação em andamento.
+  "/portal-familia/inventario-tea",
 ];
 
 const errors = [];
