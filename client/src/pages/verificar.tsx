@@ -74,10 +74,11 @@ export default function VerificarPage() {
 
       <section className="rounded-2xl border border-border bg-card/80 p-4 space-y-3">
         <div>
-          <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1">
+          <label htmlFor="verificar-hash-esperado" className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1">
             <Hash className="w-3.5 h-3.5" /> Hash esperado
           </label>
           <Input
+            id="verificar-hash-esperado"
             value={expected}
             onChange={(e) => setExpected(e.target.value.toLowerCase().trim())}
             placeholder="cole o SHA-256 do comprovante quando existir"

@@ -131,6 +131,7 @@ const DyslexiaRiskPage = lazy(() => import("@/pages/dyslexia-risk"));
 const TestesDiretosPage = lazy(() => import("@/pages/sonda-dez-daily"));
 const TestesReconhecimentoPage = lazy(() => import("@/pages/teste-reconhecimento-visual"));
 const TestesCognitivosPage = lazy(() => import("@/pages/testes-cognitivos-faixa-etaria"));
+const CognitivaPage = lazy(() => import("@/pages/cognitiva"));
 const AmandaPage = lazy(() => import("@/features/amanda/Amanda"));
 const SuperpowersPage = lazy(() => import("@/features/superpowers/SuperpowersPage"));
 const SuperpowersToolPage = lazy(() => import("@/features/superpowers/SuperpowersToolPage"));
@@ -179,6 +180,7 @@ const CalculadoraDosePage = lazy(() => import("@/pages/calculadora-dose"));
 const PortalFamiliaPage = lazy(() => import("@/pages/portal-familia"));
 const AlfabetizacaoFamiliaPage = lazy(() => import("@/pages/alfabetizacao-familia"));
 const BrincaMenteFamiliaPage = lazy(() => import("@/pages/brincamente-familia"));
+const InventarioTeaFamiliaPage = lazy(() => import("@/pages/inventario-tea-familia"));
 const FamiliaPage = lazy(() => import("@/pages/familia"));
 const PortalNovidadesPage = lazy(() => import("@/pages/portal-novidades-safe"));
 const PortalAcessoPage = lazy(() => import("@/pages/portal-acesso"));
@@ -432,6 +434,7 @@ function AppRouter({ professionalLogoutLanding }: { professionalLogoutLanding: b
             <Route path="/testes-diretos" component={TestesDiretosPage} />
             <Route path="/testes-reconhecimento" component={TestesReconhecimentoPage} />
             <Route path="/testes-cognitivos" component={TestesCognitivosPage} />
+            <Route path="/cognitiva" component={CognitivaPage} />
             <Route path="/atividades-guiadas/:atividade" component={AtividadesGuiadas} />
             <Route path="/atividades-guiadas" component={AtividadesGuiadas} />
             <Route path="/amanda" component={AmandaPage} />
@@ -653,6 +656,7 @@ function AppRouter({ professionalLogoutLanding }: { professionalLogoutLanding: b
             <Route path="/portal-familia" component={PortalFamiliaPage} />
             <Route path="/portal-familia/alfabetizacao" component={AlfabetizacaoFamiliaPage} />
             <Route path="/portal-familia/brincamente" component={BrincaMenteFamiliaPage} />
+            <Route path="/portal-familia/inventario-tea" component={InventarioTeaFamiliaPage} />
             <Route
               path="/portal-familia/novidades"
               component={PortalNovidadesPage}

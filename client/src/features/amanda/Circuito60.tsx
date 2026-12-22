@@ -748,7 +748,7 @@ export default function Circuito60() {
             <p>Identificador temporário desta rota; sem paciente, observações ou interpretação.</p>
           </details>}
           <SupportPanel session={session} />
-          <CopyReviewButton text={`${renderSessionSummaryText(session)}\n\n${renderDoctorReviewText(session)}`} />
+          <CopyReviewButton summary={renderSessionSummaryText(session)} review={renderDoctorReviewText(session)} />
           <h3 className="font-semibold">Resumo legível da sessão</h3>
           <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border p-3 text-sm">
             {renderSessionSummaryText(session)}
@@ -1020,20 +1020,35 @@ function SupportPanel({ session }: { session: CircuitoSession }) {
 }
 
 /** Copia o resumo e a revisão (sem identificador) para colar no prontuário. Nada é enviado. */
-function CopyReviewButton({ text }: { text: string }) {
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+function CopyReviewButton({ summary, review }: { summary: string; review: string }) {
+  const [status, setStatus] = useState("");
+  const full = summary + "\n\n" + review;
+
+  async function copy(text: string, confirmation: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus(confirmation + " Revise o texto antes de salvar no prontuário.");
+    } catch {
+      setStatus("Não foi possível copiar neste navegador. Selecione o texto abaixo.");
+    }
+  }
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button variant="outline" className="min-h-11" onClick={() => {
-        if (!navigator.clipboard) { setState("failed"); return; }
-        void navigator.clipboard.writeText(text).then(() => setState("copied"), () => setState("failed"));
-      }}>
-        Copiar resumo e revisão
-      </Button>
-      <p role="status" className="text-sm">
-        {state === "copied" ? "Copiado. Cole no prontuário e revise antes de assinar."
-          : state === "failed" ? "Não foi possível copiar neste navegador; selecione o texto abaixo." : ""}
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" className="min-h-11" onClick={() => copy(full, "Resumo e revisão copiados.")}>
+          Copiar resumo e revisão
+        </Button>
+        <Button variant="outline" className="min-h-11" onClick={() => copy(summary, "Resumo copiado.")}>
+          Copiar só o resumo
+        </Button>
+      </div>
+      <p className="text-sm">
+        Resumo com {summary.length} caracteres. Com a revisão, {full.length}.
+        Cada campo de anamnese aceita até 1.000 caracteres.
+        {summary.length > 1000 && " O resumo também ultrapassa o limite. Selecione o trecho pertinente antes de colar."}
       </p>
+      <p role="status" className="text-sm">{status}</p>
     </div>
   );
 }

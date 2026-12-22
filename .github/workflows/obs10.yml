@@ -21,6 +21,7 @@ on:
       - 'tests/unit/obs10-orientation.test.ts'
       - 'tests/unit/obs10-agreement.test.ts'
       - 'tests/unit/obs10-fases.test.ts'
+      - 'tests/unit/obs10-fases-journey.test.ts'
       - 'client/src/hooks/useScreenWakeLock.ts'
       - 'tests/unit/screen-wake-lock.test.ts'
       - 'tests/e2e/obs10.mjs'
@@ -57,6 +58,7 @@ on:
       - 'tests/unit/obs10-orientation.test.ts'
       - 'tests/unit/obs10-agreement.test.ts'
       - 'tests/unit/obs10-fases.test.ts'
+      - 'tests/unit/obs10-fases-journey.test.ts'
       - 'client/src/hooks/useScreenWakeLock.ts'
       - 'tests/unit/screen-wake-lock.test.ts'
       - 'tests/e2e/obs10.mjs'
@@ -102,6 +104,7 @@ jobs:
           node --import tsx tests/unit/obs10-orientation.test.ts
           node --import tsx tests/unit/obs10-agreement.test.ts
           node --import tsx --test tests/unit/obs10-fases.test.ts
+          node --import tsx --test tests/unit/obs10-fases-journey.test.ts
           node --import tsx --test tests/unit/screen-wake-lock.test.ts
           node --import tsx tests/unit/featured-navigation.test.ts
           npm run test:sonda
