@@ -161,6 +161,8 @@ uma cópia, quando houver tempo, para ver o estado do backup que será usado.
 
 | Data | Run | Backup (bytes) | Tabelas | Linhas | Restauração total | Cópia × backup |
 | --- | --- | --- | --- | --- | --- | --- |
+| 22/12/2026 01h51 (Petrolina) | 50975688149 | não medido | — | — | não chegou à cópia | export ok em 3 s; conferência local recusou o arquivo (chave estrangeira ligada por padrão no `node:sqlite` + ordem de criação do export). Corrigido na #1939. |
+| 22/12/2026 19h06 (Petrolina) | 51182178276 | não medido | — | — | não chegou à cópia | export ok em 2 s; consulta de contagem recusada pelo D1 (limite de 100 colunas por resultado). Corrigido com contagem em lotes de 50. |
 
 ## 5. Rehearsal seguro — procedimento obrigatório
 

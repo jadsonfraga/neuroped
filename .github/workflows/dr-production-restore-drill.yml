@@ -150,9 +150,11 @@ jobs:
           node ./scripts/dr/restore-copy.mjs schema-sql > "$WORK/schema.sql"
 
           npx wrangler@4 d1 execute "$PRODUCTION_D1" --remote --json \
-            --command "$(cat "$WORK/count.sql")" > "$WORK/prod-counts.json"
+            --command "$(cat "$WORK/count.sql")" > "$WORK/prod-counts.json" \
+            || { node ./scripts/dr/restore-copy.mjs wrangler-error "$WORK/prod-counts.json"; exit 1; }
           npx wrangler@4 d1 execute "$PRODUCTION_D1" --remote --json \
-            --command "$(cat "$WORK/schema.sql")" > "$WORK/prod-schema.json"
+            --command "$(cat "$WORK/schema.sql")" > "$WORK/prod-schema.json" \
+            || { node ./scripts/dr/restore-copy.mjs wrangler-error "$WORK/prod-schema.json"; exit 1; }
           node ./scripts/dr/restore-copy.mjs observed "$WORK/prod-counts.json" "$WORK/prod-schema.json" \
             > "$WORK/prod.json"
           {
@@ -190,9 +192,11 @@ jobs:
           RESTORE="${{ steps.target.outputs.restore }}"
           START=$(date +%s)
           npx wrangler@4 d1 execute "$RESTORE" --remote --json \
-            --command "$(cat "$WORK/count.sql")" > "$WORK/copy-counts.json"
+            --command "$(cat "$WORK/count.sql")" > "$WORK/copy-counts.json" \
+            || { node ./scripts/dr/restore-copy.mjs wrangler-error "$WORK/copy-counts.json"; exit 1; }
           npx wrangler@4 d1 execute "$RESTORE" --remote --json \
-            --command "$(cat "$WORK/schema.sql")" > "$WORK/copy-schema.json"
+            --command "$(cat "$WORK/schema.sql")" > "$WORK/copy-schema.json" \
+            || { node ./scripts/dr/restore-copy.mjs wrangler-error "$WORK/copy-schema.json"; exit 1; }
           node ./scripts/dr/restore-copy.mjs observed "$WORK/copy-counts.json" "$WORK/copy-schema.json" \
             > "$WORK/copy.json"
           set +e
