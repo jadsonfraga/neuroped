@@ -274,14 +274,19 @@ function StreamMechanic({ plan, record, done, paused, timeScale, keyboard }: Mec
 
 // ───────────────────────────── busca ─────────────────────────────
 
-function SearchMechanic({ plan, record, done, paused, timeScale }: MechanicProps & { plan: Extract<Plan, { mechanic: "search" }> }) {
+function SearchMechanic({ plan, record, done, paused, timeScale, keyboard }: MechanicProps & { plan: Extract<Plan, { mechanic: "search" }> }) {
   const [round, setRound] = useState(0);
   const [found, setFound] = useState<Record<number, number>>({});
   const [wrong, setWrong] = useState<Record<number, number>>({});
   const startedAt = useRef(now());
   const retaps = useRef<Record<number, number>>({});
+  const firstCell = useRef<HTMLButtonElement>(null);
   const { sparkle, node } = useSparkle();
   const current = plan.rounds[round];
+
+  useEffect(() => {
+    if (keyboard && !paused) firstCell.current?.focus();
+  }, [keyboard, paused, round]);
 
   const finish = useCallback(() => {
     if (!current) return;
@@ -326,9 +331,20 @@ function SearchMechanic({ plan, record, done, paused, timeScale }: MechanicProps
   return (
     <div className="cg-stage" data-testid="cg-search">
       <p className="cg-prompt">Toque em todas as <GlyphView glyph={plan.target} /> · rodada {round + 1} de {plan.rounds.length}</p>
-      <div className="cg-grid" style={{ gridTemplateColumns: `repeat(${current.columns}, minmax(0, 1fr))` }}>
+      {keyboard ? <p className="cg-muted">Use 1 a 9 para as nove primeiras figuras. Para qualquer figura, use Tab e depois Espaço ou Enter.</p> : null}
+      <div
+        className="cg-grid"
+        style={{ gridTemplateColumns: `repeat(${current.columns}, minmax(0, 1fr))` }}
+        onKeyDown={(event) => {
+          if (!keyboard || paused || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !/^[1-9]$/.test(event.key)) return;
+          const i = Number(event.key) - 1;
+          if (i >= current.cells.length) return;
+          event.preventDefault();
+          tap(i);
+        }}
+      >
         {current.cells.map((cell, i) => (
-          <button key={`${round}-${i}`} type="button" className="cg-cell" aria-pressed={found[i] !== undefined || (wrong[i] ?? 0) > 0} aria-label={`Figura ${i + 1}`} onClick={() => tap(i)}>
+          <button key={`${round}-${i}`} ref={i === 0 ? firstCell : undefined} type="button" className="cg-cell" aria-pressed={found[i] !== undefined || (wrong[i] ?? 0) > 0} aria-label={`Figura ${i + 1}`} onClick={() => tap(i)}>
             <GlyphView glyph={cell} />
           </button>
         ))}
