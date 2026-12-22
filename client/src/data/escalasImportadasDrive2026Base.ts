@@ -198,6 +198,8 @@ export const escalasImportadasDrive2026: ScaleEntry[] = [
   {
     id: "eci-fraga-qief",
     name: "ECI-Fraga QIe-F",
+    // Domínio principal pela fonte autoral: estimativa de funcionamento cognitivo.
+    primaryDomain: "cognicao",
     fullName: "Escala Cognitiva Infantil Fraga — Quociente Intelectual estimado Funcional (6–16 anos)",
     ageMin: 72,
     ageMax: 192,
