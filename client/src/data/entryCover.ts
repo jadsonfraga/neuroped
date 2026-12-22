@@ -15,6 +15,26 @@
  */
 
 export const ENTRY_COVER_DONE_KEY = "np_capa_entrada_v1_done";
+// Sinal visual e transitório desta aba, não uma credencial.
+const PROFESSIONAL_LOGOUT_ROOT = "np_professional_logout_root_v1";
+
+export function professionalLogoutRootPending(): boolean {
+  try {
+    return typeof window !== "undefined" &&
+      window.sessionStorage.getItem(PROFESSIONAL_LOGOUT_ROOT) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setProfessionalLogoutRootPending(pending: boolean): void {
+  try {
+    if (pending) window.sessionStorage.setItem(PROFESSIONAL_LOGOUT_ROOT, "1");
+    else window.sessionStorage.removeItem(PROFESSIONAL_LOGOUT_ROOT);
+  } catch {
+    /* não impedir navegação quando o navegador restringir storage */
+  }
+}
 
 function storageHas(storage: Storage | undefined): boolean {
   try {

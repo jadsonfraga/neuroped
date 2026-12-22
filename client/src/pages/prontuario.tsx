@@ -39,9 +39,16 @@ import { Link, useSearch } from "wouter";
 import { useHashLocation } from "wouter/use-hash-location";
 import { readRouteParam } from "@/lib/routeQuery";
 import { FollowupAgreements } from "@/components/followup/FollowupAgreements";
+import { FollowupCheckinPanel } from "@/components/followup/FollowupCheckinPanel";
+import { BrincaMentePanel } from "@/components/family/BrincaMentePanel";
+import { InventarioTeaPanel } from "@/components/inventario-tea/InventarioTeaPanel";
 import { LiveDocumentsPanel } from "@/components/LiveDocumentsPanel";
 import { OpenChildEncounterPanel } from "@/components/clinical/OpenChildEncounterPanel";
 import { childOpeningEventKeys, childOpeningSchema, type ChildEncounterOpening } from "@shared/child-encounter-opening";
+
+const followupCheckinVisible = import.meta.env.VITE_FOLLOWUP_CHECKIN_ENABLED === "true";
+const brincamenteVisible = import.meta.env.VITE_BRINCAMENTE_ENABLED === "true";
+const inventarioTeaVisible = import.meta.env.VITE_INVENTARIO_TEA_ENABLED === "true";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -2123,6 +2130,27 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
             <FollowupAgreements key={`${followupContextAuthorized ? "write" : "read"}:${followupRequested ? "handoff" : "chart"}`}
               clinicId={activeClinicId} patientId={patientId} appointmentId={appointmentId}
               draft={followupRequested && followupContextAuthorized ? followupDraft : null} />
+            {followupContextAuthorized && followupCheckinVisible && (
+              <FollowupCheckinPanel
+                key={JSON.stringify([activeClinicId, patientId])}
+                clinicId={activeClinicId}
+                patientId={patientId}
+              />
+            )}
+            {brincamenteVisible && (
+              <BrincaMentePanel
+                key={`brincamente:${JSON.stringify([activeClinicId, patientId])}`}
+                clinicId={activeClinicId}
+                patientId={patientId}
+              />
+            )}
+            {inventarioTeaVisible && (
+              <InventarioTeaPanel
+                key={`inventario-tea:${JSON.stringify([activeClinicId, patientId])}`}
+                clinicId={activeClinicId}
+                patientId={patientId}
+              />
+            )}
           </div>
         )}
 

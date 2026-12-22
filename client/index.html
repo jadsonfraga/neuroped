@@ -37,9 +37,33 @@
     <!-- Tipografia: Inter e Cormorant Garamond auto-hospedadas (Camada A1,
          client/src/styles/fonts.css) com font-display: swap e fallbacks de
          métricas ajustadas — nada remoto bloqueando o primeiro paint.
-         typography-refinement.css segue servindo às páginas autônomas. -->
+         O refinamento tipográfico (antes o arquivo externo
+         typography-refinement.css) vai INLINE abaixo, na mesma posição da
+         cascata: uma requisição bloqueante a menos no primeiro paint
+         (Missão 9,0 — frente 7). O arquivo público segue existindo para as
+         páginas autônomas; manter as duas cópias em sincronia. -->
     <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/typography-refinement.css"></head>
+    <link rel="preload" href="/fonts/cormorant-garamond-latin-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+:root {
+    --font-main: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", sans-serif;
+    /* Serif editorial do app — reservado para momentos deliberados (logo,
+       peças institucionais) via .fraunces / var(--font-display). Os títulos
+       de interface usam a mesma sans do corpo: em produto clínico denso, uma
+       única família com pesos e tracking bem calibrados lê mais profissional
+       do que serif display em todo <h*>. */
+    --font-heading: "Cormorant Garamond", "Source Serif 4", Georgia, serif;
+    --space-md: 16px;
+    --weight-semibold: 600;
+}
+body { font-family: var(--font-main); line-height: 1.5; -webkit-font-smoothing: antialiased; letter-spacing: -0.011em; }
+h1, h2, h3 { font-family: var(--font-main); letter-spacing: -0.022em; font-variant-numeric: lining-nums tabular-nums; }
+.fraunces { font-family: var(--font-heading); letter-spacing: -0.02em; }
+.np-card { padding: var(--space-md); margin-bottom: var(--space-md); border-radius: var(--radius-lg); }
+button { font-family: var(--font-main); font-weight: var(--weight-semibold); letter-spacing: -0.01em; }
+/* Números alinhados em tabelas e métricas — evita "dança" de dígitos. */
+table, [data-stat], time { font-variant-numeric: lining-nums tabular-nums; }
+</style></head>
   <body>
     <div id="root"><div role="status" aria-live="polite" style="display:flex;min-height:100vh;align-items:center;justify-content:center;font:600 15px system-ui,sans-serif;color:#0f4c3a">Carregando o NeuroPed…</div></div>
     <script type="module" src="/src/main.tsx"></script>

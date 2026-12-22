@@ -30,6 +30,8 @@ export interface Env {
   NEUROPED_VISITOR_PASSWORD?: string;
   /** Cadastro self-service do SaaS; fechado por padrão ("true" habilita). */
   SAAS_SIGNUP_ENABLED?: string;
+  /** "true" exige segundo fator de toda conta humana da equipe (desligado por padrão). */
+  AUTH_MFA_REQUIRED?: string;
 }
 
 export interface UserRow {

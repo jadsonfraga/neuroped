@@ -48,12 +48,16 @@ function readableLoginError(error: unknown): string {
 
 export default function LoginPage() {
   const [, setLocation] = useLocation();
-  const { login, isLoading, isAuthenticated, remoteConfigured, user } = useAuth();
+  const { login, completeMfaLogin, isLoading, isAuthenticated, remoteConfigured, user } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Segunda etapa: senha conferiu numa conta com verificação em duas etapas.
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
+  const [useRecoveryCode, setUseRecoveryCode] = useState(false);
 
   // A saída da tela de login é reativa ao estado de sessão, não à conclusão da
   // chamada. Navegar dentro do `handleSubmit` trocava a rota antes de o
@@ -74,12 +78,50 @@ export default function LoginPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await login(email.trim(), password);
+      const outcome = await login(email.trim(), password);
+      if (outcome.mfaRequired) {
+        setPassword("");
+        setMfaCode("");
+        setUseRecoveryCode(false);
+        setMfaToken(outcome.mfaToken);
+      }
     } catch (loginError) {
       setError(readableLoginError(loginError));
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleMfaSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!mfaToken) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      await completeMfaLogin(mfaToken, mfaCode);
+    } catch (mfaError) {
+      const status = (mfaError as { status?: number }).status;
+      const code = (mfaError as { code?: string }).code;
+      if (code === "MFA_CHALLENGE_INVALID" || status === 400) {
+        setMfaToken(null);
+        setError("A etapa do código expirou. Entre com a senha de novo.");
+      } else if (status === 429) {
+        setError("Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.");
+      } else if (status === 401) {
+        setMfaCode("");
+        setError("Código não confere ou expirou. Use o código atual do aplicativo; após 5 erros, entre com a senha de novo.");
+      } else {
+        setError("Não foi possível conferir o código. Verifique a conexão e tente novamente.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function cancelMfa() {
+    setMfaToken(null);
+    setMfaCode("");
+    setError(null);
   }
 
   return (
@@ -125,6 +167,49 @@ export default function LoginPage() {
         Entre para continuar seus atendimentos, avaliações e documentos.
       </p>
 
+      {mfaToken ? (
+      <form onSubmit={handleMfaSubmit} className="np-signature-login__form mt-6 w-full max-w-sm space-y-4 rounded-3xl border border-primary/15 bg-card p-5 text-left shadow-xl shadow-primary/5 sm:p-6" data-testid="login-mfa-form">
+        <div className="space-y-2">
+          <Label htmlFor="login-mfa-code">{useRecoveryCode ? "Código de recuperação" : "Código do aplicativo autenticador"}</Label>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {useRecoveryCode
+              ? "Digite um dos códigos de recuperação que você guardou ao ativar a verificação em duas etapas. Cada um vale uma vez."
+              : "Abra o aplicativo autenticador do celular e digite os 6 números que aparecem para o NeuroPed."}
+          </p>
+          <Input
+            id="login-mfa-code"
+            name="mfa-code"
+            type="text"
+            inputMode={useRecoveryCode ? "text" : "numeric"}
+            autoComplete="one-time-code"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={useRecoveryCode ? 11 : 7}
+            required
+            autoFocus
+            value={mfaCode}
+            onChange={(event) => setMfaCode(event.target.value)}
+            placeholder={useRecoveryCode ? "xxxxx-xxxxx" : "000000"}
+            className="text-center text-lg tracking-[0.3em]"
+            data-testid="input-mfa-code"
+          />
+        </div>
+        {error && <p role="alert" className="rounded-xl border border-destructive/25 bg-destructive/5 p-3 text-xs leading-relaxed text-destructive">{error}</p>}
+        <Button type="submit" disabled={submitting || !mfaCode.trim()} className="np-signature-submit w-full gap-2 rounded-xl" data-testid="button-mfa-submit">
+          {submitting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
+          {submitting ? "Conferindo…" : "Confirmar e entrar"}
+        </Button>
+        <div className="flex flex-col gap-1 text-center">
+          <button type="button" className="text-xs font-semibold text-primary hover:underline" onClick={() => { setUseRecoveryCode((value) => !value); setMfaCode(""); setError(null); }} data-testid="toggle-recovery-code">
+            {useRecoveryCode ? "Usar o código do aplicativo" : "Não estou com o celular: usar código de recuperação"}
+          </button>
+          <button type="button" className="text-xs text-muted-foreground hover:underline" onClick={cancelMfa}>
+            Voltar e entrar com outra conta
+          </button>
+        </div>
+      </form>
+      ) : (
       <form onSubmit={handleSubmit} className="np-signature-login__form mt-6 w-full max-w-sm space-y-4 rounded-3xl border border-primary/15 bg-card p-5 text-left shadow-xl shadow-primary/5 sm:p-6" data-testid="login-form">
         <div className="space-y-2">
           <Label htmlFor="login-email">E-mail profissional ou usuário</Label>
@@ -156,6 +241,7 @@ export default function LoginPage() {
           {submitting ? "Entrando…" : "Entrar com segurança"}
         </Button>
       </form>
+      )}
 
       {/* Dois planos de leitura: ações da própria conta em destaque; descoberta
           e saída para famílias em tom rebaixado, separadas por linha-fio —

@@ -63,6 +63,57 @@ const CASES = [
   // registro autoral interno, suprimido nas fichas external_only acima.
   { id: "ficha-livre-light", route: "/#/generic-scale/rbs-r", width: 1440, height: 2400, theme: "light", surface: '[data-testid="scale-ficha-surface"]', auth: true },
   { id: "ficha-livre-dark", route: "/#/generic-scale/rbs-r", width: 1440, height: 2400, theme: "dark", surface: '[data-testid="scale-ficha-surface"]', auth: true },
+  // Expansão S2 (Missão Visual V2, Lote C): a medição-base V2 só tinha pixel
+  // real nas 6 superfícies acima; o restante das telas ativas estava NV em A1.
+  // As superfícies abaixo usam o landmark <main> da página (Layout ou main
+  // próprio), com o mesmo método — nenhuma dedução de fundo por CSS.
+  // Públicas / institucionais:
+  { id: "sobre-light", route: "/#/sobre", width: 1440, height: 1600, theme: "light", surface: "main" },
+  { id: "sobre-dark", route: "/#/sobre", width: 1440, height: 1600, theme: "dark", surface: "main" },
+  { id: "planos-light", route: "/#/planos", width: 1440, height: 1600, theme: "light", surface: "main" },
+  { id: "planos-dark", route: "/#/planos", width: 1440, height: 1600, theme: "dark", surface: "main" },
+  { id: "novidades-light", route: "/#/novidades-neuropediatria", width: 1440, height: 1600, theme: "light", surface: "main" },
+  { id: "novidades-dark", route: "/#/novidades-neuropediatria", width: 1440, height: 1600, theme: "dark", surface: "main" },
+  // A Tour dos Pais abre sozinha na primeira visita e o scrim do diálogo
+  // escureceria a página inteira na foto sem texto — medindo a tour, não a
+  // página. Estes casos semeiam a tour como já vista (a tour tem auditoria
+  // própria); o restante dos casos não semeia nada além do aceite padrão.
+  { id: "familia-light", route: "/#/familia", width: 1440, height: 1600, theme: "light", surface: "main", seed: { "np_tour_pais_v1_done": "1" } },
+  { id: "familia-dark", route: "/#/familia", width: 1440, height: 1600, theme: "dark", surface: "main", seed: { "np_tour_pais_v1_done": "1" } },
+  { id: "qualidade-light", route: "/#/qualidade", width: 1440, height: 1600, theme: "light", surface: "main" },
+  { id: "qualidade-dark", route: "/#/qualidade", width: 1440, height: 1600, theme: "dark", surface: "main" },
+  { id: "acessibilidade-light", route: "/#/acessibilidade", width: 1440, height: 1600, theme: "light", surface: "main" },
+  { id: "privacidade-light", route: "/#/privacidade", width: 1440, height: 1600, theme: "light", surface: "main" },
+  { id: "glossario-light", route: "/#/glossario", width: 1440, height: 1600, theme: "light", surface: "main" },
+  { id: "sessao-expirada-light", route: "/#/sessao-expirada", width: 1440, height: 1200, theme: "light", surface: "main" },
+  // Família (portal e login da família):
+  { id: "portal-familia-light", route: "/#/portal-familia", width: 1440, height: 1600, theme: "light", surface: "main" },
+  { id: "portal-familia-dark", route: "/#/portal-familia", width: 1440, height: 1600, theme: "dark", surface: "main" },
+  { id: "portal-familia-mobile-light", route: "/#/portal-familia", width: 390, height: 1200, theme: "light", surface: "main" },
+  { id: "area-familia-light", route: "/#/area-familia", width: 1440, height: 1400, theme: "light", surface: "main" },
+  { id: "area-familia-dark", route: "/#/area-familia", width: 1440, height: 1400, theme: "dark", surface: "main" },
+  // Formulários públicos:
+  { id: "login-light", route: "/#/login", width: 1440, height: 1200, theme: "light", surface: "main" },
+  { id: "login-dark", route: "/#/login", width: 1440, height: 1200, theme: "dark", surface: "main" },
+  { id: "agendar-light", route: "/#/agendar", width: 1440, height: 1600, theme: "light", surface: "main" },
+  { id: "verificar-light", route: "/#/verificar", width: 1440, height: 1200, theme: "light", surface: "main" },
+  // Criança (microsites com main próprio):
+  { id: "brincando-light", route: "/#/brincando-e-aprendendo", width: 1440, height: 1400, theme: "light", surface: "main" },
+  { id: "missao-saude-light", route: "/#/missao-saude", width: 1440, height: 1400, theme: "light", surface: "main" },
+  // Profissional (sessão sintética):
+  { id: "filtro-light", route: "/#/filtro", width: 1440, height: 1600, theme: "light", surface: "main", auth: true },
+  { id: "filtro-dark", route: "/#/filtro", width: 1440, height: 1600, theme: "dark", surface: "main", auth: true },
+  { id: "prontuario-light", route: "/#/prontuario", width: 1440, height: 1600, theme: "light", surface: "main", auth: true },
+  { id: "prontuario-dark", route: "/#/prontuario", width: 1440, height: 1600, theme: "dark", surface: "main", auth: true },
+  { id: "pacientes-light", route: "/#/pacientes", width: 1440, height: 1600, theme: "light", surface: "main", auth: true },
+  { id: "agenda-light", route: "/#/agenda", width: 1440, height: 1600, theme: "light", surface: "main", auth: true },
+  { id: "recepcao-light", route: "/#/recepcao", width: 1440, height: 1600, theme: "light", surface: "main", auth: true },
+  { id: "pre-consulta-light", route: "/#/pre-consulta", width: 1440, height: 1600, theme: "light", surface: "main", auth: true },
+  { id: "documentos-light", route: "/#/documentos", width: 1440, height: 1600, theme: "light", surface: "main", auth: true },
+  { id: "configuracoes-light", route: "/#/configuracoes", width: 1440, height: 1600, theme: "light", surface: "main", auth: true },
+  { id: "snap-light", route: "/#/snap", width: 1440, height: 1800, theme: "light", surface: "main", auth: true },
+  { id: "snap-dark", route: "/#/snap", width: 1440, height: 1800, theme: "dark", surface: "main", auth: true },
+  { id: "diario-sono-light", route: "/#/diario-sono", width: 1440, height: 1800, theme: "light", surface: "main", auth: true },
 ];
 
 const NORMAL_MIN = 4.5;
@@ -160,7 +211,7 @@ try {
         sessionStorage.setItem("neuroped:user", JSON.stringify(session.user));
       }
     }, {
-      storage: ACCEPTED_FIRST_VISIT_STORAGE,
+      storage: { ...ACCEPTED_FIRST_VISIT_STORAGE, ...(testCase.seed ?? {}) },
       theme: testCase.theme,
       session: testCase.auth ? syntheticSession : null,
     });

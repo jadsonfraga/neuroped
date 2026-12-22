@@ -28,7 +28,7 @@ const SUMMARY_TEXT: Readonly<Record<ClinicMembershipRole, { can: string[]; canno
   owner: { can: ["Tudo da clínica: equipe, plano, marca, auditoria e conteúdo clínico"], cannot: [] },
   clinic_admin: { can: ["Equipe, plano, marca da clínica, auditoria, agenda, conteúdo clínico"], cannot: ["Encerrar a clínica ou gerir proprietários"] },
   professional: { can: ["Prontuário, laudos, escalas e documentos dos pacientes da clínica"], cannot: ["Equipe, plano, marca e auditoria"] },
-  assistant: { can: ["Agenda e cadastro de pacientes"], cannot: ["Prontuário, laudos, escalas, documentos clínicos, equipe, plano e marca"] },
+  assistant: { can: ["Agenda e cadastro de pacientes", "Liberar brincadeiras do BrincaMente para as famílias"], cannot: ["Prontuário, laudos, escalas, documentos clínicos, equipe, plano e marca"] },
   financial: { can: ["Dados financeiros da clínica"], cannot: ["Conteúdo clínico, equipe e marca"] },
 });
 
