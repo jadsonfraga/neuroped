@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { AGE_BANDS, MAX_SECONDS, OBS10_VERSION, PHASES, bandForMonths, clock, phaseForSeconds } from "../protocol";
 import { KITS, MATERIALS } from "../practical";
 import { amendObservation, emptyHandoff, exportFilename, makeReport, parseAge, validCorrectedAge, type Observation, type SessionContext, type SessionRecord } from "../session";
@@ -14,6 +14,7 @@ import {
   flattenPlan, isMarked, markObservation, materialsFor, noteOf, phaseProgress, NOTE_MAX, RESPONSE_MAX, type FasesMark,
 } from "./model";
 import { applicatorResult, cardLine, phaseLine } from "./result";
+import { JOURNEY_NOTE, checkpointOf, interludeRoute, journeyStations, trailPercent } from "./journey";
 import "./fases.css";
 
 export interface FasesState { dirty: boolean; locked: boolean }
@@ -249,17 +250,27 @@ export default function FasesMode({ signature, onState }: Props) {
 
   const currentPhase = current?.phase ?? 0;
   const expected = phaseForSeconds(elapsed);
-  const phaseCards = current ? plan[current.phase].cards : [];
   const pick = current && !current.omission ? materialsFor({ ...plan[current.phase], cards: [current] }) : [];
-  const path = <nav className="fases-path" aria-label="Fases da avaliação" data-testid="obs10-fases-path">
-    <ol>{plan.map((phase) => {
-      const progress = phaseProgress(phase, observations);
-      const here = stage === "play" && phase.index === currentPhase;
-      const label = <><span className="fases-node" aria-hidden="true">{progress.done ? "✓" : phase.icon}</span><span className="fases-node-label">Fase {phase.index + 1}</span><small>{progress.marked}/{progress.total}</small></>;
-      return <li key={phase.index} className={`${here ? "is-current" : ""} ${progress.done ? "is-done" : ""}`}>
-        {stage === "play"
-          ? <button type="button" aria-current={here ? "step" : undefined} aria-label={`Fase ${phase.index + 1}, ${phase.title}: ${progress.marked} de ${progress.total} cartões marcados`} onClick={() => goTo(entryCardOf(phase, observations))}>{label}</button>
-          : <div aria-label={`Fase ${phase.index + 1}, ${phase.title}: ${progress.marked} de ${progress.total} cartões marcados`} role="img">{label}</div>}
+  const stations = journeyStations(plan, observations, stage === "end" ? "end" : "play", currentPhase, interlude);
+  const activeStation = stations.find((station) => station.state === "current");
+  const journeyTitle = interlude
+    ? interlude.final ? "Entre a última fase e a entrega" : `Entre a fase ${interlude.done + 1} e a fase ${interlude.done + 2}`
+    : activeStation?.phase != null ? `${activeStation.label} · ${PHASES[activeStation.phase].title}` : "Entrega";
+  // Mapa de estações: apresentação derivada do estado; tocar numa fase só navega, como antes.
+  const path = <nav className="fases-path fases-journey" aria-label="Mapa da jornada: fases da avaliação" data-testid="obs10-fases-path">
+    <div className="fases-journey-head">
+      <div><span className="fases-kicker">MAPA DA JORNADA</span><strong>{journeyTitle}</strong></div>
+      <p>{JOURNEY_NOTE}</p>
+    </div>
+    <ol className="fases-track" style={{ "--fases-trail": `${trailPercent(stations)}%` } as CSSProperties}>{stations.map((station) => {
+      const phase = station.phase === null ? null : plan[station.phase];
+      const progress = phase ? phaseProgress(phase, observations) : null;
+      const label = <><span className="fases-node" aria-hidden="true">{station.state === "done" ? "✓" : station.icon}</span><span className="fases-node-label">{station.label}</span><small>{station.detail}</small></>;
+      const name = phase && progress ? `Fase ${phase.index + 1}, ${phase.title}: ${progress.marked} de ${progress.total} cartões marcados` : `${station.label}: ${station.detail}`;
+      return <li key={station.key} data-station-state={station.state} className={`${station.state === "current" ? "is-current" : ""} ${station.state === "done" ? "is-done" : ""}`}>
+        {stage === "play" && phase
+          ? <button type="button" aria-current={station.state === "current" ? "step" : undefined} aria-label={name} onClick={() => goTo(entryCardOf(phase, observations))}>{label}</button>
+          : <div aria-label={name} aria-current={station.state === "current" ? "step" : undefined} role="img">{label}</div>}
       </li>;
     })}</ol>
   </nav>;
@@ -329,8 +340,12 @@ export default function FasesMode({ signature, onState }: Props) {
     </div>}
     {interlude ? <section className="fases-interlude" data-testid="obs10-fases-interlude" aria-labelledby="fases-interlude-title">
       <div className="fases-burst" aria-hidden="true">{interlude.final ? "🏆" : "🎉"}</div>
-      <h2 id="fases-interlude-title" ref={heading} tabIndex={-1}>{interlude.final ? "Todas as fases percorridas!" : `Fase ${interlude.done + 1} concluída!`}</h2>
+      <h2 id="fases-interlude-title" ref={heading} tabIndex={-1}>{interlude.final ? "Todas as fases percorridas!" : `Fase ${interlude.done + 1} percorrida`}</h2>
       <p>{phaseProgress(plan[interlude.done], observations).marked} de {plan[interlude.done].cards.length} {plan[interlude.done].cards.length === 1 ? "cartão marcado" : "cartões marcados"} nesta fase.</p>
+      <ol className="fases-route" aria-label="Estações desta parada" data-testid="obs10-fases-route">{interludeRoute(plan, observations, interlude).map((station) => <li key={station.id} data-station-state={station.state}>
+        <span className="fases-route-node" aria-hidden="true">{station.number}</span>
+        <span className="fases-route-copy"><strong>{station.title}</strong><small>{station.status}</small></span>
+      </li>)}</ol>
       {interlude.final ? <>
         <p>Encerre para ver o resumo e baixar o registro. Não repita tarefas para completar os dez minutos.</p>
         <button type="button" className="obs10-primary fases-go" onClick={() => finish(FASES_END.done)}><span aria-hidden="true">🏁</span> Encerrar e ver resumo</button>
@@ -343,7 +358,17 @@ export default function FasesMode({ signature, onState }: Props) {
         <button type="button" className="obs10-primary fases-go" onClick={() => { focusNext.current = true; setInterlude(null); }}><span aria-hidden="true">▶</span> Começar a fase {interlude.done + 2}</button>
       </>}
     </section> : current && <article key={current.task.id} className="fases-card" data-testid="obs10-fases-card" data-task-id={current.task.id}>
-      <div className="fases-card-top"><span className="fases-chip">{PHASES[current.phase].icon} Fase {current.phase + 1} · {PHASES[current.phase].title}</span><span>Cartão {phaseCards.indexOf(current) + 1} de {phaseCards.length}</span></div>
+      {(() => {
+        const spot = checkpointOf(plan, current);
+        return <div className="fases-checkpoint" data-testid="obs10-fases-checkpoint">
+          <div className="fases-checkpoint-number"><span>ESTAÇÃO</span><strong>{spot.position}</strong><small>de {spot.total}</small></div>
+          <div className="fases-checkpoint-copy">
+            <span>CARTÃO {spot.inPhase} DE {spot.phaseTotal} DESTA FASE</span>
+            <strong>{PHASES[current.phase].icon} Fase {current.phase + 1} · {PHASES[current.phase].title}</strong>
+            <p>{spot.next ? <>Depois: <b>{spot.next}</b></> : <>Último cartão. Depois vem a entrega.</>}</p>
+          </div>
+        </div>;
+      })()}
       <h2 ref={heading} tabIndex={-1}>{current.task.title}</h2>
       <TaskPicture scene={current.task.scene} label={`Guia visual: ${current.task.title}`} />
       {current.omission ? <div className="fases-omit" role="note">

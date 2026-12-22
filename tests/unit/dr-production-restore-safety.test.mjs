@@ -118,21 +118,50 @@ assert.equal(lostResult.pass, false, "linha perdida reprova a restauração");
 assert.deepEqual(lostResult.mismatches, [{ table: "live_patients", expected: 2, actual: 1 }]);
 assert.equal(compare(baseline, lost, { tolerateDrift: true }).pass, true, "produção viva tolera deriva");
 
+// 5b) Export do D1 após reconstrução de tabela: linha-filha antes da mãe.
+{
+  const reordered = [
+    "PRAGMA defer_foreign_keys=TRUE;",
+    "CREATE TABLE child_rows (id TEXT PRIMARY KEY, parent_id TEXT REFERENCES parent_rows(id));",
+    "INSERT INTO child_rows VALUES('f-sint-1','m-sint-1');",
+    "CREATE TABLE parent_rows (id TEXT PRIMARY KEY);",
+    "INSERT INTO parent_rows VALUES('m-sint-1');",
+  ].join("\n");
+  const loaded = await baselineFromDump(reordered);
+  assert.deepEqual(loaded.counts, { child_rows: 1, parent_rows: 1 }, "ordem de criação não impede a conferência");
+}
+
 const missingIndex = observedFrom(wrap([{ clinics: 1, live_patients: 2 }]), wrap(schemaRows.slice(1)));
 assert.equal(compare(baseline, missingIndex).schemaOk, false, "índice perdido reprova o esquema");
 
-// 6) Falha ao carregar o backup não ecoa trecho de SQL (pode conter dado).
+// 6) Falha ao carregar o backup não ecoa trecho de SQL (pode conter dado):
+//    só mensagens de esquema (nome de tabela) saem; sintaxe e valores, nunca.
 {
-  const dir = mkdtempSync(join(tmpdir(), "dr-restore-copy-"));
-  const bad = join(dir, "bad.sql");
-  writeFileSync(bad, "INSERT INTO inexistente VALUES('DADO-SENSIVEL-SINTETICO');");
   const { spawnSync } = await import("node:child_process");
-  const run = spawnSync(process.execPath, [join(repoRoot, "scripts", "dr", "restore-copy.mjs"), "baseline", bad], {
-    encoding: "utf8",
-  });
-  rmSync(dir, { recursive: true, force: true });
-  assert.equal(run.status, 1);
-  assert.doesNotMatch(`${run.stdout}${run.stderr}`, /DADO-SENSIVEL-SINTETICO|inexistente/);
+  const runBaseline = (sqlText) => {
+    const dir = mkdtempSync(join(tmpdir(), "dr-restore-copy-"));
+    const bad = join(dir, "bad.sql");
+    writeFileSync(bad, sqlText);
+    const run = spawnSync(process.execPath, [join(repoRoot, "scripts", "dr", "restore-copy.mjs"), "baseline", bad], {
+      encoding: "utf8",
+    });
+    rmSync(dir, { recursive: true, force: true });
+    return { status: run.status, output: `${run.stdout}${run.stderr}` };
+  };
+  const missing = runBaseline("INSERT INTO inexistente VALUES('DADO-SENSIVEL-SINTETICO');");
+  assert.equal(missing.status, 1);
+  assert.doesNotMatch(missing.output, /DADO-SENSIVEL-SINTETICO/);
+  assert.match(missing.output, /no such table: inexistente/, "erro de esquema é diagnosticável");
+
+  const syntax = runBaseline("CREATE TABLE t (a TEXT);\nINSERT INTO t VALUES('DADO-SENSIVEL-SINTETICO' 'X');");
+  assert.equal(syntax.status, 1);
+  assert.doesNotMatch(syntax.output, /DADO-SENSIVEL-SINTETICO|near/);
+  assert.match(syntax.output, /motivo não exibido/);
+
+  const dup = runBaseline("CREATE TABLE t (id TEXT PRIMARY KEY);\nINSERT INTO t VALUES('DADO-SENSIVEL-SINTETICO');\nINSERT INTO t VALUES('DADO-SENSIVEL-SINTETICO');");
+  assert.equal(dup.status, 1);
+  assert.doesNotMatch(dup.output, /DADO-SENSIVEL-SINTETICO/);
+  assert.match(dup.output, /UNIQUE constraint failed: t\.id/);
 }
 
 console.log("dr-production-restore-safety: OK");

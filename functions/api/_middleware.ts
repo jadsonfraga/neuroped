@@ -15,6 +15,8 @@ interface Env extends ApiMetricsEnv {
   ADMIN_EMAIL?: string;
   NEUROPED_E2E_EMAIL?: string;
   NEUROPED_VISITOR_PASSWORD?: string;
+  /** "true" exige segundo fator ativo de toda conta humana da equipe (desligado por padrão). */
+  AUTH_MFA_REQUIRED?: string;
 }
 
 import { verifyJwt } from "./auth/_crypto";
@@ -28,6 +30,7 @@ import {
 import { resolveBillingClinicId } from "./billing/_guard";
 import { VISITOR_ROLE, visitorApiAllowed, visitorSessionCurrent } from "./auth/_visitor";
 import { getClinicMembership, membershipCanWriteClinical } from "./tenant/_core";
+import { hasActiveFactor, mfaExempt, mfaRequiredForStaff } from "./auth/_mfa";
 
 const inMemoryRateMap = new Map<string, { count: number; resetAt: number }>();
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -67,6 +70,9 @@ const PUBLIC_API_PATHS = new Set([
   "/api/auth/login",
   "/api/auth/refresh",
   "/api/auth/logout",
+  // Segunda etapa do login com segundo fator: acontece antes de existir sessão.
+  // Exige o desafio de uso único emitido pelo /api/auth/login após a senha.
+  "/api/auth/mfa/verify",
   "/api/auth/signup",
   // Recuperação de senha self-service: por definição acontece SEM sessão.
   // forgot-password é anti-enumeração (202 genérico) e rate-limited por IP;
@@ -125,6 +131,16 @@ const PASSWORD_CHANGE_ALLOWED_PATHS = new Set([
   "/api/auth/change-password",
 ]);
 
+// Com AUTH_MFA_REQUIRED ligado, quem ainda não ativou o segundo fator só
+// alcança o necessário para ativá-lo (e trocar a senha, se também for exigido).
+const MFA_ENROLLMENT_ALLOWED_PATHS = new Set([
+  "/api/auth/me",
+  "/api/auth/change-password",
+  "/api/auth/mfa/status",
+  "/api/auth/mfa/setup",
+  "/api/auth/mfa/activate",
+]);
+
 function apiError(message: string, code: string, status: number): Response {
   return new Response(JSON.stringify({ error: message, code }), {
     status,
@@ -159,6 +175,8 @@ function roleFailure(request: Request, user: PublicUser): Response | null {
   const isWrite = ["POST", "PATCH", "PUT", "DELETE"].includes(method);
   const isOwnConsentWrite = path === "/api/consents" && method === "POST";
   const isOwnPasswordChange = path === "/api/auth/change-password" && method === "POST";
+  // Segundo fator é segurança da própria conta (recepção incluída), não dado clínico.
+  const isOwnMfaWrite = path.startsWith("/api/auth/mfa/") && method === "POST";
   // Aceitar convite de clínica é uma ação da própria conta, gated pelo token
   // do convite — um convidado com papel global 'reader'/'operator' precisa
   // conseguir aceitar mesmo sem permissão de escrita clínica.
@@ -187,6 +205,7 @@ function roleFailure(request: Request, user: PublicUser): Response | null {
     isWrite &&
     !isOwnConsentWrite &&
     !isOwnPasswordChange &&
+    !isOwnMfaWrite &&
     !isOwnInvitationAccept &&
     !isOwnProfileWrite &&
     !isDelegatedOperationalWrite &&
@@ -320,6 +339,30 @@ async function authorizeClinicalApi(request: Request, env: Env): Promise<Authori
     return { failure: null, user };
   }
 
+  // Exigência do segundo fator (AUTH_MFA_REQUIRED, desligada por padrão). Vem
+  // antes do gate de troca de senha; a lista liberada inclui a troca de senha,
+  // então quem precisa trocar a senha continua barrado por aquele gate.
+  if (mfaRequiredForStaff(env) && !mfaExempt(row, env) && !MFA_ENROLLMENT_ALLOWED_PATHS.has(path)) {
+    let enrolled: boolean;
+    try {
+      enrolled = await hasActiveFactor(env.DB, row.id);
+    } catch {
+      return {
+        failure: apiError("Autenticação temporariamente indisponível.", "AUTH_UNAVAILABLE", 503),
+        user,
+      };
+    }
+    if (!enrolled) {
+      return {
+        failure: apiError(
+          "Ative a verificação em duas etapas antes de continuar.",
+          "MFA_ENROLLMENT_REQUIRED",
+          403,
+        ),
+        user,
+      };
+    }
+  }
   const passwordFailure = passwordChangeFailure(request, user);
   if (passwordFailure) return { failure: passwordFailure, user };
   const tenantAuthorization = await tenantManagementAuthorization(env.DB, request, user);
