@@ -21,6 +21,8 @@ import {
   compare,
   observedFrom,
   schemaSha256,
+  wranglerErrorText,
+  COUNT_COLUMNS_PER_STATEMENT,
 } from "../../scripts/dr/restore-copy.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -117,6 +119,29 @@ assert.equal(lostResult.ok, false);
 assert.equal(lostResult.pass, false, "linha perdida reprova a restauração");
 assert.deepEqual(lostResult.mismatches, [{ table: "live_patients", expected: 2, actual: 1 }]);
 assert.equal(compare(baseline, lost, { tolerateDrift: true }).pass, true, "produção viva tolera deriva");
+
+// 5a) D1 recusa mais de 100 colunas no resultado: a contagem vai em lotes.
+{
+  const many = Array.from({ length: 130 }, (_, i) => `t_sint_${i}`);
+  const statements = buildCountSql(many).split(";\n");
+  assert.equal(statements.length, Math.ceil(130 / COUNT_COLUMNS_PER_STATEMENT));
+  assert.ok(COUNT_COLUMNS_PER_STATEMENT <= 100, "abaixo do limite de colunas do D1");
+  for (const statement of statements) {
+    assert.match(statement, /^SELECT /);
+    assert.ok((statement.match(/ AS "/g) ?? []).length <= COUNT_COLUMNS_PER_STATEMENT);
+  }
+  const rows = statements.map((statement) =>
+    Object.fromEntries([...statement.matchAll(/AS "([^"]+)"/g)].map(([, name]) => [name, 1])),
+  );
+  const raw = JSON.stringify(rows.map((row) => ({ results: [row], success: true, meta: {} })));
+  const merged = observedFrom(raw, wrap(schemaRows));
+  assert.equal(Object.keys(merged.counts).length, 130, "todos os lotes entram na contagem");
+  assert.equal(
+    wranglerErrorText('{\n "error": {\n  "text": "too many columns in result set: SQLITE_ERROR"\n }\n}'),
+    "too many columns in result set: SQLITE_ERROR",
+  );
+  assert.equal(wranglerErrorText("lixo"), "sem detalhe na saída do Wrangler");
+}
 
 // 5b) Export do D1 após reconstrução de tabela: linha-filha antes da mãe.
 {
