@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "wouter";
 import { ArrowLeft, ArrowRight, Check, Heart, Lock, Sparkles, X } from "lucide-react";
 import neuropedLogo from "@assets/neuroped-logo.webp";
@@ -45,7 +46,7 @@ function SceneArt({ step }: { step: ParentTourStep }) {
       );
     case "growth":
       return (
-        <svg viewBox="0 0 320 180" className="h-full w-full" role="img" aria-label="Escadinha de crescimento: bebê, criança pequena, criança maior e adolescente">
+        <svg viewBox="-54 -30 428 240" className="h-full w-full" role="img" aria-label="Escadinha de crescimento: bebê, criança pequena, criança maior e adolescente">
           <ellipse className="pt-cloud" cx="52" cy="28" rx="26" ry="10" fill="var(--tour-white)" opacity="0.8" />
           <g>
             <rect className="pt-step-dot" x="36" y="118" width="52" height="30" rx="8" fill="hsl(var(--primary) / 0.35)" />
@@ -111,7 +112,7 @@ function SceneArt({ step }: { step: ParentTourStep }) {
       );
     case "chart":
       return (
-        <svg viewBox="0 0 320 180" className="h-full w-full" role="img" aria-label="Gráfico de evolução subindo, consulta após consulta">
+        <svg viewBox="-54 -30 428 240" className="h-full w-full" role="img" aria-label="Gráfico de evolução subindo, consulta após consulta">
           <g stroke="var(--tour-slate-300)" strokeWidth="2" strokeLinecap="round">
             <line x1="44" y1="18" x2="44" y2="146" />
             <line x1="44" y1="146" x2="292" y2="146" />
@@ -192,7 +193,9 @@ export function ParentTour({ open, onClose }: ParentTourProps) {
   const isFirst = index === 0;
   const isLast = index === PARENT_TOUR_STEPS.length - 1;
 
-  return (
+  // O contêiner animado da rota pode virar a referência do elemento fixo.
+  // A tour precisa seguir a janela, inclusive após rolar a página.
+  return createPortal(
     <div
       className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-950/55 p-3 sm:items-center sm:p-6"
       role="presentation"
@@ -203,10 +206,10 @@ export function ParentTour({ open, onClose }: ParentTourProps) {
         aria-modal="true"
         aria-label="Tour guiada do Espaço das Famílias"
         data-testid="parent-tour"
-        className="w-full max-w-md overflow-hidden rounded-3xl border border-border bg-card shadow-2xl"
+        className="np-escola flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="pt-stage aspect-[16/9]">
+        <div className="pt-stage aspect-[16/9] shrink-0">
           <SceneArt step={step} />
           <img
             src={neuropedLogo}
@@ -225,7 +228,7 @@ export function ParentTour({ open, onClose }: ParentTourProps) {
           </button>
         </div>
 
-        <div className="space-y-3 p-5">
+        <div className="space-y-3 overflow-y-auto p-5">
           <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             Conheça o NeuroPed · passo {index + 1} de {PARENT_TOUR_STEPS.length}
@@ -299,6 +302,7 @@ export function ParentTour({ open, onClose }: ParentTourProps) {
           </p>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
