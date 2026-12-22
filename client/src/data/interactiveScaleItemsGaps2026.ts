@@ -319,7 +319,7 @@ export const gapsPodium2026Items: Record<string, InteractiveScaleDef> = {
       ] },
     ],
   },
-  // pediatric-feeding-q: versão interativa retirada em 22/12/2026 (issue #1352). Era adaptação de 8 itens em redação própria, sem a
+  // pediatric-feeding-q: versão interativa retirada em 22/12/2026 (issue 1352). Era adaptação de 8 itens em redação própria, sem a
   // fonte do instrumento no repositório; a ficha documental continua no catálogo.
   "podj-tea-prime-familiar": {
     instruction: "Entrevista com a FAMÍLIA (aplicada pelo clínico ou respondida pelos pais): marque a frequência de cada comportamento nos últimos 3 meses.",

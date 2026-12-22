@@ -890,7 +890,7 @@ export const EXPECTED_INTERACTIVE_ITEM_COUNTS: Readonly<Record<string, number>> 
   hsq: 16,
   // ECI-Fraga QIe-F: a fonte autoral (PDF no Drive, ver `fonte` da escala) pontua
   // 7 domínios de 0 a 4 com pesos 20/25/15/15/10/10/5; os 10 itens por domínio são
-  // apoio de observação, não unidade de escore. Conferido em 22/12/2026 (#1352).
+  // apoio de observação, não unidade de escore. Conferido em 22/12/2026 (issue 1352).
   "eci-fraga-qief": 7,
   "j26-005": 20,
   "j26-010": 30,

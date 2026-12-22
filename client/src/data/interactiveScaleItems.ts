@@ -537,7 +537,7 @@ const interactiveScaleItemsCore: Record<string, InteractiveScaleDef> = {
     ],
   },
 
-  // RCADS: versão interativa retirada em 22/12/2026 (issue #1352). Era paráfrase de 30 itens com faixas internas, sem a
+  // RCADS: versão interativa retirada em 22/12/2026 (issue 1352). Era paráfrase de 30 itens com faixas internas, sem a
   // fonte do instrumento no repositório; a ficha documental continua no catálogo.
 
   "fas-pr": {
@@ -2792,7 +2792,7 @@ const freeBatch3Items: Record<string, InteractiveScaleDef> = {
     ],
     domains: [{ name: "Intensidade da dor", color: "text-rose-600 dark:text-rose-400", items: [{ text: "Qual rosto mostra a dor agora?", emoji: "😣", example: "Ex.: Peça à criança para escolher, entre carinhas de sorridente a chorosa, a que mostra a dor agora." }] }],
   },
-  // PPP: versão interativa retirada em 22/12/2026 (issue #1352). Era adaptação de 15 itens com corte próprio, sem a
+  // PPP: versão interativa retirada em 22/12/2026 (issue 1352). Era adaptação de 15 itens com corte próprio, sem a
   // fonte do instrumento no repositório; a ficha documental continua no catálogo.
   // ---- LOTE 4 · EPILEPSIA (adaptações de gravidade de crises) ----
   lsss: {
@@ -2824,7 +2824,7 @@ const freeBatch3Items: Record<string, InteractiveScaleDef> = {
     ] }],
   },
   // ---- LOTE 5 · COMPORTAMENTO + INTESTINO ----
-  // HSQ: versão interativa retirada em 22/12/2026 (issue #1352). Era adaptação de 14 itens em redação própria, sem a
+  // HSQ: versão interativa retirada em 22/12/2026 (issue 1352). Era adaptação de 14 itens em redação própria, sem a
   // fonte do instrumento no repositório; a ficha documental continua no catálogo.
   "bristol-stool": {
     instruction: "Selecione o tipo de fezes que melhor representa o padrão habitual da criança (formato e consistência).",
