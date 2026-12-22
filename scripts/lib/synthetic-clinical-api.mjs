@@ -604,6 +604,17 @@ export function createSyntheticClinicalApi(scenario = {}) {
       return true;
     }
 
+    // Verificação em duas etapas (functions/api/auth/mfa/status.ts): a conta
+    // sintética não tem segundo fator e a clínica não o exige.
+    if (pathname === "/api/auth/mfa/status" && request.method === "GET") {
+      if (!authorized(request)) {
+        send(response, 401, { error: "Sessão inválida." });
+        return true;
+      }
+      send(response, 200, { enabled: false, pendingSetup: false, recoveryCodesRemaining: 0, required: false });
+      return true;
+    }
+
     // A partir daqui tudo é clínico: sem sessão válida, 401 — igual à produção.
     if (!authorized(request)) {
       send(response, 401, { error: "Sessão inválida." });
