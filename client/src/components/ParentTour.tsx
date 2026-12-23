@@ -61,6 +61,30 @@ function SceneArt({ step }: { step: ParentTourStep }) {
             <circle className="pt-step-dot pt-step-dot--4" cx="260" cy="22" r="12" fill="var(--tour-violet)" />
           </g>
           <path d="M62 92 Q128 52 194 34 T292 8" stroke="var(--tour-pink)" strokeWidth="3" strokeDasharray="6 7" fill="none" strokeLinecap="round" />
+          {/* Sujeitos da cena (regressão 23/12/2026): as crianças que a
+              aria-label anuncia — bebê engatinhando rumo ao próximo marco,
+              criança pequena, criança maior e adolescente — diante de cada
+              degrau, em alturas crescentes. Figuras ESTÁTICAS, sem classe de
+              animação: visíveis no estado-base, no frame 0, com ou sem
+              animação rodando (contrato da Rodada 3). */}
+          <g className="pt-kid" fill="var(--tour-amber)">
+            <ellipse cx="52" cy="141" rx="13" ry="6" />
+            <circle cx="68" cy="135" r="6" />
+            <ellipse cx="44" cy="146" rx="5" ry="2.5" />
+            <ellipse cx="60" cy="146" rx="5" ry="2.5" />
+          </g>
+          <g className="pt-kid" fill="var(--tour-green)">
+            <circle cx="128" cy="125" r="7" />
+            <rect x="121" y="132" width="14" height="16" rx="6" />
+          </g>
+          <g className="pt-kid" fill="var(--tour-sky)">
+            <circle cx="194" cy="115" r="8" />
+            <rect x="186" y="123" width="16" height="25" rx="7" />
+          </g>
+          <g className="pt-kid" fill="var(--tour-violet)">
+            <circle cx="260" cy="107" r="9" />
+            <rect x="251" y="116" width="18" height="32" rx="8" />
+          </g>
         </svg>
       );
     case "checklist":
