@@ -178,6 +178,19 @@ export function orderTablesByForeignKeys(tables, depsOf) {
 }
 
 /**
+ * Literal SQL sem perda para um valor da coluna. quote() do SQLite corta um
+ * TEXT no primeiro byte NUL; só nesse caso o texto vai como bytes
+ * (CAST(X'..' AS TEXT)), que o SQLite lê de volta idêntico.
+ */
+function literalExpression(column) {
+  const c = quoteIdent(column);
+  return (
+    `CASE WHEN typeof(${c}) = 'text' AND instr(CAST(${c} AS BLOB), X'00') > 0 ` +
+    `THEN 'CAST(X''' || hex(${c}) || ''' AS TEXT)' ELSE quote(${c}) END`
+  );
+}
+
+/**
  * Regrava o backup numa ordem que o D1 aceita importar. O export do D1 lista
  * as tabelas na ordem de criação; depois de uma reconstrução de tabela, uma
  * tabela-filha (com linhas) pode vir antes da mãe, e o D1 recusa o INSERT
@@ -216,7 +229,7 @@ export async function reorderDump(sqlText) {
       if (columns.length === 0) continue;
       const head = `INSERT INTO ${quoteIdent(name)} (${columns.map(quoteIdent).join(",")}) VALUES(`;
       const select =
-        `SELECT ${columns.map((col) => `quote(${quoteIdent(col)})`).join(" || ',' || ")} AS v ` +
+        `SELECT ${columns.map(literalExpression).join(" || ',' || ")} AS v ` +
         `FROM ${quoteIdent(name)}`;
       for (const row of db.prepare(select).iterate()) out.push(`${head}${row.v});`);
     }

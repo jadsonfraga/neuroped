@@ -196,6 +196,26 @@ assert.equal(compare(baseline, lost, { tolerateDrift: true }).pass, true, "produ
   strict.close();
   strict2.close();
 
+  // TEXT com byte NUL não pode ser cortado na regravação.
+  const withNul =
+    "CREATE TABLE notes (id TEXT PRIMARY KEY, body TEXT);\n" +
+    "INSERT INTO notes VALUES('n-sint-1', 'antes' || char(0) || 'depois');\n" +
+    "INSERT INTO notes VALUES('n-sint-2', 'sem nul');";
+  const nulDb = new DatabaseSync(":memory:");
+  nulDb.exec(await reorderDump(withNul));
+  assert.deepEqual(
+    nulDb
+      .prepare("SELECT id, hex(body) AS h, typeof(body) AS t FROM notes ORDER BY id")
+      .all()
+      .map((row) => ({ ...row })),
+    [
+      { id: "n-sint-1", h: "616E746573006465706F6973", t: "text" },
+      { id: "n-sint-2", h: "73656D206E756C", t: "text" },
+    ],
+    "texto com NUL preservado byte a byte",
+  );
+  nulDb.close();
+
   assert.deepEqual(
     orderTablesByForeignKeys(["a", "b", "c"], (t) => ({ a: ["c"], b: ["a"], c: [] })[t]),
     ["c", "a", "b"],
