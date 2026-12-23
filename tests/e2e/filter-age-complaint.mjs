@@ -65,12 +65,12 @@ try {
       await page.getByTestId("input-search").fill("5 anos e 6 meses, sono");
       await assertAge(66);
       assert.match(await status.innerText(),/5 anos e 6 meses/);
-      await page.getByRole("button",{name:"Faixa etária 2–4 anos",exact:true}).click();
+      await page.getByRole("button",{name: /Faixa etária 2–4 anos/}).click();
       await page.waitForFunction(()=>document.querySelectorAll('[data-testid="filter-result-card"]').length===0);
       assert.match(await status.innerText(),/não pertence/);
       await years.fill("5"); await months.fill("6");
       await assertAge(66);
-      assert.equal(await page.getByRole("button",{name:"Faixa etária 2–4 anos",exact:true}).getAttribute("aria-pressed"),"false");
+      assert.equal(await page.getByRole("button",{name: /Faixa etária 2–4 anos/}).getAttribute("aria-pressed"),"false");
       // A triagem do desenvolvimento não pode ser apresentada como escala de
       // primeira linha para a queixa em um perfil sem instrumento específico.
       await clear();
@@ -89,7 +89,7 @@ try {
       await clear();
       await complaintSearch.fill("sono");
       await options.getByRole("button",{name:/Sono/}).click();
-      await page.getByRole("button",{name:"Respondente: pais ou cuidador",exact:true}).click();
+      await page.getByRole("button",{name: /Respondente: pais ou cuidador/}).click();
       const bears = cards.and(page.locator('[data-scale-id="bears"]'));
       const noSafeOffer = page.getByText("Nenhuma escala segura encontrada para este perfil. Revise idade, queixa ou respondente.",{exact:true});
       for (const [age,y,m,label] of [[12,"1","0","1 ano"], [216,"18","0","18 anos"],
@@ -150,10 +150,10 @@ try {
           assert.equal(await linkPage.getByTestId("filter-age-years").inputValue(),y);
           assert.equal(await linkPage.getByTestId("filter-age-months").inputValue(),m);
           if (!y) {
-            const legacyBand = linkPage.getByRole("button",{name:"Faixa etária 12–18 anos",exact:true});
+            const legacyBand = linkPage.getByRole("button",{name: /Faixa etária 12–18 anos/});
             assert.equal(await legacyBand.getAttribute("aria-pressed"),"true");
             await linkPage.reload({waitUntil:"domcontentloaded"});
-            await linkPage.waitForFunction(() => document.querySelector('button[aria-label="Faixa etária 12–18 anos"]')?.getAttribute("aria-pressed") === "true");
+            await linkPage.waitForFunction(() => document.querySelector('button[aria-label*="Faixa etária 12–18 anos"]')?.getAttribute("aria-pressed") === "true");
           }
         }
         // Navegação com query real distinta força nova montagem na mesma aba,

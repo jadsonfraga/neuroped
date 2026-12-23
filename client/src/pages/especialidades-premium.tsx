@@ -100,7 +100,6 @@ function BrandHeader() {
         <a
           href="#/especialidades"
           className="flex min-w-0 items-center gap-3"
-          aria-label="Especialidades do Dr. Jadson Fraga"
         >
           <img
             src={brandAssets.masterShield}

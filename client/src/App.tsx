@@ -698,6 +698,12 @@ function getCurrentHashPath(): string {
 function canSkipSplash(): boolean {
   if (typeof window === "undefined") return false;
   if (getCurrentHashPath() !== "/") return true;
+  // Aviso legal pendente: o portão cobre a tela inteira assim que o App
+  // monta (fica acima do splash na pilha visual). Esperar a duração
+  // mínima do splash (~1,1s) para só então revelar o aviso atrasava o
+  // LCP da primeira visita sem mostrar nada a mais ao visitante — com o
+  // aviso pendente, o splash é pulado e o aviso entra no primeiro render.
+  if (!hasAcceptedLegalNotice()) return true;
   try {
     return localStorage.getItem("neuroped:onboarding-seen") === "1";
   } catch {

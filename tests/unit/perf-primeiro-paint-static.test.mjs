@@ -1,8 +1,12 @@
 // Missão 9,0 — frente 7 (performance do primeiro paint).
-// Trava as duas otimizações do index.html:
+// Trava as otimizações do index.html:
 //  1. o refinamento tipográfico vai INLINE (sem <link rel="stylesheet">
 //     externo bloqueante), com as regras preservadas na íntegra;
-//  2. preload da fonte do fim da cadeia crítica (Cormorant itálico).
+//  2. preload das fontes do fim da cadeia crítica: Cormorant itálico
+//     (lema da capa) e Cormorant regular latin (título da capa — o
+//     relatório PageSpeed de 23/12/2026 mostrou ESTE arquivo, e não o
+//     itálico, no fim da cadeia documento→JS→CSS→fonte, com o texto da
+//     capa esperando 2,17s de atraso de renderização por ele).
 // E garante que o arquivo público segue existindo para as páginas
 // autônomas (seguimento/portal/escala/intake), que o linkam diretamente.
 import { readFileSync } from "node:fs";
@@ -28,15 +32,38 @@ for (const trecho of ["--font-main", ".fraunces", "tabular-nums"]) {
   assert.ok(cssPublico.includes(trecho), `typography-refinement.css público perdeu: ${trecho}`);
 }
 
-// 4. Preloads de fonte do primeiro paint: Inter (já existia) + Cormorant
-//    itálico (fim da cadeia crítica medida pelo Lighthouse).
+// 4. Preloads de fonte do primeiro paint: Inter (já existia), Cormorant
+//    itálico (lema da capa) e Cormorant regular latin (título da capa,
+//    fim da cadeia crítica medida pelo PageSpeed em 23/12/2026).
 assert.ok(
   html.includes('<link rel="preload" href="/fonts/inter-latin.woff2" as="font"'),
   "preload da Inter ausente",
 );
 assert.ok(
+  html.includes('<link rel="preload" href="/fonts/cormorant-garamond-latin.woff2" as="font"'),
+  "preload do Cormorant regular latin ausente",
+);
+assert.ok(
   html.includes('<link rel="preload" href="/fonts/cormorant-garamond-latin-italic.woff2" as="font"'),
   "preload do Cormorant itálico ausente",
+);
+
+// 5. Rodada 2 (relatório PageSpeed de 23/12/2026, pós-rodada 1): o LCP
+//    segue sendo o parágrafo do AvisoLegalGate (3,3s; 1,64s de atraso de
+//    renderização), e a maior fatia do atraso era a duração mínima do
+//    splash (~1,1s) que o antecedia na tela — sem mostrar nada a mais,
+//    pois o aviso cobre a tela inteira assim que monta. Com o aviso
+//    pendente, canSkipSplash pula o splash e o aviso entra no primeiro
+//    render do App (medição local com rede/CPU estrangulados: o
+//    parágrafo pintou ~1,4s antes; FCP intacto).
+const appSource = readFileSync("client/src/App.tsx", "utf8");
+const canSkipSplash = appSource.slice(
+  appSource.indexOf("function canSkipSplash"),
+  appSource.indexOf("function shouldShowOnboarding"),
+);
+assert.ok(
+  canSkipSplash.includes("hasAcceptedLegalNotice()"),
+  "canSkipSplash precisa pular o splash enquanto o aviso legal está pendente",
 );
 
 console.log("perf-primeiro-paint-static: OK");
