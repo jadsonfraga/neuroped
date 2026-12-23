@@ -267,8 +267,15 @@ const CommandPalette = lazy(() =>
 );
 
 function LoadingSpinner() {
+  // O esqueleto é decorativo (aria-hidden) e muito claro sobre o fundo creme:
+  // na carga de uma tela pesada (escalas, laudo) parecia tela em branco por
+  // vários segundos. O aviso textual diz que a página está a caminho e é
+  // anunciado por leitores de tela (auditoria 23/12/2026, P2).
   return (
     <div className="py-2">
+      <p role="status" aria-live="polite" className="mb-3 text-sm text-muted-foreground">
+        Carregando a página…
+      </p>
       <SkeletonShimmer variant="page" />
     </div>
   );

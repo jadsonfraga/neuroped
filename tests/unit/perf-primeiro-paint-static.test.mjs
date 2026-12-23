@@ -66,4 +66,10 @@ assert.ok(
   "canSkipSplash precisa pular o splash enquanto o aviso legal está pendente",
 );
 
+// Auditoria 23/12/2026, P2: a carga de uma tela pesada não pode parecer tela
+// em branco: o fallback das rotas tem aviso textual anunciado.
+const loadingSpinner = appSource.slice(appSource.indexOf("function LoadingSpinner()"), appSource.indexOf("function LoadingSpinner()") + 900);
+assert.match(loadingSpinner, /role="status"/, "o fallback de carga das rotas precisa de role=status");
+assert.match(loadingSpinner, /Carregando a página/, "o fallback de carga das rotas precisa de texto visível");
+
 console.log("perf-primeiro-paint-static: OK");
