@@ -175,8 +175,10 @@ jobs:
           START=$(date +%s)
           npx wrangler@4 d1 create "$RESTORE" > "$WORK/create.log" 2>&1
           CREATED=$(date +%s)
-          npx wrangler@4 d1 execute "$RESTORE" --remote --yes --file="$BACKUP" \
-            > "$WORK/import.log" 2>&1 || { echo "::error::Import na cópia falhou (log retido no runner, não impresso)."; exit 1; }
+          umask 077
+          node --no-warnings ./scripts/dr/restore-copy.mjs reorder "$BACKUP" "$WORK/restore.sql"
+          npx wrangler@4 d1 execute "$RESTORE" --remote --yes --file="$WORK/restore.sql" \
+            > "$WORK/import.log" 2>&1 || { node ./scripts/dr/restore-copy.mjs import-error "$WORK/import.log"; exit 1; }
           END=$(date +%s)
           echo "create_s=$((CREATED-START))" >> "$GITHUB_OUTPUT"
           echo "import_s=$((END-CREATED))" >> "$GITHUB_OUTPUT"

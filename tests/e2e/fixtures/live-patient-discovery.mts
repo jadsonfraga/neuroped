@@ -17,6 +17,18 @@ try {
   const fixtureEnv = dataKey === undefined ? f.env : { ...f.env, CLINICAL_DATA_KEY: dataKey };
   f.raw.exec("DELETE FROM live_patients");
   f.raw.prepare("UPDATE users SET password_hash=? WHERE id='owner-a'").run(await hashPassword(password));
+  // Emissão exige registro profissional na conta (auditoria 23/12/2026, P0).
+  // A conta fictícia ganha um registro fictício; nome e configuração seguem
+  // vazios, então a assinatura e o restante do documento não mudam.
+  f.raw.exec(`CREATE TABLE IF NOT EXISTS user_profiles (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    display_name TEXT NOT NULL DEFAULT '',
+    credentials_line TEXT NOT NULL DEFAULT '',
+    specialty TEXT NOT NULL DEFAULT '',
+    document_email TEXT NOT NULL DEFAULT '',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`);
+  f.raw.prepare("INSERT INTO user_profiles (user_id, credentials_line) VALUES ('owner-a', 'Registro profissional sintético') ON CONFLICT(user_id) DO UPDATE SET credentials_line=excluded.credentials_line").run();
   if (process.env.LIVE_AGENDA_OPERATOR_FIXTURE === "1") {
     f.raw.prepare("UPDATE users SET password_hash=? WHERE id='sec-a'").run(await hashPassword(password));
   }
