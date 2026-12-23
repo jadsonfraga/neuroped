@@ -19,7 +19,6 @@ interface FilterRecommendationLinkCardProps {
   icon: ReactNode;
   tone?: FilterRecommendationTone;
   badges?: FilterRecommendationBadge[];
-  ariaLabel?: string;
   testId?: string;
 }
 
@@ -62,7 +61,6 @@ export function FilterRecommendationLinkCard({
   icon,
   tone = "optional",
   badges = [],
-  ariaLabel,
   testId,
 }: FilterRecommendationLinkCardProps) {
   const visual = toneConfig[tone];
@@ -70,7 +68,6 @@ export function FilterRecommendationLinkCard({
   return (
     <Link
       href={href}
-      aria-label={ariaLabel ?? `Abrir ${title}`}
       className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       data-testid={testId}
     >

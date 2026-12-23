@@ -662,6 +662,9 @@ interface SafeAssetImageProps {
    * prioriza o download depois do layout, empurrando o LCP.
    */
   priority?: boolean;
+  /** Dimensões intrínsecas do arquivo: reservam a proporção antes do download. O CSS continua mandando no tamanho. */
+  width?: number;
+  height?: number;
 }
 
 export function SafeAssetImage({
@@ -671,6 +674,8 @@ export function SafeAssetImage({
   fallbackClassName = "",
   onLoadStateChange,
   priority = false,
+  width,
+  height,
 }: SafeAssetImageProps) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -694,6 +699,8 @@ export function SafeAssetImage({
     <img
       src={src}
       alt={alt}
+      width={width}
+      height={height}
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : undefined}
       decoding="async"

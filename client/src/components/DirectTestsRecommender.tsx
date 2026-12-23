@@ -193,7 +193,6 @@ function TestCard({ match, tone, eyebrow }: TestCardProps) {
           variant: match.ageFit === "full" ? "secondary" : "outline",
         },
       ]}
-      ariaLabel={`Abrir ${test.name}, ${eyebrow}. ${ageFitLabel}`}
       testId={`direct-test-${test.id}`}
     />
   );
