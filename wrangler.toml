@@ -43,6 +43,12 @@ BRINCAMENTE_ENABLED = "true"
 # gate de build VITE_INVENTARIO_TEA_ENABLED no mesmo workflow.
 # Desligar: remover a linha e publicar.
 INVENTARIO_TEA_ENABLED = "true"
+# Segundo fator (TOTP) exigido para toda a equipe: ligado por decisão do
+# titular em 23/12/2026 ("Em 04/01"), para entrar em 04/01/2027, no início
+# do treinamento da recepção. Exige a migração 0058 (já aplicada e verificada
+# pelo passo "Migrar D1 — Segundo fator no login (0058)"). Visitante e conta
+# técnica E2E seguem isentos. Desligar: remover a linha e publicar.
+AUTH_MFA_REQUIRED = "true"
 
 [ai]
 binding = "AI"

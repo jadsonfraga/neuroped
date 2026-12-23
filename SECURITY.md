@@ -164,7 +164,7 @@ Documento atualizado em 2026-05-07. Revisar a cada release significativa.
   fechada (503) e nada é gravado. Nada disso vai para log.
 - **Exigência para toda a equipe:** `AUTH_MFA_REQUIRED = "true"` em
   `wrangler.toml` `[vars]`. **Desligada por padrão; ligar é decisão do
-  titular.** Ligada, quem não ativou só alcança `/api/auth/me`, a troca de
+  titular** (decidido em 23/12/2026: ligar em 04/01/2027). Ligada, quem não ativou só alcança `/api/auth/me`, a troca de
   senha e a ativação (`403 MFA_ENROLLMENT_REQUIRED` no resto), e a tela pede a
   ativação. Desligar o fator da própria conta passa a ser recusado.
 - **Isentos:** login de visitante (somente escalas) e a conta técnica E2E.
