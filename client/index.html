@@ -37,12 +37,17 @@
     <!-- Tipografia: Inter e Cormorant Garamond auto-hospedadas (Camada A1,
          client/src/styles/fonts.css) com font-display: swap e fallbacks de
          métricas ajustadas — nada remoto bloqueando o primeiro paint.
-         Preloads do primeiro paint: Inter latin (UI), Cormorant regular
-         latin (título da capa de entrada) e Cormorant itálico (lema da
-         capa). Sem o preload, a Cormorant regular só é descoberta no fim
-         da cadeia documento→JS→CSS→@font-face e o texto da capa espera
-         por ela (regressão PageSpeed mobile 94→88, relatório 23/12/2026:
-         LCP 3,7s com 2,17s de atraso de renderização do elemento).
+         Preloads do primeiro paint: Inter latin (UI) e Cormorant regular
+         latin (título da capa de entrada). Sem o preload, a Cormorant
+         regular só é descoberta no fim da cadeia documento→JS→CSS→
+         @font-face e o texto da capa espera por ela (regressão PageSpeed
+         mobile 94→88, relatório 23/12/2026: LCP 3,7s com 2,17s de atraso
+         de renderização do elemento). O Cormorant itálico (só o lema da
+         capa) NÃO é pré-carregado desde a rodada 3 (23/12/2026): ~24 KB
+         fora da disputa da janela inicial, com o font-display: swap
+         cobrindo a troca. As imagens da capa também são pré-carregadas:
+         o brasão aqui (caminho público estável) e a foto do Dr. Jadson
+         por injeção do build no vite.config.ts (a URL dela tem hash).
          O refinamento tipográfico (antes o arquivo externo
          typography-refinement.css) vai INLINE abaixo, na mesma posição da
          cascata: uma requisição bloqueante a menos no primeiro paint
@@ -50,7 +55,7 @@
          páginas autônomas; manter as duas cópias em sincronia. -->
     <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="/fonts/cormorant-garamond-latin-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/brand/brasao-capa-escura.webp" as="image" type="image/webp">
   <style>
 :root {
     --font-main: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", sans-serif;

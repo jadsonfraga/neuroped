@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Shield } from "lucide-react";
 import { markEntryCoverDismissed } from "@/data/entryCover";
 import { BRASAO } from "@/lib/brasaoAssets";
-import { brandAssets } from "@/components/BrandAssets";
+import { brandAssets } from "@/lib/brandAssetsCapa";
 import "./EntryCover.css";
 
 /** Duração da saída cerimonial da capa (Camada C1) — casar com o CSS. */
