@@ -792,7 +792,9 @@ function App() {
   // Capa de entrada obrigatória: só para quem entra pela porta da frente
   // (raiz), uma vez por sessão, depois do splash — links profundos nunca
   // passam por ela.
-  const coverVisible = splashComplete && enteredAtRoot && !coverDismissed;
+  // Uma janela por vez: com o aviso legal pendente, a capa espera o aceite
+  // (antes as duas abriam juntas como diálogos modais sobrepostos).
+  const coverVisible = splashComplete && legalAccepted && enteredAtRoot && !coverDismissed;
   const onboardingVisible =
     splashComplete && legalAccepted && showOnboarding && isRootRoute;
   const auxiliarySurfacesVisible =
