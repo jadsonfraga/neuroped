@@ -12,6 +12,7 @@ import {
   calcResult,
   doseKindLabel,
   formatAgeYears,
+  medicationReviewStatus,
   parseAge,
   roundVolumeForDisplay,
   type AgeUnit,
@@ -239,6 +240,11 @@ export default function CalculadoraDosePage() {
                   <span className="font-medium text-foreground">Tipo de dose:</span> {doseKindLabel(med)}
                 </p>
               )}
+              <p className="text-muted-foreground" data-testid="med-review-status">
+                <span className="font-medium text-foreground">{medicationReviewStatus(med).sourceLabel}</span>
+                {" · "}
+                {medicationReviewStatus(med).reviewLabel}
+              </p>
               {med.reviewFlags && med.reviewFlags.length > 0 && (
                 <div className="mt-2 rounded-md border border-amber-400 bg-amber-50 p-2 dark:bg-amber-950/20" data-testid="med-review-flags">
                   <p className="font-semibold text-amber-900 dark:text-amber-200">Em revisão médica</p>
@@ -374,6 +380,9 @@ export default function CalculadoraDosePage() {
                   {ageInput.ok && (
                     <p className="text-xs text-foreground">Idade informada: {formatAgeYears(ageInput.years)}. Tipo de dose: {doseKindLabel(med)}.</p>
                   )}
+                  <p className="text-xs text-foreground" data-testid="dose-review-status">
+                    {medicationReviewStatus(med).sourceLabel}. {medicationReviewStatus(med).reviewLabel}.
+                  </p>
                   {weightInput.ok &&
                     doseCalculationSummary(weightInput.kg, med, result).map(line => (
                       <p key={line} className="text-xs text-foreground">{line}</p>
