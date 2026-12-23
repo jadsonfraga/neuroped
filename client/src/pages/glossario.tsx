@@ -3,6 +3,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { BookText, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { GlossarioBuscaIllustration } from "@/components/illustrations/GlossarioBuscaIllustration";
 
 /**
  * Glossário NeuroPed — termos de neuropediatria em linguagem acessível.
@@ -44,8 +46,13 @@ const TERMOS: Termo[] = [
 
 const GRUPOS = Array.from(new Set(TERMOS.map((t) => t.grupo)));
 
+/** Atalhos de busca (acréscimo de 23/12/2026): palavras que já existem nos
+ *  termos acima, para a família ver como a busca funciona com um toque. */
+const SUGESTOES_BUSCA = ["TEA", "sono", "escola", "sensorial"] as const;
+
 export default function GlossarioPage() {
   const [q, setQ] = useState("");
+  const [grupo, setGrupo] = useState<string>("");
 
   const filtered = useMemo(() => {
     const norm = q
@@ -53,15 +60,16 @@ export default function GlossarioPage() {
       .replace(/[̀-ͯ]/g, "")
       .toLowerCase()
       .trim();
-    if (!norm) return TERMOS;
-    return TERMOS.filter((t) =>
+    const porTema = grupo ? TERMOS.filter((t) => t.grupo === grupo) : TERMOS;
+    if (!norm) return porTema;
+    return porTema.filter((t) =>
       (t.termo + " " + (t.sigla || "") + " " + t.def + " " + t.grupo)
         .normalize("NFD")
         .replace(/[̀-ͯ]/g, "")
         .toLowerCase()
         .includes(norm),
     );
-  }, [q]);
+  }, [q, grupo]);
 
   return (
     <div className="space-y-6 pb-12">
@@ -83,14 +91,61 @@ export default function GlossarioPage() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Buscar termo, sigla ou tema…"
+          aria-label="Buscar no glossário"
           className="pl-10"
         />
       </div>
 
+      <div className="space-y-3" data-testid="glossario-atalhos">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span>Experimente buscar:</span>
+          {SUGESTOES_BUSCA.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setQ(s)}
+              className="min-h-9 rounded-full border border-border bg-background px-3 font-semibold text-foreground hover:border-primary/40 hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+        <div role="group" aria-label="Filtrar por tema" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible">
+          {["", ...GRUPOS].map((g) => (
+            <button
+              key={g || "todos"}
+              type="button"
+              aria-pressed={grupo === g}
+              onClick={() => setGrupo(g)}
+              className={
+                "min-h-9 shrink-0 rounded-full border px-3 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 " +
+                (grupo === g
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-foreground hover:border-primary/40")
+              }
+            >
+              {g || "Todos os temas"}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <p className="text-xs text-muted-foreground">
         {filtered.length} termo{filtered.length !== 1 ? "s" : ""}
-        {!q && <span> · {GRUPOS.length} temas</span>}
+        {!q && !grupo && <span> · {GRUPOS.length} temas</span>}
+        {grupo && <span> · tema {grupo}</span>}
       </p>
+
+      {filtered.length === 0 && (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card/60 px-4 py-8 text-center" data-testid="glossario-busca-vazia" role="status">
+          <GlossarioBuscaIllustration />
+          <p className="text-sm font-semibold text-foreground">Nenhum termo encontrado{q ? ` para “${q}”` : ""}{grupo ? ` no tema ${grupo}` : ""}.</p>
+          <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">Tente uma palavra mais curta, uma sigla (como TEA ou PEI) ou veja todos os temas.</p>
+          <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => { setQ(""); setGrupo(""); }}>
+            Ver todos os termos
+          </Button>
+        </div>
+      )}
 
       <div className="grid sm:grid-cols-2 gap-3">
         {filtered.map((t) => (
