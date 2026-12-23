@@ -26,6 +26,9 @@ import {
   reorderDump,
   importErrorSummary,
   orderTablesByForeignKeys,
+  redactErrorLine,
+  statementStats,
+  D1_MAX_STATEMENT_BYTES,
 } from "../../scripts/dr/restore-copy.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -216,6 +219,59 @@ assert.equal(compare(baseline, lost, { tolerateDrift: true }).pass, true, "produ
   );
   nulDb.close();
 
+  // Linhas acima do limite de instrução do D1 entram em partes, sem perda.
+  const bigText = "linha 'com aspas' e acentuação ção — ".repeat(9_000);
+  const bigSchema = [
+    "CREATE TABLE docs (id TEXT PRIMARY KEY, body TEXT, file BLOB, nul TEXT);",
+    "CREATE TABLE logs (msg TEXT);",
+    "CREATE TABLE pairs (a TEXT, b INTEGER, payload TEXT, PRIMARY KEY (a, b)) WITHOUT ROWID;",
+  ].join("\n");
+  const bigSrc = new DatabaseSync(":memory:");
+  bigSrc.exec(bigSchema);
+  const blob = Buffer.alloc(250_000);
+  for (let i = 0; i < blob.length; i += 1) blob[i] = (i * 7) % 256;
+  bigSrc
+    .prepare("INSERT INTO docs VALUES (?, ?, ?, ? || char(0) || ?)")
+    .run("d-sint-1", bigText, blob, bigText, "fim");
+  bigSrc.prepare("INSERT INTO docs VALUES (?, ?, ?, ?)").run("d-sint-2", "curto", null, null);
+  bigSrc.prepare("INSERT INTO logs VALUES (?)").run(bigText);
+  bigSrc.prepare("INSERT INTO pairs VALUES (?, ?, ?)").run("p-sint", 2, bigText);
+  const fingerprint = (database) =>
+    database
+      .prepare(
+        "SELECT 'docs' AS t, id AS k, hex(body) || '|' || ifnull(hex(file), '') || '|' || ifnull(hex(nul), '') || " +
+          "typeof(nul) || typeof(file) AS v FROM docs " +
+          "UNION ALL SELECT 'logs', rowid, hex(msg) || typeof(msg) FROM logs " +
+          "UNION ALL SELECT 'pairs', a || b, hex(payload) FROM pairs ORDER BY 1, 2",
+      )
+      .all()
+      .map((row) => ({ ...row }));
+  const expected = fingerprint(bigSrc);
+  // Dump de entrada no formato do export do D1: uma instrução por linha.
+  const exported = [
+    bigSchema,
+    ...bigSrc
+      .prepare(
+        "SELECT 'INSERT INTO docs VALUES(' || quote(id) || ',' || quote(body) || ',' || quote(file) || " +
+          "',CAST(X''' || hex(nul) || ''' AS TEXT));' AS s FROM docs WHERE id = 'd-sint-1'",
+      )
+      .all()
+      .map((row) => row.s),
+    "INSERT INTO docs VALUES('d-sint-2','curto',NULL,NULL);",
+    ...bigSrc.prepare("SELECT 'INSERT INTO logs VALUES(' || quote(msg) || ');' AS s FROM logs").all().map((row) => row.s),
+    ...bigSrc
+      .prepare("SELECT 'INSERT INTO pairs VALUES(' || quote(a) || ',' || b || ',' || quote(payload) || ');' AS s FROM pairs")
+      .all()
+      .map((row) => row.s),
+  ].join("\n");
+  bigSrc.close();
+  const split = await reorderDump(exported);
+  assert.equal(statementStats(split).overLimit, 0, "nenhuma instrução acima do limite do D1");
+  const bigDst = new DatabaseSync(":memory:", { enableForeignKeyConstraints: true });
+  bigDst.exec(split);
+  assert.deepEqual(fingerprint(bigDst), expected, "linhas grandes restauradas byte a byte");
+  bigDst.close();
+
   assert.deepEqual(
     orderTablesByForeignKeys(["a", "b", "c"], (t) => ({ a: ["c"], b: ["a"], c: [] })[t]),
     ["c", "a", "b"],
@@ -233,6 +289,19 @@ assert.equal(compare(baseline, lost, { tolerateDrift: true }).pass, true, "produ
   assert.match(summary, /código da API 7500/);
   assert.doesNotMatch(summary, /DADO-SENSIVEL-SINTETICO|near/);
   assert.equal(importErrorSummary("qualquer coisa"), "motivo não exibido para não expor dado");
+
+  // Erro fora da lista segura: forma do erro aparece, dado entre aspas não.
+  const odd = importErrorSummary(
+    "✘ [ERROR] statement too long: INSERT INTO \"notes\" VALUES('DADO-SENSIVEL-SINTETICO', X'00FF', 1234567)",
+  );
+  assert.match(odd, /statement too long/);
+  assert.doesNotMatch(odd, /DADO-SENSIVEL-SINTETICO|00FF|1234567/);
+  assert.equal(redactErrorLine("near 'a''b c': syntax error"), "near '…': syntax error");
+
+  const stats = statementStats(`PRAGMA x;\nINSERT INTO t VALUES('${"a".repeat(D1_MAX_STATEMENT_BYTES + 10)}');\nSELECT 1;\n`);
+  assert.equal(stats.statements, 3);
+  assert.equal(stats.overLimit, 1);
+  assert.ok(stats.maxBytes > D1_MAX_STATEMENT_BYTES);
 }
 
 const missingIndex = observedFrom(wrap([{ clinics: 1, live_patients: 2 }]), wrap(schemaRows.slice(1)));

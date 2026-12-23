@@ -182,12 +182,79 @@ export function orderTablesByForeignKeys(tables, depsOf) {
  * TEXT no primeiro byte NUL; só nesse caso o texto vai como bytes
  * (CAST(X'..' AS TEXT)), que o SQLite lê de volta idêntico.
  */
-function literalExpression(column) {
-  const c = quoteIdent(column);
+function literalOf(c) {
   return (
     `CASE WHEN typeof(${c}) = 'text' AND instr(CAST(${c} AS BLOB), X'00') > 0 ` +
     `THEN 'CAST(X''' || hex(${c}) || ''' AS TEXT)' ELSE quote(${c}) END`
   );
+}
+
+function literalExpression(column) {
+  return literalOf(quoteIdent(column));
+}
+
+/** Acima disto, a linha é gravada em partes (o D1 recusa instrução > 100 KB). */
+export const ROW_SPLIT_BYTES = 90_000;
+const TEXT_CHUNK_CHARS = 8_000;
+const BLOB_CHUNK_BYTES = 20_000;
+
+/**
+ * INSERTs de uma tabela. Uma linha cujo INSERT passaria de ROW_SPLIT_BYTES
+ * entra com os valores grandes vazios e recebe o resto em UPDATEs de até
+ * ~64 KB (texto em pedaços; blob como hexadecimal acumulado e convertido por
+ * unhex() no fim). Os gatilhos só são criados depois de todas as linhas, então
+ * esses UPDATEs não disparam nada.
+ */
+function tableInsertStatements(db, name, columns, pk) {
+  const table = quoteIdent(name);
+  const useRowid = pk.length === 0;
+  const keyExprs = useRowid ? ["rowid"] : pk.map(quoteIdent);
+  const select =
+    `SELECT ${[
+      ...columns.map((col, i) => `${literalExpression(col)} AS "l${i}"`),
+      ...columns.map((col, i) => `typeof(${quoteIdent(col)}) AS "t${i}"`),
+      ...keyExprs.map((expr, i) => `quote(${expr}) AS "k${i}"`),
+    ].join(", ")} FROM ${table}`;
+  const statements = [];
+  for (const row of db.prepare(select).iterate()) {
+    const literals = columns.map((_, i) => String(row[`l${i}`]));
+    const plain = `INSERT INTO ${table} (${columns.map(quoteIdent).join(",")}) VALUES(${literals.join(",")});`;
+    if (Buffer.byteLength(plain, "utf8") <= ROW_SPLIT_BYTES) {
+      statements.push(plain);
+      continue;
+    }
+    const where = keyExprs.map((expr, i) => `${expr} = ${row[`k${i}`]}`).join(" AND ");
+    const big = columns
+      .map((col, i) => ({ col, i, type: row[`t${i}`], bytes: Buffer.byteLength(literals[i], "utf8") }))
+      .filter((c) => (c.type === "text" || c.type === "blob") && c.bytes > 2_000);
+    const first = literals.map((lit, i) => (big.some((c) => c.i === i) ? "''" : lit));
+    const insertCols = useRowid ? ["rowid", ...columns.map(quoteIdent)] : columns.map(quoteIdent);
+    const insertVals = useRowid ? [row.k0, ...first] : first;
+    statements.push(`INSERT INTO ${table} (${insertCols.join(",")}) VALUES(${insertVals.join(",")});`);
+    for (const c of big) {
+      const ident = quoteIdent(c.col);
+      // blob e texto com byte NUL: acumulam hexadecimal e convertem no fim.
+      const asHex = c.type === "blob" || literals[c.i].startsWith("CAST(X'");
+      const length = Number(
+        db.prepare(`SELECT length(CAST(${ident} AS BLOB)) AS n, length(${ident}) AS c FROM ${table} WHERE ${where}`).get()[
+          asHex ? "n" : "c"
+        ],
+      );
+      const step = asHex ? BLOB_CHUNK_BYTES : TEXT_CHUNK_CHARS;
+      for (let start = 1; start <= length; start += step) {
+        const pieceSql = asHex
+          ? `SELECT quote(hex(substr(CAST(${ident} AS BLOB), ${start}, ${step}))) AS p FROM ${table} WHERE ${where}`
+          : `SELECT ${literalOf(`substr(${ident}, ${start}, ${step})`)} AS p FROM ${table} WHERE ${where}`;
+        const piece = db.prepare(pieceSql).get().p;
+        statements.push(`UPDATE ${table} SET ${ident} = ${ident} || ${piece} WHERE ${where};`);
+      }
+      if (asHex) {
+        const finish = c.type === "blob" ? `unhex(${ident})` : `CAST(unhex(${ident}) AS TEXT)`;
+        statements.push(`UPDATE ${table} SET ${ident} = ${finish} WHERE ${where};`);
+      }
+    }
+  }
+  return statements;
 }
 
 /**
@@ -221,17 +288,17 @@ export async function reorderDump(sqlText) {
     const out = ["PRAGMA defer_foreign_keys=TRUE;"];
     for (const name of orderTablesByForeignKeys(tables, (t) => deps.get(t))) {
       out.push(`${tableSql.get(name)};`);
-      const columns = db
+      const info = db
         .prepare(`PRAGMA table_xinfo(${quoteIdent(name)})`)
         .all()
-        .filter((col) => Number(col.hidden) === 0)
-        .map((col) => col.name);
+        .filter((col) => Number(col.hidden) === 0);
+      const columns = info.map((col) => col.name);
       if (columns.length === 0) continue;
-      const head = `INSERT INTO ${quoteIdent(name)} (${columns.map(quoteIdent).join(",")}) VALUES(`;
-      const select =
-        `SELECT ${columns.map(literalExpression).join(" || ',' || ")} AS v ` +
-        `FROM ${quoteIdent(name)}`;
-      for (const row of db.prepare(select).iterate()) out.push(`${head}${row.v});`);
+      const pk = info
+        .filter((col) => Number(col.pk) > 0)
+        .sort((a, b) => Number(a.pk) - Number(b.pk))
+        .map((col) => col.name);
+      for (const statement of tableInsertStatements(db, name, columns, pk)) out.push(statement);
     }
     for (const type of ["index", "trigger", "view"]) {
       for (const object of objects.filter((o) => o.type === type)) out.push(`${object.sql};`);
@@ -242,9 +309,29 @@ export async function reorderDump(sqlText) {
   }
 }
 
+/** Limite do D1 para uma instrução SQL (100 KB). */
+export const D1_MAX_STATEMENT_BYTES = 100_000;
+
 /**
- * Do log da importação, só as mensagens de esquema da lista segura (nome de
- * tabela/coluna) e códigos de erro da API; o resto do log nunca sai.
+ * Linha de erro sem dado: o que estiver entre aspas simples ou duplas, blobs
+ * X'..' e números longos viram reticências. Sobra a forma do erro (tipo,
+ * código, nomes fora de aspas), que é o que falta para corrigir a rotina.
+ */
+export function redactErrorLine(line) {
+  return String(line)
+    .replace(/\u001b\[[0-9;]*m/g, "")
+    .replace(/X'[0-9A-Fa-f]*'/g, "X'…'")
+    .replace(/'(?:[^']|'')*'/g, "'…'")
+    .replace(/"(?:[^"]|"")*"/g, '"…"')
+    .replace(/\d{4,}/g, "#")
+    .trim()
+    .slice(0, 200);
+}
+
+/**
+ * Do log da importação: mensagens de esquema da lista segura e códigos de
+ * erro da API; sem nenhuma delas, até 3 linhas de erro com todo trecho entre
+ * aspas oculto. O resto do log nunca sai.
  */
 export function importErrorSummary(raw) {
   const text = String(raw).replace(/\u001b\[[0-9;]*m/g, "");
@@ -254,7 +341,27 @@ export function importErrorSummary(raw) {
     if (SCHEMA_ONLY_SQLITE_ERRORS.some((pattern) => pattern.test(message))) found.add(message);
   }
   for (const match of text.matchAll(/\[code: (\d{3,6})\]/g)) found.add(`código da API ${match[1]}`);
-  return found.size > 0 ? [...found].slice(0, 5).join("; ") : "motivo não exibido para não expor dado";
+  if (found.size > 0) return [...found].slice(0, 5).join("; ");
+  const lines = text
+    .split("\n")
+    .filter((line) => /ERROR|Error|SQLITE_|code:/.test(line))
+    .map(redactErrorLine)
+    .filter(Boolean);
+  if (lines.length === 0) return "motivo não exibido para não expor dado";
+  return `${[...new Set(lines)].slice(0, 3).join(" | ")} (trechos entre aspas ocultos)`;
+}
+
+/** Métricas da regravação, sem conteúdo: quantas instruções e o tamanho. */
+export function statementStats(sql) {
+  const statements = String(sql).split(";\n").filter((statement) => statement.trim());
+  let maxBytes = 0;
+  let overLimit = 0;
+  for (const statement of statements) {
+    const bytes = Buffer.byteLength(statement, "utf8");
+    if (bytes > maxBytes) maxBytes = bytes;
+    if (bytes > D1_MAX_STATEMENT_BYTES) overLimit += 1;
+  }
+  return { statements: statements.length, maxBytes, overLimit };
 }
 
 export function observedFrom(countsRaw, schemaRaw) {
@@ -306,6 +413,12 @@ async function main(argv) {
         throw new Error(`o backup não pôde ser reordenado: ${safeSqliteError(error)}.`);
       }
       writeFileSync(args[1], sql, { mode: 0o600 });
+      const stats = statementStats(sql);
+      process.stdout.write(
+        `regravado: instrucoes=${stats.statements} maior_instrucao_bytes=${stats.maxBytes} ` +
+          `acima_do_limite_d1=${stats.overLimit}
+`,
+      );
       return 0;
     }
     case "import-error":
