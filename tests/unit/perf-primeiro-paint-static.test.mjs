@@ -48,4 +48,22 @@ assert.ok(
   "preload do Cormorant itálico ausente",
 );
 
+// 5. Rodada 2 (relatório PageSpeed de 23/12/2026, pós-rodada 1): o LCP
+//    segue sendo o parágrafo do AvisoLegalGate (3,3s; 1,64s de atraso de
+//    renderização), e a maior fatia do atraso era a duração mínima do
+//    splash (~1,1s) que o antecedia na tela — sem mostrar nada a mais,
+//    pois o aviso cobre a tela inteira assim que monta. Com o aviso
+//    pendente, canSkipSplash pula o splash e o aviso entra no primeiro
+//    render do App (medição local com rede/CPU estrangulados: o
+//    parágrafo pintou ~1,4s antes; FCP intacto).
+const appSource = readFileSync("client/src/App.tsx", "utf8");
+const canSkipSplash = appSource.slice(
+  appSource.indexOf("function canSkipSplash"),
+  appSource.indexOf("function shouldShowOnboarding"),
+);
+assert.ok(
+  canSkipSplash.includes("hasAcceptedLegalNotice()"),
+  "canSkipSplash precisa pular o splash enquanto o aviso legal está pendente",
+);
+
 console.log("perf-primeiro-paint-static: OK");
