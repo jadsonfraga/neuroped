@@ -70,6 +70,8 @@ export function PageHero({
             <SafeAssetImage
               src={brandAssets.masterShield}
               alt="Escudo NeuroPed SDG"
+              width={640}
+              height={640}
               className="h-full w-full object-contain"
             />
           </div>
@@ -77,6 +79,8 @@ export function PageHero({
             <SafeAssetImage
               src={brandAssets.photography.avatarEditorial}
               alt="Dr. Jadson Fraga"
+              width={320}
+              height={320}
               className="h-full w-full object-cover"
             />
           </div>

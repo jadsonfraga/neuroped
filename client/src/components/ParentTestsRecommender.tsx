@@ -222,7 +222,6 @@ function TestCard({ match, tone, eyebrow, sealLabel }: TestCardProps) {
         },
         { label: `Complementa: ${test.complementa}`, variant: "outline" },
       ]}
-      ariaLabel={`Abrir ${test.name}, ${eyebrow}. ${ageFitLabel}`}
       testId={`parent-test-${test.id}`}
     />
   );
