@@ -37,12 +37,19 @@
     <!-- Tipografia: Inter e Cormorant Garamond auto-hospedadas (Camada A1,
          client/src/styles/fonts.css) com font-display: swap e fallbacks de
          métricas ajustadas — nada remoto bloqueando o primeiro paint.
+         Preloads do primeiro paint: Inter latin (UI), Cormorant regular
+         latin (título da capa de entrada) e Cormorant itálico (lema da
+         capa). Sem o preload, a Cormorant regular só é descoberta no fim
+         da cadeia documento→JS→CSS→@font-face e o texto da capa espera
+         por ela (regressão PageSpeed mobile 94→88, relatório 23/12/2026:
+         LCP 3,7s com 2,17s de atraso de renderização do elemento).
          O refinamento tipográfico (antes o arquivo externo
          typography-refinement.css) vai INLINE abaixo, na mesma posição da
          cascata: uma requisição bloqueante a menos no primeiro paint
          (Missão 9,0 — frente 7). O arquivo público segue existindo para as
          páginas autônomas; manter as duas cópias em sincronia. -->
     <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/cormorant-garamond-latin-italic.woff2" as="font" type="font/woff2" crossorigin>
   <style>
 :root {
