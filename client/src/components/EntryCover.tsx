@@ -118,6 +118,8 @@ export function EntryCover({ onEnter }: { onEnter: (destination: EntryDestinatio
             src={BRASAO.capaEscura}
             alt="Brasão do Dr. Jadson Fraga — Neurologia Infantil"
             className="entry-cover__brasao-img"
+            width={720}
+            height={720}
           />
         </figure>
 
@@ -126,6 +128,8 @@ export function EntryCover({ onEnter }: { onEnter: (destination: EntryDestinatio
             src={brandAssets.photography.capaJalecoEscudo}
             alt="Dr. Jadson Fraga de jaleco com o escudo NeuroPed SDG, segurando um martelo de reflexos e sorrindo no consultório"
             className="entry-cover__photo-img"
+            width={720}
+            height={901}
           />
         </figure>
 
