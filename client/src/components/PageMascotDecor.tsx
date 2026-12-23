@@ -53,6 +53,11 @@ const routePools: Array<{ test: RegExp; mascots: LegacyMascot[] }> = [
 
 const routesWithInlineNino = ["/", "/filtro", "/filtro-escalas", "/prontuario"];
 
+// Prancha de comunicação (CAA): a criança usa a tela inteira e o aviso de
+// sessão no topo ficava parcialmente coberto pelo guia flutuante no desktop
+// (auditoria 23/12/2026, P2). O guia não aparece nessa rota.
+const routesWithoutFloatingGuide = ["/caa"];
+
 // Durante a aplicação de uma escala o conteúdo clínico domina a tela: nenhum
 // mascote decorativo compete com o questionário. A lista espelha as chaves de
 // scaleReferences (slug = rota) SEM importar o catálogo — este componente vive
@@ -120,7 +125,7 @@ export function PageMascotDecor() {
   const legacy = pool[(stablePathHash(pathname) + cycle) % pool.length];
   const scaleFocus = isScaleApplicationRoute(pathname);
   const denseClinicalWorkspace = isDenseClinicalWorkspace(pathname);
-  const showGlobalNino = !hasInlineNino(pathname) && !scaleFocus && !denseClinicalWorkspace;
+  const showGlobalNino = !hasInlineNino(pathname) && !scaleFocus && !denseClinicalWorkspace && !routesWithoutFloatingGuide.includes(pathname);
   // O acervo continua disponível onde é conteúdo, não como FAB concorrente.
   const showLegacyCameo = pathname === "/sobre" || pathname === "/sobre-neuroped";
 
