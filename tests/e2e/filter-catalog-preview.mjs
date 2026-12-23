@@ -54,7 +54,7 @@ try {
       await page.getByTestId("filter-sort-mode").selectOption("nome");
       assert.equal(await cards.count(), 24, "nova ordenação reinicia a prévia");
       await more.click();
-      await page.getByRole("button", { name: "Respondente: pais ou cuidador", exact: true }).click();
+      await page.getByRole("button", { name: /Respondente: pais ou cuidador/ }).click();
       assert.equal(await cards.count(), 24, "novo recorte não herda a expansão anterior");
       const narrowedTotal = Number((await heading.innerText()).match(/\bde (\d+)/)?.[1]);
       assert.ok(narrowedTotal > 24 && narrowedTotal < total);

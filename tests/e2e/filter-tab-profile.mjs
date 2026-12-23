@@ -31,7 +31,7 @@ try {
       await page.locator("#filter-general-tab").click();
       assert.equal(await search.inputValue(), "sono");
       assert.equal(await years.inputValue(), "18");
-      assert.equal(await page.getByRole("button", { name: "Tempo disponível: ≤ 20 min", exact: true }).getAttribute("aria-pressed"), "true");
+      assert.equal(await page.getByRole("button", { name: /Tempo disponível: ≤ 20 min/ }).getAttribute("aria-pressed"), "true");
 
       await page.evaluate(() => { location.hash = "#/filtro?idade=240m&queixas=sono&resp=pais"; });
       await status.getByText("idade a conferir", { exact: true }).waitFor({ timeout: 6000 });
@@ -47,7 +47,7 @@ try {
       await page.evaluate(() => { location.hash = "#/filtro?idade=216m&queixas=sono&resp=pais&q=sono"; });
       await page.waitForFunction(() => document.querySelector('[data-testid="input-search"]')?.value === "sono" &&
         !new URLSearchParams(location.hash.split("?")[1]).has("q"));
-      assert.equal(await page.getByRole("button", { name: "Respondente: pais ou cuidador", exact: true }).getAttribute("aria-pressed"), "true");
+      assert.equal(await page.getByRole("button", { name: /Respondente: pais ou cuidador/ }).getAttribute("aria-pressed"), "true");
       console.log(`[filter-tab-profile] ${width}px: subabas mantêm perfil; novo link e histórico recarregam os critérios corretos.`);
     } finally { await context.close(); }
   }

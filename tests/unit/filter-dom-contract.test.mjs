@@ -27,13 +27,15 @@ assert.match(
   "a referência PubMed precisa continuar externa e explícita",
 );
 
-for (const label of [
-  "Direto — respondente: criança (teste direto preenchível)",
-  "Fala — comunicação: criança verbal",
-  "Pré-Alfab. — alfabetização: criança pré-alfabetizada",
+// chipName(visível, contador, descrição) monta o nome começando pelo texto visível.
+assert.match(source, /return `\$\{visible\}\$\{count\} · \$\{detail\}`;/);
+for (const [visible, label] of [
+  ["Direto", "Direto — respondente: criança (teste direto preenchível)"],
+  ["Fala", "Fala — comunicação: criança verbal"],
+  ["Pré-Alfab.", "Pré-Alfab. — alfabetização: criança pré-alfabetizada"],
 ]) {
   assert.ok(
-    source.includes(`aria-label="${label}"`),
+    source.includes(`chipName("${visible}", `) && source.includes(`"${label}")}`),
     `o nome acessível precisa começar pelo texto visível: ${label}`,
   );
 }
