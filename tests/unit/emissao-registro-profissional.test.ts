@@ -12,7 +12,14 @@ import {
   assertIssuerCanEmit,
   assertNoUnconfiguredCredentials,
   issuerEmissionBlockReason,
+  setEmissionSessionProbe,
 } from "../../client/src/lib/issuerEmission";
+
+// Sem sessão profissional (demonstração local, testes de navegador): não trava.
+assert.equal(issuerEmissionBlockReason({ credentialsLine: "" }), null);
+assert.doesNotThrow(() => assertNoUnconfiguredCredentials(UNCONFIGURED_CREDENTIALS_NOTICE));
+// Com sessão profissional autenticada: trava.
+setEmissionSessionProbe(() => true);
 
 assert.equal(issuerEmissionBlockReason({ credentialsLine: "" }), EMISSION_BLOCKED_NO_CREDENTIALS);
 assert.equal(issuerEmissionBlockReason({ credentialsLine: "   " }), EMISSION_BLOCKED_NO_CREDENTIALS);
@@ -25,6 +32,9 @@ assert.throws(
 );
 assert.doesNotThrow(() => assertNoUnconfiguredCredentials("Relatório", "Dr. Fulano - CRM-PE 1"));
 
+setEmissionSessionProbe(() => false);
+assert.doesNotThrow(() => assertIssuerCanEmit({ credentialsLine: "" }), "sem sessão não trava");
+
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 // Pontos únicos de saída: PDF genérico e as duas impressões genéricas.
 assert.match(read("client/src/lib/documentPdf.ts"), /assertNoUnconfiguredCredentials\(/);
@@ -34,6 +44,8 @@ assert.match(read("client/src/pages/receita-c1.tsx"), /assertRecipeReady = \(\) 
 assert.match(read("client/src/pages/receita-c1-express.tsx"), /buildC1TemplatePdfBytes\([^)]*\): Promise<Uint8Array> \{\n\s+assertIssuerCanEmit\(issuer\);/);
 assert.match(read("client/src/pages/receita-c1-express.tsx"), /function imprimirDuasVias\(\) \{\n\s+const blockReason = issuerEmissionBlockReason\(issuer\);/);
 assert.match(read("client/src/pages/receita-notificacao.tsx"), /const handlePrint = \(\) => \{\n\s+const blockReason = issuerEmissionBlockReason\(issuer\);/);
+// issuer.ts liga a trava à sessão autenticada (não visitante).
+assert.match(read("client/src/lib/issuer.ts"), /setEmissionSessionProbe\(\(\) => Boolean\(getAccessToken\(\)\) && !isVisitorSession\(\)\)/);
 // O painel de assinatura mostra o motivo da recusa, não só a falha genérica.
 assert.match(read("client/src/components/AssinaturaIcpPanel.tsx"), /setErro\(error instanceof Error && error\.message \? error\.message/);
 

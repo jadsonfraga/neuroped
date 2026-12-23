@@ -31,7 +31,11 @@ export interface DocumentIssuer {
 
 // UNCONFIGURED_CREDENTIALS_NOTICE mora em ./issuerEmission (módulo sem
 // dependências, usado pelos geradores de PDF e de impressão).
-import { UNCONFIGURED_CREDENTIALS_NOTICE } from "./issuerEmission";
+import { UNCONFIGURED_CREDENTIALS_NOTICE, setEmissionSessionProbe } from "./issuerEmission";
+
+// A trava de emissão sem registro vale para sessão profissional autenticada
+// (visitante não emite documento).
+setEmissionSessionProbe(() => Boolean(getAccessToken()) && !isVisitorSession());
 export {
   UNCONFIGURED_CREDENTIALS_NOTICE,
   EMISSION_BLOCKED_NO_CREDENTIALS,
