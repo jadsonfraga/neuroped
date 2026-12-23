@@ -64,6 +64,26 @@ export const preConsultaQueixas = [
   { id: "generalizacao-funcional", label: "Generalização · monitor autoral" },
   { id: "escola-funcional", label: "Escola · monitor autoral" },
 ];
+export const preConsultaContextos: Array<{ id: PreConsultaContexto; label: string }> = [
+  { id: "primeira-consulta", label: "Primeira consulta" },
+  { id: "retorno", label: "Retorno" },
+  { id: "avaliacao-escolar", label: "Avaliação escolar" },
+  { id: "ajuste-medicacao", label: "Ajuste de medicação" },
+  { id: "acompanhamento", label: "Acompanhamento" },
+];
+
+export const preConsultaRespondentes: Array<{ id: PreConsultaRespondente; label: string }> = [
+  { id: "pais", label: "Pais/cuidadores" },
+  { id: "adolescente", label: "Adolescente" },
+  { id: "professor", label: "Professor" },
+  { id: "secretaria", label: "Secretária auxiliando" },
+];
+
+/** Rótulo legível para o resumo impresso (o id interno fica só no registro). */
+function labelOf(list: ReadonlyArray<{ id: string; label: string }>, id: string): string {
+  return list.find((item) => item.id === id)?.label ?? id;
+}
+
 const catalog = mergeFilterableCatalog([...allScales, ...noCostWorldScales]);
 const recoveredByGoal: Record<string, string> = {
   "transicoes-funcional": "adapta-18-sdg", "autonomia-funcional": "rota-aut-18-sdg",
@@ -152,7 +172,7 @@ export async function clearPreConsultas(): Promise<void> {
 export function buildPreConsultaSummary(record: PreConsultaRecord, recommendations = recommendPreConsultaScales(record)) {
   const idade = formatAgeLabel(record.idadeMeses);
   const escalas = recommendations.filter((item) => item.scale).map((item) => `- ${item.label}: ${item.scale?.name} — ${item.scale?.fullName}`).join("\n");
-  return `RESUMO PRÉ-CONSULTA\n\nPaciente: ${record.paciente || "Não informado"}\nIdade: ${idade}\nRespondente: ${record.respondente}\nMotivo principal: ${record.queixa}\nContexto: ${record.contexto}\nStatus: ${record.status}\n\nEscalas/questionários sugeridos:\n${escalas || "- Nenhuma opção liberada para este perfil; revisar os critérios clínicos."}\n\nPontos a esclarecer na consulta:\n- Queixa principal, início, duração e contexto.\n- Participação real em casa, escola e outros ambientes.\n- Marcos do desenvolvimento, sono, segurança, medicação e mudanças recentes.\n- Apoios eficazes, habilidades preservadas e prioridades da família.\n\nInterpretação prudente:\n- Este é um registro preparatório, não diagnóstico.\n- Questionário autoral é descritivo; não usar pontos de corte não validados.\n- Não presumir normalidade em temas não perguntados e não combinar informantes.\n- Correlacionar relatos com avaliação clínica e exame efetivamente realizados.\n\nObservações relatadas:\n${record.observacoes || "Não informadas."}`;
+  return `RESUMO PRÉ-CONSULTA\n\nPaciente: ${record.paciente || "Não informado"}\nIdade: ${idade}\nRespondente: ${labelOf(preConsultaRespondentes, record.respondente)}\nMotivo principal: ${labelOf(preConsultaQueixas, record.queixa)}\nContexto: ${labelOf(preConsultaContextos, record.contexto)}\nStatus: ${record.status}\n\nEscalas/questionários sugeridos:\n${escalas || "- Nenhuma opção liberada para este perfil; revisar os critérios clínicos."}\n\nPontos a esclarecer na consulta:\n- Queixa principal, início, duração e contexto.\n- Participação real em casa, escola e outros ambientes.\n- Marcos do desenvolvimento, sono, segurança, medicação e mudanças recentes.\n- Apoios eficazes, habilidades preservadas e prioridades da família.\n\nInterpretação prudente:\n- Este é um registro preparatório, não diagnóstico.\n- Questionário autoral é descritivo; não usar pontos de corte não validados.\n- Não presumir normalidade em temas não perguntados e não combinar informantes.\n- Correlacionar relatos com avaliação clínica e exame efetivamente realizados.\n\nObservações relatadas:\n${record.observacoes || "Não informadas."}`;
 }
 export function createPreConsultaRecord(input: Omit<PreConsultaRecord, "id" | "status" | "createdAt">): PreConsultaRecord {
   return { ...input, id: `pc-${crypto.randomUUID()}`, status: "aguardando", createdAt: new Date().toISOString() };
