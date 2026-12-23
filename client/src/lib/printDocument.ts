@@ -1,3 +1,4 @@
+import { assertNoUnconfiguredCredentials } from "./issuerEmission";
 import { captureOwnerPdfScope, loadOwnerFacsimileDataUrl, ownerFacsimilePrintMarkup, waitForOwnerFacsimileImage } from "./ownerPdfFacsimile";
 
 export function printPlainTextDocument(options: { title: string; text: string; includeOwnerFacsimile?: boolean }): boolean {
@@ -10,6 +11,7 @@ export function printPlainTextDocument(options: { title: string; text: string; i
   void (async () => {
     const document = printWindow.document;
     try {
+      assertNoUnconfiguredCredentials(options.title, options.text);
       const image = options.includeOwnerFacsimile === false ? null : await loadOwnerFacsimileDataUrl();
       assertSameScope();
       if (printWindow.closed) return;
@@ -55,6 +57,7 @@ export function printAppHtmlWithOwnerFacsimile(popup: Window, html: string): voi
   const assertSameScope = captureOwnerPdfScope();
   void (async () => {
     try {
+      assertNoUnconfiguredCredentials(html);
       const image = await loadOwnerFacsimileDataUrl();
       assertSameScope();
       if (popup.closed) return;
