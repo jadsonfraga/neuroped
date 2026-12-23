@@ -10,6 +10,7 @@ on:
       - "client/src/pages/agendar.tsx"
       - "client/src/pages/portal-familia.tsx"
       - "client/src/pages/glossario.tsx"
+      - "client/src/components/MarcacaoComoFunciona.tsx"
       - "tests/unit/ludico/**"
       - ".github/workflows/ludico-exemplos.yml"
   push:
@@ -17,6 +18,7 @@ on:
       - main
     paths:
       - "client/src/components/illustrations/**"
+      - "client/src/components/MarcacaoComoFunciona.tsx"
       - "tests/unit/ludico/**"
 
 permissions:

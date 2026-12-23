@@ -269,7 +269,7 @@ export default function PreRetornoPage() {
           <div className="min-w-0 space-y-2">
             <h2 className="text-sm font-semibold text-foreground">Como preencher, em 3 passos</h2>
             <ol className="space-y-1.5 text-sm leading-relaxed text-muted-foreground">
-              <li><span className="font-semibold text-primary">1.</span> Em cada tema, escolha se <strong className="font-semibold text-foreground">melhorou, ficou igual ou piorou</strong> desde a última consulta.</li>
+              <li><span className="font-semibold text-primary">1.</span> Em cada tema, escolha a opção que <strong className="font-semibold text-foreground">mais combina com o que mudou</strong> desde a última consulta, como melhorou, igual ou piorou.</li>
               <li><span className="font-semibold text-primary">2.</span> Nos campos abertos, conte com as suas palavras <strong className="font-semibold text-foreground">uma situação do dia a dia</strong>. Os exemplos abaixo de cada campo mostram o jeito; não precisa copiar.</li>
               <li><span className="font-semibold text-primary">3.</span> Confira o <strong className="font-semibold text-foreground">resumo para o médico</strong> e use copiar, WhatsApp ou imprimir para levar à consulta.</li>
             </ol>
