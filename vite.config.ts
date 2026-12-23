@@ -6,6 +6,49 @@ import { resolveOfflineShellRoots } from "./scripts/guards/lib/offline-shell-roo
 
 const publicOutDir = path.resolve(import.meta.dirname, "dist/public");
 
+const entryCoverPhotoFile = "dr-jadson-capa-jaleco-escudo.svg";
+
+function entryCoverPhotoPreload() {
+  return {
+    name: "neuroped-entry-cover-photo-preload",
+    apply: "build" as const,
+    // Mesmo motivo do precache: só `writeBundle` garante o manifesto
+    // gravado. A foto da capa é um asset com hash no nome, então o
+    // preload dela não pode ser escrito à mão no index.html-fonte: ele
+    // é injetado aqui, no HTML servido, com a URL final do manifesto —
+    // logo após o preload do brasão (caminho público estável, escrito
+    // na fonte). Falha fechada: sem a foto no manifesto ou sem a
+    // âncora, o build quebra em vez de servir uma capa sem preload.
+    async writeBundle() {
+      const manifestPath = path.join(publicOutDir, ".vite", "manifest.json");
+      const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as Record<
+        string,
+        { file: string }
+      >;
+      const photo = Object.entries(manifest).find(([source]) =>
+        source.endsWith(entryCoverPhotoFile),
+      );
+      if (!photo) {
+        throw new Error(`Foto da capa ausente no manifesto do build: ${entryCoverPhotoFile}`);
+      }
+      const indexPath = path.join(publicOutDir, "index.html");
+      const html = await readFile(indexPath, "utf8");
+      const preload = `<link rel="preload" href="./${photo[1].file}" as="image" type="image/svg+xml">`;
+      if (html.includes(preload)) return;
+      const anchorStart = html.indexOf("brasao-capa-escura.webp");
+      const anchorEnd = anchorStart >= 0 ? html.indexOf(">", anchorStart) : -1;
+      if (anchorEnd < 0) {
+        throw new Error("index.html do build sem o preload do brasão (âncora do preload da foto).");
+      }
+      await writeFile(
+        indexPath,
+        `${html.slice(0, anchorEnd + 1)}\n    ${preload}${html.slice(anchorEnd + 1)}`,
+        "utf8",
+      );
+    },
+  };
+}
+
 function serviceWorkerPrecacheManifest() {
   return {
     name: "neuroped-service-worker-precache-manifest",
@@ -74,6 +117,7 @@ export default defineConfig(({ mode }) => {
   plugins: [
     react(),
     serviceWorkerPrecacheManifest(),
+    entryCoverPhotoPreload(),
   ],
   resolve: {
     alias: {
