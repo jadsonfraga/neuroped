@@ -189,12 +189,11 @@ await check("módulo de PIN não cria nem persiste segredo", () => {
 });
 
 const genericScaleSrc = read("client/src/pages/generic-scale.tsx");
-await check("prompt legado de escala permanece inalcançável", () => {
-  assert.match(
-    genericScaleSrc,
-    /useState\(\(\) => isMasterPinUnlocked\(\)\)/,
-    "a escala genérica deve iniciar pelo estado central, que é sempre aberto",
-  );
+// Decisão do Dr. Jadson (23/12/2026): "deixe só login". O prompt de PIN
+// master saiu da escala genérica; ele não pode voltar.
+await check("escala genérica não pede PIN master", () => {
+  assert.doesNotMatch(genericScaleSrc, /@\/lib\/masterPin/, "a escala genérica não usa mais o PIN master");
+  assert.doesNotMatch(genericScaleSrc, /type\s*=\s*["']password["']/i, "a escala genérica não tem campo de senha");
 });
 
 const clientSourceRoot = resolve(repoRoot, "client", "src");
@@ -228,7 +227,6 @@ const EXPECTED_PASSWORD_INPUT_FILES = [
   // POST /api/auth/account-deletion-request (authFetch, sessão vigente);
   // nunca é persistida no client. Asserções dedicadas abaixo travam isso.
   "client/src/pages/exclusao-de-conta.tsx",
-  "client/src/pages/generic-scale.tsx",
   "client/src/pages/invite.tsx",
   "client/src/pages/login.tsx",
   // Redefinição self-service: consome o token de uso único enviado por e-mail
