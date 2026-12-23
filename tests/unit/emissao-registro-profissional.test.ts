@@ -44,8 +44,11 @@ assert.match(read("client/src/pages/receita-c1.tsx"), /assertRecipeReady = \(\) 
 assert.match(read("client/src/pages/receita-c1-express.tsx"), /buildC1TemplatePdfBytes\([^)]*\): Promise<Uint8Array> \{\n\s+assertIssuerCanEmit\(issuer\);/);
 assert.match(read("client/src/pages/receita-c1-express.tsx"), /function imprimirDuasVias\(\) \{\n\s+const blockReason = issuerEmissionBlockReason\(issuer\);/);
 assert.match(read("client/src/pages/receita-notificacao.tsx"), /const handlePrint = \(\) => \{\n\s+const blockReason = issuerEmissionBlockReason\(issuer\);/);
-// issuer.ts liga a trava à sessão autenticada (não visitante).
-assert.match(read("client/src/lib/issuer.ts"), /setEmissionSessionProbe\(\(\) => Boolean\(getAccessToken\(\)\) && !isVisitorSession\(\)\)/);
+// issuer.ts liga a trava à sessão autenticada (não visitante) com perfil respondido pelo servidor.
+const issuerSource = read("client/src/lib/issuer.ts");
+assert.match(issuerSource, /setEmissionSessionProbe\(\s*\(\) =>\s*Boolean\(getAccessToken\(\)\) &&\s*!isVisitorSession\(\) &&\s*cachedIssuer\?\.scope === issuerScope\(\) &&\s*cachedIssuer\.profileAnswered,?\s*\)/);
+// Só conta como perfil respondido quando /api/me/profile volta 200.
+assert.match(issuerSource, /if \(profileResponse\.ok\) \{[\s\S]{0,160}profileAnswered = true;/);
 // O painel de assinatura mostra o motivo da recusa, não só a falha genérica.
 assert.match(read("client/src/components/AssinaturaIcpPanel.tsx"), /setErro\(error instanceof Error && error\.message \? error\.message/);
 

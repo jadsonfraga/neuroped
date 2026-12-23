@@ -7,10 +7,11 @@
  * nenhum documento clínico é impresso, assinado ou gerado em PDF — a tela
  * continua mostrando o aviso, mas o papel não sai.
  *
- * Sem sessão (instalação local de demonstração, build aberto dos testes de
- * navegador) não há conta a quem atribuir o documento: o comportamento
- * anterior continua (o documento declara a ausência de registro). Em
- * produção toda rota clínica exige login, então a trava sempre vale lá.
+ * Sem sessão, ou sem resposta do servidor ao perfil (instalação local de
+ * demonstração, build estático dos testes de navegador), não há conta
+ * confirmada a quem atribuir o documento: o comportamento anterior continua
+ * (o documento declara a ausência de registro). Em produção toda rota
+ * clínica exige login e o perfil vem do servidor, então a trava vale lá.
  */
 
 let sessionProbe: () => boolean = () => false;

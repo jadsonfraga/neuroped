@@ -34,8 +34,16 @@ export interface DocumentIssuer {
 import { UNCONFIGURED_CREDENTIALS_NOTICE, setEmissionSessionProbe } from "./issuerEmission";
 
 // A trava de emissão sem registro vale para sessão profissional autenticada
-// (visitante não emite documento).
-setEmissionSessionProbe(() => Boolean(getAccessToken()) && !isVisitorSession());
+// (visitante não emite documento) cujo perfil o servidor já respondeu. Sem
+// resposta do servidor (build estático, mirror, testes de navegador sem API)
+// o documento segue declarando a ausência de registro, como antes.
+setEmissionSessionProbe(
+  () =>
+    Boolean(getAccessToken()) &&
+    !isVisitorSession() &&
+    cachedIssuer?.scope === issuerScope() &&
+    cachedIssuer.profileAnswered,
+);
 export {
   UNCONFIGURED_CREDENTIALS_NOTICE,
   EMISSION_BLOCKED_NO_CREDENTIALS,
@@ -108,7 +116,7 @@ interface TenantResponse {
   branding?: ClinicBranding;
 }
 
-let cachedIssuer: { scope: string; issuer: DocumentIssuer } | null = null;
+let cachedIssuer: { scope: string; issuer: DocumentIssuer; profileAnswered: boolean } | null = null;
 let inflight: { scope: string; promise: Promise<DocumentIssuer> } | null = null;
 let cacheGeneration = 0;
 const listeners = new Set<() => void>();
@@ -149,12 +157,14 @@ export async function loadIssuer(): Promise<DocumentIssuer> {
 
   const promise = (async () => {
     let issuer = { ...EMPTY_ISSUER };
+    let profileAnswered = false;
     try {
       const profileResponse = await authFetch("/api/me/profile");
       if (!isCurrent()) return { ...EMPTY_ISSUER };
       if (profileResponse.ok) {
         const profile = (await profileResponse.json()) as ProfileResponse;
         if (!isCurrent()) return { ...EMPTY_ISSUER };
+        profileAnswered = true;
         issuer = {
           ...issuer,
           doctorName: profile.displayName || profile.fallbackDisplayName,
@@ -192,7 +202,7 @@ export async function loadIssuer(): Promise<DocumentIssuer> {
       }
     }
     if (!isCurrent()) return { ...EMPTY_ISSUER };
-    cachedIssuer = { scope, issuer };
+    cachedIssuer = { scope, issuer, profileAnswered };
     return issuer;
   })().finally(() => {
     // An obsolete request must not clear the newer session's in-flight promise.
