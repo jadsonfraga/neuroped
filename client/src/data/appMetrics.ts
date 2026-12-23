@@ -7,7 +7,7 @@
  * clínica, cálculo, triagem ou autorização.
  */
 export const appMetrics = {
-  scaleCount: 253,
+  scaleCount: 375,
   filterableInstrumentCount: 269,
   supplementalFilterableCount: 21,
   directTestCount: 269,

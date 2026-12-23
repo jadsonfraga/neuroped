@@ -868,7 +868,7 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, papelUsu
             return buildDocumentPdf({
               includeOwnerFacsimile: !appointment,
               title: "Laudo Medico Neuropediatrico",
-              subtitle: appointment ? "Rascunho privado do atendimento" : "Gerado pela assistente embarcada NeuroPed EDJ",
+              subtitle: appointment ? "Rascunho privado do atendimento" : undefined,
               credentials: [
                 [issuer.doctorName, issuerCredentials(issuer)].filter(Boolean).join(" - "),
                 issuer.specialty,
