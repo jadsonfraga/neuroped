@@ -29,8 +29,15 @@ export interface DocumentIssuer {
   profileConfigured: boolean;
 }
 
-export const UNCONFIGURED_CREDENTIALS_NOTICE =
-  "Registro profissional não configurado — Configurações › Perfil";
+// UNCONFIGURED_CREDENTIALS_NOTICE mora em ./issuerEmission (módulo sem
+// dependências, usado pelos geradores de PDF e de impressão).
+import { UNCONFIGURED_CREDENTIALS_NOTICE } from "./issuerEmission";
+export {
+  UNCONFIGURED_CREDENTIALS_NOTICE,
+  EMISSION_BLOCKED_NO_CREDENTIALS,
+  assertIssuerCanEmit,
+  issuerEmissionBlockReason,
+} from "./issuerEmission";
 
 export function issuerCredentials(issuer: DocumentIssuer): string {
   return issuer.credentialsLine || UNCONFIGURED_CREDENTIALS_NOTICE;

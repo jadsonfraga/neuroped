@@ -19,6 +19,7 @@ import {
   issuerContactLine,
   issuerCredentials,
   useIssuer,
+  assertIssuerCanEmit,
   type DocumentIssuer,
 } from "@/lib/issuer";
 import { dateStamp } from "@/lib/printDocument";
@@ -531,6 +532,7 @@ export default function ReceitaC1Page() {
   ].filter(([, value]) => !value?.trim()).map(([label]) => label);
 
   const assertRecipeReady = () => {
+    assertIssuerCanEmit(issuer);
     if (!patientId) {
       throw new Error("Abra a Receita C1 a partir de um paciente cadastrado para manter o documento vinculado ao prontuário persistente.");
     }
