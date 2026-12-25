@@ -221,6 +221,32 @@ assert.equal(compare(baseline, lost, { tolerateDrift: true }).pass, true, "produ
   db.close();
 }
 
+// 5b4) Chave estrangeira para coluna com índice UNIQUE criado à parte: o
+// índice precisa existir antes das linhas da filha ("foreign key mismatch").
+{
+  const uniqueDump = [
+    "CREATE TABLE child_u (id TEXT PRIMARY KEY, code TEXT REFERENCES mother_u(code));",
+    "INSERT INTO child_u VALUES('c-sint-1','cod-sint-1');",
+    "CREATE TABLE mother_u (id TEXT PRIMARY KEY, code TEXT);",
+    "INSERT INTO mother_u VALUES('m-sint-1','cod-sint-1');",
+    "CREATE UNIQUE INDEX ux_mother_code ON mother_u(code);",
+    "CREATE INDEX ix_child_code ON child_u(code);",
+  ].join("\n");
+  const { DatabaseSync } = await import("node:sqlite");
+  const rewritten = await reorderDump(uniqueDump);
+  assert.ok(rewritten.indexOf("CREATE UNIQUE INDEX") < rewritten.indexOf("INSERT INTO \"child_u\""), "UNIQUE antes das linhas");
+  assert.ok(rewritten.indexOf("CREATE INDEX ix_child_code") > rewritten.lastIndexOf("INSERT INTO"), "índice comum no fim");
+  assert.equal(rewritten.split("CREATE UNIQUE INDEX").length, 2, "UNIQUE uma vez só");
+  const db = new DatabaseSync(":memory:", { enableForeignKeyConstraints: true });
+  db.exec(rewritten);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM child_u").get().n, 1);
+  const before = await baselineFromDump(uniqueDump);
+  const after = await baselineFromDump(rewritten);
+  assert.deepEqual(after.counts, before.counts, "mesmas contagens");
+  assert.equal(after.schemaSha256, before.schemaSha256, "mesmo esquema");
+  db.close();
+}
+
 // 5c) Backup regravado na ordem das chaves estrangeiras para o import no D1.
 {
   const reordered = [

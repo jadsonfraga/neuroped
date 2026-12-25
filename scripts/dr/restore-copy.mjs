@@ -341,8 +341,19 @@ export async function reorderDump(sqlText) {
     );
     const out = ["PRAGMA defer_foreign_keys=TRUE;"];
     const later = [];
+    // Índices UNIQUE criados à parte podem ser o alvo de uma chave estrangeira
+    // (REFERENCES mae(codigo)); sem eles o D1 recusa o INSERT da filha com
+    // "foreign key mismatch". Por isso entram logo após a tabela, antes das linhas.
+    const earlyIndexes = new Set();
     for (const name of orderTablesByForeignKeys(tables, (t) => deps.get(t))) {
       out.push(`${tableSql.get(name)};`);
+      for (const idx of db.prepare(`PRAGMA index_list(${quoteIdent(name)})`).all()) {
+        const object = objects.find((o) => o.type === "index" && o.name === idx.name);
+        if (Number(idx.unique) === 1 && idx.origin === "c" && object) {
+          out.push(`${object.sql};`);
+          earlyIndexes.add(idx.name);
+        }
+      }
       const info = db
         .prepare(`PRAGMA table_xinfo(${quoteIdent(name)})`)
         .all()
@@ -368,7 +379,7 @@ export async function reorderDump(sqlText) {
     out.push(...later);
     reorderDump.lastDeferredLinks = later.length;
     for (const type of ["index", "trigger", "view"]) {
-      for (const object of objects.filter((o) => o.type === type)) out.push(`${object.sql};`);
+      for (const object of objects.filter((o) => o.type === type && !earlyIndexes.has(o.name))) out.push(`${object.sql};`);
     }
     return `${out.join("\n")}\n`;
   } finally {
