@@ -24,6 +24,7 @@ import {
   wranglerErrorText,
   COUNT_COLUMNS_PER_STATEMENT,
   reorderDump,
+  foreignKeyOrphans,
   importErrorSummary,
   orderTablesByForeignKeys,
   redactErrorLine,
@@ -160,6 +161,24 @@ assert.equal(compare(baseline, lost, { tolerateDrift: true }).pass, true, "produ
   ].join("\n");
   const loaded = await baselineFromDump(reordered);
   assert.deepEqual(loaded.counts, { child_rows: 1, parent_rows: 1 }, "ordem de criação não impede a conferência");
+}
+
+// 5b2) Vínculos órfãos: só tabela, tabela-mãe e quantidade.
+{
+  const orphanDump = [
+    "CREATE TABLE mae (id TEXT PRIMARY KEY);",
+    "CREATE TABLE filha (id TEXT PRIMARY KEY, mae_id TEXT REFERENCES mae(id));",
+    "INSERT INTO mae VALUES('m-sint-1');",
+    "INSERT INTO filha VALUES('f-sint-1','m-sint-1');",
+    "INSERT INTO filha VALUES('f-sint-2','m-sint-AUSENTE');",
+    "INSERT INTO filha VALUES('f-sint-3','m-sint-AUSENTE');",
+  ].join("\n");
+  const orphans = await foreignKeyOrphans(orphanDump);
+  assert.deepEqual(orphans, { total: 2, items: [{ link: "filha -> mae", rows: 2 }] });
+  assert.doesNotMatch(JSON.stringify(orphans), /sint/, "nenhum valor de linha no relatório");
+  assert.deepEqual(await foreignKeyOrphans(orphanDump.replace(/m-sint-AUSENTE/g, "m-sint-1")), { total: 0, items: [] });
+  assert.match(workflow, /fk-check "\$BACKUP"/);
+  assert.match(workflow, /vínculo\(s\) órfão\(s\)/, "etapa D para antes de criar a cópia");
 }
 
 // 5c) Backup regravado na ordem das chaves estrangeiras para o import no D1.
