@@ -26,6 +26,9 @@ import {
   reorderDump,
   importErrorSummary,
   orderTablesByForeignKeys,
+  redactErrorLine,
+  statementStats,
+  D1_MAX_STATEMENT_BYTES,
 } from "../../scripts/dr/restore-copy.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -216,6 +219,133 @@ assert.equal(compare(baseline, lost, { tolerateDrift: true }).pass, true, "produ
   );
   nulDb.close();
 
+  // Linhas acima do limite de instrução do D1 entram em partes, sem perda.
+  const bigText = "linha 'com aspas' e acentuação ção — ".repeat(9_000);
+  const bigSchema = [
+    "CREATE TABLE docs (id TEXT PRIMARY KEY, body TEXT, file BLOB, nul TEXT);",
+    "CREATE TABLE logs (msg TEXT);",
+    "CREATE TABLE pairs (a TEXT, b INTEGER, payload TEXT, PRIMARY KEY (a, b)) WITHOUT ROWID;",
+  ].join("\n");
+  const bigSrc = new DatabaseSync(":memory:");
+  bigSrc.exec(bigSchema);
+  const blob = Buffer.alloc(250_000);
+  for (let i = 0; i < blob.length; i += 1) blob[i] = (i * 7) % 256;
+  bigSrc
+    .prepare("INSERT INTO docs VALUES (?, ?, ?, ? || char(0) || ?)")
+    .run("d-sint-1", bigText, blob, bigText, "fim");
+  bigSrc.prepare("INSERT INTO docs VALUES (?, ?, ?, ?)").run("d-sint-2", "curto", null, null);
+  bigSrc.prepare("INSERT INTO logs VALUES (?)").run(bigText);
+  bigSrc.prepare("INSERT INTO pairs VALUES (?, ?, ?)").run("p-sint", 2, bigText);
+  const fingerprint = (database) =>
+    database
+      .prepare(
+        "SELECT 'docs' AS t, id AS k, hex(body) || '|' || ifnull(hex(file), '') || '|' || ifnull(hex(nul), '') || " +
+          "typeof(nul) || typeof(file) AS v FROM docs " +
+          "UNION ALL SELECT 'logs', rowid, hex(msg) || typeof(msg) FROM logs " +
+          "UNION ALL SELECT 'pairs', a || b, hex(payload) FROM pairs ORDER BY 1, 2",
+      )
+      .all()
+      .map((row) => ({ ...row }));
+  const expected = fingerprint(bigSrc);
+  // Dump de entrada no formato do export do D1: uma instrução por linha.
+  const exported = [
+    bigSchema,
+    ...bigSrc
+      .prepare(
+        "SELECT 'INSERT INTO docs VALUES(' || quote(id) || ',' || quote(body) || ',' || quote(file) || " +
+          "',CAST(X''' || hex(nul) || ''' AS TEXT));' AS s FROM docs WHERE id = 'd-sint-1'",
+      )
+      .all()
+      .map((row) => row.s),
+    "INSERT INTO docs VALUES('d-sint-2','curto',NULL,NULL);",
+    ...bigSrc.prepare("SELECT 'INSERT INTO logs VALUES(' || quote(msg) || ');' AS s FROM logs").all().map((row) => row.s),
+    ...bigSrc
+      .prepare("SELECT 'INSERT INTO pairs VALUES(' || quote(a) || ',' || b || ',' || quote(payload) || ');' AS s FROM pairs")
+      .all()
+      .map((row) => row.s),
+  ].join("\n");
+  bigSrc.close();
+  const split = await reorderDump(exported);
+  assert.equal(statementStats(split).overLimit, 0, "nenhuma instrução acima do limite do D1");
+  const bigDst = new DatabaseSync(":memory:", { enableForeignKeyConstraints: true });
+  bigDst.exec(split);
+  assert.deepEqual(fingerprint(bigDst), expected, "linhas grandes restauradas byte a byte");
+  bigDst.close();
+
+  // Chave primária com NULL (permitido em tabela comum), repetida: cada linha
+  // grande volta inteira na sua própria linha.
+  {
+    const nk = new DatabaseSync(":memory:");
+    nk.exec("CREATE TABLE nk (a TEXT, b TEXT, body TEXT, PRIMARY KEY (a, b));");
+    nk.prepare("INSERT INTO nk VALUES (?, NULL, ?)").run("x", "um ".repeat(60_000));
+    nk.prepare("INSERT INTO nk VALUES (?, NULL, ?)").run("x", "dois ".repeat(40_000));
+    const nkDump = [
+      "CREATE TABLE nk (a TEXT, b TEXT, body TEXT, PRIMARY KEY (a, b));",
+      ...nk
+        .prepare("SELECT 'INSERT INTO nk VALUES(' || quote(a) || ',NULL,' || quote(body) || ');' AS s FROM nk ORDER BY rowid")
+        .all()
+        .map((row) => row.s),
+    ].join("\n");
+    const nkHex = nk.prepare("SELECT group_concat(hex(body), '|') AS h FROM (SELECT body FROM nk ORDER BY rowid)").get().h;
+    nk.close();
+    const nkSplit = await reorderDump(nkDump);
+    const nkDst = new DatabaseSync(":memory:");
+    nkDst.exec(nkSplit);
+    assert.equal(
+      nkDst.prepare("SELECT group_concat(hex(body), '|') AS h FROM (SELECT body FROM nk ORDER BY rowid)").get().h,
+      nkHex,
+      "chave com NULL não mistura nem perde linhas grandes",
+    );
+    nkDst.close();
+  }
+
+  // Vários valores grandes na mesma linha: o INSERT inicial fica abaixo do limite.
+  {
+    const wide = new DatabaseSync(":memory:");
+    wide.exec("CREATE TABLE wide (id INTEGER PRIMARY KEY, a BLOB, b BLOB, c BLOB, d BLOB);");
+    const piece = (seed) => {
+      const buf = Buffer.alloc(200_000);
+      for (let i = 0; i < buf.length; i += 1) buf[i] = (i * seed) % 256;
+      return buf;
+    };
+    wide.prepare("INSERT INTO wide VALUES (1, ?, ?, ?, ?)").run(piece(3), piece(5), piece(7), piece(11));
+    const wideDump = [
+      "CREATE TABLE wide (id INTEGER PRIMARY KEY, a BLOB, b BLOB, c BLOB, d BLOB);",
+      wide
+        .prepare("SELECT 'INSERT INTO wide VALUES(1,' || quote(a) || ',' || quote(b) || ',' || quote(c) || ',' || quote(d) || ');' AS s FROM wide")
+        .get().s,
+    ].join("\n");
+    const wideHex = wide.prepare("SELECT hex(a) || hex(b) || hex(c) || hex(d) AS h FROM wide").get().h;
+    wide.close();
+    const wideSplit = await reorderDump(wideDump);
+    assert.equal(statementStats(wideSplit).overLimit, 0, "linha larga sem instrução acima do limite");
+    const wideDst = new DatabaseSync(":memory:");
+    wideDst.exec(wideSplit);
+    assert.equal(wideDst.prepare("SELECT hex(a) || hex(b) || hex(c) || hex(d) AS h FROM wide").get().h, wideHex);
+    wideDst.close();
+  }
+
+  // CHECK de tamanho (como no cofre cifrado): nenhum passo da gravação em
+  // partes deixa o valor vazio ou maior que o final.
+  const checkSchema =
+    "CREATE TABLE enc (id TEXT PRIMARY KEY, " +
+    "b64 TEXT NOT NULL CHECK (length(b64) BETWEEN 24 AND 1700000), " +
+    "ct BLOB CHECK (length(ct) BETWEEN 32 AND 64000));";
+  const checkB64 = "QUJD".repeat(50_000);
+  const checkBlob = Buffer.alloc(60_000);
+  for (let i = 0; i < checkBlob.length; i += 1) checkBlob[i] = (i * 13) % 256;
+  const checkSplit = await reorderDump(
+    `${checkSchema}\nINSERT INTO enc VALUES('e-sint','${checkB64}',X'${checkBlob.toString("hex")}');`,
+  );
+  assert.equal(statementStats(checkSplit).overLimit, 0, "CHECK: nenhuma instrução acima do limite do D1");
+  const checkDst = new DatabaseSync(":memory:");
+  checkDst.exec(checkSplit);
+  const checkRow = checkDst.prepare("SELECT b64, hex(ct) AS ct, typeof(ct) AS t FROM enc").get();
+  assert.equal(checkRow.b64, checkB64, "CHECK: texto grande restaurado");
+  assert.equal(checkRow.ct, checkBlob.toString("hex").toUpperCase(), "CHECK: blob restaurado byte a byte");
+  assert.equal(checkRow.t, "blob");
+  checkDst.close();
+
   assert.deepEqual(
     orderTablesByForeignKeys(["a", "b", "c"], (t) => ({ a: ["c"], b: ["a"], c: [] })[t]),
     ["c", "a", "b"],
@@ -233,6 +363,19 @@ assert.equal(compare(baseline, lost, { tolerateDrift: true }).pass, true, "produ
   assert.match(summary, /código da API 7500/);
   assert.doesNotMatch(summary, /DADO-SENSIVEL-SINTETICO|near/);
   assert.equal(importErrorSummary("qualquer coisa"), "motivo não exibido para não expor dado");
+
+  // Erro fora da lista segura: forma do erro aparece, dado entre aspas não.
+  const odd = importErrorSummary(
+    "✘ [ERROR] statement too long: INSERT INTO \"notes\" VALUES('DADO-SENSIVEL-SINTETICO', X'00FF', 1234567)",
+  );
+  assert.match(odd, /statement too long/);
+  assert.doesNotMatch(odd, /DADO-SENSIVEL-SINTETICO|00FF|1234567/);
+  assert.equal(redactErrorLine("near 'a''b c': syntax error"), "near '…': syntax error");
+
+  const stats = statementStats(`PRAGMA x;\nINSERT INTO t VALUES('${"a".repeat(D1_MAX_STATEMENT_BYTES + 10)}');\nSELECT 1;\n`);
+  assert.equal(stats.statements, 3);
+  assert.equal(stats.overLimit, 1);
+  assert.ok(stats.maxBytes > D1_MAX_STATEMENT_BYTES);
 }
 
 const missingIndex = observedFrom(wrap([{ clinics: 1, live_patients: 2 }]), wrap(schemaRows.slice(1)));
