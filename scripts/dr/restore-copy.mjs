@@ -200,9 +200,9 @@ const BLOB_CHUNK_BYTES = 20_000;
 
 /**
  * INSERTs de uma tabela. Uma linha cujo INSERT passaria de ROW_SPLIT_BYTES
- * entra com os valores grandes vazios e recebe o resto em UPDATEs de até
- * ~64 KB (texto em pedaços; blob como hexadecimal acumulado e convertido por
- * unhex() no fim). Os gatilhos só são criados depois de todas as linhas, então
+ * entra com o primeiro pedaço de cada valor grande e recebe o resto em
+ * UPDATEs de até ~64 KB (texto em pedaços; blob e texto com NUL como bytes
+ * concatenados). Os gatilhos só são criados depois de todas as linhas, então
  * esses UPDATEs não disparam nada.
  */
 function tableInsertStatements(db, name, columns, pk) {
@@ -227,30 +227,40 @@ function tableInsertStatements(db, name, columns, pk) {
     const big = columns
       .map((col, i) => ({ col, i, type: row[`t${i}`], bytes: Buffer.byteLength(literals[i], "utf8") }))
       .filter((c) => (c.type === "text" || c.type === "blob") && c.bytes > 2_000);
-    const first = literals.map((lit, i) => (big.some((c) => c.i === i) ? "''" : lit));
+    for (const c of big) {
+      const ident = quoteIdent(c.col);
+      // blob e texto com byte NUL: vão como bytes, concatenados como blob.
+      c.asBytes = c.type === "blob" || literals[c.i].startsWith("CAST(X'");
+      const length = Number(
+        db.prepare(`SELECT length(CAST(${ident} AS BLOB)) AS n, length(${ident}) AS c FROM ${table} WHERE ${where}`).get()[
+          c.asBytes ? "n" : "c"
+        ],
+      );
+      const step = c.asBytes ? BLOB_CHUNK_BYTES : TEXT_CHUNK_CHARS;
+      c.pieces = [];
+      for (let start = 1; start <= length; start += step) {
+        const pieceSql = c.asBytes
+          ? `SELECT 'X''' || hex(substr(CAST(${ident} AS BLOB), ${start}, ${step})) || '''' AS p FROM ${table} WHERE ${where}`
+          : `SELECT ${literalOf(`substr(${ident}, ${start}, ${step})`)} AS p FROM ${table} WHERE ${where}`;
+        c.pieces.push(String(db.prepare(pieceSql).get().p));
+      }
+    }
+    // O INSERT já leva o primeiro pedaço de cada valor grande (nunca vazio),
+    // para que CHECKs de tamanho mínimo da tabela continuem satisfeitos.
+    const first = literals.map((lit, i) => big.find((c) => c.i === i)?.pieces[0] ?? lit);
     const insertCols = useRowid ? ["rowid", ...columns.map(quoteIdent)] : columns.map(quoteIdent);
     const insertVals = useRowid ? [row.k0, ...first] : first;
     statements.push(`INSERT INTO ${table} (${insertCols.join(",")}) VALUES(${insertVals.join(",")});`);
     for (const c of big) {
       const ident = quoteIdent(c.col);
-      // blob e texto com byte NUL: acumulam hexadecimal e convertem no fim.
-      const asHex = c.type === "blob" || literals[c.i].startsWith("CAST(X'");
-      const length = Number(
-        db.prepare(`SELECT length(CAST(${ident} AS BLOB)) AS n, length(${ident}) AS c FROM ${table} WHERE ${where}`).get()[
-          asHex ? "n" : "c"
-        ],
-      );
-      const step = asHex ? BLOB_CHUNK_BYTES : TEXT_CHUNK_CHARS;
-      for (let start = 1; start <= length; start += step) {
-        const pieceSql = asHex
-          ? `SELECT quote(hex(substr(CAST(${ident} AS BLOB), ${start}, ${step}))) AS p FROM ${table} WHERE ${where}`
-          : `SELECT ${literalOf(`substr(${ident}, ${start}, ${step})`)} AS p FROM ${table} WHERE ${where}`;
-        const piece = db.prepare(pieceSql).get().p;
-        statements.push(`UPDATE ${table} SET ${ident} = ${ident} || ${piece} WHERE ${where};`);
+      for (const piece of c.pieces.slice(1)) {
+        // Concatenar como blob preserva os bytes e mantém length() em bytes,
+        // nunca acima do valor final (CHECKs de tamanho máximo).
+        const value = c.asBytes ? `CAST(${ident} || ${piece} AS BLOB)` : `${ident} || ${piece}`;
+        statements.push(`UPDATE ${table} SET ${ident} = ${value} WHERE ${where};`);
       }
-      if (asHex) {
-        const finish = c.type === "blob" ? `unhex(${ident})` : `CAST(unhex(${ident}) AS TEXT)`;
-        statements.push(`UPDATE ${table} SET ${ident} = ${finish} WHERE ${where};`);
+      if (c.asBytes && c.type === "text") {
+        statements.push(`UPDATE ${table} SET ${ident} = CAST(${ident} AS TEXT) WHERE ${where};`);
       }
     }
   }

@@ -272,6 +272,27 @@ assert.equal(compare(baseline, lost, { tolerateDrift: true }).pass, true, "produ
   assert.deepEqual(fingerprint(bigDst), expected, "linhas grandes restauradas byte a byte");
   bigDst.close();
 
+  // CHECK de tamanho (como no cofre cifrado): nenhum passo da gravação em
+  // partes deixa o valor vazio ou maior que o final.
+  const checkSchema =
+    "CREATE TABLE enc (id TEXT PRIMARY KEY, " +
+    "b64 TEXT NOT NULL CHECK (length(b64) BETWEEN 24 AND 1700000), " +
+    "ct BLOB CHECK (length(ct) BETWEEN 32 AND 64000));";
+  const checkB64 = "QUJD".repeat(50_000);
+  const checkBlob = Buffer.alloc(60_000);
+  for (let i = 0; i < checkBlob.length; i += 1) checkBlob[i] = (i * 13) % 256;
+  const checkSplit = await reorderDump(
+    `${checkSchema}\nINSERT INTO enc VALUES('e-sint','${checkB64}',X'${checkBlob.toString("hex")}');`,
+  );
+  assert.equal(statementStats(checkSplit).overLimit, 0, "CHECK: nenhuma instrução acima do limite do D1");
+  const checkDst = new DatabaseSync(":memory:");
+  checkDst.exec(checkSplit);
+  const checkRow = checkDst.prepare("SELECT b64, hex(ct) AS ct, typeof(ct) AS t FROM enc").get();
+  assert.equal(checkRow.b64, checkB64, "CHECK: texto grande restaurado");
+  assert.equal(checkRow.ct, checkBlob.toString("hex").toUpperCase(), "CHECK: blob restaurado byte a byte");
+  assert.equal(checkRow.t, "blob");
+  checkDst.close();
+
   assert.deepEqual(
     orderTablesByForeignKeys(["a", "b", "c"], (t) => ({ a: ["c"], b: ["a"], c: [] })[t]),
     ["c", "a", "b"],
