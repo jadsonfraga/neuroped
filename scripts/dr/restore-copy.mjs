@@ -333,10 +333,14 @@ export async function reorderDump(sqlText) {
       .all();
     const tableSql = new Map(objects.filter((o) => o.type === "table").map((o) => [o.name, o.sql]));
     const tables = [...tableSql.keys()];
+    const byLowerName = new Map(tables.map((t) => [t.toLowerCase(), t]));
     const deps = new Map(
       tables.map((name) => [
         name,
-        db.prepare(`PRAGMA foreign_key_list(${quoteIdent(name)})`).all().map((row) => row.table),
+        db
+          .prepare(`PRAGMA foreign_key_list(${quoteIdent(name)})`)
+          .all()
+          .map((row) => byLowerName.get(String(row.table).toLowerCase()) ?? row.table),
       ]),
     );
     const out = ["PRAGMA defer_foreign_keys=TRUE;"];
@@ -345,11 +349,34 @@ export async function reorderDump(sqlText) {
     // (REFERENCES mae(codigo)); sem eles o D1 recusa o INSERT da filha com
     // "foreign key mismatch". Por isso entram logo após a tabela, antes das linhas.
     const earlyIndexes = new Set();
+    // Só os UNIQUE que alguma chave estrangeira usa: os demais ficam no fim,
+    // para nunca indexar o prefixo temporário de um valor grande dividido.
+    const referencedKeys = new Set();
+    for (const t of tables) {
+      const groups = new Map();
+      for (const fk of db.prepare(`PRAGMA foreign_key_list(${quoteIdent(t)})`).all()) {
+        if (fk.to == null) continue;
+        // O SQLite resolve nomes sem diferenciar maiúsculas; a comparação também.
+        const key = `${String(fk.table).toLowerCase()}\u0000${fk.id}`;
+        groups.set(key, [...(groups.get(key) ?? []), [Number(fk.seq), String(fk.to).toLowerCase()]]);
+      }
+      for (const [key, cols] of groups) {
+        const parent = key.split("\u0000")[0];
+        referencedKeys.add(`${parent}\u0000${cols.map((c) => c[1]).sort().join("\u0000")}`);
+      }
+    }
     for (const name of orderTablesByForeignKeys(tables, (t) => deps.get(t))) {
       out.push(`${tableSql.get(name)};`);
       for (const idx of db.prepare(`PRAGMA index_list(${quoteIdent(name)})`).all()) {
         const object = objects.find((o) => o.type === "index" && o.name === idx.name);
-        if (Number(idx.unique) === 1 && idx.origin === "c" && object) {
+        const idxCols = db
+          .prepare(`PRAGMA index_info(${quoteIdent(idx.name)})`)
+          .all()
+          .map((c) => (c.name == null ? null : String(c.name).toLowerCase()));
+        const usedByForeignKey =
+          !idxCols.includes(null) &&
+          referencedKeys.has(`${name.toLowerCase()}\u0000${[...idxCols].sort().join("\u0000")}`);
+        if (Number(idx.unique) === 1 && idx.origin === "c" && object && usedByForeignKey) {
           out.push(`${object.sql};`);
           earlyIndexes.add(idx.name);
         }
@@ -370,7 +397,7 @@ export async function reorderDump(sqlText) {
         db
           .prepare(`PRAGMA foreign_key_list(${quoteIdent(name)})`)
           .all()
-          .filter((fk) => fk.table === name && nullable.has(fk.from) && !pkCols.has(fk.from))
+          .filter((fk) => String(fk.table).toLowerCase() === name.toLowerCase() && nullable.has(fk.from) && !pkCols.has(fk.from))
           .map((fk) => fk.from),
       );
       const withoutRowid = /\bWITHOUT\s+ROWID\b/i.test(tableSql.get(name));
