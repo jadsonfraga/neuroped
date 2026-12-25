@@ -3,7 +3,7 @@
 // (dependência inexistente no projeto) e por isso nunca era executado.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { sanitizeAgeInput, validateAge } from "../../client/src/lib/preConsultaCore";
+import { buildPreConsultaSummary, createPreConsultaRecord, sanitizeAgeInput, validateAge } from "../../client/src/lib/preConsultaCore";
 
 describe("preConsulta age validation", () => {
   it("accepts pediatric ages from 0y1m to 18y11m", () => {
@@ -21,5 +21,16 @@ describe("preConsulta age validation", () => {
   it("sanitizes pasted age fields to digits only", () => {
     assert.equal(sanitizeAgeInput(" 1a2m "), "12");
     assert.equal(sanitizeAgeInput("-4"), "4");
+  });
+});
+
+// Auditoria 23/12/2026, P2: o resumo impresso mostra rótulos, não ids internos.
+describe("preConsulta summary labels", () => {
+  it("usa os rótulos de queixa, respondente e contexto", () => {
+    const record = createPreConsultaRecord({ paciente: "", idadeMeses: 48, queixa: "tea", respondente: "pais", contexto: "primeira-consulta", observacoes: "" } as Parameters<typeof createPreConsultaRecord>[0]);
+    const summary = buildPreConsultaSummary(record, []);
+    assert.match(summary, /Motivo principal: Suspeita de TEA/);
+    assert.match(summary, /Respondente: Pais\/cuidadores/);
+    assert.match(summary, /Contexto: Primeira consulta/);
   });
 });

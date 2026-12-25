@@ -41,6 +41,9 @@ import {
   issuerContactLine,
   issuerCredentials,
   useIssuer,
+  issuerEmissionBlockReason,
+  assertIssuerCanEmit,
+  EMISSION_BLOCKED_NO_CREDENTIALS,
   type DocumentIssuer,
 } from "@/lib/issuer";
 import { dateStamp } from "@/lib/printDocument";
@@ -78,6 +81,7 @@ function fmtNasc(iso: string): string {
 
 // ── HTML de impressão (2 vias em A5) ─────────────────────────────
 export async function buildC1TemplatePdfBytes(f: FormFields, issuer: DocumentIssuer): Promise<Uint8Array> {
+  assertIssuerCanEmit(issuer);
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
   const QRCode = (await import("qrcode")).default;
   const data = todayBr();
@@ -612,6 +616,11 @@ export default function ReceitaC1ExpressPage() {
 
   // ── Imprimir 2 vias ───────────────────────────────────────────
   function imprimirDuasVias() {
+    const blockReason = issuerEmissionBlockReason(issuer);
+    if (blockReason) {
+      setError(blockReason);
+      return;
+    }
     if (!form.paciente || !form.cpf.trim() || !form.idadePaciente || !form.dosesPorDia || !form.medicamento || !form.instrucoes) {
       setError("Preencha paciente, CPF (ou passaporte), idade do paciente, doses por dia, medicamento e instruções antes de imprimir.");
       return;
@@ -638,8 +647,8 @@ export default function ReceitaC1ExpressPage() {
       const { downloadBytes } = await import("@/lib/icpSign");
       downloadBytes(bytes, `receita-c1-${dateStamp(false)}.pdf`);
       setOk("PDF gerado (sem assinatura digital).");
-    } catch {
-      setError("Falha ao gerar o PDF.");
+    } catch (error) {
+      setError(error instanceof Error && error.message === EMISSION_BLOCKED_NO_CREDENTIALS ? error.message : "Falha ao gerar o PDF.");
     } finally { setBusy(""); }
   }
 

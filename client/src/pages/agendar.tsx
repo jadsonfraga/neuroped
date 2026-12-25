@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { PublicBookingFallback } from "@/components/PublicBookingFallback";
+import { MarcacaoComoFunciona } from "@/components/MarcacaoComoFunciona";
 import { brandAssets } from "@/components/BrandAssets";
 import { apiRequest } from "@/lib/queryClient";
 import { errorStatus, userFacingErrorMessage } from "@/lib/apiErrorMessage";
@@ -242,6 +243,7 @@ export default function AgendarPage() {
               {PUBLIC_IDENTITY.instagramHandle}
             </a>
           </p>
+          <MarcacaoComoFunciona />
         </CardContent>
       </Card>
 

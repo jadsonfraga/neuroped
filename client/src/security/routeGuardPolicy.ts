@@ -154,7 +154,7 @@ export const READER_CLINICAL_ROUTES = [
   // acesso às páginas de escala (/mchat, /cars, /cbcl…) e às antigas fichas
   // nominais (/vineland, /wisc5…); ao consolidar tudo em /generic-scale/:id,
   // negar aqui removeria acesso que o papel já tinha. Escritas continuam
-  // bloqueadas pelo backend e o registro autoral segue atrás do PIN master.
+  // bloqueadas pelo backend e o registro autoral fica atrás do login (sem PIN).
   "/generic-scale/:id",
   // Origens dos redirects legados de instrumento: precisam liberar o reader,
   // senão o guard bloqueia o bookmark antes do <Redirect> canônico rodar.

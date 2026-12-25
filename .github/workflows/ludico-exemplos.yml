@@ -1,0 +1,43 @@
+name: Exemplos e ilustrações (acréscimos lúdicos)
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "client/src/components/illustrations/**"
+      - "client/src/pages/pre-retorno.tsx"
+      - "client/src/pages/agendar.tsx"
+      - "client/src/pages/portal-familia.tsx"
+      - "client/src/pages/glossario.tsx"
+      - "client/src/components/MarcacaoComoFunciona.tsx"
+      - "tests/unit/ludico/**"
+      - ".github/workflows/ludico-exemplos.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "client/src/components/illustrations/**"
+      - "client/src/components/MarcacaoComoFunciona.tsx"
+      - "tests/unit/ludico/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  contratos-estaticos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Configure Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Contratos dos acréscimos (nada removido, exemplos rotulados)
+        run: node --test 'tests/unit/ludico/*.test.mjs'

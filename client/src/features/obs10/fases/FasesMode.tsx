@@ -265,8 +265,9 @@ export default function FasesMode({ signature, onState }: Props) {
     <ol className="fases-track" style={{ "--fases-trail": `${trailPercent(stations)}%` } as CSSProperties}>{stations.map((station) => {
       const phase = station.phase === null ? null : plan[station.phase];
       const progress = phase ? phaseProgress(phase, observations) : null;
-      const label = <><span className="fases-node" aria-hidden="true">{station.state === "done" ? "✓" : station.icon}</span><span className="fases-node-label">{station.label}</span><small>{station.detail}</small></>;
-      const name = phase && progress ? `Fase ${phase.index + 1}, ${phase.title}: ${progress.marked} de ${progress.total} cartões marcados` : `${station.label}: ${station.detail}`;
+      const label = <><span className="fases-node" aria-hidden="true">{station.state === "done" ? "✓" : station.icon}</span><span className="fases-node-label">{station.label}</span>{" "}<small>{station.detail}</small></>;
+      // O nome acessível começa pelo texto visível ("Fase 1 3/10"), para quem usa comando de voz.
+      const name = phase && progress ? `${station.label} ${station.detail}, ${phase.title}: ${progress.marked} de ${progress.total} cartões marcados` : `${station.label} ${station.detail}`;
       return <li key={station.key} data-station-state={station.state} className={`${station.state === "current" ? "is-current" : ""} ${station.state === "done" ? "is-done" : ""}`}>
         {stage === "play" && phase
           ? <button type="button" aria-current={station.state === "current" ? "step" : undefined} aria-label={name} onClick={() => goTo(entryCardOf(phase, observations))}>{label}</button>
