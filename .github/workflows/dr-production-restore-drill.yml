@@ -162,6 +162,16 @@ jobs:
             node ./scripts/dr/restore-copy.mjs compare "$WORK/baseline.json" "$WORK/prod.json" --tolerate-drift
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
+          # Vínculos órfãos (só tabela, tabela-mãe e quantidade): o D1 desfaz
+          # a importação inteira se houver um só, então a etapa D depende disto.
+          node --no-warnings ./scripts/dr/restore-copy.mjs fk-check "$BACKUP" > "$WORK/fk.txt"
+          cat "$WORK/fk.txt"
+          {
+            echo 'fk<<EOF'
+            cat "$WORK/fk.txt"
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+          echo "fk_total=$(head -1 "$WORK/fk.txt" | cut -d= -f2)" >> "$GITHUB_OUTPUT"
 
       - name: Etapa D — criar a cópia separada e restaurar o backup nela
         id: restore
@@ -172,6 +182,11 @@ jobs:
           set -euo pipefail
           RESTORE="${{ steps.target.outputs.restore }}"
           case "$RESTORE" in *dr-rehearsal*) ;; *) exit 1 ;; esac
+          FK_TOTAL="${{ steps.baseline.outputs.fk_total }}"
+          if [ "${FK_TOTAL:-0}" != "0" ]; then
+            echo "::error::O backup tem $FK_TOTAL vínculo(s) órfão(s) entre tabelas (lista no relatório); o D1 desfaria a importação. Nenhuma cópia foi criada."
+            exit 1
+          fi
           START=$(date +%s)
           npx wrangler@4 d1 create "$RESTORE" > "$WORK/create.log" 2>&1
           CREATED=$(date +%s)
@@ -253,6 +268,7 @@ jobs:
         env:
           REPORT_COPY: ${{ steps.verify.outputs.report }}
           REPORT_PROD: ${{ steps.baseline.outputs.report }}
+          REPORT_FK: ${{ steps.baseline.outputs.fk }}
         run: |
           EXPORT=${{ steps.backup.outputs.duration_s || 0 }}
           CREATE=${{ steps.restore.outputs.create_s || 0 }}
@@ -281,6 +297,10 @@ jobs:
             echo "**Backup × produção viva logo após o export (informativo):**"
             echo '```'
             echo "$REPORT_PROD"
+            echo '```'
+            echo "**Vínculos órfãos no backup (tabela -> tabela-mãe, quantidade):**"
+            echo '```'
+            echo "$REPORT_FK"
             echo '```'
             echo "A cópia foi destruída e o arquivo do backup apagado ao fim do run."
           } >> "$GITHUB_STEP_SUMMARY"

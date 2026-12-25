@@ -111,6 +111,7 @@ const SCHEMA_ONLY_SQLITE_ERRORS = [
   /^no such (table|module|function|column|collation): [A-Za-z0-9_.]+$/,
   /^(table|index|trigger|view) "?[A-Za-z0-9_]+"? already exists$/,
   /^object name reserved for internal use: [A-Za-z0-9_]+$/,
+  /^foreign key mismatch - "[A-Za-z0-9_]+" referencing "[A-Za-z0-9_]+"$/,
 ];
 
 export function safeSqliteError(error) {
@@ -118,6 +119,31 @@ export function safeSqliteError(error) {
   const code = typeof error?.errcode === "number" ? ` (código SQLite ${error.errcode})` : "";
   const known = SCHEMA_ONLY_SQLITE_ERRORS.some((pattern) => pattern.test(message));
   return known ? `${message}${code}` : `motivo não exibido para não expor dado${code}`;
+}
+
+/**
+ * Vínculos órfãos do backup: linhas cuja chave estrangeira aponta para uma
+ * linha-mãe que não existe. O D1 confere as chaves estrangeiras no fim da
+ * importação e desfaz tudo se houver uma só, então o backup não restaura até
+ * que elas sejam tratadas. Sai só tabela, tabela-mãe e quantidade.
+ */
+export async function foreignKeyOrphans(sqlText) {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(":memory:", { enableForeignKeyConstraints: false });
+  try {
+    db.exec(sqlText);
+    const groups = new Map();
+    for (const row of db.prepare("PRAGMA foreign_key_check").iterate()) {
+      const key = `${row.table} -> ${row.parent}`;
+      groups.set(key, (groups.get(key) ?? 0) + 1);
+    }
+    const items = [...groups.entries()]
+      .map(([link, rows]) => ({ link, rows }))
+      .sort((a, b) => a.link.localeCompare(b.link));
+    return { total: items.reduce((sum, item) => sum + item.rows, 0), items };
+  } finally {
+    db.close();
+  }
 }
 
 export async function baselineFromDump(sqlText) {
@@ -421,6 +447,17 @@ async function main(argv) {
     case "count-sql": {
       const baseline = JSON.parse(readFileSync(args[0], "utf8"));
       process.stdout.write(buildCountSql(baseline.tables));
+      return 0;
+    }
+    case "fk-check": {
+      let result;
+      try {
+        result = await foreignKeyOrphans(readFileSync(args[0], "utf8"));
+      } catch (error) {
+        throw new Error(`o backup não carregou para conferir vínculos: ${safeSqliteError(error)}.`);
+      }
+      process.stdout.write(`vinculos_orfaos=${result.total}\n`);
+      for (const item of result.items) process.stdout.write(`  ${item.link}: ${item.rows} linha(s)\n`);
       return 0;
     }
     case "reorder": {
