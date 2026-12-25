@@ -197,6 +197,7 @@ function literalExpression(column) {
 export const ROW_SPLIT_BYTES = 90_000;
 const TEXT_CHUNK_CHARS = 8_000;
 const BLOB_CHUNK_BYTES = 20_000;
+const FIRST_PIECE = 1_000;
 
 /**
  * INSERTs de uma tabela. Uma linha cujo INSERT passaria de ROW_SPLIT_BYTES
@@ -238,11 +239,15 @@ function tableInsertStatements(db, name, columns, pk) {
       );
       const step = c.asBytes ? BLOB_CHUNK_BYTES : TEXT_CHUNK_CHARS;
       c.pieces = [];
-      for (let start = 1; start <= length; start += step) {
+      // O primeiro pedaço vai no INSERT e é pequeno, para que uma linha com
+      // vários valores grandes não passe do limite do D1 nesse INSERT.
+      for (let start = 1; start <= length; ) {
+        const size = start === 1 ? FIRST_PIECE : step;
         const pieceSql = c.asBytes
-          ? `SELECT 'X''' || hex(substr(CAST(${ident} AS BLOB), ${start}, ${step})) || '''' AS p FROM ${table} WHERE ${where}`
-          : `SELECT ${literalOf(`substr(${ident}, ${start}, ${step})`)} AS p FROM ${table} WHERE ${where}`;
+          ? `SELECT 'X''' || hex(substr(CAST(${ident} AS BLOB), ${start}, ${size})) || '''' AS p FROM ${table} WHERE ${where}`
+          : `SELECT ${literalOf(`substr(${ident}, ${start}, ${size})`)} AS p FROM ${table} WHERE ${where}`;
         c.pieces.push(String(db.prepare(pieceSql).get().p));
+        start += size;
       }
     }
     // O INSERT já leva o primeiro pedaço de cada valor grande (nunca vazio),

@@ -272,6 +272,32 @@ assert.equal(compare(baseline, lost, { tolerateDrift: true }).pass, true, "produ
   assert.deepEqual(fingerprint(bigDst), expected, "linhas grandes restauradas byte a byte");
   bigDst.close();
 
+  // Vários valores grandes na mesma linha: o INSERT inicial fica abaixo do limite.
+  {
+    const wide = new DatabaseSync(":memory:");
+    wide.exec("CREATE TABLE wide (id INTEGER PRIMARY KEY, a BLOB, b BLOB, c BLOB, d BLOB);");
+    const piece = (seed) => {
+      const buf = Buffer.alloc(200_000);
+      for (let i = 0; i < buf.length; i += 1) buf[i] = (i * seed) % 256;
+      return buf;
+    };
+    wide.prepare("INSERT INTO wide VALUES (1, ?, ?, ?, ?)").run(piece(3), piece(5), piece(7), piece(11));
+    const wideDump = [
+      "CREATE TABLE wide (id INTEGER PRIMARY KEY, a BLOB, b BLOB, c BLOB, d BLOB);",
+      wide
+        .prepare("SELECT 'INSERT INTO wide VALUES(1,' || quote(a) || ',' || quote(b) || ',' || quote(c) || ',' || quote(d) || ');' AS s FROM wide")
+        .get().s,
+    ].join("\n");
+    const wideHex = wide.prepare("SELECT hex(a) || hex(b) || hex(c) || hex(d) AS h FROM wide").get().h;
+    wide.close();
+    const wideSplit = await reorderDump(wideDump);
+    assert.equal(statementStats(wideSplit).overLimit, 0, "linha larga sem instrução acima do limite");
+    const wideDst = new DatabaseSync(":memory:");
+    wideDst.exec(wideSplit);
+    assert.equal(wideDst.prepare("SELECT hex(a) || hex(b) || hex(c) || hex(d) AS h FROM wide").get().h, wideHex);
+    wideDst.close();
+  }
+
   // CHECK de tamanho (como no cofre cifrado): nenhum passo da gravação em
   // partes deixa o valor vazio ou maior que o final.
   const checkSchema =
