@@ -49,6 +49,13 @@ try {
   // texto (hash) antes de imprimir — sem aprovação+hash, nenhum PDF.
   await page.getByRole("button", { name: "Aprovar este texto para PDF", exact: true }).click();
   await page.getByText(/Texto aprovado para PDF por/).waitFor();
+  // O texto mínimo deste teste não tem a estrutura de laudo e é reprovado
+  // pelo QA do texto atual (PR #2026). A trava continua intacta: o titular
+  // confirma a emissão com QA reprovado, ato registrado e ligado ao hash.
+  const travaQa = page.getByText(/Emissão bloqueada por esta trava/);
+  await travaQa.waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Confirmar emissão com QA reprovado", exact: true }).click();
+  await travaQa.waitFor({ state: "hidden" });
   await page.evaluate(() => {
     const open = window.open.bind(window);
     window.open = (...args) => {
