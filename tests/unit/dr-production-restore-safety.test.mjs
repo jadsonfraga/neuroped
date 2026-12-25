@@ -181,6 +181,46 @@ assert.equal(compare(baseline, lost, { tolerateDrift: true }).pass, true, "produ
   assert.match(workflow, /vínculo\(s\) órfão\(s\)/, "etapa D para antes de criar a cópia");
 }
 
+// 5b3) Auto-referência para uma linha posterior (sessão substituída por outra
+// criada depois). O D1 confere as chaves em trechos do arquivo, então a
+// regravação insere o vínculo como NULL e o refaz no fim.
+{
+  const selfDump = [
+    "CREATE TABLE sess_sint (id TEXT PRIMARY KEY, replaced_by TEXT REFERENCES sess_sint(id), parent TEXT REFERENCES sess_sint(id), note TEXT);",
+    "INSERT INTO sess_sint VALUES('s-sint-1','s-sint-2',NULL,'a');",
+    "INSERT INTO sess_sint VALUES('s-sint-2','s-sint-3','s-sint-1','b');",
+    "INSERT INTO sess_sint VALUES('s-sint-3',NULL,'s-sint-2',NULL);",
+    "CREATE TABLE plain_sint (k INTEGER, ref TEXT REFERENCES sess_sint(id), big TEXT);",
+    `INSERT INTO plain_sint VALUES(7,'s-sint-3','${"z".repeat(120_000)}');`,
+  ].join("\n");
+  const { DatabaseSync } = await import("node:sqlite");
+  const rewritten = await reorderDump(selfDump);
+  // Conferência imediata (sem adiar) simula o D1 checando por trecho.
+  const immediate = (text) => {
+    const db = new DatabaseSync(":memory:", { enableForeignKeyConstraints: true });
+    for (const line of text.split("\n").filter((l) => l && !/defer_foreign_keys/.test(l))) db.exec(line);
+    return db;
+  };
+  assert.throws(() => immediate(selfDump), /FOREIGN KEY/, "o export original falharia conferido por trecho");
+  const db = immediate(rewritten);
+  assert.deepEqual(
+    db.prepare("SELECT id, replaced_by, parent, note FROM sess_sint ORDER BY id").all().map((r) => ({ ...r })),
+    [
+      { id: "s-sint-1", replaced_by: "s-sint-2", parent: null, note: "a" },
+      { id: "s-sint-2", replaced_by: "s-sint-3", parent: "s-sint-1", note: "b" },
+      { id: "s-sint-3", replaced_by: null, parent: "s-sint-2", note: null },
+    ],
+    "vínculos refeitos",
+  );
+  assert.equal(db.prepare("SELECT length(big) AS n FROM plain_sint").get().n, 120_000);
+  assert.equal(db.prepare("PRAGMA foreign_key_check").all().length, 0);
+  const before = await baselineFromDump(selfDump);
+  const after = await baselineFromDump(rewritten);
+  assert.deepEqual(after.counts, before.counts, "mesmas contagens");
+  assert.equal(after.schemaSha256, before.schemaSha256, "mesmo esquema");
+  db.close();
+}
+
 // 5c) Backup regravado na ordem das chaves estrangeiras para o import no D1.
 {
   const reordered = [
