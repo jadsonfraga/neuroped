@@ -164,6 +164,7 @@ uma cópia, quando houver tempo, para ver o estado do backup que será usado.
 | 22/12/2026 01h51 (Petrolina) | 50975688149 | não medido | — | — | não chegou à cópia | export ok em 3 s; conferência local recusou o arquivo (chave estrangeira ligada por padrão no `node:sqlite` + ordem de criação do export). Corrigido na #1939. |
 | 22/12/2026 19h06 (Petrolina) | 51182178276 | não medido | — | — | não chegou à cópia | export ok em 2 s; consulta de contagem recusada pelo D1 (limite de 100 colunas por resultado). Corrigido com contagem em lotes de 50. |
 | 22/12/2026 20h35 (Petrolina) | 51199114480 | não medido | 103 | 7.623 | não chegou ao fim | export ok em 3 s; backup × produção viva: esquema igual, 0 divergência. O import na cópia foi recusado pelo D1 (provável tabela-filha antes da mãe no export, reproduzido em D1 local). Corrigido regravando o backup na ordem das chaves estrangeiras antes do import. |
+| 23/12/2026 19h01 (Petrolina) | 51448361385 | 3.734.407 | 103 | 7.726 | não chegou ao fim | export ok em 3 s; backup × produção viva: esquema igual, 0 divergência; backup regravado na ordem das chaves estrangeiras sem erro. O import na cópia foi recusado com motivo fora da lista segura, sem detalhe no log. Próximo run: erro com trechos entre aspas ocultos, tamanho da maior instrução e linhas acima de 90 KB gravadas em partes (limite de 100 KB por instrução no D1). |
 
 ## 5. Rehearsal seguro — procedimento obrigatório
 
