@@ -232,7 +232,7 @@ const FIRST_PIECE = 1_000;
  * concatenados). Os gatilhos só são criados depois de todas as linhas, então
  * esses UPDATEs não disparam nada.
  */
-function tableInsertStatements(db, name, columns, pk, withoutRowid) {
+function tableInsertStatements(db, name, columns, pk, withoutRowid, deferred = new Set(), later = []) {
   const table = quoteIdent(name);
   // Tabela comum: a linha é achada pelo rowid, que é único e nunca NULL
   // (uma chave primária não inteira pode ter NULL ou se repetir com NULL).
@@ -248,12 +248,22 @@ function tableInsertStatements(db, name, columns, pk, withoutRowid) {
   const statements = [];
   for (const row of db.prepare(select).iterate()) {
     const literals = columns.map((_, i) => String(row[`l${i}`]));
+    const where = keyExprs.map((expr, i) => `${expr} IS ${row[`k${i}`]}`).join(" AND ");
+    // Auto-referência (ex.: sessão que aponta para a sessão que a substituiu):
+    // a linha entra com NULL e o vínculo é refeito no fim, depois de todas as
+    // linhas, porque o D1 confere as chaves estrangeiras em trechos do arquivo.
+    const held = columns
+      .map((col, i) => ({ col, i }))
+      .filter((c) => deferred.has(c.col) && literals[c.i] !== "NULL");
+    for (const c of held) {
+      later.push(`UPDATE ${table} SET ${quoteIdent(c.col)} = ${literals[c.i]} WHERE ${where};`);
+      literals[c.i] = "NULL";
+    }
     const plain = `INSERT INTO ${table} (${columns.map(quoteIdent).join(",")}) VALUES(${literals.join(",")});`;
-    if (Buffer.byteLength(plain, "utf8") <= ROW_SPLIT_BYTES) {
+    if (Buffer.byteLength(plain, "utf8") <= ROW_SPLIT_BYTES && (held.length === 0 || !useRowid)) {
       statements.push(plain);
       continue;
     }
-    const where = keyExprs.map((expr, i) => `${expr} IS ${row[`k${i}`]}`).join(" AND ");
     const big = columns
       .map((col, i) => ({ col, i, type: row[`t${i}`], bytes: Buffer.byteLength(literals[i], "utf8") }))
       .filter((c) => (c.type === "text" || c.type === "blob") && c.bytes > 2_000);
@@ -330,6 +340,7 @@ export async function reorderDump(sqlText) {
       ]),
     );
     const out = ["PRAGMA defer_foreign_keys=TRUE;"];
+    const later = [];
     for (const name of orderTablesByForeignKeys(tables, (t) => deps.get(t))) {
       out.push(`${tableSql.get(name)};`);
       const info = db
@@ -342,8 +353,20 @@ export async function reorderDump(sqlText) {
         .filter((col) => Number(col.pk) > 0)
         .sort((a, b) => Number(a.pk) - Number(b.pk))
         .map((col) => col.name);
-      for (const statement of tableInsertStatements(db, name, columns, pk, /\bWITHOUT\s+ROWID\b/i.test(tableSql.get(name)))) out.push(statement);
+      const pkCols = new Set(pk);
+      const nullable = new Set(info.filter((col) => Number(col.notnull) === 0).map((col) => col.name));
+      const deferred = new Set(
+        db
+          .prepare(`PRAGMA foreign_key_list(${quoteIdent(name)})`)
+          .all()
+          .filter((fk) => fk.table === name && nullable.has(fk.from) && !pkCols.has(fk.from))
+          .map((fk) => fk.from),
+      );
+      const withoutRowid = /\bWITHOUT\s+ROWID\b/i.test(tableSql.get(name));
+      for (const statement of tableInsertStatements(db, name, columns, pk, withoutRowid, deferred, later)) out.push(statement);
     }
+    out.push(...later);
+    reorderDump.lastDeferredLinks = later.length;
     for (const type of ["index", "trigger", "view"]) {
       for (const object of objects.filter((o) => o.type === type)) out.push(`${object.sql};`);
     }
@@ -471,7 +494,7 @@ async function main(argv) {
       const stats = statementStats(sql);
       process.stdout.write(
         `regravado: instrucoes=${stats.statements} maior_instrucao_bytes=${stats.maxBytes} ` +
-          `acima_do_limite_d1=${stats.overLimit}
+          `acima_do_limite_d1=${stats.overLimit} autorreferencias_adiadas=${reorderDump.lastDeferredLinks ?? 0}
 `,
       );
       return 0;
