@@ -237,6 +237,20 @@ assert.equal(compare(baseline, lost, { tolerateDrift: true }).pass, true, "produ
   assert.ok(rewritten.indexOf("CREATE UNIQUE INDEX") < rewritten.indexOf("INSERT INTO \"child_u\""), "UNIQUE antes das linhas");
   assert.ok(rewritten.indexOf("CREATE INDEX ix_child_code") > rewritten.lastIndexOf("INSERT INTO"), "índice comum no fim");
   assert.equal(rewritten.split("CREATE UNIQUE INDEX").length, 2, "UNIQUE uma vez só");
+  // UNIQUE sem chave estrangeira apontando para ele fica no fim (não indexa
+  // o prefixo temporário de um valor grande dividido).
+  const bigUnique = [
+    "CREATE TABLE docs_u (id TEXT PRIMARY KEY, body TEXT);",
+    `INSERT INTO docs_u VALUES('d-sint-1','${"p".repeat(1000)}');`,
+    `INSERT INTO docs_u VALUES('d-sint-2','${"p".repeat(1000)}${"q".repeat(120_000)}');`,
+    "CREATE UNIQUE INDEX ux_docs_body ON docs_u(body);",
+  ].join("\n");
+  const bigRewritten = await reorderDump(bigUnique);
+  assert.ok(bigRewritten.indexOf("CREATE UNIQUE INDEX") > bigRewritten.lastIndexOf("UPDATE"), "UNIQUE sem FK no fim");
+  const bigDb = new DatabaseSync(":memory:", { enableForeignKeyConstraints: true });
+  bigDb.exec(bigRewritten);
+  assert.equal(bigDb.prepare("SELECT count(*) AS n FROM docs_u").get().n, 2);
+  bigDb.close();
   const db = new DatabaseSync(":memory:", { enableForeignKeyConstraints: true });
   db.exec(rewritten);
   assert.equal(db.prepare("SELECT count(*) AS n FROM child_u").get().n, 1);

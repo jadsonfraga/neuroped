@@ -67,6 +67,12 @@ npx wrangler d1 time-travel restore <TEMP_DB> --bookmark=<BOOKMARK>
 
 - **RTO evidenciado para produção:** `AINDA DESCONHECIDO`.
 
+  Atualização de 25/12/2026 (run 51854343117): o backup mais recente de
+  produção foi restaurado numa cópia separada e conferido em **14 s** (103
+  tabelas, 7.766 linhas, igual à produção). Isso mede a etapa de restaurar o
+  volume real; o RTO completo continua em aberto porque ainda inclui
+  detecção, decisão humana e apontar a aplicação para o banco restaurado.
+
   O que o número acima NÃO autoriza a concluir: 4 segundos é o tempo do
   comando sobre um banco de 1,17 MB recém-criado, sem tráfego. O RTO real de
   produção inclui o que este ensaio não mede — detecção, decisão humana,
@@ -168,6 +174,7 @@ uma cópia, quando houver tempo, para ver o estado do backup que será usado.
 | 25/12/2026 02h25 (Petrolina) | 51731691816 | não medido | 103 | 7.749 | não chegou ao fim | export ok em 3 s; esquema igual, 0 divergência; regravação com 8.121 instruções, a maior com 2.479 bytes (nenhuma linha grande). O D1 desfez o import no fim: **vínculos órfãos entre tabelas** (linhas cuja chave estrangeira aponta para linha-mãe inexistente). A rotina passa a listar tabela, tabela-mãe e quantidade e para antes de criar a cópia. Tratar os órfãos em produção é decisão do titular. |
 | 25/12/2026 02h57 (Petrolina) | 51735677004 | não medido | 103 | 7.733 | não chegou ao fim | export ok; esquema igual, 0 divergência; **0 vínculos órfãos** no backup (corrige a leitura da tentativa anterior: os dados estão íntegros). 8.105 instruções, maior 2.479 bytes. O D1 desfez o import pela mesma chave estrangeira: confere as chaves por trechos do arquivo, e tabelas com auto-referência (ex.: sessão que aponta para a que a substituiu, criada depois) quebram no meio. A regravação passa a inserir esses vínculos vazios e refazê-los no fim. |
 | 25/12/2026 03h33 (Petrolina) | 51740284387 | não medido | 103 | 7.742 | não chegou ao fim | 0 órfãos; 9.338 instruções, 1.224 auto-referências adiadas: a falha por chave estrangeira sumiu. O D1 parou em outra: `foreign key mismatch - "live_followup_programs" referencing "live_patients"`, porque a chave aponta para (clinic_id, id), cujo índice UNIQUE só era criado no fim. A regravação passa a criar os índices UNIQUE logo após a tabela, antes das linhas. |
+| 25/12/2026 19h01 (Petrolina) | 51854343117 | **14 s** (export 3 s, criar cópia e importar 5 s, conferir 3 s; job inteiro 35 s) | 103 | 7.766 | **sim** | Primeira restauração completa do backup de produção numa cópia separada. Cópia, backup e produção viva iguais: 103 tabelas, 7.766 linhas, esquema igual, 0 divergência, 0 órfãos. 9.362 instruções, 1.224 auto-referências adiadas. Cópia destruída e backup apagado ao fim; produção só lida. |
 
 ## 5. Rehearsal seguro — procedimento obrigatório
 
