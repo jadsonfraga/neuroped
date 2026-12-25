@@ -333,10 +333,14 @@ export async function reorderDump(sqlText) {
       .all();
     const tableSql = new Map(objects.filter((o) => o.type === "table").map((o) => [o.name, o.sql]));
     const tables = [...tableSql.keys()];
+    const byLowerName = new Map(tables.map((t) => [t.toLowerCase(), t]));
     const deps = new Map(
       tables.map((name) => [
         name,
-        db.prepare(`PRAGMA foreign_key_list(${quoteIdent(name)})`).all().map((row) => row.table),
+        db
+          .prepare(`PRAGMA foreign_key_list(${quoteIdent(name)})`)
+          .all()
+          .map((row) => byLowerName.get(String(row.table).toLowerCase()) ?? row.table),
       ]),
     );
     const out = ["PRAGMA defer_foreign_keys=TRUE;"];
@@ -352,8 +356,9 @@ export async function reorderDump(sqlText) {
       const groups = new Map();
       for (const fk of db.prepare(`PRAGMA foreign_key_list(${quoteIdent(t)})`).all()) {
         if (fk.to == null) continue;
-        const key = `${fk.table}\u0000${fk.id}`;
-        groups.set(key, [...(groups.get(key) ?? []), [Number(fk.seq), fk.to]]);
+        // O SQLite resolve nomes sem diferenciar maiúsculas; a comparação também.
+        const key = `${String(fk.table).toLowerCase()}\u0000${fk.id}`;
+        groups.set(key, [...(groups.get(key) ?? []), [Number(fk.seq), String(fk.to).toLowerCase()]]);
       }
       for (const [key, cols] of groups) {
         const parent = key.split("\u0000")[0];
@@ -367,9 +372,10 @@ export async function reorderDump(sqlText) {
         const idxCols = db
           .prepare(`PRAGMA index_info(${quoteIdent(idx.name)})`)
           .all()
-          .map((c) => c.name);
+          .map((c) => (c.name == null ? null : String(c.name).toLowerCase()));
         const usedByForeignKey =
-          !idxCols.includes(null) && referencedKeys.has(`${name}\u0000${[...idxCols].sort().join("\u0000")}`);
+          !idxCols.includes(null) &&
+          referencedKeys.has(`${name.toLowerCase()}\u0000${[...idxCols].sort().join("\u0000")}`);
         if (Number(idx.unique) === 1 && idx.origin === "c" && object && usedByForeignKey) {
           out.push(`${object.sql};`);
           earlyIndexes.add(idx.name);
@@ -391,7 +397,7 @@ export async function reorderDump(sqlText) {
         db
           .prepare(`PRAGMA foreign_key_list(${quoteIdent(name)})`)
           .all()
-          .filter((fk) => fk.table === name && nullable.has(fk.from) && !pkCols.has(fk.from))
+          .filter((fk) => String(fk.table).toLowerCase() === name.toLowerCase() && nullable.has(fk.from) && !pkCols.has(fk.from))
           .map((fk) => fk.from),
       );
       const withoutRowid = /\bWITHOUT\s+ROWID\b/i.test(tableSql.get(name));

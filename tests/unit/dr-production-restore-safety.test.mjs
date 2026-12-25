@@ -225,7 +225,7 @@ assert.equal(compare(baseline, lost, { tolerateDrift: true }).pass, true, "produ
 // índice precisa existir antes das linhas da filha ("foreign key mismatch").
 {
   const uniqueDump = [
-    "CREATE TABLE child_u (id TEXT PRIMARY KEY, code TEXT REFERENCES mother_u(code));",
+    "CREATE TABLE child_u (id TEXT PRIMARY KEY, code TEXT REFERENCES Mother_U(CODE));",
     "INSERT INTO child_u VALUES('c-sint-1','cod-sint-1');",
     "CREATE TABLE mother_u (id TEXT PRIMARY KEY, code TEXT);",
     "INSERT INTO mother_u VALUES('m-sint-1','cod-sint-1');",
