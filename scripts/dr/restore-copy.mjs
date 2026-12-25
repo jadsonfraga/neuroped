@@ -206,9 +206,12 @@ const FIRST_PIECE = 1_000;
  * concatenados). Os gatilhos só são criados depois de todas as linhas, então
  * esses UPDATEs não disparam nada.
  */
-function tableInsertStatements(db, name, columns, pk) {
+function tableInsertStatements(db, name, columns, pk, withoutRowid) {
   const table = quoteIdent(name);
-  const useRowid = pk.length === 0;
+  // Tabela comum: a linha é achada pelo rowid, que é único e nunca NULL
+  // (uma chave primária não inteira pode ter NULL ou se repetir com NULL).
+  // WITHOUT ROWID exige chave primária NOT NULL, então ali vale a chave.
+  const useRowid = !withoutRowid || pk.length === 0;
   const keyExprs = useRowid ? ["rowid"] : pk.map(quoteIdent);
   const select =
     `SELECT ${[
@@ -224,7 +227,7 @@ function tableInsertStatements(db, name, columns, pk) {
       statements.push(plain);
       continue;
     }
-    const where = keyExprs.map((expr, i) => `${expr} = ${row[`k${i}`]}`).join(" AND ");
+    const where = keyExprs.map((expr, i) => `${expr} IS ${row[`k${i}`]}`).join(" AND ");
     const big = columns
       .map((col, i) => ({ col, i, type: row[`t${i}`], bytes: Buffer.byteLength(literals[i], "utf8") }))
       .filter((c) => (c.type === "text" || c.type === "blob") && c.bytes > 2_000);
@@ -313,7 +316,7 @@ export async function reorderDump(sqlText) {
         .filter((col) => Number(col.pk) > 0)
         .sort((a, b) => Number(a.pk) - Number(b.pk))
         .map((col) => col.name);
-      for (const statement of tableInsertStatements(db, name, columns, pk)) out.push(statement);
+      for (const statement of tableInsertStatements(db, name, columns, pk, /\bWITHOUT\s+ROWID\b/i.test(tableSql.get(name)))) out.push(statement);
     }
     for (const type of ["index", "trigger", "view"]) {
       for (const object of objects.filter((o) => o.type === type)) out.push(`${object.sql};`);

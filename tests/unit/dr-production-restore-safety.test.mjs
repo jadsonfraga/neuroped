@@ -272,6 +272,33 @@ assert.equal(compare(baseline, lost, { tolerateDrift: true }).pass, true, "produ
   assert.deepEqual(fingerprint(bigDst), expected, "linhas grandes restauradas byte a byte");
   bigDst.close();
 
+  // Chave primária com NULL (permitido em tabela comum), repetida: cada linha
+  // grande volta inteira na sua própria linha.
+  {
+    const nk = new DatabaseSync(":memory:");
+    nk.exec("CREATE TABLE nk (a TEXT, b TEXT, body TEXT, PRIMARY KEY (a, b));");
+    nk.prepare("INSERT INTO nk VALUES (?, NULL, ?)").run("x", "um ".repeat(60_000));
+    nk.prepare("INSERT INTO nk VALUES (?, NULL, ?)").run("x", "dois ".repeat(40_000));
+    const nkDump = [
+      "CREATE TABLE nk (a TEXT, b TEXT, body TEXT, PRIMARY KEY (a, b));",
+      ...nk
+        .prepare("SELECT 'INSERT INTO nk VALUES(' || quote(a) || ',NULL,' || quote(body) || ');' AS s FROM nk ORDER BY rowid")
+        .all()
+        .map((row) => row.s),
+    ].join("\n");
+    const nkHex = nk.prepare("SELECT group_concat(hex(body), '|') AS h FROM (SELECT body FROM nk ORDER BY rowid)").get().h;
+    nk.close();
+    const nkSplit = await reorderDump(nkDump);
+    const nkDst = new DatabaseSync(":memory:");
+    nkDst.exec(nkSplit);
+    assert.equal(
+      nkDst.prepare("SELECT group_concat(hex(body), '|') AS h FROM (SELECT body FROM nk ORDER BY rowid)").get().h,
+      nkHex,
+      "chave com NULL não mistura nem perde linhas grandes",
+    );
+    nkDst.close();
+  }
+
   // Vários valores grandes na mesma linha: o INSERT inicial fica abaixo do limite.
   {
     const wide = new DatabaseSync(":memory:");
