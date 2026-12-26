@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+// Auditoria visual de 26/12/2026 (itens 1 a 4): travas contra regressão.
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+
+// 1. Pré-retorno: nada pré-preenchido vira relato da família no resumo.
+const pre = read("client/src/pages/pre-retorno.tsx");
+for (const setter of ["Anos", "Meses", "Evolucao", "Sono", "Comportamento", "Escola", "Alimentacao", "Comunicacao", "Crises", "Medicacao"]) {
+  assert.match(pre, new RegExp(`set${setter}\\] = useState\\(""\\)`), `pré-retorno: ${setter} deve começar em branco`);
+}
+assert.match(pre, /<option value="">Não informado<\/option>/, "pré-retorno: seletores têm opção em branco");
+for (const field of ["evolucao", "sono", "comportamento", "escola", "alimentacao", "comunicacao", "crises", "medicacao"]) {
+  assert.match(pre, new RegExp(`\\$\\{record\\.${field} \\|\\| "Não informad[oa]"\\}`), `pré-retorno: resumo mostra ${field} vazio como não informado`);
+}
+
+// 2. Pré-retorno: vincular a paciente só com sessão da equipe.
+assert.match(pre, /ageValidation\.isValid && isAuthenticated && \(\s*<div className="space-y-2" data-testid="pre-retorno-salvar-prontuario">/, "pré-retorno: SaveToPatient só autenticado");
+
+// 3a. Verificação de documento com acentos.
+const ver = read("client/src/pages/verificar.tsx");
+for (const ok of ["Verificação de documento", "Validação recomendada para farmácia", "Documento íntegro", "Não confere", "impressão digital"]) {
+  assert.ok(ver.includes(ok), `verificar: falta "${ok}"`);
+}
+assert.doesNotMatch(ver, />[^<{]*\b(Verificacao|Validacao|farmacia|tambem|possivel|comparacao|juridica|integro|Nao)\b/, "verificar: texto visível sem acento");
+
+// 3b. Piso de 44px não deforma checkbox/radio/switch Radix.
+const shell = read("client/src/styles/signature-shell.css");
+const floors = shell.match(/:where\(#main-content\) button:where\([^{]*\),/g) || [];
+assert.equal(floors.length, 2, "duas seções com o piso de 44px");
+for (const f of floors) {
+  for (const role of ["checkbox", "radio", "switch"]) assert.ok(f.includes(`:not([role="${role}"])`), `piso de 44px não pode atingir role=${role}`);
+}
+
+// 4. Área da família: Enter envia, erro anunciado, volta ao portal.
+const area = read("client/src/pages/area-familia.tsx");
+const loginBranch = area.slice(area.indexOf("Área da família</h1>"), area.indexOf("Voltar ao Portal da família") + 40);
+assert.match(loginBranch, /<form[\s\S]*onSubmit=/, "área da família: login dentro de <form>");
+assert.match(loginBranch, /type="submit"/, "área da família: botão Entrar é submit");
+assert.match(loginBranch, /role="alert"/, "área da família: erro anunciado");
+assert.match(loginBranch, /href="#\/portal-familia"/, "área da família: volta ao portal");
+const portal = read("client/src/pages/portal-familia.tsx");
+assert.match(portal, /login e código na consulta/, "portal explica o acesso por login e código");
+
+console.log("✓ auditoria visual 26/12: pré-retorno em branco, bloco de equipe protegido, acentos, checkbox e login da família");

@@ -327,7 +327,15 @@ export default function AreaFamiliaPage() {
               novo acesso é gerado na próxima consulta.
             </p>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent>
+            {/* <form> para o Enter enviar, como em qualquer login. */}
+            <form
+              className="space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (login.trim() && code.trim()) void doLogin();
+              }}
+            >
             <label className="block space-y-1 text-sm">
               <span>Login</span>
               <Input
@@ -346,12 +354,11 @@ export default function AreaFamiliaPage() {
                 autoComplete="one-time-code"
               />
             </label>
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <Button
-              type="button"
+              type="submit"
               className="w-full"
               disabled={!login.trim() || !code.trim()}
-              onClick={() => void doLogin()}
             >
               Entrar
             </Button>
@@ -360,6 +367,13 @@ export default function AreaFamiliaPage() {
               com a recepção da clínica pelo WhatsApp. Em emergência, ligue 192
               (SAMU).
             </p>
+            <a
+              href="#/portal-familia"
+              className="inline-flex min-h-10 items-center text-sm font-semibold text-primary underline-offset-2 hover:underline"
+            >
+              Voltar ao Portal da família
+            </a>
+            </form>
           </CardContent>
         </Card>
       </main>

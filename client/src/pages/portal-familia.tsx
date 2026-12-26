@@ -226,7 +226,7 @@ export default function PortalFamiliaPage() {
               <Link2 className="h-4 w-4 text-primary" aria-hidden="true" /> Recebi o link da clínica
             </p>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Abra pelo link da mensagem que a clínica enviou. Ele é pessoal, tem prazo de validade e não precisa de senha.
+              Abra pelo link da mensagem que a clínica enviou. Ele é pessoal, tem prazo de validade e não precisa de senha. Se a clínica entregou login e código na consulta, use o botão no topo desta página.
             </p>
           </div>
           <div className="space-y-1.5 rounded-xl border border-border/60 p-3">
