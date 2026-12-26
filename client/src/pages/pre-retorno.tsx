@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
+import { useClinic } from "@/contexts/ClinicContext";
+import { roleHasPermission } from "@shared/permissions";
 import { useToast } from "@/hooks/use-toast";
 import { sanitizeAgeInput, validateAge } from "@/lib/preConsultaCore";
 import {
@@ -164,6 +166,17 @@ function FieldSelect({ label, value, onChange, options, id }: { label: string; v
 
 export default function PreRetornoPage() {
   const { accessMode, isAuthenticated } = useAuth();
+  const { activeClinic, activeClinicId } = useClinic();
+  // Mesmo critério de SaveToolToProntuario: só mostra o salvamento a quem
+  // pode gravar no prontuário (sessão da equipe e, no modo remoto, clínica
+  // ativa com permissão clinical.write).
+  const canSaveToProntuario = isAuthenticated && (
+    accessMode !== "remote" || (
+      activeClinic?.status === "active"
+      && activeClinic.id === activeClinicId
+      && roleHasPermission(activeClinic.role, "clinical.write")
+    )
+  );
   const { toast } = useToast();
   const localPersistenceEnabled = !(accessMode === "remote" && isAuthenticated);
   const [paciente, setPaciente] = useState("");
@@ -353,7 +366,7 @@ export default function PreRetornoPage() {
           )}
           {/* Vincular a um paciente é tarefa da equipe: sem sessão autenticada a
               família não vê o seletor de pacientes (que falharia ao carregar). */}
-          {ageValidation.isValid && isAuthenticated && (
+          {ageValidation.isValid && canSaveToProntuario && (
             <div className="space-y-2" data-testid="pre-retorno-salvar-prontuario">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Salvar no prontuário do paciente</p>
               <SaveToPatient

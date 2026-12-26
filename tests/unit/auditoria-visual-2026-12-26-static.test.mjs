@@ -15,7 +15,9 @@ for (const field of ["evolucao", "sono", "comportamento", "escola", "alimentacao
 }
 
 // 2. Pré-retorno: vincular a paciente só com sessão da equipe.
-assert.match(pre, /ageValidation\.isValid && isAuthenticated && \(\s*<div className="space-y-2" data-testid="pre-retorno-salvar-prontuario">/, "pré-retorno: SaveToPatient só autenticado");
+assert.match(pre, /ageValidation\.isValid && canSaveToProntuario && \(\s*<div className="space-y-2" data-testid="pre-retorno-salvar-prontuario">/, "pré-retorno: SaveToPatient só com permissão de gravar");
+  assert.match(pre, /const canSaveToProntuario = isAuthenticated && \(/, "pré-retorno: exige sessão");
+  assert.match(pre, /roleHasPermission\(activeClinic\.role, "clinical\.write"\)/, "pré-retorno: exige clinical.write no modo remoto");
 
 // 3a. Verificação de documento com acentos.
 const ver = read("client/src/pages/verificar.tsx");
