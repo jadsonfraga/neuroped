@@ -146,7 +146,7 @@ function listPositivos(record: PreRetornoRecord) {
 function buildResumo(record: PreRetornoRecord) {
   const alertas = listAlertas(record);
   const positivos = listPositivos(record);
-  return `RESUMO PRÉ-RETORNO\n\nPaciente: ${record.paciente || "Não informado"}\nIdade: ${record.idade || "Não informada"}\nÚltima consulta: ${record.ultimaConsulta || "Não informada"}\nMotivo do retorno: ${record.motivo || "Não informado"}\n\nEvolução geral: ${record.evolucao}\nSono: ${record.sono}\nComportamento: ${record.comportamento}\nEscola: ${record.escola}\nAlimentação: ${record.alimentacao}\nComunicação: ${record.comunicacao}\nCrises, se aplicável: ${record.crises}\nMedicação: ${record.medicacao}\nSintomas/efeitos percebidos pela família: ${record.sintomasTratamento || "Não informado"}\n\nDúvida principal da família: ${record.duvida || "Não informada"}\nPrioridade da consulta de hoje: ${record.prioridade || "Não informada"}\n\nPontos de alerta:\n1. ${alertas[0] || "Revisar relato."}\n2. ${alertas[1] || "Correlacionar com contexto escolar/terapêutico."}\n3. ${alertas[2] || "Confirmar em consulta."}\n\nPontos positivos:\n1. ${positivos[0] || "Registro familiar organizado."}\n2. ${positivos[1] || "Família engajada."}\n3. ${positivos[2] || "Consulta pode iniciar com prioridade clara."}\n\nPerguntas estratégicas para o médico:\n1. Qual é a maior preocupação da família hoje?\n2. O que mais atrapalha a rotina em casa, escola ou terapias?\n\nInterpretação prudente:\n- relato familiar pré-consulta;\n- não substitui avaliação médica;\n- não define causalidade de sintomas relatados;\n- não orienta ajuste de dose sem avaliação médica;\n- correlacionar com exame clínico e contexto escolar/terapêutico.\n\nObservações livres:\n${record.observacoes || "- Sem observações adicionais."}`;
+  return `RESUMO PRÉ-RETORNO\n\nPaciente: ${record.paciente || "Não informado"}\nIdade: ${record.idade || "Não informada"}\nÚltima consulta: ${record.ultimaConsulta || "Não informada"}\nMotivo do retorno: ${record.motivo || "Não informado"}\n\nEvolução geral: ${record.evolucao || "Não informada"}\nSono: ${record.sono || "Não informado"}\nComportamento: ${record.comportamento || "Não informado"}\nEscola: ${record.escola || "Não informada"}\nAlimentação: ${record.alimentacao || "Não informada"}\nComunicação: ${record.comunicacao || "Não informada"}\nCrises, se aplicável: ${record.crises || "Não informado"}\nMedicação: ${record.medicacao || "Não informado"}\nSintomas/efeitos percebidos pela família: ${record.sintomasTratamento || "Não informado"}\n\nDúvida principal da família: ${record.duvida || "Não informada"}\nPrioridade da consulta de hoje: ${record.prioridade || "Não informada"}\n\nPontos de alerta:\n1. ${alertas[0] || "Revisar relato."}\n2. ${alertas[1] || "Correlacionar com contexto escolar/terapêutico."}\n3. ${alertas[2] || "Confirmar em consulta."}\n\nPontos positivos:\n1. ${positivos[0] || "Registro familiar organizado."}\n2. ${positivos[1] || "Família engajada."}\n3. ${positivos[2] || "Consulta pode iniciar com prioridade clara."}\n\nPerguntas estratégicas para o médico:\n1. Qual é a maior preocupação da família hoje?\n2. O que mais atrapalha a rotina em casa, escola ou terapias?\n\nInterpretação prudente:\n- relato familiar pré-consulta;\n- não substitui avaliação médica;\n- não define causalidade de sintomas relatados;\n- não orienta ajuste de dose sem avaliação médica;\n- correlacionar com exame clínico e contexto escolar/terapêutico.\n\nObservações livres:\n${record.observacoes || "- Sem observações adicionais."}`;
 }
 
 function FieldSelect({ label, value, onChange, options, id }: { label: string; value: string; onChange: (value: string) => void; options: string[]; id: string }) {
@@ -154,6 +154,8 @@ function FieldSelect({ label, value, onChange, options, id }: { label: string; v
     <label htmlFor={id} className="space-y-1">
       <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</span>
       <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-2xl border border-border bg-background px-3 text-sm">
+        {/* Sem escolha da família, o campo fica em branco e sai como "Não informado". */}
+        <option value="">Não informado</option>
         {options.map((option) => <option key={option} value={option}>{option}</option>)}
       </select>
     </label>
@@ -165,18 +167,19 @@ export default function PreRetornoPage() {
   const { toast } = useToast();
   const localPersistenceEnabled = !(accessMode === "remote" && isAuthenticated);
   const [paciente, setPaciente] = useState("");
-  const [anos, setAnos] = useState("4");
-  const [meses, setMeses] = useState("0");
+  // Tudo começa em branco: nada sai no resumo como relato que a família não fez.
+  const [anos, setAnos] = useState("");
+  const [meses, setMeses] = useState("");
   const [ultimaConsulta, setUltimaConsulta] = useState("");
   const [motivo, setMotivo] = useState("");
-  const [evolucao, setEvolucao] = useState("igual");
-  const [sono, setSono] = useState("igual");
-  const [comportamento, setComportamento] = useState("igual");
-  const [escola, setEscola] = useState("sem informação");
-  const [alimentacao, setAlimentacao] = useState("igual");
-  const [comunicacao, setComunicacao] = useState("igual");
-  const [crises, setCrises] = useState("não tem");
-  const [medicacao, setMedicacao] = useState("sem medicação");
+  const [evolucao, setEvolucao] = useState("");
+  const [sono, setSono] = useState("");
+  const [comportamento, setComportamento] = useState("");
+  const [escola, setEscola] = useState("");
+  const [alimentacao, setAlimentacao] = useState("");
+  const [comunicacao, setComunicacao] = useState("");
+  const [crises, setCrises] = useState("");
+  const [medicacao, setMedicacao] = useState("");
   const [sintomasTratamento, setSintomasTratamento] = useState("");
   const [duvida, setDuvida] = useState("");
   const [prioridade, setPrioridade] = useState("");
@@ -184,7 +187,13 @@ export default function PreRetornoPage() {
   const [saved, setSaved] = useState<PreRetornoRecord | null>(null);
   const [storageError, setStorageError] = useState("");
 
-  const ageValidation = useMemo(() => validateAge({ years: anos, months: meses }), [anos, meses]);
+  // Idade em branco é dado ausente, não erro. Preenchida pela metade, a parte
+  // vazia vale 0 (ex.: só "5" anos = 5 anos e 0 meses).
+  const ageBlank = anos.trim() === "" && meses.trim() === "";
+  const ageValidation = useMemo(() => {
+    if (ageBlank) return { isValid: true, errors: [] as string[], label: "" };
+    return validateAge({ years: anos.trim() === "" ? "0" : anos, months: meses.trim() === "" ? "0" : meses });
+  }, [ageBlank, anos, meses]);
   const idade = ageValidation.label;
 
   const draft = useMemo(() => buildRecord({ paciente, idade, ultimaConsulta, motivo, evolucao, sono, comportamento, escola, alimentacao, comunicacao, crises, medicacao, sintomasTratamento, duvida, prioridade, observacoes }), [paciente, idade, ultimaConsulta, motivo, evolucao, sono, comportamento, escola, alimentacao, comunicacao, crises, medicacao, sintomasTratamento, duvida, prioridade, observacoes]);
