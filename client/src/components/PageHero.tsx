@@ -62,8 +62,10 @@ export function PageHero({
           {children && <div className="mt-4">{children}</div>}
         </div>
 
+        {/* xl:mr-24: o guia flutuante (PageMascotDecor, fixo no canto, 7rem no xl)
+            cobria o fim de "Dr. Jadson Fraga · Neuropediatra" (auditoria 26/12). */}
         <div
-          className="hidden shrink-0 items-center gap-2.5 rounded-2xl border border-amber-500/20 bg-background/55 px-2.5 py-2 shadow-sm backdrop-blur xl:flex"
+          className="hidden shrink-0 items-center gap-2.5 rounded-2xl border border-amber-500/20 bg-background/55 px-2.5 py-2 shadow-sm backdrop-blur xl:mr-24 xl:flex"
           aria-label="Identidade institucional NeuroPed SDG"
         >
           <div className="relative h-10 w-10 overflow-hidden rounded-xl bg-background/90 p-1 ring-1 ring-amber-500/25">

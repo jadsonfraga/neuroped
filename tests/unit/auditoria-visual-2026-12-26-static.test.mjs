@@ -42,4 +42,9 @@ assert.match(loginBranch, /href="#\/portal-familia"/, "área da família: volta 
 const portal = read("client/src/pages/portal-familia.tsx");
 assert.match(portal, /login e código na consulta/, "portal explica o acesso por login e código");
 
-console.log("✓ auditoria visual 26/12: pré-retorno em branco, bloco de equipe protegido, acentos, checkbox e login da família");
+// 6. Área da família sem <main> aninhado; selo do PageHero livre do guia flutuante no xl.
+assert.doesNotMatch(area, /<main[\s>]/, "área da família: não abre outro <main> dentro do app");
+const hero = read("client/src/components/PageHero.tsx");
+assert.match(hero, /xl:mr-24 xl:flex"\s*aria-label="Identidade institucional NeuroPed SDG"/, "PageHero: selo afastado do guia flutuante");
+
+console.log("✓ auditoria visual 26/12: pré-retorno em branco, bloco de equipe protegido, acentos, checkbox login da família, sem main aninhado e selo livre");

@@ -314,7 +314,8 @@ export default function AreaFamiliaPage() {
 
   if (!token) {
     return (
-      <main className="np-escola mx-auto max-w-md space-y-4 p-4">
+      <div className="np-escola mx-auto max-w-md space-y-4 p-4">
+        {/* div, não outro landmark main: a página já vive dentro do main do app. */}
         <Card>
           <CardHeader>
             {/* h1 real (Régua Visual V2, A2): o CardTitle é um div e a tela de
@@ -376,12 +377,12 @@ export default function AreaFamiliaPage() {
             </form>
           </CardContent>
         </Card>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="np-escola mx-auto max-w-3xl space-y-4 p-4">
+    <div className="np-escola mx-auto max-w-3xl space-y-4 p-4">
       <SchoolSectionHeader kicker="Espaço da família" title="Área da família" />
       <Card>
         <CardContent className="space-y-2 p-4">
@@ -717,6 +718,6 @@ export default function AreaFamiliaPage() {
           </CardContent>
         </Card>
       )}
-    </main>
+    </div>
   );
 }
