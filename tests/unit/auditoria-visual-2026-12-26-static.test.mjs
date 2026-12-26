@@ -49,4 +49,24 @@ assert.doesNotMatch(area, /<main[\s>]/, "área da família: não abre outro <mai
 const hero = read("client/src/components/PageHero.tsx");
 assert.match(hero, /xl:mr-24 xl:flex"\s*aria-label="Identidade institucional NeuroPed SDG"/, "PageHero: selo afastado do guia flutuante");
 
+// Lote 2 (26/12, "Implemente"): textos públicos, busca, páginas de link e tour.
+const lgpd = read("client/src/pages/lgpd-consent.tsx");
+assert.doesNotMatch(lgpd, /\bbackend\b/, "consentimento: sem jargão backend no texto público");
+const missao = read("client/src/pages/missao-saude.tsx");
+assert.doesNotMatch(missao, /à qualquer/, "Missão Saúde: sem crase antes de qualquer");
+const ajuda = read("client/src/pages/ajuda.tsx");
+assert.match(ajuda, /data-testid="ajuda-aviso-login"/, "ajuda: avisa que ferramentas clínicas pedem login");
+assert.match(ajuda, /Android \(Chrome\)/, "ajuda: ensina instalar no Android");
+assert.match(ajuda, /iPhone \(Safari\)/, "ajuda: mantém a instrução do iPhone (só por soma)");
+const orient = read("client/src/pages/orientacao-parental.tsx");
+assert.match(orient, /id: "epilepsia",\s*title: "Epilepsia",\s*emoji: "🧠"/, "orientação: Epilepsia com ícone próprio, diferente do TDAH");
+const palette = read("client/src/components/CommandPalette.tsx");
+assert.match(palette, /\{hasQuery && <CommandEmpty>Nenhum resultado encontrado\.<\/CommandEmpty>\}/, "busca: sem 'nenhum resultado' antes de digitar");
+const portalHtml = read("client/public/portal.html");
+assert.match(portalHtml, /id="error-help"[^>]*>Se o link chegou incompleto ou expirou, peça um novo à recepção/, "portal.html: link inválido orienta pedir novo");
+const presenca = read("client/public/presenca.js");
+assert.match(presenca, /Se ele chegou incompleto, peça um novo à recepção\./, "presença: link incompleto orienta pedir novo");
+const app = read("client/src/App.tsx");
+assert.match(app, /showOnboarding && isRootRoute && !coverVisible;/, "entrada: tour espera a capa fechar");
+
 console.log("✓ auditoria visual 26/12: pré-retorno em branco, bloco de equipe protegido, acentos, checkbox login da família, sem main aninhado e selo livre");

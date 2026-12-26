@@ -802,8 +802,10 @@ function App() {
   // Uma janela por vez: com o aviso legal pendente, a capa espera o aceite
   // (antes as duas abriam juntas como diálogos modais sobrepostos).
   const coverVisible = splashComplete && legalAccepted && enteredAtRoot && !coverDismissed;
+  // O tour "Bem-vindo" espera a capa fechar: antes os dois abriam juntos,
+  // um por trás do outro.
   const onboardingVisible =
-    splashComplete && legalAccepted && showOnboarding && isRootRoute;
+    splashComplete && legalAccepted && showOnboarding && isRootRoute && !coverVisible;
   const auxiliarySurfacesVisible =
     splashComplete && legalAccepted && !onboardingVisible;
 
