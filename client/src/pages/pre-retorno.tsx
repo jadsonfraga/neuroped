@@ -351,7 +351,9 @@ export default function PreRetornoPage() {
           {storageError && (
             <p className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive" role="alert">{storageError}</p>
           )}
-          {ageValidation.isValid && (
+          {/* Vincular a um paciente é tarefa da equipe: sem sessão autenticada a
+              família não vê o seletor de pacientes (que falharia ao carregar). */}
+          {ageValidation.isValid && isAuthenticated && (
             <div className="space-y-2" data-testid="pre-retorno-salvar-prontuario">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Salvar no prontuário do paciente</p>
               <SaveToPatient
