@@ -26,11 +26,14 @@ const AREA_IMAGES: Record<AreaIllustrationArea, string> = {
 interface AreaIllustrationProps {
   area: AreaIllustrationArea;
   className?: string;
+  /** Mostra a arte inteira (sem recorte), para ilustrações com título e legendas. */
+  full?: boolean;
 }
 
-export function AreaIllustration({ area, className = "" }: AreaIllustrationProps) {
+export function AreaIllustration({ area, className = "", full = false }: AreaIllustrationProps) {
+  const variant = full ? " np-area-illustration--full" : "";
   return (
-    <figure aria-hidden="true" className={`np-area-illustration ${className}`.trim()}>
+    <figure aria-hidden="true" className={`np-area-illustration${variant} ${className}`.trim()}>
       <img
         src={AREA_IMAGES[area]}
         alt=""
