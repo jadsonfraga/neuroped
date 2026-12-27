@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+// Auditoria visual de 26/12/2026 (itens 1 a 4): travas contra regressão.
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+
+// 1. Pré-retorno: nada pré-preenchido vira relato da família no resumo.
+const pre = read("client/src/pages/pre-retorno.tsx");
+for (const setter of ["Anos", "Meses", "Evolucao", "Sono", "Comportamento", "Escola", "Alimentacao", "Comunicacao", "Crises", "Medicacao"]) {
+  assert.match(pre, new RegExp(`set${setter}\\] = useState\\(""\\)`), `pré-retorno: ${setter} deve começar em branco`);
+}
+assert.match(pre, /<option value="">Não informado<\/option>/, "pré-retorno: seletores têm opção em branco");
+for (const field of ["evolucao", "sono", "comportamento", "escola", "alimentacao", "comunicacao", "crises", "medicacao"]) {
+  assert.match(pre, new RegExp(`\\$\\{record\\.${field} \\|\\| "Não informad[oa]"\\}`), `pré-retorno: resumo mostra ${field} vazio como não informado`);
+}
+
+// 2. Pré-retorno: vincular a paciente só com sessão da equipe.
+assert.match(pre, /ageValidation\.isValid && canSaveToProntuario && \(\s*<div className="space-y-2" data-testid="pre-retorno-salvar-prontuario">/, "pré-retorno: SaveToPatient só com permissão de gravar");
+  assert.match(pre, /const canSaveToProntuario = isAuthenticated && \(/, "pré-retorno: exige sessão");
+  assert.match(pre, /roleHasPermission\(activeClinic\.role, "clinical\.write"\)/, "pré-retorno: exige clinical.write no modo remoto");
+
+// 3a. Verificação de documento com acentos.
+const ver = read("client/src/pages/verificar.tsx");
+for (const ok of ["Verificação de documento", "Validação recomendada para farmácia", "Documento íntegro", "Não confere", "impressão digital"]) {
+  assert.ok(ver.includes(ok), `verificar: falta "${ok}"`);
+}
+assert.doesNotMatch(ver, />[^<{]*\b(Verificacao|Validacao|farmacia|tambem|possivel|comparacao|juridica|integro|Nao)\b/, "verificar: texto visível sem acento");
+
+// 3b. Piso de 44px não deforma checkbox/radio/switch Radix.
+const shell = read("client/src/styles/signature-shell.css");
+const floors = shell.match(/:where\(#main-content\) button:where\([^{]*\),/g) || [];
+assert.equal(floors.length, 2, "duas seções com o piso de 44px");
+for (const f of floors) {
+  for (const role of ["checkbox", "radio", "switch"]) assert.ok(f.includes(`:not([role="${role}"])`), `piso de 44px não pode atingir role=${role}`);
+}
+
+// 4. Área da família: Enter envia, erro anunciado, volta ao portal.
+const area = read("client/src/pages/area-familia.tsx");
+const loginBranch = area.slice(area.indexOf("Área da família</h1>"), area.indexOf("Voltar ao Portal da família") + 40);
+assert.match(loginBranch, /<form[\s\S]*onSubmit=/, "área da família: login dentro de <form>");
+assert.match(loginBranch, /type="submit"/, "área da família: botão Entrar é submit");
+assert.match(loginBranch, /role="alert"/, "área da família: erro anunciado");
+assert.match(loginBranch, /href="#\/portal-familia"/, "área da família: volta ao portal");
+const portal = read("client/src/pages/portal-familia.tsx");
+assert.match(portal, /login e código na consulta/, "portal explica o acesso por login e código");
+
+// 6. Área da família sem <main> aninhado; selo do PageHero livre do guia flutuante no xl.
+assert.doesNotMatch(area, /<main[\s>]/, "área da família: não abre outro <main> dentro do app");
+const hero = read("client/src/components/PageHero.tsx");
+assert.match(hero, /xl:mr-24 xl:flex"\s*aria-label="Identidade institucional NeuroPed SDG"/, "PageHero: selo afastado do guia flutuante");
+
+// Lote 2 (26/12, "Implemente"): textos públicos, busca, páginas de link e tour.
+const lgpd = read("client/src/pages/lgpd-consent.tsx");
+assert.doesNotMatch(lgpd, /\bbackend\b/, "consentimento: sem jargão backend no texto público");
+const missao = read("client/src/pages/missao-saude.tsx");
+assert.doesNotMatch(missao, /à qualquer/, "Missão Saúde: sem crase antes de qualquer");
+const ajuda = read("client/src/pages/ajuda.tsx");
+assert.match(ajuda, /data-testid="ajuda-aviso-login"/, "ajuda: avisa que ferramentas clínicas pedem login");
+assert.match(ajuda, /Android \(Chrome\)/, "ajuda: ensina instalar no Android");
+assert.match(ajuda, /iPhone \(Safari\)/, "ajuda: mantém a instrução do iPhone (só por soma)");
+const orient = read("client/src/pages/orientacao-parental.tsx");
+assert.match(orient, /id: "epilepsia",\s*title: "Epilepsia",\s*emoji: "🧠"/, "orientação: Epilepsia com ícone próprio, diferente do TDAH");
+const palette = read("client/src/components/CommandPalette.tsx");
+assert.match(palette, /\{hasQuery && <CommandEmpty>Nenhum resultado encontrado\.<\/CommandEmpty>\}/, "busca: sem 'nenhum resultado' antes de digitar");
+const portalHtml = read("client/public/portal.html");
+assert.match(portalHtml, /id="error-help"[^>]*>Se o link chegou incompleto ou expirou, peça um novo à recepção/, "portal.html: link inválido orienta pedir novo");
+const presenca = read("client/public/presenca.js");
+assert.match(presenca, /Se ele chegou incompleto, peça um novo à recepção\./, "presença: link incompleto orienta pedir novo");
+const app = read("client/src/App.tsx");
+assert.match(app, /showOnboarding && isRootRoute && !coverVisible;/, "entrada: tour espera a capa fechar");
+
+console.log("✓ auditoria visual 26/12: pré-retorno em branco, bloco de equipe protegido, acentos, checkbox login da família, sem main aninhado e selo livre");

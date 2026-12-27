@@ -50,21 +50,21 @@ export default function VerificarPage() {
       <section className="rounded-3xl border border-border bg-card/75 p-5 shadow-sm sm:p-6">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-6 h-6 text-primary" />
-          <h1 className="text-xl font-bold tracking-tight text-foreground">Verificacao de documento</h1>
+          <h1 className="text-xl font-bold tracking-tight text-foreground">Verificação de documento</h1>
         </div>
         <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
           Confira um documento NeuroPed assinado digitalmente. Se o PDF foi aberto pelo QR impresso no
           documento, valide a assinatura no Adobe Acrobat ou no validador ICP-Brasil/ITI. Quando houver
-          hash no comprovante, tambem e possivel comparar a impressao digital SHA-256 abaixo.
+          hash no comprovante, também é possível comparar a impressão digital SHA-256 abaixo.
         </p>
       </section>
 
       {!expected && (
         <section className="rounded-2xl border border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30 p-4">
-          <p className="text-sm font-bold text-emerald-800 dark:text-emerald-200">Validacao recomendada para farmacia</p>
+          <p className="text-sm font-bold text-emerald-800 dark:text-emerald-200">Validação recomendada para farmácia</p>
           <p className="mt-1 text-xs text-emerald-900/80 dark:text-emerald-200/80 leading-relaxed">
-            Baixe ou abra o PDF recebido e confira a assinatura no Adobe Acrobat. Para conferencia oficial ICP-Brasil,
-            use tambem o validador do ITI.
+            Baixe ou abra o PDF recebido e confira a assinatura no Adobe Acrobat. Para conferência oficial ICP-Brasil,
+            use também o validador do ITI.
           </p>
           <a href="https://validar.iti.gov.br" target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-semibold text-primary hover:underline">
             Abrir validador ICP-Brasil/ITI
@@ -95,7 +95,7 @@ export default function VerificarPage() {
           {fileName && <p className="text-[10px] text-muted-foreground mt-0.5 truncate">{fileName}</p>}
         </div>
 
-        {busy && <p className="text-xs text-muted-foreground">Calculando impressao digital...</p>}
+        {busy && <p className="text-xs text-muted-foreground">Calculando impressão digital...</p>}
 
         {computed && (
           <div className="space-y-2">
@@ -104,8 +104,8 @@ export default function VerificarPage() {
               <div className="rounded-xl border border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30 p-3 flex items-start gap-2" data-testid="verify-ok">
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-sm font-bold text-emerald-800 dark:text-emerald-200">Documento integro</p>
-                  <p className="text-xs text-emerald-900/80 dark:text-emerald-200/80">A impressao digital confere com o comprovante; o arquivo nao foi alterado.</p>
+                  <p className="text-sm font-bold text-emerald-800 dark:text-emerald-200">Documento íntegro</p>
+                  <p className="text-xs text-emerald-900/80 dark:text-emerald-200/80">A impressão digital confere com o comprovante; o arquivo não foi alterado.</p>
                 </div>
               </div>
             )}
@@ -113,14 +113,14 @@ export default function VerificarPage() {
               <div className="rounded-xl border border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-950/30 p-3 flex items-start gap-2" data-testid="verify-fail">
                 <XCircle className="w-5 h-5 text-red-600 mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-sm font-bold text-red-800 dark:text-red-200">Nao confere</p>
-                  <p className="text-xs text-red-900/80 dark:text-red-200/80">O arquivo e diferente do comprovado; pode ter sido alterado ou ser outro documento.</p>
+                  <p className="text-sm font-bold text-red-800 dark:text-red-200">Não confere</p>
+                  <p className="text-xs text-red-900/80 dark:text-red-200/80">O arquivo é diferente do comprovado; pode ter sido alterado ou ser outro documento.</p>
                 </div>
               </div>
             )}
             {match === null && !expected && (
               <p className="text-xs text-amber-700 dark:text-amber-300">
-                Este QR nao trouxe hash SHA-256. Para validade juridica, abra o PDF no Adobe Acrobat ou no validador ICP-Brasil/ITI.
+                Este QR não trouxe hash SHA-256. Para validade jurídica, abra o PDF no Adobe Acrobat ou no validador ICP-Brasil/ITI.
               </p>
             )}
           </div>
@@ -128,7 +128,7 @@ export default function VerificarPage() {
       </section>
 
       <p className="text-[11px] text-muted-foreground leading-snug">
-        A comparacao por SHA-256 confirma integridade quando ha hash no comprovante. A autoria e a validade
+        A comparação por SHA-256 confirma integridade quando há hash no comprovante. A autoria e a validade
         da assinatura devem ser conferidas pela assinatura digital ICP-Brasil embutida no PDF.
       </p>
     </div>

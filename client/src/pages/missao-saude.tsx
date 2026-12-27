@@ -181,7 +181,7 @@ export default function MissaoSaudePage() {
           <section className="missao-stations" aria-labelledby="missao-estacoes-title">
             <div className="missao-section-heading">
               <div><p className="missao-kicker">Três estações</p><h2 id="missao-estacoes-title">Escolha um ponto de partida</h2></div>
-              <p>Você pode entrar, sair e retornar à qualquer estação. Cada passo é apenas um convite para experimentar.</p>
+              <p>Você pode entrar, sair e retornar a qualquer estação. Cada passo é apenas um convite para experimentar.</p>
             </div>
             <div className="missao-station-grid">
               {STATIONS.map((station, index) => {
