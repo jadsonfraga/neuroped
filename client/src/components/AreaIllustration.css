@@ -50,7 +50,7 @@
   aspect-ratio: 960 / 536;
   max-width: 52rem;
   margin-inline: auto;
-  background: #fbf8f2;
+  background: hsl(var(--card));
 }
 
 .np-area-illustration--full .np-area-illustration-img {

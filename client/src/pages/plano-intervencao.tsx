@@ -290,7 +290,7 @@ export default function PlanoIntervencaoPage() {
 
       {/* ── CHILD DEV IMAGE ── */}
       {/* Arte inteira: tem título e legendas, não pode ser recortada. */}
-      <div className="mx-auto mb-6 aspect-[960/536] w-full max-w-[52rem] overflow-hidden rounded-2xl bg-[#fbf8f2] shadow-lg">
+      <div className="mx-auto mb-6 aspect-[960/536] w-full max-w-[52rem] overflow-hidden rounded-2xl bg-card shadow-lg">
         <img src={childDevImg} alt="" className="h-full w-full object-contain" />
       </div>
 
