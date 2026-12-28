@@ -503,20 +503,31 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
       if (!["requested", "confirmed"].includes(appointment.status)) {
         return errorResponse("Esta reserva não pode mais ser cancelada por autoatendimento.", "INVALID_TRANSITION", 409);
       }
+      // Consulta que já começou (ou passou) não se cancela pelo link: vira
+      // falta/atendimento na recepção, nunca "cancelada" retroativamente.
+      const nowLocal = nowInTimezone(appointment.timezone);
+      if (appointment.starts_at_local <= nowLocal) {
+        return errorResponse("Esta consulta já começou ou já passou. Fale com a recepção.", "INVALID_TRANSITION", 409);
+      }
       const reason = cleanOptionalText(body.reason, 160);
       const cancelResults = await env.DB.batch([
         env.DB.prepare(
           `UPDATE appointments
               SET status = 'cancelled', cancelled_at = ?, cancel_reason = ?, updated_at = ?
-            WHERE id = ? AND status = ? AND starts_at_local = ? AND ends_at_local = ?`,
+            WHERE id = ? AND clinic_id IS ? AND status = ? AND starts_at_local = ? AND ends_at_local = ?
+              AND starts_at_local > ?`,
         ).bind(
           now,
           reason,
           now,
           appointment.id,
+          appointment.clinic_id ?? null,
           appointment.status,
           appointment.starts_at_local,
           appointment.ends_at_local,
+          // Repetido no predicado final: se o horário chegar entre a leitura
+          // e a gravação, nada é cancelado (409 STALE_APPOINTMENT).
+          nowLocal,
         ),
         releaseSlotLocksAfterSuccessfulMutationStatement(env.DB, appointment.id),
       ]);
