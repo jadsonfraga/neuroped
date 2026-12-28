@@ -182,17 +182,22 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
       (context.env as TenantEnv & { NEUROPED_JWT_SECRET?: string })
         .NEUROPED_JWT_SECRET?.trim() ?? "";
     const abuseScope = "family-login";
-    if (abuseSecret.length >= 32) {
-      const limited = await enforceLoginAbuseLimit(
-        context.env,
-        context.request,
-        abuseSecret,
-        abuseScope,
+    // Falha fechada (AGENTS.md): sem a chave do limitador, o login não abre
+    // sem o teto de tentativas.
+    if (abuseSecret.length < 32)
+      return tenantError(
+        "Serviço indisponível.",
+        "FAMILY_LOGIN_LIMITER_UNAVAILABLE",
+        503,
       );
-      if (limited) return limited;
-    }
+    const limited = await enforceLoginAbuseLimit(
+      context.env,
+      context.request,
+      abuseSecret,
+      abuseScope,
+    );
+    if (limited) return limited;
     const registerFailure = async () => {
-      if (abuseSecret.length < 32) return;
       await registerLoginAbuseFailure(
         context.env,
         context.request,

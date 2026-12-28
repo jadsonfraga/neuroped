@@ -797,6 +797,26 @@ describe("login da família com limite de tentativas", () => {
     assert.equal(other.status, 200);
   });
 
+  it("sem a chave do limitador, o login falha fechado (503)", async () => {
+    const f = await fixture();
+    const created = await generate(f);
+    const env = { ...(f.env as Record<string, unknown>), NEUROPED_JWT_SECRET: "curta" };
+    const res = await (familyPost as Handler)({
+      request: new Request("https://neuroped.test/api/public-family-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.9" },
+        body: JSON.stringify({ login: created.login, code: created.code }),
+      }),
+      env,
+      data: {},
+      params: {},
+      waitUntil: () => undefined,
+      next: async () => new Response("next", { status: 500 }),
+    } as never);
+    assert.equal(res.status, 503);
+    assert.equal((await res.json()).code, "FAMILY_LOGIN_LIMITER_UNAVAILABLE");
+  });
+
   it("falhas da família não bloqueiam o escopo do login da equipe", async () => {
     const { enforceLoginAbuseLimit } = await import(
       "../../functions/api/auth/_rateLimit"
