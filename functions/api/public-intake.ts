@@ -64,6 +64,11 @@ async function resolveInvitation(
               clinic.name AS clinic_name, clinic.status AS clinic_status
          FROM live_intake_invitations invitation
          JOIN clinics clinic ON clinic.id = invitation.clinic_id
+         -- Paciente arquivado (excluído da lista) não recebe mais respostas
+         -- por link, como já vale para o seguimento (public-followup).
+         JOIN live_patients patient ON patient.id = invitation.patient_id
+                                   AND patient.clinic_id = invitation.clinic_id
+                                   AND patient.status = 'active'
         WHERE invitation.id = ?
         LIMIT 1`,
     )

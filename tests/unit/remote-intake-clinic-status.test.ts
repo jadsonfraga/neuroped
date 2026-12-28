@@ -184,6 +184,24 @@ const token = inviteBody.token as string;
 // Premissa: com a clínica ativa, o formulário público é alcançável.
 assert.equal((await publicGetIntake(publicContext("GET", token))).status, 200);
 
+// ── Paciente arquivado: o link público deixa de valer ───────────────────────
+sqlite.prepare("UPDATE live_patients SET status = 'archived' WHERE id = ?").run(PATIENT_A);
+try {
+  const arquivadoGet = await publicGetIntake(publicContext("GET", token));
+  assert.notEqual(arquivadoGet.status, 200, "paciente arquivado não pode servir o formulário");
+  const arquivadoPost = await publicPostIntake(
+    publicContext("POST", token, { consentAccepted: true, respondentName: "Mãe da criança", responses: {} }),
+  );
+  assert.ok(arquivadoPost.status >= 400, "envio para paciente arquivado não pode ser aceito");
+  const semEnvio = sqlite
+    .prepare("SELECT COUNT(*) AS n FROM live_intake_submissions WHERE invitation_id = ?")
+    .get(inviteBody.id as string) as { n: number };
+  assert.equal(semEnvio.n, 0, "nada gravado para paciente arquivado");
+} finally {
+  sqlite.prepare("UPDATE live_patients SET status = 'active' WHERE id = ?").run(PATIENT_A);
+}
+assert.equal((await publicGetIntake(publicContext("GET", token))).status, 200, "reativado, o link volta a valer");
+
 // ── LTB-14: clínica suspensa bloqueia o link público ────────────────────────
 sqlite.prepare("UPDATE clinics SET status = 'suspended' WHERE id = ?").run(CLINIC_A);
 try {
