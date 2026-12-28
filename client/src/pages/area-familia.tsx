@@ -7,10 +7,12 @@ import { FamilyEvolutionChart } from "@/components/clinical/FamilyEvolutionChart
 import { SchoolEmptyState } from "@/components/escola/SchoolEmptyState";
 import { SchoolSectionHeader } from "@/components/escola/SchoolSectionHeader";
 import {
+  FAMILY_ACCESS_LIMITS,
   filterNovidadesForFamily,
   type FamilyNewsItem,
 } from "@shared/family-access";
 import type { EvolutionChart } from "@shared/family-evolution";
+import { prepareFamilyUpload } from "@/lib/familyUploadPrep";
 
 /**
  * Área da família — login de 6 meses gerado na consulta.
@@ -293,20 +295,21 @@ export default function AreaFamiliaPage() {
 
   async function onUploadFile(file: File | null) {
     if (!file) return;
-    const base64 = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
-      reader.onerror = () =>
-        reject(new Error("Não foi possível ler o arquivo."));
-      reader.readAsDataURL(file);
-    });
+    const prepared = await prepareFamilyUpload(
+      file,
+      FAMILY_ACCESS_LIMITS.maxUploadBytes,
+    );
+    if (!prepared.ok) {
+      setError(prepared.message);
+      return;
+    }
     await call("/api/public-family-access?view=uploads", {
       method: "POST",
       body: JSON.stringify({
         kind: uploadKind,
-        fileName: file.name,
-        mimeType: file.type,
-        contentBase64: base64,
+        fileName: prepared.fileName,
+        mimeType: prepared.mimeType,
+        contentBase64: prepared.contentBase64,
       }),
     });
     await loadAll(token);
@@ -593,7 +596,7 @@ export default function AreaFamiliaPage() {
               </option>
             </select>
             <label className="cursor-pointer rounded-md border px-3 py-2 text-sm">
-              Escolher arquivo (PDF, JPG ou PNG, até 10 MB)
+              Escolher arquivo (PDF, JPG ou PNG, até 1 MB; fotos são reduzidas)
               <input
                 type="file"
                 accept="application/pdf,image/jpeg,image/png"

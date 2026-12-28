@@ -327,6 +327,48 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
     });
   }
 
+  if (view === "upload-file") {
+    // Download do envio da família pela equipe: tenant + paciente no
+    // predicado final; o arquivo só existe cifrado e é decifrado aqui.
+    const uploadId = cleanIntakeText(url.searchParams.get("uploadId"), 120);
+    if (!uploadId || !OPAQUE_ID.test(uploadId))
+      return tenantError("Envio não encontrado.", "NOT_FOUND", 404);
+    const row = await db
+      .prepare(
+        `SELECT id, file_name, mime_type, content_encrypted FROM family_uploads
+          WHERE id = ? AND clinic_id = ? AND patient_id = ? LIMIT 1`,
+      )
+      .bind(uploadId, clinicId, patientId)
+      .first<{
+        id: string;
+        file_name: string;
+        mime_type: string;
+        content_encrypted: string;
+      }>();
+    if (!row) return tenantError("Envio não encontrado.", "NOT_FOUND", 404);
+    try {
+      const payload = await decryptClinicalJson<{
+        fileName: string;
+        mimeType: string;
+        contentBase64: string;
+      }>(context.env, clinicId, `family-upload:${row.id}`, row.content_encrypted);
+      return tenantJson({
+        data: {
+          id: row.id,
+          fileName: row.file_name,
+          mimeType: row.mime_type,
+          contentBase64: payload.contentBase64,
+        },
+      });
+    } catch {
+      return tenantError(
+        "Arquivo ilegível: peça à família que envie de novo.",
+        "FAMILY_UPLOAD_UNREADABLE",
+        422,
+      );
+    }
+  }
+
   if (view === "evolution") {
     const chart = await buildEvolutionForPatient(
       db,

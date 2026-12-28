@@ -750,3 +750,102 @@ describe("lembretes de retorno e gráfico", () => {
     assert.match(familyChart.note, /interpretação.*médico/i);
   });
 });
+
+describe("envios da família: limite do banco e download pela equipe", () => {
+  it("recusa arquivo acima de 1 MB e base64 inválido; a equipe baixa o arquivo enviado e outra clínica não", async () => {
+    const f = await fixture();
+    const a = await generate(f);
+    const session = await (await login(f, a.login, a.code)).json();
+    const post = (body: unknown) =>
+      fam(
+        familyPost as Handler,
+        f.env,
+        "/api/public-family-access?view=uploads",
+        "POST",
+        body,
+        session.sessionToken,
+      );
+    const big = await post({
+      kind: "exame",
+      fileName: "grande.pdf",
+      mimeType: "application/pdf",
+      contentBase64: Buffer.alloc(1_000_001, 1).toString("base64"),
+    });
+    assert.equal(big.status, 400);
+    assert.match((await big.json()).error, /1 MB/);
+    const broken = await post({
+      kind: "exame",
+      fileName: "x.pdf",
+      mimeType: "application/pdf",
+      contentBase64: "não é base64!!",
+    });
+    assert.equal(broken.status, 400);
+    const content = Buffer.from("%PDF-exame-ficticio-alfa").toString("base64");
+    const ok = await post({
+      kind: "exame",
+      fileName: "exame.pdf",
+      mimeType: "application/pdf",
+      contentBase64: content,
+    });
+    assert.equal(ok.status, 201, await ok.clone().text());
+    const { id } = await ok.json();
+    const file = await f.call(
+      "owner-a",
+      staffGet as Handler,
+      `/api/live/family-access?view=upload-file&uploadId=${id}&clinicId=${ALFA}&patientId=paciente-alfa`,
+      "GET",
+      undefined,
+      ALFA,
+    );
+    assert.equal(file.status, 200, await file.clone().text());
+    const body = await file.json();
+    assert.equal(body.data.contentBase64, content);
+    assert.equal(body.data.fileName, "exame.pdf");
+    assert.equal(body.data.mimeType, "application/pdf");
+    const otherPatient = await f.call(
+      "owner-a",
+      staffGet as Handler,
+      `/api/live/family-access?view=upload-file&uploadId=${id}&clinicId=${ALFA}&patientId=paciente-alfa-2`,
+      "GET",
+      undefined,
+      ALFA,
+    );
+    assert.notEqual(otherPatient.status, 200);
+    const otherClinic = await f.call(
+      "owner-b",
+      staffGet as Handler,
+      `/api/live/family-access?view=upload-file&uploadId=${id}&clinicId=${BETA}&patientId=paciente-alfa`,
+      "GET",
+      undefined,
+      BETA,
+    );
+    assert.notEqual(otherClinic.status, 200);
+  });
+});
+
+describe("preparo do envio no aparelho da família", () => {
+  it("PDF acima do limite é recusado com orientação; PDF pequeno sobe sem alteração", async () => {
+    const { prepareFamilyUpload, bytesToBase64, jpegNameFor } = await import(
+      "../../client/src/lib/familyUploadPrep"
+    );
+    const bigPdf = new File([new Uint8Array(1_000_001)], "exame.pdf", {
+      type: "application/pdf",
+    });
+    const refused = await prepareFamilyUpload(bigPdf, 1_000_000);
+    assert.equal(refused.ok, false);
+    const small = new File([Buffer.from("%PDF-1")], "laudo.pdf", {
+      type: "application/pdf",
+    });
+    const ready = await prepareFamilyUpload(small, 1_000_000);
+    assert.equal(ready.ok, true);
+    if (ready.ok) {
+      assert.equal(ready.contentBase64, Buffer.from("%PDF-1").toString("base64"));
+      assert.equal(ready.fileName, "laudo.pdf");
+    }
+    const bytes = new Uint8Array(70_000).map((_, i) => i % 251);
+    assert.equal(bytesToBase64(bytes), Buffer.from(bytes).toString("base64"));
+    assert.equal(jpegNameFor("IMG_0001.PNG"), "IMG_0001.jpg");
+    const exe = new File([Buffer.from("MZ")], "x.exe", { type: "application/x-msdownload" });
+    assert.equal((await prepareFamilyUpload(exe, 1_000_000)).ok, false);
+  });
+});

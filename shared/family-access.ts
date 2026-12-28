@@ -30,7 +30,10 @@ export const FAMILY_ACCESS_LIMITS = Object.freeze({
   maxDiaryTextChars: 1000,
   maxMedicationNameChars: 120,
   maxDoseChars: 80,
-  maxUploadBytes: 10 * 1024 * 1024,
+  // O arquivo vai cifrado numa única linha do D1 (teto de 2.000.000 bytes por
+  // linha). Base64 do conteúdo + base64 da cifra ≈ 1,78× o arquivo: acima de
+  // ~1,1 MB o INSERT falha. 1.000.000 bytes deixa margem para o restante.
+  maxUploadBytes: 1_000_000,
   maxFileNameChars: 120,
 });
 
@@ -303,7 +306,11 @@ export function validateFamilyUpload(
   if (!Number.isInteger(sizeBytes) || sizeBytes <= 0)
     return { ok: false, message: "Tamanho do arquivo inválido." };
   if (sizeBytes > FAMILY_ACCESS_LIMITS.maxUploadBytes) {
-    return { ok: false, message: "Arquivo muito grande: o limite é de 10 MB." };
+    return {
+      ok: false,
+      message:
+        "Arquivo muito grande: o limite é de 1 MB. Fotos são reduzidas automaticamente; para PDF maior, entregue na recepção.",
+    };
   }
   return { ok: true, value: { kind, fileName, mimeType, sizeBytes } };
 }

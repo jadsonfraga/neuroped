@@ -157,6 +157,40 @@ export function FamilyAccessPanel({ patientId }: { patientId: string }) {
       ),
     enabled: Boolean(activeClinicId) && inView,
   });
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState("");
+  async function downloadUpload(item: UploadItem) {
+    setDownloadError("");
+    setDownloadingId(item.id);
+    try {
+      const { data } = await readJson<{
+        data: { fileName: string; mimeType: string; contentBase64: string };
+      }>(
+        await authFetch(
+          `${url("upload-file")}&uploadId=${encodeURIComponent(item.id)}`,
+          { headers: headers(false) },
+        ),
+      );
+      const binary = atob(data.contentBase64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      const href = URL.createObjectURL(new Blob([bytes], { type: data.mimeType }));
+      const link = document.createElement("a");
+      link.href = href;
+      link.download = data.fileName;
+      link.rel = "noopener";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 60_000);
+    } catch (e) {
+      setDownloadError(
+        e instanceof Error ? e.message : "Não foi possível abrir o arquivo.",
+      );
+    } finally {
+      setDownloadingId(null);
+    }
+  }
   const evolutionQuery = useQuery({
     queryKey: [url("evolution"), "family-access"],
     queryFn: async ({ signal }) =>
@@ -457,6 +491,11 @@ export function FamilyAccessPanel({ patientId }: { patientId: string }) {
           {(uploadsQuery.data?.data ?? []).length === 0 && (
             <p className="text-sm text-muted-foreground">Nenhum envio.</p>
           )}
+          {downloadError && (
+            <p role="alert" className="text-sm text-destructive">
+              {downloadError}
+            </p>
+          )}
           <ul className="space-y-1 text-sm">
             {(uploadsQuery.data?.data ?? []).map((u) => (
               <li key={u.id} className="flex items-center gap-2">
@@ -468,6 +507,16 @@ export function FamilyAccessPanel({ patientId }: { patientId: string }) {
                   — {u.fileName} · {Math.max(1, Math.round(u.sizeBytes / 1024))}{" "}
                   KB · {fmtDateTime(u.createdAt)}
                 </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={downloadingId === u.id}
+                  aria-label={`Baixar ${u.fileName}`}
+                  onClick={() => void downloadUpload(u)}
+                >
+                  {downloadingId === u.id ? "Abrindo…" : "Baixar"}
+                </Button>
               </li>
             ))}
           </ul>
