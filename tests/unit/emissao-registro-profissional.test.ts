@@ -102,7 +102,8 @@ assert.match(issuerSource, /case "failed":\s*return "unavailable";/);
 assert.match(issuerSource, /\}, \(\) => loadIssuer\(\)\);/);
 // Só JSON com 200 confirma o perfil; HTML (host sem API) não trava; o resto falha fechado.
 assert.match(issuerSource, /let profileState: ProfileState = "failed";/);
-assert.match(issuerSource, /if \(!isJson\) profileState = "no-backend";/);
+assert.match(issuerSource, /if \(profileResponse\.ok && !isJson\) profileState = "no-backend";/);
+assert.doesNotMatch(issuerSource, /if \(!isJson\) profileState = "no-backend";/);
 assert.match(issuerSource, /if \(profileResponse\.ok && isJson\) \{[\s\S]{0,160}profileState = "answered";/);
 // Pontos que montam o próprio cabeçalho ou imprimem a tela também esperam o perfil.
 assert.match(read("client/src/lib/documentPdf.ts"), /await assertEmissionAllowed\(\);\s*assertNoUnconfiguredCredentials\(/);

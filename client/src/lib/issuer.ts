@@ -122,7 +122,7 @@ interface TenantResponse {
   branding?: ClinicBranding;
 }
 
-/** answered: 200 com JSON; failed: erro do servidor ou da rede; no-backend: host sem API (HTML). */
+/** answered: 200 com JSON; failed: erro do servidor (JSON ou HTML) ou da rede; no-backend: 200 com HTML (host sem API). */
 type ProfileState = "answered" | "failed" | "no-backend";
 let cachedIssuer: { scope: string; issuer: DocumentIssuer; profileState: ProfileState } | null = null;
 let inflight: { scope: string; promise: Promise<DocumentIssuer> } | null = null;
@@ -172,7 +172,9 @@ export async function loadIssuer(): Promise<DocumentIssuer> {
       // Host sem API devolve HTML (ou nada) em /api/me/profile; a API real, JSON.
       const contentType = profileResponse.headers?.get?.("content-type");
       const isJson = contentType === undefined || /json/i.test(contentType ?? "");
-      if (!isJson) profileState = "no-backend";
+      // Só um 200 com HTML (fallback de host estático) conta como host sem API.
+      // Erro do servidor em HTML continua "failed" e bloqueia a emissão.
+      if (profileResponse.ok && !isJson) profileState = "no-backend";
       if (profileResponse.ok && isJson) {
         const profile = (await profileResponse.json()) as ProfileResponse;
         if (!isCurrent()) return { ...EMPTY_ISSUER };
