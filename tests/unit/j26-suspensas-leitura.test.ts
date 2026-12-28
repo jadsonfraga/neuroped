@@ -14,6 +14,7 @@ import {
   getDeliveredInteractiveItemCount,
 } from "../../client/src/data/scaleFilter";
 import { aplicacaoInterativaLiberada } from "../../client/src/data/advancedFilterLogic";
+import { searchScaleCatalog } from "../../client/src/lib/scaleSearch";
 
 const saidas = Object.values(J26_SAIDA_DECIDIDA_PELO_DR);
 assert.equal(J26_SUSPENSAS_ATE_LEITURA_DO_DR.size, 34, "34 escalas");
@@ -45,6 +46,19 @@ for (const [id, saida] of Object.entries(J26_SAIDA_DECIDIDA_PELO_DR)) {
   }
 }
 assert.ok(allScales.some((s) => s.id === "j26-001"), "j26-001 segue no banco");
+
+// Os termos das J26 substituídas levam à substituta na busca do filtro.
+for (const [termo, alvo] of [
+  ["atenção compartilhada", "q-chat-10"],
+  ["comunicação alternativa", "cfcs"],
+  ["flexibilidade", "adapta-18-sdg"],
+  ["inclusão escolar", "porta-20-sdg"],
+  ["higiene do sono", "ritmo-sono-20-sdg"],
+] as const) {
+  const ids = searchScaleCatalog(allScales, termo).map((hit) => hit.scale.id);
+  assert.ok(ids.slice(0, 5).includes(alvo), `${termo}: ${alvo} entre os 5 primeiros`);
+  assert.ok(!ids.some((id) => J26_SAIDA_DECIDIDA_PELO_DR[id]), `${termo}: nenhuma J26 suspensa na busca`);
+}
 
 const page = readFileSync("client/src/pages/generic-scale.tsx", "utf8");
 assert.match(page, /data-testid="j26-substitutas"/);
