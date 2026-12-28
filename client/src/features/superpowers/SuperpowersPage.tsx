@@ -28,10 +28,10 @@ export default function SuperpowersPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4">
-      <header className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold text-foreground">Superpowers</h1>
         <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">{SUPERPOWERS_STATUS}</p>
-      </header>
+      </div>
       <div role="tablist" aria-label="Roteiros Superpowers" className="flex flex-wrap gap-2">
         {SUPERPOWERS_TABS.map((tab, index) => {
           const selected = tab.id === active;

@@ -234,6 +234,28 @@
   min-height: 1.4rem;
 }
 
+.arena-status:empty {
+  display: none;
+}
+
+/* A regra global de [role=tablist] pinta uma caixa clara; aqui o fundo é escuro. */
+.arena .arena-tabs[role="tablist"] {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.arena .arena-bands,
+.arena .arena-games,
+.arena .arena-actions {
+  margin: 0.6rem 0 1rem;
+}
+
+.arena .arena-band,
+.arena .arena-tab {
+  padding-inline: 1rem;
+}
+
 @media (max-width: 640px) {
   .arena {
     padding: 0.9rem;

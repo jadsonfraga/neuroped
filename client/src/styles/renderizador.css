@@ -641,7 +641,7 @@
 }
 .pant-studio-root .error {
   color: var(--pant-render-color-41);
-  background: var(--pant-render-color-86)0f0;
+  background: var(--pant-render-color-87);
   padding: 10px;
   font-size: 12px;
   line-height: 1.6;
@@ -655,7 +655,7 @@
   }
 }
 @media (min-width: 1500px) {
-  .preview-stage {
+  .pant-studio-root .preview-stage {
     min-height: 615px;
   }
   .pant-studio-root .paper-cover {
@@ -663,7 +663,7 @@
   }
 }
 @media (max-width: 1100px) {
-  .sidebar {
+  .pant-studio-root .sidebar {
     width: 185px;
     padding: 28px 14px;
   }
@@ -697,7 +697,7 @@
   }
 }
 @media (max-width: 850px) {
-  .sidebar {
+  .pant-studio-root .sidebar {
     display: none;
   }
   .pant-studio-root .main {
@@ -734,8 +734,8 @@
   }
 }
 @media (max-width: 400px) {
-  .steps {
-    font-size: 9px;
+  .pant-studio-root .steps {
+    font-size: 12px;
     gap: 6px;
   }
   .pant-studio-root .steps span {
@@ -827,4 +827,128 @@
   max-width: 220px;
   max-height: 40px;
   margin-bottom: 4px;
+}
+
+/*
+ * Leitura e modo escuro (28/12/2026). Só a interface muda: a folha da capa
+ * (.paper-cover) representa o PDF e conserva as cores e os tamanhos originais.
+ * O PDF é gerado em lib/renderizador e não usa este arquivo.
+ */
+.pant-studio-root {
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-size: 14px;
+}
+.pant-studio-root .editor-card,
+.pant-studio-root .preview-card {
+  background: hsl(var(--card));
+  border-color: hsl(var(--border));
+}
+.pant-studio-root .heading p,
+.pant-studio-root .steps,
+.pant-studio-root .tag,
+.pant-studio-root .tabs button,
+.pant-studio-root .upload-icon,
+.pant-studio-root .dropzone p,
+.pant-studio-root .dropzone small,
+.pant-studio-root .section-label span,
+.pant-studio-root .render-row > span,
+.pant-studio-root .preview-toolbar,
+.pant-studio-root .preview-toolbar > span,
+.pant-studio-root .preview-bottom,
+.pant-studio-root .bottom-notes,
+.pant-studio-root .bottom-notes button,
+.pant-studio-root footer,
+.pant-studio-root .textarea-wrap > div,
+.pant-studio-root .table-helper p,
+.pant-studio-root .editor-guidance,
+.pant-studio-root .structure-titles,
+.pant-studio-root label {
+  color: hsl(var(--muted-foreground));
+}
+.pant-studio-root .eyebrow,
+.pant-studio-root .text-button,
+.pant-studio-root .dropzone u,
+.pant-studio-root .table-helper .text-button,
+.pant-studio-root .structure-titles summary {
+  color: hsl(var(--primary));
+}
+.pant-studio-root .steps .current,
+.pant-studio-root .tabs .selected {
+  color: hsl(var(--foreground));
+}
+.pant-studio-root input:not([type="checkbox"]),
+.pant-studio-root .textarea-wrap textarea {
+  background: hsl(var(--background));
+  border-color: hsl(var(--border));
+  color: hsl(var(--foreground));
+  font-size: 14px;
+}
+.pant-studio-root input::placeholder,
+.pant-studio-root textarea::placeholder {
+  color: hsl(var(--muted-foreground));
+}
+.pant-studio-root .dropzone,
+.pant-studio-root .table-helper,
+.pant-studio-root .upload-icon,
+.pant-studio-root .preview-stage {
+  background: hsl(var(--muted));
+}
+.pant-studio-root .section-label,
+.pant-studio-root .tabs,
+.pant-studio-root .render-row,
+.pant-studio-root .preview-toolbar,
+.pant-studio-root .export-box,
+.pant-studio-root .table-helper,
+.pant-studio-root .tag,
+.pant-studio-root footer {
+  border-color: hsl(var(--border));
+}
+.pant-studio-root .eyebrow,
+.pant-studio-root .tag,
+.pant-studio-root .section-label,
+.pant-studio-root .section-label span,
+.pant-studio-root .dropzone small,
+.pant-studio-root .render-row > span,
+.pant-studio-root .preview-toolbar,
+.pant-studio-root .preview-toolbar > span,
+.pant-studio-root .preview-bottom,
+.pant-studio-root .bottom-notes,
+.pant-studio-root .bottom-notes button,
+.pant-studio-root .textarea-wrap > div,
+.pant-studio-root .steps,
+.pant-studio-root .steps b,
+.pant-studio-root .table-helper p,
+.pant-studio-root .editor-guidance,
+.pant-studio-root .structure-titles,
+.pant-studio-root footer {
+  font-size: 12px;
+}
+.pant-studio-root label,
+.pant-studio-root .tabs button,
+.pant-studio-root .text-button,
+.pant-studio-root .primary,
+.pant-studio-root .dropzone p {
+  font-size: 13px;
+}
+.pant-studio-root .text-button,
+.pant-studio-root .primary,
+.pant-studio-root .tabs button {
+  min-height: 44px;
+}
+.pant-studio-root .preview-bottom {
+  flex-wrap: wrap;
+}
+.dark .pant-studio-root .primary,
+.dark .pant-studio-root .steps .current b {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.dark .pant-studio-root .error {
+  color: hsl(var(--foreground));
+  background: hsl(var(--destructive) / 0.22);
+}
+.pant-studio-root .tag {
+  white-space: nowrap;
+  letter-spacing: 0;
 }
