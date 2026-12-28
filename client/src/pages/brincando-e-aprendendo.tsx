@@ -9,8 +9,8 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 import "@/styles/brincando.css";
-import logoHero from "@assets/images/dr-fraga-kids/logo-heroi.png";
-import mascot from "@assets/images/dr-fraga-kids/mascote.png";
+import logoHero from "@assets/images/dr-fraga-kids/logo-heroi-320.webp";
+import mascot from "@assets/images/dr-fraga-kids/mascote-640.webp";
 import intellectualArt from "@assets/images/dr-fraga-kids/categoria-intelectual.webp";
 import attentionArt from "@assets/images/dr-fraga-kids/categoria-atencional.webp";
 import pedagogicalArt from "@assets/images/dr-fraga-kids/categoria-pedagogico.webp";

@@ -17,7 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { brandAssets } from "@/components/BrandAssets";
-import kidsMascot from "@assets/images/dr-fraga-kids/mascote.png";
+import kidsMascot from "@assets/images/dr-fraga-kids/mascote-640.webp";
 
 interface Specialty {
   title: string;
@@ -95,7 +95,7 @@ const whatsAppHref =
 
 function BrandHeader() {
   return (
-    <header className="relative z-40 border-b border-amber-400/35 bg-[hsl(214_76%_11%)] text-white shadow-[0_16px_40px_-28px_hsl(214_76%_6%/0.85)]">
+    <div role="region" aria-label="Identidade e navegação institucional" className="relative z-40 border-b border-amber-400/35 bg-[hsl(214_76%_11%)] text-white shadow-[0_16px_40px_-28px_hsl(214_76%_6%/0.85)]">
       <div className="mx-auto flex min-h-[4.8rem] max-w-[1600px] items-center gap-4 px-4 sm:px-6 lg:px-8">
         <a
           href="#/especialidades"
@@ -168,7 +168,7 @@ function BrandHeader() {
           <ArrowRight className="h-3.5 w-3.5" />
         </a>
       </div>
-    </header>
+    </div>
   );
 }
 
