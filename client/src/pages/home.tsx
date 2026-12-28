@@ -31,6 +31,7 @@ import { OnboardingProgressCard } from "@/components/OnboardingProgressCard";
 import { useAuth } from "@/contexts/AuthContext";
 import { appMetrics } from "@/data/appMetrics";
 import { navigablePages } from "@/data/navigation";
+import { isLiveUnavailableNavRoute } from "@/security/liveUnavailableRoutes";
 import type { ScaleEntry } from "@/data/scaleFilter";
 import { haptic } from "@/lib/haptic";
 import { easing, duration } from "@/lib/motion";
@@ -234,6 +235,7 @@ export default function HomePage() {
   const searchResults = useMemo(() => {
     if (q.length < 2) return [];
     const pages = navigablePages
+      .filter((page) => !(inClinicalSession && isLiveUnavailableNavRoute(page.href)))
       .filter((page) => normalize(`${page.label} ${page.href} ${(page.aliases ?? []).join(" ")}`).includes(q))
       .map((page) => ({
         href: page.href,
@@ -253,7 +255,7 @@ export default function HomePage() {
         detail: scale.fullName,
       }));
     return [...pages, ...scales].slice(0, 10);
-  }, [q, scaleSearchCatalog]);
+  }, [q, scaleSearchCatalog, inClinicalSession]);
 
   const clinicalHeader = (
     <motion.section
@@ -275,7 +277,7 @@ export default function HomePage() {
             Paciente em foco, contexto e a próxima ação — sem atravessar o menu.
           </p>
         </div>
-        <div className="relative w-full max-w-md" data-testid="search-container">
+        <div className="relative w-full max-w-md lg:mr-44" data-testid="search-container">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-primary" />
           <Input
             value={searchQuery}

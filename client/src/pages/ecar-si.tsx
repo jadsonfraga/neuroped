@@ -314,7 +314,7 @@ export default function EcarSiPage() {
                             />
                             <Label
                               htmlFor={`q-${key}-o${j}`}
-                              className={`text-xs px-3 py-1.5 rounded-full border cursor-pointer transition-all duration-200 ${
+                              className={`inline-flex min-h-12 items-center text-xs px-3 sm:px-4 py-1.5 rounded-full border cursor-pointer transition-all duration-200 ${
                                 answers[key] === j
                                   ? selectedColor
                                   : "bg-card text-foreground border-border hover:bg-muted"

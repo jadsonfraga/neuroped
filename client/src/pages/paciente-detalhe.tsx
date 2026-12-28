@@ -201,7 +201,7 @@ export default function PacienteDetalhePage() {
   const deleteResultMutation = useMutation({
     mutationFn: async (id: string) => {
       if (isRemoteClinical) {
-        throw new Error("Avaliações LIVE são append-only e não podem ser apagadas.");
+        throw new Error("Avaliações gravadas no prontuário não podem ser apagadas.");
       }
       await apiRequest("DELETE", `/api/results/${encodeURIComponent(id)}`);
     },
@@ -468,7 +468,7 @@ export default function PacienteDetalhePage() {
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={`/conecta?patient=${encodeURIComponent(patientId)}`}>
+          {!isRemoteClinical && <Link href={`/conecta?patient=${encodeURIComponent(patientId)}`}>
             <Button
               size="sm"
               className="gap-1.5"
@@ -476,7 +476,7 @@ export default function PacienteDetalhePage() {
             >
               <Activity className="w-3.5 h-3.5" /> Abrir jornada
             </Button>
-          </Link>
+          </Link>}
           <Link href={`/prontuario?patientId=${encodeURIComponent(patientId)}`}>
             <Button size="sm" variant="outline" className="gap-1.5 border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100" data-testid="button-open-prontuario">
               <ClipboardList className="w-3.5 h-3.5" /> Prontuário

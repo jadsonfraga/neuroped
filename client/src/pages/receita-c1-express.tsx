@@ -780,7 +780,7 @@ export default function ReceitaC1ExpressPage() {
               <button
                 type="button"
                 onClick={() => setShowSenha((v) => !v)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
                 aria-label={showSenha ? "Ocultar senha" : "Mostrar senha"}
               >
                 {showSenha ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

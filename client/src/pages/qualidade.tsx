@@ -147,7 +147,9 @@ export default function QualidadePage() {
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <details className="rounded-2xl border border-border bg-card/60 p-4">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-foreground">Ver todas as {visualAssetRegistry.length} imagens do app</summary>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {visualAssetRegistry.map((asset) => {
             const ok = assetStatus[asset.id];
             return (
@@ -181,6 +183,7 @@ export default function QualidadePage() {
             );
           })}
         </div>
+        </details>
       </section>
       )}
 

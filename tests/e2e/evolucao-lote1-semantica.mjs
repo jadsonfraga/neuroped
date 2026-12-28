@@ -87,7 +87,7 @@ for (const { route, testId, moduleName } of [
     await screen.waitFor();
     const heading = screen.getByRole("heading", {
       level: 1,
-      name: `${moduleName} indisponível no modo clínico LIVE.`,
+      name: `${moduleName} não está disponível na sua conta.`,
       exact: true,
     });
     assert.equal(await heading.count(), 1, "título semântico de nível 1 dentro da tela bloqueada");

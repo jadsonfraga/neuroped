@@ -124,6 +124,7 @@ export default function MemoriaClinicaPage() {
         <LiveLegacyBlockedNotice
           moduleName="Memória clínica"
           alternative="Registre a evolução no Prontuário do paciente, que já é vinculado à clínica."
+          action={{ href: "/pacientes", label: "Abrir pacientes" }}
         />
       </div>
     );

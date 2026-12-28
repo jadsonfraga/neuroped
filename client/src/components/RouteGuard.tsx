@@ -130,15 +130,15 @@ export function RouteGuard({ children, roles }: { children: ReactNode; roles?: R
         role="status"
         data-testid="live-browser-local-clinical-route-blocked"
       >
-        <h1 className="text-lg font-bold text-foreground">Recurso local bloqueado no LIVE</h1>
+        <h1 className="text-lg font-bold text-foreground">Esta ferramenta não está disponível na sua conta</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Esta ferramenta mantém workspace ou histórico clínico no navegador e ainda não possui
-          uma fonte tenant-aware equivalente no backend canônico. Em sessão LIVE remota ela não é
-          montada, não lê dados antigos e não cria prontuário local paralelo.
+          Ela guardaria informações clínicas só neste navegador, fora do prontuário da clínica.
+          Para proteger os dados, ela não abre, não lê registros antigos e não grava nada aqui.
         </p>
         <p className="mt-3 text-xs text-muted-foreground">
-          O recurso permanece disponível nos modos local/offline explicitamente destinados a esse uso.
+          Para laudos, receitas e documentos do paciente, use a Central de Documentos.
         </p>
+        <a href="#/documentos" className="mt-3 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">Abrir Central de Documentos</a>
       </section>
     );
   }

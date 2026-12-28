@@ -342,7 +342,7 @@ export default function PlanoTerapeuticoPage() {
     <div className="space-y-8" data-testid="plano-terapeutico-page">
 
       {/* ── HERO ── */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-rose-600 via-pink-600 to-fuchsia-700 p-6 text-white">
+      <div className="relative overflow-hidden rounded-2xl bg-primary p-6 pr-20 text-primary-foreground sm:pr-32">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_80%,rgba(255,255,255,0.08),transparent_60%)]" />
         <div className="relative flex items-start gap-4">
           <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center shadow-lg flex-shrink-0">
@@ -352,7 +352,7 @@ export default function PlanoTerapeuticoPage() {
             <h1 className="text-xl font-bold leading-tight">
               Plano Terapêutico Individualizado
             </h1>
-            <p className="text-white/80 text-sm leading-relaxed">
+            <p className="text-primary-foreground/90 text-sm leading-relaxed">
               Ferramenta interativa para construir o PTI multiprofissional do paciente
             </p>
             <div className="flex flex-wrap gap-1.5 pt-1">

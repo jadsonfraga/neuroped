@@ -350,8 +350,8 @@ export function DiarioClinico({ config }: { config: DiarioConfig }) {
     }
     if (!localDraftEnabled) {
       toast({
-        title: "Registro local bloqueado no modo clínico LIVE",
-        description: "Use somente fluxos vinculados à clínica e ao paciente.",
+        title: "Este registro não fica salvo neste aparelho",
+        description: "Registre no prontuário do paciente.",
         variant: "destructive",
       });
       return;
@@ -434,9 +434,9 @@ export function DiarioClinico({ config }: { config: DiarioConfig }) {
         <CardContent className="flex items-start gap-3 p-5 text-sm leading-6 text-amber-950 dark:text-amber-100">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div>
-            <p className="font-semibold">Persistência local bloqueada no modo clínico LIVE.</p>
+            <p className="font-semibold">Este diário não fica salvo neste aparelho.</p>
             <p className="mt-1">
-              Este diário não lê, migra nem grava dados clínicos no dispositivo durante uma sessão remota autenticada. Use apenas fluxos tenant-aware vinculados à clínica e ao paciente. Dados locais preexistentes não foram apagados nem enviados automaticamente.
+              Com a sua conta aberta, ele não lê, migra nem grava dados clínicos neste aparelho: registre no prontuário do paciente. O que já estava guardado aqui não foi apagado nem enviado.
             </p>
           </div>
         </CardContent>
@@ -503,14 +503,14 @@ export function DiarioClinico({ config }: { config: DiarioConfig }) {
       )}
       {/* Header */}
       <div className="flex items-center gap-3">
-        <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${config.gradient} flex items-center justify-center shadow-sm`}>
+        <div className={`w-11 h-11 shrink-0 rounded-xl bg-gradient-to-br ${config.gradient} flex items-center justify-center shadow-sm`}>
           <Icon className="w-6 h-6 text-white" />
         </div>
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-lg font-bold">{config.title}</h1>
           <p className="text-xs text-muted-foreground">{config.subtitle}</p>
         </div>
-        <Badge variant="secondary" className="ml-auto">
+        <Badge variant="secondary" className="ml-auto shrink-0 whitespace-nowrap">
           {visibleEntries.length} registro{visibleEntries.length === 1 ? "" : "s"}
         </Badge>
       </div>
@@ -703,7 +703,7 @@ export function DiarioClinico({ config }: { config: DiarioConfig }) {
         <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
         {live
           ? "Registro observacional relatado, salvo cifrado no prontuário da clínica e vinculado ao paciente. Não pontua nem interpreta; padrões são insumo para a avaliação médica."
-          : "Rascunho longitudinal local — os dados ficam apenas neste dispositivo e não integram o prontuário LIVE. Padrões são insumo para o médico; leve o histórico completo (Exportar CSV) à consulta."}
+          : "Rascunho longitudinal local — os dados ficam apenas neste dispositivo e não entram no prontuário da clínica. Padrões são insumo para o médico; leve o histórico completo (Exportar CSV) à consulta."}
       </p>
     </div>
   );

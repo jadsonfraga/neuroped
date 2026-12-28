@@ -421,10 +421,10 @@ export default function PacientesPage() {
         });
         toast({
           title: "Solicitação de exportação registrada.",
-          description: "A exportação LIVE seguirá o workflow auditável da clínica.",
+          description: "A exportação segue o fluxo auditado da clínica.",
         });
       } catch {
-        toast({ title: "Não foi possível solicitar a exportação LIVE.", variant: "destructive" });
+        toast({ title: "Não foi possível solicitar a exportação.", variant: "destructive" });
       } finally {
         setBackupLoading(false);
       }
@@ -553,8 +553,8 @@ export default function PacientesPage() {
     if (isRemoteClinical) {
       e.target.value = "";
       toast({
-        title: "Importação LIVE indisponível nesta etapa.",
-        description: "Use o fluxo controlado de migração para não contornar a fronteira tenant-aware.",
+        title: "A importação ainda não está disponível na sua conta.",
+        description: "Fale com o suporte para trazer cadastros com segurança.",
         variant: "destructive",
       });
       return;
@@ -1024,9 +1024,9 @@ export default function PacientesPage() {
                             {patientInitials(p.name ?? "")}
                           </span>
                           <div className="min-w-0">
-                            <h3 className="truncate text-sm font-bold text-foreground transition-colors group-hover:text-primary">
+                            <h2 className="truncate text-sm font-bold text-foreground transition-colors group-hover:text-primary">
                               {p.name}
-                            </h3>
+                            </h2>
                             <div className="mt-0.5 flex items-center gap-2">
                               {age && (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-muted/70 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">

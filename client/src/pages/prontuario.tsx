@@ -950,7 +950,7 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
   const handleSave = async () => {
     if (remoteReadBlocked) return;
     if (isRemoteClinical && !activeClinicId) {
-      toast({ title: "Selecione uma clínica ativa", description: "O prontuário LIVE não pode ser salvo sem um tenant explícito.", variant: "destructive" });
+      toast({ title: "Selecione uma clínica ativa", description: "O prontuário só é salvo dentro de uma clínica.", variant: "destructive" });
       return;
     }
     if (!patientId) {
@@ -1243,14 +1243,14 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
               >
                 Prontuário Clínico
               </h1>
-              <p className="truncate text-[11px] italic text-muted-foreground sm:text-xs">Neuropediatria — {isRemoteClinical ? "sessão LIVE" : "sessão DEMO/local"}
+              <p className="truncate text-[11px] italic text-muted-foreground sm:text-xs">Neuropediatria — {isRemoteClinical ? "prontuário da clínica" : "demonstração neste aparelho"}
 </p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <Badge variant="outline" className="hidden border-violet-300 text-xs text-violet-700 dark:text-violet-300 sm:flex">
               <Clock className="mr-1 h-3 w-3" />
-              {isRemoteClinical ? "Sessão LIVE auditada" : "Sessão DEMO/local"}
+              {isRemoteClinical ? "Acesso registrado" : "Demonstração"}
             </Badge>
             <Button
               size="sm"
@@ -2209,7 +2209,7 @@ function ProntuarioForm({ isRemoteClinical, activeClinicId, patientId, appointme
               </div>
 
               <p className="text-[10px] text-muted-foreground text-center mt-3">
-                {isRemoteClinical ? "O botão Salvar grava no domínio LIVE da clínica ativa, com payload cifrado, supersession e trilha de auditoria. Imprimir ou copiar gera apenas uma saída documental." : "O botão Salvar grava no backend persistente DEMO/local. Imprimir ou copiar gera apenas uma saída documental."}
+                {isRemoteClinical ? "O botão Salvar grava no prontuário da clínica ativa, com dados cifrados, versões anteriores preservadas e registro de acesso. Imprimir ou copiar gera apenas uma saída documental." : "O botão Salvar grava no backend persistente DEMO/local. Imprimir ou copiar gera apenas uma saída documental."}
               </p>
             </CardContent>
           </Card>

@@ -61,11 +61,11 @@ export function LiveDocumentsPanel({ clinicId, patientId, appointmentId, latestR
         `/api/live/documents?clinicId=${encodeURIComponent(clinicId)}&patientId=${encodeURIComponent(patientId)}${latestReportOnly ? "&view=latest-published-report" : ""}`,
       );
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload?.error || "Falha ao carregar documentos LIVE.");
+      if (!response.ok) throw new Error(payload?.error || "Falha ao carregar documentos.");
       setDocuments(Array.isArray(payload?.data) ? payload.data : []);
     } catch (cause) {
       setDocuments([]);
-      setError(cause instanceof Error ? cause.message : "Falha ao carregar documentos LIVE.");
+      setError(cause instanceof Error ? cause.message : "Falha ao carregar documentos.");
     } finally {
       setLoading(false);
     }
@@ -92,7 +92,7 @@ export function LiveDocumentsPanel({ clinicId, patientId, appointmentId, latestR
         <div>
           <h2 className="text-sm font-bold">{latestReportOnly ? "Último laudo ou relatório publicado" : "Documentos clínicos arquivados"}</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            PDFs compactos ficam cifrados, versionados e auditados no Clinical Core LIVE.
+            PDFs ficam cifrados, com versões e registro de acesso, no prontuário da clínica.
           </p>
         </div>
         <Button type="button" size="sm" variant="outline" className="gap-2" onClick={() => void load()} disabled={loading}>
@@ -102,7 +102,7 @@ export function LiveDocumentsPanel({ clinicId, patientId, appointmentId, latestR
 
       {error && <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">{error}</div>}
       {!loading && !error && documents.length === 0 && (
-        <Card className="border-dashed"><CardContent className="p-7 text-center text-sm text-muted-foreground">{latestReportOnly ? "Nenhum laudo ou relatório publicado encontrado nesta ficha." : "Nenhum documento clínico LIVE arquivado para este paciente."}</CardContent></Card>
+        <Card className="border-dashed"><CardContent className="p-7 text-center text-sm text-muted-foreground">{latestReportOnly ? "Nenhum laudo ou relatório publicado encontrado nesta ficha." : "Nenhum documento clínico arquivado para este paciente."}</CardContent></Card>
       )}
       <div className="space-y-2">
         {documents.map((document) => {

@@ -616,7 +616,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
                 <ShieldCheck className="h-4 w-4 text-emerald-300" aria-hidden="true" />
                 {persistWorkspace ? "Voz e personalizações locais" : "Personalizações só nesta sessão"}
               </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-white/60">
+              <p className="mt-1 text-xs leading-relaxed text-white/60">
                 {persistWorkspace
                   ? "Sem biblioteca proprietária de pictogramas; emojis nativos e armazenamento protegido no dispositivo."
                   : "Emojis nativos e síntese de voz do navegador, sem salvamento automático da prancha."}
@@ -643,7 +643,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
               className="min-h-20 rounded-2xl border border-primary/20 bg-card p-2 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md active:translate-y-0"
             >
               <span className="block text-2xl" aria-hidden="true">{item[0]}</span>
-              <strong className="mt-1 block text-[11px] leading-tight">{item[1]}</strong>
+              <strong className="mt-1 block text-xs leading-tight">{item[1]}</strong>
             </button>
           ))}
         </div>
@@ -679,7 +679,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
               </div>
               <div className="mt-4 grid items-stretch gap-2 sm:grid-cols-[1fr_auto_1fr]">
                 <div className="rounded-2xl border border-amber-400/30 bg-background/90 p-4">
-                  <span className="text-[11px] font-bold uppercase tracking-widest text-amber-700 dark:text-amber-300">1 · Primeiro</span>
+                  <span className="text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber-300">1 · Primeiro</span>
                   <div className="mt-3 min-h-14 text-center">
                     {firstThen.first ? (
                       <><span className="text-4xl" aria-hidden="true">{firstThen.first.icon}</span><strong className="mt-1 block">{firstThen.first.label}</strong></>
@@ -692,7 +692,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
                   <ArrowRight className="h-6 w-6 rotate-90 sm:rotate-0" />
                 </div>
                 <div className="rounded-2xl border border-primary/25 bg-background/90 p-4">
-                  <span className="text-[11px] font-bold uppercase tracking-widest text-primary">2 · Depois</span>
+                  <span className="text-xs font-bold uppercase tracking-widest text-primary">2 · Depois</span>
                   <div className="mt-3 min-h-14 text-center">
                     {firstThen.then ? (
                       <><span className="text-4xl" aria-hidden="true">{firstThen.then.icon}</span><strong className="mt-1 block">{firstThen.then.label}</strong></>
@@ -776,7 +776,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
         <Card className="h-fit rounded-3xl border-border/70 shadow-sm lg:sticky lg:top-4">
           <CardContent className="space-y-4 p-4">
             <div className="rounded-2xl border border-primary/15 bg-primary/5 p-3">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Modo de uso</p>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Modo de uso</p>
               <p className="mt-1 text-sm font-semibold">{activeUsage.label} · {activeUsage.badge}</p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{activeUsage.description}</p>
               <div className="mt-3 grid grid-cols-3 gap-1.5" role="group" aria-label="Selecionar modo de uso da CAA">
@@ -786,7 +786,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
                     type="button"
                     aria-pressed={usageMode === key}
                     {...(key === "familia" ? holdFamilia.props : key === "terapeuta" ? holdTerapeuta.props : { onClick: () => setUsageMode(key) })}
-                    className={`rounded-xl border px-2 py-2 text-[11px] font-bold transition-colors ${
+                    className={`rounded-xl border px-2 py-2 text-xs font-bold transition-colors ${
                       usageMode === key
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-background hover:bg-muted"
@@ -796,7 +796,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
                   </button>
                 ))}
               </div>
-              {usageMode === "crianca" && <p className="mt-2 text-[11px] text-muted-foreground" aria-live="polite" data-testid="caa-adult-hint">{modeHoldState === "idle" ? "Adulto: segure Família ou Terapeuta por 1 segundo para mudar de modo." : adultHoldHint(modeHoldState)}</p>}
+              {usageMode === "crianca" && <p className="mt-2 text-xs text-muted-foreground" aria-live="polite" data-testid="caa-adult-hint">{modeHoldState === "idle" ? "Adulto: segure Família ou Terapeuta por 1 segundo para mudar de modo." : adultHoldHint(modeHoldState)}</p>}
             </div>
 
             <div className="space-y-1">
@@ -852,8 +852,8 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
                       }`}
                     >
                       <span className="text-lg" aria-hidden="true">{category.icon}</span>
-                      <strong className="block text-[11px] leading-tight">{name}</strong>
-                      <span className="mt-0.5 block text-[9px] text-muted-foreground">{category.items.length} cartões</span>
+                      <strong className="block text-xs leading-tight">{name}</strong>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">{category.items.length} cartões</span>
                     </button>
                   );
                 })}
@@ -867,7 +867,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
               </div>
               <div className="space-y-2">
                 <div>
-                  <Label htmlFor="caa-speech-mode" className="text-[11px]">Fala dos cartões</Label>
+                  <Label htmlFor="caa-speech-mode" className="text-xs">Fala dos cartões</Label>
                   <select
                     id="caa-speech-mode"
                     value={speechMode}
@@ -879,7 +879,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
                   </select>
                 </div>
                 <div>
-                  <Label htmlFor="caa-rate" className="text-[11px]">Velocidade da voz</Label>
+                  <Label htmlFor="caa-rate" className="text-xs">Velocidade da voz</Label>
                   <select
                     id="caa-rate"
                     value={rate}
@@ -892,7 +892,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
                   </select>
                 </div>
                 <div>
-                  <span className="text-[11px] font-medium">Tamanho da grade</span>
+                  <span className="text-xs font-medium">Tamanho da grade</span>
                   <div className="mt-1 grid grid-cols-2 gap-1.5">
                     {(["grande", "compacta"] as Density[]).map((value) => (
                       <button
@@ -900,7 +900,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
                         type="button"
                         aria-pressed={density === value}
                         onClick={() => setDensity(value)}
-                        className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${
+                        className={`rounded-lg border px-2 py-2 text-xs font-semibold ${
                           density === value ? "border-primary bg-primary/10 text-primary" : "border-border bg-background"
                         }`}
                       >
@@ -913,7 +913,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
             </div>
 
             {usageMode === "crianca" ? (
-              <p className="border-t border-border pt-3 text-[11px] text-muted-foreground" data-testid="caa-adult-tools-hidden">
+              <p className="border-t border-border pt-3 text-xs text-muted-foreground" data-testid="caa-adult-tools-hidden">
                 Criar cartões, exportar e importar ficam nos modos Família e Terapeuta.
               </p>
             ) : (<>
@@ -1023,7 +1023,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
                     >
                       <span className={`${emojiSize} leading-none transition-transform group-hover:scale-105`} aria-hidden="true">{item[0]}</span>
                       <strong className="text-sm leading-tight text-foreground">{item[1]}</strong>
-                      <small className="text-[10px] text-muted-foreground">{speechMode === "frase" ? "toque para incluir" : "toque para ouvir"}</small>
+                      <small className="text-xs text-muted-foreground">{speechMode === "frase" ? "toque para incluir" : "toque para ouvir"}</small>
                     </button>
                     <button
                       type="button"
@@ -1069,7 +1069,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
                   className="rounded-2xl border border-primary/15 bg-gradient-to-br from-card to-muted/35 px-4 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
                 >
                   <strong className="block text-sm text-foreground">{emoji} {phraseText}</strong>
-                  <span className="mt-1 block text-[10px] uppercase tracking-wider text-muted-foreground">falar agora</span>
+                  <span className="mt-1 block text-xs uppercase tracking-wider text-muted-foreground">falar agora</span>
                 </button>
               ))}
             </div>
@@ -1098,7 +1098,7 @@ function CaaWorkspace({ persistWorkspace }: { persistWorkspace: boolean }) {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-border/70 bg-muted/25 p-4 text-[11px] leading-relaxed text-muted-foreground">
+      <div className="rounded-2xl border border-border/70 bg-muted/25 p-4 text-xs leading-relaxed text-muted-foreground">
         <strong className="text-foreground">CAA NeuroPed</strong> · {CAA_SYMBOL_COUNT} cartões de vocabulário-base,
         40 mensagens rápidas e vocalização local por síntese de voz do dispositivo. Recurso de apoio à comunicação;
         não substitui avaliação fonoaudiológica, seleção individualizada do sistema de CAA nem treinamento dos parceiros

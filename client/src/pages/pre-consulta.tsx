@@ -131,7 +131,7 @@ function PreConsultaWorkspace() {
           </div>
           <div className="min-w-0 flex-1">
             <Badge className="mb-2 rounded-full bg-primary/10 text-primary hover:bg-primary/10">
-              {localPersistenceEnabled ? "pré-consulta · rascunho local" : "LIVE · não armazenado no dispositivo"}
+              {localPersistenceEnabled ? "pré-consulta · rascunho local" : "não fica salvo neste aparelho"}
             </Badge>
             <h1 className="text-2xl font-bold tracking-tight text-foreground">Pré-consulta guiada</h1>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
@@ -149,8 +149,8 @@ function PreConsultaWorkspace() {
           <CardContent className="flex items-start gap-3 p-4 text-sm leading-6 text-amber-950 dark:text-amber-100">
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <div>
-              <p className="font-semibold">Persistência local bloqueada no modo clínico LIVE.</p>
-              <p>O formulário continua utilizável em memória para gerar, copiar ou imprimir o resumo, mas não lê, migra, grava nem apaga pré-consultas deste dispositivo. Dados locais preexistentes permanecem intocados.</p>
+              <p className="font-semibold">Os dados desta tela não ficam salvos.</p>
+              <p>Copie ou imprima o resumo antes de sair. O que já estava guardado neste aparelho não foi lido, alterado nem apagado.</p>
             </div>
           </CardContent>
         </Card>

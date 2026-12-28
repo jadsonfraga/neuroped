@@ -145,13 +145,13 @@ export default function BallardPage() {
             <CardContent className="p-4 space-y-2">
               <p className="text-sm font-medium text-foreground">{it.name}</p>
               {!it.grades && (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Item postural — atribua o grau conforme o diagrama do
                   escoresheet à beira-leito.
                 </p>
               )}
               {it.grades && sel !== undefined && it.grades[sel] && (
-                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   {it.grades[sel]}
                 </p>
               )}

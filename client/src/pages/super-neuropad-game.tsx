@@ -1273,25 +1273,27 @@ export default function SuperNeuroPadGamePage() {
         <div className="relative flex items-center gap-3">
           <div className={`snp-sprite flex shrink-0 items-center justify-center rounded-2xl border-[3px] border-[var(--snp-ink-fixed)] bg-[var(--snp-sun)] ${compact ? "h-10 w-10 text-xl" : "h-14 w-14 text-3xl"}`} aria-hidden="true">🎮</div>
           <div className="min-w-0 flex-1 text-[var(--snp-stage-text)]">
-            {!compact && (
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <span className="snp-chip">pré-consulta · aplicadora com a criança · {MIN_AGE_YEARS}–{MAX_AGE_YEARS} anos</span>
-                <span className="snp-chip">v{SUPER_NEUROPAD_VERSION}</span>
-                <span className="snp-chip">{PHASES.length} mundos · 50 desafios distribuídos por idade</span>
-                <span className="snp-chip">{DESAFIOS_DISPONIVEIS_POR_IDADE} desafios obrigatórios · modo {gameProfile?.label ?? "aventura"}</span>
-                <span className="snp-chip">até {Math.round(SESSION_LIMIT_SECONDS / 60)} min</span>
-                <span className="snp-chip">sem câmera · sem material externo</span>
-              </div>
-            )}
             <h1 className={`snp-pixel snp-title text-[var(--snp-paper-fixed)] ${compact ? "text-lg sm:text-xl" : "text-2xl sm:text-3xl"}`}>{SUPER_NEUROPAD_TITLE}</h1>
-            {!compact && (
-              <p className="mt-2 max-w-3xl text-sm font-semibold leading-relaxed">
-                Avaliação única de pré-consulta: seis mundos que integram Sonda 10, Observa 10 (OBS-10), Reconhecimento Visual e Avaliação Cognitiva Infantil, com desafios para cada ano de idade. {gameProfile ? `${gameProfile.promise}; ${gameProfile.cue}.` : "A aventura muda de ritmo conforme a idade."} Cada desafio tem certo e errado; a criança só vê XP, moedas e conquistas. Ao final, contagem bruta por mundo, respostas item a item e PDF detalhado. Registro descritivo; sem classificação. Interpretação a cargo do profissional.
-              </p>
-            )}
           </div>
         </div>
       </header>
+
+      {!compact && (
+        <details className="snp-panel snp-panel--soft px-4 py-2" data-testid="super-neuropad-sobre">
+          <summary className="flex min-h-11 cursor-pointer items-center font-black">Sobre esta avaliação</summary>
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <span className="snp-chip">pré-consulta · aplicadora com a criança · {MIN_AGE_YEARS}–{MAX_AGE_YEARS} anos</span>
+            <span className="snp-chip">v{SUPER_NEUROPAD_VERSION}</span>
+            <span className="snp-chip">{PHASES.length} mundos · 50 desafios distribuídos por idade</span>
+            <span className="snp-chip">{DESAFIOS_DISPONIVEIS_POR_IDADE} desafios obrigatórios · modo {gameProfile?.label ?? "aventura"}</span>
+            <span className="snp-chip">até {Math.round(SESSION_LIMIT_SECONDS / 60)} min</span>
+            <span className="snp-chip">sem câmera · sem material externo</span>
+          </div>
+          <p className="mt-2 max-w-3xl text-sm font-semibold leading-relaxed">
+            Avaliação única de pré-consulta: seis mundos que integram Sonda 10, Observa 10 (OBS-10), Reconhecimento Visual e Avaliação Cognitiva Infantil, com desafios para cada ano de idade. {gameProfile ? `${gameProfile.promise}; ${gameProfile.cue}.` : "A aventura muda de ritmo conforme a idade."} Cada desafio tem certo e errado; a criança só vê XP, moedas e conquistas. Ao final, contagem bruta por mundo, respostas item a item e PDF detalhado. Registro descritivo; sem classificação. Interpretação a cargo do profissional.
+          </p>
+        </details>
+      )}
 
       {screen === "setup" && (
         <section className="space-y-5">

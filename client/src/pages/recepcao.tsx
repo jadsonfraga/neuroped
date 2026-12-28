@@ -113,7 +113,7 @@ export default function RecepcaoPage() {
     <div className="page-enter space-y-5 pb-8">
       <PageHero
         icon={Users}
-        eyebrow={localPersistenceEnabled ? "recepção · rascunhos locais" : "recepção LIVE · sem fila local"}
+        eyebrow={localPersistenceEnabled ? "recepção · rascunhos locais" : "recepção · sem fila neste aparelho"}
         title="Painel da recepção"
         subtitle="Organize pré-consultas e fluxo de chegada e acesse a Agenda & Gestão compartilhada sem abrir prontuário, prescrição ou áreas clínicas sensíveis."
       />
@@ -135,8 +135,8 @@ export default function RecepcaoPage() {
           <CardContent className="flex items-start gap-3 p-4 text-sm leading-6 text-amber-950 dark:text-amber-100">
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <div>
-              <p className="font-semibold">Fila local de pré-consultas bloqueada no LIVE.</p>
-              <p>Esta sessão não lê, migra, altera nem apaga pré-consultas armazenadas no dispositivo. Use apenas fontes operacionais vinculadas à clínica; os formulários de pré-consulta e pré-retorno continuam disponíveis em memória, sem persistência local.</p>
+              <p className="font-semibold">A fila deste aparelho não é usada na sua conta.</p>
+              <p>O app não lê, migra, altera nem apaga pré-consultas guardadas neste aparelho. Use a Agenda da clínica. Os formulários de pré-consulta e pré-retorno continuam abertos, mas não ficam salvos.</p>
             </div>
           </CardContent>
         </Card>
@@ -230,7 +230,7 @@ export default function RecepcaoPage() {
           )}
           <Card data-testid="recepcao-live-tenant-source-required">
             <CardContent className="p-5 text-sm text-muted-foreground">
-              Nenhuma fila local de pré-consultas é exibida no LIVE.
+              Nenhuma fila deste aparelho é exibida na sua conta.
             </CardContent>
           </Card>
         </div>

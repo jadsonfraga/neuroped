@@ -215,7 +215,7 @@ export function RemoteIntakePanel({ patientId }: { patientId: string }) {
               Convite temporário sem acesso ao prontuário. A resposta chega cifrada e permanece pendente até revisão profissional explícita.
             </p>
           </div>
-          <Badge variant="secondary">LIVE · revisão humana</Badge>
+          <Badge variant="secondary">Revisão do profissional</Badge>
         </div>
 
         <div className="grid gap-3 md:grid-cols-[0.8fr_1.2fr_auto] md:items-end">
