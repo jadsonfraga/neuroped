@@ -17,6 +17,9 @@
  */
 
 // Denver II e ASQ-3 (retirados) → formulários SWYC Marcos (livres), um por idade.
+// J26 sem fonte (decisão do Dr., 28/12/2026): os termos das J26 substituídas
+// ("atenção compartilhada", "comunicação alternativa", "flexibilidade",
+// "inclusão escolar") levam à substituta que ficou no app.
 const SWYC_MARCOS_ALIASES = ["denver", "denver ii", "denver 2", "ddst", "denver developmental", "asq 3", "asq3", "ages and stages", "ages stages", "idades e estagios", "swyc", "marcos do desenvolvimento"];
 const swycMarcosAliases = Object.fromEntries(
   ["2m", "4m", "6m", "9m", "12m", "15m", "18m", "24m", "30m", "36m", "48m", "60m"].map((m) => [`swyc-marcos-${m}`, SWYC_MARCOS_ALIASES]),
@@ -57,7 +60,7 @@ export const scaleSearchAliases: Readonly<Record<string, readonly string[]>> = {
   // TEA
   atec: ["atec", "autism treatment evaluation"],
   "aq10-adolescente": ["autism quotient", "quociente autismo", "aq adolescente"],
-  "q-chat-10": ["qchat", "q chat", "qchat10", "q-chat"],
+  "q-chat-10": ["qchat", "q chat", "qchat10", "q-chat", "atencao compartilhada", "atencao conjunta"],
   "tea-checklists": ["ados", "ados 2", "ados2", "adi r", "adir", "gars", "gars 3", "srs", "srs 2", "srs2", "checklists autismo"],
   "tea-comportamentos": ["comportamentos atipicos", "comportamento atipico autismo"],
   "podj-tea-prime-familiar": ["podj", "podj tea", "podj familiar"],
@@ -142,7 +145,7 @@ export const scaleSearchAliases: Readonly<Record<string, readonly string[]>> = {
   gmfcs: ["gmfcs", "gross motor function", "funcao motora grossa", "classificacao pc motora"],
   macs: ["macs", "manual ability", "habilidade manual"],
   "mini-macs": ["mini macs", "minimacs"],
-  cfcs: ["cfcs", "communication function classification", "funcao comunicativa"],
+  cfcs: ["cfcs", "communication function classification", "funcao comunicativa", "comunicacao alternativa", "caa"],
   edacs: ["edacs", "eating drinking ability", "alimentacao pc"],
   bfmf: ["bfmf", "bimanual fine motor", "motor fino bimanual"],
   "viking-speech": ["viking", "viking speech", "inteligibilidade fala pc"],
@@ -192,8 +195,8 @@ export const scaleSearchAliases: Readonly<Record<string, readonly string[]>> = {
   "nexo-fam-24": ["nexo fam", "sustentabilidade familiar"],
   "ritmo-18-sdg": ["ritmo", "ritmo 18", "fadiga"],
   "trilha-20-sdg": ["trilha", "trilha 20", "autogestao", "transicao cuidado"],
-  "adapta-18-sdg": ["adapta", "adapta 18"],
-  "porta-20-sdg": ["porta", "porta 20"],
+  "adapta-18-sdg": ["adapta", "adapta 18", "flexibilidade", "flexibilidade comportamental"],
+  "porta-20-sdg": ["porta", "porta 20", "inclusao escolar", "participacao escolar"],
   "ponte-16-sdg": ["ponte 16"],
   "rota-aut-18-sdg": ["rota aut", "rota autonomia"],
 
