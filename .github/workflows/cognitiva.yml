@@ -1,0 +1,77 @@
+name: NeuroPed COGNITIVA contracts and browser proof
+on:
+  pull_request:
+    paths:
+      - client/src/features/cognitiva/**
+      - client/src/pages/cognitiva.tsx
+      - client/src/styles/tokens.css
+      - shared/cognitiva.ts
+      - shared/clinical-core.ts
+      - shared/clinicFeatures.ts
+      - functions/api/live/events/index.ts
+      - functions/api/live/intelligence.ts
+      - functions/api/clinical-core/index.ts
+      - scripts/lib/synthetic-clinical-api.mjs
+      - tests/unit/cognitiva-engine.test.ts
+      - tests/e2e/cognitiva.mjs
+      - .github/workflows/cognitiva.yml
+  push:
+    branches: [main]
+    paths:
+      - client/src/features/cognitiva/**
+      - client/src/pages/cognitiva.tsx
+      - shared/cognitiva.ts
+      - shared/clinical-core.ts
+      - shared/clinicFeatures.ts
+      - functions/api/live/events/index.ts
+      - tests/unit/cognitiva-engine.test.ts
+      - tests/e2e/cognitiva.mjs
+      - .github/workflows/cognitiva.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cognitiva-proof-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cognitiva-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Catálogo, faixas, esquema fail-closed e chave por clínica
+        run: |
+          npm run test:cognitiva
+          node --import tsx tests/unit/clinic-feature-flags.test.ts
+          node --import tsx tests/unit/route-guard-policy.test.ts
+          node tests/unit/known-routes-sync.test.mjs
+          npm run test:kid-activities
+      - name: TypeScript e lint sem bypass
+        run: |
+          npm run check
+          npm run lint
+      - name: Design, navegação e política de acesso
+        run: |
+          npm run audit:design
+          npm run audit:navigation
+          npm run audit:access
+      - name: Build real da aplicação
+        run: npm run build:client
+      - run: npx playwright install --with-deps chromium
+      - name: Jornada sintética (uma atividade por núcleo, gravação e histórico)
+        run: node tests/e2e/cognitiva.mjs
+      - name: Preservar só evidência sintética
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cognitiva-proof
+          path: /tmp/cognitiva
+          if-no-files-found: ignore
+          retention-days: 7

@@ -45,8 +45,9 @@ export default function QualidadePage() {
   const { user, accessMode } = useAuth();
   const principles = principlesFor(storageStatementForAccessMode(accessMode));
   const showAssetAudit = accessMode === "local" || user?.role === "admin";
-  // Fotos reais aprovadas (4 exatas + 4 da segunda leva): ganham moldura de
-  // retrato integral em destaque, em vez da miniatura 4/3 da grade de auditoria.
+  // Fotos reais aprovadas (exatas, segunda leva e seleção de 17/12/2026):
+  // ganham moldura de retrato integral em destaque, em vez da miniatura 4/3
+  // da grade de auditoria.
   const featuredPhotos = visualAssetRegistry.filter((asset) => asset.portrait && asset.caption);
   const [assetStatus, setAssetStatus] = useState<Record<string, boolean>>({});
   const loadedCount = useMemo(
@@ -122,7 +123,7 @@ export default function QualidadePage() {
           <div>
             <h3 className="text-base font-bold text-foreground">Fotografia do médico — fotos aprovadas</h3>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              As oito fotos reais aprovadas pelo Dr. Jadson — quatro exatas e quatro da segunda leva — em moldura de retrato integral, sem corte de cabeça ou de corpo.
+              As fotos reais aprovadas pelo Dr. Jadson — as exatas, a segunda leva e a seleção de 17/12/2026 — em moldura de retrato integral, sem corte de cabeça ou de corpo.
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

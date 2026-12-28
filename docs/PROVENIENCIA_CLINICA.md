@@ -3,10 +3,10 @@
 > Documento gerado automaticamente por `scripts/guards/validate-catalog.mjs`.
 > Não edite à mão — rode `npm run verify` para regenerar.
 
-- **Total de instrumentos:** 340
-- **Com fonte declarada:** 340 (100.0%)
+- **Total de instrumentos:** 375
+- **Com fonte declarada:** 375 (100.0%)
 - **Sem fonte declarada:** 0
-- **Aguardando validação psicométrica publicada:** 174 — em geral instrumentos autorais, que têm origem declarada mas ainda não têm estudo de validação.
+- **Aguardando validação psicométrica publicada:** 175 — em geral instrumentos autorais, que têm origem declarada mas ainda não têm estudo de validação.
 
 > As duas últimas linhas medem coisas diferentes e não se somam: um
 > instrumento pode ter fonte e ainda assim aguardar validação.
@@ -60,6 +60,7 @@
 | `easi` | EASI-NEXUS | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `ecar-si` | ECAR-SI NEXUS | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `eci-fraga-qdce` | ECI-Fraga QDCe | ECI-Fraga Escala Cognitiva Infantil - uso clínico autoral (NeuroPed EDJ) — instrumento autoral Dr. Jadson Fraga (Google Drive, 2026-07) · Documento original: https://drive.google.com/file/d/1Kv2jBMTehLw7F4qBnQHZJYQRpypRXSXW/view | não | sim |
+| `eci-fraga-qief` | ECI-Fraga QIe-F | ECI-Fraga Escala Cognitiva Infantil - uso clínico autoral (NeuroPed EDJ) — instrumento autoral Dr. Jadson Fraga (Google Drive, 2026-07) · Documento original: https://drive.google.com/file/d/1Kv2jBMTehLw7F4qBnQHZJYQRpypRXSXW/view | não | sim |
 | `ecnfaj-1` | Escala de Cefaleia Neuropediátrica Fraga Araújo Júnior | ECNFAJ-1 — Escala de Cefaleia Neuropediátrica Fraga Araújo Júnior — Versão 1.0 — instrumento autoral Dr. Jadson Fraga (Google Drive, 2026-07) · Documento original: https://drive.google.com/file/d/1tY1r9Q7p54cLxeOqDW2XpfGMaawVwoDZ/view | não | sim |
 | `ecsm` | ECSM | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `edacs` | EDACS | Sellers D et al., 2014 (EDACS) | não | não |
@@ -147,32 +148,66 @@
 | `j26-002` | Protocolo Dr. Jadson — Triagem Motora 6-12 Meses (NEXUS-002) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-003` | Protocolo Dr. Jadson — Marcos de Linguagem 0-24 Meses (NEXUS-003) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-004` | Protocolo Dr. Jadson — Cognição Precoce 0-18 Meses (NEXUS-004) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-005` | Protocolo Dr. Jadson — Regulação Sensorial Neonatal (NEXUS-005) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-007` | Protocolo Dr. Jadson — Desenvolvimento Socioemocional 0-3 Anos (NEXUS-007) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-008` | Protocolo Dr. Jadson — Motor Fino 12-36 Meses (NEXUS-008) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-009` | Protocolo Dr. Jadson — Atenção Conjunta Precoce (NEXUS-009) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-010` | Protocolo Dr. Jadson — Triagem Global 24-36 Meses (NEXUS-010) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-011` | Protocolo Dr. Jadson — Triagem Global 36-60 Meses (NEXUS-011) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-013` | Protocolo Dr. Jadson — Triagem Auditiva Funcional (NEXUS-013) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-014` | Protocolo Dr. Jadson — Triagem Visual Funcional (NEXUS-014) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-015` | Protocolo Dr. Jadson — Autonomia e Autocuidado 2-5 Anos (NEXUS-015) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-020` | Protocolo Dr. Jadson — Linguagem Pragmática TEA (NEXUS-020) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-021` | Protocolo Dr. Jadson — Atenção Conjunta TEA (NEXUS-021) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-022` | Protocolo Dr. Jadson — Teoria da Mente TEA (NEXUS-022) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-026` | Protocolo Dr. Jadson — Habilidades de Brincar TEA (NEXUS-026) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-027` | Protocolo Dr. Jadson — Comunicação Alternativa TEA (NEXUS-027) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-030` | Protocolo Dr. Jadson — Evolução Clínica TEA (NEXUS-030) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-051` | Protocolo Dr. Jadson — Flexibilidade Comportamental (NEXUS-051) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-082` | Protocolo Dr. Jadson — Linguagem Pragmática Escolar (NEXUS-082) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-083` | Protocolo Dr. Jadson — Narrativa Oral Infantil (NEXUS-083) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-084` | Protocolo Dr. Jadson — Consciência Fonológica Expandida (NEXUS-084) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-085` | Protocolo Dr. Jadson — Vocabulário em Profundidade (NEXUS-085) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-086` | Protocolo Dr. Jadson — Fluência Verbal Criança (NEXUS-086) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-089` | Protocolo Dr. Jadson — CAA Necessidades (NEXUS-089) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-090` | Protocolo Dr. Jadson — Compreensão Oral Complexa (NEXUS-090) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-091` | Protocolo Dr. Jadson — Triagem Linguagem 18-36 Meses (NEXUS-091) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-092` | Protocolo Dr. Jadson — Discurso e Linguagem Escolar (NEXUS-092) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-093` | Protocolo Dr. Jadson — Prosódia e Entonação (NEXUS-093) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-094` | Protocolo Dr. Jadson — Fluência de Leitura (NEXUS-094) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-097` | Protocolo Dr. Jadson — Expressão Escrita (NEXUS-097) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-098` | Protocolo Dr. Jadson — Habilidades de Estudo (NEXUS-098) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-101` | Protocolo Dr. Jadson — Discalculia Triagem (NEXUS-101) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-102` | Protocolo Dr. Jadson — Dificuldade de Cópia e Ditado (NEXUS-102) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-104` | Protocolo Dr. Jadson — Inclusão Escolar TEA/TDAH (NEXUS-104) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-106` | Protocolo Dr. Jadson — Motor Fino Escolar (NEXUS-106) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-107` | Protocolo Dr. Jadson — Marco Motor Grosso 1-5 Anos (NEXUS-107) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-108` | Protocolo Dr. Jadson — Integração Visomotora (NEXUS-108) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-109` | Protocolo Dr. Jadson — Apraxia e Praxia Motora (NEXUS-109) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-111` | Protocolo Dr. Jadson — Motor PC Funcional (NEXUS-111) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-112` | Protocolo Dr. Jadson — Equilíbrio e Marcha Infantil (NEXUS-112) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-113` | Protocolo Dr. Jadson — Escrita Manual Avançado (NEXUS-113) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-115` | Protocolo Dr. Jadson — Habilidades Esportivas Motor (NEXUS-115) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-117` | Protocolo Dr. Jadson — Motor Prematuro Follow-Up (NEXUS-117) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-126` | Protocolo Dr. Jadson — Dieta Sensorial Eficácia (NEXUS-126) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-130` | Protocolo Dr. Jadson — Higiene do Sono Infantil (NEXUS-130) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-136` | Protocolo Dr. Jadson — Resposta Melatonina (NEXUS-136) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-137` | Protocolo Dr. Jadson — Rotina Noturna (NEXUS-137) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-146` | Protocolo Dr. Jadson — Autonomia Alimentar (NEXUS-146) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-176` | Protocolo Dr. Jadson — Resiliência Infantil (NEXUS-176) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-180` | Protocolo Dr. Jadson — AVDs Infantis (NEXUS-180) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-181` | Protocolo Dr. Jadson — Participação Social Criança (NEXUS-181) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-184` | Protocolo Dr. Jadson — Satisfação Tratamento (NEXUS-184) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-185` | Protocolo Dr. Jadson — Engajamento Terapias (NEXUS-185) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-186` | Protocolo Dr. Jadson — Inclusão Escolar Efetiva (NEXUS-186) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-187` | Protocolo Dr. Jadson — Autonomia Adolescente Especial (NEXUS-187) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-192` | Protocolo Dr. Jadson — Método Canguru Follow-Up (NEXUS-192) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-195` | Protocolo Dr. Jadson — Prematuro Follow-Up 2 Anos (NEXUS-195) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-201` | Protocolo Dr. Jadson — Adesão Medicação Criança (NEXUS-201) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-203` | Protocolo Dr. Jadson — Comunicação Social 3-7 Anos (NEXUS-203) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-205` | Protocolo Dr. Jadson — Cognição Social TEA (NEXUS-205) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-208` | Protocolo Dr. Jadson — Habilidades de Vida Independente (NEXUS-208) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
+| `j26-210` | Protocolo Dr. Jadson — Avaliação Pós-Terapia Trimestral (NEXUS-210) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-211` | Protocolo Dr. Jadson — Evolução de Comunicação Social TEA (NEXUS-211) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-213` | Protocolo Dr. Jadson — Habilidades Adaptativas TEA Trimestral (NEXUS-213) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |
 | `j26-216` | Protocolo Dr. Jadson — Contato Visual e Atenção Conjunta TEA (NEXUS-216) | Dr. Jadson Fraga, NeuroPed — Protocolo Autoral (NEXUS) | não | não |

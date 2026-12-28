@@ -1,0 +1,58 @@
+/* Camada B (B3) — faixa ilustrativa por área-mãe.
+   CSS escopado: importado apenas por AreaIllustration.tsx.
+   Assume os tokens globais já carregados (não reimporta tokens.css). */
+
+.np-area-illustration {
+  position: relative;
+  overflow: hidden;
+  height: 7rem;
+  margin: 0;
+  border: 1px solid hsl(var(--border) / 0.7);
+  border-radius: 1.5rem;
+  box-shadow:
+    0 1px 1px hsl(var(--foreground) / 0.025),
+    0 16px 42px -34px hsl(var(--foreground) / 0.38);
+}
+
+@media (min-width: 640px) {
+  .np-area-illustration {
+    height: 9rem;
+  }
+}
+
+/* Filete dourado da assinatura, igual ao do PageHero. */
+.np-area-illustration::after {
+  content: "";
+  position: absolute;
+  inset-inline: 2rem;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    hsl(41 65% 53% / 0.72),
+    transparent
+  );
+}
+
+.np-area-illustration-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Variante "inteira": a arte tem título e legendas (Marcos do
+   Desenvolvimento, 27/12/2026), então não pode ser recortada. A faixa segue
+   a proporção da imagem (960 × 536) e fica limitada em telas largas. */
+.np-area-illustration.np-area-illustration--full {
+  height: auto;
+  aspect-ratio: 960 / 536;
+  max-width: 52rem;
+  margin-inline: auto;
+  background: hsl(var(--card));
+}
+
+.np-area-illustration--full .np-area-illustration-img {
+  object-fit: contain;
+}

@@ -26,6 +26,7 @@ import {
   visitorFingerprint,
   visitorPasswordMatches,
 } from "./_visitor";
+import { createMfaChallenge, hasActiveFactor, mfaExempt, mfaRequiredForStaff } from "./_mfa";
 
 const INVALID = { error: "Credenciais inválidas.", code: "INVALID_CREDENTIALS" };
 
@@ -176,6 +177,26 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return json(INVALID, 401);
   }
 
+  // Segundo fator: com TOTP ativo, a senha certa só abre um desafio de uso
+  // único (5 min, 5 tentativas). O contador de falhas da conta NÃO é zerado
+  // aqui — só quando o segundo fator também confere (auth/mfa/verify) — para
+  // que a senha vazada não renove as tentativas de adivinhar o código.
+  const exemptFromMfa = isReservedE2EIdentity || mfaExempt(user, env);
+  if (!exemptFromMfa) {
+    try {
+      if (await hasActiveFactor(env.DB, user.id)) {
+        const mfaToken = await createMfaChallenge(env.DB, user.id);
+        return json({ mfaRequired: true, mfaToken, methods: ["totp", "recovery"] }, 200);
+      }
+    } catch (error) {
+      console.error("[auth/login] segundo fator indisponível:", error instanceof Error ? error.name : "erro");
+      return json(
+        { error: "Sessão de autenticação indisponível.", code: "AUTH_SESSION_UNAVAILABLE" },
+        503,
+      );
+    }
+  }
+
   // Entre a leitura e este ponto a conta pode ter sido desativada/bloqueada.
   // O UPDATE condicional impede emitir sessão para um estado que deixou de valer.
   if (!(await registerSuccessfulLogin(env.DB, user))) {
@@ -189,7 +210,19 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     const tokens = await createSessionTokens(env.DB, user, secret, {
       requireNoClinicMembership: isReservedE2EIdentity,
     });
-    return json({ ...tokens, user: publicUser(user, env) }, 200);
+    // Mesmo contrato do /api/auth/me: a UI sabe já no login se a clínica exige
+    // o segundo fator e esta conta ainda não o ativou (aqui, sem fator ativo).
+    return json(
+      {
+        ...tokens,
+        user: {
+          ...publicUser(user, env),
+          mfaEnabled: false,
+          mfaEnrollmentRequired: !exemptFromMfa && mfaRequiredForStaff(env),
+        },
+      },
+      200,
+    );
   } catch (error) {
     console.error("[auth/login] não foi possível criar sessão revogável:", error);
     return json(

@@ -34,7 +34,7 @@ async function begin() {
   const hash = location.hash.slice(1);
   history.replaceState(null, "", location.pathname);
   if (!/^[A-Za-z0-9_-]{43}$/.test(hash)) {
-    status.textContent = "Abra o link do lembrete que você recebeu da clínica.";
+    status.textContent = "Abra o link do lembrete que você recebeu da clínica. Se ele chegou incompleto, peça um novo à recepção.";
     return;
   }
   token = hash;

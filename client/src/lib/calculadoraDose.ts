@@ -27,6 +27,50 @@ export interface MedDose {
   doseKind?: DoseKind;
   /** Pontos marcados para revisão médica. Nenhum valor foi alterado por eles. */
   reviewFlags?: string[];
+  /**
+   * Fonte bibliográfica e revisão médica DESTE fármaco (auditoria de
+   * 23/12/2026, P0). Nenhum fármaco tem isto preenchido: fonte, revisor e data
+   * só entram pela revisão assinada do Dr. Jadson. Enquanto faltar qualquer um
+   * dos três, a tela mostra o fármaco como "fonte não registrada · revisão
+   * pendente".
+   */
+  review?: MedReview;
+}
+
+export interface MedReview {
+  source: string | null;
+  reviewedBy: string | null;
+  /** AAAA-MM-DD */
+  reviewedAt: string | null;
+}
+
+export interface MedReviewStatus {
+  reviewed: boolean;
+  sourceLabel: string;
+  reviewLabel: string;
+  openFlags: number;
+}
+
+/**
+ * Situação de fonte e revisão de um fármaco. Só conta como revisado com fonte,
+ * revisor e data preenchidos e nenhuma pendência aberta em reviewFlags.
+ */
+export function medicationReviewStatus(med: MedDose): MedReviewStatus {
+  const source = med.review?.source?.trim() || null;
+  const reviewedBy = med.review?.reviewedBy?.trim() || null;
+  const reviewedAt = med.review?.reviewedAt?.trim() || null;
+  const openFlags = med.reviewFlags?.length ?? 0;
+  const reviewed = Boolean(source && reviewedBy && reviewedAt) && openFlags === 0;
+  return {
+    reviewed,
+    sourceLabel: source ? `Fonte: ${source}` : "Fonte deste fármaco: não registrada",
+    reviewLabel: reviewed
+      ? `Revisão: ${reviewedBy} em ${reviewedAt}`
+      : openFlags > 0
+        ? `Revisão médica pendente · ${openFlags} ${openFlags === 1 ? "pendência aberta" : "pendências abertas"}`
+        : "Revisão médica pendente",
+    openFlags,
+  };
 }
 
 export type DoseKind = "inicial" | "manutencao" | "titulacao";
@@ -319,6 +363,10 @@ export function doseKindLabel(med: MedDose): string {
 }
 
 export function formatAgeYears(years: number): string {
-  if (years < 1) return `${formatDose(Math.round(years * 12 * 10) / 10)} meses`;
-  return `${formatDose(Math.round(years * 10) / 10)} anos`;
+  if (years < 1) {
+    const months = Math.round(years * 12 * 10) / 10;
+    return `${formatDose(months)} ${months === 1 ? "mês" : "meses"}`;
+  }
+  const rounded = Math.round(years * 10) / 10;
+  return `${formatDose(rounded)} ${rounded === 1 ? "ano" : "anos"}`;
 }

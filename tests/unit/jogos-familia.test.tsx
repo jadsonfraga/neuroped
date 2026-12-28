@@ -58,10 +58,14 @@ test("motor: o modo família não mostra contagem de acertos nem cores de certo/
 test("versões originais intactas: nenhuma página da equipe usa o modo família", () => {
   for (const path of [
     "client/src/components/sonda-dez/SondaDigitalGuided.tsx",
-    "client/src/pages/pre-consulta-obs10.tsx",
     "client/src/features/visual-recognition/Workspace.tsx",
     "client/src/pages/testes-cognitivos-faixa-etaria.tsx",
   ]) assert.doesNotMatch(read(path), /audience=/, path);
+  // OBS-10 usa o registro descritivo da equipe (decisão do Dr, 21/12/2026), nunca o da família.
+  const obs10Page = read("client/src/pages/pre-consulta-obs10.tsx");
+  assert.doesNotMatch(obs10Page, /audience="familia"/);
+  assert.equal(obs10Page.match(/audience=/g)?.length, 1);
+  assert.match(obs10Page, /audience="descritivo"/);
   const app = readFileSync("client/src/App.tsx", "utf8");
   for (const route of ["/testes-diretos", "/avaliacao-pre-consulta-faixa-etaria", "/jogos-familia"]) {
     assert.ok(app.includes(`path="${route}"`) || app.includes(`"${route}"`), route);

@@ -1,8 +1,8 @@
 # Auditoria — Escalas com itens interativos (NeuroPed)
 
-> Gerado em 2026-12-16 a partir do código-fonte.
+> Gerado em 2026-12-22 a partir do código-fonte.
 > **Conteúdo gerado por IA — requer validação clínica antes de qualquer uso.**
-> Total: **354 escalas** com itens interativos: 94 autorais NEXUS, 58 instrumentos publicados, 185 de outros catálogos e 17 do motor runner (faixas por pontos).
+> Total: **344 escalas** com itens interativos: 89 autorais NEXUS, 54 instrumentos publicados, 184 de outros catálogos e 17 do motor runner (faixas por pontos).
 
 Para cada escala: confira os **itens**, as **opções de resposta** (com a pontuação usada), a **direção do escore** e as **faixas de corte**.
 Marcadores nos itens: _invertido_ (pontuação espelhada), _resposta livre_ (texto, não pontua), _opções próprias_ (substituem as da escala), _sentinela_ (alerta de segurança). O exemplo é o texto mostrado à família.
@@ -2951,53 +2951,6 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 | 65% | Sinais discretos - vigiar | amber | Alguns achados merecem seguimento, orientação e reavaliação seriada. |
 | 45% | Sinais neurológicos moderados | orange | Achados relevantes. Considere encaminhamento, imagem/exames conforme contexto e intervenção precoce. |
 | 0% | Sinais neurológicos importantes | red | Carga alta de achados neurológicos. Priorize avaliação especializada e plano de cuidado. |
-
----
-
-## hsq — HSQ
-- **Nome completo:** Home Situations Questionnaire
-- **Faixa etária:** 48–144 meses  |  **Respondente:** pais  |  **Tempo:** 5 min
-- **Descrição:** Avalia problemas de comportamento em 16 situações domésticas.
-- **Opções de resposta (pontos=rótulo):** `0=Nada (0)`  `1=Pouco (1)`  `2=Bastante (2)`  `3=Muito (3)`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
-- **Itens:** 14  |  **Domínios:** 1
-
-1. Durante as refeições
-   - Exemplo: Ex.: Observe se o comportamento aparece principalmente durante as refeições.
-2. Ao brincar sozinho
-   - Exemplo: Ex.: Observe se acontece quando a criança está brincando sozinha.
-3. Ao brincar com outras crianças
-   - Exemplo: Ex.: Observe se acontece quando ela brinca junto com outras crianças.
-4. Na hora de se vestir
-   - Exemplo: Ex.: Observe se acontece na hora de se vestir e trocar de roupa.
-5. Durante o banho/higiene
-   - Exemplo: Ex.: Observe se acontece durante o banho ou na hora da higiene.
-6. Ao assistir TV ou usar telas
-   - Exemplo: Ex.: Observe se acontece ao assistir TV ou usar celular e tablet.
-7. Quando há visitas em casa
-   - Exemplo: Ex.: Observe se acontece quando chegam visitas em casa.
-8. Em casa de outras pessoas
-   - Exemplo: Ex.: Observe se acontece quando estão na casa de outras pessoas.
-9. Em lojas ou lugares públicos
-   - Exemplo: Ex.: Observe se acontece em lojas, mercado ou outros lugares públicos.
-10. Na hora do dever de casa / atividades
-   - Exemplo: Ex.: Observe se acontece na hora do dever de casa ou das atividades escolares.
-11. Na hora de dormir
-   - Exemplo: Ex.: Observe se acontece na hora de ir para a cama dormir.
-12. No carro / transporte
-   - Exemplo: Ex.: Observe se acontece dentro do carro ou no transporte.
-13. Quando o adulto está ao telefone / ocupado
-   - Exemplo: Ex.: Observe se acontece quando o adulto está ao telefone ou ocupado com outra coisa.
-14. Ao ser contrariado ou ouvir 'não'
-   - Exemplo: Ex.: Observe se acontece quando ela é contrariada ou ouve um 'não'.
-
-**Faixas de interpretação** (situações com problema (0–42); direção: maior=pior):
-
-| ≥ % do máx. | Classificação | Cor | Descrição |
-| ---: | --- | --- | --- |
-| 40% | Gravidade alta | red | Sinais intensos e/ou frequentes. Orientar manejo comportamental e rotina; reavaliar. |
-| 15% | Gravidade leve a moderada | amber | Sinais presentes — reavaliar e acompanhar. Orientar manejo comportamental e rotina; reavaliar. |
-| 0% | Baixa gravidade | emerald | Poucos sinais neste momento. Orientar manejo comportamental e rotina; reavaliar. |
 
 ---
 
@@ -7064,7 +7017,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-005 — Protocolo Dr. Jadson — Regulação Sensorial Neonatal (NEXUS-005)
 - **Nome completo:** Protocolo de Triagem de Regulação Sensorial e Comportamental Neonatal
 - **Faixa etária:** 0–3 meses  |  **Respondente:** clinico  |  **Tempo:** 15 min
-- **Descrição:** Avalia como o recém-nascido tá respondendo aos estímulos do mundo — som, luz, toque, movimento. 20 itens observacionais pra identificar cedo alterações de processamento sensorial no neonato.
+- **Descrição:** Avalia como o recém-nascido tá respondendo aos estímulos do mundo — som, luz, toque, movimento. 12 itens observacionais pra identificar cedo alterações de processamento sensorial no neonato.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -7260,57 +7213,87 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 24–36 meses  |  **Respondente:** pais, clinico  |  **Tempo:** 12 min
 - **Descrição:** Avaliação rápida das 5 áreas — motor grosso, motor fino, linguagem expressiva, linguagem receptiva e social. Pra consulta de dois-três anos, quando a família tá com muita dúvida sobre o desenvolvimento. 30 itens.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
-- **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
-- **Itens:** 15  |  **Domínios:** 5
+- **Direção do escore:** maior=melhor  |  **Interpretação:** faixas por % do escore máximo
+- **Itens:** 30  |  **Domínios:** 5
 
 ### Domínio: Motor grosso
-1. Corre sem cair
-   - Exemplo: Ex.: corre pela sala ou pelo parque sem tropeçar e cair a toda hora.
-2. Sobe escada com apoio
-   - Exemplo: Ex.: sobe os degraus segurando no corrimão ou na mão do adulto.
-3. Chuta uma bola
-   - Exemplo: Ex.: chuta a bola parada sem perder o equilíbrio.
+1. Sobe escada alternando os pés com apoio
+   - Exemplo: Ex.: segurando no corrimão, ele sobe a escada trocando os pés?
+2. Chuta bola grande pra frente sem cair
+   - Exemplo: Ex.: ele chuta a bola para frente sem perder o equilíbrio?
+3. Corre sem cair na maioria das vezes
+   - Exemplo: Ex.: ele corre pela casa sem cair na maior parte das vezes?
+4. Pula com os dois pés saindo do chão
+   - Exemplo: Ex.: ele dá pulinhos tirando os dois pés do chão ao mesmo tempo?
+5. Sobe e desce moveis baixos com segurança
+   - Exemplo: Ex.: ele sobe e desce do sofá com segurança?
+6. Anda em ponta de pé por pelo menos 3 passos quando pedido
+   - Exemplo: Ex.: você pede e ele anda na ponta dos pés por alguns passos?
 
 ### Domínio: Motor fino
-1. Empilha 4 ou mais cubos
-   - Exemplo: Ex.: empilha quatro ou mais cubos formando uma torre que se mantém em pé.
-2. Rabisca espontaneamente
-   - Exemplo: Ex.: pega o lápis e faz rabiscos no papel por vontade própria.
-3. Vira páginas de um livro
-   - Exemplo: Ex.: folheia um livro infantil virando as páginas, mesmo que várias de uma vez.
+1. Faz torre de 6 cubos ou mais
+   - Exemplo: Ex.: ele empilha seis cubos ou mais numa torre firme?
+2. Imita tracos no papel (vertical e horizontal)
+   - Exemplo: Ex.: você faz riscos em pé e deitados e ele copia?
+3. Passa micangas ou massinha em cordao grosso
+   - Exemplo: Ex.: ele enfia contas grandes num cordão para fazer colar?
+4. Vira paginas de livro fino uma a uma
+   - Exemplo: Ex.: ele folheia um livro comum virando uma página por vez?
+5. Abre e fecha fecho de correr
+   - Exemplo: Ex.: ele consegue puxar o zíper para abrir e fechar?
+6. Desenha circulo imitando o adulto
+   - Exemplo: Ex.: você desenha um círculo e ele tenta fazer um parecido?
 
 ### Domínio: Linguagem expressiva
-1. Fala frases de 2-3 palavras
-   - Exemplo: Ex.: junta palavras como 'quer água' ou 'cadê mamãe'.
-2. Nomeia objetos comuns
-   - Exemplo: Ex.: ao ver um brinquedo, diz "bola", "cachorro" ou "copo" sem precisar de ajuda.
-3. Usa o próprio nome ou “eu”
-   - Exemplo: Ex.: diz "eu quero" ou fala o próprio nome, como "Ana comeu".
+1. Usa pelo menos 50 palavras diferentes com sentido
+   - Exemplo: Ex.: ele já usa umas cinquenta palavras diferentes no dia a dia?
+2. Combina 2 palavras regularmente (mais suco, mama não)
+   - Exemplo: Ex.: ele junta duas palavras como "quer suco" ou "mamãe não"?
+3. Faz frases de 3 palavras (quero água fria)
+   - Exemplo: Ex.: ele já monta frases de três palavras como "quero água fria"?
+4. Usa pronomes eu e meu de forma consistente
+   - Exemplo: Ex.: ele fala "eu quero" ou "é meu" corretamente?
+5. Conta o que aconteceu com frases simples
+   - Exemplo: Ex.: ele conta com frases simples o que fez no parquinho?
+6. Nomeia pelo menos 5 figuras comuns em livro
+   - Exemplo: Ex.: mostrando figuras no livro, ele nomeia pelo menos cinco delas?
 
 ### Domínio: Linguagem receptiva
-1. Segue ordens de 2 passos
-   - Exemplo: Ex.: entende "pega o sapato e traz aqui" e faz as duas coisas.
-2. Aponta figuras quando nomeadas
-   - Exemplo: Ex.: no livro, aponta o cachorro quando você pergunta "cadê o au-au?".
-3. Entende conceitos (grande/pequeno)
-   - Exemplo: Ex.: sabe mostrar qual bola é a grande e qual é a pequena.
+1. Segue instrução de 2 partes sem gesto (pega a bola e coloca na caixa)
+   - Exemplo: Ex.: você diz "pega a bola e põe na caixa" sem gestos e ele faz os dois?
+2. Entende conceitos de tamanho grande e pequeno
+   - Exemplo: Ex.: você pede a bola grande e ele escolhe a maior?
+3. Identifica 6 partes do corpo quando nomeadas
+   - Exemplo: Ex.: você pergunta cadê o pé, a mão, a orelha e ele aponta certo?
+4. Entende perguntas simples com onde e o que
+   - Exemplo: Ex.: você pergunta "onde está o papai?" e ele responde ou aponta?
+5. Segue instrução negativa simples (não pega isso)
+   - Exemplo: Ex.: você diz "não pega isso" e ele obedece?
+6. Aponta pra figuras de ações simples em livro (menino correndo)
+   - Exemplo: Ex.: você pergunta "quem está correndo?" no livro e ele aponta a figura?
 
-### Domínio: Social
-1. Brinca perto de outras crianças
-   - Exemplo: Ex.: brinca ao lado de outras crianças no parquinho, mesmo cada uma no seu.
-2. Imita tarefas do dia a dia
-   - Exemplo: Ex.: finge varrer o chão ou passar pano imitando os adultos de casa.
-3. Faz de conta (boneca, telefone)
-   - Exemplo: Ex.: pega um bloco e finge que é telefone, ou dá comida à boneca.
+### Domínio: Social e autocuidado
+1. Come com colher com pouco derramamento
+   - Exemplo: Ex.: ele come sozinho com a colher derramando pouca comida?
+2. Bebe em copo sem tampa
+   - Exemplo: Ex.: ele bebe no copo comum sem entornar tudo?
+3. Tenta tirar roupa simples (meias, sapatos)
+   - Exemplo: Ex.: ele tenta tirar as meias ou os sapatos sozinho?
+4. Brinca do lado de outras crianças (jogo paralelo)
+   - Exemplo: Ex.: ele brinca ao lado de outras crianças, mesmo cada um no seu?
+5. Imita atividades domésticas em brincar simbólico
+   - Exemplo: Ex.: ele finge varrer, cozinhar ou falar ao telefone brincando?
+6. Pede pra usar o banheiro ou avisa quando já foi
+   - Exemplo: Ex.: ele avisa que quer fazer xixi ou que já fez?
 
-**Faixas de interpretação** (Triagem global 24–36 meses; direção: não declarada):
+**Faixas de interpretação** (Global 24-36m; direção: maior=melhor):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 85% | Desenvolvimento adequado para a idade | emerald | A maioria dos marcos esperados está presente. Mantenha o acompanhamento de rotina e a estimulação no dia a dia. Triagem não substitui avaliação clínica. |
-| 65% | Em desenvolvimento — vigiar e reavaliar | amber | Vários marcos já aparecem, mas alguns ainda estão emergindo. Reforce a estimulação e reavalie em 1–2 meses. Se houver outros sinais de alerta, antecipe a avaliação. |
-| 45% | Sinais de alerta — reavaliar em curto prazo | orange | Há marcos importantes ainda ausentes para a faixa etária. Recomenda-se reavaliação dirigida em curto prazo e considerar encaminhamento para estimulação/avaliação especializada. |
-| 0% | Atraso provável — investigar e encaminhar | red | Muitos marcos esperados estão ausentes. Recomenda-se investigação e encaminhamento para avaliação especializada (neuropediatria e/ou terapias). Está é uma triagem, não um diagnóstico. |
+| 85% | Desenvolvimento adequado | emerald | Desenvolvimento adequado |
+| 65% | Em desenvolvimento - vigiar | amber | Em desenvolvimento - vigiar |
+| 45% | Sinais de alerta | orange | Sinais de alerta |
+| 0% | Atraso provável | red | Atraso provável |
 
 ---
 
@@ -7319,116 +7302,87 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 - **Faixa etária:** 36–60 meses  |  **Respondente:** pais, clinico  |  **Tempo:** 12 min
 - **Descrição:** Checklist pré-escolar das 5 áreas do desenvolvimento. Inclui itens de autonomia, linguagem narrativa e raciocínio básico. Muito útil antes da entrada na escola. 30 itens, resposta rápida.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
-- **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
-- **Itens:** 15  |  **Domínios:** 5
+- **Direção do escore:** maior=melhor  |  **Interpretação:** faixas por % do escore máximo
+- **Itens:** 30  |  **Domínios:** 5
 
-### Domínio: Motor grosso
-1. Pula em um pé só
-   - Exemplo: Ex.: consegue dar pulinhos apoiada em apenas um pé.
-2. Sobe escada alternando os pés
-   - Exemplo: Ex.: sobe a escada colocando um pé em cada degrau, sem juntar os pés.
-3. Equilibra-se brevemente em um pé
-   - Exemplo: Ex.: fica parada em um pé só por alguns segundos sem se apoiar.
+### Domínio: Motor e coordenação
+1. Sobe escada alternando os pés sem apoio
+   - Exemplo: Ex.: ele sobe a escada trocando os pés sem se segurar?
+2. Pula num só pé por pelo menos 2 saltos
+   - Exemplo: Ex.: ele consegue pular em um pé só duas ou mais vezes?
+3. Anda sobre linha reta sem cair
+   - Exemplo: Ex.: ele anda sobre uma linha no chão mantendo o equilíbrio?
+4. Chuta bola com precisão em direção determinada
+   - Exemplo: Ex.: ele chuta a bola mirando para onde quer?
+5. Anda de triciclo ou bicicleta com rodinhas
+   - Exemplo: Ex.: ele pedala o triciclo ou a bicicleta com rodinhas?
+6. Pula de um degrau baixo com os dois pés
+   - Exemplo: Ex.: ele pula de um degrau baixo caindo com os dois pés juntos?
 
-### Domínio: Motor fino
-1. Copia um círculo ou uma cruz
-   - Exemplo: Ex.: olha um desenho de círculo ou cruz e tenta copiá-lo no papel.
-2. Usa a tesoura
-   - Exemplo: Ex.: segura a tesoura sem ponta e corta uma tira de papel.
-3. Veste-se com pouca ajuda
-   - Exemplo: Ex.: veste a camiseta e o short quase sozinha, pedindo pouca ajuda.
+### Domínio: Motor fino e grafismo
+1. Recorta papel com tesoura de ponta arredondada
+   - Exemplo: Ex.: ele corta o papel com a tesourinha sem cortes de ponta?
+2. Copia um circulo reconhecível
+   - Exemplo: Ex.: você desenha um círculo e ele copia um que dá para reconhecer?
+3. Copia uma cruz reconhecível
+   - Exemplo: Ex.: você faz uma cruz e ele consegue copiar?
+4. Desenha figura humana com pelo menos 3 partes
+   - Exemplo: Ex.: ele desenha uma pessoa com cabeça, corpo e pernas, por exemplo?
+5. Escreve algumas letras do próprio nome com modelo
+   - Exemplo: Ex.: com o nome à vista, ele copia algumas letras dele?
+6. Encaixa pecas de quebra-cabeça de 6-8 pecas
+   - Exemplo: Ex.: ele monta um quebra-cabeça de seis a oito peças?
 
-### Domínio: Linguagem
-1. Conta uma história curta
-   - Exemplo: Ex.: conta o que fez no parque, com começo, meio e fim simples.
-2. Fala frases completas
-   - Exemplo: Ex.: fala frases como "eu quero mais suco, mamãe".
-3. Faz perguntas
-   - Exemplo: Ex.: pergunta "o que é isso?" ou "onde está o papai?".
+### Domínio: Linguagem e comunicação
+1. Faz perguntas com por que e como
+   - Exemplo: Ex.: ele pergunta "por que?" e "como?" com frequência?
+2. Conta história de livro com suas próprias palavras
+   - Exemplo: Ex.: ele reconta a historinha do livro do jeito dele?
+3. Usa plural e passado na maioria das vezes corretamente
+   - Exemplo: Ex.: ele fala "os cachorros" e "eu comi" corretamente na maioria das vezes?
+4. Diz seu nome completo quando perguntado
+   - Exemplo: Ex.: você pergunta o nome dele e ele diz o nome completo?
+5. Descreve função de objetos comuns (pra que serve o garfo)
+   - Exemplo: Ex.: você pergunta para que serve o garfo e ele explica?
+6. Mantem conversa de 3 ou mais trocas de turno
+   - Exemplo: Ex.: ele mantém um papo de ida e volta por várias falas?
 
-### Domínio: Cognição
-1. Entende conceitos (cores, números)
-   - Exemplo: Ex.: nomeia cores como azul e vermelho e conta até três.
-2. Segue ordens de 3 passos
-   - Exemplo: Ex.: cumpre "pega o copo, joga fora e senta na cadeira" na ordem.
-3. Entende “por quê”
-   - Exemplo: Ex.: responde de forma simples quando você pergunta "por que você chorou?".
+### Domínio: Cognição e aprendizagem pre-escolar
+1. Conta de 1 a 10 de memória
+   - Exemplo: Ex.: ele conta de um a dez de cor?
+2. Identifica pelo menos 4 cores básicas
+   - Exemplo: Ex.: você aponta e ele nomeia vermelho, azul, amarelo e verde?
+3. Identifica algumas letras do próprio nome
+   - Exemplo: Ex.: ele reconhece algumas letras do próprio nome?
+4. Compreende conceitos espaciais básicos (em cima, embaixo, dentro, fora)
+   - Exemplo: Ex.: você pede para pôr o brinquedo embaixo da mesa e ele faz?
+5. Entende o conceito de igual e diferente em objetos
+   - Exemplo: Ex.: ele aponta qual objeto é igual e qual é diferente?
+6. Forma categorias simples (animais, comidas, brinquedos)
+   - Exemplo: Ex.: ele separa as figuras em grupos de animais, comidas e brinquedos?
 
-### Domínio: Autonomia e social
-1. Usa o banheiro sozinha
-   - Exemplo: Ex.: vai ao banheiro, faz xixi e cocô sozinha, sem precisar de fralda.
-2. Brinca cooperativamente
-   - Exemplo: Ex.: monta um quebra-cabeça junto com um amiguinho, dividindo as peças.
-3. Espera a vez
-   - Exemplo: Ex.: espera sua vez para descer no escorregador sem empurrar.
+### Domínio: Social e autonomia
+1. Usa banheiro de forma independente durante o dia
+   - Exemplo: Ex.: ele vai ao banheiro sozinho durante o dia?
+2. Lava mãos sozinho com supervisão
+   - Exemplo: Ex.: ele lava as mãos sozinho, só com você por perto?
+3. Veste roupas simples com pouca ajuda
+   - Exemplo: Ex.: ele veste uma camiseta ou short com pouca ajuda?
+4. Brinca em grupo com crianças da mesma idade
+   - Exemplo: Ex.: ele brinca junto com outras crianças da idade dele?
+5. Espera sua vez em jogo simples
+   - Exemplo: Ex.: num joguinho de revezar, ele espera a vez dele?
+6. Demonstra empatia ao ver colega machucado
+   - Exemplo: Ex.: ao ver um coleguinha se machucar, ele se preocupa ou tenta ajudar?
 
-**Faixas de interpretação** (Triagem global 36–60 meses; direção: não declarada):
-
-| ≥ % do máx. | Classificação | Cor | Descrição |
-| ---: | --- | --- | --- |
-| 85% | Desenvolvimento adequado para a idade | emerald | A maioria dos marcos esperados está presente. Mantenha o acompanhamento de rotina e a estimulação no dia a dia. Triagem não substitui avaliação clínica. |
-| 65% | Em desenvolvimento — vigiar e reavaliar | amber | Vários marcos já aparecem, mas alguns ainda estão emergindo. Reforce a estimulação e reavalie em 1–2 meses. Se houver outros sinais de alerta, antecipe a avaliação. |
-| 45% | Sinais de alerta — reavaliar em curto prazo | orange | Há marcos importantes ainda ausentes para a faixa etária. Recomenda-se reavaliação dirigida em curto prazo e considerar encaminhamento para estimulação/avaliação especializada. |
-| 0% | Atraso provável — investigar e encaminhar | red | Muitos marcos esperados estão ausentes. Recomenda-se investigação e encaminhamento para avaliação especializada (neuropediatria e/ou terapias). Está é uma triagem, não um diagnóstico. |
-
----
-
-## j26-012 — Protocolo Dr. Jadson — Portage Adaptado NE (NEXUS-012)
-- **Nome completo:** Protocolo de Estimulação e Triagem Tipo Portage Adaptado ao Nordeste Brasileiro
-- **Faixa etária:** 0–72 meses  |  **Respondente:** pais, clinico  |  **Tempo:** 20 min
-- **Descrição:** Versão adaptada à realidade do Nordeste do guia de estimulação precoce. 40 itens organizados por faixa etária, em linguagem acessível pra famílias de baixa escolaridade. O Dr. Jadson usa como referência de estimulação domiciliar.
-- **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
-- **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
-- **Itens:** 15  |  **Domínios:** 5
-
-### Domínio: Socialização
-1. Interage e busca o outro
-   - Exemplo: Ex.: procura o adulto para mostrar algo ou chamar para brincar.
-2. Brinca com outras crianças
-   - Exemplo: Ex.: participa de brincadeiras junto com outras crianças, como pega-pega.
-3. Demonstra afeto
-   - Exemplo: Ex.: dá abraços, beijos e diz que gosta dos pais e dos irmãos.
-
-### Domínio: Linguagem
-1. Comunica o que quer
-   - Exemplo: Ex.: consegue avisar quando está com fome, sede ou quer um brinquedo.
-2. Fala conforme a idade
-   - Exemplo: Ex.: fala com clareza e quantidade de palavras esperadas para a idade dela.
-3. Entende ordens
-   - Exemplo: Ex.: compreende pedidos como "guarda os brinquedos" e obedece.
-
-### Domínio: Autocuidado
-1. Come e bebe com a autonomia da idade
-   - Exemplo: Ex.: come com garfo e bebe no copo sozinha, conforme esperado para a idade.
-2. Veste-se conforme a idade
-   - Exemplo: Ex.: coloca a roupa e o casaco sozinha, no nível esperado para a idade.
-3. Faz a higiene conforme a idade
-   - Exemplo: Ex.: lava as mãos e escova os dentes conforme o esperado para a idade.
-
-### Domínio: Cognição
-1. Resolve problemas simples
-   - Exemplo: Ex.: quando a peça não encaixa, tenta virá-la ou buscar outra.
-2. Reconhece formas/cores/números conforme a idade
-   - Exemplo: Ex.: identifica quadrado, a cor verde e conta objetos, conforme a idade.
-3. Brinca de faz de conta
-   - Exemplo: Ex.: brinca de super-herói, de médico ou de fazer comidinha.
-
-### Domínio: Motor
-1. Tem motor grosso adequado
-   - Exemplo: Ex.: corre, pula e sobe sem cair mais do que o esperado para a idade.
-2. Tem motor fino adequado
-   - Exemplo: Ex.: segura o lápis e encaixa peças pequenas com boa destreza.
-3. Coordena os movimentos
-   - Exemplo: Ex.: chuta a bola e pega objetos sem se atrapalhar com os movimentos.
-
-**Faixas de interpretação** (Triagem tipo Portage (maior = mais marcos); direção: não declarada):
+**Faixas de interpretação** (Global 36-60m; direção: maior=melhor):
 
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
-| 85% | Desenvolvimento adequado para a idade | emerald | A maioria dos marcos esperados está presente. Mantenha o acompanhamento de rotina e a estimulação no dia a dia. Triagem não substitui avaliação clínica. |
-| 65% | Em desenvolvimento — vigiar e reavaliar | amber | Vários marcos já aparecem, mas alguns ainda estão emergindo. Reforce a estimulação e reavalie em 1–2 meses. Se houver outros sinais de alerta, antecipe a avaliação. |
-| 45% | Sinais de alerta — reavaliar em curto prazo | orange | Há marcos importantes ainda ausentes para a faixa etária. Recomenda-se reavaliação dirigida em curto prazo e considerar encaminhamento para estimulação/avaliação especializada. |
-| 0% | Atraso provável — investigar e encaminhar | red | Muitos marcos esperados estão ausentes. Recomenda-se investigação e encaminhamento para avaliação especializada (neuropediatria e/ou terapias). Está é uma triagem, não um diagnóstico. |
+| 85% | Desenvolvimento adequado | emerald | Desenvolvimento adequado |
+| 65% | Em desenvolvimento - vigiar | amber | Em desenvolvimento - vigiar |
+| 45% | Sinais de alerta | orange | Sinais de alerta |
+| 0% | Atraso provável | red | Atraso provável |
 
 ---
 
@@ -7575,7 +7529,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-020 — Protocolo Dr. Jadson — Linguagem Pragmática TEA (NEXUS-020)
 - **Nome completo:** Protocolo de Avaliação da Linguagem Pragmática e Comunicação Funcional em TEA
 - **Faixa etária:** 36–144 meses  |  **Respondente:** clinico, professor  |  **Tempo:** 15 min
-- **Descrição:** Checa se a criança usa a linguagem pra se comunicar de verdade — pedir, comentar, perguntar, responder. 20 itens observacionais que avaliam a função comunicativa além da forma da fala.
+- **Descrição:** Checa se a criança usa a linguagem pra se comunicar de verdade — pedir, comentar, perguntar, responder. 14 itens observacionais que avaliam a função comunicativa além da forma da fala.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 14  |  **Domínios:** 1
@@ -7623,7 +7577,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-021 — Protocolo Dr. Jadson — Atenção Conjunta TEA (NEXUS-021)
 - **Nome completo:** Protocolo Expandido de Avaliação da Atenção Conjunta em TEA
 - **Faixa etária:** 12–72 meses  |  **Respondente:** clinico, pais  |  **Tempo:** 12 min
-- **Descrição:** Avaliação detalhada dos comportamentos de atenção compartilhada — apontar declarativo, seguir olhar, mostrar objetos. Fundamental no diagnóstico precoce. 16 itens observacionais divididos por nível de desenvolvimento.
+- **Descrição:** Avaliação detalhada dos comportamentos de atenção compartilhada — apontar declarativo, seguir olhar, mostrar objetos. Fundamental no diagnóstico precoce. 12 itens observacionais divididos por nível de desenvolvimento.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -7711,7 +7665,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-026 — Protocolo Dr. Jadson — Habilidades de Brincar TEA (NEXUS-026)
 - **Nome completo:** Protocolo de Avaliação das Habilidades de Brincar em Crianças com TEA
 - **Faixa etária:** 18–72 meses  |  **Respondente:** clinico, pais  |  **Tempo:** 15 min
-- **Descrição:** Observa como a criança brinca — se é só funcional, se tem jogo simbólico, se inclui outras crianças. 20 itens observacionais que o terapeuta e os pais preenchem. Brincar é a janela do desenvolvimento.
+- **Descrição:** Observa como a criança brinca — se é só funcional, se tem jogo simbólico, se inclui outras crianças. 12 itens observacionais que o terapeuta e os pais preenchem. Brincar é a janela do desenvolvimento.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -7755,7 +7709,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-027 — Protocolo Dr. Jadson — Comunicação Alternativa TEA (NEXUS-027)
 - **Nome completo:** Protocolo de Avaliação de Necessidades de Comunicação Alternativa e Aumentativa em TEA
 - **Faixa etária:** 24–216 meses  |  **Respondente:** clinico, pais  |  **Tempo:** 15 min
-- **Descrição:** Avalia se a criança não-verbal ou minimamente verbal precisa de CAA — PECS, tablet, prancha de comunicação. 18 itens que investigam intenção comunicativa, receptividade e funções comunicativas atuais.
+- **Descrição:** Avalia se a criança não-verbal ou minimamente verbal precisa de CAA — PECS, tablet, prancha de comunicação. 12 itens que investigam intenção comunicativa, receptividade e funções comunicativas atuais.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -7866,7 +7820,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-051 — Protocolo Dr. Jadson — Flexibilidade Comportamental (NEXUS-051)
 - **Nome completo:** Protocolo de Avaliação da Flexibilidade Cognitivo-Comportamental em Crianças
 - **Faixa etária:** 48–144 meses  |  **Respondente:** pais, professor  |  **Tempo:** 10 min
-- **Descrição:** Avalia se a criança consegue mudar de plano quando precisa — se a rotina muda, se as regras mudam, se o resultado não é o esperado. 16 itens de flexibilidade adaptativa no cotidiano.
+- **Descrição:** Avalia se a criança consegue mudar de plano quando precisa — se a rotina muda, se as regras mudam, se o resultado não é o esperado. 12 itens de flexibilidade adaptativa no cotidiano.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -7910,7 +7864,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-082 — Protocolo Dr. Jadson — Linguagem Pragmática Escolar (NEXUS-082)
 - **Nome completo:** Protocolo de Avaliação da Linguagem Pragmática em Contexto Escolar
 - **Faixa etária:** 48–144 meses  |  **Respondente:** professor, clinico  |  **Tempo:** 15 min
-- **Descrição:** Avalia se a criança usa a linguagem pra se relacionar de verdade na escola — pede ajuda, entende piadas, faz trocas conversacionais, interpreta metáforas. 20 itens observacionais do professor e do fonoaudiólogo.
+- **Descrição:** Avalia se a criança usa a linguagem pra se relacionar de verdade na escola — pede ajuda, entende piadas, faz trocas conversacionais, interpreta metáforas. 12 itens observacionais do professor e do fonoaudiólogo.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -8130,7 +8084,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-089 — Protocolo Dr. Jadson — CAA Necessidades (NEXUS-089)
 - **Nome completo:** Protocolo de Avaliação de Necessidades de Comunicação Alternativa e Aumentativa
 - **Faixa etária:** 24–216 meses  |  **Respondente:** clinico, pais  |  **Tempo:** 15 min
-- **Descrição:** Avalia se a criança não-verbal vai se beneficiar de CAA — prancha, PECS, app no tablet. 18 itens sobre intenção comunicativa, receptividade, habilidades motoras para uso de dispositivos.
+- **Descrição:** Avalia se a criança não-verbal vai se beneficiar de CAA — prancha, PECS, app no tablet. 12 itens sobre intenção comunicativa, receptividade, habilidades motoras para uso de dispositivos.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -8258,7 +8212,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-092 — Protocolo Dr. Jadson — Discurso e Linguagem Escolar (NEXUS-092)
 - **Nome completo:** Protocolo de Avaliação do Discurso e Habilidades de Linguagem Acadêmica
 - **Faixa etária:** 72–168 meses  |  **Respondente:** professor, clinico  |  **Tempo:** 15 min
-- **Descrição:** Avalia como a criança usa a linguagem na escola — explica, argumenta, descreve, relata. 20 itens observacionais do professor sobre linguagem acadêmica em sala de aula.
+- **Descrição:** Avalia como a criança usa a linguagem na escola — explica, argumenta, descreve, relata. 12 itens observacionais do professor sobre linguagem acadêmica em sala de aula.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -8302,7 +8256,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-093 — Protocolo Dr. Jadson — Prosódia e Entonação (NEXUS-093)
 - **Nome completo:** Protocolo de Avaliação da Prosódia, Entonação e Suprassegmentos da Fala
 - **Faixa etária:** 36–144 meses  |  **Respondente:** clinico  |  **Tempo:** 12 min
-- **Descrição:** Avalia o ritmo, a entonação e a musicalidade da fala — flat, monótona, exagerada. Muito relevante em TEA. 16 itens observacionais que o fonoaudiólogo e o neuropediatra avaliam juntos.
+- **Descrição:** Avalia o ritmo, a entonação e a musicalidade da fala — flat, monótona, exagerada. Muito relevante em TEA. 12 itens observacionais que o fonoaudiólogo e o neuropediatra avaliam juntos.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -8390,7 +8344,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-097 — Protocolo Dr. Jadson — Expressão Escrita (NEXUS-097)
 - **Nome completo:** Protocolo de Avaliação da Expressão Escrita e Disgrafia
 - **Faixa etária:** 72–168 meses  |  **Respondente:** clinico, professor  |  **Tempo:** 15 min
-- **Descrição:** Avalia a letra, a organização espacial, a composição de frases e parágrafos. 20 itens de expressão escrita e 12 de avaliação da caligrafia. Diferencia disgrafia de falta de prática.
+- **Descrição:** Avalia a letra, a organização espacial, a composição de frases e parágrafos. 12 itens de expressão escrita e 12 de avaliação da caligrafia. Diferencia disgrafia de falta de prática.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -8434,7 +8388,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-098 — Protocolo Dr. Jadson — Habilidades de Estudo (NEXUS-098)
 - **Nome completo:** Protocolo de Avaliação das Habilidades de Estudo e Organização Acadêmica
 - **Faixa etária:** 96–216 meses  |  **Respondente:** autoaplicavel, pais  |  **Tempo:** 10 min
-- **Descrição:** Avalia se a criança sabe estudar — como organiza o material, se faz resumo, se consegue rever o que aprendeu, se planeja a semana de provas. 16 itens de habilidades de estudo. Muito útil no Nordeste escolar.
+- **Descrição:** Avalia se a criança sabe estudar — como organiza o material, se faz resumo, se consegue rever o que aprendeu, se planeja a semana de provas. 12 itens de habilidades de estudo. Muito útil no Nordeste escolar.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -8566,7 +8520,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-104 — Protocolo Dr. Jadson — Inclusão Escolar TEA/TDAH (NEXUS-104)
 - **Nome completo:** Protocolo de Avaliação do Sucesso da Inclusão Escolar em Crianças com NEE
 - **Faixa etária:** 48–192 meses  |  **Respondente:** professor, pais  |  **Tempo:** 10 min
-- **Descrição:** Avalia se a inclusão tá funcionando — a escola tá fazendo adaptações, o professor tá entendendo, a criança tá avançando. 18 itens pra relatório de acompanhamento da inclusão escolar. Muito necessário no Nordeste.
+- **Descrição:** Avalia se a inclusão tá funcionando — a escola tá fazendo adaptações, o professor tá entendendo, a criança tá avançando. 12 itens pra relatório de acompanhamento da inclusão escolar. Muito necessário no Nordeste.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -8610,7 +8564,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-106 — Protocolo Dr. Jadson — Motor Fino Escolar (NEXUS-106)
 - **Nome completo:** Protocolo de Avaliação das Habilidades de Motor Fino em Contexto Escolar
 - **Faixa etária:** 48–144 meses  |  **Respondente:** professor, clinico  |  **Tempo:** 12 min
-- **Descrição:** Avalia como a criança usa as mãos na escola — pega no lápis certo, recorta, cola, escreve. 16 itens de motor fino com foco nas atividades escolares. Muito útil antes de encaminhar pra terapia ocupacional.
+- **Descrição:** Avalia como a criança usa as mãos na escola — pega no lápis certo, recorta, cola, escreve. 12 itens de motor fino com foco nas atividades escolares. Muito útil antes de encaminhar pra terapia ocupacional.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -8786,7 +8740,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-111 — Protocolo Dr. Jadson — Motor PC Funcional (NEXUS-111)
 - **Nome completo:** Protocolo de Avaliação Funcional do Motor em Paralisia Cerebral
 - **Faixa etária:** 0–216 meses  |  **Respondente:** clinico  |  **Tempo:** 20 min
-- **Descrição:** Avalia a função motora grossa e fina da criança com PC no contexto do dia a dia — sentar, transferir, caminhar, manipular objetos. 24 itens de funcionalidade motora. Base pra planejamento das terapias.
+- **Descrição:** Avalia a função motora grossa e fina da criança com PC no contexto do dia a dia — sentar, transferir, caminhar, manipular objetos. 12 itens de funcionalidade motora. Base pra planejamento das terapias.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -8874,7 +8828,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-113 — Protocolo Dr. Jadson — Escrita Manual Avançado (NEXUS-113)
 - **Nome completo:** Protocolo Avançado de Avaliação da Escrita Manual e Disgrafia
 - **Faixa etária:** 72–168 meses  |  **Respondente:** clinico, professor  |  **Tempo:** 20 min
-- **Descrição:** Avaliação detalhada da caligrafia — pressão no papel, velocidade, espaçamento, inclinação, tamanho das letras. 20 itens qualitativos de escrita manual. Importante antes de liberar computador na escola.
+- **Descrição:** Avaliação detalhada da caligrafia — pressão no papel, velocidade, espaçamento, inclinação, tamanho das letras. 12 itens qualitativos de escrita manual. Importante antes de liberar computador na escola.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -8918,7 +8872,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-115 — Protocolo Dr. Jadson — Habilidades Esportivas Motor (NEXUS-115)
 - **Nome completo:** Protocolo de Avaliação de Habilidades Motoras para Práticas Esportivas
 - **Faixa etária:** 60–168 meses  |  **Respondente:** pais, professor  |  **Tempo:** 8 min
-- **Descrição:** Avalia se a criança consegue participar de esportes e brincadeiras coletivas — correr, pular corda, pegar bola, nadar. 14 itens de habilidades motoras esportivas. Importante pro desenvolvimento social e emocional.
+- **Descrição:** Avalia se a criança consegue participar de esportes e brincadeiras coletivas — correr, pular corda, pegar bola, nadar. 12 itens de habilidades motoras esportivas. Importante pro desenvolvimento social e emocional.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -8962,7 +8916,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-117 — Protocolo Dr. Jadson — Motor Prematuro Follow-Up (NEXUS-117)
 - **Nome completo:** Protocolo de Acompanhamento Motor de Prematuros nos Primeiros 2 Anos
 - **Faixa etária:** 0–24 meses  |  **Respondente:** clinico  |  **Tempo:** 15 min
-- **Descrição:** Acompanha o desenvolvimento motor do prematuro pela idade corrigida — marcos esperados pra cada mês, sinais de alerta para PC. 20 itens observacionais que o Dr. Jadson aplica em cada retorno do prematuro.
+- **Descrição:** Acompanha o desenvolvimento motor do prematuro pela idade corrigida — marcos esperados pra cada mês, sinais de alerta para PC. 12 itens observacionais que o Dr. Jadson aplica em cada retorno do prematuro.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -9006,7 +8960,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-126 — Protocolo Dr. Jadson — Dieta Sensorial Eficácia (NEXUS-126)
 - **Nome completo:** Protocolo de Monitorização da Eficácia da Dieta Sensorial em Crianças
 - **Faixa etária:** 24–144 meses  |  **Respondente:** pais, clinico  |  **Tempo:** 8 min
-- **Descrição:** Acompanha se as estratégias de integração sensorial prescritas pelo TO estão funcionando em casa e na escola. 14 itens de eficácia das intervenções sensoriais. Aplicado mensalmente.
+- **Descrição:** Acompanha se as estratégias de integração sensorial prescritas pelo TO estão funcionando em casa e na escola. 12 itens de eficácia das intervenções sensoriais. Aplicado mensalmente.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -9050,7 +9004,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-130 — Protocolo Dr. Jadson — Higiene do Sono Infantil (NEXUS-130)
 - **Nome completo:** Protocolo de Avaliação e Orientação de Higiene do Sono em Crianças
 - **Faixa etária:** 12–144 meses  |  **Respondente:** pais  |  **Tempo:** 8 min
-- **Descrição:** Avalia as práticas de sono da família — horário fixo, rituais de dormir, luz, barulho, tela antes de dormir. 14 itens de higiene do sono que os pais respondem. Base pra orientação antes de indicar melatonina.
+- **Descrição:** Avalia as práticas de sono da família — horário fixo, rituais de dormir, luz, barulho, tela antes de dormir. 12 itens de higiene do sono que os pais respondem. Base pra orientação antes de indicar melatonina.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -9226,7 +9180,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-176 — Protocolo Dr. Jadson — Resiliência Infantil (NEXUS-176)
 - **Nome completo:** Protocolo de Avaliação de Resiliência e Fatores Protetores em Crianças
 - **Faixa etária:** 60–216 meses  |  **Respondente:** pais, clinico  |  **Tempo:** 10 min
-- **Descrição:** Avalia os fatores protetores da criança — vínculo seguro, escola que apoia, ao menos um adulto de confiança, sentido de propósito. 16 itens de resiliência que orientam o plano terapêutico multidisciplinar.
+- **Descrição:** Avalia os fatores protetores da criança — vínculo seguro, escola que apoia, ao menos um adulto de confiança, sentido de propósito. 12 itens de resiliência que orientam o plano terapêutico multidisciplinar.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -9270,7 +9224,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-180 — Protocolo Dr. Jadson — AVDs Infantis (NEXUS-180)
 - **Nome completo:** Protocolo de Avaliação das Atividades de Vida Diária em Crianças com Necessidades Especiais
 - **Faixa etária:** 24–216 meses  |  **Respondente:** pais, clinico  |  **Tempo:** 15 min
-- **Descrição:** Avalia as atividades diárias — higiene, vestir, comer, locomoção, comunicação. 24 itens de funcionalidade para crianças com PC, TEA, DI e outras condições neurodesenvolvimentais.
+- **Descrição:** Avalia as atividades diárias — higiene, vestir, comer, locomoção, comunicação. 12 itens de funcionalidade para crianças com PC, TEA, DI e outras condições neurodesenvolvimentais.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -9314,7 +9268,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-181 — Protocolo Dr. Jadson — Participação Social Criança (NEXUS-181)
 - **Nome completo:** Protocolo de Avaliação da Participação Social em Crianças com Necessidades Especiais
 - **Faixa etária:** 48–216 meses  |  **Respondente:** pais  |  **Tempo:** 10 min
-- **Descrição:** Avalia se a criança com necessidades especiais tá participando de festas, brincadeiras, esportes, escola, família. 16 itens de participação social que são metas importantes das intervenções terapêuticas.
+- **Descrição:** Avalia se a criança com necessidades especiais tá participando de festas, brincadeiras, esportes, escola, família. 12 itens de participação social que são metas importantes das intervenções terapêuticas.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -9402,7 +9356,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-185 — Protocolo Dr. Jadson — Engajamento Terapias (NEXUS-185)
 - **Nome completo:** Protocolo de Avaliação do Engajamento nas Terapias e Barreiras de Acesso
 - **Faixa etária:** 0–216 meses  |  **Respondente:** pais  |  **Tempo:** 8 min
-- **Descrição:** Avalia se a família tá conseguindo manter as terapias — frequência, transporte, custos, resistência da criança, evolução percebida. 14 itens sobre barreiras e facilitadores do engajamento terapêutico no Nordeste.
+- **Descrição:** Avalia se a família tá conseguindo manter as terapias — frequência, transporte, custos, resistência da criança, evolução percebida. 12 itens sobre barreiras e facilitadores do engajamento terapêutico no Nordeste.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -9446,7 +9400,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-186 — Protocolo Dr. Jadson — Inclusão Escolar Efetiva (NEXUS-186)
 - **Nome completo:** Protocolo de Avaliação do Sucesso da Inclusão Escolar e Participação Ativa
 - **Faixa etária:** 48–192 meses  |  **Respondente:** professor, pais  |  **Tempo:** 10 min
-- **Descrição:** Avalia se a inclusão tá sendo real — a criança tem amigos, participa das aulas, o professor faz adaptações, o AEE funciona. 18 itens de inclusão efetiva pra usar nas reuniões com a escola.
+- **Descrição:** Avalia se a inclusão tá sendo real — a criança tem amigos, participa das aulas, o professor faz adaptações, o AEE funciona. 12 itens de inclusão efetiva pra usar nas reuniões com a escola.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -9490,7 +9444,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-187 — Protocolo Dr. Jadson — Autonomia Adolescente Especial (NEXUS-187)
 - **Nome completo:** Protocolo de Avaliação da Autonomia e Projeto de Vida do Adolescente com NEE
 - **Faixa etária:** 144–216 meses  |  **Respondente:** clinico, pais  |  **Tempo:** 15 min
-- **Descrição:** Avalia onde está e para onde vai o adolescente com necessidade especial — autonomia nas AVDs, projeto profissional, vida social, sexualidade, moradia futura. 20 itens de projeto de vida.
+- **Descrição:** Avalia onde está e para onde vai o adolescente com necessidade especial — autonomia nas AVDs, projeto profissional, vida social, sexualidade, moradia futura. 12 itens de projeto de vida.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -9531,98 +9485,10 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 
 ---
 
-## j26-189 — Protocolo Dr. Jadson — Funcionalidade PC GMFCS (NEXUS-189)
-- **Nome completo:** Protocolo Expandido de Avaliação Funcional para Criança com Paralisia Cerebral
-- **Faixa etária:** 0–216 meses  |  **Respondente:** clinico  |  **Tempo:** 20 min
-- **Descrição:** Avaliação funcional integrada da criança com PC — motor grosso (GMFCS), motor fino (MACS), comunicação (CFCS), alimentação (EDACS), cognição. 30 itens de funcionalidade global para relatório e planejamento.
-- **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
-- **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
-- **Itens:** 12  |  **Domínios:** 1
-
-1. Controla a cabeça e o tronco
-   - Exemplo: Ex.: Observe se sustenta a cabeça e mantém o tronco firme ao ser posicionada.
-2. Senta-se com a estabilidade possível
-   - Exemplo: Ex.: Observe se consegue ficar sentada com a estabilidade possível para o nível dela.
-3. Faz transferências com a assistência esperada
-   - Exemplo: Ex.: Observe se passa da cadeira para a cama com a ajuda esperada.
-4. Desloca-se pelo ambiente (anda, cadeira, engatinha)
-   - Exemplo: Ex.: Observe como se desloca: andando, engatinhando ou na cadeira de rodas.
-5. Caminha em casa conforme o nível
-   - Exemplo: Ex.: Observe se caminha dentro de casa conforme o nível motor dela.
-6. Caminha fora de casa ou na comunidade conforme o nível
-   - Exemplo: Ex.: Observe se caminha na rua ou na comunidade conforme o nível motor.
-7. Sobe e desce superfícies ou degraus conforme o nível
-   - Exemplo: Ex.: Observe se sobe e desce degraus ou rampas conforme o nível dela.
-8. Usa as mãos para tarefas funcionais
-   - Exemplo: Ex.: Observe se usa as mãos para tarefas úteis, como segurar objetos e manipular.
-9. Usa dispositivos ou órteses de forma efetiva
-   - Exemplo: Ex.: Observe se usa órteses ou andador de forma que realmente ajude no dia a dia.
-10. Participa de atividades físicas adaptadas
-   - Exemplo: Ex.: Observe se participa de atividades físicas adaptadas, como natação ou jogos.
-11. Mantém posturas funcionais ao longo do dia
-   - Exemplo: Ex.: consegue ficar sentado à mesa e em pé para brincar sem se cansar demais.
-12. Tem a mobilidade necessária para a rotina
-   - Exemplo: Ex.: move-se pela casa e troca de posição sem depender totalmente de ajuda.
-
-**Faixas de interpretação** (Funcionalidade motora na PC (maior = melhor); direção: não declarada):
-
-| ≥ % do máx. | Classificação | Cor | Descrição |
-| ---: | --- | --- | --- |
-| 85% | Desenvolvimento adequado para a idade | emerald | A maioria dos marcos esperados está presente. Mantenha o acompanhamento de rotina e a estimulação no dia a dia. Triagem não substitui avaliação clínica. |
-| 65% | Em desenvolvimento — vigiar e reavaliar | amber | Vários marcos já aparecem, mas alguns ainda estão emergindo. Reforce a estimulação e reavalie em 1–2 meses. Se houver outros sinais de alerta, antecipe a avaliação. |
-| 45% | Sinais de alerta — reavaliar em curto prazo | orange | Há marcos importantes ainda ausentes para a faixa etária. Recomenda-se reavaliação dirigida em curto prazo e considerar encaminhamento para estimulação/avaliação especializada. |
-| 0% | Atraso provável — investigar e encaminhar | red | Muitos marcos esperados estão ausentes. Recomenda-se investigação e encaminhamento para avaliação especializada (neuropediatria e/ou terapias). Está é uma triagem, não um diagnóstico. |
-
----
-
-## j26-191 — Protocolo Dr. Jadson — Prontidão Alimentar Prematuro (NEXUS-191)
-- **Nome completo:** Protocolo de Avaliação da Prontidão para Alimentação Oral do Prematuro
-- **Faixa etária:** 0–4 meses  |  **Respondente:** clinico  |  **Tempo:** 10 min
-- **Descrição:** Avalia se o prematuro está pronto pra sair da sonda e começar a sugar — estado de alerta, reflexo de sucção, coordenação sucção-deglutição-respiração. 14 itens de prontidão alimentar usados na UTIN.
-- **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
-- **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
-- **Itens:** 12  |  **Domínios:** 1
-
-1. Mantém estado de alerta adequado
-   - Exemplo: Ex.: fica desperto e atento durante a mamada ou a brincadeira, sem apagar toda hora.
-2. Tem estabilidade respiratória
-   - Exemplo: Ex.: respira de forma regular, sem pausas longas ou esforço visível no peito.
-3. Tem reflexo de sucção presente
-   - Exemplo: Ex.: ao encostar o dedo ou o bico na boca, o bebê começa a sugar.
-4. Coordena sucção e deglutição
-   - Exemplo: Ex.: consegue sugar e depois engolir o leite sem deixar escorrer pela boca.
-5. Coordena sucção, deglutição e respiração
-   - Exemplo: Ex.: mama, engole e respira em ritmo, sem precisar parar ofegante.
-6. Mantém a saturação durante a tentativa
-   - Exemplo: Ex.: o oxímetro mantém a saturação boa enquanto o bebê tenta mamar.
-7. Não engasga nem aspira nas tentativas
-   - Exemplo: Ex.: mama sem tossir, engasgar ou ficar roxo durante a tentativa.
-8. Demonstra sinais de fome ou procura
-   - Exemplo: Ex.: fica inquieto, leva a mão à boca ou vira procurando o peito quando está com fome.
-9. Tem tônus oral adequado
-   - Exemplo: Ex.: observar se lábios e língua têm força adequada, sem ficarem moles ou tensos demais.
-10. Ganha peso de forma adequada
-   - Exemplo: Ex.: nas pesagens, o bebê ganha alguns gramas por dia de forma constante.
-11. Tolera o volume oferecido
-   - Exemplo: Ex.: aceita a quantidade de leite oferecida sem vomitar ou ficar muito distendido.
-12. Mostra prontidão para retirar a sonda
-   - Exemplo: Ex.: já mama o suficiente pela boca, sinalizando que a sonda pode ser retirada.
-
-**Faixas de interpretação** (Prontidão alimentar (maior = mais pronto); direção: não declarada):
-
-| ≥ % do máx. | Classificação | Cor | Descrição |
-| ---: | --- | --- | --- |
-| 85% | Desenvolvimento adequado para a idade | emerald | A maioria dos marcos esperados está presente. Mantenha o acompanhamento de rotina e a estimulação no dia a dia. Triagem não substitui avaliação clínica. |
-| 65% | Em desenvolvimento — vigiar e reavaliar | amber | Vários marcos já aparecem, mas alguns ainda estão emergindo. Reforce a estimulação e reavalie em 1–2 meses. Se houver outros sinais de alerta, antecipe a avaliação. |
-| 45% | Sinais de alerta — reavaliar em curto prazo | orange | Há marcos importantes ainda ausentes para a faixa etária. Recomenda-se reavaliação dirigida em curto prazo e considerar encaminhamento para estimulação/avaliação especializada. |
-| 0% | Atraso provável — investigar e encaminhar | red | Muitos marcos esperados estão ausentes. Recomenda-se investigação e encaminhamento para avaliação especializada (neuropediatria e/ou terapias). Está é uma triagem, não um diagnóstico. |
-
----
-
 ## j26-192 — Protocolo Dr. Jadson — Método Canguru Follow-Up (NEXUS-192)
 - **Nome completo:** Protocolo de Monitorização e Follow-Up do Método Canguru em Prematuros
 - **Faixa etária:** 0–6 meses  |  **Respondente:** pais, clinico  |  **Tempo:** 8 min
-- **Descrição:** Acompanha a família que fez Canguru na UTIN — vínculo, amamentação, percepção dos pais sobre o desenvolvimento do bebê. 14 itens de monitorização mensal até os 6 meses de vida corrigida.
+- **Descrição:** Acompanha a família que fez Canguru na UTIN — vínculo, amamentação, percepção dos pais sobre o desenvolvimento do bebê. 12 itens de monitorização mensal até os 6 meses de vida corrigida.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -9663,54 +9529,10 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 
 ---
 
-## j26-194 — Protocolo Dr. Jadson — Alta UTIN Prontidão (NEXUS-194)
-- **Nome completo:** Protocolo de Avaliação de Prontidão para Alta da UTIN e Transição para Casa
-- **Faixa etária:** 0–4 meses  |  **Respondente:** clinico, pais  |  **Tempo:** 15 min
-- **Descrição:** Avalia se o prematuro e a família estão prontos pra alta — alimentação suficiente, temperatura estável, mãe treinada, rede de apoio. 20 itens de prontidão para alta. Reduz reinternações.
-- **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
-- **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
-- **Itens:** 12  |  **Domínios:** 1
-
-1. O bebê se alimenta o suficiente por via oral
-   - Exemplo: Ex.: consegue toda a alimentação pela boca, sem precisar de sonda.
-2. Mantém a temperatura estável fora da incubadora
-   - Exemplo: Ex.: mantém a temperatura no berço comum, sem a incubadora.
-3. Tem ganho de peso consistente
-   - Exemplo: Ex.: o peso sobe de forma constante ao longo das semanas.
-4. Tem estabilidade respiratória e cardíaca
-   - Exemplo: Ex.: batimentos e respiração ficam estáveis, sem alarmes frequentes nos monitores.
-5. Não tem mais episódios de apneia significativos
-   - Exemplo: Ex.: já não faz pausas longas na respiração que exijam estímulo.
-6. A mãe ou o pai foi treinado(a) nos cuidados
-   - Exemplo: Ex.: a mãe ou o pai já sabe dar banho, medicar e cuidar do bebê em casa.
-7. A família sabe reconhecer sinais de alerta
-   - Exemplo: Ex.: sabe identificar febre, respiração difícil ou o bebê muito molinho e procurar ajuda.
-8. A amamentação ou a alimentação está estabelecida
-   - Exemplo: Ex.: o bebê mama bem e a rotina de alimentação está firme.
-9. Há rede de apoio em casa
-   - Exemplo: Ex.: em casa há familiares que ajudam nos cuidados do dia a dia.
-10. Os retornos e o seguimento estão agendados
-   - Exemplo: Ex.: as consultas de retorno e exames já estão agendados na alta.
-11. As medicações de casa estão organizadas
-   - Exemplo: Ex.: os remédios de casa estão separados, com horários e doses anotados.
-12. No geral, bebê e família estão prontos para a alta
-   - Exemplo: Ex.: de modo geral, bebê e família reúnem condições para ir para casa.
-
-**Faixas de interpretação** (Prontidão para alta (maior = mais pronto); direção: não declarada):
-
-| ≥ % do máx. | Classificação | Cor | Descrição |
-| ---: | --- | --- | --- |
-| 85% | Desenvolvimento adequado para a idade | emerald | A maioria dos marcos esperados está presente. Mantenha o acompanhamento de rotina e a estimulação no dia a dia. Triagem não substitui avaliação clínica. |
-| 65% | Em desenvolvimento — vigiar e reavaliar | amber | Vários marcos já aparecem, mas alguns ainda estão emergindo. Reforce a estimulação e reavalie em 1–2 meses. Se houver outros sinais de alerta, antecipe a avaliação. |
-| 45% | Sinais de alerta — reavaliar em curto prazo | orange | Há marcos importantes ainda ausentes para a faixa etária. Recomenda-se reavaliação dirigida em curto prazo e considerar encaminhamento para estimulação/avaliação especializada. |
-| 0% | Atraso provável — investigar e encaminhar | red | Muitos marcos esperados estão ausentes. Recomenda-se investigação e encaminhamento para avaliação especializada (neuropediatria e/ou terapias). Está é uma triagem, não um diagnóstico. |
-
----
-
 ## j26-195 — Protocolo Dr. Jadson — Prematuro Follow-Up 2 Anos (NEXUS-195)
 - **Nome completo:** Protocolo de Seguimento do Neurodesenvolvimento do Prematuro aos 2 Anos Corrigidos
 - **Faixa etária:** 0–30 meses  |  **Respondente:** clinico  |  **Tempo:** 20 min
-- **Descrição:** Avaliação completa do prematuro aos 2 anos de idade corrigida — motor grosso, motor fino, linguagem, cognitivo, social. 30 itens com pontos de corte específicos para prematuros. Usado no ambulatório de follow-up.
+- **Descrição:** Avaliação completa do prematuro aos 2 anos de idade corrigida — motor grosso, motor fino, linguagem, cognitivo, social. 12 itens descritivos, sem ponto de corte. Usado no ambulatório de follow-up.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -9754,7 +9576,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-201 — Protocolo Dr. Jadson — Adesão Medicação Criança (NEXUS-201)
 - **Nome completo:** Protocolo de Avaliação da Adesão ao Tratamento Farmacológico em Crianças
 - **Faixa etária:** 36–216 meses  |  **Respondente:** pais  |  **Tempo:** 8 min
-- **Descrição:** Avalia se a família está conseguindo dar o remédio certinho — horário, dose, dificuldade de engolir, custo, esquecimento. 14 itens de adesão que orientam estratégias de melhora da aderência ao tratamento.
+- **Descrição:** Avalia se a família está conseguindo dar o remédio certinho — horário, dose, dificuldade de engolir, custo, esquecimento. 12 itens de adesão que orientam estratégias de melhora da aderência ao tratamento.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -9798,7 +9620,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-203 — Protocolo Dr. Jadson — Comunicação Social 3-7 Anos (NEXUS-203)
 - **Nome completo:** Protocolo de Avaliação da Comunicação Social em Crianças de 3 a 7 Anos
 - **Faixa etária:** 36–84 meses  |  **Respondente:** professor, pais  |  **Tempo:** 10 min
-- **Descrição:** Avalia as habilidades de comunicação social no pré-escolar e no início do ensino fundamental — turnos na conversa, assunto compartilhado, pedido de ajuda, resposta ao nome. 18 itens que identificam risco de TEA e TOL antes do diagnóstico formal.
+- **Descrição:** Avalia as habilidades de comunicação social no pré-escolar e no início do ensino fundamental — turnos na conversa, assunto compartilhado, pedido de ajuda, resposta ao nome. 12 itens que identificam risco de TEA e TOL antes do diagnóstico formal.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -9886,7 +9708,7 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 ## j26-208 — Protocolo Dr. Jadson — Habilidades de Vida Independente (NEXUS-208)
 - **Nome completo:** Protocolo de Avaliação das Habilidades de Vida Independente em Adolescentes com DI ou TEA
 - **Faixa etária:** 144–216 meses  |  **Respondente:** pais, clinico  |  **Tempo:** 20 min
-- **Descrição:** Avalia o que o adolescente com DI ou TEA consegue fazer sozinho — usar o ônibus, fazer uma compra, preparar um lanche, usar o celular com segurança. 24 itens de habilidades de vida independente pra planejar a transição para a vida adulta.
+- **Descrição:** Avalia o que o adolescente com DI ou TEA consegue fazer sozinho — usar o ônibus, fazer uma compra, preparar um lanche, usar o celular com segurança. 12 itens de habilidades de vida independente pra planejar a transição para a vida adulta.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -9927,54 +9749,10 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 
 ---
 
-## j26-209 — Protocolo Dr. Jadson — Saúde Sexual Adolescente NEE (NEXUS-209)
-- **Nome completo:** Protocolo de Avaliação de Educação e Saúde Sexual em Adolescentes com Necessidades Especiais
-- **Faixa etária:** 144–216 meses  |  **Respondente:** clinico, pais  |  **Tempo:** 15 min
-- **Descrição:** Avalia o conhecimento do adolescente com TEA ou DI sobre sexualidade, privacidade corporal, relacionamentos saudáveis, risco de abuso. 18 itens que orientam a educação sexual adaptada às necessidades especiais.
-- **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
-- **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
-- **Itens:** 12  |  **Domínios:** 1
-
-1. Conhece as partes do corpo e a privacidade corporal
-   - Exemplo: Ex.: nomeia as partes do corpo e entende que partes íntimas são privadas.
-2. Diferência toque adequado de inadequado
-   - Exemplo: Ex.: entende que um abraço combinado é ok, mas tocar as partes íntimas não é.
-3. Sabe dizer “não” a toques indesejados
-   - Exemplo: Ex.: consegue dizer 'não' e se afastar quando um toque a incomoda.
-4. Sabe a quem recorrer se algo errado acontecer
-   - Exemplo: Ex.: sabe contar para a mãe, o professor ou um adulto de confiança se algo ruim ocorrer.
-5. Entende noções de puberdade e mudanças do corpo
-   - Exemplo: Ex.: entende que na puberdade o corpo muda, como o surgimento de pelos e a menstruação.
-6. Tem noções de relacionamentos saudáveis
-   - Exemplo: Ex.: entende que numa amizade ou namoro há respeito, e ninguém deve forçar nada.
-7. Entende limites e consentimento (no nível possível)
-   - Exemplo: Ex.: entende, no seu nível, que só vale se os dois quiserem e sem obrigar ninguém.
-8. Tem a sua privacidade respeitada e compreende a dos outros
-   - Exemplo: Ex.: pede privacidade para se trocar e também respeita a porta fechada dos outros.
-9. Conhece riscos básicos (abuso, exposição online)
-   - Exemplo: Ex.: sabe que não deve enviar fotos íntimas nem aceitar segredos que a assustem.
-10. Recebe educação sexual adaptada
-   - Exemplo: Ex.: recebe explicações sobre o corpo e a sexualidade adaptadas à sua compreensão.
-11. Comunica desconfortos relacionados ao corpo
-   - Exemplo: Ex.: consegue avisar quando algo no corpo dói, coça ou a deixa desconfortável.
-12. Tem proteção e orientação adequadas
-   - Exemplo: Ex.: observar se a criança recebe supervisão e orientação adequadas dos cuidadores.
-
-**Faixas de interpretação** (Saúde sexual e proteção (maior = melhor); direção: não declarada):
-
-| ≥ % do máx. | Classificação | Cor | Descrição |
-| ---: | --- | --- | --- |
-| 85% | Desenvolvimento adequado para a idade | emerald | A maioria dos marcos esperados está presente. Mantenha o acompanhamento de rotina e a estimulação no dia a dia. Triagem não substitui avaliação clínica. |
-| 65% | Em desenvolvimento — vigiar e reavaliar | amber | Vários marcos já aparecem, mas alguns ainda estão emergindo. Reforce a estimulação e reavalie em 1–2 meses. Se houver outros sinais de alerta, antecipe a avaliação. |
-| 45% | Sinais de alerta — reavaliar em curto prazo | orange | Há marcos importantes ainda ausentes para a faixa etária. Recomenda-se reavaliação dirigida em curto prazo e considerar encaminhamento para estimulação/avaliação especializada. |
-| 0% | Atraso provável — investigar e encaminhar | red | Muitos marcos esperados estão ausentes. Recomenda-se investigação e encaminhamento para avaliação especializada (neuropediatria e/ou terapias). Está é uma triagem, não um diagnóstico. |
-
----
-
 ## j26-210 — Protocolo Dr. Jadson — Avaliação Pós-Terapia Trimestral (NEXUS-210)
 - **Nome completo:** Protocolo Trimestral de Avaliação de Evolução Clínica Pós-Intervenção Multidisciplinar
 - **Faixa etária:** 0–216 meses  |  **Respondente:** pais, clinico  |  **Tempo:** 15 min
-- **Descrição:** Aplicado a cada 3 meses no retorno com o Dr. Jadson — avalia evolução nas áreas tratadas, metas alcançadas, necessidade de ajuste no plano terapêutico. 24 itens genéricos adaptados à condição principal da criança. Base pra relatório de acompanhamento.
+- **Descrição:** Aplicado a cada 3 meses no retorno com o Dr. Jadson — avalia evolução nas áreas tratadas, metas alcançadas, necessidade de ajuste no plano terapêutico. 12 itens genéricos adaptados à condição principal da criança. Base pra relatório de acompanhamento.
 - **Opções de resposta (pontos=rótulo):** `0=Ainda não`  `1=Às vezes / começando`  `2=Sim, já faz`
 - **Direção do escore:** não declarada  |  **Interpretação:** faixas por % do escore máximo
 - **Itens:** 12  |  **Domínios:** 1
@@ -11168,51 +10946,6 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 | ≥ % do máx. | Classificação | Cor | Descrição |
 | ---: | --- | --- | --- |
 | 0% | Registro descritivo — sem classificação diagnóstica | amber | O aplicativo registra as respostas por extenso. A apuração numérica é manual: NO não recebe zero, domínio incompleto não é somado e a soma global só existe com todos os itens válidos. Compare longitudinalmente apenas o mesmo formulário, versão, respondente e ambiente. |
-
----
-
-## mfq — MFQ
-- **Nome completo:** Mood and Feelings Questionnaire
-- **Faixa etária:** 72–216 meses  |  **Respondente:** autoaplicavel, pais  |  **Tempo:** 10 min
-- **Descrição:** 33 itens avaliando humor depressivo nas últimas 2 semanas.
-- **Opções de resposta (pontos=rótulo):** `0=Não é verdade`  `1=Às vezes verdade`  `2=Verdade`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
-- **Itens:** 13  |  **Domínios:** 1
-
-1. Eu me senti muito triste ou infeliz
-   - Exemplo: Ex.: Passar o dia de baixo astral, com vontade de chorar.
-2. Eu não consegui aproveitar nada (não senti prazer nas coisas)
-   - Exemplo: Ex.: Nem as brincadeiras favoritas deram alegria ou vontade.
-3. Eu me senti tão cansado(a) que fiquei só sentado(a) sem fazer nada
-   - Exemplo: Ex.: Sentir o corpo pesado e ficar parado, sem energia para nada.
-4. Eu fiquei muito inquieto(a)
-   - Exemplo: Ex.: Não conseguir ficar parado, agitado o tempo todo.
-5. Eu senti que não valia nada
-   - Exemplo: Ex.: Achar que não sirvo para nada e não sou importante.
-6. Eu chorei muito
-   - Exemplo: Ex.: Chorar com facilidade, várias vezes ao dia.
-7. Eu tive dificuldade de pensar ou de me concentrar
-   - Exemplo: Ex.: Não conseguir prestar atenção na tarefa da escola.
-8. Eu não gostei de mim mesmo(a)
-   - Exemplo: Ex.: Não gostar do próprio jeito de ser.
-9. Eu achei que eu era uma pessoa ruim
-   - Exemplo: Ex.: Sentir-se uma pessoa ruim, mesmo sem motivo.
-10. Eu me senti sozinho(a)
-   - Exemplo: Ex.: Sentir-se sozinho, mesmo perto de outras pessoas.
-11. Eu pensei que ninguém me amava de verdade
-   - Exemplo: Ex.: Achar que ninguém gosta de mim de verdade.
-12. Eu achei que eu nunca seria tão bom(boa) quanto outras pessoas
-   - Exemplo: Ex.: Achar que nunca vou ser tão bom quanto os colegas.
-13. Eu senti que fazia tudo errado
-   - Exemplo: Ex.: Sentir que erro em tudo o que tento fazer.
-
-**Faixas de interpretação** (Escore SMFQ (0–26); direção: maior=pior):
-
-| ≥ % do máx. | Classificação | Cor | Descrição |
-| ---: | --- | --- | --- |
-| 0% | Sintomas mínimos | emerald | Escore <8: poucos sintomas depressivos nas últimas duas semanas. |
-| 30% | Sintomas leves / subliminares | amber | Escore 8–11: monitorar e reavaliar; considerar contexto e estressores. |
-| 46% | Possível depressão | red | Escore ≥12: triagem positiva — avaliação clínica para confirmar e conduzir. |
 
 ---
 
@@ -15115,42 +14848,6 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 
 ---
 
-## pediatric-feeding-q — Pediatric Feeding Q
-- **Nome completo:** Pediatric Feeding Questionnaire
-- **Faixa etária:** 6–24 meses  |  **Respondente:** pais  |  **Tempo:** 5–10 min
-- **Descrição:** Questionário para problemas de alimentação em lactentes 6-24 meses (23 itens).
-- **Opções de resposta (pontos=rótulo):** `0=Nunca ou raramente`  `1=Às vezes (1–2x/semana)`  `2=Frequentemente (3–4x/semana)`  `3=Quase sempre (diariamente)`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
-- **Itens:** 8  |  **Domínios:** 1
-
-1. Recusa a refeição: vira o rosto, fecha a boca, empurra a colher.
-   - Exemplo: Ex.: fecha a boca e vira a cara já na primeira colherada.
-2. Aceita pouquíssima variedade de alimentos para a idade.
-   - Exemplo: Ex.: só aceita 4–5 alimentos e recusa qualquer novidade.
-3. As refeições demoram mais de 30 minutos ou viram uma 'batalha'.
-   - Exemplo: Ex.: cada refeição é longa, com choro e negociação.
-4. Engasga, tosse ou vomita durante as refeições.
-   - Exemplo: Ex.: ânsia ou vômito ao provar pedaços novos.
-5. Travou na transição de texturas (não evoluiu de papinha para amassados/pedaços).
-   - Exemplo: Ex.: com 15 meses ainda só aceita alimentos liquidificados.
-6. Só come distraído(a) (telas, brinquedo, andando pela casa).
-   - Exemplo: Ex.: sem o desenho favorito, não abre a boca.
-7. A quantidade que come parece pequena e preocupa quanto ao ganho de peso.
-   - Exemplo: Ex.: poucas colheradas e o peso anda 'parado' na curva.
-8. Os cuidadores sentem estresse ou aflição na hora de alimentar.
-   - Exemplo: Ex.: a hora da comida virou o momento mais tenso do dia.
-
-**Faixas de interpretação** (Alimentação do lactente — total (0–24); direção: maior=pior):
-
-| ≥ % do máx. | Classificação | Cor | Descrição |
-| ---: | --- | --- | --- |
-| 0% | Sem sinais relevantes | emerald | Padrão dentro do esperado no período observado. Manter acompanhamento de rotina. Triagem não substitui avaliação clínica. |
-| 25% | Atenção — observar e reavaliar | amber | Alguns sinais presentes. Orientar família/escola, observar por 4–8 semanas e reavaliar; levar o resultado à consulta. |
-| 50% | Alterações moderadas — investigar | orange | Sinais frequentes com provável impacto funcional. Discutir com o clínico para investigação dirigida e plano de cuidado. |
-| 75% | Alterações importantes — priorizar avaliação | red | Sinais intensos e persistentes. Priorizar avaliação clínica detalhada e plano de intervenção. |
-
----
-
 ## pedmidas — PedMIDAS
 - **Nome completo:** Pediatric Migraine Disability Assessment
 - **Faixa etária:** 72–216 meses  |  **Respondente:** autoaplicavel, pais  |  **Tempo:** 5 min
@@ -16004,55 +15701,6 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 
 ---
 
-## ppp — PPP
-- **Nome completo:** Paediatric Pain Profile
-- **Faixa etária:** 12–216 meses  |  **Respondente:** pais, clinico  |  **Tempo:** 5 min
-- **Descrição:** 20 itens comportamentais para avaliação de dor em crianças com deficiência intelectual ou comunicação limitada.
-- **Opções de resposta (pontos=rótulo):** `0=Nada (0)`  `1=Pouco (1)`  `2=Bastante (2)`  `3=Muito (3)`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
-- **Itens:** 15  |  **Domínios:** 1
-
-1. Choramingou, gemeu ou vocalizou sofrimento
-   - Exemplo: Ex.: Emitiu gemidos, choramingos ou sons de queixa demonstrando desconforto.
-2. Ficou agitado ou inquieto sem se acalmar
-   - Exemplo: Ex.: Ficou remexendo, sem parar quieto e sem conseguir se acalmar.
-3. Expressão facial de dor (testa franzida, olhos apertados)
-   - Exemplo: Ex.: Observe se está de testa franzida e olhos apertados, com cara de dor.
-4. Chorou e foi difícil de consolar
-   - Exemplo: Ex.: Chorou e foi muito difícil consolar, mesmo com colo e carinho.
-5. Ficou mais quieto ou retraído que o habitual
-   - Exemplo: Ex.: Ficou mais calado e retraído do que é o seu normal.
-6. Enrijeceu o corpo ou aumentou o tônus muscular
-   - Exemplo: Ex.: Observe se o corpo está endurecido e tenso, com os músculos contraídos.
-7. Fez caretas ou estremeceu ao ser tocado/movido
-   - Exemplo: Ex.: Faz careta ou se encolhe quando é tocado ou mudado de posição.
-8. Protegeu ou evitou mexer numa parte do corpo
-   - Exemplo: Ex.: Protege uma parte do corpo, como o braço, evitando que a toquem ou movam.
-9. Dormiu mal / sono interrompido
-   - Exemplo: Ex.: Dormiu mal, com o sono interrompido várias vezes durante a noite.
-10. Comeu ou bebeu menos que o habitual
-   - Exemplo: Ex.: Comeu e bebeu menos do que costuma nas refeições.
-11. Sudorese, palidez ou mudança de cor
-   - Exemplo: Ex.: Observe se está suando, pálido ou com a pele mudando de cor.
-12. Movimentos de defesa (afastar, empurrar) ao manuseio
-   - Exemplo: Ex.: Empurra ou afasta suas mãos quando você tenta cuidar ou manuseá-lo.
-13. Ranger de dentes, morder ou autoestimulação aumentada
-   - Exemplo: Ex.: Range os dentes, morde ou aumenta os movimentos repetitivos de autoestímulo.
-14. Parecia sofrido mesmo em repouso
-   - Exemplo: Ex.: Mesmo deitado e parado, mantém uma expressão de sofrimento.
-15. Não se interessou pelo ambiente/brincadeira como de costume
-   - Exemplo: Ex.: Não se interessou pelos brinquedos nem pelo ambiente como costuma fazer.
-
-**Faixas de interpretação** (sinais de dor (0–60); direção: maior=pior):
-
-| ≥ % do máx. | Classificação | Cor | Descrição |
-| ---: | --- | --- | --- |
-| 40% | Gravidade alta | red | Sinais intensos e/ou frequentes. Considerar analgesia/medidas de conforto e reavaliar. |
-| 20% | Gravidade leve a moderada | amber | Sinais presentes — reavaliar e acompanhar. Considerar analgesia/medidas de conforto e reavaliar. |
-| 0% | Baixa gravidade | emerald | Poucos sinais neste momento. Considerar analgesia/medidas de conforto e reavaliar. |
-
----
-
 ## prime-screen — PRIME Screen
 - **Nome completo:** PRIME Screen for Psychosis Risk
 - **Faixa etária:** 144–216 meses  |  **Respondente:** autoaplicavel  |  **Tempo:** 10 min
@@ -16442,117 +16090,6 @@ Marque na planilha `escalas-autorais-itens.csv` o que aprova/corrige.
 | 25% | Atenção — observar e reavaliar | amber | Alguns sinais presentes. Orientar família/escola, observar por 4–8 semanas e levar o resultado à consulta. |
 | 50% | Alterações moderadas — investigar | orange | Sinais frequentes com provável impacto funcional. Discutir com o clínico para investigação dirigida. |
 | 75% | Alterações importantes — priorizar avaliação | red | Sinais intensos e persistentes. Priorizar avaliação clínica detalhada e plano de intervenção. |
-
----
-
-## rcads — RCADS
-- **Nome completo:** Revised Children's Anxiety and Depression Scale
-- **Faixa etária:** 96–216 meses  |  **Respondente:** autoaplicavel, pais, crianca  |  **Tempo:** 10 min
-- **Descrição:** Ansiedade (generalizada, separação, pânico, social, fobia) + Depressão.
-Respondentes: Criança (8+) e Pais (5+). 47 itens. Mais abrangente que SCARED.
-
-EXEMPLOS:
-1. ANSIEDADE GENERALIZADA — "Você se preocupa muito?"
-   📌 Escala: Nunca (0) → Às vezes (1) → Frequentemente (2) → Sempre (3)
-
-2. TRANSTORNO DE PÂNICO — "Você sente desconforto no peito quando fica nervoso?"
-   📌 Exemplo: Palpitações, tremores, falta de ar, tonturas
-
-3. DEPRESSÃO — "Você se sente triste ou infeliz?"
-   📌 Exemplo: Apatia, isolamento, perda de interesse, choro
-
-4. FOBIA SOCIAL — "Você tem medo de falar em apresentação?"
-   📌 Exemplo: Recusa participar, muito nervoso, quer sair da aula
-
-AUTORRELATO VS PAIS:
-Crianças frequentemente mascaram ansiedade em casa (aparentam estar bem)
-Autorrelato adolescente é MAIS CONFIÁVEL que relato de pais
-→ Compare: Se pais marcam 15 mas criança marca 40 = criança está mascarando
-→ Confie mais no autorrelato em adolescentes
-- **Opções de resposta (pontos=rótulo):** `0=Nunca/quase nunca`  `1=Às vezes`  `2=Frequentemente`  `3=Quase sempre`
-- **Direção do escore:** maior=pior  |  **Interpretação:** faixas por % do escore máximo
-- **Itens:** 30  |  **Domínios:** 6
-
-### Domínio: Ansiedade de separação
-1. Sofrimento ao separar-se de cuidadores
-   - Exemplo: Ex.: Chora e sofre muito toda vez que precisa se separar dos pais.
-2. Medo de perder ou algo acontecer aos cuidadores
-   - Exemplo: Ex.: Teme constantemente que algo aconteça e ela perca os pais.
-3. Evita dormir/sair sem cuidador
-   - Exemplo: Ex.: Recusa dormir na casa de amigos ou sair sem um dos cuidadores.
-4. Preocupação antes de separações
-   - Exemplo: Ex.: Fica preocupada e agitada bem antes de uma separação prevista.
-5. Busca checagem/reasseguramento
-   - Exemplo: Ex.: Pergunta várias vezes se está tudo bem, buscando ser tranquilizada.
-
-### Domínio: Ansiedade social
-1. Medo de parecer inadequado
-   - Exemplo: Ex.: Tem medo constante de agir de forma errada ou parecer inadequada.
-2. Evita desempenho público
-   - Exemplo: Ex.: Evita apresentar trabalhos ou falar na frente da turma.
-3. Ansiedade com pessoas novas
-   - Exemplo: Ex.: Fica muito ansiosa ao conhecer pessoas novas.
-4. Medo de ser ridicularizado
-   - Exemplo: Ex.: Tem medo intenso de ser motivo de piada ou de ser zombada.
-5. Dificuldade de participar em sala/grupo
-   - Exemplo: Ex.: Tem dificuldade de participar das atividades em sala ou em grupo.
-
-### Domínio: Ansiedade generalizada
-1. Preocupações excessivas
-   - Exemplo: Ex.: Vive preocupada com coisas variadas, muito além do esperado para a idade.
-2. Tensão por desempenho/escola
-   - Exemplo: Ex.: Fica tensa e nervosa com provas, notas e cobranças da escola.
-3. Necessidade frequente de reasseguramento
-   - Exemplo: Ex.: Precisa ouvir várias vezes que vai dar tudo certo para se acalmar.
-4. Dificuldade de relaxar
-   - Exemplo: Ex.: Tem dificuldade de relaxar e parece sempre 'ligada' e tensa.
-5. Irritabilidade ligada a preocupação
-   - Exemplo: Ex.: Fica irritada e de pavio curto por causa das preocupações.
-
-### Domínio: Panico/somático
-1. Medo abrupto intenso
-   - Exemplo: Ex.: Tem um medo que surge de repente, muito forte e sem aviso.
-2. Sintomas fisicos de ansiedade
-   - Exemplo: Ex.: Sente sintomas no corpo, como coração acelerado e suor, quando fica ansiosa.
-3. Medo de nova crise
-   - Exemplo: Ex.: Depois de uma crise, vive com medo de ter outra.
-4. Evita locais por medo de sintomas
-   - Exemplo: Ex.: Evita ir a certos lugares com medo de passar mal ali de novo.
-5. Procura fuga/segurança durante sintomas
-   - Exemplo: Ex.: Durante a crise, procura sair correndo ou buscar um lugar seguro.
-
-### Domínio: TOC
-1. Pensamentos repetitivos intrusivos
-   - Exemplo: Ex.: Tem pensamentos incômodos que invadem a mente e se repetem sozinhos.
-2. Rituais/checagens
-   - Exemplo: Ex.: Faz rituais ou checagens repetidas, como lavar as mãos muitas vezes.
-3. Tempo gasto com repetições
-   - Exemplo: Ex.: Perde bastante tempo do dia preso a repetições e rituais.
-4. Sofrimento se interrompido
-   - Exemplo: Ex.: Fica muito angustiada se alguém a interrompe no meio de um ritual.
-5. Impacto em rotina por obsessão/compulsão
-   - Exemplo: Ex.: A criança chega atrasada à escola porque precisa lavar as mãos várias vezes antes de sair.
-
-### Domínio: Humor depressivo
-1. Tristeza ou vazio
-   - Exemplo: Ex.: A criança diz que se sente triste ou 'vazia' quase todos os dias, sem motivo aparente.
-2. Perda de interesse
-   - Exemplo: Ex.: Deixou de querer brincar ou ver desenhos que antes adorava.
-3. Culpa/baixa autoestima
-   - Exemplo: Ex.: A criança se culpa por tudo e diz que 'não presta' ou 'faz tudo errado'.
-4. Fadiga ou lentificação
-   - Exemplo: Ex.: Passa o dia cansada e lentificada, sem energia até para tarefas simples.
-5. Prejuizo escolar/social por humor
-   - Exemplo: Ex.: As notas caíram e a criança se afastou dos amigos por causa do humor abatido.
-
-**Faixas de interpretação** (Carga ansiedade/depressão RCADS (0-90); direção: maior=pior):
-
-| ≥ % do máx. | Classificação | Cor | Descrição |
-| ---: | --- | --- | --- |
-| 67% | Sintomas intensos | red | Escore elevado. Avalie risco, prejuizo funcional, comorbidades e necessidade de intervenção/encaminhamento. |
-| 45% | Sintomas moderados | orange | Carga moderada de sintomas. Correlacione com história, escola/família e exame do estado mental. |
-| 20% | Sintomas leves | amber | Sinais leves. Pode apoiar psicoeducação e monitorização longitudinal. |
-| 0% | Baixa carga sintomática | emerald | Baixa carga no registro atual. Não exclui diagnóstico se houver sinais clínicos relevantes. |
 
 ---
 
@@ -18153,19 +17690,19 @@ Autorrelato adolescente é MAIS CONFIÁVEL que relato de pais
 - **Itens:** 7
 
 1. A. Raciocínio verbal e formação de conceitos (peso 20%). Exemplos fáceis por idade — 6–8 anos: diz o que é parecido entre gato e cachorro; 9–12 anos: explica uma ideia com as próprias palavras; 13–16 anos: dá opinião simples com um porquê — _opções próprias: 0=0 — Ainda não faz; 20=1 — Faz muito pouco, só com muita ajuda; 40=2 — Faz às vezes, com alguma ajuda; 60=3 — Faz como esperado para a idade; 80=4 — Faz com facilidade, acima do esperado_
-   - Exemplo: Ex.: observe se explica ideias com as próprias palavras e compara conceitos.
+   - Exemplo: Ex.: itens do documento: explica semelhanças entre objetos ou ideias, define palavras, conta fatos em sequência lógica, justifica respostas, diferencia causa e consequência e mantém conversa coerente.
 2. B. Raciocínio fluido / não verbal (peso 25%). Exemplos fáceis por idade — 6–8 anos: completa um desenho ou padrão simples; 9–12 anos: monta quebra-cabeça da idade; 13–16 anos: entende um esquema ou mapa simples — _opções próprias: 0=0 — Ainda não faz; 25=1 — Faz muito pouco, só com muita ajuda; 50=2 — Faz às vezes, com alguma ajuda; 75=3 — Faz como esperado para a idade; 100=4 — Faz com facilidade, acima do esperado_
-   - Exemplo: Ex.: observe se completa padrões e monta quebra-cabeças da idade.
+   - Exemplo: Ex.: itens do documento: completa padrões visuais, resolve sequência lógica sem depender de leitura, identifica o item que não pertence ao grupo, aprende a regra durante a atividade e corrige a estratégia quando percebe o erro.
 3. C. Organização visuoespacial (peso 15%). Exemplos fáceis por idade — 6–8 anos: copia formas simples (círculo, quadrado); 9–12 anos: copia um desenho com alguns detalhes; 13–16 anos: organiza o próprio material sem ajuda — _opções próprias: 0=0 — Ainda não faz; 15=1 — Faz muito pouco, só com muita ajuda; 30=2 — Faz às vezes, com alguma ajuda; 45=3 — Faz como esperado para a idade; 60=4 — Faz com facilidade, acima do esperado_
-   - Exemplo: Ex.: observe se copia formas e organiza o próprio material.
+   - Exemplo: Ex.: itens do documento: copia figuras, organiza-se no papel, monta com blocos ou peças, percebe direita e esquerda conforme a idade, orienta-se em trajetos simples e coordena olho-mão.
 4. D. Memória operacional (peso 15%). Exemplos fáceis por idade — 6–8 anos: guarda um recado curto; 9–12 anos: segue instrução de 2–3 passos; 13–16 anos: lembra os compromissos simples da semana — _opções próprias: 0=0 — Ainda não faz; 15=1 — Faz muito pouco, só com muita ajuda; 30=2 — Faz às vezes, com alguma ajuda; 45=3 — Faz como esperado para a idade; 60=4 — Faz com facilidade, acima do esperado_
-   - Exemplo: Ex.: observe se guarda recados e segue instruções de 2–3 passos.
+   - Exemplo: Ex.: itens do documento: repete sequência de números, segue comandos de 2, 3 ou mais etapas, faz cálculo mental simples, copia do quadro sem se perder e retoma a tarefa após interrupção.
 5. E. Velocidade e eficiência cognitiva (peso 10%). Exemplo fácil para qualquer idade: termina tarefas simples num tempo parecido com o da turma, sem se perder no meio da atividade — _opções próprias: 0=0 — Ainda não faz; 10=1 — Faz muito pouco, só com muita ajuda; 20=2 — Faz às vezes, com alguma ajuda; 30=3 — Faz como esperado para a idade; 40=4 — Faz com facilidade, acima do esperado_
-   - Exemplo: Ex.: observe se termina tarefas simples no ritmo da turma.
+   - Exemplo: Ex.: itens do documento: inicia tarefas em tempo adequado, conclui tarefas simples em ritmo funcional, resiste à fadiga, evita erros por pressa ou por lentidão e mantém a produtividade.
 6. F. Aprendizagem escolar funcional (peso 10%). Exemplos fáceis por idade — 6–8 anos: lê palavras e frases simples; 9–12 anos: lê um texto curto e faz contas básicas; 13–16 anos: usa leitura e escrita nas tarefas do dia a dia — _opções próprias: 0=0 — Ainda não faz; 10=1 — Faz muito pouco, só com muita ajuda; 20=2 — Faz às vezes, com alguma ajuda; 30=3 — Faz como esperado para a idade; 40=4 — Faz com facilidade, acima do esperado_
-   - Exemplo: Ex.: observe se lê textos curtos e faz contas básicas.
+   - Exemplo: Ex.: itens do documento: lê compatível com a série, compreende o que lê, produz escrita espontânea, faz matemática básica, resolve problemas e tem autonomia nas tarefas escolares.
 7. G. Autonomia adaptativa (peso 5%). Exemplos fáceis por idade — 6–8 anos: cuida dos pertences com lembretes; 9–12 anos: faz a rotina de higiene sozinho; 13–16 anos: assume pequenas responsabilidades fora de casa — _opções próprias: 0=0 — Ainda não faz; 5=1 — Faz muito pouco, só com muita ajuda; 10=2 — Faz às vezes, com alguma ajuda; 15=3 — Faz como esperado para a idade; 20=4 — Faz com facilidade, acima do esperado_
-   - Exemplo: Ex.: observe se cuida dos pertences e assume pequenas responsabilidades.
+   - Exemplo: Ex.: itens do documento: realiza cuidados pessoais da idade, organiza materiais, tem noção de perigo, tem autonomia na rotina, pede ajuda quando necessário e tolera frustração.
 
 **Faixas de interpretação** (pontos; direção: não declarada):
 

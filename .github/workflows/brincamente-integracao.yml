@@ -1,0 +1,52 @@
+name: BrincaMente · navegador e D1
+on:
+  pull_request:
+    branches: [main, dot/brincamente-banco-mediado]
+    paths:
+      - '.github/workflows/brincamente-integracao.yml'
+      - 'db/migrations/**'
+      - 'functions/api/**'
+      - 'shared/brincamente/**'
+      - 'client/src/components/family/**'
+      - 'client/src/components/followup/**'
+      - 'client/src/pages/area-familia.tsx'
+      - 'client/src/pages/prontuario.tsx'
+      - 'tests/e2e/brincamente-live.mjs'
+      - 'tests/unit/brincamente-*'
+      - 'package-lock.json'
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('{0}-run-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  browser-d1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: node --import tsx --test tests/unit/brincamente-*.test.ts tests/unit/brincamente-catalog.test.mjs
+      - run: node --import tsx tests/unit/api-public-surface-contract.test.ts
+      - run: npx playwright install --with-deps chromium
+      - name: Banco local descartável e Pages compilado
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          toolchain="$(mktemp -d)"
+          npm install --prefix "$toolchain" --no-save --package-lock=false wrangler@4.168.0
+          "$toolchain/node_modules/.bin/wrangler" pages functions build functions --outdir "$toolchain/worker"
+          export BRINCA_MINIFLARE="$toolchain/node_modules/miniflare/dist/src/index.js"
+          export BRINCA_WORKER="$toolchain/worker/index.js"
+          node --import tsx tests/e2e/brincamente-live.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: brincamente-live-sintetico
+          path: /tmp/brinca-live-artifacts/*.png

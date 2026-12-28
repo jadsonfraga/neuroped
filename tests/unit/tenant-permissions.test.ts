@@ -45,6 +45,7 @@ const EXPECTED: Record<ClinicMembershipRole, TenantPermission[]> = {
     "clinical.read",
     "clinical.write",
     "outcomes.read",
+    "brincamente.release",
   ],
   clinic_admin: [
     "organization.manage",
@@ -58,9 +59,10 @@ const EXPECTED: Record<ClinicMembershipRole, TenantPermission[]> = {
     "clinical.read",
     "clinical.write",
     "outcomes.read",
+    "brincamente.release",
   ],
-  professional: ["clinical.read", "clinical.write", "outcomes.read"],
-  assistant: [],
+  professional: ["clinical.read", "clinical.write", "outcomes.read", "brincamente.release"],
+  assistant: ["brincamente.release"],
   financial: ["finance.read"],
 };
 

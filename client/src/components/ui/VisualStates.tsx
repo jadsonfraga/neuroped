@@ -103,6 +103,7 @@ export function PatientCardSkeleton() {
 interface EmptyStateProps {
   icon?: ReactNode;
   title: string;
+  titleAs?: "p" | "h2" | "h3";
   description?: string;
   action?: {
     label: string;
@@ -113,7 +114,7 @@ interface EmptyStateProps {
   mascot?: MascoteContexto;
 }
 
-export function EmptyState({ icon, title, description, action, mascot }: EmptyStateProps) {
+export function EmptyState({ icon, title, titleAs: Title = "p", description, action, mascot }: EmptyStateProps) {
   return (
     <div className="relative flex flex-col items-center justify-center py-16 px-4 text-center space-y-4">
       {/* Camada Brasão (2026-12-17): marca d'água monoline dourada no canto
@@ -139,7 +140,7 @@ export function EmptyState({ icon, title, description, action, mascot }: EmptySt
         </div>
       )}
       <div className="space-y-1.5 max-w-sm">
-        <p className="font-semibold text-foreground">{title}</p>
+        <Title className="font-semibold text-foreground">{title}</Title>
         {description && (
           <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
         )}

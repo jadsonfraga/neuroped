@@ -37,9 +37,45 @@
     <!-- Tipografia: Inter e Cormorant Garamond auto-hospedadas (Camada A1,
          client/src/styles/fonts.css) com font-display: swap e fallbacks de
          métricas ajustadas — nada remoto bloqueando o primeiro paint.
-         typography-refinement.css segue servindo às páginas autônomas. -->
+         Preloads do primeiro paint: Inter latin (UI) e Cormorant regular
+         latin (título da capa de entrada). Sem o preload, a Cormorant
+         regular só é descoberta no fim da cadeia documento→JS→CSS→
+         @font-face e o texto da capa espera por ela (regressão PageSpeed
+         mobile 94→88, relatório 23/12/2026: LCP 3,7s com 2,17s de atraso
+         de renderização do elemento). O Cormorant itálico (só o lema da
+         capa) NÃO é pré-carregado desde a rodada 3 (23/12/2026): ~24 KB
+         fora da disputa da janela inicial, com o font-display: swap
+         cobrindo a troca. As imagens da capa também são pré-carregadas:
+         o brasão aqui (caminho público estável) e a foto do Dr. Jadson
+         por injeção do build no vite.config.ts (a URL dela tem hash).
+         O refinamento tipográfico (antes o arquivo externo
+         typography-refinement.css) vai INLINE abaixo, na mesma posição da
+         cascata: uma requisição bloqueante a menos no primeiro paint
+         (Missão 9,0 — frente 7). O arquivo público segue existindo para as
+         páginas autônomas; manter as duas cópias em sincronia. -->
     <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/typography-refinement.css"></head>
+    <link rel="preload" href="/fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/brand/brasao-capa-escura.webp" as="image" type="image/webp">
+  <style>
+:root {
+    --font-main: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", sans-serif;
+    /* Serif editorial do app — reservado para momentos deliberados (logo,
+       peças institucionais) via .fraunces / var(--font-display). Os títulos
+       de interface usam a mesma sans do corpo: em produto clínico denso, uma
+       única família com pesos e tracking bem calibrados lê mais profissional
+       do que serif display em todo <h*>. */
+    --font-heading: "Cormorant Garamond", "Source Serif 4", Georgia, serif;
+    --space-md: 16px;
+    --weight-semibold: 600;
+}
+body { font-family: var(--font-main); line-height: 1.5; -webkit-font-smoothing: antialiased; letter-spacing: -0.011em; }
+h1, h2, h3 { font-family: var(--font-main); letter-spacing: -0.022em; font-variant-numeric: lining-nums tabular-nums; }
+.fraunces { font-family: var(--font-heading); letter-spacing: -0.02em; }
+.np-card { padding: var(--space-md); margin-bottom: var(--space-md); border-radius: var(--radius-lg); }
+button { font-family: var(--font-main); font-weight: var(--weight-semibold); letter-spacing: -0.01em; }
+/* Números alinhados em tabelas e métricas — evita "dança" de dígitos. */
+table, [data-stat], time { font-variant-numeric: lining-nums tabular-nums; }
+</style></head>
   <body>
     <div id="root"><div role="status" aria-live="polite" style="display:flex;min-height:100vh;align-items:center;justify-content:center;font:600 15px system-ui,sans-serif;color:#0f4c3a">Carregando o NeuroPed…</div></div>
     <script type="module" src="/src/main.tsx"></script>

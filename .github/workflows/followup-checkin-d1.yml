@@ -1,0 +1,132 @@
+name: Followup check-in D1
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "db/migrations/0055_followup_checkin.sql"
+      - "functions/api/followup-checkin/_shared.ts"
+      - "functions/api/public-followup-checkin.ts"
+      - "functions/api/live/followup-checkin-programs.ts"
+      - "tests/unit/followup-checkin.test.ts"
+      - "tests/unit/followup-checkin-api.test.ts"
+      - ".github/workflows/followup-checkin-d1.yml"
+  push:
+    branches: [main]
+    paths:
+      - "db/migrations/0055_followup_checkin.sql"
+      - "functions/api/followup-checkin/_shared.ts"
+      - "functions/api/public-followup-checkin.ts"
+      - "functions/api/live/followup-checkin-programs.ts"
+      - "tests/unit/followup-checkin.test.ts"
+      - "tests/unit/followup-checkin-api.test.ts"
+      - ".github/workflows/followup-checkin-d1.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  # Inclui a ref: execução de pull_request (só valida) não pode ocupar o
+  # único slot pendente e cancelar a migração pendente do main.
+  group: d1-followup-checkin-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-followup-checkin:
+    name: Validate followup check-in
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Configure Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+          npm_config_ignore_scripts: false
+      - name: Seguimento Online — testes da API e do contrato
+        run: npm run test:followup-checkin
+      - name: Bootstrap do schema com todas as migrações
+        run: node tests/unit/schema-bootstrap-contract.test.mjs
+      - name: TypeScript
+        run: npm run check
+
+  migrate-followup-checkin:
+    name: Apply followup check-in migration 0055 to D1
+    needs: validate-followup-checkin
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55 # inclui até 45 min de espera na fila D1
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Configure Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Validate Cloudflare credentials
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          [ -n "$CF_TOKEN" ] || { echo "::error::CLOUDFLARE_API_TOKEN ausente"; exit 1; }
+          [ -n "$CF_ACCOUNT" ] || { echo "::error::CLOUDFLARE_ACCOUNT_ID ausente"; exit 1; }
+      # Fila das escritas D1 sem pending slot: ver scripts/ci/wait-d1-writers.mjs.
+      - name: Aguardar fila de escritas D1 (migration)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MODE: migration
+        run: node scripts/ci/wait-d1-writers.mjs
+      - name: Preflight — verificar se a 0055 já está aplicada
+        id: preflight
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx wrangler@4 d1 execute neuroped-db --remote \
+            --command "SELECT COUNT(*) AS ja_aplicada FROM sqlite_master WHERE type = 'table' AND name = 'live_followup_programs';" \
+            > /tmp/followup-checkin-preflight.txt 2>&1
+          cat /tmp/followup-checkin-preflight.txt
+          if grep -qE '(ja_aplicada[^0-9]*1[^0-9]|"ja_aplicada":\s*1)' /tmp/followup-checkin-preflight.txt; then
+            echo "aplicada=true" >> "$GITHUB_OUTPUT"
+            echo "0055 já aplicada."
+          else
+            echo "aplicada=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Apply migration 0055
+        if: steps.preflight.outputs.aplicada == 'false'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx wrangler@4 d1 execute neuroped-db --remote --yes \
+            --file=./db/migrations/0055_followup_checkin.sql
+      - name: Verify tables and indexes without reading clinic data
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx wrangler@4 d1 execute neuroped-db --remote \
+            --command "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('live_followup_programs','live_followup_checkins')) AS tabelas, (SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name IN ('ux_live_followup_programs_patient_open','idx_live_followup_programs_patient','idx_live_followup_checkins_patient','idx_live_followup_checkins_program')) AS indices;" \
+            > /tmp/followup-checkin-verify.txt 2>&1
+          cat /tmp/followup-checkin-verify.txt
+          if ! grep -qE '(tabelas[^0-9]*2[^0-9]|"tabelas":\s*2)' /tmp/followup-checkin-verify.txt; then
+            echo "::error::tabelas do Seguimento Online ausentes após a 0055."
+            exit 1
+          fi
+          if ! grep -qE '(indices[^0-9]*4[^0-9]|"indices":\s*4)' /tmp/followup-checkin-verify.txt; then
+            echo "::error::esperados 4 índices da 0055."
+            exit 1
+          fi
+          echo "0055 verificada: tabelas e índices do Seguimento Online presentes."

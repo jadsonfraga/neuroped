@@ -5,11 +5,372 @@
     "best-practices": 100,
     "seo": 100,
     "metrics": {
-      "fcpMs": 254,
-      "lcpMs": 1268,
-      "speedIndexMs": 602,
-      "tbtMs": 25,
+      "fcpMs": 179,
+      "lcpMs": 1304,
+      "speedIndexMs": 931,
+      "tbtMs": 0,
       "cls": 0,
+      "actionableCls": 0
+    },
+    "requiredAudits": {
+      "errors-in-console": true,
+      "label-content-name-mismatch": true,
+      "unsized-images": true,
+      "bf-cache": true
+    },
+    "layoutShifts": [],
+    "ignoredLayoutShifts": [],
+    "actionableLayoutShifts": [],
+    "failedAudits": [
+      {
+        "id": "largest-contentful-paint",
+        "score": 0.87,
+        "title": "Largest Contentful Paint"
+      },
+      {
+        "id": "speed-index",
+        "score": 0.98,
+        "title": "Speed Index"
+      },
+      {
+        "id": "forced-reflow-insight",
+        "score": 0,
+        "title": "Forced reflow"
+      },
+      {
+        "id": "image-delivery-insight",
+        "score": 0.5,
+        "title": "Improve image delivery"
+      },
+      {
+        "id": "lcp-discovery-insight",
+        "score": 0,
+        "title": "LCP request discovery"
+      },
+      {
+        "id": "network-dependency-tree-insight",
+        "score": 0,
+        "title": "Network dependency tree"
+      },
+      {
+        "id": "render-blocking-insight",
+        "score": 0.5,
+        "title": "Render-blocking requests"
+      }
+    ],
+    "attempts": 1
+  },
+  "/#/filtro": {
+    "performance": 98,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100,
+    "metrics": {
+      "fcpMs": 200,
+      "lcpMs": 1010,
+      "speedIndexMs": 740,
+      "tbtMs": 10,
+      "cls": 0,
+      "actionableCls": 0
+    },
+    "requiredAudits": {
+      "errors-in-console": true,
+      "label-content-name-mismatch": true,
+      "unsized-images": true,
+      "bf-cache": true
+    },
+    "layoutShifts": [],
+    "ignoredLayoutShifts": [],
+    "actionableLayoutShifts": [],
+    "failedAudits": [
+      {
+        "id": "largest-contentful-paint",
+        "score": 0.94,
+        "title": "Largest Contentful Paint"
+      },
+      {
+        "id": "speed-index",
+        "score": 0.99,
+        "title": "Speed Index"
+      },
+      {
+        "id": "valid-source-maps",
+        "score": 0,
+        "title": "Missing source maps for large first-party JavaScript"
+      },
+      {
+        "id": "unused-javascript",
+        "score": 0.5,
+        "title": "Reduce unused JavaScript"
+      },
+      {
+        "id": "forced-reflow-insight",
+        "score": 0,
+        "title": "Forced reflow"
+      },
+      {
+        "id": "image-delivery-insight",
+        "score": 0.5,
+        "title": "Improve image delivery"
+      },
+      {
+        "id": "network-dependency-tree-insight",
+        "score": 0,
+        "title": "Network dependency tree"
+      },
+      {
+        "id": "render-blocking-insight",
+        "score": 0.5,
+        "title": "Render-blocking requests"
+      }
+    ],
+    "attempts": 1
+  },
+  "/#/snap": {
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100,
+    "metrics": {
+      "fcpMs": 185,
+      "lcpMs": 508,
+      "speedIndexMs": 620,
+      "tbtMs": 0,
+      "cls": 0,
+      "actionableCls": 0
+    },
+    "requiredAudits": {
+      "errors-in-console": true,
+      "label-content-name-mismatch": true,
+      "unsized-images": true,
+      "bf-cache": true
+    },
+    "layoutShifts": [],
+    "ignoredLayoutShifts": [],
+    "actionableLayoutShifts": [],
+    "failedAudits": [
+      {
+        "id": "forced-reflow-insight",
+        "score": 0,
+        "title": "Forced reflow"
+      },
+      {
+        "id": "image-delivery-insight",
+        "score": 0.5,
+        "title": "Improve image delivery"
+      },
+      {
+        "id": "network-dependency-tree-insight",
+        "score": 0,
+        "title": "Network dependency tree"
+      },
+      {
+        "id": "render-blocking-insight",
+        "score": 0.5,
+        "title": "Render-blocking requests"
+      }
+    ],
+    "attempts": 1
+  },
+  "/#/cars": {
+    "performance": 99,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100,
+    "metrics": {
+      "fcpMs": 180,
+      "lcpMs": 884,
+      "speedIndexMs": 785,
+      "tbtMs": 30,
+      "cls": 0,
+      "actionableCls": 0
+    },
+    "requiredAudits": {
+      "errors-in-console": true,
+      "label-content-name-mismatch": true,
+      "unsized-images": true,
+      "bf-cache": true
+    },
+    "layoutShifts": [],
+    "ignoredLayoutShifts": [],
+    "actionableLayoutShifts": [],
+    "failedAudits": [
+      {
+        "id": "largest-contentful-paint",
+        "score": 0.97,
+        "title": "Largest Contentful Paint"
+      },
+      {
+        "id": "speed-index",
+        "score": 0.99,
+        "title": "Speed Index"
+      },
+      {
+        "id": "max-potential-fid",
+        "score": 0.98,
+        "title": "Max Potential First Input Delay"
+      },
+      {
+        "id": "valid-source-maps",
+        "score": 0,
+        "title": "Missing source maps for large first-party JavaScript"
+      },
+      {
+        "id": "forced-reflow-insight",
+        "score": 0,
+        "title": "Forced reflow"
+      },
+      {
+        "id": "image-delivery-insight",
+        "score": 0.5,
+        "title": "Improve image delivery"
+      },
+      {
+        "id": "network-dependency-tree-insight",
+        "score": 0,
+        "title": "Network dependency tree"
+      },
+      {
+        "id": "render-blocking-insight",
+        "score": 0.5,
+        "title": "Render-blocking requests"
+      }
+    ],
+    "attempts": 1
+  },
+  "/#/vineland": {
+    "performance": 100,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100,
+    "metrics": {
+      "fcpMs": 190,
+      "lcpMs": 436,
+      "speedIndexMs": 724,
+      "tbtMs": 14,
+      "cls": 0,
+      "actionableCls": 0
+    },
+    "requiredAudits": {
+      "errors-in-console": true,
+      "label-content-name-mismatch": true,
+      "unsized-images": true,
+      "bf-cache": true
+    },
+    "layoutShifts": [],
+    "ignoredLayoutShifts": [],
+    "actionableLayoutShifts": [],
+    "failedAudits": [
+      {
+        "id": "max-potential-fid",
+        "score": 0.99,
+        "title": "Max Potential First Input Delay"
+      },
+      {
+        "id": "valid-source-maps",
+        "score": 0,
+        "title": "Missing source maps for large first-party JavaScript"
+      },
+      {
+        "id": "forced-reflow-insight",
+        "score": 0,
+        "title": "Forced reflow"
+      },
+      {
+        "id": "image-delivery-insight",
+        "score": 0.5,
+        "title": "Improve image delivery"
+      },
+      {
+        "id": "network-dependency-tree-insight",
+        "score": 0,
+        "title": "Network dependency tree"
+      },
+      {
+        "id": "render-blocking-insight",
+        "score": 0.5,
+        "title": "Render-blocking requests"
+      }
+    ],
+    "attempts": 1
+  },
+  "/#/cbcl": {
+    "performance": 99,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100,
+    "metrics": {
+      "fcpMs": 180,
+      "lcpMs": 511,
+      "speedIndexMs": 844,
+      "tbtMs": 85,
+      "cls": 0,
+      "actionableCls": 0
+    },
+    "requiredAudits": {
+      "errors-in-console": true,
+      "label-content-name-mismatch": true,
+      "unsized-images": true,
+      "bf-cache": true
+    },
+    "layoutShifts": [],
+    "ignoredLayoutShifts": [],
+    "actionableLayoutShifts": [],
+    "failedAudits": [
+      {
+        "id": "speed-index",
+        "score": 0.99,
+        "title": "Speed Index"
+      },
+      {
+        "id": "total-blocking-time",
+        "score": 0.98,
+        "title": "Total Blocking Time"
+      },
+      {
+        "id": "max-potential-fid",
+        "score": 0.87,
+        "title": "Max Potential First Input Delay"
+      },
+      {
+        "id": "valid-source-maps",
+        "score": 0,
+        "title": "Missing source maps for large first-party JavaScript"
+      },
+      {
+        "id": "forced-reflow-insight",
+        "score": 0,
+        "title": "Forced reflow"
+      },
+      {
+        "id": "image-delivery-insight",
+        "score": 0.5,
+        "title": "Improve image delivery"
+      },
+      {
+        "id": "network-dependency-tree-insight",
+        "score": 0,
+        "title": "Network dependency tree"
+      },
+      {
+        "id": "render-blocking-insight",
+        "score": 0.5,
+        "title": "Render-blocking requests"
+      }
+    ],
+    "attempts": 1
+  },
+  "/#/caa": {
+    "performance": 99,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100,
+    "metrics": {
+      "fcpMs": 183,
+      "lcpMs": 472,
+      "speedIndexMs": 782,
+      "tbtMs": 1,
+      "cls": 0.064,
       "actionableCls": 0
     },
     "requiredAudits": {
@@ -22,93 +383,98 @@
       {
         "node": {
           "type": "node",
-          "lhId": "page-7-A",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,4,ASIDE,1,DIV,1,DIV,2,DIV,3,A",
-          "selector": "div.np-sidebar-scroll > div.px-2 > div.mt-1.5 > a",
+          "lhId": "page-6-DIV",
+          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,3,NAV,5,DIV",
+          "selector": "aside.print:hidden > div.np-sidebar-scroll > nav#sidebar-nav > div.space-y-1",
           "boundingRect": {
-            "top": 308,
-            "bottom": 392,
-            "left": 126,
+            "top": 32,
+            "bottom": 657,
+            "left": 8,
             "right": 237,
-            "width": 112,
-            "height": 84
+            "width": 229,
+            "height": 625
           },
-          "snippet": "<a href=\"/servicos-clinica\">",
-          "nodeLabel": "Serviços da Clínica"
+          "snippet": "<div class=\"space-y-1\">",
+          "nodeLabel": "TRIAGEM E FERRAMENTAS\nTriar sem cadastrar\nTeste de Reconhecimento Visual\nTestes…"
         },
-        "score": 0.0001740957802287388
+        "score": 0.06365260352729842
       },
       {
         "node": {
           "type": "node",
-          "lhId": "page-2-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
+          "lhId": "page-3-NAV",
+          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,3,NAV",
+          "selector": "div.np-app-shell > aside.print:hidden > div.np-sidebar-scroll > nav#sidebar-nav",
           "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
+            "top": -414,
+            "bottom": 1097,
+            "left": 0,
+            "right": 245,
+            "width": 245,
+            "height": 1511
           },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
+          "snippet": "<nav id=\"sidebar-nav\" class=\"py-2 px-2 space-y-2\" aria-label=\"Navegação principal em grupos recolhíveis\">",
+          "nodeLabel": "Início\nATENDIMENTO\nExame neurológico e mental\nAlfabeto\nNúmeros\nMemória clínica\n…"
         },
-        "score": 0.00004683434210339221
+        "score": 0.009019800553021453
       }
     ],
-    "ignoredLayoutShifts": [],
-    "actionableLayoutShifts": [
+    "ignoredLayoutShifts": [
       {
         "node": {
           "type": "node",
-          "lhId": "page-7-A",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,4,ASIDE,1,DIV,1,DIV,2,DIV,3,A",
-          "selector": "div.np-sidebar-scroll > div.px-2 > div.mt-1.5 > a",
+          "lhId": "page-6-DIV",
+          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,3,NAV,5,DIV",
+          "selector": "aside.print:hidden > div.np-sidebar-scroll > nav#sidebar-nav > div.space-y-1",
           "boundingRect": {
-            "top": 308,
-            "bottom": 392,
-            "left": 126,
+            "top": 32,
+            "bottom": 657,
+            "left": 8,
             "right": 237,
-            "width": 112,
-            "height": 84
+            "width": 229,
+            "height": 625
           },
-          "snippet": "<a href=\"/servicos-clinica\">",
-          "nodeLabel": "Serviços da Clínica"
+          "snippet": "<div class=\"space-y-1\">",
+          "nodeLabel": "TRIAGEM E FERRAMENTAS\nTriar sem cadastrar\nTeste de Reconhecimento Visual\nTestes…"
         },
-        "score": 0.0001740957802287388
+        "score": 0.06365260352729842
       },
       {
         "node": {
           "type": "node",
-          "lhId": "page-2-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
+          "lhId": "page-3-NAV",
+          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,3,NAV",
+          "selector": "div.np-app-shell > aside.print:hidden > div.np-sidebar-scroll > nav#sidebar-nav",
           "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
+            "top": -414,
+            "bottom": 1097,
+            "left": 0,
+            "right": 245,
+            "width": 245,
+            "height": 1511
           },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
+          "snippet": "<nav id=\"sidebar-nav\" class=\"py-2 px-2 space-y-2\" aria-label=\"Navegação principal em grupos recolhíveis\">",
+          "nodeLabel": "Início\nATENDIMENTO\nExame neurológico e mental\nAlfabeto\nNúmeros\nMemória clínica\n…"
         },
-        "score": 0.00004683434210339221
+        "score": 0.009019800553021453
       }
     ],
+    "actionableLayoutShifts": [],
     "failedAudits": [
       {
-        "id": "largest-contentful-paint",
-        "score": 0.88,
-        "title": "Largest Contentful Paint"
+        "id": "speed-index",
+        "score": 0.99,
+        "title": "Speed Index"
       },
       {
-        "id": "max-potential-fid",
-        "score": 0.99,
-        "title": "Max Potential First Input Delay"
+        "id": "cumulative-layout-shift",
+        "score": 0.97,
+        "title": "Cumulative Layout Shift"
+      },
+      {
+        "id": "forced-reflow-insight",
+        "score": 0,
+        "title": "Forced reflow"
       },
       {
         "id": "image-delivery-insight",
@@ -127,751 +493,7 @@
       },
       {
         "id": "render-blocking-insight",
-        "score": 0,
-        "title": "Render-blocking requests"
-      }
-    ],
-    "attempts": 1
-  },
-  "/#/filtro": {
-    "performance": 99,
-    "accessibility": 100,
-    "best-practices": 100,
-    "seo": 100,
-    "metrics": {
-      "fcpMs": 272,
-      "lcpMs": 1012,
-      "speedIndexMs": 611,
-      "tbtMs": 7,
-      "cls": 0.01,
-      "actionableCls": 0.01
-    },
-    "requiredAudits": {
-      "errors-in-console": true,
-      "label-content-name-mismatch": true,
-      "unsized-images": true,
-      "bf-cache": true
-    },
-    "layoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-4-DIV",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,1,DIV,4,DIV",
-          "selector": "aside.print:hidden > div.np-sidebar-scroll > div.px-2 > div.space-y-1",
-          "boundingRect": {
-            "top": 519,
-            "bottom": 639,
-            "left": 8,
-            "right": 237,
-            "width": 229,
-            "height": 120
-          },
-          "snippet": "<div class=\"space-y-1\">",
-          "nodeLabel": "Especialidades Premium\nEEG & Vídeo-EEG\nNesplora"
-        },
-        "score": 0.010334334179175573
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-2-A",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,1,DIV,2,DIV,3,A",
-          "selector": "div.np-sidebar-scroll > div.px-2 > div.mt-1.5 > a",
-          "boundingRect": {
-            "top": 308,
-            "bottom": 392,
-            "left": 126,
-            "right": 237,
-            "width": 112,
-            "height": 84
-          },
-          "snippet": "<a href=\"/servicos-clinica\">",
-          "nodeLabel": "Serviços da Clínica"
-        },
-        "score": 0.0001740957802287388
-      }
-    ],
-    "ignoredLayoutShifts": [],
-    "actionableLayoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-4-DIV",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,1,DIV,4,DIV",
-          "selector": "aside.print:hidden > div.np-sidebar-scroll > div.px-2 > div.space-y-1",
-          "boundingRect": {
-            "top": 519,
-            "bottom": 639,
-            "left": 8,
-            "right": 237,
-            "width": 229,
-            "height": 120
-          },
-          "snippet": "<div class=\"space-y-1\">",
-          "nodeLabel": "Especialidades Premium\nEEG & Vídeo-EEG\nNesplora"
-        },
-        "score": 0.010334334179175573
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-2-A",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,1,DIV,2,DIV,3,A",
-          "selector": "div.np-sidebar-scroll > div.px-2 > div.mt-1.5 > a",
-          "boundingRect": {
-            "top": 308,
-            "bottom": 392,
-            "left": 126,
-            "right": 237,
-            "width": 112,
-            "height": 84
-          },
-          "snippet": "<a href=\"/servicos-clinica\">",
-          "nodeLabel": "Serviços da Clínica"
-        },
-        "score": 0.0001740957802287388
-      }
-    ],
-    "failedAudits": [
-      {
-        "id": "largest-contentful-paint",
-        "score": 0.94,
-        "title": "Largest Contentful Paint"
-      },
-      {
-        "id": "valid-source-maps",
-        "score": 0,
-        "title": "Missing source maps for large first-party JavaScript"
-      },
-      {
-        "id": "forced-reflow-insight",
-        "score": 0,
-        "title": "Forced reflow"
-      },
-      {
-        "id": "image-delivery-insight",
         "score": 0.5,
-        "title": "Improve image delivery"
-      },
-      {
-        "id": "network-dependency-tree-insight",
-        "score": 0,
-        "title": "Network dependency tree"
-      },
-      {
-        "id": "render-blocking-insight",
-        "score": 0,
-        "title": "Render-blocking requests"
-      }
-    ],
-    "attempts": 1
-  },
-  "/#/mchat": {
-    "performance": 100,
-    "accessibility": 100,
-    "best-practices": 100,
-    "seo": 100,
-    "metrics": {
-      "fcpMs": 279,
-      "lcpMs": 542,
-      "speedIndexMs": 400,
-      "tbtMs": 3,
-      "cls": 0,
-      "actionableCls": 0
-    },
-    "requiredAudits": {
-      "errors-in-console": true,
-      "label-content-name-mismatch": true,
-      "unsized-images": true,
-      "bf-cache": true
-    },
-    "layoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-6-A",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,1,DIV,2,DIV,3,A",
-          "selector": "div.np-sidebar-scroll > div.px-2 > div.mt-1.5 > a",
-          "boundingRect": {
-            "top": 308,
-            "bottom": 392,
-            "left": 126,
-            "right": 237,
-            "width": 112,
-            "height": 84
-          },
-          "snippet": "<a href=\"/servicos-clinica\">",
-          "nodeLabel": "Serviços da Clínica"
-        },
-        "score": 0.0001740957802287388
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
-          "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
-          },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
-        },
-        "score": 0.00004683434210339221
-      }
-    ],
-    "ignoredLayoutShifts": [],
-    "actionableLayoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-6-A",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,1,DIV,2,DIV,3,A",
-          "selector": "div.np-sidebar-scroll > div.px-2 > div.mt-1.5 > a",
-          "boundingRect": {
-            "top": 308,
-            "bottom": 392,
-            "left": 126,
-            "right": 237,
-            "width": 112,
-            "height": 84
-          },
-          "snippet": "<a href=\"/servicos-clinica\">",
-          "nodeLabel": "Serviços da Clínica"
-        },
-        "score": 0.0001740957802287388
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
-          "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
-          },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
-        },
-        "score": 0.00004683434210339221
-      }
-    ],
-    "failedAudits": [
-      {
-        "id": "image-delivery-insight",
-        "score": 0.5,
-        "title": "Improve image delivery"
-      },
-      {
-        "id": "network-dependency-tree-insight",
-        "score": 0,
-        "title": "Network dependency tree"
-      },
-      {
-        "id": "render-blocking-insight",
-        "score": 0,
-        "title": "Render-blocking requests"
-      }
-    ],
-    "attempts": 1
-  },
-  "/#/cars": {
-    "performance": 100,
-    "accessibility": 100,
-    "best-practices": 100,
-    "seo": 100,
-    "metrics": {
-      "fcpMs": 261,
-      "lcpMs": 561,
-      "speedIndexMs": 431,
-      "tbtMs": 0,
-      "cls": 0,
-      "actionableCls": 0
-    },
-    "requiredAudits": {
-      "errors-in-console": true,
-      "label-content-name-mismatch": true,
-      "unsized-images": true,
-      "bf-cache": true
-    },
-    "layoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-6-A",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,1,DIV,2,DIV,3,A",
-          "selector": "div.np-sidebar-scroll > div.px-2 > div.mt-1.5 > a",
-          "boundingRect": {
-            "top": 308,
-            "bottom": 392,
-            "left": 126,
-            "right": 237,
-            "width": 112,
-            "height": 84
-          },
-          "snippet": "<a href=\"/servicos-clinica\">",
-          "nodeLabel": "Serviços da Clínica"
-        },
-        "score": 0.0001740957802287388
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
-          "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
-          },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
-        },
-        "score": 0.00004683434210339221
-      }
-    ],
-    "ignoredLayoutShifts": [],
-    "actionableLayoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-6-A",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,1,DIV,2,DIV,3,A",
-          "selector": "div.np-sidebar-scroll > div.px-2 > div.mt-1.5 > a",
-          "boundingRect": {
-            "top": 308,
-            "bottom": 392,
-            "left": 126,
-            "right": 237,
-            "width": 112,
-            "height": 84
-          },
-          "snippet": "<a href=\"/servicos-clinica\">",
-          "nodeLabel": "Serviços da Clínica"
-        },
-        "score": 0.0001740957802287388
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
-          "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
-          },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
-        },
-        "score": 0.00004683434210339221
-      }
-    ],
-    "failedAudits": [
-      {
-        "id": "image-delivery-insight",
-        "score": 0.5,
-        "title": "Improve image delivery"
-      },
-      {
-        "id": "network-dependency-tree-insight",
-        "score": 0,
-        "title": "Network dependency tree"
-      },
-      {
-        "id": "render-blocking-insight",
-        "score": 0,
-        "title": "Render-blocking requests"
-      }
-    ],
-    "attempts": 1
-  },
-  "/#/vineland": {
-    "performance": 98,
-    "accessibility": 100,
-    "best-practices": 100,
-    "seo": 100,
-    "metrics": {
-      "fcpMs": 272,
-      "lcpMs": 1060,
-      "speedIndexMs": 510,
-      "tbtMs": 12,
-      "cls": 0,
-      "actionableCls": 0
-    },
-    "requiredAudits": {
-      "errors-in-console": true,
-      "label-content-name-mismatch": true,
-      "unsized-images": true,
-      "bf-cache": true
-    },
-    "layoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-6-A",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,1,DIV,2,DIV,3,A",
-          "selector": "div.np-sidebar-scroll > div.px-2 > div.mt-1.5 > a",
-          "boundingRect": {
-            "top": 308,
-            "bottom": 392,
-            "left": 126,
-            "right": 237,
-            "width": 112,
-            "height": 84
-          },
-          "snippet": "<a href=\"/servicos-clinica\">",
-          "nodeLabel": "Serviços da Clínica"
-        },
-        "score": 0.0001740957802287388
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
-          "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
-          },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
-        },
-        "score": 0.00004683434210339221
-      }
-    ],
-    "ignoredLayoutShifts": [],
-    "actionableLayoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-6-A",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,1,DIV,2,DIV,3,A",
-          "selector": "div.np-sidebar-scroll > div.px-2 > div.mt-1.5 > a",
-          "boundingRect": {
-            "top": 308,
-            "bottom": 392,
-            "left": 126,
-            "right": 237,
-            "width": 112,
-            "height": 84
-          },
-          "snippet": "<a href=\"/servicos-clinica\">",
-          "nodeLabel": "Serviços da Clínica"
-        },
-        "score": 0.0001740957802287388
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
-          "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
-          },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
-        },
-        "score": 0.00004683434210339221
-      }
-    ],
-    "failedAudits": [
-      {
-        "id": "largest-contentful-paint",
-        "score": 0.93,
-        "title": "Largest Contentful Paint"
-      },
-      {
-        "id": "valid-source-maps",
-        "score": 0,
-        "title": "Missing source maps for large first-party JavaScript"
-      },
-      {
-        "id": "forced-reflow-insight",
-        "score": 0,
-        "title": "Forced reflow"
-      },
-      {
-        "id": "image-delivery-insight",
-        "score": 0.5,
-        "title": "Improve image delivery"
-      },
-      {
-        "id": "network-dependency-tree-insight",
-        "score": 0,
-        "title": "Network dependency tree"
-      },
-      {
-        "id": "render-blocking-insight",
-        "score": 0,
-        "title": "Render-blocking requests"
-      }
-    ],
-    "attempts": 1
-  },
-  "/#/cbcl": {
-    "performance": 100,
-    "accessibility": 100,
-    "best-practices": 100,
-    "seo": 100,
-    "metrics": {
-      "fcpMs": 261,
-      "lcpMs": 521,
-      "speedIndexMs": 413,
-      "tbtMs": 0,
-      "cls": 0,
-      "actionableCls": 0
-    },
-    "requiredAudits": {
-      "errors-in-console": true,
-      "label-content-name-mismatch": true,
-      "unsized-images": true,
-      "bf-cache": true
-    },
-    "layoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-6-A",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,1,DIV,2,DIV,3,A",
-          "selector": "div.np-sidebar-scroll > div.px-2 > div.mt-1.5 > a",
-          "boundingRect": {
-            "top": 308,
-            "bottom": 392,
-            "left": 126,
-            "right": 237,
-            "width": 112,
-            "height": 84
-          },
-          "snippet": "<a href=\"/servicos-clinica\">",
-          "nodeLabel": "Serviços da Clínica"
-        },
-        "score": 0.0001740957802287388
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
-          "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
-          },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
-        },
-        "score": 0.00004683434210339221
-      }
-    ],
-    "ignoredLayoutShifts": [],
-    "actionableLayoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-6-A",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,1,DIV,2,DIV,3,A",
-          "selector": "div.np-sidebar-scroll > div.px-2 > div.mt-1.5 > a",
-          "boundingRect": {
-            "top": 308,
-            "bottom": 392,
-            "left": 126,
-            "right": 237,
-            "width": 112,
-            "height": 84
-          },
-          "snippet": "<a href=\"/servicos-clinica\">",
-          "nodeLabel": "Serviços da Clínica"
-        },
-        "score": 0.0001740957802287388
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
-          "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
-          },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
-        },
-        "score": 0.00004683434210339221
-      }
-    ],
-    "failedAudits": [
-      {
-        "id": "image-delivery-insight",
-        "score": 0.5,
-        "title": "Improve image delivery"
-      },
-      {
-        "id": "network-dependency-tree-insight",
-        "score": 0,
-        "title": "Network dependency tree"
-      },
-      {
-        "id": "render-blocking-insight",
-        "score": 0,
-        "title": "Render-blocking requests"
-      }
-    ],
-    "attempts": 1
-  },
-  "/#/caa": {
-    "performance": 100,
-    "accessibility": 100,
-    "best-practices": 100,
-    "seo": 100,
-    "metrics": {
-      "fcpMs": 257,
-      "lcpMs": 537,
-      "speedIndexMs": 539,
-      "tbtMs": 0,
-      "cls": 0.025,
-      "actionableCls": 0
-    },
-    "requiredAudits": {
-      "errors-in-console": true,
-      "label-content-name-mismatch": true,
-      "unsized-images": true,
-      "bf-cache": true
-    },
-    "layoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-NAV",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,3,NAV",
-          "selector": "div.np-app-shell > aside.print:hidden > div.np-sidebar-scroll > nav#sidebar-nav",
-          "boundingRect": {
-            "top": 315,
-            "bottom": 1303,
-            "left": 0,
-            "right": 245,
-            "width": 245,
-            "height": 988
-          },
-          "snippet": "<nav id=\"sidebar-nav\" class=\"py-2 px-2 space-y-1\" aria-label=\"Navegação principal em grupos recolhíveis\">",
-          "nodeLabel": "Início\nATENDIMENTO\nAgenda & Gestão\nPacientes / Prontuário\nMemória clínica\nLaudo…"
-        },
-        "score": 0.024747640805183355
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-6-DIV",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,3,NAV,3,DIV",
-          "selector": "aside.print:hidden > div.np-sidebar-scroll > nav#sidebar-nav > div.space-y-1",
-          "boundingRect": {
-            "top": 755,
-            "bottom": 1187,
-            "left": 8,
-            "right": 237,
-            "width": 229,
-            "height": 432
-          },
-          "snippet": "<div class=\"space-y-1\">",
-          "nodeLabel": "TRIAGEM E FERRAMENTAS\nSonda Dez · Pré-consulta\nFluxograma Clínico\nTriar sem cad…"
-        },
-        "score": 0.022506761208249005
-      }
-    ],
-    "ignoredLayoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-NAV",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,3,NAV",
-          "selector": "div.np-app-shell > aside.print:hidden > div.np-sidebar-scroll > nav#sidebar-nav",
-          "boundingRect": {
-            "top": 315,
-            "bottom": 1303,
-            "left": 0,
-            "right": 245,
-            "width": 245,
-            "height": 988
-          },
-          "snippet": "<nav id=\"sidebar-nav\" class=\"py-2 px-2 space-y-1\" aria-label=\"Navegação principal em grupos recolhíveis\">",
-          "nodeLabel": "Início\nATENDIMENTO\nAgenda & Gestão\nPacientes / Prontuário\nMemória clínica\nLaudo…"
-        },
-        "score": 0.024747640805183355
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-6-DIV",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,3,NAV,3,DIV",
-          "selector": "aside.print:hidden > div.np-sidebar-scroll > nav#sidebar-nav > div.space-y-1",
-          "boundingRect": {
-            "top": 755,
-            "bottom": 1187,
-            "left": 8,
-            "right": 237,
-            "width": 229,
-            "height": 432
-          },
-          "snippet": "<div class=\"space-y-1\">",
-          "nodeLabel": "TRIAGEM E FERRAMENTAS\nSonda Dez · Pré-consulta\nFluxograma Clínico\nTriar sem cad…"
-        },
-        "score": 0.022506761208249005
-      }
-    ],
-    "actionableLayoutShifts": [],
-    "failedAudits": [
-      {
-        "id": "image-delivery-insight",
-        "score": 0.5,
-        "title": "Improve image delivery"
-      },
-      {
-        "id": "network-dependency-tree-insight",
-        "score": 0,
-        "title": "Network dependency tree"
-      },
-      {
-        "id": "render-blocking-insight",
-        "score": 0,
         "title": "Render-blocking requests"
       }
     ],
@@ -883,11 +505,11 @@
     "best-practices": 100,
     "seo": 100,
     "metrics": {
-      "fcpMs": 254,
-      "lcpMs": 534,
-      "speedIndexMs": 484,
+      "fcpMs": 194,
+      "lcpMs": 421,
+      "speedIndexMs": 746,
       "tbtMs": 0,
-      "cls": 0.04,
+      "cls": 0,
       "actionableCls": 0
     },
     "requiredAudits": {
@@ -896,136 +518,29 @@
       "unsized-images": true,
       "bf-cache": true
     },
-    "layoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-7-DIV",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,3,NAV,5,DIV",
-          "selector": "aside.print:hidden > div.np-sidebar-scroll > nav#sidebar-nav > div.space-y-1",
-          "boundingRect": {
-            "top": 1315,
-            "bottom": 1747,
-            "left": 8,
-            "right": 237,
-            "width": 229,
-            "height": 432
-          },
-          "snippet": "<div class=\"space-y-1\">",
-          "nodeLabel": "REFERÊNCIA\nInstrumentos padronizados\nBiblioteca de instrumentos\nFluxogramas\nMar…"
-        },
-        "score": 0.03995123777745127
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-6-A",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,1,DIV,2,DIV,3,A",
-          "selector": "div.np-sidebar-scroll > div.px-2 > div.mt-1.5 > a",
-          "boundingRect": {
-            "top": 59,
-            "bottom": 143,
-            "left": 126,
-            "right": 237,
-            "width": 112,
-            "height": 84
-          },
-          "snippet": "<a href=\"/servicos-clinica\">",
-          "nodeLabel": "Serviços da Clínica"
-        },
-        "score": 0.00017608646194243138
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
-          "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
-          },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
-        },
-        "score": 0.00004683434210339221
-      }
-    ],
-    "ignoredLayoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-7-DIV",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,3,NAV,5,DIV",
-          "selector": "aside.print:hidden > div.np-sidebar-scroll > nav#sidebar-nav > div.space-y-1",
-          "boundingRect": {
-            "top": 1315,
-            "bottom": 1747,
-            "left": 8,
-            "right": 237,
-            "width": 229,
-            "height": 432
-          },
-          "snippet": "<div class=\"space-y-1\">",
-          "nodeLabel": "REFERÊNCIA\nInstrumentos padronizados\nBiblioteca de instrumentos\nFluxogramas\nMar…"
-        },
-        "score": 0.03995123777745127
-      }
-    ],
-    "actionableLayoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-6-A",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,1,DIV,2,DIV,3,A",
-          "selector": "div.np-sidebar-scroll > div.px-2 > div.mt-1.5 > a",
-          "boundingRect": {
-            "top": 59,
-            "bottom": 143,
-            "left": 126,
-            "right": 237,
-            "width": 112,
-            "height": 84
-          },
-          "snippet": "<a href=\"/servicos-clinica\">",
-          "nodeLabel": "Serviços da Clínica"
-        },
-        "score": 0.00017608646194243138
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
-          "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
-          },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
-        },
-        "score": 0.00004683434210339221
-      }
-    ],
+    "layoutShifts": [],
+    "ignoredLayoutShifts": [],
+    "actionableLayoutShifts": [],
     "failedAudits": [
       {
-        "id": "cumulative-layout-shift",
+        "id": "speed-index",
         "score": 0.99,
-        "title": "Cumulative Layout Shift"
+        "title": "Speed Index"
+      },
+      {
+        "id": "forced-reflow-insight",
+        "score": 0,
+        "title": "Forced reflow"
       },
       {
         "id": "image-delivery-insight",
         "score": 0.5,
         "title": "Improve image delivery"
+      },
+      {
+        "id": "lcp-discovery-insight",
+        "score": 0,
+        "title": "LCP request discovery"
       },
       {
         "id": "network-dependency-tree-insight",
@@ -1034,7 +549,7 @@
       },
       {
         "id": "render-blocking-insight",
-        "score": 0,
+        "score": 0.5,
         "title": "Render-blocking requests"
       }
     ],
@@ -1046,9 +561,9 @@
     "best-practices": 100,
     "seo": 100,
     "metrics": {
-      "fcpMs": 264,
-      "lcpMs": 524,
-      "speedIndexMs": 487,
+      "fcpMs": 177,
+      "lcpMs": 520,
+      "speedIndexMs": 722,
       "tbtMs": 0,
       "cls": 0,
       "actionableCls": 0
@@ -1059,88 +574,15 @@
       "unsized-images": true,
       "bf-cache": true
     },
-    "layoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-5-A",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,1,DIV,2,DIV,3,A",
-          "selector": "div.np-sidebar-scroll > div.px-2 > div.mt-1.5 > a",
-          "boundingRect": {
-            "top": 308,
-            "bottom": 392,
-            "left": 126,
-            "right": 237,
-            "width": 112,
-            "height": 84
-          },
-          "snippet": "<a href=\"/servicos-clinica\">",
-          "nodeLabel": "Serviços da Clínica"
-        },
-        "score": 0.0001740957802287388
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
-          "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
-          },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
-        },
-        "score": 0.00004683434210339221
-      }
-    ],
+    "layoutShifts": [],
     "ignoredLayoutShifts": [],
-    "actionableLayoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-5-A",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,1,DIV,2,DIV,3,A",
-          "selector": "div.np-sidebar-scroll > div.px-2 > div.mt-1.5 > a",
-          "boundingRect": {
-            "top": 308,
-            "bottom": 392,
-            "left": 126,
-            "right": 237,
-            "width": 112,
-            "height": 84
-          },
-          "snippet": "<a href=\"/servicos-clinica\">",
-          "nodeLabel": "Serviços da Clínica"
-        },
-        "score": 0.0001740957802287388
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
-          "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
-          },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
-        },
-        "score": 0.00004683434210339221
-      }
-    ],
+    "actionableLayoutShifts": [],
     "failedAudits": [
+      {
+        "id": "forced-reflow-insight",
+        "score": 0,
+        "title": "Forced reflow"
+      },
       {
         "id": "image-delivery-insight",
         "score": 0.5,
@@ -1153,23 +595,23 @@
       },
       {
         "id": "render-blocking-insight",
-        "score": 0,
+        "score": 0.5,
         "title": "Render-blocking requests"
       }
     ],
     "attempts": 1
   },
   "/#/fluxograma": {
-    "performance": 100,
+    "performance": 97,
     "accessibility": 100,
     "best-practices": 100,
     "seo": 100,
     "metrics": {
-      "fcpMs": 256,
-      "lcpMs": 536,
-      "speedIndexMs": 475,
+      "fcpMs": 180,
+      "lcpMs": 430,
+      "speedIndexMs": 752,
       "tbtMs": 0,
-      "cls": 0.006,
+      "cls": 0.103,
       "actionableCls": 0
     },
     "requiredAudits": {
@@ -1182,89 +624,80 @@
       {
         "node": {
           "type": "node",
-          "lhId": "page-2-DIV",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,3,NAV,3,DIV",
+          "lhId": "page-3-DIV",
+          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,3,NAV,5,DIV",
           "selector": "aside.print:hidden > div.np-sidebar-scroll > nav#sidebar-nav > div.space-y-1",
           "boundingRect": {
-            "top": 1063,
-            "bottom": 1495,
+            "top": 252,
+            "bottom": 877,
             "left": 8,
             "right": 237,
             "width": 229,
-            "height": 432
+            "height": 625
           },
           "snippet": "<div class=\"space-y-1\">",
-          "nodeLabel": "TRIAGEM E FERRAMENTAS\nSonda Dez · Pré-consulta\nFluxograma Clínico\nTriar sem cad…"
+          "nodeLabel": "TRIAGEM E FERRAMENTAS\nTriar sem cadastrar\nTeste de Reconhecimento Visual\nTestes…"
         },
-        "score": 0.006460274050515919
-      },
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
-          "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
-          },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
-        },
-        "score": 0.00004683434210339221
+        "score": 0.1026894287691425
       }
     ],
     "ignoredLayoutShifts": [
       {
         "node": {
           "type": "node",
-          "lhId": "page-2-DIV",
-          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,3,NAV,3,DIV",
+          "lhId": "page-3-DIV",
+          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,3,NAV,5,DIV",
           "selector": "aside.print:hidden > div.np-sidebar-scroll > nav#sidebar-nav > div.space-y-1",
           "boundingRect": {
-            "top": 1063,
-            "bottom": 1495,
+            "top": 252,
+            "bottom": 877,
             "left": 8,
             "right": 237,
             "width": 229,
-            "height": 432
+            "height": 625
           },
           "snippet": "<div class=\"space-y-1\">",
-          "nodeLabel": "TRIAGEM E FERRAMENTAS\nSonda Dez · Pré-consulta\nFluxograma Clínico\nTriar sem cad…"
+          "nodeLabel": "TRIAGEM E FERRAMENTAS\nTriar sem cadastrar\nTeste de Reconhecimento Visual\nTestes…"
         },
-        "score": 0.006460274050515919
+        "score": 0.1026894287691425
       }
     ],
-    "actionableLayoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
-          "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
-          },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
-        },
-        "score": 0.00004683434210339221
-      }
-    ],
+    "actionableLayoutShifts": [],
     "failedAudits": [
       {
+        "id": "speed-index",
+        "score": 0.99,
+        "title": "Speed Index"
+      },
+      {
+        "id": "cumulative-layout-shift",
+        "score": 0.89,
+        "title": "Cumulative Layout Shift"
+      },
+      {
+        "id": "layout-shifts",
+        "score": 0,
+        "title": "Avoid large layout shifts"
+      },
+      {
+        "id": "cls-culprits-insight",
+        "score": 0,
+        "title": "Layout shift culprits"
+      },
+      {
+        "id": "forced-reflow-insight",
+        "score": 0,
+        "title": "Forced reflow"
+      },
+      {
         "id": "image-delivery-insight",
-        "score": 0.5,
+        "score": 0,
         "title": "Improve image delivery"
+      },
+      {
+        "id": "lcp-discovery-insight",
+        "score": 0,
+        "title": "LCP request discovery"
       },
       {
         "id": "network-dependency-tree-insight",
@@ -1273,7 +706,7 @@
       },
       {
         "id": "render-blocking-insight",
-        "score": 0,
+        "score": 0.5,
         "title": "Render-blocking requests"
       }
     ],
@@ -1285,11 +718,11 @@
     "best-practices": 100,
     "seo": 100,
     "metrics": {
-      "fcpMs": 263,
-      "lcpMs": 563,
-      "speedIndexMs": 448,
-      "tbtMs": 5,
-      "cls": 0,
+      "fcpMs": 177,
+      "lcpMs": 498,
+      "speedIndexMs": 726,
+      "tbtMs": 0,
+      "cls": 0.001,
       "actionableCls": 0
     },
     "requiredAudits": {
@@ -1302,46 +735,51 @@
       {
         "node": {
           "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
+          "lhId": "page-1-DIV",
+          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,3,NAV,4,DIV",
+          "selector": "aside.print:hidden > div.np-sidebar-scroll > nav#sidebar-nav > div.space-y-1",
           "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
+            "top": 885,
+            "bottom": 917,
+            "left": 8,
+            "right": 237,
+            "width": 229,
+            "height": 33
           },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
+          "snippet": "<div class=\"space-y-1\">",
+          "nodeLabel": "FAMÍLIAS"
         },
-        "score": 0.00004683434210339221
+        "score": 0.001381708478882185
       }
     ],
-    "ignoredLayoutShifts": [],
-    "actionableLayoutShifts": [
+    "ignoredLayoutShifts": [
       {
         "node": {
           "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
+          "lhId": "page-1-DIV",
+          "path": "1,HTML,1,BODY,0,DIV,3,DIV,3,ASIDE,1,DIV,3,NAV,4,DIV",
+          "selector": "aside.print:hidden > div.np-sidebar-scroll > nav#sidebar-nav > div.space-y-1",
           "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
+            "top": 885,
+            "bottom": 917,
+            "left": 8,
+            "right": 237,
+            "width": 229,
+            "height": 33
           },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
+          "snippet": "<div class=\"space-y-1\">",
+          "nodeLabel": "FAMÍLIAS"
         },
-        "score": 0.00004683434210339221
+        "score": 0.001381708478882185
       }
     ],
+    "actionableLayoutShifts": [],
     "failedAudits": [
+      {
+        "id": "forced-reflow-insight",
+        "score": 0,
+        "title": "Forced reflow"
+      },
       {
         "id": "image-delivery-insight",
         "score": 0.5,
@@ -1354,7 +792,7 @@
       },
       {
         "id": "render-blocking-insight",
-        "score": 0,
+        "score": 0.5,
         "title": "Render-blocking requests"
       }
     ],
@@ -1366,10 +804,10 @@
     "best-practices": 100,
     "seo": 100,
     "metrics": {
-      "fcpMs": 262,
-      "lcpMs": 522,
-      "speedIndexMs": 437,
-      "tbtMs": 15,
+      "fcpMs": 204,
+      "lcpMs": 413,
+      "speedIndexMs": 724,
+      "tbtMs": 0,
       "cls": 0,
       "actionableCls": 0
     },
@@ -1379,50 +817,15 @@
       "unsized-images": true,
       "bf-cache": true
     },
-    "layoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
-          "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
-          },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
-        },
-        "score": 0.00004683434210339221
-      }
-    ],
+    "layoutShifts": [],
     "ignoredLayoutShifts": [],
-    "actionableLayoutShifts": [
-      {
-        "node": {
-          "type": "node",
-          "lhId": "page-1-BUTTON",
-          "path": "1,HTML,1,BODY,0,DIV,4,BUTTON",
-          "selector": "body.np-mobile-dock-active > div#root > button.fixed",
-          "boundingRect": {
-            "top": 872,
-            "bottom": 916,
-            "left": 1276,
-            "right": 1320,
-            "width": 44,
-            "height": 44
-          },
-          "snippet": "<button type=\"button\" class=\"fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rou…\" aria-label=\"Abrir a central de assistência do NeuroPed\" data-testid=\"button-floating-help\" aria-haspopup=\"dialog\" aria-expanded=\"false\" data-state=\"closed\">",
-          "nodeLabel": "Abrir a central de assistência do NeuroPed"
-        },
-        "score": 0.00004683434210339221
-      }
-    ],
+    "actionableLayoutShifts": [],
     "failedAudits": [
+      {
+        "id": "forced-reflow-insight",
+        "score": 0,
+        "title": "Forced reflow"
+      },
       {
         "id": "image-delivery-insight",
         "score": 0.5,
@@ -1435,7 +838,7 @@
       },
       {
         "id": "render-blocking-insight",
-        "score": 0,
+        "score": 0.5,
         "title": "Render-blocking requests"
       }
     ],

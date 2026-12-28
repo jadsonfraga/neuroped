@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { adultHoldHint, useAdultHold } from "@/hooks/useAdultHold";
 import { DEFAULT_HERO, HeroGrid, NEUTRAL_CHEERS, StarCounter, type Hero, ListenButton } from "@/components/aventura";
 import { EASY_OUTCOME_LABEL, OBJECTIVE_OUTCOME_LABEL, acceptManualTap, buildEasyReport, easyCounts, type EasyAnswerDetail, type EasyAudience, type EasyOutcome, type EasyRecord } from "./easyReport";
-export { EASY_OUTCOME_LABEL, OBJECTIVE_OUTCOME_LABEL, buildEasyReport, buildFamilyReport, easyCounts, type EasyAnswerDetail, type EasyAudience, type EasyOutcome, type EasyRecord } from "./easyReport";
+export { EASY_OUTCOME_LABEL, OBJECTIVE_OUTCOME_LABEL, buildDescriptiveReport, buildEasyReport, buildFamilyReport, easyCounts, type EasyAnswerDetail, type EasyAudience, type EasyOutcome, type EasyRecord } from "./easyReport";
 
 export interface EasyStep {
   id: string;
@@ -53,7 +53,9 @@ export interface EasyGameProps {
   /**
    * "familia" (versão para os pais): mesmos itens e mesma sequência, mas o
    * resultado não mostra certo/errado, contagem de acertos nem resposta
-   * esperada. Padrão "equipe" mantém a versão original intacta.
+   * esperada. "descritivo" (equipe sem veredito): toque e resposta prevista
+   * por item, sem Certo/Errado, soma de acertos, cores de desempenho nem
+   * estrela. Padrão "equipe" mantém a versão original intacta.
    */
   audience?: EasyAudience;
   /**
@@ -93,8 +95,41 @@ function ResultsHandoverButton({ testid, onOpen }: { testid: string; onOpen: () 
   );
 }
 
+/**
+ * Resultado descritivo para a equipe: toque e resposta prevista por item, sem
+ * veredito, sem soma de acertos e sem cores de desempenho.
+ */
+function DescriptiveResults({ testid, records, answered, skipped }: { testid: string; records: EasyRecord[]; answered: number; skipped: number }) {
+  return (
+    <>
+      <div className="mt-5 grid gap-3 sm:grid-cols-2" role="list" aria-label="Resumo do registro">
+        <div role="listitem" className="rounded-2xl border bg-muted/40 p-4 text-center"><div className="text-3xl font-black tabular-nums" data-testid={`${testid}-count-respondidos`}>{answered}</div><div className="text-sm font-semibold">Com resposta</div></div>
+        <div role="listitem" className="rounded-2xl border bg-muted/40 p-4 text-center"><div className="text-3xl font-black tabular-nums" data-testid={`${testid}-count-pulou`}>{skipped}</div><div className="text-sm font-semibold">Sem resposta</div></div>
+      </div>
+      <p className="mt-4 rounded-xl bg-muted p-3 text-xs leading-relaxed text-muted-foreground" data-testid={`${testid}-descriptive-note`}>
+        Por item: o que a criança tocou e a resposta prevista do item. O aplicativo não classifica nem soma respostas. Não é escore, percentil, ponto de corte nem diagnóstico. Quem lê e conclui é o médico.
+      </p>
+      <ol className="mt-4 space-y-1 text-sm">
+        {records.map((r, i) => (
+          <li key={`${r.id}-${i}`} className="flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2">
+            <span className="w-6 text-right tabular-nums text-muted-foreground">{i + 1}.</span>
+            <span className="min-w-0 flex-1">
+              <span className="text-muted-foreground">{r.group} · </span>{r.title}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {r.outcome === "pulou" || r.chosen === undefined ? "sem resposta" : `tocou ${r.chosen}`}
+              {r.correct !== undefined ? ` · resposta do item: ${r.correct}` : ""}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
 export default function EasyGame({ title, ageLabel, nature, steps, testid = "jogo-facil", onProgress, onRestart, footer, objective = false, audience = "equipe", voice = false }: EasyGameProps) {
   const family = audience === "familia";
+  const descriptive = audience === "descritivo";
   const [index, setIndex] = useState(0);
   const [records, setRecords] = useState<EasyRecord[]>([]);
   const [childOpen, setChildOpen] = useState(objective);
@@ -127,7 +162,7 @@ export default function EasyGame({ title, ageLabel, nature, steps, testid = "jog
     setChildOpen(false);
     setShown(false);
     setIndex(index + 1);
-    setMessage(outcome === "pulou" ? "Item sem resposta registrado." : NEUTRAL_CHEERS[next.length % NEUTRAL_CHEERS.length]);
+    setMessage(outcome === "pulou" ? "Item sem resposta registrado." : descriptive ? "Registrado. Toque em Próximo." : NEUTRAL_CHEERS[next.length % NEUTRAL_CHEERS.length]);
     onProgress?.(next.length);
   }
 
@@ -227,7 +262,7 @@ export default function EasyGame({ title, ageLabel, nature, steps, testid = "jog
         <span className="text-3xl" aria-hidden="true">{hero.emoji}</span>
         <span className="text-sm font-bold">{hero.name}</span>
         <div className="ml-auto flex items-center gap-2">
-          <StarCounter stars={stars} label={objective ? "respostas" : "passos concluídos"} />
+          {!descriptive && <StarCounter stars={stars} label={objective ? "respostas" : "passos concluídos"} />}
           <span className="rounded-xl bg-muted px-3 py-1 text-sm font-bold tabular-nums" data-testid={`${testid}-progress`}>
             {currentPosition} / {steps.length}
           </span>
@@ -372,8 +407,8 @@ export default function EasyGame({ title, ageLabel, nature, steps, testid = "jog
       {finished && !awaitNext && (
         <section data-testid={`${testid}-results`} className="rounded-3xl border bg-card p-5 shadow-sm motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 sm:p-7" aria-labelledby={`${testid}-results-title`}>
           <div className="text-center">
-            <div className="text-6xl" aria-hidden="true">🏆</div>
-            <h2 id={`${testid}-results-title`} className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Jogo concluído!</h2>
+            <div className="text-6xl" aria-hidden="true">{descriptive ? "📋" : "🏆"}</div>
+            <h2 id={`${testid}-results-title`} className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{descriptive ? "Registro concluído" : "Jogo concluído!"}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {objective
                 ? `${hero.emoji} ${hero.name}: ${stars} respostas registradas em ${steps.length} itens; ${counts.pulou} sem resposta. Não é nota.`
@@ -401,7 +436,7 @@ export default function EasyGame({ title, ageLabel, nature, steps, testid = "jog
                 ))}
               </ol>
             </>
-          ) : (
+          ) : (descriptive ? <DescriptiveResults testid={testid} records={records} answered={counts.total - counts.pulou} skipped={counts.pulou} /> : (
             <>
             <div className="mt-5 grid gap-3 sm:grid-cols-3" role="list" aria-label="Resumo do jogo">
               <div role="listitem" className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-center dark:bg-emerald-950/40"><div className="text-3xl font-black tabular-nums" data-testid={`${testid}-count-acertou`}>{counts.acertou}</div><div className="text-sm font-semibold">{label.acertou}</div></div>
@@ -426,7 +461,7 @@ export default function EasyGame({ title, ageLabel, nature, steps, testid = "jog
               ))}
             </ol>
             </>
-          )}
+          ))}
           <div className="mt-5 flex flex-wrap gap-2">
             <Button size="lg" className="rounded-2xl font-black" onClick={() => void copy()}><Copy className="mr-2 h-4 w-4" /> Copiar resultado</Button>
             <Button size="lg" variant="outline" className="rounded-2xl" onClick={() => download(report, `${title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-modo-facil.txt`)}><Download className="mr-2 h-4 w-4" /> Baixar resultado</Button>

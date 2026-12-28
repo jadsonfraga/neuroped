@@ -455,4 +455,12 @@ for (const path of [
   );
 }
 
+// Decisão do Dr. Jadson (23/12/2026): "deixe só login". A escala autoral não
+// pede mais PIN master; o PIN decorativo (que aceitava qualquer valor) não volta.
+{
+  const genericScale = readFileSync(resolve(here, "../../client/src/pages/generic-scale.tsx"), "utf8");
+  assert.doesNotMatch(genericScale, /@\/lib\/masterPin/, "generic-scale não deve voltar a usar o PIN master");
+  assert.doesNotMatch(genericScale, /placeholder="PIN master"|PIN master incorreto/, "generic-scale não deve voltar a pedir PIN master");
+}
+
 console.log("✓ Pontas soltas críticas protegidas por regressão estática");

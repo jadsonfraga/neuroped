@@ -792,6 +792,13 @@ export default function SuperNeuroPadGamePage() {
   const [paused, setPaused] = useState(false);
   /** Pausa disparada porque a aba/tela saiu de foco (bloqueio do tablet, troca de app). */
   const [autoPaused, setAutoPaused] = useState(false);
+  const resumeButtonRef = useRef<HTMLDivElement>(null);
+  // O botão Pausa some ao pausar; sem isto o foco do teclado/leitor de tela cai
+  // no início da página. Na pausa pedida pelo adulto, o foco vai para "Continuar".
+  useEffect(() => {
+    if (!paused || autoPaused) return;
+    resumeButtonRef.current?.querySelector("button")?.focus();
+  }, [paused, autoPaused]);
   const [repeated, setRepeated] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1_000_000));
@@ -1556,10 +1563,12 @@ export default function SuperNeuroPadGamePage() {
           </div>
           {paused && (
             <div className="flex flex-col items-center gap-4 py-10 text-center">
-              <div className="snp-pixel snp-blink text-4xl">Pausa</div>
+              <div className="snp-pixel text-4xl">Pausa</div>
               {autoPaused && <p className="snp-chip bg-[var(--snp-sun-tint)]" role="status">Pausado sozinho: a tela saiu de foco.</p>}
               <p className="max-w-md text-sm font-bold opacity-80">Pausa rápida: o tempo do desafio parou. Lanche, água, banheiro ou respiro. Toque em continuar quando a criança estiver pronta.</p>
-              <ArcadeButton tone="grass" className="px-6 py-3 text-base" onClick={togglePause}><Play className="h-5 w-5" /> Continuar</ArcadeButton>
+              <div ref={resumeButtonRef}>
+                <ArcadeButton tone="grass" className="px-6 py-3 text-base" onClick={togglePause}><Play className="h-5 w-5" /> Continuar</ArcadeButton>
+              </div>
             </div>
           )}
             <div hidden={paused} className="rounded-2xl bg-[var(--snp-stage)] p-3 text-[var(--snp-stage-text)] sm:p-4">

@@ -8,6 +8,7 @@ import { softMuteHint, softTap } from "@/lib/softSounds";
 import { easing } from "@/lib/motion";
 import { changePasswordRequest } from "@/lib/authClient";
 import { useAuth } from "@/contexts/AuthContext";
+import { TwoFactorSection } from "@/components/TwoFactorSection";
 import {
   Dialog,
   DialogContent,
@@ -208,6 +209,10 @@ export function PreferencesPanel() {
                 : "Trocar senha e renovar sessão"}
             </Button>
           </form>
+        )}
+
+        {remoteAccount && !passwordChangeRequired && user?.role !== "visitor" && (
+          <TwoFactorSection />
         )}
 
         {!passwordChangeRequired && (

@@ -115,7 +115,7 @@ export default function PlanosPage() {
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {CANONICAL_PLAN_DISPLAY_NAME}
         </span>
-        <h1 className="mt-2 text-2xl font-bold text-foreground">
+        <h1 className="mt-2 break-words hyphens-auto text-2xl font-bold text-foreground">
           O acompanhamento do neurodesenvolvimento organizado em um lugar só
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">

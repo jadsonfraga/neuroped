@@ -19,6 +19,7 @@ import {
 } from "./lib/clinicalBrowserPersistencePolicy";
 import { isAuthorizedHost, printProprietaryNotice } from "./lib/domainGuard";
 import { pathDeepLinkToHash } from "./lib/pathDeepLink";
+import { detectAndroidApp } from "./lib/androidApp";
 import "./styles/fonts.css";
 import "./index.css";
 // Camada única de polimento global (consolidação B1, 2026-12-17): as 10 folhas
@@ -28,6 +29,10 @@ import "./index.css";
 // perfil touch de tablet/coarse pointer, assinatura de marca, acabamento de
 // produto e coerência de movimento (última palavra do acabamento).
 import "./styles/signature-shell.css";
+// Camada Escola (2026-12-19): camada visual lúdica/refinada sobre a paleta
+// do papel timbrado. Carregada por último para ser a palavra final do
+// acabamento, sem alterar nenhum valor das camadas anteriores.
+import "./styles/escola.css";
 
 // Instalada antes de qualquer rota clínica: após login remoto, namespaces de PHI
 // conhecidos falham fechados inclusive quando código legado usa Storage direto.
@@ -63,6 +68,9 @@ try {
     window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
 }
+
+// App Android (TWA): marca a aba antes do roteamento; no navegador não liga.
+detectAndroidApp();
 
 // Link por caminho (ex.: /agendar?provider=x) vira a rota por hash equivalente
 // antes de qualquer decisão de rota; sem isso, a família caía no login.
