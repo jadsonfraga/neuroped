@@ -93,9 +93,14 @@ export function PrivateGate({ children }: { children: React.ReactNode }) {
     accessMode === "remote" && isAuthenticated && user?.mustChangePassword === true;
 
   useEffect(() => {
-    if (showGate) {
-      document.title = "NeuroPed — área médica (acesso restrito)";
-    }
+    if (!showGate) return;
+    // Restaura o título ao destravar ou sair para rota pública, como o 404:
+    // a aba não pode continuar dizendo "acesso restrito".
+    const previousTitle = document.title;
+    document.title = "NeuroPed — área médica (acesso restrito)";
+    return () => {
+      document.title = previousTitle;
+    };
   }, [showGate]);
 
   // Esta barreira não depende de OPEN_ACCESS: must_change_password é estado de

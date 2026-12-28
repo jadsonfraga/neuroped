@@ -19,6 +19,7 @@ export default function VerificarPage() {
   const [fileName, setFileName] = useState("");
   const [computed, setComputed] = useState("");
   const [busy, setBusy] = useState(false);
+  const [readError, setReadError] = useState("");
 
   useEffect(() => {
     setExpected(parseExpectedHash());
@@ -33,8 +34,11 @@ export default function VerificarPage() {
     setFileName(f.name);
     setBusy(true);
     setComputed("");
+    setReadError("");
     try {
       setComputed(await sha256Hex(await f.arrayBuffer()));
+    } catch {
+      setReadError("Não foi possível ler este arquivo neste navegador. Tente abrir de novo o PDF recebido ou use o Adobe Acrobat ou o validador do ITI.");
     } finally {
       setBusy(false);
     }
@@ -95,7 +99,11 @@ export default function VerificarPage() {
           {fileName && <p className="text-[10px] text-muted-foreground mt-0.5 truncate">{fileName}</p>}
         </div>
 
-        {busy && <p className="text-xs text-muted-foreground">Calculando impressão digital...</p>}
+        {readError && <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-300">{readError}</p>}
+
+        {/* Resultado anunciado a leitores de tela (farmácia que valida pelo QR). */}
+        <div aria-live="polite" className="space-y-2">
+        {busy && <p className="text-xs text-muted-foreground">Calculando impressão digital…</p>}
 
         {computed && (
           <div className="space-y-2">
@@ -125,6 +133,7 @@ export default function VerificarPage() {
             )}
           </div>
         )}
+        </div>
       </section>
 
       <p className="text-[11px] text-muted-foreground leading-snug">
