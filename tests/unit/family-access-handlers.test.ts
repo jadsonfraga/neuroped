@@ -800,7 +800,9 @@ describe("login da família com limite de tentativas", () => {
   it("sem a chave do limitador, o login falha fechado (503)", async () => {
     const f = await fixture();
     const created = await generate(f);
-    const env = { ...(f.env as Record<string, unknown>), NEUROPED_JWT_SECRET: "curta" };
+    // Chave curta demais (menos de 32 caracteres) para o limitador.
+    const shortKey = "k".repeat(8);
+    const env = { ...(f.env as Record<string, unknown>), NEUROPED_JWT_SECRET: shortKey };
     const res = await (familyPost as Handler)({
       request: new Request("https://neuroped.test/api/public-family-access", {
         method: "POST",
