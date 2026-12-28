@@ -750,3 +750,93 @@ describe("lembretes de retorno e gráfico", () => {
     assert.match(familyChart.note, /interpretação.*médico/i);
   });
 });
+
+describe("login da família com limite de tentativas", () => {
+  function loginFrom(
+    f: Awaited<ReturnType<typeof fixture>>,
+    ip: string,
+    body: unknown,
+  ) {
+    return (familyPost as Handler)({
+      request: new Request("https://neuroped.test/api/public-family-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip },
+        body: JSON.stringify(body),
+      }),
+      env: f.env,
+      data: {},
+      params: {},
+      waitUntil: () => undefined,
+      next: async () => new Response("next", { status: 500 }),
+    } as never);
+  }
+
+  it("após 10 falhas do mesmo IP responde 429, mesmo com o código certo; outro IP segue entrando", async () => {
+    const { FAMILY_LOGIN_MAX_FAILURES } = await import(
+      "../../functions/api/public-family-access"
+    );
+    const f = await fixture();
+    const created = await generate(f);
+    for (let i = 0; i < FAMILY_LOGIN_MAX_FAILURES; i += 1) {
+      const wrong = await loginFrom(f, "203.0.113.7", {
+        login: created.login,
+        code: "XXXX-9999",
+      });
+      assert.equal(wrong.status, 401);
+    }
+    const blocked = await loginFrom(f, "203.0.113.7", {
+      login: created.login,
+      code: created.code,
+    });
+    assert.equal(blocked.status, 429);
+    assert.equal((await blocked.json()).code, "LOGIN_RATE_LIMITED");
+    const other = await loginFrom(f, "198.51.100.9", {
+      login: created.login,
+      code: created.code,
+    });
+    assert.equal(other.status, 200);
+  });
+
+  it("sem a chave do limitador, o login falha fechado (503)", async () => {
+    const f = await fixture();
+    const created = await generate(f);
+    // Chave curta demais (menos de 32 caracteres) para o limitador.
+    const shortKey = "k".repeat(8);
+    const env = { ...(f.env as Record<string, unknown>), NEUROPED_JWT_SECRET: shortKey };
+    const res = await (familyPost as Handler)({
+      request: new Request("https://neuroped.test/api/public-family-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.9" },
+        body: JSON.stringify({ login: created.login, code: created.code }),
+      }),
+      env,
+      data: {},
+      params: {},
+      waitUntil: () => undefined,
+      next: async () => new Response("next", { status: 500 }),
+    } as never);
+    assert.equal(res.status, 503);
+    assert.equal((await res.json()).code, "FAMILY_LOGIN_LIMITER_UNAVAILABLE");
+  });
+
+  it("falhas da família não bloqueiam o escopo do login da equipe", async () => {
+    const { enforceLoginAbuseLimit } = await import(
+      "../../functions/api/auth/_rateLimit"
+    );
+    const f = await fixture();
+    const created = await generate(f);
+    for (let i = 0; i < 12; i += 1) {
+      await loginFrom(f, "203.0.113.8", { login: created.login, code: "XXXX-0000" });
+    }
+    const secret = (f.env as { NEUROPED_JWT_SECRET: string }).NEUROPED_JWT_SECRET;
+    const staff = await enforceLoginAbuseLimit(
+      f.env as never,
+      new Request("https://neuroped.test/api/auth/login", {
+        method: "POST",
+        headers: { "CF-Connecting-IP": "203.0.113.8" },
+      }),
+      secret,
+    );
+    assert.equal(staff, null);
+  });
+});

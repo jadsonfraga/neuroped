@@ -56,12 +56,13 @@ async function ensureRateLimitSchema(db: D1Database): Promise<void> {
  * ativo e este limitador distribuído fica inerte.
  */
 export async function enforceLoginAbuseLimit(
-  env: Env,
+  env: Pick<Env, "DB">,
   request: Request,
   secret: string,
+  scope = "auth",
 ): Promise<Response | null> {
   if (!env.DB) return null;
-  const bucket = await bucketHash(secret, request);
+  const bucket = await bucketHash(secret, request, scope);
   if (!bucket) return null;
 
   await ensureRateLimitSchema(env.DB);
@@ -94,11 +95,13 @@ export async function enforceLoginAbuseLimit(
  * Buckets inativos são removidos após 24 h para impedir crescimento ilimitado.
  */
 export async function registerLoginAbuseFailure(
-  env: Env,
+  env: Pick<Env, "DB">,
   request: Request,
   secret: string,
+  scope = "auth",
+  maxFailuresPerWindow = MAX_FAILURES_PER_WINDOW,
 ): Promise<void> {
-  await registerAbuseAttempt(env, request, secret, "auth", MAX_FAILURES_PER_WINDOW);
+  await registerAbuseAttempt(env, request, secret, scope, maxFailuresPerWindow);
 }
 
 async function registerAbuseAttempt(
