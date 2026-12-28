@@ -16,6 +16,10 @@ import {
 } from "./intake/_shared";
 import { tenantError, tenantJson, type TenantEnv } from "./tenant/_core";
 import {
+  enforceLoginAbuseLimit,
+  registerLoginAbuseFailure,
+} from "./auth/_rateLimit";
+import {
   currentClinicalEncryptionVersion,
   decryptClinicalJson,
   encryptClinicalJson,
@@ -37,6 +41,9 @@ import {
  * o corpo da requisição nunca escolhe paciente. Expirada/revogada, a sessão
  * é recusada em tudo (ler e escrever), com mensagem clara em pt-BR.
  */
+
+/** Falhas de login da família por IP numa janela de 15 min antes do 429. */
+export const FAMILY_LOGIN_MAX_FAILURES = 10;
 
 async function requireSession(context: {
   env: TenantEnv;
@@ -168,21 +175,55 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   const view = new URL(context.request.url).searchParams.get("view") ?? "login";
 
   if (view === "login") {
+    // Código de 8 caracteres protege 6 meses de dados de saúde: falhas
+    // contam por IP (bucket HMAC, nunca IP bruto) num escopo próprio, para
+    // que tentativas da família não bloqueiem o login da equipe.
+    const abuseSecret =
+      (context.env as TenantEnv & { NEUROPED_JWT_SECRET?: string })
+        .NEUROPED_JWT_SECRET?.trim() ?? "";
+    const abuseScope = "family-login";
+    // Falha fechada (AGENTS.md): sem a chave do limitador, o login não abre
+    // sem o teto de tentativas.
+    if (abuseSecret.length < 32)
+      return tenantError(
+        "Serviço indisponível.",
+        "FAMILY_LOGIN_LIMITER_UNAVAILABLE",
+        503,
+      );
+    const limited = await enforceLoginAbuseLimit(
+      context.env,
+      context.request,
+      abuseSecret,
+      abuseScope,
+    );
+    if (limited) return limited;
+    const registerFailure = async () => {
+      await registerLoginAbuseFailure(
+        context.env,
+        context.request,
+        abuseSecret,
+        abuseScope,
+        FAMILY_LOGIN_MAX_FAILURES,
+      ).catch(() => undefined);
+    };
     const body = await readJson(context.request);
     if (!body) return tenantError("Corpo JSON inválido.", "INVALID_JSON", 400);
     const login = cleanIntakeText(body.login, 80).toLowerCase();
     const code = cleanIntakeText(body.code, 40);
-    if (!login || !code)
+    if (!login || !code) {
+      await registerFailure();
       return tenantError(
         FAMILY_ACCESS_MESSAGES.invalid,
         "FAMILY_ACCESS_INVALID",
         401,
       );
+    }
     const credential = await findCredentialByLogin(db, login);
     if (
       !credential ||
       !(await verifyFamilyCode(context.env, credential, code))
     ) {
+      await registerFailure();
       if (credential)
         await familyAudit(
           db,
@@ -376,6 +417,8 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
       return tenantError(validated.message, "VALIDATION_ERROR", 400);
     if (!contentBase64)
       return tenantError("Arquivo vazio.", "VALIDATION_ERROR", 400);
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(compact) || compact.length % 4 !== 0)
+      return tenantError("Arquivo inválido.", "VALIDATION_ERROR", 400);
     const id = crypto.randomUUID();
     const encrypted = await encryptClinicalJson(
       context.env,
@@ -388,6 +431,7 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
       },
     );
     const nowIso = new Date().toISOString();
+    try {
     await db.batch([
       db
         .prepare(
@@ -413,6 +457,14 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
         )
         .bind(crypto.randomUUID(), clinicId, credential.id, patientId, nowIso),
     ]);
+    } catch {
+      // Sem falso sucesso: a família vê que o envio não chegou.
+      return tenantError(
+        "Não foi possível guardar o arquivo agora. Tente de novo em alguns minutos ou entregue na recepção.",
+        "FAMILY_UPLOAD_UNAVAILABLE",
+        503,
+      );
+    }
     return tenantJson(
       { id, kind: validated.value.kind, fileName: validated.value.fileName },
       201,

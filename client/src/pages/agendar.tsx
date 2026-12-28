@@ -17,6 +17,7 @@ import {
   type PublicProviderProfile,
 } from "@shared/operations";
 import { PUBLIC_IDENTITY } from "@shared/public-identity";
+import { nextBusinessDay } from "@/lib/businessDay";
 
 function queryParam(name: string): string {
   if (typeof window === "undefined") return "";
@@ -80,13 +81,15 @@ export default function AgendarPage() {
   const [error, setError] = useState("");
   const [profileAttempt, setProfileAttempt] = useState(0);
   const [serviceId, setServiceId] = useState("");
-  const [date, setDate] = useState(todayLocal());
+  const [date, setDate] = useState(() => nextBusinessDay(todayLocal()));
   const [contact, setContact] = useState({ guardianName: "", guardianPhone: "", guardianEmail: "", patientName: "", privacy: false });
   const [managed, setManaged] = useState<Appointment | null>(null);
   const [manageToken, setManageToken] = useState(() => {
     try { return sessionStorage.getItem("neuroped:booking-token") || ""; } catch { return ""; }
   });
   const [busy, setBusy] = useState(false);
+  const [waitlistSent, setWaitlistSent] = useState(false);
+  const [cancelArmed, setCancelArmed] = useState(false);
   const clinicQuery = clinicSlug ? `&clinic=${encodeURIComponent(clinicSlug)}` : "";
 
   useEffect(() => {
@@ -124,7 +127,7 @@ export default function AgendarPage() {
         setServiceId(data.services[0]?.id ?? "");
         // A data de preferência pertence ao fuso do profissional, não ao
         // dispositivo da família.
-        setDate(dateInTimeZone(data.timezone));
+        setDate(nextBusinessDay(dateInTimeZone(data.timezone)));
       } catch {
         if (active) setError("O perfil de contato não está disponível agora.");
       } finally {
@@ -137,6 +140,7 @@ export default function AgendarPage() {
   }, [providerSlug, clinicQuery, profileAttempt]);
 
   const selectedService = useMemo(() => profile?.services.find((item) => item.id === serviceId) ?? null, [profile, serviceId]);
+  const waitlistBlocked = busy || !selectedService || !contact.privacy || !contact.guardianName.trim() || !contact.patientName.trim() || (!contact.guardianPhone.trim() && !contact.guardianEmail.trim());
   const averageRating = useMemo(() => {
     if (!profile?.reviews.length) return null;
     return profile.reviews.reduce((sum, item) => sum + item.rating, 0) / profile.reviews.length;
@@ -160,6 +164,9 @@ export default function AgendarPage() {
         privacyAccepted: contact.privacy,
       });
       toast({ title: "Pedido enviado à recepção ✓", description: "A recepção vai entrar em contato para combinar o horário. Este pedido não reserva horário." });
+      // Limpa o formulário: um segundo clique não manda pedido repetido.
+      setContact({ guardianName: "", guardianPhone: "", guardianEmail: "", patientName: "", privacy: false });
+      setWaitlistSent(true);
     } catch (err) {
       toast({ title: "Não foi possível enviar o pedido de contato.", description: userFacingErrorMessage(err, "Tente novamente em instantes."), variant: "destructive" });
     } finally { setBusy(false); }
@@ -189,6 +196,13 @@ export default function AgendarPage() {
 
   async function cancelBooking() {
     if (!manageToken || !managed) return;
+    // Cancelar não tem volta pela página (remarcar é só com a recepção):
+    // primeiro toque arma, segundo confirma.
+    if (!cancelArmed) {
+      setCancelArmed(true);
+      return;
+    }
+    setCancelArmed(false);
     setBusy(true);
     try {
       await apiRequest("POST", "/api/public-booking", { action: "cancel", token: manageToken });
@@ -230,12 +244,12 @@ export default function AgendarPage() {
             melhor horário com a família e orienta o preparo da consulta. O pedido de contato não reserva horário.
           </p>
           <div className="flex flex-wrap gap-2">
-            <a href={PUBLIC_IDENTITY.whatsappHref} target="_blank" rel="noopener noreferrer">
-              <Button className="gap-2"><Phone className="h-4 w-4" /> WhatsApp da recepção · {PUBLIC_IDENTITY.whatsappDisplay}</Button>
-            </a>
-            <a href={PUBLIC_IDENTITY.emailHref}>
-              <Button variant="outline" className="gap-2"><Mail className="h-4 w-4" /> {PUBLIC_IDENTITY.email}</Button>
-            </a>
+            <Button asChild className="gap-2">
+              <a href={PUBLIC_IDENTITY.whatsappHref} target="_blank" rel="noopener noreferrer"><Phone className="h-4 w-4" /> WhatsApp da recepção · {PUBLIC_IDENTITY.whatsappDisplay}</a>
+            </Button>
+            <Button asChild variant="outline" className="gap-2">
+              <a href={PUBLIC_IDENTITY.emailHref}><Mail className="h-4 w-4" /> {PUBLIC_IDENTITY.email}</a>
+            </Button>
           </div>
           <p className="text-xs text-muted-foreground">
             Instagram oficial:{" "}
@@ -271,13 +285,15 @@ export default function AgendarPage() {
       ) : !profile.bookingEnabled ? (
         <Card><CardContent className="p-6"><h2 className="font-bold">Pedido de contato ainda não está ativo</h2><p className="mt-2 text-sm text-muted-foreground">Nenhum horário é oferecido nesta página; a marcação é feita pela recepção da clínica.</p><PublicBookingFallback /></CardContent></Card>
       ) : (
-        <Card data-testid="public-reception-only"><CardContent className="space-y-5 p-5 sm:p-6">
+        <Card data-testid="public-reception-only"><CardContent className="p-5 sm:p-6"><form noValidate className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (!waitlistBlocked) void joinWaitlist(); }}>
           <div><h2 className="font-bold">Marcação somente pela recepção</h2><p className="mt-2 text-sm text-muted-foreground">A consulta é marcada pela recepção da clínica. Deixe seu contato e a recepção retorna para combinar o horário. Este pedido não reserva horário.</p><PublicBookingFallback /></div>
           <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor="public-service">Serviço</Label><select id="public-service" value={serviceId} onChange={(e) => setServiceId(e.target.value)} className="min-h-11 w-full rounded-xl border bg-background px-3 text-sm">{profile.services.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div><div className="space-y-1.5"><Label htmlFor="public-date">Data de preferência</Label><Input id="public-date" type="date" min={providerToday} value={date} onChange={(e) => setDate(e.target.value)} /></div></div>
           {contactFields}
           {privacyNotice}
-          <Button disabled={busy || !selectedService || !contact.privacy || !contact.guardianName || !contact.patientName || (!contact.guardianPhone && !contact.guardianEmail)} onClick={joinWaitlist}>Pedir contato da recepção</Button>
-        </CardContent></Card>
+          {waitlistBlocked && !busy && <p id="waitlist-missing" className="text-xs text-muted-foreground">Para enviar, preencha o nome da criança, o responsável, um telefone ou e-mail e marque o aviso de privacidade.</p>}
+          <Button type="submit" disabled={waitlistBlocked} aria-describedby={waitlistBlocked ? "waitlist-missing" : undefined}>Pedir contato da recepção</Button>
+          <p role="status" aria-live="polite" className="text-sm font-medium text-primary">{waitlistSent ? "Pedido enviado. A recepção vai entrar em contato para combinar o horário." : ""}</p>
+        </form></CardContent></Card>
       )}
 
       <Card>
@@ -290,10 +306,10 @@ export default function AgendarPage() {
             Reservas feitas anteriormente continuam válidas. Com o código da reserva você pode consultar o estado
             ou cancelar; para remarcar, fale com a recepção pelo WhatsApp.
           </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Input value={manageToken} onChange={(e) => setManageToken(e.target.value)} placeholder="Cole o código da reserva" aria-label="Código da reserva" className="font-mono text-xs" />
-            <Button onClick={() => manageBooking()} disabled={busy || !manageToken.trim()}>Consultar</Button>
-          </div>
+          <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); if (!busy && manageToken.trim()) void manageBooking(); }}>
+            <Input value={manageToken} onChange={(e) => { setManageToken(e.target.value); setCancelArmed(false); }} placeholder="Cole o código da reserva" aria-label="Código da reserva" className="font-mono text-xs" />
+            <Button type="submit" disabled={busy || !manageToken.trim()}>Consultar</Button>
+          </form>
           {managed && (
             <div className="rounded-2xl border p-4">
               <div className="flex flex-wrap items-center gap-2">
@@ -303,11 +319,15 @@ export default function AgendarPage() {
               <p className="mt-2 flex items-center gap-1.5 text-sm"><CheckCircle2 className="h-4 w-4 text-primary" />{displayLocal(managed.startsAtLocal)}</p>
               <p className="mt-1 text-xs text-muted-foreground">{managed.patientName} · responsável: {managed.guardianName}</p>
               {["requested", "confirmed"].includes(managed.status) && (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Button variant="outline" onClick={cancelBooking} disabled={busy}>Cancelar reserva</Button>
-                  <a href={PUBLIC_IDENTITY.whatsappHref} target="_blank" rel="noopener noreferrer">
-                    <Button variant="outline">Remarcar com a recepção</Button>
-                  </a>
+                <div className="mt-4 space-y-2">
+                  {cancelArmed && <p role="alert" className="text-sm font-medium text-destructive">Cancelar libera o horário e não pode ser desfeito por aqui. Toque em “Confirmar cancelamento” para continuar.</p>}
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant={cancelArmed ? "destructive" : "outline"} onClick={cancelBooking} disabled={busy}>{cancelArmed ? "Confirmar cancelamento" : "Cancelar reserva"}</Button>
+                    {cancelArmed && <Button type="button" variant="ghost" onClick={() => setCancelArmed(false)} disabled={busy}>Manter reserva</Button>}
+                    <Button asChild variant="outline">
+                      <a href={PUBLIC_IDENTITY.whatsappHref} target="_blank" rel="noopener noreferrer">Remarcar com a recepção</a>
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>

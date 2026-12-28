@@ -147,7 +147,11 @@ try {
     await page.getByRole("button", { name: "Consultar", exact: true }).click();
     await page.getByText("solicitada", { exact: true }).waitFor();
     assert.equal(await page.getByText("requested", { exact: true }).count(), 0, "identificador interno não vai à tela");
+    // Cancelar pede confirmação: o primeiro toque não envia nada.
     await page.getByRole("button", { name: "Cancelar reserva", exact: true }).click();
+    await page.getByRole("button", { name: "Confirmar cancelamento", exact: true }).waitFor();
+    assert.equal(calls.some((call) => call.action === "cancel"), false, "primeiro toque não cancela");
+    await page.getByRole("button", { name: "Confirmar cancelamento", exact: true }).click();
     await page.getByText("cancelada", { exact: true }).waitFor();
     const actions = calls.map((call) => call.action);
     for (const forbidden of ["slots", "prepare_booking", "book", "reschedule", "review"]) {
@@ -203,6 +207,9 @@ try {
     await axeClean(page, '[data-testid="public-reception-only"]', "modo só recepção");
     await ask.click();
     await page.getByText("Pedido enviado à recepção ✓").first().waitFor();
+    // Formulário limpo: um segundo toque não manda pedido repetido.
+    assert.equal(await card.getByLabel("Nome da criança").inputValue(), "", "formulário limpo após o envio");
+    assert.equal(await ask.isDisabled(), true, "botão volta a exigir os dados");
     const actions = calls.map((call) => call.action);
     assert.ok(actions.includes("waitlist"), "pedido de contato enviado");
     for (const forbidden of ["slots", "prepare_booking", "book", "reschedule", "review"]) {

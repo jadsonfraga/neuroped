@@ -750,3 +750,217 @@ describe("lembretes de retorno e gráfico", () => {
     assert.match(familyChart.note, /interpretação.*médico/i);
   });
 });
+
+describe("login da família com limite de tentativas", () => {
+  function loginFrom(
+    f: Awaited<ReturnType<typeof fixture>>,
+    ip: string,
+    body: unknown,
+  ) {
+    return (familyPost as Handler)({
+      request: new Request("https://neuroped.test/api/public-family-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip },
+        body: JSON.stringify(body),
+      }),
+      env: f.env,
+      data: {},
+      params: {},
+      waitUntil: () => undefined,
+      next: async () => new Response("next", { status: 500 }),
+    } as never);
+  }
+
+  it("após 10 falhas do mesmo IP responde 429, mesmo com o código certo; outro IP segue entrando", async () => {
+    const { FAMILY_LOGIN_MAX_FAILURES } = await import(
+      "../../functions/api/public-family-access"
+    );
+    const f = await fixture();
+    const created = await generate(f);
+    for (let i = 0; i < FAMILY_LOGIN_MAX_FAILURES; i += 1) {
+      const wrong = await loginFrom(f, "203.0.113.7", {
+        login: created.login,
+        code: "XXXX-9999",
+      });
+      assert.equal(wrong.status, 401);
+    }
+    const blocked = await loginFrom(f, "203.0.113.7", {
+      login: created.login,
+      code: created.code,
+    });
+    assert.equal(blocked.status, 429);
+    assert.equal((await blocked.json()).code, "LOGIN_RATE_LIMITED");
+    const other = await loginFrom(f, "198.51.100.9", {
+      login: created.login,
+      code: created.code,
+    });
+    assert.equal(other.status, 200);
+  });
+
+  it("sem a chave do limitador, o login falha fechado (503)", async () => {
+    const f = await fixture();
+    const created = await generate(f);
+    // Chave curta demais (menos de 32 caracteres) para o limitador.
+    const shortKey = "k".repeat(8);
+    const env = { ...(f.env as Record<string, unknown>), NEUROPED_JWT_SECRET: shortKey };
+    const res = await (familyPost as Handler)({
+      request: new Request("https://neuroped.test/api/public-family-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.9" },
+        body: JSON.stringify({ login: created.login, code: created.code }),
+      }),
+      env,
+      data: {},
+      params: {},
+      waitUntil: () => undefined,
+      next: async () => new Response("next", { status: 500 }),
+    } as never);
+    assert.equal(res.status, 503);
+    assert.equal((await res.json()).code, "FAMILY_LOGIN_LIMITER_UNAVAILABLE");
+  });
+
+  it("falhas da família não bloqueiam o escopo do login da equipe", async () => {
+    const { enforceLoginAbuseLimit } = await import(
+      "../../functions/api/auth/_rateLimit"
+    );
+    const f = await fixture();
+    const created = await generate(f);
+    for (let i = 0; i < 12; i += 1) {
+      await loginFrom(f, "203.0.113.8", { login: created.login, code: "XXXX-0000" });
+    }
+    const secret = (f.env as { NEUROPED_JWT_SECRET: string }).NEUROPED_JWT_SECRET;
+    const staff = await enforceLoginAbuseLimit(
+      f.env as never,
+      new Request("https://neuroped.test/api/auth/login", {
+        method: "POST",
+        headers: { "CF-Connecting-IP": "203.0.113.8" },
+      }),
+      secret,
+    );
+    assert.equal(staff, null);
+  });
+});
+describe("envios da família: limite do banco e download pela equipe", () => {
+  it("recusa arquivo acima de 1 MB e base64 inválido; a equipe baixa o arquivo enviado e outra clínica não", async () => {
+    const f = await fixture();
+    const a = await generate(f);
+    const session = await (await login(f, a.login, a.code)).json();
+    const post = (body: unknown) =>
+      fam(
+        familyPost as Handler,
+        f.env,
+        "/api/public-family-access?view=uploads",
+        "POST",
+        body,
+        session.sessionToken,
+      );
+    const big = await post({
+      kind: "exame",
+      fileName: "grande.pdf",
+      mimeType: "application/pdf",
+      contentBase64: Buffer.alloc(1_000_001, 1).toString("base64"),
+    });
+    assert.equal(big.status, 400);
+    assert.match((await big.json()).error, /1 MB/);
+    const broken = await post({
+      kind: "exame",
+      fileName: "x.pdf",
+      mimeType: "application/pdf",
+      contentBase64: "não é base64!!",
+    });
+    assert.equal(broken.status, 400);
+    const content = Buffer.from("%PDF-exame-ficticio-alfa").toString("base64");
+    const ok = await post({
+      kind: "exame",
+      fileName: "exame.pdf",
+      mimeType: "application/pdf",
+      contentBase64: content,
+    });
+    assert.equal(ok.status, 201, await ok.clone().text());
+    const { id } = await ok.json();
+    const file = await f.call(
+      "owner-a",
+      staffGet as Handler,
+      `/api/live/family-access?view=upload-file&uploadId=${id}&clinicId=${ALFA}&patientId=paciente-alfa`,
+      "GET",
+      undefined,
+      ALFA,
+    );
+    assert.equal(file.status, 200, await file.clone().text());
+    const body = await file.json();
+    assert.equal(body.data.contentBase64, content);
+    assert.equal(body.data.fileName, "exame.pdf");
+    assert.equal(body.data.mimeType, "application/pdf");
+    const otherPatient = await f.call(
+      "owner-a",
+      staffGet as Handler,
+      `/api/live/family-access?view=upload-file&uploadId=${id}&clinicId=${ALFA}&patientId=paciente-alfa-2`,
+      "GET",
+      undefined,
+      ALFA,
+    );
+    assert.notEqual(otherPatient.status, 200);
+    const otherClinic = await f.call(
+      "owner-b",
+      staffGet as Handler,
+      `/api/live/family-access?view=upload-file&uploadId=${id}&clinicId=${BETA}&patientId=paciente-alfa`,
+      "GET",
+      undefined,
+      BETA,
+    );
+    assert.notEqual(otherClinic.status, 200);
+  });
+});
+
+describe("preparo do envio no aparelho da família", () => {
+  it("PDF acima do limite é recusado com orientação; PDF pequeno sobe sem alteração", async () => {
+    const { prepareFamilyUpload, bytesToBase64, jpegNameFor } = await import(
+      "../../client/src/lib/familyUploadPrep"
+    );
+    const bigPdf = new File([new Uint8Array(1_000_001)], "exame.pdf", {
+      type: "application/pdf",
+    });
+    const refused = await prepareFamilyUpload(bigPdf, 1_000_000);
+    assert.equal(refused.ok, false);
+    const small = new File([Buffer.from("%PDF-1")], "laudo.pdf", {
+      type: "application/pdf",
+    });
+    const ready = await prepareFamilyUpload(small, 1_000_000);
+    assert.equal(ready.ok, true);
+    if (ready.ok) {
+      assert.equal(ready.contentBase64, Buffer.from("%PDF-1").toString("base64"));
+      assert.equal(ready.fileName, "laudo.pdf");
+    }
+    const bytes = new Uint8Array(70_000).map((_, i) => i % 251);
+    assert.equal(bytesToBase64(bytes), Buffer.from(bytes).toString("base64"));
+    assert.equal(jpegNameFor("IMG_0001.PNG"), "IMG_0001.jpg");
+    const exe = new File([Buffer.from("MZ")], "x.exe", { type: "application/x-msdownload" });
+    assert.equal((await prepareFamilyUpload(exe, 1_000_000)).ok, false);
+  });
+});
+describe("paciente arquivado: a área da família deixa de valer", () => {
+  it("sessão aberta para de ler e o login vira 401 genérico; reativado, volta", async () => {
+    const f = await fixture();
+    const a = await generate(f);
+    const session = await (await login(f, a.login, a.code)).json();
+    const area = () =>
+      fam(
+        familyGet as Handler,
+        f.env,
+        "/api/public-family-access?view=area",
+        "GET",
+        undefined,
+        session.sessionToken,
+      );
+    assert.equal((await area()).status, 200);
+    f.raw
+      .prepare("UPDATE live_patients SET status = 'archived' WHERE id = ?")
+      .run("paciente-alfa");
+    assert.notEqual((await area()).status, 200);
+    assert.equal((await login(f, a.login, a.code)).status, 401);
+    f.raw
+      .prepare("UPDATE live_patients SET status = 'active' WHERE id = ?")
+      .run("paciente-alfa");
+    assert.equal((await login(f, a.login, a.code)).status, 200);
+  });
+});

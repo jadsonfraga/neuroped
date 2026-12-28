@@ -164,13 +164,21 @@ export default function ExclusaoDeContaPage() {
             resposta em até 15 dias (até {dayBr(existing.responseDueAt)}).
           </p>
           {message && (
-            <p className={message.kind === "ok" ? "text-sm font-medium text-foreground" : "text-sm font-medium text-destructive"}>
+            <p role={message.kind === "ok" ? "status" : "alert"} className={message.kind === "ok" ? "text-sm font-medium text-foreground" : "text-sm font-medium text-destructive"}>
               {message.text}
             </p>
           )}
         </section>
       ) : loggedIn ? (
-        <section className="space-y-4 rounded-2xl border bg-card p-5" data-testid="account-deletion-form">
+        <form
+          noValidate
+          className="space-y-4 rounded-2xl border bg-card p-5"
+          data-testid="account-deletion-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (canSubmit) void submit();
+          }}
+        >
           <h2 className="text-lg font-bold">Solicitar exclusão da conta</h2>
           {user?.email && (
             <p className="text-sm text-muted-foreground">
@@ -198,14 +206,14 @@ export default function ExclusaoDeContaPage() {
             />
           </div>
           {message && (
-            <p className={message.kind === "ok" ? "text-sm font-medium text-foreground" : "text-sm font-medium text-destructive"}>
+            <p role={message.kind === "ok" ? "status" : "alert"} className={message.kind === "ok" ? "text-sm font-medium text-foreground" : "text-sm font-medium text-destructive"}>
               {message.text}
             </p>
           )}
-          <Button disabled={!canSubmit} onClick={() => void submit()} data-testid="button-account-deletion">
+          <Button type="submit" disabled={!canSubmit} data-testid="button-account-deletion">
             {busy ? "Registrando…" : "Solicitar exclusão da minha conta"}
           </Button>
-        </section>
+        </form>
       ) : (
         <section className="space-y-3 rounded-2xl border bg-card p-5" data-testid="account-deletion-login">
           <h2 className="text-lg font-bold">Entre para solicitar</h2>
