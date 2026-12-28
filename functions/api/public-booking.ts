@@ -275,6 +275,17 @@ export const onRequestGet: PagesFunction<OperationsEnv> = async ({ env, request 
   }
 };
 
+/** Dias, depois do horário marcado, em que o código da reserva ainda abre a consulta. */
+export const MANAGE_LINK_GRACE_DAYS = 30;
+
+/** Horário local (AAAA-MM-DDTHH:mm) antes do qual o código da reserva já não vale. */
+export function manageLinkCutoff(nowLocal: string): string {
+  const base = new Date(`${nowLocal}:00Z`);
+  if (Number.isNaN(base.getTime())) return nowLocal;
+  base.setUTCDate(base.getUTCDate() - MANAGE_LINK_GRACE_DAYS);
+  return base.toISOString().slice(0, 16);
+}
+
 export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request }) => {
   if (!env.DB) return errorResponse("Agendamento online indisponível.", "DB_REQUIRED", 503);
   const body = await readBody(request);
@@ -291,7 +302,18 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
       const token = cleanText(body.token, 200);
       const appointment = token ? await findAppointmentByToken(env.DB, token) : null;
       if (!appointment) return errorResponse("Reserva não encontrada.", "NOT_FOUND", 404);
+      // O código da reserva deixa de valer MANAGE_LINK_GRACE_DAYS depois do
+      // horário marcado (mesma resposta de código inexistente, sem revelar
+      // que a reserva existiu). Depois que a consulta começa, ou se ela foi
+      // cancelada ou concluída, a resposta não traz mais nome nem contato:
+      // quem só tem o código não precisa deles para nada além de conferir.
+      const nowLocal = nowInTimezone(appointment.timezone);
+      if (appointment.starts_at_local < manageLinkCutoff(nowLocal)) {
+        return errorResponse("Reserva não encontrada.", "NOT_FOUND", 404);
+      }
       const full = await appointmentToApi(env, appointment);
+      const showContact = appointment.starts_at_local > nowLocal
+        && ["requested", "confirmed"].includes(appointment.status);
       // OPS-19 (ciclo 4, 2026-09-26 — docs/audits/SAAS_TENANCY_AUDIT_2026-09-26.md):
       // quem só tem o token da reserva não pode receber identificadores
       // internos (providerUserId, patientId) nem detalhe financeiro granular
@@ -308,10 +330,10 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
           timezone: full.timezone,
           status: full.status,
           source: full.source,
-          guardianName: full.guardianName,
-          guardianEmail: full.guardianEmail,
-          guardianPhone: full.guardianPhone,
-          patientName: full.patientName,
+          guardianName: showContact ? full.guardianName : null,
+          guardianEmail: showContact ? full.guardianEmail : null,
+          guardianPhone: showContact ? full.guardianPhone : null,
+          patientName: showContact ? full.patientName : null,
           paymentStatus: full.paymentStatus,
           checkedInAt: full.checkedInAt,
           completedAt: full.completedAt,
@@ -702,10 +724,13 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
         ],
         new Date(now),
       );
-      if (outcome === "duplicate") {
-        // O pedido anterior continua em aberto com a recepção; nenhum código novo.
-        return jsonResponse({ ok: true, status: "waiting", duplicate: true }, 200);
-      }
+      // Pedido novo e reenvio de um pedido já aberto recebem a MESMA resposta:
+      // quem testa o nome e o telefone de outra família não descobre se ela já
+      // pediu contato. No reenvio nada novo é gravado (a recepção segue com o
+      // pedido anterior). O código de acesso da lista de espera não é lido por
+      // nenhuma rota, então não volta mais na resposta.
+      const accepted = () => jsonResponse({ ok: true, status: "waiting" }, 201);
+      if (outcome === "duplicate") return accepted();
       if (outcome === "limited") {
         return errorResponse(
           "Muitos pedidos enviados deste aparelho na última hora. Tente mais tarde ou fale com a recepção da clínica.",
@@ -713,7 +738,7 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
           429,
         );
       }
-      return jsonResponse({ ok: true, waitlistId: id, accessToken: token, status: "waiting" }, 201);
+      return accepted();
     }
 
     if (action === "review") {

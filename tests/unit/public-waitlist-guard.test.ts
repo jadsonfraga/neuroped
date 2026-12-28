@@ -2,7 +2,8 @@
  * Pedido de contato / lista de espera pública (etapas A e B da virada):
  *  - clique duplo, recarga ou reenvio do MESMO pedido (mesmo serviço, mesma
  *    criança, mesmo contato) enquanto o primeiro está em aberto não cria uma
- *    segunda linha: responde 200 com `duplicate: true` e nada novo é gravado;
+ *    segunda linha: responde exatamente como um pedido novo (201, sem código)
+ *    e nada novo é gravado — assim ninguém descobre se outra família já pediu;
  *  - pedido encerrado pela recepção libera um novo pedido;
  *  - teto por origem (CF-Connecting-IP, gravado só como HMAC): 5 pedidos novos
  *    por hora; o 6.º recebe 429 WAITLIST_RATE_LIMITED sem gravar nada;
@@ -107,23 +108,24 @@ const appointmentsBefore = count("appointments");
 {
   const first = await ask(familia(1));
   assert.equal(first.status, 201, JSON.stringify(first.body));
-  assert.equal(typeof first.body.accessToken, "string");
+  assert.deepEqual(first.body, { ok: true, status: "waiting" }, "pedido novo não devolve código nem identificador");
+  const rowsAfterFirst = openRows();
   const again = await ask(familia(1));
-  assert.equal(again.status, 200, `reenvio idêntico: ${JSON.stringify(again.body)}`);
-  assert.equal(again.body.ok, true);
-  assert.equal(again.body.duplicate, true);
-  assert.equal(again.body.status, "waiting");
-  assert.equal(again.body.accessToken, undefined, "reenvio não emite segundo código");
+  assert.equal(again.status, 201, `reenvio idêntico: ${JSON.stringify(again.body)}`);
+  assert.deepEqual(again.body, first.body, "reenvio responde igual ao pedido novo: não revela que o pedido já existia");
+  assert.equal(openRows(), rowsAfterFirst, "reenvio não grava segunda linha");
   // Mesma família digitada com variação de caixa, espaços e máscara do telefone.
   const variant = await ask({
     ...familia(1),
     patientName: "  criança   FICTÍCIA 1 ",
     guardianPhone: "+55 87 99000-1001",
   });
-  assert.equal(variant.status, 200, `variação de digitação: ${JSON.stringify(variant.body)}`);
-  assert.equal(variant.body.duplicate, true);
+  assert.equal(variant.status, 201, `variação de digitação: ${JSON.stringify(variant.body)}`);
+  assert.deepEqual(variant.body, first.body);
+  assert.equal(openRows(), rowsAfterFirst, "variação de digitação é o mesmo pedido");
   const parallel = await Promise.all([ask(familia(2)), ask(familia(2))]);
-  assert.deepEqual(parallel.map((r) => r.status).sort(), [200, 201], "envio simultâneo: um vencedor");
+  assert.deepEqual(parallel.map((r) => r.status), [201, 201], "envio simultâneo: as duas respostas iguais");
+  assert.deepEqual(parallel[0].body, parallel[1].body);
   assert.equal(openRows(), 2, "famílias 1 e 2: exatamente uma linha cada");
   assert.equal(count("public_booking_consent_evidence"), 2, "evidência de aceite só da linha gravada");
 }
@@ -157,10 +159,12 @@ const appointmentsBefore = count("appointments");
   assert.equal(blocked.body.code, "WAITLIST_RATE_LIMITED");
   assert.match(blocked.body.error, /recepção/);
   assert.equal(count("waitlist_entries"), before, "recusado por teto não grava nada");
-  // Reenvio idêntico de um pedido já aberto continua respondendo duplicado, não 429.
+  // Reenvio idêntico de um pedido já aberto continua aceito sem gravar, não 429.
+  const beforeRepeat = count("waitlist_entries");
   const repeat = await ask(familia(12), ip);
-  assert.equal(repeat.status, 200);
-  assert.equal(repeat.body.duplicate, true);
+  assert.equal(repeat.status, 201);
+  assert.deepEqual(repeat.body, { ok: true, status: "waiting" });
+  assert.equal(count("waitlist_entries"), beforeRepeat, "reenvio não grava");
   // Outra origem segue livre.
   const other = await ask(familia(15), "198.51.100.9");
   assert.equal(other.status, 201, JSON.stringify(other.body));

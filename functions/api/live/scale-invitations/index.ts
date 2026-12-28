@@ -27,6 +27,7 @@ import {
   type TenantEnv,
 } from "../../tenant/_core";
 import { isClinicFeatureEnabled } from "../../tenant/_features";
+import { archivedPatientInviteError, patientIsActiveInClinic } from "../../tenant/_activePatient";
 import { decryptClinicalJson } from "../../tenant/_crypto";
 import {
   prepareScaleReminder,
@@ -273,6 +274,7 @@ export const onRequestPost: PagesFunction<ScaleReminderEnv> = async (context) =>
   if (!(await patientBelongsToClinic(db, clinicId, patientId))) {
     return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
   }
+  if (!(await patientIsActiveInClinic(db, clinicId, patientId))) return archivedPatientInviteError();
 
   // Older clients may still request seven days. Never grant more than 48h;
   // shorter durations and existing invitations retain their original contract.

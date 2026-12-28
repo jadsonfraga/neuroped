@@ -63,7 +63,7 @@ const server = createServer((req, res) => {
       if (["book", "prepare_booking", "recover_booking", "reschedule", "review"].includes(body.action)) {
         return send(res, 403, { error: "O agendamento é feito exclusivamente pela recepção.", code: "PUBLIC_SELF_BOOKING_DISABLED" });
       }
-      if (body.action === "waitlist") return send(res, 201, { ok: true, waitlistId: "wait-1", accessToken: "W".repeat(43), status: "waiting" });
+      if (body.action === "waitlist") return send(res, 201, { ok: true, status: "waiting" });
       if (body.action === "manage") {
         if (world.manage === "ok") return send(res, 200, { appointment: appointment(world.status) });
         if (world.manage === "not_found") return send(res, 404, { error: "Reserva não encontrada.", code: "NOT_FOUND" });

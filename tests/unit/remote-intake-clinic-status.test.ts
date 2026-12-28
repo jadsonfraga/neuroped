@@ -197,6 +197,23 @@ try {
     .prepare("SELECT COUNT(*) AS n FROM live_intake_submissions WHERE invitation_id = ?")
     .get(inviteBody.id as string) as { n: number };
   assert.equal(semEnvio.n, 0, "nada gravado para paciente arquivado");
+  const convitesAntes = (sqlite.prepare("SELECT COUNT(*) AS n FROM live_intake_invitations").get() as { n: number }).n;
+  const conviteNovo = await createInvitation(
+    staffContext("POST", "https://x/api/live/intake", {
+      clinicId: CLINIC_A,
+      patientId: PATIENT_A,
+      respondentKind: "family",
+      formKind: "pre_consulta",
+      expiresInHours: 168,
+    }),
+  );
+  assert.equal(conviteNovo.status, 409, "paciente arquivado não recebe convite novo de pré-consulta");
+  assert.equal((await json(conviteNovo)).code, "PATIENT_ARCHIVED");
+  assert.equal(
+    (sqlite.prepare("SELECT COUNT(*) AS n FROM live_intake_invitations").get() as { n: number }).n,
+    convitesAntes,
+    "nenhum convite gravado para paciente arquivado",
+  );
 } finally {
   sqlite.prepare("UPDATE live_patients SET status = 'active' WHERE id = ?").run(PATIENT_A);
 }

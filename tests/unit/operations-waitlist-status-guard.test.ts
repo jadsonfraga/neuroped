@@ -109,7 +109,7 @@ const day = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
     appointmentsBefore,
     "lista de espera não reserva horário nem cria consulta",
   );
-  const entry = raw.prepare(`SELECT clinic_id, status FROM waitlist_entries WHERE id = ?`).get(joined.body.waitlistId) as Row;
+  const entry = raw.prepare(`SELECT clinic_id, status FROM waitlist_entries WHERE id = ?`).get((raw.prepare(`SELECT id FROM waitlist_entries ORDER BY rowid DESC LIMIT 1`).get() as { id: string }).id) as Row;
   assert.deepEqual({ ...entry }, { clinic_id: "clinic-alfa", status: "waiting" });
 }
 let entrySeq = 0;

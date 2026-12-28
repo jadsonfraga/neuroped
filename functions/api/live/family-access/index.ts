@@ -20,6 +20,7 @@ import {
   writeSaasAudit,
   type TenantEnv,
 } from "../../tenant/_core";
+import { archivedPatientInviteError, patientIsActiveInClinic } from "../../tenant/_activePatient";
 import {
   currentClinicalEncryptionVersion,
   decryptClinicalJson,
@@ -530,6 +531,7 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
     );
   }
   const consultationRef = cleanIntakeText(body.consultationRef, 120) || null;
+  if (!(await patientIsActiveInClinic(db, clinicId, patientId))) return archivedPatientInviteError();
   try {
     const generated = await generateFamilyCredential(db, context.env, {
       clinicId,
