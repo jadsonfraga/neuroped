@@ -30,6 +30,7 @@ const FILES = [
   "functions/api/conecta/index.ts",
   "functions/api/conecta/[id].ts",
   "functions/api/memory/index.ts",
+  "functions/api/memory/[id].ts",
 ];
 
 // Marca do defeito: um `if` que testa SÓ `access.exists` (sem `access.allowed`
@@ -57,6 +58,13 @@ for (const file of FILES) {
   assert.ok(matches.length > 0, `${file}: esperava ao menos uma checagem combinada !access.exists || !access.allowed`);
   combinedTotal += matches.length;
 }
+
+// memory/[id].ts: nota de outro dono (ou sem paciente, para não admin) não
+// pode responder 403 enquanto a inexistente responde 404.
+const memoryNote = readFileSync("functions/api/memory/[id].ts", "utf8");
+const authorizeBody = memoryNote.slice(memoryNote.indexOf("async function authorize"), memoryNote.indexOf("export const onRequestPatch"));
+assert.equal((authorizeBody.match(/"FORBIDDEN", 403/g) ?? []).length, 1, "só a falta de papel clínico responde 403; nota alheia responde 404");
+assert.equal((authorizeBody.match(/"Nota não encontrada\.", "NOT_FOUND", 404/g) ?? []).length, 2);
 
 assert.ok(combinedTotal >= FILES.length, `esperava pelo menos ${FILES.length} checagens combinadas, achou ${combinedTotal}`);
 

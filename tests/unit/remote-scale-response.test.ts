@@ -251,6 +251,11 @@ assert.equal(crossTenant.status, 404);
 assert.equal((await publicGetScale(publicContext("GET", "not-a-real-token"))).status, 404);
 assert.equal((await publicGetScale(publicContext("GET", "fake-id.".padEnd(48, "a")))).status, 404);
 
+// ── 4b) Paciente arquivado: o link da escala deixa de valer ───────────────
+sqlite.prepare("UPDATE live_patients SET status = 'archived' WHERE id = ?").run(PATIENT_A);
+assert.equal((await publicGetScale(publicContext("GET", plaintextToken))).status, 404, "paciente arquivado não serve a escala");
+sqlite.prepare("UPDATE live_patients SET status = 'active' WHERE id = ?").run(PATIENT_A);
+
 // ── 5) GET público válido: itens sem peso/interpretação ────────────────────
 const getResponse = await publicGetScale(publicContext("GET", plaintextToken));
 assert.equal(getResponse.status, 200);

@@ -25,7 +25,7 @@ assert.match(booking, /exclusivamente pela recepção/i);
 assert.doesNotMatch(booking, /action=slots|action:\s*"(book|prepare_booking|recover_booking|reschedule|review)"|formatMoneyBRL|priceCents/);
 assert.match(booking, /action:\s*"waitlist"/);
 assert.match(booking, /function dateInTimeZone\(/, "data de preferência deve conhecer o fuso do profissional");
-assert.match(booking, /setDate\(dateInTimeZone\(data\.timezone\)\)/, "data inicial deve usar o fuso retornado pelo perfil");
+assert.match(booking, /setDate\(nextBusinessDay\(dateInTimeZone\(data\.timezone\)\)\)/, "data inicial deve usar o fuso retornado pelo perfil (próximo dia útil nesse fuso)");
 assert.match(booking, /const providerToday = profile \? dateInTimeZone\(profile\.timezone\) : todayLocal\(\)/, "limite mínimo deve acompanhar o fuso da agenda");
 assert.match(booking, /min=\{providerToday\}/, "input date deve bloquear datas anteriores no fuso do profissional");
 assert.doesNotMatch(booking, /min=\{todayLocal\(\)\}/, "input date não pode depender do fuso do visitante");

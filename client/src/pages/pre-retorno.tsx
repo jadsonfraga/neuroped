@@ -197,7 +197,7 @@ export default function PreRetornoPage() {
   const [duvida, setDuvida] = useState("");
   const [prioridade, setPrioridade] = useState("");
   const [observacoes, setObservacoes] = useState("");
-  const [saved, setSaved] = useState<PreRetornoRecord | null>(null);
+  const [, setSaved] = useState<PreRetornoRecord | null>(null);
   const [storageError, setStorageError] = useState("");
 
   // Idade em branco é dado ausente, não erro. Preenchida pela metade, a parte
@@ -211,8 +211,10 @@ export default function PreRetornoPage() {
 
   const draft = useMemo(() => buildRecord({ paciente, idade, ultimaConsulta, motivo, evolucao, sono, comportamento, escola, alimentacao, comunicacao, crises, medicacao, sintomasTratamento, duvida, prioridade, observacoes }), [paciente, idade, ultimaConsulta, motivo, evolucao, sono, comportamento, escola, alimentacao, comunicacao, crises, medicacao, sintomasTratamento, duvida, prioridade, observacoes]);
   const resumo = useMemo(
-    () => ageValidation.isValid ? buildResumo(saved || draft) : "Corrija a idade antes de gerar o resumo clínico.",
-    [ageValidation.isValid, saved, draft],
+    // Sempre o que está na tela: depois de salvar, editar um campo precisa
+    // mudar o resumo copiado/impresso/enviado, como já muda o do prontuário.
+    () => ageValidation.isValid ? buildResumo(draft) : "Corrija a idade antes de gerar o resumo clínico.",
+    [ageValidation.isValid, draft],
   );
 
   const prontuarioItems = useMemo(() => buildPreRetornoProntuarioItems(draft), [draft]);
@@ -236,6 +238,7 @@ export default function PreRetornoPage() {
       return;
     }
     setSaved(record);
+    toast({ title: "Pré-retorno salvo neste aparelho", description: "Se mudar alguma resposta, o resumo acompanha a mudança." });
   }
 
   async function apagarDadosLocais() {

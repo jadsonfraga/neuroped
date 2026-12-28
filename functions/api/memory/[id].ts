@@ -10,9 +10,11 @@ async function authorize(context: { env: Env; data?: unknown }, row: Row) {
   const user = getContextUser(context);
   if (!user) return { failure: error("Não autenticado.", "UNAUTHENTICATED", 401), user: null };
   if (!canWriteClinicalData(user)) return { failure: error("Sem permissão.", "FORBIDDEN", 403), user: null };
-  if (!row.patient_id) return isAdmin(user) ? { failure: null, user } : { failure: error("Sem permissão.", "FORBIDDEN", 403), user: null };
+  // Anti-enumeração (AGENTS.md): nota alheia responde igual a nota
+  // inexistente — mesmo status, mensagem e código.
+  if (!row.patient_id) return isAdmin(user) ? { failure: null, user } : { failure: error("Nota não encontrada.", "NOT_FOUND", 404), user: null };
   const access = await getPatientAccess(context.env.DB!, row.patient_id, user);
-  return access.allowed ? { failure: null, user } : { failure: error("Sem permissão.", "FORBIDDEN", 403), user: null };
+  return !access.exists || !access.allowed ? { failure: error("Nota não encontrada.", "NOT_FOUND", 404), user: null } : { failure: null, user };
 }
 
 export const onRequestPatch: PagesFunction<Env> = async (context) => {
@@ -28,7 +30,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   const nextPatient = parsed.data.patientId ?? row.patient_id;
   if (nextPatient) {
     const access = await getPatientAccess(context.env.DB, nextPatient, auth.user!);
-    if (!access.allowed) return error("Sem permissão para o paciente.", "FORBIDDEN", 403);
+    if (!access.exists || !access.allowed) return error("Paciente não encontrado.", "NOT_FOUND", 404);
   }
   const now = new Date().toISOString();
   // LEG-09/AUTHZ-P2-12 (ciclo 4, 2026-09-26 —
