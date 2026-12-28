@@ -280,7 +280,7 @@ export function buildCuradoria(months: number): Curadoria | null {
   let routeBand: string | null = null;
   if (band.supported) {
     const route = buildRoute({ months });
-    const { plan } = prepareAmandaPlan(String(months));
+    const { plan } = prepareAmandaPlan(String(months), "", undefined, "circuito");
     if (route && plan) {
       routeBand = route.band;
       routeStations = route.stations;
@@ -353,7 +353,7 @@ export function buildCuradoria(months: number): Curadoria | null {
     if (eonAge) {
       // DIRECT-5: o banco tem 10 tarefas por idade (2–5); a rota usa 1 + 1 troca.
       const usedDirect = new Set<string>();
-      const { plan } = prepareAmandaPlan(String(months));
+      const { plan } = prepareAmandaPlan(String(months), "", undefined, "circuito");
       plan?.steps.forEach(s => { if (s.directTask) usedDirect.add(s.directTask.id); });
       if (plan) for (const swap of amandaSwaps(plan)) {
         if (swap.alternative.directTask) usedDirect.add(swap.alternative.directTask.id);

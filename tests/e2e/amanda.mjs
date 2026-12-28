@@ -249,6 +249,7 @@ try {
   await current.getByLabel("Apoio usado na reapresentação").selectOption("Demonstração");
   await current.getByLabel("O que ocorreu na reapresentação").fill("MARCADOR_SINTETICO_REAPRESENTACAO: imitou o gesto.");
   assert.equal(await current.getByTestId("amanda-record-issues").count(), 0, "duas tentativas completas");
+  await current.getByLabel("Iniciativa espontânea ou pedido de ajuda").fill("MARCADOR_SINTETICO_SONDA: mostrou o brinquedo antes do convite.");
   await button("Próxima etapa").click();
   await current.getByRole("heading", { name: "História em três cenas" }).waitFor();
   await current.getByRole("button", { name: "Mostrar estímulo à criança" }).click();
@@ -258,19 +259,19 @@ try {
   assert.equal(await eonScreen.getByTestId("amanda-stars").count(), 0, "sem toque, sem estrela");
   const sceneLabels = () => eonGame.getByRole("button").evaluateAll(tiles => tiles.map(tile => tile.getAttribute("aria-label")));
   const sceneOrder = await sceneLabels();
-  assert.deepEqual([...sceneOrder].sort(), ["Planta crescida", "Regar a planta", "Semente brotando"]);
-  await eonGame.getByRole("button", { name: "Semente brotando" }).tap();
-  await eonGame.getByRole("button", { name: "Semente brotando" }).tap();
-  for (let i = 0; i < 6; i++) await eonGame.getByRole("button", { name: "Semente brotando" }).tap();
+  assert.deepEqual([...sceneOrder].sort(), ["Planta crescida", "Plantar a semente", "Regar a terra"]);
+  await eonGame.getByRole("button", { name: "Plantar a semente" }).tap();
+  await eonGame.getByRole("button", { name: "Plantar a semente" }).tap();
+  for (let i = 0; i < 6; i++) await eonGame.getByRole("button", { name: "Plantar a semente" }).tap();
   assert.equal(await eonScreen.getByTestId("amanda-stars").count(), 0, "toques repetidos não geram recompensa");
   assert.equal(await eonScreen.getByText("Obrigado por participar!").count(), 0, "sem elogio durante a coleta");
   assert.equal(await eonScreen.getByTestId("amanda-child-guide").count(), 0, "toques não mostram acolhimento durante a tarefa");
   assert.equal(await eonScreen.locator("audio, video").count(), 0, "sem som");
-  await eonGame.getByRole("button", { name: "Semente brotando" }).tap();
-  assert.equal(await eonGame.getByRole("button", { name: "Semente brotando" }).getAttribute("aria-pressed"), "true");
+  await eonGame.getByRole("button", { name: "Plantar a semente" }).tap();
+  assert.equal(await eonGame.getByRole("button", { name: "Plantar a semente" }).getAttribute("aria-pressed"), "true");
   const assembled = eonGame.getByLabel("Peças escolhidas");
   assert.equal(await assembled.locator("span").count(), 1, "figura repetida não entra duas vezes");
-  await eonGame.getByRole("button", { name: "Regar a planta", exact: true }).tap();
+  await eonGame.getByRole("button", { name: "Regar a terra", exact: true }).tap();
   await eonScreen.getByRole("button", { name: "Retirar última peça (aplicadora)" }).tap();
   // Itens 16/17: em 974×521 o Voltar fica alcançável sem rolar e um toque em
   // Escape não fecha a tela; segurar Escape fecha preservando a sequência.
@@ -300,8 +301,39 @@ try {
   assert.deepEqual(await sceneLabels(), sceneOrder, "ordem apresentada preservada na reapresentação");
   await eonGame.getByRole("button", { name: "Planta crescida", exact: true }).tap();
   await eonScreen.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
+  await current.getByLabel("Compreensão temporal observada").fill("MARCADOR_SINTETICO_TEMPORAL: mostrou o que veio depois.");
+  await current.getByLabel("Narrativa espontânea").fill("MARCADOR_SINTETICO_NARRATIVA: contou a história por gestos.");
   await button("Próxima etapa").click();
+  await current.getByRole("heading", { name: "Reto ou ondulado" }).waitFor();
+  await current.getByRole("button", { name: "Abrir figuras e demonstração" }).click();
+  const drawingDialog = page.getByRole("dialog", { name: "Reto ou ondulado · cena virtual" });
+  const board = drawingDialog.getByTestId("exam-drawing-board");
+  await board.waitFor();
+  await board.scrollIntoViewIfNeeded();
+  const bounds = await board.boundingBox();
+  assert.ok(bounds);
+  const capture = drawingDialog.getByRole("button", { name: "Registrar traçado nesta sessão (aplicadora)" });
+  assert.equal(await capture.isDisabled(), true, "sem traço, sem captura");
+  await page.mouse.move(bounds.x + 20, bounds.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + 70, bounds.y + 52, { steps: 4 });
+  await page.mouse.up();
+  await capture.click();
+  await drawingDialog.getByText("Traçado disponível para revisar nesta sessão.", { exact: true }).waitFor();
+  assert.equal(await capture.isDisabled(), true, "o mesmo traçado não é capturado duas vezes");
+  await drawingDialog.getByRole("button", { name: "Fechar proposta virtual" }).press("Enter");
+  await current.getByLabel("Coordenação visuomotora no tablet").fill("MARCADOR_SINTETICO_TRACADO: indicou o traço ondulado.");
   await button("Próxima etapa").click();
+  await current.getByRole("heading", { name: "Mostre o que usamos para beber" }).waitFor();
+  await current.getByLabel("Comunicação não verbal e referência compartilhada").fill("MARCADOR_SINTETICO_GESTO: apontou para compartilhar.");
+  await button("Mostrar estímulo à criança").click();
+  const pictures = page.getByRole("dialog", { name: "Tela da criança" });
+  const figureTwo = pictures.getByRole("button", { name: "Figura 2", exact: true });
+  await figureTwo.waitFor();
+  await figureTwo.tap();
+  assert.equal(await figureTwo.getAttribute("aria-pressed"), "true");
+  assert.equal(await pictures.getByTestId("amanda-stars").count(), 0, "o toque não gera recompensa");
+  await pictures.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
   await button("Próxima etapa").click();
   await current.getByRole("heading", { name: "Mude a regra" }).waitFor();
   await current.getByRole("button", { name: "Abrir tarefa DIRECT-5" }).click();
@@ -328,6 +360,7 @@ try {
   await direct.getByTestId("direct5-rule").getByText("Regra 1", { exact: true }).waitFor();
   await direct.getByRole("button", { name: "🟡", exact: true }).tap();
   await direct.getByRole("button", { name: "Voltar à aplicadora" }).press("Enter");
+  await current.getByLabel("Observação e apoio na condição 2").fill("MARCADOR_SINTETICO_REGRA: confirmou a instrução apontando.");
   await choose(current, "Preferiu parar ou não realizar");
   const eonMap = (await openMap()).getByRole("listitem").filter({ hasText: "História em três cenas" });
   await eonMap.getByText("Anotação parcial", { exact: true }).waitFor();
@@ -335,9 +368,9 @@ try {
   assert.match(await phaseNow(), /3\. Revisar/);
   const eonReview = summary.getByRole("listitem").filter({ hasText: "História em três cenas" }).getByRole("region", { name: "Registro digital temporário" });
   await eonReview.getByText("Ordem apresentada: " + sceneOrder.join(" → "), { exact: true }).waitFor();
-  await eonReview.getByText("Primeira escolha: Semente brotando").waitFor();
-  await eonReview.getByText("Sequência final: Semente brotando → Planta crescida").waitFor();
-  await eonReview.getByText("Retirada pela aplicadora (Apresentação 1): Regar a planta").waitFor();
+  await eonReview.getByText("Primeira escolha: Plantar a semente").waitFor();
+  await eonReview.getByText("Sequência final: Plantar a semente → Planta crescida").waitFor();
+  await eonReview.getByText("Retirada pela aplicadora (Apresentação 1): Regar a terra").waitFor();
   await eonReview.getByText("Reapresentação 1", { exact: true }).waitFor();
   await eonReview.getByText("Toques repetidos em figura já colocada: 8.", { exact: true }).waitFor();
   assert.equal(await eonReview.getByRole("list", { name: "Toques repetidos" }).getByRole("listitem").count(), 8);
@@ -345,9 +378,12 @@ try {
   for (const line of ["Regra 1 · toque 1: 🔴", "Regra 2 · toque 2: 🔵", "Regra 1 · toque 3: 🟡", "Reapresentação 1", "Registrado pela tela compartilhada; não distingue quem tocou."]) {
     await directReview.getByText(line, { exact: true }).waitFor();
   }
-  assert.match(await summary.getByTestId("amanda-tally").innerText(), /^Preenchimento do registro: 2 etapas com desfecho · 1 com anotação parcial · 2 sem registro · 1 ainda por vir\. É só contagem de registro, não avalia a criança\.$/);
-  for (const value of ["CAA habitual", "Compreensão não confirmada", "MARCADOR_SINTETICO_AMANDA", "Preferiu parar ou não realizar", "Sem registro nesta etapa"]) {
-    assert.ok((await summary.innerText()).includes(value));
+  assert.match(await summary.getByTestId("amanda-tally").innerText(), /^Preenchimento do registro: 2 etapas com desfecho · 3 com anotação parcial · 1 ainda por vir\. É só contagem de registro, não avalia a criança\.$/);
+  const reviewText = await summary.innerText();
+  for (const value of ["CAA habitual", "Compreensão não confirmada", "MARCADOR_SINTETICO_AMANDA", "Preferiu parar ou não realizar",
+    "MARCADOR_SINTETICO_SONDA", "MARCADOR_SINTETICO_TEMPORAL", "MARCADOR_SINTETICO_NARRATIVA", "MARCADOR_SINTETICO_TRACADO",
+    "MARCADOR_SINTETICO_GESTO", "MARCADOR_SINTETICO_REGRA", "Iniciativa espontânea ou pedido de ajuda"]) {
+    assert.ok(reviewText.includes(value), value);
   }
   // Prévia "Observação direta — Amanda": as tentativas com fato descrito são selecionadas separadamente; o texto preserva apoio,
   // compreensão, autoria e limite; "Preferiu parar" e etapas sem registro aparecem como lacunas.
@@ -385,6 +421,11 @@ try {
   await findings.getByText("Lacunas e registros fora da prévia", { exact: false }).click();
   assert.ok((await findings.getByTestId("amanda-findings-gaps").innerText()).includes("Preferiu parar ou não realizar"));
   assert.equal(await page.evaluate(() => /MARCADOR_SINTETICO_(AMANDA|REAPRESENTACAO|PREVIA)/.test(JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]))), false);
+  assert.equal(await summary.getByRole("img", { name: "Traçado digital registrado 1" }).locator("path").count(), 1, "traçado capturado na revisão");
+  const visualReview = summary.getByRole("listitem").filter({ hasText: "Mostre o que usamos para beber" }).getByRole("region", { name: "Registro digital temporário" });
+  assert.match(await visualReview.innerText(), /figuras tocadas: (Caneca|Bola|Escova)\./i);
+  assert.match(await visualReview.innerText(), /Ordem apresentada: .+ → .+ → .+\./);
+  assert.equal(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]).includes("MARCADOR_SINTETICO_")), false);
   // Cancelar a confirmação na página mantém a revisão e a prévia editada.
   await button("Descartar e iniciar outro roteiro").click();
   await page.getByRole("alertdialog", { name: /Descartar e iniciar outro roteiro/ })
@@ -1034,7 +1075,7 @@ try {
   reader = await open("reader");
   await reader.page.getByRole("heading", { name: "Acesso não autorizado" }).waitFor();
   assert.equal(await reader.page.getByTestId("amanda-workspace").count(), 0);
-  console.log("Amanda: Destaques, neonatal mediado (early e later), aplicação aos 12/48/84/216/217 meses, estímulos nativos EON/DIRECT-5, pausas da equipe e da tela infantil, aviso de troca de contexto, expiração de sessão sem persistência, axe/zoom, prioridade por foco, trocas EON/DIRECT-5/Reconhecimento Visual, mapa, arte verificada, etapa pulada e anotação parcial distintas, CAA, resguardo de registro, correção em revisão com tempo em pausa, prévia isolada no logout e novo login, e reader bloqueado.");
+  console.log("Amanda: Destaques, neonatal mediado (early e later), aplicação aos 12/48/84/216/217 meses, sondas, traçado e figuras verificadas aos 48 meses, estímulos nativos EON/DIRECT-5, pausas da equipe e da tela infantil, aviso de troca de contexto, expiração de sessão sem persistência, axe/zoom, prioridade por foco, trocas EON/DIRECT-5/Reconhecimento Visual, mapa, arte verificada, etapa pulada e anotação parcial distintas, CAA, resguardo de registro, correção em revisão com tempo em pausa, prévia isolada no logout e novo login, e reader bloqueado.");
 } finally {
   for (const session of [reader, expired, operator]) if (session) { await session.context.close(); await session.server.close(); }
   await browser.close();

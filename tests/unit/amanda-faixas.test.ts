@@ -24,7 +24,7 @@ test("2–5 anos: uma demanda por vez e ensaio separado da tentativa, com toque 
     const steps = plan(m).steps;
     const warm = steps.find(s => s.id === "warmup")!;
     assert.ok(warm.prompt.length <= 110, `instrução curta aos ${m}`);
-    assert.match(warm.prompt, /Qual você quer\?/);
+    assert.match(warm.prompt, m >= 48 && m < 60 ? /Vamos fazer um pouco cada um\?/ : /Qual você quer\?/);
     for (const id of ["eon", "visual", "direct"]) {
       const s = steps.find(x => x.id === id)!;
       assert.match(s.setup, /Ensaio à parte, fora do registro/, `${id} aos ${m}`);

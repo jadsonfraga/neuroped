@@ -12,8 +12,9 @@ import { guardWorkspaceTransition } from "@/lib/temporaryWorkspaceGuard";
 import { getAuthSessionEpoch } from "@/lib/authClient";
 import { EonSingleMission } from "@/features/eon-digital/EonDigital";
 import { Direct5ChildView } from "@/features/direct5/Direct5";
-import { AMANDA_VERSION, amandaCompatibleSwaps, amandaDomains, amandaElapsed, amandaFocusOptions, amandaSharedBandNote, amandaStageAccess, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaStep, type NeonatalBand } from "./plan";
+import { AMANDA_VERSION, amandaCompatibleSwaps, amandaDomains, amandaElapsed, amandaFocusOptions, amandaSharedBandNote, amandaStageAccess, prepareAmandaPlan, amandaSwaps, focusAmandaPlan, swapAmandaStage, type AmandaFocus, type AmandaPlan, type AmandaProbe, type AmandaStep, type NeonatalBand } from "./plan";
 import { Check, Compass, Flag, Map, Route, Sparkles } from "lucide-react";
+import { itemFor } from "@/features/visual-recognition/model";
 import { preloadSymbols, Stimulus as RecognitionPicture } from "@/features/visual-recognition/Stimulus";
 import { amandaAttemptGaps, amandaFindings, amandaHabitualModes, amandaInitialIssues, amandaPreparationText, amandaResources, amandaRecordIssues, amandaRetryIssues, amandaReviewFacts, amandaRetryOutcomes, blankAmandaRetry, amandaRecordState, amandaSkippedOutcome, amandaTally, amandaTallyLabel, amandaUnderstandingConfirmed, blankAmandaObservation as blank, hasAmandaRecord as hasRecord, type AmandaObservation as Observation, type AmandaRetry } from "./observation";
 import { AmandaFindingsPreview, emptyAmandaPreviewDraft } from "./FindingsPreview";
@@ -57,10 +58,14 @@ export default function Amanda() {
 }
 
 
-function VerifiedPictures({ trial }: { trial: NonNullable<AmandaStep["visualTrial"]> }) {
+function VerifiedPictures({ trial, onChoose, onReady }: {
+  trial: NonNullable<AmandaStep["visualTrial"]>; onChoose: (label: string) => void; onReady: () => void;
+}) {
   const [state, setState] = useState<{ urls?: Record<string, string>; failed?: boolean }>({});
   const [choice, setChoice] = useState<number | null>(null);
   const style = trial.artStyle ?? "sobrio";
+  const didLoad = useRef(onReady);
+  didLoad.current = onReady;
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
@@ -69,6 +74,7 @@ function VerifiedPictures({ trial }: { trial: NonNullable<AmandaStep["visualTria
       if (!active) { Object.values(urls).forEach(URL.revokeObjectURL); return; }
       loaded = urls;
       setState({ urls });
+      didLoad.current();
     }, () => { if (active) setState({ failed: true }); });
     return () => {
       active = false;
@@ -87,7 +93,7 @@ function VerifiedPictures({ trial }: { trial: NonNullable<AmandaStep["visualTria
       {trial.optionIds.map((id, i) => trial.mode === "nomeacao"
         ? <div key={id} className="amanda-picture">{picture(id)}</div>
         : <button key={id} type="button" className="amanda-picture" aria-label={`Figura ${i + 1}`}
-            aria-pressed={choice === i} onClick={() => setChoice(i)}>{picture(id)}</button>)}
+            aria-pressed={choice === i} onClick={() => { setChoice(i); onChoose(itemFor(id).label); }}>{picture(id)}</button>)}
     </div>
   </div>;
 }
@@ -132,6 +138,7 @@ function Stimulus({ station, calm, months, onPauseChange, onParticipantClose, ad
       dispatch({ type: "open-sequence", order });
     }
     if (mission?.kind === "wrong" || mission?.kind === "switch") dispatch({ type: "open-challenge", kind: mission.kind });
+    if (station.visualTrial) dispatch({ type: "open-visual", order: station.visualTrial.optionIds.map(id => itemFor(id).label) });
     setOpen(true);
     dialog.current?.showModal();
   }
@@ -155,7 +162,9 @@ function Stimulus({ station, calm, months, onPauseChange, onParticipantClose, ad
           onAdvance: () => dispatch({ type: "next-challenge" }),
           onReveal: () => dispatch({ type: "reveal-challenge" }),
         }} />}
-        {station.visualTrial && <VerifiedPictures trial={station.visualTrial} />}
+        {station.visualTrial && <VerifiedPictures trial={station.visualTrial}
+          onReady={() => dispatch({ type: "visual-ready" })}
+          onChoose={value => dispatch({ type: "choose-visual", value })} />}
         {station.model && <div className="mx-auto mt-4 w-fit rounded-xl border p-4 text-center">
           <p className="text-sm">Modelo</p><span className="text-4xl">{station.model}</span>
         </div>}
@@ -198,7 +207,7 @@ function RecordIssues({ entry }: { entry?: Observation }) {
   </div>;
 }
 
-type ObservationField = Exclude<keyof Observation, "retry">;
+type ObservationField = Exclude<keyof Observation, "retry" | "probes">;
 type ObservationUpdate = (fieldName: ObservationField, value: string) => void;
 type RetryUpdate = (fieldName: keyof AmandaRetry, value: string) => void;
 
@@ -223,6 +232,18 @@ function RetryFields({ record, updateRetry }: { record: Observation; updateRetry
       </label>
     </div>
   </details>;
+}
+
+function ProbeFields({ probes, record, onNote }: {
+  probes: readonly AmandaProbe[]; record: Observation; onNote: (probe: string, value: string) => void;
+}) {
+  return <div className="space-y-2" aria-label="Oportunidades de observação">
+    {probes.map(probe => <label key={probe.id} className="block rounded-lg border p-2 text-sm font-medium">{probe.label}
+      <span className="mt-1 block font-normal text-muted-foreground">{probe.invite}</span>
+      <textarea aria-label={probe.label} className={field} rows={2} maxLength={300}
+        value={record.probes?.[probe.id] ?? ""} onChange={event => onNote(probe.id, event.target.value)} />
+    </label>)}
+  </div>;
 }
 
 function ObservationFields({ record, update, updateRetry, months }: { record: Observation; update: ObservationUpdate; updateRetry: RetryUpdate; months?: number }) {
@@ -390,10 +411,24 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
       return { ...prev, [stepId]: { ...current, retry: { ...(current.retry ?? blankAmandaRetry), [fieldName]: value } } };
     });
   }
+  function noteProbe(stepId: string, probe: string, value: string) {
+    setRecords(prev => ({ ...prev, [stepId]: { ...(prev[stepId] ?? blank), probes: { ...prev[stepId]?.probes, [probe]: value } } }));
+  }
   function observationFields(stepId: string) {
-    return <ObservationFields key={stepId} months={plan?.months} record={records[stepId] ?? blank}
-      update={(fieldName, value) => updateObservation(stepId, fieldName, value)}
-      updateRetry={(fieldName, value) => updateRetry(stepId, fieldName, value)} />;
+    const probes = plan?.steps.find(item => item.id === stepId)?.probes;
+    return <>
+      <ObservationFields key={stepId} months={plan?.months} record={records[stepId] ?? blank}
+        update={(fieldName, value) => updateObservation(stepId, fieldName, value)}
+        updateRetry={(fieldName, value) => updateRetry(stepId, fieldName, value)} />
+      {probes && <ProbeFields probes={probes} record={records[stepId] ?? blank} onNote={(probe, value) => noteProbe(stepId, probe, value)} />}
+    </>;
+  }
+  function captureDrawing(paths: readonly string[]): boolean {
+    if (!step || !withinTime()) return false;
+    const next = amendInteraction(interactions, step.id, { type: "capture-drawing", paths });
+    if (next === interactions) return false;
+    setInteractions(next);
+    return true;
   }
   function advance() {
     if (!plan || !withinTime()) return;
@@ -565,7 +600,8 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
         <StepBrief step={step} modeLabel={modes[step.mode]} />
         {index > 0 && <ChapterScene months={plan.months} phase="transition" calm={calm} />}
         {record.outcome === amandaSkippedOutcome && <p role="status">Etapa marcada para pular sem aplicar. Continue para a próxima etapa.</p>}
-        {record.outcome !== amandaSkippedOutcome && step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} initiallyExpanded {...participant} />}
+        {record.outcome !== amandaSkippedOutcome && step.card && <TabletExamActivity card={step.card} note={emptyAssistantObservation} onNote={noNote} showNotes={false} initiallyExpanded
+          onCaptureDrawing={step.recordsDrawing ? captureDrawing : undefined} {...participant} />}
         {record.outcome !== amandaSkippedOutcome && (step.stimulus || step.mission || step.visualTrial) && <Stimulus station={step} calm={calm} months={plan.months} data={digital} dispatch={dispatch} {...participant} />}
         {record.outcome !== amandaSkippedOutcome && step.directTask && <DirectStimulus task={step.directTask} data={digital} dispatch={dispatch} {...participant} />}
         <AssistantAccess tablet={step.mode === "tablet"} months={plan.months} />
@@ -615,6 +651,9 @@ function AmandaSession({ clinicLoading }: { clinicLoading: boolean }) {
                 <dd key={`${fact.label}-d`} className="whitespace-pre-wrap">{fact.text}</dd>,
               ])}
             </dl>}
+            {item.probes?.map(probe => entry?.probes?.[probe.id] && <p key={probe.id} className="whitespace-pre-wrap">
+              <strong>{probe.label}: </strong>{entry.probes?.[probe.id]}
+            </p>)}
             {!editing && <RecordIssues entry={entry} />}
             {canReturnFromReview && needsCorrection && !editing && <Button variant="outline" className="my-2 min-h-11" aria-describedby={titleId}
               onClick={() => setReviewEditStep(item.id)}>Corrigir anotação</Button>}

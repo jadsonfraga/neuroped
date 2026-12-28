@@ -316,7 +316,7 @@ export function buildRoute(input: CircuitoRouteInput): CircuitoRoute | null {
   const { months } = input;
   if (!Number.isInteger(months) || months < 0 || months > 239) return null;
   const neonatal = input.neonatal ?? "";
-  const { plan } = prepareAmandaPlan(String(months), neonatal);
+  const { plan } = prepareAmandaPlan(String(months), neonatal, undefined, "circuito");
   if (!plan) return null;
   const resources: CircuitoResources = { ...defaultCircuitoResources, ...input.resources };
   const focus = [...(input.focus ?? [])];
@@ -420,7 +420,7 @@ export function applySubstitution(route: CircuitoRoute, slot: string): CircuitoR
   if (!sub || route.months < 24) return route;
   if (route.appliedSubstitutions.includes(slot)) return route;
   if (sub.pictureBoard && route.months > AMANDA_PICTURE_SWAP_MAX_MONTHS) return route;
-  const { plan } = prepareAmandaPlan(String(route.months), route.neonatal);
+  const { plan } = prepareAmandaPlan(String(route.months), route.neonatal, undefined, "circuito");
   const alternative = plan ? amandaSwaps(plan).find((s) => s.slot === slot)?.alternative : undefined;
   if (!alternative) return route;
   if (!route.stations.some((station) => station.id === slot && station.status !== "aguardando-decisao")) return route;
