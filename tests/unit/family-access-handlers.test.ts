@@ -938,3 +938,29 @@ describe("preparo do envio no aparelho da família", () => {
     assert.equal((await prepareFamilyUpload(exe, 1_000_000)).ok, false);
   });
 });
+describe("paciente arquivado: a área da família deixa de valer", () => {
+  it("sessão aberta para de ler e o login vira 401 genérico; reativado, volta", async () => {
+    const f = await fixture();
+    const a = await generate(f);
+    const session = await (await login(f, a.login, a.code)).json();
+    const area = () =>
+      fam(
+        familyGet as Handler,
+        f.env,
+        "/api/public-family-access?view=area",
+        "GET",
+        undefined,
+        session.sessionToken,
+      );
+    assert.equal((await area()).status, 200);
+    f.raw
+      .prepare("UPDATE live_patients SET status = 'archived' WHERE id = ?")
+      .run("paciente-alfa");
+    assert.notEqual((await area()).status, 200);
+    assert.equal((await login(f, a.login, a.code)).status, 401);
+    f.raw
+      .prepare("UPDATE live_patients SET status = 'active' WHERE id = ?")
+      .run("paciente-alfa");
+    assert.equal((await login(f, a.login, a.code)).status, 200);
+  });
+});

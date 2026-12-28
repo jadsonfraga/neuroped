@@ -53,6 +53,11 @@ async function resolveInvitation(
               clinic.name AS clinic_name, clinic.status AS clinic_status
          FROM live_scale_invitations invitation
          JOIN clinics clinic ON clinic.id = invitation.clinic_id
+         -- Paciente arquivado (excluído da lista) não recebe mais respostas
+         -- por link, como já vale para o seguimento (public-followup).
+         JOIN live_patients patient ON patient.id = invitation.patient_id
+                                   AND patient.clinic_id = invitation.clinic_id
+                                   AND patient.status = 'active'
         WHERE invitation.id = ?
         LIMIT 1`,
     )
@@ -206,7 +211,10 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
            SELECT ?, id, clinic_id, patient_id, respondent_kind, scale_id,
                   ?, ?, ?, ?, 'pending', ?, ?
              FROM live_scale_invitations
-            WHERE id = ? AND clinic_id = ? AND status = 'pending' AND expires_at > ?`,
+            WHERE id = ? AND clinic_id = ? AND status = 'pending' AND expires_at > ?
+              AND EXISTS (SELECT 1 FROM live_patients p
+                           WHERE p.id = live_scale_invitations.patient_id AND p.clinic_id = live_scale_invitations.clinic_id
+                             AND p.status = 'active')`,
         )
         .bind(
           responseId,

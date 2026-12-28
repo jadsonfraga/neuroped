@@ -307,9 +307,12 @@ export async function findCredentialByLogin(
 ): Promise<FamilyCredentialRow | null> {
   return db
     .prepare(
-      `SELECT id, clinic_id, patient_id, consultation_date, login, code_hash, status, expires_at,
-              reminder_30_sent_at, reminder_7_sent_at, last_login_at, created_at
-         FROM family_access_credentials WHERE login = ? LIMIT 1`,
+      `SELECT c.id, c.clinic_id, c.patient_id, c.consultation_date, c.login, c.code_hash, c.status, c.expires_at,
+              c.reminder_30_sent_at, c.reminder_7_sent_at, c.last_login_at, c.created_at
+         FROM family_access_credentials c
+         -- Paciente arquivado: o login some como se não existisse (401 genérico).
+         JOIN live_patients p ON p.id = c.patient_id AND p.clinic_id = c.clinic_id AND p.status = 'active'
+        WHERE c.login = ? LIMIT 1`,
     )
     .bind(login)
     .first<FamilyCredentialRow>();
@@ -424,6 +427,7 @@ export async function resolveFamilySession(
          FROM family_access_sessions s
          JOIN family_access_credentials c ON c.id = s.credential_id AND c.clinic_id = s.clinic_id AND c.patient_id = s.patient_id
          JOIN clinics cl ON cl.id = s.clinic_id
+         JOIN live_patients p ON p.id = s.patient_id AND p.clinic_id = s.clinic_id AND p.status = 'active'
         WHERE s.id = ? LIMIT 1`,
     )
     .bind(parsed.sessionId)
