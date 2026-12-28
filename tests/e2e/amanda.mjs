@@ -105,7 +105,7 @@ try {
   await button("Encerrar e revisar").click();
   const firstPending = summary.getByRole("listitem").filter({ hasText: "Uma voz familiar" });
   await firstPending.getByText("Pendente: nenhuma observação ou desfecho foi registrado nesta etapa.").waitFor();
-  await button("Descartar e iniciar outro roteiro").click();
+  await discard();
 
   await age.fill("24");
   assert.equal(await panel.getByTestId("amanda-welcome").locator("svg").evaluate(node => getComputedStyle(node).display), "none", "movimento reduzido elimina o adorno sem alterar a atividade");
