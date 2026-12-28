@@ -183,9 +183,11 @@ async function worker(shard) {
       page.on("pageerror", (error) => errors.push(error.message.slice(0, 160)));
       page.on("dialog", (dialog) => dialog.accept().catch(() => {}));
       await page.goto(`${server.origin}/#/pacientes`);
-      await page.waitForTimeout(1200);
+      // Sem esperar o formulário, uma máquina lenta seguia sem login e a página
+      // inicial era medida na versão pública.
+      await page.locator("#login-email").waitFor({ timeout: 30000 });
       await login(page);
-      await page.waitForTimeout(600);
+      await page.locator("#login-email").waitFor({ state: "detached", timeout: 30000 });
       pages[name] = page;
     }
     for (const [route, name] of jobs) {
