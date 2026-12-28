@@ -244,11 +244,12 @@ export const amandaResources = [
   "Papel e lápis para resposta escrita",
   "Espaço calmo, sem outras telas",
 ] as const;
-export function amandaPreparationText(mode: string, resources: readonly string[]): string {
-  if (!mode && !resources.length) return "Não informado na preparação.";
+export function amandaPreparationText(mode: string, resources: readonly string[], unavailable: readonly string[] = []): string {
+  if (!mode && !resources.length && !unavailable.length) return "Não informado na preparação.";
   return [
     mode && `Modo de resposta habitual informado: ${mode}.`,
     resources.length && `Recursos disponíveis: ${resources.map(r => r.charAt(0).toLowerCase() + r.slice(1)).join("; ")}.`,
+    unavailable.length && `Recursos indisponíveis: ${unavailable.map(r => r.charAt(0).toLowerCase() + r.slice(1)).join("; ")}.`,
     "Contexto de acesso informado antes da aplicação; não é desempenho.",
   ].filter(Boolean).join(" ");
 }
