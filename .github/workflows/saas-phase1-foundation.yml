@@ -58,7 +58,10 @@ jobs:
   tenant-isolation:
     runs-on: ubuntu-latest
     # Full release verification follows browser setup and tenant-specific E2E.
-    timeout-minutes: 25
+    # Em 28/12/2026 as rodadas verdes levaram 22 a 24 min e duas foram
+    # canceladas por estourar 25 min sem falha nenhuma: 40 min dá folga sem
+    # esconder travamento (o job continua com teto).
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
