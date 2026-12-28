@@ -79,7 +79,7 @@ function Trail({ house, state, onGo }: { house: number; state: TrilhaState; onGo
           return (
             <li key={h.label} className="relative z-10 flex w-[72px] flex-col items-center gap-1">
               <button type="button" onClick={() => onGo(i)} aria-current={cur ? "step" : undefined}
-                aria-label={`${h.label}${ok ? ", registrada" : ""}`}
+                aria-label={`${h.short} ${h.label}${ok ? ", registrada" : ""}`}
                 className={`grid h-12 w-12 place-items-center rounded-full border-4 text-lg font-extrabold shadow-sm transition-transform motion-reduce:transition-none focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                   cur ? "scale-110 border-primary bg-amber-300 text-slate-900" :
                   ok ? "border-primary bg-primary text-primary-foreground" : "border-primary/40 bg-card text-primary"}`}>

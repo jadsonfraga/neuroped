@@ -8,9 +8,11 @@
 
 1. **Domínio definitivo** do app (host estável, idealmente próprio). Trocar
    depois exige novo vínculo Digital Asset Links e pode exigir novo app.
-2. **Package id** definitivo — `br.com.superneuroped.app`, decidido em
-   2026-12-17 (permanente após o primeiro upload; não reaproveitar o antigo
-   de escalas). Nome na loja: **NeuroPed - Dr. Jadson**.
+2. **Package id** definitivo — `br.com.neuroped.app`, decidido em
+   2026-12-17 e unificado em 2026-12-18, antes do primeiro upload (o id
+   anterior, `br.com.superneuroped.app`, foi substituído — só histórico,
+   não é configuração nem alias; permanente após o upload; não reaproveitar
+   o antigo de escalas). Nome na loja: **NeuroPed - Dr. Jadson**.
 3. **Conta Play Console de organização** (recomendada: nome da clínica na
    loja, sem o teste fechado de 12 testadores/14 dias exigido de conta
    pessoal nova).

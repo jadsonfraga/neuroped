@@ -910,7 +910,7 @@ export default function LaudoSuperPage() {
                 return buildDocumentPdf({
                   includeOwnerFacsimile: true,
                   title: "Laudo Neuropediatrico — Perfil SuperNeuroPed",
-                  subtitle: `SuperNeuroPed nº ${dateStamp()} · Gerado pela assistente embarcada NeuroPed EDJ`,
+                  subtitle: `SuperNeuroPed nº ${dateStamp()}`,
                   credentials: [
                     [issuer.doctorName, issuerCredentials(issuer)].filter(Boolean).join(" - "),
                     issuer.specialty,

@@ -132,6 +132,12 @@ if (/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/.test(sobre + publicIdentity)) {
   fail("dado fiscal não pertence à vitrine pública (sobre/public-identity).");
 }
 
+// Auditoria 23/12/2026, P1: a identidade profissional é só Neuropediatria. O
+// tour de boas-vindas não pode voltar a apresentar o app como de psiquiatria.
+if (/psiquiatria infantil/i.test(read("client/src/components/Onboarding.tsx"))) {
+  fail("Onboarding.tsx não pode apresentar o NeuroPed como de psiquiatria infantil (identidade: Neuropediatria).");
+}
+
 if (process.exitCode) {
   console.error("\nResultado: identidade institucional reprovada.");
   process.exit(process.exitCode);

@@ -289,8 +289,9 @@ export default function PlanoIntervencaoPage() {
       </div>
 
       {/* ── CHILD DEV IMAGE ── */}
-      <div className="w-full h-48 rounded-2xl overflow-hidden mb-6 shadow-lg">
-        <img src={childDevImg} alt="" className="w-full h-full object-cover" />
+      {/* Arte inteira: tem título e legendas, não pode ser recortada. */}
+      <div className="mx-auto mb-6 aspect-[960/536] w-full max-w-[52rem] overflow-hidden rounded-2xl bg-card shadow-lg">
+        <img src={childDevImg} alt="" className="h-full w-full object-contain" />
       </div>
 
       {/* ── INTRO ── */}

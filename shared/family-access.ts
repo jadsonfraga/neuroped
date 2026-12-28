@@ -435,26 +435,37 @@ export interface FamilyNewsItem {
 }
 
 /**
- * Filtro das Novidades para a família: quando o item traz metadados de faixa
- * etária/tema, só entra se combinar com a criança; item sem metadado não é
- * filtrado (não há como classificar o que a fonte não marcou).
+ * Filtro das Novidades para a família — FAIL-CLOSED (decisão do titular,
+ * 19/12/2026, ao autorizar FAMILY_NEWS_ENABLED com a condição de metadata
+ * consistente):
+ *  - sem a faixa etária da criança, nada é exibido (não há como filtrar);
+ *  - item sem `faixasEtarias` (a fonte não trouxe marcação de idade)
+ *    NUNCA aparece aqui — ele segue visível só na Novidades pública.
+ * Antes o item sem metadado passava sem filtro, o que esvaziaria a
+ * promessa de "filtradas para a faixa etária" feita à família.
+ *
+ * Temas: não há fonte de temas por família (a view devolve `themes: []`
+ * fixo), então o filtro é SÓ por idade. A regra de tema permanece neutra
+ * — item com temas só é barrado se um filtro de temas real for informado
+ * e não houver interseção — para não esconder nem prometer por um
+ * critério que a clínica ainda não alimenta.
  */
 export function filterNovidadesForFamily<T extends FamilyNewsItem>(
   items: ReadonlyArray<T>,
   filter: { ageBand: string | null; themes: ReadonlyArray<string> },
 ): T[] {
-  if (!filter.ageBand && filter.themes.length === 0) return [...items];
+  if (!filter.ageBand) return [];
   return items.filter((item) => {
     const bandOk =
-      !item.faixasEtarias ||
-      item.faixasEtarias.length === 0 ||
-      !filter.ageBand ||
-      item.faixasEtarias.includes(filter.ageBand);
+      Array.isArray(item.faixasEtarias) &&
+      item.faixasEtarias.length > 0 &&
+      item.faixasEtarias.includes(filter.ageBand as string);
+    if (!bandOk) return false;
     const themeOk =
       !item.temas ||
       item.temas.length === 0 ||
       filter.themes.length === 0 ||
       item.temas.some((tema) => filter.themes.includes(tema));
-    return bandOk && themeOk;
+    return themeOk;
   });
 }

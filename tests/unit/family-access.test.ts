@@ -348,37 +348,83 @@ describe("novidades filtradas para a família", () => {
     assert.equal(ageBandFor("2000-01-01", now), "18+");
     assert.equal(ageBandFor("invalida", now), null);
   });
-  it("filtra por faixa e tema quando o item tem metadados; sem metadados, o item passa", () => {
+  it("fail-closed: item sem faixasEtarias nunca aparece para a família", () => {
     const items = [
       { id: "1", titulo: "Sem tags" },
       { id: "2", titulo: "Para 4-5", faixasEtarias: ["4-5"] },
       { id: "3", titulo: "Para adolescentes", faixasEtarias: ["14-17"] },
+      { id: "4", titulo: "Faixa vazia", faixasEtarias: [] as string[] },
+    ];
+    const out = filterNovidadesForFamily(items, {
+      ageBand: "4-5",
+      themes: [],
+    });
+    assert.deepEqual(
+      out.map((i) => i.id),
+      ["2"],
+    );
+  });
+  it("duas faixas diferentes veem subconjuntos diferentes e coerentes", () => {
+    const items = [
+      { id: "bebe", titulo: "Bebês", faixasEtarias: ["0-1"] },
+      { id: "pre", titulo: "Pré-escola", faixasEtarias: ["4-5"] },
+      { id: "amplo", titulo: "Pré e adolescência", faixasEtarias: ["4-5", "14-17"] },
+      { id: "sem", titulo: "Sem marcação de idade" },
+    ];
+    const paraBebe = filterNovidadesForFamily(items, {
+      ageBand: "0-1",
+      themes: [],
+    }).map((i) => i.id);
+    const paraPre = filterNovidadesForFamily(items, {
+      ageBand: "4-5",
+      themes: [],
+    }).map((i) => i.id);
+    const paraTeen = filterNovidadesForFamily(items, {
+      ageBand: "14-17",
+      themes: [],
+    }).map((i) => i.id);
+    assert.deepEqual(paraBebe, ["bebe"]);
+    assert.deepEqual(paraPre, ["pre", "amplo"]);
+    assert.deepEqual(paraTeen, ["amplo"]);
+    // O item sem marcação não aparece em nenhuma faixa.
+    for (const lista of [paraBebe, paraPre, paraTeen]) {
+      assert.ok(!lista.includes("sem"));
+    }
+  });
+  it("sem faixa da criança, nada é exibido (fail-closed)", () => {
+    const items = [{ id: "1", titulo: "x", faixasEtarias: ["14-17"] }];
+    assert.deepEqual(
+      filterNovidadesForFamily(items, { ageBand: null, themes: [] }),
+      [],
+    );
+  });
+  it("temas seguem neutros: sem filtro de temas, a faixa decide; com filtro, exige interseção", () => {
+    const items = [
       {
-        id: "4",
-        titulo: "Tema linguagem 4-5",
-        faixasEtarias: ["4-5"],
-        temas: ["linguagem"],
-      },
-      {
-        id: "5",
+        id: "1",
         titulo: "Tema sono 4-5",
         faixasEtarias: ["4-5"],
         temas: ["sono"],
       },
     ];
-    const out = filterNovidadesForFamily(items, {
-      ageBand: "4-5",
-      themes: ["linguagem"],
-    });
-    assert.deepEqual(
-      out.map((i) => i.id),
-      ["1", "2", "4"],
-    );
-  });
-  it("sem faixa da criança, devolve tudo (nada a filtrar)", () => {
-    const items = [{ id: "1", titulo: "x", faixasEtarias: ["14-17"] }];
+    // A família não tem fonte de temas (themes: []): a faixa compatível basta.
     assert.equal(
-      filterNovidadesForFamily(items, { ageBand: null, themes: [] }).length,
+      filterNovidadesForFamily(items, { ageBand: "4-5", themes: [] }).length,
+      1,
+    );
+    // Se um filtro de temas real for informado, a interseção é exigida.
+    assert.equal(
+      filterNovidadesForFamily(items, {
+        ageBand: "4-5",
+        themes: ["linguagem"],
+      }).length,
+      0,
+    );
+    assert.equal(
+      filterNovidadesForFamily(items, {
+        ageBand: "4-5",
+        themes: ["sono"],
+      }).length,
       1,
     );
   });

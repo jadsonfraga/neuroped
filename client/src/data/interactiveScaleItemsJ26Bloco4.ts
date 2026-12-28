@@ -191,48 +191,6 @@ export const j26Bloco4Items: Record<string, InteractiveScaleDef> = {
   },
 
   // ── j26-209 — TEA Linguagem Funcional Acompanhamento ──
-  "j26-209": {
-    instruction: "Marque o que a criança com TEA consegue fazer em termos de linguagem nas situações do cotidiano. Responda sobre as últimas semanas.",
-    infoBox: "Monitoramento de linguagem funcional no TEA. Maior pontuação = melhor linguagem funcional. Não é diagnóstico.",
-    labels: ["Não observado", "Emergente", "Parcial", "Adequado"],
-    optionPoints: [0, 1, 2, 3],
-    scoreDirection: "higher_better",
-    totalLabel: "Linguagem funcional no TEA (maior = melhor)",
-    bands: [
-      { minPct: 85, classification: "Desempenho adequado", color: "emerald", description: "Linguagem funcional adequada para o nível de TEA. Mantenha vigilância." },
-      { minPct: 60, classification: "Em desenvolvimento - vigiar", color: "amber", description: "Há progresso mas algumas funções merecem atenção. Reavalie." },
-      { minPct: 40, classification: "Atraso possível - reavaliar", color: "orange", description: "Linguagem funcional abaixo do esperado. Considere intensificação." },
-      { minPct: 0, classification: "Atraso provável - encaminhar", color: "red", description: "Linguagem funcional muito limitada. Investigue suporte alternativo." },
-    ],
-    domains: [
-      {
-        name: "Comunicação expressiva",
-        color: "text-violet-600 dark:text-violet-400",
-        items: [
-          { text: "Usa palavras ou frases para pedir o que quer", emoji: "🙋", example: "Ex.: Fala quero água ou me dá para pedir o que precisa." },
-          { text: "Usa fala, gestos ou CAA para protestar ou recusar", emoji: "🙅", example: "Ex.: Diz não, balança a cabeça ou empurra quando não quer algo." },
-          { text: "Usa comunicação para comentar ou chamar atenção", emoji: "💬", example: "Ex.: Chama você para mostrar algo ou comenta olha o cachorro." },
-          { text: "A linguagem expressiva progrediu desde o último retorno", emoji: "📈", example: "Ex.: Fala mais palavras ou frases do que na última consulta." },
-          { text: "Usa frases de 2 ou mais palavras (ou equivalente em CAA)", emoji: "🔗", example: "Ex.: Junta palavras como quer bola ou mamãe vem." },
-          { text: "Iniciou uso de CAA ou PECS com progresso funcional", emoji: "🖼️", example: "Ex.: Começou a usar figuras ou prancha e já se comunica melhor com elas." },
-        ],
-      },
-      {
-        name: "Comunicação receptiva e pragmática",
-        color: "text-teal-600 dark:text-teal-400",
-        items: [
-          { text: "Compreende instruções de 2 ou mais passos", emoji: "🪜", example: "Ex.: Entende pega o sapato e traz aqui sem precisar repetir cada parte." },
-          { text: "Entende perguntas simples (onde? quem? o que?)", emoji: "❓", example: "Ex.: Responde a onde está a mamãe? ou o que é isso?" },
-          { text: "Segue rotinas verbais ou visuais sem apoio constante", emoji: "📅", example: "Ex.: Segue a sequência de escovar dentes e dormir sem alguém guiar sempre." },
-          { text: "Compreende não-verbal (expressões faciais, tom de voz)", emoji: "😉", example: "Ex.: Percebe quando você está bravo ou feliz pelo rosto e pela voz." },
-          { text: "A linguagem receptiva e melhor que a expressiva", emoji: "👂", example: "Ex.: Entende muito mais do que consegue falar." },
-          { text: "A escola ou terapia está usando suporte visual de forma eficaz", emoji: "🖼️", example: "Ex.: Figuras e quadros de rotina ajudam a criança a entender na escola." },
-          { text: "Há regressão de linguagem que precisa ser investigada", emoji: "⚠️", example: "Ex.: Ela parou de falar palavras que já dizia antes." },
-          { text: "A fonoterapia está sendo efetiva no desenvolvimento da linguagem", emoji: "👩‍⚕️", example: "Ex.: Você percebe avanços na fala vindos das sessões de fono." },
-        ],
-      },
-    ],
-  },
 
   // ── j26-210 — TEA Autonomia e AVD Follow-up ──
   "j26-210": {

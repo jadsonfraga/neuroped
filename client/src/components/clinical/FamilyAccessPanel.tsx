@@ -259,7 +259,7 @@ export function FamilyAccessPanel({ patientId }: { patientId: string }) {
   const active = credentials.find((c) => c.status === "active");
 
   return (
-    <Card ref={rootRef} className="border-card-border">
+    <Card ref={rootRef} className="np-pro border-card-border">
       <CardHeader className="pb-2">
         <CardTitle className="flex flex-wrap items-center gap-2 text-base">
           Acesso da família (6 meses)

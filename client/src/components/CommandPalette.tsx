@@ -275,7 +275,8 @@ export function CommandPalette() {
         {commandPaletteScopeText(privateToolsAllowed)}
       </p>
       <CommandList>
-        <CommandEmpty>Nenhum resultado encontrado.</CommandEmpty>
+        {/* Antes de digitar, a dica abaixo ocupa o lugar do "nenhum resultado". */}
+        {hasQuery && <CommandEmpty>Nenhum resultado encontrado.</CommandEmpty>}
 
         {!hasQuery && (
           <CommandGroup heading="Busca">

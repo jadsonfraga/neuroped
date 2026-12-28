@@ -13,7 +13,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import heroBrainImg from "@assets/images/hero-brain.webp";
+import { AreaIllustration } from "@/components/AreaIllustration";
 
 // ─── Data ────────────────────────────────────────────────────────────────────
 
@@ -268,9 +268,7 @@ export default function NeuropsicologiaPage() {
       </div>
 
       {/* ── HERO IMAGE ── */}
-      <div className="w-full h-48 rounded-2xl overflow-hidden mb-6 shadow-lg">
-        <img src={heroBrainImg} alt="" className="w-full h-full object-cover" />
-      </div>
+      <AreaIllustration area="neuropsicologia" />
 
       {/* ── 1. O QUE É ── */}
       <section className="space-y-3">

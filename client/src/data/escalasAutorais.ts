@@ -78,7 +78,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["clinico"],
     prioridade: "triagem",
     tempo: "15 min",
-    description: "Avalia como o recém-nascido tá respondendo aos estímulos do mundo — som, luz, toque, movimento. 20 itens observacionais pra identificar cedo alterações de processamento sensorial no neonato.",
+    description: "Avalia como o recém-nascido tá respondendo aos estímulos do mundo — som, luz, toque, movimento. 12 itens observacionais pra identificar cedo alterações de processamento sensorial no neonato.",
   },
   {
     id: "j26-006",
@@ -278,7 +278,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["clinico", "professor"],
     prioridade: "diagnostica",
     tempo: "15 min",
-    description: "Checa se a criança usa a linguagem pra se comunicar de verdade — pedir, comentar, perguntar, responder. 20 itens observacionais que avaliam a função comunicativa além da forma da fala.",
+    description: "Checa se a criança usa a linguagem pra se comunicar de verdade — pedir, comentar, perguntar, responder. 14 itens observacionais que avaliam a função comunicativa além da forma da fala.",
   },
   {
     id: "j26-021",
@@ -291,7 +291,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["clinico", "pais"],
     prioridade: "diagnostica",
     tempo: "12 min",
-    description: "Avaliação detalhada dos comportamentos de atenção compartilhada — apontar declarativo, seguir olhar, mostrar objetos. Fundamental no diagnóstico precoce. 16 itens observacionais divididos por nível de desenvolvimento.",
+    description: "Avaliação detalhada dos comportamentos de atenção compartilhada — apontar declarativo, seguir olhar, mostrar objetos. Fundamental no diagnóstico precoce. 12 itens observacionais divididos por nível de desenvolvimento.",
   },
   {
     id: "j26-022",
@@ -356,7 +356,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["clinico", "pais"],
     prioridade: "diagnostica",
     tempo: "15 min",
-    description: "Observa como a criança brinca — se é só funcional, se tem jogo simbólico, se inclui outras crianças. 20 itens observacionais que o terapeuta e os pais preenchem. Brincar é a janela do desenvolvimento.",
+    description: "Observa como a criança brinca — se é só funcional, se tem jogo simbólico, se inclui outras crianças. 12 itens observacionais que o terapeuta e os pais preenchem. Brincar é a janela do desenvolvimento.",
   },
   {
     id: "j26-027",
@@ -369,7 +369,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["clinico", "pais"],
     prioridade: "diagnostica",
     tempo: "15 min",
-    description: "Avalia se a criança não-verbal ou minimamente verbal precisa de CAA — PECS, tablet, prancha de comunicação. 18 itens que investigam intenção comunicativa, receptividade e funções comunicativas atuais.",
+    description: "Avalia se a criança não-verbal ou minimamente verbal precisa de CAA — PECS, tablet, prancha de comunicação. 12 itens que investigam intenção comunicativa, receptividade e funções comunicativas atuais.",
   },
   {
     id: "j26-028",
@@ -691,7 +691,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["pais", "professor"],
     prioridade: "diagnostica",
     tempo: "10 min",
-    description: "Avalia se a criança consegue mudar de plano quando precisa — se a rotina muda, se as regras mudam, se o resultado não é o esperado. 16 itens de flexibilidade adaptativa no cotidiano.",
+    description: "Avalia se a criança consegue mudar de plano quando precisa — se a rotina muda, se as regras mudam, se o resultado não é o esperado. 12 itens de flexibilidade adaptativa no cotidiano.",
   },
   {
     id: "j26-052",
@@ -1108,7 +1108,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["professor", "clinico"],
     prioridade: "diagnostica",
     tempo: "15 min",
-    description: "Avalia se a criança usa a linguagem pra se relacionar de verdade na escola — pede ajuda, entende piadas, faz trocas conversacionais, interpreta metáforas. 20 itens observacionais do professor e do fonoaudiólogo.",
+    description: "Avalia se a criança usa a linguagem pra se relacionar de verdade na escola — pede ajuda, entende piadas, faz trocas conversacionais, interpreta metáforas. 12 itens observacionais do professor e do fonoaudiólogo.",
   },
   {
     id: "j26-083",
@@ -1199,7 +1199,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["clinico", "pais"],
     prioridade: "diagnostica",
     tempo: "15 min",
-    description: "Avalia se a criança não-verbal vai se beneficiar de CAA — prancha, PECS, app no tablet. 18 itens sobre intenção comunicativa, receptividade, habilidades motoras para uso de dispositivos.",
+    description: "Avalia se a criança não-verbal vai se beneficiar de CAA — prancha, PECS, app no tablet. 12 itens sobre intenção comunicativa, receptividade, habilidades motoras para uso de dispositivos.",
   },
   {
     id: "j26-090",
@@ -1238,7 +1238,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["professor", "clinico"],
     prioridade: "diagnostica",
     tempo: "15 min",
-    description: "Avalia como a criança usa a linguagem na escola — explica, argumenta, descreve, relata. 20 itens observacionais do professor sobre linguagem acadêmica em sala de aula.",
+    description: "Avalia como a criança usa a linguagem na escola — explica, argumenta, descreve, relata. 12 itens observacionais do professor sobre linguagem acadêmica em sala de aula.",
   },
   {
     id: "j26-093",
@@ -1251,7 +1251,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["clinico"],
     prioridade: "diagnostica",
     tempo: "12 min",
-    description: "Avalia o ritmo, a entonação e a musicalidade da fala — flat, monótona, exagerada. Muito relevante em TEA. 16 itens observacionais que o fonoaudiólogo e o neuropediatra avaliam juntos.",
+    description: "Avalia o ritmo, a entonação e a musicalidade da fala — flat, monótona, exagerada. Muito relevante em TEA. 12 itens observacionais que o fonoaudiólogo e o neuropediatra avaliam juntos.",
   },
 
   // =====================================================================
@@ -1308,7 +1308,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["clinico", "professor"],
     prioridade: "diagnostica",
     tempo: "15 min",
-    description: "Avalia a letra, a organização espacial, a composição de frases e parágrafos. 20 itens de expressão escrita e 12 de avaliação da caligrafia. Diferencia disgrafia de falta de prática.",
+    description: "Avalia a letra, a organização espacial, a composição de frases e parágrafos. 12 itens de expressão escrita e 12 de avaliação da caligrafia. Diferencia disgrafia de falta de prática.",
   },
   {
     id: "j26-098",
@@ -1321,7 +1321,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["autoaplicavel", "pais"],
     prioridade: "triagem",
     tempo: "10 min",
-    description: "Avalia se a criança sabe estudar — como organiza o material, se faz resumo, se consegue rever o que aprendeu, se planeja a semana de provas. 16 itens de habilidades de estudo. Muito útil no Nordeste escolar.",
+    description: "Avalia se a criança sabe estudar — como organiza o material, se faz resumo, se consegue rever o que aprendeu, se planeja a semana de provas. 12 itens de habilidades de estudo. Muito útil no Nordeste escolar.",
   },
   {
     id: "j26-099",
@@ -1399,7 +1399,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["professor", "pais"],
     prioridade: "monitorizacao",
     tempo: "10 min",
-    description: "Avalia se a inclusão tá funcionando — a escola tá fazendo adaptações, o professor tá entendendo, a criança tá avançando. 18 itens pra relatório de acompanhamento da inclusão escolar. Muito necessário no Nordeste.",
+    description: "Avalia se a inclusão tá funcionando — a escola tá fazendo adaptações, o professor tá entendendo, a criança tá avançando. 12 itens pra relatório de acompanhamento da inclusão escolar. Muito necessário no Nordeste.",
   },
   {
     id: "j26-105",
@@ -1430,7 +1430,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["professor", "clinico"],
     prioridade: "triagem",
     tempo: "12 min",
-    description: "Avalia como a criança usa as mãos na escola — pega no lápis certo, recorta, cola, escreve. 16 itens de motor fino com foco nas atividades escolares. Muito útil antes de encaminhar pra terapia ocupacional.",
+    description: "Avalia como a criança usa as mãos na escola — pega no lápis certo, recorta, cola, escreve. 12 itens de motor fino com foco nas atividades escolares. Muito útil antes de encaminhar pra terapia ocupacional.",
   },
   {
     id: "j26-107",
@@ -1495,7 +1495,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["clinico"],
     prioridade: "monitorizacao",
     tempo: "20 min",
-    description: "Avalia a função motora grossa e fina da criança com PC no contexto do dia a dia — sentar, transferir, caminhar, manipular objetos. 24 itens de funcionalidade motora. Base pra planejamento das terapias.",
+    description: "Avalia a função motora grossa e fina da criança com PC no contexto do dia a dia — sentar, transferir, caminhar, manipular objetos. 12 itens de funcionalidade motora. Base pra planejamento das terapias.",
   },
   {
     id: "j26-112",
@@ -1521,7 +1521,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["clinico", "professor"],
     prioridade: "diagnostica",
     tempo: "20 min",
-    description: "Avaliação detalhada da caligrafia — pressão no papel, velocidade, espaçamento, inclinação, tamanho das letras. 20 itens qualitativos de escrita manual. Importante antes de liberar computador na escola.",
+    description: "Avaliação detalhada da caligrafia — pressão no papel, velocidade, espaçamento, inclinação, tamanho das letras. 12 itens qualitativos de escrita manual. Importante antes de liberar computador na escola.",
   },
   {
     id: "j26-114",
@@ -1547,7 +1547,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["pais", "professor"],
     prioridade: "triagem",
     tempo: "8 min",
-    description: "Avalia se a criança consegue participar de esportes e brincadeiras coletivas — correr, pular corda, pegar bola, nadar. 14 itens de habilidades motoras esportivas. Importante pro desenvolvimento social e emocional.",
+    description: "Avalia se a criança consegue participar de esportes e brincadeiras coletivas — correr, pular corda, pegar bola, nadar. 12 itens de habilidades motoras esportivas. Importante pro desenvolvimento social e emocional.",
   },
   {
     id: "j26-116",
@@ -1573,7 +1573,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["clinico"],
     prioridade: "monitorizacao",
     tempo: "15 min",
-    description: "Acompanha o desenvolvimento motor do prematuro pela idade corrigida — marcos esperados pra cada mês, sinais de alerta para PC. 20 itens observacionais que o Dr. Jadson aplica em cada retorno do prematuro.",
+    description: "Acompanha o desenvolvimento motor do prematuro pela idade corrigida — marcos esperados pra cada mês, sinais de alerta para PC. 12 itens observacionais que o Dr. Jadson aplica em cada retorno do prematuro.",
   },
 
   // =====================================================================
@@ -1695,7 +1695,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["pais", "clinico"],
     prioridade: "monitorizacao",
     tempo: "8 min",
-    description: "Acompanha se as estratégias de integração sensorial prescritas pelo TO estão funcionando em casa e na escola. 14 itens de eficácia das intervenções sensoriais. Aplicado mensalmente.",
+    description: "Acompanha se as estratégias de integração sensorial prescritas pelo TO estão funcionando em casa e na escola. 12 itens de eficácia das intervenções sensoriais. Aplicado mensalmente.",
   },
   {
     id: "j26-127",
@@ -1752,7 +1752,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["pais"],
     prioridade: "triagem",
     tempo: "8 min",
-    description: "Avalia as práticas de sono da família — horário fixo, rituais de dormir, luz, barulho, tela antes de dormir. 14 itens de higiene do sono que os pais respondem. Base pra orientação antes de indicar melatonina.",
+    description: "Avalia as práticas de sono da família — horário fixo, rituais de dormir, luz, barulho, tela antes de dormir. 12 itens de higiene do sono que os pais respondem. Base pra orientação antes de indicar melatonina.",
   },
   {
     id: "j26-131",
@@ -2369,7 +2369,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["pais", "clinico"],
     prioridade: "triagem",
     tempo: "10 min",
-    description: "Avalia os fatores protetores da criança — vínculo seguro, escola que apoia, ao menos um adulto de confiança, sentido de propósito. 16 itens de resiliência que orientam o plano terapêutico multidisciplinar.",
+    description: "Avalia os fatores protetores da criança — vínculo seguro, escola que apoia, ao menos um adulto de confiança, sentido de propósito. 12 itens de resiliência que orientam o plano terapêutico multidisciplinar.",
   },
   {
     id: "j26-177",
@@ -2426,7 +2426,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["pais", "clinico"],
     prioridade: "diagnostica",
     tempo: "15 min",
-    description: "Avalia as atividades diárias — higiene, vestir, comer, locomoção, comunicação. 24 itens de funcionalidade para crianças com PC, TEA, DI e outras condições neurodesenvolvimentais.",
+    description: "Avalia as atividades diárias — higiene, vestir, comer, locomoção, comunicação. 12 itens de funcionalidade para crianças com PC, TEA, DI e outras condições neurodesenvolvimentais.",
   },
   {
     id: "j26-181",
@@ -2439,7 +2439,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["pais"],
     prioridade: "monitorizacao",
     tempo: "10 min",
-    description: "Avalia se a criança com necessidades especiais tá participando de festas, brincadeiras, esportes, escola, família. 16 itens de participação social que são metas importantes das intervenções terapêuticas.",
+    description: "Avalia se a criança com necessidades especiais tá participando de festas, brincadeiras, esportes, escola, família. 12 itens de participação social que são metas importantes das intervenções terapêuticas.",
   },
   {
     id: "j26-182",
@@ -2491,7 +2491,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["pais"],
     prioridade: "monitorizacao",
     tempo: "8 min",
-    description: "Avalia se a família tá conseguindo manter as terapias — frequência, transporte, custos, resistência da criança, evolução percebida. 14 itens sobre barreiras e facilitadores do engajamento terapêutico no Nordeste.",
+    description: "Avalia se a família tá conseguindo manter as terapias — frequência, transporte, custos, resistência da criança, evolução percebida. 12 itens sobre barreiras e facilitadores do engajamento terapêutico no Nordeste.",
   },
   {
     id: "j26-186",
@@ -2504,7 +2504,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["professor", "pais"],
     prioridade: "monitorizacao",
     tempo: "10 min",
-    description: "Avalia se a inclusão tá sendo real — a criança tem amigos, participa das aulas, o professor faz adaptações, o AEE funciona. 18 itens de inclusão efetiva pra usar nas reuniões com a escola.",
+    description: "Avalia se a inclusão tá sendo real — a criança tem amigos, participa das aulas, o professor faz adaptações, o AEE funciona. 12 itens de inclusão efetiva pra usar nas reuniões com a escola.",
   },
   {
     id: "j26-187",
@@ -2517,7 +2517,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["clinico", "pais"],
     prioridade: "diagnostica",
     tempo: "15 min",
-    description: "Avalia onde está e para onde vai o adolescente com necessidade especial — autonomia nas AVDs, projeto profissional, vida social, sexualidade, moradia futura. 20 itens de projeto de vida.",
+    description: "Avalia onde está e para onde vai o adolescente com necessidade especial — autonomia nas AVDs, projeto profissional, vida social, sexualidade, moradia futura. 12 itens de projeto de vida.",
   },
   {
     id: "j26-188",
@@ -2586,7 +2586,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["pais", "clinico"],
     prioridade: "monitorizacao",
     tempo: "8 min",
-    description: "Acompanha a família que fez Canguru na UTIN — vínculo, amamentação, percepção dos pais sobre o desenvolvimento do bebê. 14 itens de monitorização mensal até os 6 meses de vida corrigida.",
+    description: "Acompanha a família que fez Canguru na UTIN — vínculo, amamentação, percepção dos pais sobre o desenvolvimento do bebê. 12 itens de monitorização mensal até os 6 meses de vida corrigida.",
   },
   {
     id: "j26-193",
@@ -2625,7 +2625,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["clinico"],
     prioridade: "monitorizacao",
     tempo: "20 min",
-    description: "Avaliação completa do prematuro aos 2 anos de idade corrigida — motor grosso, motor fino, linguagem, cognitivo, social. 30 itens com pontos de corte específicos para prematuros. Usado no ambulatório de follow-up.",
+    description: "Avaliação completa do prematuro aos 2 anos de idade corrigida — motor grosso, motor fino, linguagem, cognitivo, social. 12 itens descritivos, sem ponto de corte. Usado no ambulatório de follow-up.",
   },
   {
     id: "j26-196",
@@ -2708,7 +2708,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["pais"],
     prioridade: "monitorizacao",
     tempo: "8 min",
-    description: "Avalia se a família está conseguindo dar o remédio certinho — horário, dose, dificuldade de engolir, custo, esquecimento. 14 itens de adesão que orientam estratégias de melhora da aderência ao tratamento.",
+    description: "Avalia se a família está conseguindo dar o remédio certinho — horário, dose, dificuldade de engolir, custo, esquecimento. 12 itens de adesão que orientam estratégias de melhora da aderência ao tratamento.",
   },
   {
     id: "j26-202",
@@ -2739,7 +2739,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["professor", "pais"],
     prioridade: "triagem",
     tempo: "10 min",
-    description: "Avalia as habilidades de comunicação social no pré-escolar e no início do ensino fundamental — turnos na conversa, assunto compartilhado, pedido de ajuda, resposta ao nome. 18 itens que identificam risco de TEA e TOL antes do diagnóstico formal.",
+    description: "Avalia as habilidades de comunicação social no pré-escolar e no início do ensino fundamental — turnos na conversa, assunto compartilhado, pedido de ajuda, resposta ao nome. 12 itens que identificam risco de TEA e TOL antes do diagnóstico formal.",
   },
   {
     id: "j26-204",
@@ -2804,7 +2804,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["pais", "clinico"],
     prioridade: "diagnostica",
     tempo: "20 min",
-    description: "Avalia o que o adolescente com DI ou TEA consegue fazer sozinho — usar o ônibus, fazer uma compra, preparar um lanche, usar o celular com segurança. 24 itens de habilidades de vida independente pra planejar a transição para a vida adulta.",
+    description: "Avalia o que o adolescente com DI ou TEA consegue fazer sozinho — usar o ônibus, fazer uma compra, preparar um lanche, usar o celular com segurança. 12 itens de habilidades de vida independente pra planejar a transição para a vida adulta.",
   },
   {
     id: "j26-209",
@@ -2830,7 +2830,7 @@ const escalasAutoraisRaw: ScaleEntry[] = [
     respondente: ["pais", "clinico"],
     prioridade: "monitorizacao",
     tempo: "15 min",
-    description: "Aplicado a cada 3 meses no retorno com o Dr. Jadson — avalia evolução nas áreas tratadas, metas alcançadas, necessidade de ajuste no plano terapêutico. 24 itens genéricos adaptados à condição principal da criança. Base pra relatório de acompanhamento.",
+    description: "Aplicado a cada 3 meses no retorno com o Dr. Jadson — avalia evolução nas áreas tratadas, metas alcançadas, necessidade de ajuste no plano terapêutico. 12 itens genéricos adaptados à condição principal da criança. Base pra relatório de acompanhamento.",
   },
 
   // ═══════════════════════════════════════════════════════════

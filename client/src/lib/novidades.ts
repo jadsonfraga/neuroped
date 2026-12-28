@@ -1,7 +1,7 @@
 /**
  * Novidades em Neuropediatria — leitura do JSON público gerado pelo coletor
  * diário (scripts/novidades). O arquivo vive em /data/novidades.json e traz
- * artigos recentes do PubMed com título e resumo traduzidos automaticamente
+ * artigos recentes do PubMed com títulos traduzidos automaticamente
  * para pt-BR (ou o original, marcado, quando a tradução não foi possível).
  *
  * Nada aqui é conteúdo clínico autoral: é a fonte científica, com atribuição
@@ -18,10 +18,7 @@ export interface NovidadeItem {
   periodico: string;
   /** ISO yyyy-mm-dd. */
   dataPublicacao: string;
-  /** Resumo exibido (mesma regra do título). */
-  resumo: string;
-  resumoOriginal: string;
-  /** true quando título/resumo passaram por tradução automática. */
+  /** true quando o título passou por tradução automática. */
   traduzido: boolean;
   doi: string;
   /** Link da fonte original (PubMed). */
@@ -55,8 +52,6 @@ function itemValido(bruto: unknown): NovidadeItem | null {
     autores,
     periodico: texto(r.periodico),
     dataPublicacao: texto(r.dataPublicacao),
-    resumo: texto(r.resumo) || texto(r.resumoOriginal),
-    resumoOriginal: texto(r.resumoOriginal),
     traduzido: r.traduzido === true,
     doi: texto(r.doi),
     url,

@@ -135,7 +135,7 @@ export const disorders: Disorder[] = [
   {
     id: "epilepsia",
     title: "Epilepsia",
-    emoji: "⚡",
+    emoji: "🧠",
     color: "from-yellow-500 to-amber-600",
     doList: [
       "Conheça o tipo de crise do seu filho — não é tudo convulsão. Há crises de ausência (olhar vago), crises focais (movimentos em um lado), e muitas outras.",

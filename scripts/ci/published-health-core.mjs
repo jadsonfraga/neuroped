@@ -18,6 +18,7 @@ export const PUBLISHED_HEALTH_CHECKS = Object.freeze([
   // Microsite retirado: o endereço antigo precisa cair na página inicial.
   { platform: "cloudflare", kind: "retired-microsite", url: "https://neuroped.pages.dev/nesplora/" },
   { platform: "vercel", kind: "deploy-sentinel", url: "https://superneuroped.vercel.app/deploy-check.json" },
+  { platform: "vercel", kind: "api-health", url: "https://superneuroped.vercel.app/api/health" },
   { platform: "vercel", kind: "public-shell", url: "https://superneuroped.vercel.app/" },
   { platform: "github-pages", kind: "canonical-redirector", url: "https://jadsonfraga.github.io/neuroped/" },
 ]);
