@@ -15,7 +15,9 @@
  * migrações) e o handler real de `POST /api/public-booking`: prova que a
  * resposta de `action=manage` não contém mais esses quatro campos, mas
  * continua trazendo o que a família precisa para o autoatendimento
- * (nome, telefone, horário, status, status de pagamento).
+ * (nome, telefone, horário, status, status de pagamento). Também prova que
+ * `action=cancel` recusa consulta que já passou e cancela a futura com a
+ * clínica no predicado final.
  *
  * Nenhum dado real: tudo aqui é sintético.
  *
@@ -140,5 +142,41 @@ assert.equal(appointment.status, "confirmed");
 assert.equal(appointment.paymentStatus, "paid", "status de pagamento continua, a família precisa dele para o autoatendimento");
 assert.equal(appointment.serviceName, "Consulta");
 assert.equal(appointment.startsAtLocal, "2026-10-01T10:00");
+
+// ── Cancelar pelo link: consulta passada não; futura sim, com clínica no predicado ──
+async function cancel(tok: string) {
+  return publicBookingPost({
+    env,
+    request: new Request("https://neuroped.test/api/public-booking", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "cancel", token: tok }),
+    }),
+  } as never);
+}
+const passada = await cancel(token);
+assert.equal(passada.status, 409, "consulta de 01/10/2026 já passou: não se cancela pelo link");
+assert.equal(
+  (raw.prepare("SELECT status FROM appointments WHERE id = 'apt-1'").get() as { status: string }).status,
+  "confirmed",
+  "a consulta passada continua como estava",
+);
+const tokenFuturo = "token-sintetico-futuro-com-mais-de-vinte-caracteres";
+raw.prepare(
+  `INSERT INTO appointments
+    (id, provider_user_id, clinic_id, service_id, patient_id, starts_at_local, ends_at_local, timezone,
+     status, source, booking_token_hash, guardian_name_encrypted, guardian_phone_encrypted, patient_name_encrypted,
+     amount_cents, payment_status, payment_method, created_at, updated_at)
+   VALUES ('apt-2', 'pro-red', 'clinica-red', 'svc-1', NULL, '2099-03-02T10:00', '2099-03-02T10:50', 'America/Recife',
+     'confirmed', 'public', ?, ?, ?, ?, 30000, 'pending', NULL, ?, ?)`,
+).run(await sha256(tokenFuturo), guardianNameEnc, guardianPhoneEnc, patientNameEnc, now, now);
+const futura = await cancel(tokenFuturo);
+assert.equal(futura.status, 200, `cancelar consulta futura deveria funcionar: ${await futura.clone().text()}`);
+assert.equal(
+  (raw.prepare("SELECT status FROM appointments WHERE id = 'apt-2'").get() as { status: string }).status,
+  "cancelled",
+);
+const source = readFileSync("functions/api/public-booking.ts", "utf8");
+assert.match(source, /WHERE id = \? AND clinic_id IS \? AND status = \? AND starts_at_local = \?/, "cancelamento repete a clínica no predicado final");
 
 console.log("✓ POST /api/public-booking action=manage: identificadores internos e detalhe financeiro granular não são mais expostos a quem só tem o token (OPS-19)");
