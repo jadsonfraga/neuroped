@@ -155,7 +155,7 @@ for (const [label, env] of [["sem flag", receptionEnv()], ["flag=on", onlineEnv(
   assert.equal(waited.body.status, "waiting");
   assert.equal(count("waitlist_entries"), waitBefore + 1);
   assert.equal(count("appointments"), before, `${label}: pedido de contato não ocupa horário`);
-  const evidence = raw.prepare(`SELECT COUNT(*) AS n FROM public_booking_consent_evidence WHERE waitlist_entry_id = ?`).get(waited.body.waitlistId) as { n: number };
+  const evidence = raw.prepare(`SELECT COUNT(*) AS n FROM public_booking_consent_evidence WHERE waitlist_entry_id = ?`).get((raw.prepare(`SELECT id FROM waitlist_entries ORDER BY rowid DESC LIMIT 1`).get() as { id: string }).id) as { n: number };
   assert.equal(evidence.n, 1, `${label}: evidência de consentimento gravada com a entrada`);
 }
 

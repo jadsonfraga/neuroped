@@ -137,16 +137,17 @@ export async function assertPublicBookingClinicIsolation(raw: DatabaseSync, db: 
     assert.equal(booking.code, "PUBLIC_SELF_BOOKING_DISABLED", "book público fechado mesmo com serviço/clínica válidos");
     const waitlist = await post(payload(item, "waitlist"), 201);
     assert.equal(waitlist.status, "waiting");
-    assert.equal(typeof waitlist.accessToken, "string");
-    assert.ok(waitlist.accessToken.length > 20);
-    const entry = raw.prepare("SELECT provider_user_id, clinic_id, service_id, status FROM waitlist_entries WHERE id = ?").get(waitlist.waitlistId);
+    assert.equal(waitlist.accessToken, undefined, "a lista de espera não devolve código");
+    assert.equal(waitlist.waitlistId, undefined, "a lista de espera não devolve identificador");
+    const waitlistId = (raw.prepare("SELECT id FROM waitlist_entries ORDER BY rowid DESC LIMIT 1").get() as { id: string }).id;
+    const entry = raw.prepare("SELECT provider_user_id, clinic_id, service_id, status FROM waitlist_entries WHERE id = ?").get(waitlistId);
     assert.deepEqual({ ...entry }, { provider_user_id: userId, clinic_id: item.clinic, service_id: item.service, status: "waiting" });
     assert.equal(
       (raw.prepare("SELECT COUNT(*) AS n FROM appointments WHERE provider_user_id = ?").get(userId) as { n: number }).n,
       0,
       "lista de espera não cria consulta nem reserva horário",
     );
-    saved.push({ clinic: item.clinic, service: item.service, waitlistId: waitlist.waitlistId });
+    saved.push({ clinic: item.clinic, service: item.service, waitlistId });
     await closedSlots({ action: "slots", provider: profile.slug, clinic: item.clinic, service: item.service, date });
   }
   async function assertDashboardsIsolated() {

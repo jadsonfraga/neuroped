@@ -418,7 +418,7 @@ const asB = contextFor("clinic-b");
     "S13: recusas da lista de espera não gravam nada");
   const joined = await waitlistPost({ ...waitlistBody, clinic: "clinica-b", serviceId: serviceBId });
   assert.equal(joined.status, 201, JSON.stringify(joined.body));
-  const entry = raw.prepare(`SELECT clinic_id, service_id, status FROM waitlist_entries WHERE id = ?`).get(joined.body.waitlistId) as any;
+  const entry = raw.prepare(`SELECT clinic_id, service_id, status FROM waitlist_entries WHERE id = ?`).get((raw.prepare(`SELECT id FROM waitlist_entries ORDER BY rowid DESC LIMIT 1`).get() as { id: string }).id) as any;
   assert.deepEqual({ ...entry }, { clinic_id: "clinic-b", service_id: serviceBId, status: "waiting" },
     "S13: entrada válida grava só na clínica pedida");
   assert.equal((raw.prepare(`SELECT COUNT(*) AS n FROM appointments`).get() as { n: number }).n, appointmentsBefore,

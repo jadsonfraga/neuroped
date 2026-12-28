@@ -724,10 +724,13 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
         ],
         new Date(now),
       );
-      if (outcome === "duplicate") {
-        // O pedido anterior continua em aberto com a recepção; nenhum código novo.
-        return jsonResponse({ ok: true, status: "waiting", duplicate: true }, 200);
-      }
+      // Pedido novo e reenvio de um pedido já aberto recebem a MESMA resposta:
+      // quem testa o nome e o telefone de outra família não descobre se ela já
+      // pediu contato. No reenvio nada novo é gravado (a recepção segue com o
+      // pedido anterior). O código de acesso da lista de espera não é lido por
+      // nenhuma rota, então não volta mais na resposta.
+      const accepted = () => jsonResponse({ ok: true, status: "waiting" }, 201);
+      if (outcome === "duplicate") return accepted();
       if (outcome === "limited") {
         return errorResponse(
           "Muitos pedidos enviados deste aparelho na última hora. Tente mais tarde ou fale com a recepção da clínica.",
@@ -735,7 +738,7 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
           429,
         );
       }
-      return jsonResponse({ ok: true, waitlistId: id, accessToken: token, status: "waiting" }, 201);
+      return accepted();
     }
 
     if (action === "review") {
