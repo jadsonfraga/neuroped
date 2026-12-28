@@ -196,12 +196,16 @@ export const onRequestPost: PagesFunction<InventarioTeaEnv> = async (context) =>
              (id, clinic_id, patient_id, aplicacao_id, trilha, item_id, item_tipo,
               condicao_observacao, conteudo_encrypted, encryption_version, perda_habilidade,
               client_request_id, credential_id, created_by_user_id, created_at)
-           VALUES (?, ?, ?, ?, 'familia', ?, ?, NULL, ?, ?, ?, ?, ?, NULL, ?)`,
+           SELECT ?, ?, ?, ?, 'familia', ?, ?, NULL, ?, ?, ?, ?, ?, NULL, ?
+            WHERE EXISTS (SELECT 1 FROM live_inventario_tea_aplicacoes
+                           WHERE id = ? AND clinic_id = ? AND patient_id = ? AND status = 'em_andamento')`,
         )
         .bind(
           id, clinicId, patientId, aplicacao.id, input.itemId, input.itemTipo,
           conteudoEncrypted, currentClinicalEncryptionVersion(context.env),
           input.perdaHabilidade ? 1 : 0, input.clientRequestId, credential.id, now,
+          // Aplicação concluída entre a leitura e o batch: nada é gravado.
+          aplicacao.id, clinicId, patientId,
         ),
     ];
     if (input.perdaHabilidade) {
@@ -213,9 +217,10 @@ export const onRequestPost: PagesFunction<InventarioTeaEnv> = async (context) =>
         db
           .prepare(
             `UPDATE live_inventario_tea_aplicacoes
-                SET regressao = 1, regressao_encrypted = ?, regressao_encryption_version = ?,
+                SET regressao = 1, regressao_encrypted = COALESCE(?, regressao_encrypted),
+                    regressao_encryption_version = COALESCE(?, regressao_encryption_version),
                     updated_at = ?, versao_registro = versao_registro + 1
-              WHERE id = ? AND clinic_id = ? AND patient_id = ?`,
+              WHERE id = ? AND clinic_id = ? AND patient_id = ? AND status = 'em_andamento'`,
           )
           .bind(
             regressaoEncrypted,

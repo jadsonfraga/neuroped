@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { fixture, ALFA } from "./_multiclinic-fixture";
 import { onRequestGet as staffGet, onRequestPost as staffPost } from "../../functions/api/live/inventario-tea";
 import { onRequestGet as familyGet, onRequestPost as familyPost } from "../../functions/api/public-inventario-tea";
@@ -287,6 +288,29 @@ assert.equal(
   })).status,
   400,
 );
+
+
+// ── Segunda perda relatada sem relato: não apaga o detalhe da primeira ─────
+const regressaoAntes = f.raw
+  .prepare("SELECT regressao_encrypted AS enc FROM live_inventario_tea_aplicacoes WHERE id = ?")
+  .get(aplicacaoId) as { enc: string | null };
+assert.ok(regressaoAntes.enc, "a primeira perda guardou o detalhe cifrado");
+const perdaSemRelato = await addRecord({
+  trilha: "familia", itemId: "NPTEA-T2",
+  conteudo: { relato: "", comportamento: "", adaptacoes: "Em casa só com apoio.", impacto: "", incerteza: "" },
+  perdaHabilidade: true,
+});
+assert.equal(perdaSemRelato.status, 201);
+const regressaoDepois = f.raw
+  .prepare("SELECT regressao, regressao_encrypted AS enc FROM live_inventario_tea_aplicacoes WHERE id = ?")
+  .get(aplicacaoId) as { regressao: number; enc: string | null };
+assert.equal(regressaoDepois.regressao, 1);
+assert.equal(regressaoDepois.enc, regressaoAntes.enc, "perda sem relato não pode zerar o detalhe da regressão");
+// Registro e destaque só gravam com a aplicação em andamento (no SQL final).
+for (const file of ["functions/api/live/inventario-tea.ts", "functions/api/public-inventario-tea.ts"]) {
+  const source = readFileSync(file, "utf8");
+  assert.match(source, /INSERT INTO live_inventario_tea_registros[\s\S]{0,400}WHERE EXISTS \(SELECT 1 FROM live_inventario_tea_aplicacoes\s+WHERE id = \? AND clinic_id = \? AND patient_id = \? AND status = 'em_andamento'\)/, `${file}: registro condicionado à aplicação aberta`);
+}
 
 // ── Sessão vencida: 410, sem vazar conteúdo ─────────────────────────────────
 f.raw.prepare("UPDATE family_access_sessions SET expires_at = '2000-01-01T00:00:00.000Z'").run();
