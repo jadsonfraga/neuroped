@@ -84,3 +84,19 @@ export function formatNovidadeData(iso: string): string {
   if (Number.isNaN(data.getTime())) return "";
   return formatoData.format(data);
 }
+
+/** Coleta diária: passadas 48 horas sem novo arquivo, a página avisa. */
+export const COLETA_ATRASADA_APOS_MS = 48 * 60 * 60 * 1000;
+
+export function coletaAtrasada(geradoEm: string | null, agora: number = Date.now()): boolean {
+  const instante = geradoEm ? Date.parse(geradoEm) : Number.NaN;
+  // Sem data legível não dá para afirmar que a lista está em dia.
+  return !Number.isFinite(instante) || agora - instante > COLETA_ATRASADA_APOS_MS;
+}
+
+/** Data real da coleta no fuso do consultório; vazia quando ausente ou inválida. */
+export function coletaLegivel(geradoEm: string | null): string {
+  const instante = geradoEm ? Date.parse(geradoEm) : Number.NaN;
+  if (!Number.isFinite(instante)) return "";
+  return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Recife" }).format(instante);
+}

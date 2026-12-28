@@ -21,6 +21,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: write
 
 concurrency:
   group: novidades-neuropediatria
@@ -83,6 +84,23 @@ jobs:
             "${git_auth[@]}" push origin "HEAD:$remote_ref"
           fi
 
-          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
             --title "chore(novidades): atualizar coleta diária do PubMed" \
-            --body "Atualiza o JSON público após coleta automática do PubMed. Execução: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. Reversão: reverter o PR."
+            --body "Atualiza o JSON público após coleta automática do PubMed. Execução: ${run_url}. Reversão: reverter o PR."; then
+            exit 0
+          fi
+
+          # A coleta já está na branch. Sem permissão para abrir PR, avisa numa
+          # única issue aberta (sem duplicar) e reprova a execução, para a lista
+          # não envelhecer em silêncio. Nunca publica direto na main.
+          title="Novidades em Neuropediatria: coleta pronta sem PR"
+          body="A coleta de $(date -u +%F) está em \`$branch\`, mas o PR automático não pôde ser aberto. Execução: ${run_url}. Correção definitiva: em Settings, Actions, General, permitir que o GitHub Actions crie pull requests, ou configurar NEUROPED_AUTOMATION_TOKEN."
+          issue="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
+          echo "::error::Coleta enviada para $branch, mas o PR não foi aberto."
+          exit 1
