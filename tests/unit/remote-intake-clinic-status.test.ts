@@ -201,6 +201,16 @@ try {
   sqlite.prepare("UPDATE live_patients SET status = 'active' WHERE id = ?").run(PATIENT_A);
 }
 assert.equal((await publicGetIntake(publicContext("GET", token))).status, 200, "reativado, o link volta a valer");
+// Arquivar entre a leitura do convite e a gravação também bloqueia: o INSERT
+// final repete o paciente ativo (intake e escala).
+for (const file of ["functions/api/public-intake.ts", "functions/api/public-scale.ts"]) {
+  const source = readFileSync(file, "utf8");
+  assert.match(
+    source,
+    /AND expires_at > \?\s+AND EXISTS \(SELECT 1 FROM live_patients p[\s\S]{0,200}p\.status = 'active'\)`/,
+    `${file}: gravação final exige paciente ativo`,
+  );
+}
 
 // ── LTB-14: clínica suspensa bloqueia o link público ────────────────────────
 sqlite.prepare("UPDATE clinics SET status = 'suspended' WHERE id = ?").run(CLINIC_A);

@@ -211,7 +211,10 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
            SELECT ?, id, clinic_id, patient_id, respondent_kind, scale_id,
                   ?, ?, ?, ?, 'pending', ?, ?
              FROM live_scale_invitations
-            WHERE id = ? AND clinic_id = ? AND status = 'pending' AND expires_at > ?`,
+            WHERE id = ? AND clinic_id = ? AND status = 'pending' AND expires_at > ?
+              AND EXISTS (SELECT 1 FROM live_patients p
+                           WHERE p.id = live_scale_invitations.patient_id AND p.clinic_id = live_scale_invitations.clinic_id
+                             AND p.status = 'active')`,
         )
         .bind(
           responseId,
