@@ -20,8 +20,11 @@ const image: Record<Picture, { label: string; path: string }> = {
   pencil: { label: "Lápis", path: "M20 79l6-20 41-41 16 16-41 41Z M26 59l16 16 M59 26l16 16" },
 };
 
-export function DrawingBoard({ instructions, allowUndo = false }: { instructions?: string; allowUndo?: boolean } = {}) {
+export function DrawingBoard({ instructions, allowUndo = false, onCapture }: {
+  instructions?: string; allowUndo?: boolean; onCapture?: (lines: readonly string[]) => boolean;
+} = {}) {
   const [lines, setLines] = useState<string[]>([]);
+  const [captured, setCaptured] = useState<readonly string[]>([]);
   const active = useRef<number | null>(null);
   const points = useRef(0);
   function coordinate(event: PointerEvent<SVGSVGElement>) {
@@ -61,7 +64,11 @@ export function DrawingBoard({ instructions, allowUndo = false }: { instructions
       }} className="min-h-11 rounded-lg border bg-background px-3 text-sm disabled:opacity-60">Desfazer último traço</button>}
       <button type="button" onClick={() => { points.current = 0; active.current = null; setLines([]); }}
         className="min-h-11 rounded-lg border bg-background px-3 text-sm">Limpar desenho</button>
+      {onCapture && <button type="button" disabled={!lines.length || captured === lines} onClick={() => {
+        if (onCapture(lines)) setCaptured(lines);
+      }} className="min-h-11 rounded-lg border bg-background px-3 text-sm disabled:opacity-60">Registrar traçado nesta sessão (aplicadora)</button>}
     </div>
+    {onCapture && captured === lines && <p role="status" className="text-sm">Traçado disponível para revisar nesta sessão.</p>}
   </div>;
 }
 

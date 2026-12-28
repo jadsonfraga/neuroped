@@ -92,7 +92,7 @@ function cognitivePromotions(months: number): Promotion[] {
 }
 
 function swapPromotions(months: number, resources: CircuitoResources): Promotion[] {
-  const { plan } = prepareAmandaPlan(String(months));
+  const { plan } = prepareAmandaPlan(String(months), "", undefined, "circuito");
   if (!plan) return [];
   return amandaSwaps(plan).map((swap) => {
     const station = stationFromAmandaStep(swap.alternative, months, resources);

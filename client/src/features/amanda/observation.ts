@@ -20,12 +20,15 @@ export const amandaOutcomeGroups = [
 export type AmandaRetry = { outcome: string; support: string; note: string };
 export const amandaRetryOutcomes = ["Observado com apoio", "Não observado com apoio"] as const;
 export const amandaNoSupport = "Sem apoio adicional";
-export type AmandaObservation = { outcome: string; format: string; access: string; support: string; note: string; responseTiming?: string; retry?: AmandaRetry };
+export type AmandaObservation = { outcome: string; format: string; access: string; support: string; note: string; responseTiming?: string; retry?: AmandaRetry;
+  /** Anotações das oportunidades de observação do bloco, por identificador. */
+  probes?: Readonly<Record<string, string>>;
+};
 export const blankAmandaObservation: AmandaObservation = { outcome: "", format: "", access: "", support: "", note: "" };
 export const blankAmandaRetry: AmandaRetry = { outcome: "", support: "", note: "" };
 const hasRetryRecord = (retry?: AmandaRetry) => Boolean(retry && Object.values(retry).some(value => value.trim() !== ""));
 export const hasAmandaRecord = (entry?: AmandaObservation) => Boolean(entry && (
-  [entry.outcome, entry.format, entry.access, entry.support, entry.note, entry.responseTiming ?? ""].some(value => value.trim() !== "") || hasRetryRecord(entry.retry)
+  [entry.outcome, entry.format, entry.access, entry.support, entry.note, entry.responseTiming ?? "", ...Object.values(entry.probes ?? {})].some(value => value.trim() !== "") || hasRetryRecord(entry.retry)
 ));
 export function amandaRecordState(entry: AmandaObservation | undefined, visited = true, screen?: StepInteraction): string {
   return entry?.outcome || (hasAmandaRecord(entry) || hasScreenResponse(screen) ? "Anotação parcial · desfecho não registrado" : visited ? "Sem registro nesta etapa" : "Etapa não alcançada");
