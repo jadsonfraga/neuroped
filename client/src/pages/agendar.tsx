@@ -317,7 +317,7 @@ export default function AgendarPage() {
                 <strong>{managed.serviceName}</strong>
               </div>
               <p className="mt-2 flex items-center gap-1.5 text-sm"><CheckCircle2 className="h-4 w-4 text-primary" />{displayLocal(managed.startsAtLocal)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{managed.patientName} · responsável: {managed.guardianName}</p>
+              {managed.patientName && managed.guardianName && <p className="mt-1 text-xs text-muted-foreground">{managed.patientName} · responsável: {managed.guardianName}</p>}
               {["requested", "confirmed"].includes(managed.status) && (
                 <div className="mt-4 space-y-2">
                   {cancelArmed && <p role="alert" className="text-sm font-medium text-destructive">Cancelar libera o horário e não pode ser desfeito por aqui. Toque em “Confirmar cancelamento” para continuar.</p>}

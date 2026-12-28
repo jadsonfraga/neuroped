@@ -22,6 +22,7 @@ import {
   tenantJson,
   type TenantEnv,
 } from "../../tenant/_core";
+import { archivedPatientInviteError, patientIsActiveInClinic } from "../../tenant/_activePatient";
 import { isClinicFeatureEnabled } from "../../tenant/_features";
 import {
   clinicalBlindIndex,
@@ -267,6 +268,7 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
   if (!(await patientBelongsToClinic(db, clinicId, patientId))) {
     return tenantError("Paciente não encontrado nesta clínica.", "PATIENT_NOT_FOUND", 404);
   }
+  if (!(await patientIsActiveInClinic(db, clinicId, patientId))) return archivedPatientInviteError();
 
   const invitationId = crypto.randomUUID();
   const { token, tokenHash } = await createRemoteIntakeToken(context.env, clinicId, invitationId);
