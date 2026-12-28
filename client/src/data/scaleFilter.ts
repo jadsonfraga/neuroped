@@ -923,6 +923,25 @@ export const EXPECTED_INTERACTIVE_ITEM_COUNTS: Readonly<Record<string, number>> 
   fms: 3,
 };
 
+/**
+ * J26 suspensas até a leitura do Dr. Jadson (28/12/2026).
+ * As 34 escalas J26 liberadas em 22/12/2026 (issue 1352, PR 2044) têm itens
+ * redigidos sem fonte original localizada. Até o Dr. ler os itens, elas não
+ * abrem a aplicação nem aparecem no banco, no filtro ou na busca; a ficha
+ * documental continua acessível pela rota e os itens seguem intactos nos
+ * arquivos-fonte. Para liberar uma escala, basta tirar o id desta lista.
+ */
+export const J26_SUSPENSAS_ATE_LEITURA_DO_DR: ReadonlySet<string> = new Set([
+  "j26-005", "j26-010", "j26-011", "j26-020", "j26-021", "j26-026", "j26-027",
+  "j26-051", "j26-082", "j26-089", "j26-092", "j26-093", "j26-097", "j26-098",
+  "j26-104", "j26-106", "j26-111", "j26-113", "j26-115", "j26-117", "j26-126",
+  "j26-130", "j26-176", "j26-180", "j26-181", "j26-185", "j26-186", "j26-187",
+  "j26-192", "j26-195", "j26-201", "j26-203", "j26-208", "j26-210",
+]);
+
+export const PENDENCIA_J26_LEITURA_DO_DR =
+  "Itens sem fonte original localizada. Aplicação suspensa até a leitura do Dr. Jadson.";
+
 export function getDeliveredInteractiveItemCount(scaleId: string): number {
   return INTERACTIVE_SCALE_ITEM_COUNTS[scaleId] ?? 0;
 }
@@ -943,7 +962,13 @@ const allScalesComDescricoes: ScaleEntry[] = allScalesBase.map(escala => {
         pendente_validacao_clinica: true,
         pendencia: `Aplicação incompleta: fonte declara ${expectedItems} itens, mas há ${deliveredItems} disponíveis. Aguardando conteúdo autoritativo.`,
       }
-    : {};
+    : J26_SUSPENSAS_ATE_LEITURA_DO_DR.has(escala.id)
+      ? {
+          implementationStatus: "metadata_only",
+          pendente_validacao_clinica: true,
+          pendencia: PENDENCIA_J26_LEITURA_DO_DR,
+        }
+      : {};
   if (descricoesMelhoradas[escala.id]) {
     return {
       ...escala,
