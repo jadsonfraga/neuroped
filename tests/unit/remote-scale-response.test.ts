@@ -254,6 +254,20 @@ assert.equal((await publicGetScale(publicContext("GET", "fake-id.".padEnd(48, "a
 // ── 4b) Paciente arquivado: o link da escala deixa de valer ───────────────
 sqlite.prepare("UPDATE live_patients SET status = 'archived' WHERE id = ?").run(PATIENT_A);
 assert.equal((await publicGetScale(publicContext("GET", plaintextToken))).status, 404, "paciente arquivado não serve a escala");
+{
+  const antes = (sqlite.prepare("SELECT COUNT(*) AS n FROM live_scale_invitations").get() as { n: number }).n;
+  const novoArquivado = await createInvitation(
+    staffContext("POST", "https://x/api/live/scale-invitations", {
+      clinicId: CLINIC_A,
+      patientId: PATIENT_A,
+      respondentKind: "family",
+      scaleId: "q-chat-10",
+    }),
+  );
+  assert.equal(novoArquivado.status, 409, "paciente arquivado não recebe convite novo de escala");
+  assert.equal((await json(novoArquivado)).code, "PATIENT_ARCHIVED");
+  assert.equal((sqlite.prepare("SELECT COUNT(*) AS n FROM live_scale_invitations").get() as { n: number }).n, antes);
+}
 sqlite.prepare("UPDATE live_patients SET status = 'active' WHERE id = ?").run(PATIENT_A);
 
 // ── 5) GET público válido: itens sem peso/interpretação ────────────────────

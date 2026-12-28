@@ -958,6 +958,16 @@ describe("paciente arquivado: a área da família deixa de valer", () => {
       .run("paciente-alfa");
     assert.notEqual((await area()).status, 200);
     assert.equal((await login(f, a.login, a.code)).status, 401);
+    const novo = await f.call(
+      "owner-a",
+      staffPost as Handler,
+      "/api/live/family-access",
+      "POST",
+      { clinicId: ALFA, patientId: "paciente-alfa", consultationDate: "2026-12-20" },
+      ALFA,
+    );
+    assert.equal(novo.status, 409, "paciente arquivado não recebe acesso novo da família");
+    assert.equal((await novo.json()).code, "PATIENT_ARCHIVED");
     f.raw
       .prepare("UPDATE live_patients SET status = 'active' WHERE id = ?")
       .run("paciente-alfa");
