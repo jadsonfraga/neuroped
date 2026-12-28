@@ -417,6 +417,8 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
       return tenantError(validated.message, "VALIDATION_ERROR", 400);
     if (!contentBase64)
       return tenantError("Arquivo vazio.", "VALIDATION_ERROR", 400);
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(compact) || compact.length % 4 !== 0)
+      return tenantError("Arquivo inválido.", "VALIDATION_ERROR", 400);
     const id = crypto.randomUUID();
     const encrypted = await encryptClinicalJson(
       context.env,
@@ -429,6 +431,7 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
       },
     );
     const nowIso = new Date().toISOString();
+    try {
     await db.batch([
       db
         .prepare(
@@ -454,6 +457,14 @@ export const onRequestPost: PagesFunction<TenantEnv> = async (context) => {
         )
         .bind(crypto.randomUUID(), clinicId, credential.id, patientId, nowIso),
     ]);
+    } catch {
+      // Sem falso sucesso: a família vê que o envio não chegou.
+      return tenantError(
+        "Não foi possível guardar o arquivo agora. Tente de novo em alguns minutos ou entregue na recepção.",
+        "FAMILY_UPLOAD_UNAVAILABLE",
+        503,
+      );
+    }
     return tenantJson(
       { id, kind: validated.value.kind, fileName: validated.value.fileName },
       201,

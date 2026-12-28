@@ -7,10 +7,12 @@ import { FamilyEvolutionChart } from "@/components/clinical/FamilyEvolutionChart
 import { SchoolEmptyState } from "@/components/escola/SchoolEmptyState";
 import { SchoolSectionHeader } from "@/components/escola/SchoolSectionHeader";
 import {
+  FAMILY_ACCESS_LIMITS,
   filterNovidadesForFamily,
   type FamilyNewsItem,
 } from "@shared/family-access";
 import type { EvolutionChart } from "@shared/family-evolution";
+import { prepareFamilyUpload } from "@/lib/familyUploadPrep";
 
 /**
  * Área da família — login de 6 meses gerado na consulta.
@@ -111,6 +113,8 @@ export default function AreaFamiliaPage() {
   const [uploadKind, setUploadKind] = useState<"exame" | "relatorio-escola">(
     "exame",
   );
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState("");
 
   const call = useCallback(
     async (path: string, init: RequestInit = {}, sessionToken = token) => {
@@ -291,25 +295,41 @@ export default function AreaFamiliaPage() {
     await loadAll(token);
   }
 
-  async function onUploadFile(file: File | null) {
-    if (!file) return;
-    const base64 = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
-      reader.onerror = () =>
-        reject(new Error("Não foi possível ler o arquivo."));
-      reader.readAsDataURL(file);
-    });
-    await call("/api/public-family-access?view=uploads", {
-      method: "POST",
-      body: JSON.stringify({
-        kind: uploadKind,
-        fileName: file.name,
-        mimeType: file.type,
-        contentBase64: base64,
-      }),
-    });
-    await loadAll(token);
+  async function onUploadFile(input: HTMLInputElement) {
+    const file = input.files?.[0] ?? null;
+    // Limpa já: escolher o mesmo arquivo de novo volta a disparar o envio.
+    input.value = "";
+    if (!file || uploadBusy) return;
+    setUploadStatus("");
+    setError("");
+    setUploadBusy(true);
+    try {
+      const prepared = await prepareFamilyUpload(
+        file,
+        FAMILY_ACCESS_LIMITS.maxUploadBytes,
+      );
+      if (!prepared.ok) {
+        setError(prepared.message);
+        return;
+      }
+      await call("/api/public-family-access?view=uploads", {
+        method: "POST",
+        body: JSON.stringify({
+          kind: uploadKind,
+          fileName: prepared.fileName,
+          mimeType: prepared.mimeType,
+          contentBase64: prepared.contentBase64,
+        }),
+      });
+      setUploadStatus(`Arquivo “${prepared.fileName}” enviado à clínica.`);
+      await loadAll(token);
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Não foi possível enviar o arquivo.",
+      );
+    } finally {
+      setUploadBusy(false);
+    }
   }
 
   if (!token) {
@@ -417,7 +437,7 @@ export default function AreaFamiliaPage() {
               <p className="text-xs text-muted-foreground">{area.notice}</p>
             </>
           )}
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         </CardContent>
       </Card>
 
@@ -581,6 +601,7 @@ export default function AreaFamiliaPage() {
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <select
+              aria-label="Tipo de arquivo"
               className="rounded-md border bg-background p-2 text-sm"
               value={uploadKind}
               onChange={(e) =>
@@ -592,16 +613,24 @@ export default function AreaFamiliaPage() {
                 Relatório da escola (FAROL)
               </option>
             </select>
-            <label className="cursor-pointer rounded-md border px-3 py-2 text-sm">
-              Escolher arquivo (PDF, JPG ou PNG, até 10 MB)
+            {/* Input visualmente oculto, mas focável: o label recebe o anel de
+                foco e o envio funciona por teclado e leitor de tela. */}
+            <label className="cursor-pointer rounded-md border px-3 py-2 text-sm focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+              {uploadBusy
+                ? "Enviando…"
+                : "Escolher arquivo (PDF, JPG ou PNG, até 1 MB; fotos são reduzidas)"}
               <input
                 type="file"
                 accept="application/pdf,image/jpeg,image/png"
-                className="hidden"
-                onChange={(e) => void onUploadFile(e.target.files?.[0] ?? null)}
+                className="sr-only"
+                disabled={uploadBusy}
+                onChange={(e) => void onUploadFile(e.currentTarget)}
               />
             </label>
           </div>
+          <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+            {uploadStatus}
+          </p>
           <ul className="space-y-1 text-sm">
             {uploads.map((u) => (
               <li key={u.id}>
