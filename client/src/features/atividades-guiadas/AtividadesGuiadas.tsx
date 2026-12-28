@@ -61,7 +61,7 @@ function ActivitySession({ activityId }: { activityId?: string }) {
     .replace("<!--NP_ACTIVITY_STYLE-->", style)
     .replace("<!--NP_ACTIVITY_SCRIPT-->", `<script src="${asset(script)}"></script><script src="${asset(coach)}"></script>`);
   return (
-    <main className="mx-auto max-w-7xl space-y-5 px-3 pb-28 pt-5 sm:px-6 lg:pb-8" data-testid="guided-activities">
+    <div className="mx-auto max-w-7xl space-y-5 px-3 pb-28 pt-5 sm:px-6 lg:pb-8" data-testid="guided-activities">
       <header className="rounded-3xl border bg-gradient-to-br from-primary/10 to-card p-5 sm:p-7">
         <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary"><Compass size={18} aria-hidden /> NeuroPed · Estações guiadas</div>
         <h1 className="text-2xl font-bold sm:text-3xl">{activity ? activity.title : "Atividades guiadas"}</h1>
@@ -136,6 +136,6 @@ function ActivitySession({ activityId }: { activityId?: string }) {
           </section>
         ))}
       </nav>}
-    </main>
+    </div>
   );
 }

@@ -654,7 +654,7 @@ export default function ReceitaC1Page() {
       <section className="rounded-2xl border border-border/70 bg-card/80 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-foreground">Dados da receita</h2>
-          <span className="text-xs text-muted-foreground">{patientLoading ? "Carregando paciente…" : patientId ? (isRemoteClinical ? "Paciente LIVE vinculado ao prontuário" : "Paciente vinculado ao prontuário") : "Abra esta tela por Pacientes"}</span>
+          <span className="text-xs text-muted-foreground">{patientLoading ? "Carregando paciente…" : patientId ? "Paciente vinculado ao prontuário" : "Abra esta tela por Pacientes"}</span>
         </div>
 
         <div>

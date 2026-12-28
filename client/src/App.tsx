@@ -14,6 +14,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { routeTitle } from "@/lib/routeTitles";
 import { ClinicProvider } from "@/contexts/ClinicContext";
 import {
   AvisoLegalGate,
@@ -294,6 +295,10 @@ function AppRouter({ professionalLogoutLanding }: { professionalLogoutLanding: b
     } catch {
       /* ambiente sem window (SSR/testes) — ignora */
     }
+  }, [location]);
+  useEffect(() => {
+    const title = routeTitle(location);
+    if (title) document.title = title;
   }, [location]);
   // App Android (18+): módulos que a criança usa sozinha ficam só no site.
   if (isAndroidApp() && isHiddenRouteInAndroid(location)) {

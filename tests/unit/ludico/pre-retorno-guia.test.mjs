@@ -42,6 +42,6 @@ test("nada do que existia foi removido", () => {
     "Copiar para WhatsApp",
     "Imprimir",
     "Resumo para o médico",
-    "Persistência local bloqueada no modo clínico LIVE.",
+    "Os dados desta tela não ficam salvos.",
   ]) assert.ok(page.includes(trecho), `preservado: ${trecho}`);
 });

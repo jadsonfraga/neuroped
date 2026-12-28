@@ -327,7 +327,7 @@ export default function PortalFamiliaPage() {
               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               <span data-testid={liveProfessional ? "portal-live-preview-blocked" : undefined}>
                 {liveProfessional
-                  ? "Prévia por ID desativada no modo clínico LIVE. Para liberar ou revisar documentos da família, abra a ficha do paciente e use o painel Portal da família."
+                  ? "A prévia por código não funciona com a sua conta aberta. Para liberar ou revisar documentos da família, abra a ficha do paciente e use o painel Portal da família."
                   : "Por segurança, esta instalação não abre documentos usando ID, data de nascimento ou sobrenome. Solicite o documento pelo canal seguro informado pelo consultório."}
               </span>
             </div>

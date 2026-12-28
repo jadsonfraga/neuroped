@@ -5,6 +5,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageHero } from "@/components/PageHero";
 import { issuerSignatureLine, useIssuer } from "@/lib/issuer";
+import { useAuth } from "@/contexts/AuthContext";
+import { isLiveUnavailableNavRoute } from "@/security/liveUnavailableRoutes";
 
 /* ────────────────────────────────────────────────────────────
    Central de Documentos — NeuroPed
@@ -57,6 +59,10 @@ const docCards = [
 export default function DocumentosPage() {
   const [, setLocation] = useLocation();
   const { issuer } = useIssuer();
+  const { accessMode, isAuthenticated } = useAuth();
+  // Com a conta aberta, cartões que só levariam a um aviso de bloqueio não aparecem.
+  const inClinicalSession = accessMode === "remote" && isAuthenticated;
+  const visibleCards = docCards.filter((card) => !(inClinicalSession && isLiveUnavailableNavRoute(card.path)));
   // Sem perfil salvo mantém o texto histórico; com perfil, nome e registro do emissor.
   const assinatura = issuer.profileConfigured ? issuerSignatureLine(issuer) : "Dr. Jadson Fraga Araújo Júnior · CRM-PE 25.227 · RQE 17.756";
 
@@ -73,7 +79,7 @@ export default function DocumentosPage() {
 
       {/* Cards de acesso */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {docCards.map((card) => {
+        {visibleCards.map((card) => {
           const Icon = card.icon;
           return (
             <Card

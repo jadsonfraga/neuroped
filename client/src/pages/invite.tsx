@@ -93,7 +93,7 @@ export default function InvitePage() {
   if (!token) {
     return (
       <section className="mx-auto flex min-h-[60vh] w-full max-w-lg flex-col items-center justify-center px-4 text-center">
-        <p className="text-sm font-semibold text-foreground">Link de convite incompleto.</p>
+        <h1 className="text-lg font-semibold text-foreground">Link de convite incompleto</h1>
         <p className="mt-2 text-sm text-muted-foreground">Abra exatamente o link recebido da clínica — ele contém um código de acesso único.</p>
       </section>
     );

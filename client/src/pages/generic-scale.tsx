@@ -356,6 +356,8 @@ export default function GenericScalePage() {
   const scale = allScalesComFichas.find((s) => s.id === scaleId);
   const [copied, setCopied] = useState(false);
   const implStatus = scale ? getImplementationStatus(scale) : null;
+  // Nas aplicáveis, o h1 é o do questionário; na ficha externa, o nome é o título da tela.
+  const ScaleHeading = implStatus === "external_only" ? "h1" : "h2";
   const authorialAlternatives = (AUTHORIAL_ALTERNATIVES[scaleId ?? ""] ?? [])
     .map((id) => allScalesComFichas.find((s) => s.id === id))
     .filter((s): s is NonNullable<typeof s> => Boolean(s));
@@ -384,9 +386,9 @@ export default function GenericScalePage() {
       <div className="p-6 flex items-center justify-center">
         <Card className="w-full max-w-md border-destructive/40 bg-destructive/10">
           <CardContent className="pt-6 text-center">
-            <h2 className="text-2xl font-bold text-destructive mb-4">
+            <h1 className="text-2xl font-bold text-destructive mb-4">
               Escala não encontrada
-            </h2>
+            </h1>
             <p className="text-destructive/90 mb-6">ID: {scaleId}</p>
             <Button
               onClick={() => navigate("/filtro")}
@@ -526,10 +528,11 @@ export default function GenericScalePage() {
                     seções abaixo usam h3 — sem este nível o axe/Lighthouse
                     acusa heading-order (h1→h3) e o leitor de tela perde a
                     âncora da página. */}
-                <h2 className="text-3xl font-bold leading-tight tracking-[-0.02em] text-foreground mb-2">
+                <ScaleHeading className="text-3xl font-bold leading-tight tracking-[-0.02em] text-foreground mb-2">
                   {scale.name}
-                </h2>
+                </ScaleHeading>
                 <p className="text-lg text-muted-foreground">{scale.fullName}</p>
+                {ScaleHeading === "h1" && <h2 className="sr-only">Ficha da escala</h2>}
               </div>
 
               {/* Meta informações */}

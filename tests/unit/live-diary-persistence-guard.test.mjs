@@ -52,7 +52,7 @@ assert.ok(
   "painel de correlação não pode ler rascunhos locais antes de validar o modo LIVE",
 );
 assert.match(acompanhamento, /data-testid="clinical-school-correlation-live-blocked"/);
-assert.match(acompanhamento, /LIVE · sem prontuário local paralelo/);
+assert.match(acompanhamento, /Registros no prontuário da clínica/);
 assert.match(acompanhamento, /Nenhum dado local é lido, apagado ou migrado automaticamente/);
 
 function assertStandaloneDiaryGuard(source, { name, entryType, disabledTestId }) {

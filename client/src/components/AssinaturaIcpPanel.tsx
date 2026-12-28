@@ -383,8 +383,8 @@ export function AssinaturaIcpPanel({ buildPdf, filename, signerName, location, r
             data-testid="input-p12"
           />
           {vaultAllowed && (
-            <label className="mt-1 flex items-center gap-1.5 text-[10px] text-muted-foreground">
-              <input type="checkbox" checked={rememberCert} onChange={(e) => setRememberCert(e.target.checked)} data-testid="checkbox-remember-cert" />
+            <label className="mt-1 flex min-h-11 items-center gap-2 text-xs text-muted-foreground">
+              <input type="checkbox" className="h-6 w-6 shrink-0" checked={rememberCert} onChange={(e) => setRememberCert(e.target.checked)} data-testid="checkbox-remember-cert" />
               {remoteCertificateVault
                 ? "Memorizar na conta (admin; senha não é enviada nem salva)"
                 : "Memorizar neste dispositivo (admin; cifrado; senha não é salva)"}

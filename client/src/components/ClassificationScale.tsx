@@ -45,11 +45,11 @@ export interface ClassificationScaleConfig {
 }
 
 const DOT: Record<string, string> = {
-  emerald: "bg-emerald-500",
-  lime: "bg-lime-500",
-  amber: "bg-amber-500",
-  orange: "bg-orange-500",
-  red: "bg-red-500",
+  emerald: "bg-emerald-700",
+  lime: "bg-lime-700",
+  amber: "bg-amber-700",
+  orange: "bg-orange-700",
+  red: "bg-red-700",
 };
 const RING: Record<string, string> = {
   emerald: "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30",

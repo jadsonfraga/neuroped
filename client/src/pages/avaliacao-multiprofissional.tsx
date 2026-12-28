@@ -268,7 +268,7 @@ export default function AvaliacaoMultiprofissionalPage() {
     <div className="space-y-8" data-testid="avaliacao-multiprofissional-page">
 
       {/* ── HERO ── */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 p-6 text-white">
+      <div className="relative overflow-hidden rounded-2xl bg-primary p-6 pr-20 text-primary-foreground sm:pr-32">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_80%,rgba(255,255,255,0.08),transparent_60%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(255,255,255,0.06),transparent_50%)]" />
         <div className="relative flex items-start gap-4">
@@ -279,7 +279,7 @@ export default function AvaliacaoMultiprofissionalPage() {
             <h1 className="text-xl font-bold leading-tight">
               Guia de Avaliação Multiprofissional — Dr. Jadson
             </h1>
-            <p className="text-white/80 text-sm leading-relaxed">
+            <p className="text-primary-foreground/90 text-sm leading-relaxed">
               Como estruturar, quem envolver e quais instrumentos utilizar em cada faixa etária
             </p>
             <div className="flex flex-wrap gap-1.5 pt-1">

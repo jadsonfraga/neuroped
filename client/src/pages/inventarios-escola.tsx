@@ -263,7 +263,7 @@ function Inventario1() {
                           <RadioGroupItem value={j.toString()} id={`inv1-${key}-${j}`} className="peer sr-only" />
                           <Label
                             htmlFor={`inv1-${key}-${j}`}
-                            className={`np-neutral-press peer-focus-visible:ring-2 peer-focus-visible:ring-ring text-xs px-3 py-1.5 rounded-full border cursor-pointer transition-colors ${
+                            className={`np-neutral-press peer-focus-visible:ring-2 peer-focus-visible:ring-ring inline-flex min-h-12 items-center text-xs px-4 py-1.5 rounded-full border cursor-pointer transition-colors ${
                               answers[key] === j
                                 ? "bg-primary text-primary-foreground border-primary"
                                 : "bg-card text-foreground border-border hover:bg-muted"
@@ -347,7 +347,7 @@ function Inventario2() {
                     <RadioGroupItem value={opt} id={`inv2-${i}-${opt}`} className="peer sr-only" />
                     <Label
                       htmlFor={`inv2-${i}-${opt}`}
-                      className={`text-xs px-4 py-1.5 rounded-full border cursor-pointer transition-colors font-medium ${
+                      className={`inline-flex min-h-12 items-center text-xs px-5 py-1.5 rounded-full border cursor-pointer transition-colors font-medium ${
                         (answers[i] === true && opt === "sim") || (answers[i] === false && opt === "nao")
                           ? "bg-primary text-primary-foreground border-primary"
                           : "bg-card text-foreground border-border hover:bg-muted"
@@ -428,7 +428,7 @@ function Inventario3() {
                     <RadioGroupItem value={j.toString()} id={`inv3-${i}-${j}`} className="peer sr-only" />
                     <Label
                       htmlFor={`inv3-${i}-${j}`}
-                      className={`np-neutral-press peer-focus-visible:ring-2 peer-focus-visible:ring-ring text-xs px-3 py-1.5 rounded-full border cursor-pointer transition-colors ${
+                      className={`np-neutral-press peer-focus-visible:ring-2 peer-focus-visible:ring-ring inline-flex min-h-12 items-center text-xs px-4 py-1.5 rounded-full border cursor-pointer transition-colors ${
                         answers[i] === j
                           ? "bg-primary text-primary-foreground border-primary"
                           : "bg-card text-foreground border-border hover:bg-muted"
@@ -509,7 +509,7 @@ function Inventario4() {
                     <RadioGroupItem value={j.toString()} id={`inv4-${i}-${j}`} className="peer sr-only" />
                     <Label
                       htmlFor={`inv4-${i}-${j}`}
-                      className={`np-neutral-press peer-focus-visible:ring-2 peer-focus-visible:ring-ring text-xs px-3 py-1.5 rounded-full border cursor-pointer transition-colors ${
+                      className={`np-neutral-press peer-focus-visible:ring-2 peer-focus-visible:ring-ring inline-flex min-h-12 items-center text-xs px-4 py-1.5 rounded-full border cursor-pointer transition-colors ${
                         answers[i] === j
                           ? "bg-primary text-primary-foreground border-primary"
                           : "bg-card text-foreground border-border hover:bg-muted"

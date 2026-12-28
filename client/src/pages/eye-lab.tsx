@@ -737,7 +737,7 @@ function TrialAnalysis({
     step === "tarefas";
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-6">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6">
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
@@ -1225,6 +1225,6 @@ function TrialAnalysis({
           </p>
         </section>
       )}
-    </main>
+    </div>
   );
 }

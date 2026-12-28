@@ -252,7 +252,7 @@ function RemoteScaleWorkspace({ userId, activeClinicId, patientId }: {
               Gere um link de {REMOTE_SCALE_INVITE_MAX_HOURS} horas para um questionário disponível para uso em casa. A família responde sem login e você revisa as respostas aqui.
             </p>
           </div>
-          <Badge variant="secondary">LIVE · revisão humana</Badge>
+          <Badge variant="secondary">Revisão do profissional</Badge>
         </div>
 
         <div className="grid gap-3 md:grid-cols-[0.8fr_1.2fr_auto] md:items-end">

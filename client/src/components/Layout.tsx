@@ -56,6 +56,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { canRenderNavigationItem } from "@/security/routeGuardPolicy";
 import { ClinicSwitcher } from "@/components/ClinicSwitcher";
 import { DrJadsoneyeShortcut } from "@/components/DrJadsoneyeShortcut";
+import { BackToTop } from "@/components/BackToTop";
 import { useUiPreferences } from "@/hooks/useUiPreferences";
 
 // ─────────────────────────── Atalhos em destaque ───────────────────────────
@@ -616,6 +617,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           claro escreve texto quase preto sobre marinho. */}
       <header
         ref={mobileHeaderRef}
+        aria-label="Barra do aplicativo"
         className="dark np-app-mobile-header print:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 h-14 border-b border-sidebar-border bg-sidebar/95 backdrop-blur-md lg:hidden"
         style={isLoginSurface ? { display: "none" } : undefined}
       >
@@ -661,7 +663,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <Button
             variant="ghost"
             size="sm"
-            className="px-2"
+            className="h-11 w-11 px-0"
             onClick={() => {
               softTap();
               haptic.tap();
@@ -675,7 +677,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <Button
             variant="ghost"
             size="sm"
-            className="px-2"
+            className="h-11 w-11 px-0"
             onClick={() => {
               softTap();
               haptic.tap();
@@ -693,7 +695,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <Button
             variant="ghost"
             size="sm"
-            className="px-2"
+            className="h-11 w-11 px-0"
             onClick={toggleSound}
             data-testid="button-sound-toggle-mobile"
             aria-label={
@@ -726,7 +728,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             ref={mobileMenuButtonRef}
             variant="ghost"
             size="sm"
-            className="px-2"
+            className="h-11 w-11 px-0"
             onClick={() => {
               softTap();
               haptic.tap();
@@ -1045,7 +1047,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           })}
         </nav>
         {/* Acesso externo ao fim, sem dados na URL ou mudança de permissão. */}
-        {!isLoading && !IS_PUBLIC_ZONE && canRenderNavItem("/conecta") && (
+        {!isLoading && !IS_PUBLIC_ZONE && canRenderNavItem("/pacientes") && (
           <DrJadsoneyeShortcut
             collapsed={collapsed}
             onNavigate={() => setMobileOpen(false)}
@@ -1297,6 +1299,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         )}
         <div className="np-app-content p-3 md:p-5 max-w-[1600px] mx-auto">
           <div ref={routeContentRef} className="min-h-[calc(100vh-4rem)]">{children}</div>
+          <BackToTop />
           {/* O aviso segue a área aberta ou profissional, sem chamar prontuário de uso educativo. */}
           <aside
             role="note"

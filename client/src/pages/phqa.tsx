@@ -309,7 +309,7 @@ export default function PhqaPage() {
                     />
                     <Label
                       htmlFor={`phqa-q${i}-o${j}`}
-                      className={`inline-flex min-h-[40px] cursor-pointer items-center rounded-full border px-3 py-1.5 text-xs transition-colors peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1 peer-focus-visible:ring-offset-background ${answers[i] === j ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground border-border hover:bg-muted"}`}
+                      className={`inline-flex min-h-12 cursor-pointer items-center rounded-full border px-4 py-1.5 text-xs transition-colors peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1 peer-focus-visible:ring-offset-background ${answers[i] === j ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground border-border hover:bg-muted"}`}
                     >
                       {label}
                     </Label>
@@ -336,7 +336,7 @@ export default function PhqaPage() {
                   </p>
                   <a
                     href="#/cssrs"
-                    className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-red-700 px-4 py-2 text-xs font-bold text-white hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+                    className="mt-3 inline-flex min-h-12 items-center rounded-xl bg-red-700 px-4 py-2 text-xs font-bold text-white hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
                   >
                     Abrir avaliação C-SSRS
                   </a>

@@ -471,7 +471,7 @@ function CountBadge({ n }: { n: number | undefined }) {
       {" "}
       <span
         aria-label={`${n} ${n === 1 ? "escala" : "escalas"}`}
-        className={`ml-1 inline-flex min-w-[1.35rem] items-center justify-center rounded-full px-1 text-[9px] font-black tabular-nums ${n === 0 ? "bg-muted text-muted-foreground/60" : "bg-primary/10 text-primary"}`}
+        className={`ml-1 inline-flex min-w-[1.35rem] items-center justify-center rounded-full px-1 text-xs font-black tabular-nums ${n === 0 ? "bg-muted text-muted-foreground/60" : "bg-primary/10 text-primary"}`}
       >
         {n}
       </span>
@@ -2090,7 +2090,7 @@ export default function FiltroPage() {
             />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
+            <p className="text-xs sm:text-xs font-medium uppercase tracking-[0.16em] text-primary">
               {filterVisualPilot ? "Escalas · apoio à decisão" : "Ranking clínico"}
             </p>
             <h1
@@ -2127,7 +2127,7 @@ export default function FiltroPage() {
           <div className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
             {catalog.length}
           </div>
-          <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">
+          <p className="mt-0.5 text-xs font-medium text-muted-foreground">
             Filtráveis
           </p>
         </div>
@@ -2135,7 +2135,7 @@ export default function FiltroPage() {
           <div className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
             {dedupedWorld.length}
           </div>
-          <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">
+          <p className="mt-0.5 text-xs font-medium text-muted-foreground">
             Mundiais
           </p>
         </div>
@@ -2143,7 +2143,7 @@ export default function FiltroPage() {
           <div className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
             {catalog.filter((s) => s.licencaUso === "livre").length}
           </div>
-          <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">
+          <p className="mt-0.5 text-xs font-medium text-muted-foreground">
             Gratuitas
           </p>
         </div>
@@ -2276,7 +2276,7 @@ export default function FiltroPage() {
                           {item.kind === "queixa" ? "Marcar queixa: " : item.kind === "correcao" ? "Você quis dizer: " : ""}
                           <HighlightedText text={item.label} terms={item.highlight} />
                         </p>
-                        {item.detail && <p className="text-[11px] text-muted-foreground line-clamp-1">{item.detail}</p>}
+                        {item.detail && <p className="text-xs text-muted-foreground line-clamp-1">{item.detail}</p>}
                       </li>
                     );
                   })}
@@ -2292,7 +2292,7 @@ export default function FiltroPage() {
                 aria-label="Entendido da busca; toque para aplicar"
               >
                 <Lightbulb className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-primary">
+                <span className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
                   Entendi da busca
                 </span>
                 {pendingIntents.map((intent) => (
@@ -2303,7 +2303,7 @@ export default function FiltroPage() {
                       softTick();
                       intent.apply();
                     }}
-                    className="rounded-full border border-primary/40 bg-background px-2.5 py-1 text-[11px] font-bold text-primary transition hover:bg-primary hover:text-primary-foreground"
+                    className="rounded-full border border-primary/40 bg-background px-2.5 py-1 text-xs font-bold text-primary transition hover:bg-primary hover:text-primary-foreground"
                   >
                     + {intent.label}
                   </button>
@@ -2315,7 +2315,7 @@ export default function FiltroPage() {
                       softTap();
                       pendingIntents.forEach((intent) => intent.apply());
                     }}
-                    className="ml-auto text-[11px] font-black text-primary underline-offset-2 hover:underline"
+                    className="ml-auto text-xs font-black text-primary underline-offset-2 hover:underline"
                   >
                     Aplicar tudo
                   </button>
@@ -2330,11 +2330,11 @@ export default function FiltroPage() {
                 role="group"
                 aria-label="O que foi entendido do texto e o que ficou fora da busca"
               >
-                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                   Entendi do texto
                 </span>
                 {excludedMentions.map((mention) => (
-                  <span key={mention.id} className="text-[11px] text-muted-foreground">
+                  <span key={mention.id} className="text-xs text-muted-foreground">
                     {mention.label}: {mention.explanation}
                   </span>
                 ))}
@@ -2347,7 +2347,7 @@ export default function FiltroPage() {
                       softTick();
                       setSelectedQueixas((prev) => (prev.includes(mention.id) ? prev : [...prev, mention.id]));
                     }}
-                    className="rounded-full border border-dashed border-primary/50 bg-background px-2.5 py-1 text-[11px] font-bold text-primary transition hover:bg-primary hover:text-primary-foreground"
+                    className="rounded-full border border-dashed border-primary/50 bg-background px-2.5 py-1 text-xs font-bold text-primary transition hover:bg-primary hover:text-primary-foreground"
                   >
                     + Confirmar: {mention.label}
                   </button>
@@ -2357,7 +2357,7 @@ export default function FiltroPage() {
 
             {searchSuggestions.length > 0 && (
               <div
-                className="flex flex-wrap items-center gap-1.5 text-[11px]"
+                className="flex flex-wrap items-center gap-1.5 text-xs"
                 data-testid="filter-search-suggestions"
                 role="group"
                 aria-label="Sugestões de correção da busca"
@@ -2387,7 +2387,7 @@ export default function FiltroPage() {
 
             {!hasSearch && (
               <div className="space-y-1.5 sm:space-y-2">
-                <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+                <p className="text-xs sm:text-xs font-semibold uppercase tracking-[0.14em] text-primary">
                   ✨ Sugestões rápidas
                 </p>
                 <div className="flex flex-wrap gap-1.5 sm:gap-2">
@@ -2411,7 +2411,7 @@ export default function FiltroPage() {
                         {q.emoji}
                       </span>
                       <span className="text-foreground">{q.label}</span>
-                      <span className="text-[10px] font-medium text-muted-foreground">
+                      <span className="text-xs font-medium text-muted-foreground">
                         · {q.sub}
                       </span>
                     </button>
@@ -2422,7 +2422,7 @@ export default function FiltroPage() {
 
             <div className="space-y-1.5 sm:space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                <p className="text-xs sm:text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Idade da criança
                 </p>
                 <span className="text-[9.5px] font-bold uppercase tracking-[0.08em] text-muted-foreground sm:hidden" aria-hidden="true">
@@ -2455,11 +2455,11 @@ export default function FiltroPage() {
             <div className="space-y-1.5 sm:space-y-2">
               <div className="flex items-center justify-between gap-2 sm:gap-3">
                 <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                  <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground truncate">
+                  <p className="text-xs sm:text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground truncate">
                     O que você observa · sintomas
                   </p>
                   {isCuratedOuro && podium.ouro && (
-                    <span className="shrink-0 inline-block px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/40 text-[9px] sm:text-[10px] font-bold text-amber-900 dark:text-amber-200 whitespace-nowrap">
+                    <span className="shrink-0 inline-block px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/40 text-xs sm:text-xs font-bold text-amber-900 dark:text-amber-200 whitespace-nowrap">
                       🧠 1ª linha: {podium.ouro.scale.name}
                     </span>
                   )}
@@ -2513,12 +2513,12 @@ export default function FiltroPage() {
                       {/* Sem truncate: rótulo POR EXTENSO + dica em linguagem de pai/mãe
                   (o que a criança faz), pra um leigo escolher a queixa certa. */}
                       <span className="min-w-0 flex flex-col">
-                        <span className="whitespace-normal break-words text-[10px] sm:text-xs leading-tight">
+                        <span className="whitespace-normal break-words text-xs sm:text-xs leading-tight">
                           {q.label}
                         </span>
                         {q.parentHint && (
                           <span
-                            className={`whitespace-normal break-words text-[9px] sm:text-[10px] font-medium leading-tight ${sel ? "text-primary-foreground" : "text-muted-foreground"}`}
+                            className={`whitespace-normal break-words text-xs sm:text-xs font-medium leading-tight ${sel ? "text-primary-foreground" : "text-muted-foreground"}`}
                           >
                             {q.parentHint}
                           </span>
@@ -2533,7 +2533,7 @@ export default function FiltroPage() {
                   className="flex flex-wrap items-center gap-1.5 pt-1"
                   aria-label="Queixas que costumam vir junto"
                 >
-                  <span className="text-[10px] font-semibold text-muted-foreground">
+                  <span className="text-xs font-semibold text-muted-foreground">
                     💡 Costuma vir junto:
                   </span>
                   {suggestedCompanions.map((q) => (
@@ -2542,7 +2542,7 @@ export default function FiltroPage() {
                       type="button"
                       onClick={() => toggleQueixa(q.id)}
                       aria-label={`Adicionar também a queixa ${q.label}`}
-                      className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary transition hover:-translate-y-0.5 hover:bg-primary/20"
+                      className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary transition hover:-translate-y-0.5 hover:bg-primary/20"
                     >
                       {q.emoji && <span aria-hidden="true">{q.emoji}</span>}
                       {q.label}
@@ -2556,7 +2556,7 @@ export default function FiltroPage() {
             </div>
 
             <div className="space-y-1.5 sm:space-y-2 pt-1.5 sm:pt-2 border-t border-border/50">
-              <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="text-xs sm:text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 Quem responde
               </p>
               <div className="flex gap-1 sm:gap-2 overflow-x-auto pb-1">
@@ -2630,7 +2630,7 @@ export default function FiltroPage() {
             </div>
 
             <div className="space-y-1.5 sm:space-y-2 pt-1.5 sm:pt-2 border-t border-border/50">
-              <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="text-xs sm:text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 Comunicação
               </p>
               <div className="flex gap-1 sm:gap-2 overflow-x-auto pb-1">
@@ -2670,7 +2670,7 @@ export default function FiltroPage() {
             </div>
 
             <div className="space-y-1.5 sm:space-y-2 pt-1.5 sm:pt-2 border-t border-border/50">
-              <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="text-xs sm:text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 Alfabetização
               </p>
               <div className="flex gap-1 sm:gap-2 overflow-x-auto pb-1">
@@ -2710,7 +2710,7 @@ export default function FiltroPage() {
             </div>
 
             <div className="space-y-1.5 sm:space-y-2 pt-1.5 sm:pt-2 border-t border-border/50">
-              <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="text-xs sm:text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 Tipo de avaliação
               </p>
               <div className="flex gap-1 sm:gap-2 overflow-x-auto pb-1">
@@ -2750,7 +2750,7 @@ export default function FiltroPage() {
             </div>
 
             <div className="space-y-1.5 sm:space-y-2 pt-1.5 sm:pt-2 border-t border-border/50">
-              <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="text-xs sm:text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 Tempo disponível
               </p>
               <div
@@ -2777,16 +2777,16 @@ export default function FiltroPage() {
                   </button>
                 ))}
               </div>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Instrumentos sem tempo aferido continuam visíveis, sinalizados.
               </p>
             </div>
 
             <div className="space-y-1.5 sm:space-y-2 pt-1.5 sm:pt-2 border-t border-border/50">
-              <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="text-xs sm:text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 Disponibilidade no app
               </p>
-              <p className="text-[10px] leading-relaxed text-muted-foreground" data-testid="filter-availability-note">
+              <p className="text-xs leading-relaxed text-muted-foreground" data-testid="filter-availability-note">
                 <span aria-hidden="true">✅</span> Somente instrumentos que abrem e são preenchidos integralmente dentro do app.
               </p>
             </div>
@@ -2850,7 +2850,7 @@ export default function FiltroPage() {
             )}
             <div data-filter-pilot-results className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
                   {filterVisualPilot ? "Resultados do filtro" : "saída obrigatória"}
                 </p>
                 <h2
@@ -2976,7 +2976,7 @@ export default function FiltroPage() {
                       chip.remove();
                     }}
                     aria-label={`Remover filtro ${chip.label}`}
-                    className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-bold text-foreground transition hover:border-destructive/50 hover:text-destructive"
+                    className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-xs font-bold text-foreground transition hover:border-destructive/50 hover:text-destructive"
                   >
                     {chip.label}
                     <X className="h-3 w-3" aria-hidden="true" />
@@ -3006,7 +3006,7 @@ export default function FiltroPage() {
                 className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 via-transparent to-chart-2/5 p-3 sm:p-4"
                 data-testid="filter-safe-results-summary"
               >
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
                   síntese clínica
                 </p>
                 <p className="mt-1 text-sm font-bold text-foreground">
@@ -3108,7 +3108,7 @@ export default function FiltroPage() {
                   🎯
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
                     Pódio clínico para este perfil
                   </p>
                   <p className="text-[12px] leading-snug text-muted-foreground">
@@ -3140,7 +3140,7 @@ export default function FiltroPage() {
                   )}
                   {emptyDiagnosis && !emptyDiagnosis.acuteRisk && !emptyDiagnosis.invalidAge && emptyDiagnosis.hints.length > 0 && (
                     <div className="space-y-1.5" data-testid="filter-empty-diagnosis">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em]">
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em]">
                         O que mais restringe — toque para ajustar
                       </p>
                       <div className="flex flex-wrap gap-1.5">
@@ -3179,10 +3179,10 @@ export default function FiltroPage() {
                               key={`${hint.dimension}-${hint.keepQueixa ?? ""}`}
                               type="button"
                               onClick={apply}
-                              className="inline-flex items-center gap-1 rounded-full border border-amber-400/70 bg-background/80 px-2.5 py-1 text-[11px] font-bold text-amber-900 transition hover:border-amber-600 dark:text-amber-100"
+                              className="inline-flex items-center gap-1 rounded-full border border-amber-400/70 bg-background/80 px-2.5 py-1 text-xs font-bold text-amber-900 transition hover:border-amber-600 dark:text-amber-100"
                             >
                               {hint.label}
-                              <span className="rounded-full bg-amber-200/70 px-1.5 text-[10px] font-black tabular-nums text-amber-950 dark:bg-amber-800/60 dark:text-amber-50">
+                              <span className="rounded-full bg-amber-200/70 px-1.5 text-xs font-black tabular-nums text-amber-950 dark:bg-amber-800/60 dark:text-amber-50">
                                 +{hint.countIfRelaxed}
                               </span>
                             </button>
@@ -3282,14 +3282,14 @@ export default function FiltroPage() {
                           {item.clinicalTier && (
                             <Badge
                               variant="secondary"
-                              className="filter-260-badge text-[10px]"
+                              className="filter-260-badge text-xs"
                             >
                               {item.clinicalTier}
                             </Badge>
                           )}
                           {item.confidence !== null && (
                             <span
-                              className="inline-block rounded-full border border-border bg-muted/50 px-1.5 py-0.5 text-[9px] font-bold text-muted-foreground"
+                              className="inline-block rounded-full border border-border bg-muted/50 px-1.5 py-0.5 text-xs font-bold text-muted-foreground"
                               title="Aderência ao perfil informado — combina a força do casamento clínico (idade, queixa, respondente) com quantos filtros você preencheu. NÃO é sensibilidade/especificidade do instrumento."
                             >
                               {item.confidence}% aderência
@@ -3299,7 +3299,7 @@ export default function FiltroPage() {
                             const lc = licenseChip(item.scale);
                             return lc ? (
                               <span
-                                className={`inline-block rounded-full border px-1.5 py-0.5 text-[9px] font-bold ${lc.cls}`}
+                                className={`inline-block rounded-full border px-1.5 py-0.5 text-xs font-bold ${lc.cls}`}
                               >
                                 {lc.label}
                               </span>
@@ -3309,7 +3309,7 @@ export default function FiltroPage() {
                             const bv = brValidationChip(item.scale);
                             return bv ? (
                               <span
-                                className={`inline-block rounded-full border px-1.5 py-0.5 text-[9px] font-bold ${bv.cls}`}
+                                className={`inline-block rounded-full border px-1.5 py-0.5 text-xs font-bold ${bv.cls}`}
                               >
                                 {bv.label}
                               </span>
@@ -3318,14 +3318,14 @@ export default function FiltroPage() {
                           {(() => {
                             const t = timeChip(item.scale);
                             return t ? (
-                              <span className="inline-block rounded-full border border-border bg-muted/50 px-1.5 py-0.5 text-[9px] font-bold text-muted-foreground">
+                              <span className="inline-block rounded-full border border-border bg-muted/50 px-1.5 py-0.5 text-xs font-bold text-muted-foreground">
                                 ⏱️ {t}
                               </span>
                             ) : null;
                           })()}
                         </div>
                         {item.warnings.length > 0 && (
-                          <div className="rounded-lg border border-red-300 bg-red-50 px-2 py-1.5 text-[11px] font-bold leading-snug text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
+                          <div className="rounded-lg border border-red-300 bg-red-50 px-2 py-1.5 text-xs font-bold leading-snug text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
                             {item.warnings.map((w) => (
                               <p key={w}>{w}</p>
                             ))}
@@ -3361,7 +3361,7 @@ export default function FiltroPage() {
                               <Badge
                                 key={r}
                                 variant="secondary"
-                                className="filter-260-badge text-[10px]"
+                                className="filter-260-badge text-xs"
                               >
                                 {r}
                               </Badge>
@@ -3369,7 +3369,7 @@ export default function FiltroPage() {
                           </div>
                         )}
                         {!item.hasScale && (
-                          <div className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] leading-snug text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                          <div className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs leading-snug text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
                             <strong>Por que vazio:</strong>{" "}
                             {emptySlotReason(item.slot, {
                               hasQueixa: selectedQueixas.length > 0,
@@ -3461,7 +3461,7 @@ export default function FiltroPage() {
                                 const id = item.scale!.id;
                                 setPodiumExcluded((prev) => (prev.includes(id) ? prev : [...prev, id]));
                               }}
-                              className="mr-2 inline-flex min-h-6 items-center rounded-md border border-border px-1.5 text-[11px] font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                              className="mr-2 inline-flex min-h-6 items-center rounded-md border border-border px-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
                             >
                               Trocar esta escala
                             </button>
@@ -3504,7 +3504,7 @@ export default function FiltroPage() {
                     ⚖️
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
                       Comparar lado a lado
                     </p>
                     <p className="text-[12px] leading-snug text-muted-foreground">
@@ -3550,7 +3550,7 @@ export default function FiltroPage() {
                     <table className="w-full min-w-[420px] border-collapse text-left text-xs">
                       <thead>
                         <tr>
-                          <th className="w-28 border-b border-border/60 px-2 py-2 align-bottom text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          <th className="w-28 border-b border-border/60 px-2 py-2 align-bottom text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                             Atributo
                           </th>
                           {comparing.map((s) => (
@@ -3561,7 +3561,7 @@ export default function FiltroPage() {
                               <span className="block font-black leading-tight text-foreground">
                                 {s.name}
                               </span>
-                              <span className="block text-[10px] font-medium leading-tight text-muted-foreground line-clamp-2">
+                              <span className="block text-xs font-medium leading-tight text-muted-foreground line-clamp-2">
                                 {s.fullName}
                               </span>
                             </th>
@@ -3571,13 +3571,13 @@ export default function FiltroPage() {
                       <tbody>
                         {COMPARE_ATTRS.map((attr) => (
                           <tr key={attr.label} className="align-top">
-                            <td className="border-b border-border/40 px-2 py-1.5 text-[11px] font-semibold text-muted-foreground">
+                            <td className="border-b border-border/40 px-2 py-1.5 text-xs font-semibold text-muted-foreground">
                               {attr.label}
                             </td>
                             {comparing.map((s) => (
                               <td
                                 key={s.id}
-                                className="border-b border-border/40 px-2 py-1.5 text-[11px] leading-snug text-foreground"
+                                className="border-b border-border/40 px-2 py-1.5 text-xs leading-snug text-foreground"
                               >
                                 {attr.get(s)}
                               </td>
@@ -3588,7 +3588,7 @@ export default function FiltroPage() {
                     </table>
                   </div>
                 ) : (
-                  <p className="px-0.5 text-[11px] italic text-muted-foreground">
+                  <p className="px-0.5 text-xs italic text-muted-foreground">
                     Selecione pelo menos 2 escalas acima para ver o quadro
                     comparativo.
                   </p>
@@ -3601,7 +3601,7 @@ export default function FiltroPage() {
                 <div className="flex items-start gap-2.5">
                   <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
                       relato qualitativo final
                     </p>
                     <h3 className="text-sm font-black text-foreground">
@@ -3634,7 +3634,7 @@ export default function FiltroPage() {
                 className="rounded-2xl border border-amber-300/60 bg-amber-50/40 p-3 dark:border-amber-800/60 dark:bg-amber-950/20"
                 data-testid="filter-favorites"
               >
-                <p className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" aria-hidden="true" />
                   Favoritos
                 </p>
@@ -3644,7 +3644,7 @@ export default function FiltroPage() {
                       key={scale.id}
                       href={route}
                       onClick={() => rememberOpened(scale, route)}
-                      className="rounded-full border border-amber-300/70 bg-background px-2.5 py-1 text-[11px] font-bold text-foreground transition hover:border-amber-500"
+                      className="rounded-full border border-amber-300/70 bg-background px-2.5 py-1 text-xs font-bold text-foreground transition hover:border-amber-500"
                     >
                       {scale.name}
                     </Link>
@@ -3658,7 +3658,7 @@ export default function FiltroPage() {
                 data-testid="filter-recents"
               >
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                     <History className="h-3.5 w-3.5" aria-hidden="true" />
                     Abertos recentemente
                   </p>
@@ -3668,7 +3668,7 @@ export default function FiltroPage() {
                       clearFilterRecents();
                       setRecents([]);
                     }}
-                    className="text-[11px] font-bold text-muted-foreground underline-offset-2 hover:underline"
+                    className="text-xs font-bold text-muted-foreground underline-offset-2 hover:underline"
                     aria-label="Limpar instrumentos recentes"
                   >
                     limpar
@@ -3680,7 +3680,7 @@ export default function FiltroPage() {
                       key={scale.id}
                       href={route}
                       onClick={() => rememberOpened(scale, route)}
-                      className="rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-bold text-foreground transition hover:border-primary/50"
+                      className="rounded-full border border-border bg-background px-2.5 py-1 text-xs font-bold text-foreground transition hover:border-primary/50"
                     >
                       {scale.name}
                     </Link>
@@ -3804,7 +3804,7 @@ export default function FiltroPage() {
 
                 {/* Legenda didática das medalhas */}
                 <div className="rounded-2xl border border-border/60 bg-background/70 p-3 sm:p-4">
-                  <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+                  <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-primary">
                     Como ler o ranking 🏅
                   </p>
                   <ul className="space-y-1.5 text-xs leading-relaxed text-muted-foreground">
@@ -3827,7 +3827,7 @@ export default function FiltroPage() {
                 </div>
 
                 {/* Aviso prudente, em tom acolhedor */}
-                <p className="flex items-start gap-2 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 px-3 py-2 text-[11px] leading-relaxed text-amber-900 dark:text-amber-100">
+                <p className="flex items-start gap-2 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:text-amber-100">
                   <span aria-hidden="true">💡</span>
                   <span>
                     O filtro <strong>organiza e sugere</strong> instrumentos —
@@ -3845,7 +3845,7 @@ export default function FiltroPage() {
       <section className="rounded-3xl border border-border/70 bg-card/70 p-4">
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
               prévia do catálogo filtrado
             </p>
             <h2 className="text-sm font-black text-foreground" aria-live="polite">
@@ -3854,7 +3854,7 @@ export default function FiltroPage() {
             </h2>
           </div>
           <div className="flex items-center gap-2">
-            <label className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
+            <label className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
               <span className="hidden sm:inline">Ordenar</span>
               <select
                 value={sortMode}
@@ -3948,7 +3948,7 @@ export default function FiltroPage() {
                             const lc = licenseChip(s);
                             return lc ? (
                               <span
-                                className={`inline-block rounded-full border px-1.5 py-0.5 text-[9px] font-bold ${lc.cls}`}
+                                className={`inline-block rounded-full border px-1.5 py-0.5 text-xs font-bold ${lc.cls}`}
                               >
                                 {lc.label}
                               </span>
@@ -3956,7 +3956,7 @@ export default function FiltroPage() {
                           })()}
                         </div>
                       </div>
-                      <p className="mt-2 text-[11px] text-muted-foreground">
+                      <p className="mt-2 text-xs text-muted-foreground">
                         {s.respondente.join(" · ")} ·{" "}
                         {Math.round(s.ageMin / 12)}–{Math.round(s.ageMax / 12)}{" "}
                         anos
@@ -3972,7 +3972,7 @@ export default function FiltroPage() {
                         </div>
                       )}
                       {hit && hit.details.length > 0 && (
-                        <p className="mt-1 text-[10.5px] italic text-primary/80" data-testid="filter-match-reason">
+                        <p className="mt-1 text-xs italic text-primary/80" data-testid="filter-match-reason">
                           {describeSearchHit(hit)}
                         </p>
                       )}
