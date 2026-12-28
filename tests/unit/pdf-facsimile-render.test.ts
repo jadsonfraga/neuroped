@@ -23,6 +23,13 @@ test("o gerador compartilhado carimba o rodapé da última página e falha fecha
   let code = 200;
   let calls = 0;
   globalThis.fetch = async (request, params) => {
+    // A emissão confere antes o perfil da conta (registro profissional fictício).
+    if (request === "/api/me/profile") {
+      return new Response(JSON.stringify({ displayName: "", fallbackDisplayName: "Titular fictício", credentialsLine: "Registro profissional sintético", specialty: "", documentEmail: "", accountEmail: "", configured: false }), { headers: { "content-type": "application/json" } });
+    }
+    if (typeof request === "string" && request.startsWith("/api/tenants/")) {
+      return new Response(JSON.stringify({ name: "Clínica fictícia" }), { headers: { "content-type": "application/json" } });
+    }
     calls++;
     assert.equal(request, "/api/me/pdf-facsimile");
     const headers = new Headers(params?.headers);

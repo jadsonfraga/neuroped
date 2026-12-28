@@ -31,19 +31,25 @@ export interface DocumentIssuer {
 
 // UNCONFIGURED_CREDENTIALS_NOTICE mora em ./issuerEmission (módulo sem
 // dependências, usado pelos geradores de PDF e de impressão).
-import { UNCONFIGURED_CREDENTIALS_NOTICE, setEmissionSessionProbe } from "./issuerEmission";
+import { UNCONFIGURED_CREDENTIALS_NOTICE, setEmissionStateProvider, type EmissionState } from "./issuerEmission";
 
 // A trava de emissão sem registro vale para sessão profissional autenticada
-// (visitante não emite documento) cujo perfil o servidor já respondeu. Sem
-// resposta do servidor (build estático, mirror, testes de navegador sem API)
-// o documento segue declarando a ausência de registro, como antes.
-setEmissionSessionProbe(
-  () =>
-    Boolean(getAccessToken()) &&
-    !isVisitorSession() &&
-    cachedIssuer?.scope === issuerScope() &&
-    cachedIssuer.profileAnswered,
-);
+// (visitante não emite documento). Enquanto o perfil desta sessão não foi
+// lido, ou o servidor não o confirmou, a trava fica fechada. Só um host sem
+// backend de perfil (build estático, mirror, testes de navegador sem API,
+// que devolvem HTML em vez de JSON) mantém o comportamento antigo.
+setEmissionStateProvider((): EmissionState => {
+  if (!getAccessToken() || isVisitorSession()) return "not-enforced";
+  if (cachedIssuer?.scope !== issuerScope()) return "pending";
+  switch (cachedIssuer.profileState) {
+    case "no-backend":
+      return "not-enforced";
+    case "failed":
+      return "unavailable";
+    default:
+      return (cachedIssuer.issuer.credentialsLine ?? "").trim() ? "allowed" : "no-credentials";
+  }
+}, () => loadIssuer());
 export {
   UNCONFIGURED_CREDENTIALS_NOTICE,
   EMISSION_BLOCKED_NO_CREDENTIALS,
@@ -116,7 +122,9 @@ interface TenantResponse {
   branding?: ClinicBranding;
 }
 
-let cachedIssuer: { scope: string; issuer: DocumentIssuer; profileAnswered: boolean } | null = null;
+/** answered: 200 com JSON; failed: erro do servidor (JSON ou HTML) ou da rede; no-backend: 200 com HTML (host sem API). */
+type ProfileState = "answered" | "failed" | "no-backend";
+let cachedIssuer: { scope: string; issuer: DocumentIssuer; profileState: ProfileState } | null = null;
 let inflight: { scope: string; promise: Promise<DocumentIssuer> } | null = null;
 let cacheGeneration = 0;
 const listeners = new Set<() => void>();
@@ -157,14 +165,20 @@ export async function loadIssuer(): Promise<DocumentIssuer> {
 
   const promise = (async () => {
     let issuer = { ...EMPTY_ISSUER };
-    let profileAnswered = false;
+    let profileState: ProfileState = "failed";
     try {
       const profileResponse = await authFetch("/api/me/profile");
       if (!isCurrent()) return { ...EMPTY_ISSUER };
-      if (profileResponse.ok) {
+      // Host sem API devolve HTML (ou nada) em /api/me/profile; a API real, JSON.
+      const contentType = profileResponse.headers?.get?.("content-type");
+      const isJson = contentType === undefined || /json/i.test(contentType ?? "");
+      // Só um 200 com HTML (fallback de host estático) conta como host sem API.
+      // Erro do servidor em HTML continua "failed" e bloqueia a emissão.
+      if (profileResponse.ok && !isJson) profileState = "no-backend";
+      if (profileResponse.ok && isJson) {
         const profile = (await profileResponse.json()) as ProfileResponse;
         if (!isCurrent()) return { ...EMPTY_ISSUER };
-        profileAnswered = true;
+        profileState = "answered";
         issuer = {
           ...issuer,
           doctorName: profile.displayName || profile.fallbackDisplayName,
@@ -175,7 +189,8 @@ export async function loadIssuer(): Promise<DocumentIssuer> {
         };
       }
     } catch {
-      // Sem backend (mirror local): o emissor fica vazio e o template declara.
+      // Falha de rede ou resposta inválida: o emissor fica vazio e a trava
+      // de emissão fecha ("failed"), em vez de imprimir sem registro.
     }
     if (!isCurrent()) return { ...EMPTY_ISSUER };
     if (key) {
@@ -202,7 +217,7 @@ export async function loadIssuer(): Promise<DocumentIssuer> {
       }
     }
     if (!isCurrent()) return { ...EMPTY_ISSUER };
-    cachedIssuer = { scope, issuer, profileAnswered };
+    cachedIssuer = { scope, issuer, profileState };
     return issuer;
   })().finally(() => {
     // An obsolete request must not clear the newer session's in-flight promise.

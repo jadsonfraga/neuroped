@@ -923,6 +923,75 @@ export const EXPECTED_INTERACTIVE_ITEM_COUNTS: Readonly<Record<string, number>> 
   fms: 3,
 };
 
+/**
+ * Saída das 34 escalas J26 sem fonte original, decidida pelo Dr. Jadson em
+ * 28/12/2026 ("seguir a tabela inteira"; levantamento da auditoria de 28/12).
+ * Os itens foram redigidos por IA em 06/2026 a partir das descrições do
+ * Protocolo NEXUS, sem fonte original. Nenhuma das 34 abre a aplicação nem
+ * aparece no banco, no filtro ou na busca; a ficha documental continua pela
+ * rota, com a pendência. Nada é apagado: itens e classificação de segurança
+ * seguem nos arquivos-fonte.
+ * - substituida: a ficha aponta a substituta, que já existe no app com fonte.
+ * - retirada: duplica outra J26.
+ * - aguarda_leitura: sem equivalente no app; volta só depois da leitura do Dr.
+ * Para liberar uma escala, basta tirar o id deste mapa.
+ */
+export type SaidaJ26 =
+  | { saida: "substituida"; substitutas: readonly string[]; nomes: string }
+  | { saida: "retirada"; duplicaDe: string }
+  | { saida: "aguarda_leitura" };
+
+const sub = (substitutas: readonly string[], nomes: string): SaidaJ26 => ({ saida: "substituida", substitutas, nomes });
+const LEITURA: SaidaJ26 = { saida: "aguarda_leitura" };
+
+export const J26_SAIDA_DECIDIDA_PELO_DR: Readonly<Record<string, SaidaJ26>> = {
+  // Validado e livre, já no app.
+  "j26-010": sub(["swyc-marcos-24m", "swyc-marcos-30m", "swyc-marcos-36m"], "SWYC Marcos 24, 30 e 36 meses"),
+  "j26-011": sub(["swyc-marcos-36m", "swyc-marcos-48m", "swyc-marcos-60m"], "SWYC Marcos 36, 48 e 60 meses"),
+  "j26-117": sub(["hine", "swyc-marcos-24m"], "HINE e SWYC Marcos pela idade corrigida"),
+  "j26-195": sub(["hine", "swyc-marcos-24m", "swyc-marcos-30m"], "HINE e SWYC Marcos 24 e 30 meses"),
+  "j26-021": sub(["q-chat-10"], "Q-CHAT-10 (cobre só 18 a 36 meses)"),
+  "j26-027": sub(["cfcs"], "CFCS (classifica a comunicação; não indica CAA)"),
+  "j26-089": sub(["cfcs"], "CFCS (classifica a comunicação; não indica CAA)"),
+  "j26-111": sub(["gmfcs", "macs", "mini-macs", "bfmf"], "GMFCS, MACS, Mini-MACS e BFMF"),
+  // Autoral NeuroPed SDG com fonte conferida.
+  "j26-130": sub(["ritmo-sono-20-sdg"], "RITMO-SONO 20 SDG"),
+  "j26-104": sub(["porta-20-sdg"], "PORTA-20 SDG (4 a 11 anos)"),
+  "j26-186": sub(["porta-20-sdg"], "PORTA-20 SDG (4 a 11 anos)"),
+  "j26-180": sub(["rota-aut-18-sdg"], "ROTA-AUT 18 SDG (a partir de 4 anos)"),
+  "j26-208": sub(["rota-aut-18-sdg"], "ROTA-AUT 18 SDG"),
+  "j26-187": sub(["trilha-20-sdg"], "TRILHA-20 SDG"),
+  "j26-051": sub(["adapta-18-sdg"], "ADAPTA-18 SDG"),
+  "j26-126": sub(["nexo-s-24-sdg"], "NEXO-S 24 (a partir de 3 anos)"),
+  "j26-201": sub(["balanco-med-24-sdg"], "BALANÇO-MED 24 (mede benefício e tolerância, não adesão)"),
+  // Duplicadas.
+  "j26-082": { saida: "retirada", duplicaDe: "j26-020" },
+  "j26-113": { saida: "retirada", duplicaDe: "j26-097" },
+  // Sem equivalente no app: aguardam a leitura do Dr.
+  "j26-005": LEITURA, "j26-020": LEITURA, "j26-026": LEITURA, "j26-092": LEITURA,
+  "j26-093": LEITURA, "j26-097": LEITURA, "j26-098": LEITURA, "j26-106": LEITURA,
+  "j26-115": LEITURA, "j26-176": LEITURA, "j26-181": LEITURA, "j26-185": LEITURA,
+  "j26-192": LEITURA, "j26-203": LEITURA, "j26-210": LEITURA,
+};
+
+export const J26_SUSPENSAS_ATE_LEITURA_DO_DR: ReadonlySet<string> = new Set(Object.keys(J26_SAIDA_DECIDIDA_PELO_DR));
+
+export const PENDENCIA_J26_LEITURA_DO_DR =
+  "Itens sem fonte original localizada. Aplicação suspensa até a leitura do Dr. Jadson.";
+
+export function pendenciaJ26(id: string): string | null {
+  const saida = J26_SAIDA_DECIDIDA_PELO_DR[id];
+  if (!saida) return null;
+  if (saida.saida === "substituida") {
+    return `Itens sem fonte original localizada. Substituída por ${saida.nomes} (decisão do Dr. Jadson, 28/12/2026).`;
+  }
+  if (saida.saida === "retirada") {
+    return `Itens sem fonte original localizada. Retirada por duplicar ${saida.duplicaDe} (decisão do Dr. Jadson, 28/12/2026).`;
+  }
+  return PENDENCIA_J26_LEITURA_DO_DR;
+}
+
+
 export function getDeliveredInteractiveItemCount(scaleId: string): number {
   return INTERACTIVE_SCALE_ITEM_COUNTS[scaleId] ?? 0;
 }
@@ -943,7 +1012,13 @@ const allScalesComDescricoes: ScaleEntry[] = allScalesBase.map(escala => {
         pendente_validacao_clinica: true,
         pendencia: `Aplicação incompleta: fonte declara ${expectedItems} itens, mas há ${deliveredItems} disponíveis. Aguardando conteúdo autoritativo.`,
       }
-    : {};
+    : J26_SUSPENSAS_ATE_LEITURA_DO_DR.has(escala.id)
+      ? {
+          implementationStatus: "metadata_only",
+          pendente_validacao_clinica: true,
+          pendencia: pendenciaJ26(escala.id) ?? PENDENCIA_J26_LEITURA_DO_DR,
+        }
+      : {};
   if (descricoesMelhoradas[escala.id]) {
     return {
       ...escala,
