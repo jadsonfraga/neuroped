@@ -160,7 +160,8 @@ async function assertWaitlistBlockedByBilling(label: string) {
 async function assertWaitlistOpen(label: string) {
   const before = { waitlist: count("waitlist_entries"), appointments: count("appointments") };
   // Cada estado de cobrança usa um pedido novo. O contrato de reenvio da
-  // lista de espera devolve 200 para o mesmo pedido ainda aberto.
+  // lista de espera responde igual a um pedido novo (sem revelar que o
+  // pedido já existia) e não grava segunda linha.
   const patientName = `Criança Sintética ${label}`;
   const queued = await waitlist(patientName);
   assert.equal(queued.status, 201, `${label} (espera): ${JSON.stringify(queued.body)}`);
@@ -168,8 +169,8 @@ async function assertWaitlistOpen(label: string) {
   assert.equal(count("waitlist_entries"), before.waitlist + 1, `${label}: pedido registrado`);
   assert.equal(count("appointments"), before.appointments, `${label}: lista de espera não cria consulta`);
   const repeated = await waitlist(patientName);
-  assert.equal(repeated.status, 200, `${label}: reenvio idempotente`);
-  assert.equal(repeated.body.duplicate, true);
+  assert.equal(repeated.status, 201, `${label}: reenvio idempotente`);
+  assert.deepEqual(repeated.body, queued.body, `${label}: reenvio responde igual ao pedido novo`);
   assert.equal(count("waitlist_entries"), before.waitlist + 1, `${label}: reenvio sem segunda linha`);
 }
 
