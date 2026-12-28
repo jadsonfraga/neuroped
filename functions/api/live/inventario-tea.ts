@@ -325,12 +325,16 @@ export const onRequestPost: PagesFunction<InventarioTeaEnv> = async (ctx) => {
                (id, clinic_id, patient_id, aplicacao_id, trilha, item_id, item_tipo,
                 condicao_observacao, conteudo_encrypted, encryption_version, perda_habilidade,
                 client_request_id, credential_id, created_by_user_id, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
+             SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?
+              WHERE EXISTS (SELECT 1 FROM live_inventario_tea_aplicacoes
+                             WHERE id = ? AND clinic_id = ? AND patient_id = ? AND status = 'em_andamento')`,
           )
           .bind(
             id, s.clinicId, s.patientId, aplicacao.id, b.trilha, v.itemId, v.itemTipo, v.condicao,
             conteudoEncrypted, currentClinicalEncryptionVersion(ctx.env),
             v.perdaHabilidade ? 1 : 0, v.clientRequestId, s.user.id, now,
+            // Aplicação concluída entre a leitura e o batch: nada é gravado.
+            aplicacao.id, s.clinicId, s.patientId,
           ),
       ];
       if (v.perdaHabilidade) {
