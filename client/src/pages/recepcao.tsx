@@ -113,7 +113,7 @@ export default function RecepcaoPage() {
     <div className="page-enter space-y-5 pb-8">
       <PageHero
         icon={Users}
-        eyebrow={localPersistenceEnabled ? "recepção · rascunhos locais" : "recepção · fila da clínica"}
+        eyebrow={localPersistenceEnabled ? "recepção · rascunhos locais" : "recepção · sem fila neste aparelho"}
         title="Painel da recepção"
         subtitle="Organize pré-consultas e fluxo de chegada e acesse a Agenda & Gestão compartilhada sem abrir prontuário, prescrição ou áreas clínicas sensíveis."
       />
@@ -136,7 +136,7 @@ export default function RecepcaoPage() {
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <div>
               <p className="font-semibold">A fila deste aparelho não é usada na sua conta.</p>
-              <p>Pré-consultas guardadas neste aparelho não são lidas, alteradas nem apagadas. Use a Agenda da clínica. Os formulários de pré-consulta e pré-retorno continuam abertos, mas não ficam salvos.</p>
+              <p>O app não lê, migra, altera nem apaga pré-consultas guardadas neste aparelho. Use a Agenda da clínica. Os formulários de pré-consulta e pré-retorno continuam abertos, mas não ficam salvos.</p>
             </div>
           </CardContent>
         </Card>

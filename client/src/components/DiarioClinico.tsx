@@ -436,7 +436,7 @@ export function DiarioClinico({ config }: { config: DiarioConfig }) {
           <div>
             <p className="font-semibold">Este diário não fica salvo neste aparelho.</p>
             <p className="mt-1">
-              Com a sua conta aberta, os registros ficam no prontuário do paciente, dentro da clínica. O que já estava guardado neste aparelho não foi apagado nem enviado.
+              Com a sua conta aberta, ele não lê, migra nem grava dados clínicos neste aparelho: registre no prontuário do paciente. O que já estava guardado aqui não foi apagado nem enviado.
             </p>
           </div>
         </CardContent>

@@ -296,7 +296,7 @@ export default function NeuropedAcompanhamentoPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Badge className="bg-sky-700 text-white hover:bg-sky-700">Neuroped · versão brasileira</Badge>
             <Badge variant="outline" className="border-sky-300 text-sky-800 dark:border-sky-800 dark:text-sky-200">Acompanhamento longitudinal</Badge>
-            {isRemoteClinical && <Badge variant="outline" className="border-amber-400 text-amber-800 dark:border-amber-700 dark:text-amber-200">Registros no prontuário da clínica</Badge>}
+            {isRemoteClinical && <Badge variant="outline" className="border-amber-400 text-amber-800 dark:border-amber-700 dark:text-amber-200">Registre no prontuário da clínica</Badge>}
           </div>
           <div className="flex items-start gap-4">
             <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sky-600 text-white shadow-sm sm:flex">
@@ -306,7 +306,7 @@ export default function NeuropedAcompanhamentoPage() {
               <h1 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">NeuroAcompanhamento</h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground md:text-base">
                 {isRemoteClinical
-                  ? "Um centro de controle para registrar desenvolvimento, crises e evolução. Os registros ficam no prontuário do paciente."
+                  ? "Um centro de controle para registrar desenvolvimento, crises e evolução. Faça os registros no prontuário do paciente."
                   : "Um centro de controle para registrar desenvolvimento, crises e evolução clínica com linguagem brasileira, rascunhos locais protegidos e próximos passos claros."}
               </p>
             </div>
@@ -375,7 +375,7 @@ export default function NeuropedAcompanhamentoPage() {
             <h2 id="development-title" className="mt-1 text-xl font-bold text-foreground">Linha do tempo brasileira do desenvolvimento</h2>
             <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
               {isRemoteClinical
-                ? "Este diário ainda não é salvo na sua conta. Nada que esteja guardado neste aparelho é lido, apagado ou enviado."
+                ? "Este diário ainda não é salvo na sua conta. Nenhum dado local é lido, apagado ou migrado automaticamente."
                 : "Rascunho longitudinal protegido neste dispositivo. Use uma entrada por observação relevante e leve o histórico exportado para a consulta quando necessário."}
             </p>
           </div>
@@ -392,7 +392,7 @@ export default function NeuropedAcompanhamentoPage() {
           <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm"><CheckCircle2 className="h-4 w-4 text-emerald-600" /> Separação de dados</CardTitle></CardHeader>
           <CardContent className="text-sm leading-6 text-muted-foreground">
             {isRemoteClinical
-              ? "Com a sua conta aberta, diários ficam no prontuário do paciente, nunca só neste aparelho."
+              ? "Com a sua conta aberta, estes diários não ficam salvos neste aparelho. Registre no prontuário do paciente."
               : "Os diários são rascunhos locais cifrados, restritos a este dispositivo, e não equivalem ao prontuário da clínica."}
           </CardContent>
         </Card>
