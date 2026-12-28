@@ -344,9 +344,10 @@ export const onRequestPost: PagesFunction<InventarioTeaEnv> = async (ctx) => {
           s.db
             .prepare(
               `UPDATE live_inventario_tea_aplicacoes
-                  SET regressao = 1, regressao_encrypted = ?, regressao_encryption_version = ?,
+                  SET regressao = 1, regressao_encrypted = COALESCE(?, regressao_encrypted),
+                    regressao_encryption_version = COALESCE(?, regressao_encryption_version),
                       updated_at = ?, versao_registro = versao_registro + 1
-                WHERE id = ? AND clinic_id = ? AND patient_id = ?`,
+                WHERE id = ? AND clinic_id = ? AND patient_id = ? AND status = 'em_andamento'`,
             )
             .bind(
               regressaoEncrypted,
