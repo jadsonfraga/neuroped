@@ -44,7 +44,7 @@ async function shrinkImage(file: Blob, maxBytes: number): Promise<Blob | null> {
       canvas.height = Math.max(1, Math.round(bitmap.height * scale));
       const ctx = canvas.getContext("2d");
       if (!ctx) return null;
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = "white"; // fundo do PNG transparente vira branco no JPEG
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       for (const quality of QUALITY_STEPS) {
