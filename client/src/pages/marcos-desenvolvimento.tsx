@@ -778,7 +778,7 @@ export default function MarcosDesenvolvimentoPage() {
         gradient="from-amber-500 to-orange-500"
       />
 
-      <AreaIllustration area="marcos" />
+      <AreaIllustration area="marcos" full />
 
       <div className="text-xs text-muted-foreground bg-muted/50 rounded-lg px-3 py-2 flex items-start gap-2">
         <AlertTriangle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-amber-500" />

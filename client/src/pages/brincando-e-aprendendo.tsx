@@ -545,10 +545,10 @@ export default function BrincandoAprendendoPage() {
     <div className="np-kids min-h-screen overflow-hidden bg-[var(--kids-background)] text-[var(--kids-ink)]" style={{ fontFamily: "Nunito, Avenir Next, sans-serif" }}>
       <header className="kids-hero relative border-b-[4px] border-[var(--kids-ink)]" style={{ backgroundColor: phase.tone }}>
         <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-          <span className="absolute left-[10%] top-8 text-2xl text-[var(--kids-coral)]">✦</span>
-          <span className="absolute right-[12%] top-16 text-2xl text-[var(--kids-green)]">✦</span>
-          <span className="absolute bottom-5 right-[30%] text-xl text-[var(--kids-blue)]">✦</span>
-          <span className="absolute bottom-16 left-[38%] text-lg text-[var(--kids-sun)]">✦</span>
+          <span aria-hidden="true" className="absolute left-[10%] top-8 text-2xl text-[var(--kids-coral)]">✦</span>
+          <span aria-hidden="true" className="absolute right-[12%] top-16 text-2xl text-[var(--kids-green)]">✦</span>
+          <span aria-hidden="true" className="absolute bottom-5 right-[30%] text-xl text-[var(--kids-blue)]">✦</span>
+          <span aria-hidden="true" className="absolute bottom-16 left-[38%] text-lg text-[var(--kids-sun)]">✦</span>
         </div>
         <div className="kids-hero-content mx-auto flex max-w-6xl flex-col gap-7 px-5 pb-8 pt-7 md:flex-row md:items-center md:px-8 md:pb-10 md:pt-8">
           <div className="flex justify-center md:w-44 md:justify-start">
@@ -601,8 +601,8 @@ export default function BrincandoAprendendoPage() {
         </div>
 
         <section className="relative mt-9 overflow-hidden rounded-[28px] border-[4px] border-[var(--kids-ink)] bg-[var(--kids-white)] px-6 py-8 text-center shadow-[6px_6px_0_var(--kids-ink)] md:px-10">
-          <span className="absolute left-8 top-5 text-xl text-[var(--kids-green)]">✦</span>
-          <span className="absolute right-8 top-8 text-xl text-[var(--kids-coral)]">✦</span>
+          <span aria-hidden="true" className="absolute left-8 top-5 text-xl text-[var(--kids-green)]">✦</span>
+          <span aria-hidden="true" className="absolute right-8 top-8 text-xl text-[var(--kids-coral)]">✦</span>
           <img src={mascot} alt="Dr. Jadson Fraga" className="mx-auto h-24 w-16 object-contain object-top" />
           <p className="mt-3 font-[Fredoka,sans-serif] text-xl font-extrabold md:text-2xl">“Você escolheu muito bem! Que comece o treino, herói!”</p>
           <div className="mt-5 flex flex-wrap justify-center gap-3 text-xs font-extrabold text-[var(--kids-muted)]">

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
-import type { BrincaOutcome } from "../../../../shared/brincamente";
+import { releasedBrincaActivities, type BrincaOutcome } from "../../../../shared/brincamente";
+import { cognitivaBands } from "../../../../shared/cognitiva";
 
 /**
  * Painel profissional do BrincaMente, ao lado do Seguimento Online.
@@ -52,6 +53,22 @@ const levelLabels: Record<string, string> = {
   "mais-escolhas": "Mais escolhas",
 };
 
+function bandLabel(bandId: string) {
+  return cognitivaBands.find((b) => b.id === bandId)?.label ?? bandId;
+}
+function activityBandLabel(activity: CatalogItem) {
+  return activity.fromBand === activity.toBand
+    ? bandLabel(activity.fromBand)
+    : `${bandLabel(activity.fromBand)} a ${bandLabel(activity.toBand)}`;
+}
+function ageText(months: number) {
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  if (years === 0) return `${months} meses`;
+  const yearsPart = `${years} ${years === 1 ? "ano" : "anos"}`;
+  return rest === 0 ? yearsPart : `${yearsPart} e ${rest} ${rest === 1 ? "mês" : "meses"}`;
+}
+
 function stamp(value: string) {
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 }
@@ -83,6 +100,7 @@ export function BrincaMentePanel({ clinicId, patientId, releasesOnly = false }: 
   const [disabled, setDisabled] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [activities, setActivities] = useState<CatalogItem[]>([]);
+  const [ageMonths, setAgeMonths] = useState<number | null>(null);
   const [releases, setReleases] = useState<Release[]>([]);
   const [reports, setReports] = useState<Report[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -104,6 +122,7 @@ export function BrincaMentePanel({ clinicId, patientId, releasesOnly = false }: 
       const releasesJson = await releasesResponse.json();
       if (!alive.current) return;
       setActivities(releasesJson.data.activities);
+      setAgeMonths(typeof releasesJson.data.ageMonths === "number" ? releasesJson.data.ageMonths : null);
       setReleases(releasesJson.data.releases);
       setDisabled(false);
       setLoadError(false);
@@ -177,6 +196,17 @@ export function BrincaMentePanel({ clinicId, patientId, releasesOnly = false }: 
 
       {!disabled && !loadError && (
         <>
+          {ageMonths !== null ? (
+            <p className="mt-3 text-sm text-muted-foreground">
+              Idade da criança: {ageText(ageMonths)}. A família só vê as brincadeiras liberadas
+              dentro da faixa dela — liberação fora da faixa é recusada pelo servidor.
+            </p>
+          ) : (
+            <p className="mt-3 text-sm font-medium text-destructive">
+              Data de nascimento não cadastrada no prontuário: sem a idade da criança, nenhuma
+              liberação apareceria para a família.
+            </p>
+          )}
           <h4 className="mt-5 text-sm font-semibold">Brincadeiras do catálogo</h4>
           {groups.map((group) => (
             <div key={group} className="mt-3">
@@ -188,6 +218,9 @@ export function BrincaMentePanel({ clinicId, patientId, releasesOnly = false }: 
                   .filter((a) => a.group === group)
                   .map((activity) => {
                     const release = activeByActivity.get(activity.id);
+                    const withinBand =
+                      ageMonths !== null &&
+                      releasedBrincaActivities(ageMonths, [activity.id]).length > 0;
                     return (
                       <li
                         key={activity.id}
@@ -197,8 +230,19 @@ export function BrincaMentePanel({ clinicId, patientId, releasesOnly = false }: 
                           <span className="font-medium">{activity.title}</span>
                           <span className="block text-xs text-muted-foreground">
                             {levelLabels[activity.level] ?? activity.level}
+                            {` · faixa sugerida: ${activityBandLabel(activity)}`}
                             {release ? ` · liberada em ${stamp(release.createdAt)}` : " · não liberada"}
                           </span>
+                          {release && !withinBand && (
+                            <span className="block text-xs font-medium text-destructive">
+                              Fora da faixa atual da criança: a família não vê esta brincadeira.
+                            </span>
+                          )}
+                          {!release && !withinBand && ageMonths !== null && (
+                            <span className="block text-xs text-muted-foreground">
+                              Fora da faixa desta criança.
+                            </span>
+                          )}
                         </span>
                         {release ? (
                           <Button
@@ -221,7 +265,7 @@ export function BrincaMentePanel({ clinicId, patientId, releasesOnly = false }: 
                         ) : (
                           <Button
                             type="button"
-                            disabled={busy}
+                            disabled={busy || !withinBand}
                             onClick={() =>
                               act(async () => {
                                 await apiRequest("POST", path, { ...scope, activityIds: [activity.id] });

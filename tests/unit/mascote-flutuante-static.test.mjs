@@ -13,4 +13,8 @@ assert.doesNotMatch(src, /np-mascot-nino fixed -right-/, "o mascote não pode na
 assert.match(src, /np-mascot-nino fixed right-2/, "o mascote deve ficar ancorado dentro da tela (right-2 na base)");
 assert.doesNotMatch(src, /initial=\{reduceMotion \? false : \{ opacity: 0, x: 14/, "a entrada não pode partir de x=14 (overshoot para a borda)");
 
+// Auditoria 23/12/2026, P2: na CAA o guia flutuante cobria o aviso de sessão.
+assert.match(src, /routesWithoutFloatingGuide = \["\/caa"\]/, "a CAA não mostra o guia flutuante");
+assert.match(src, /!routesWithoutFloatingGuide\.includes\(pathname\)/, "showGlobalNino respeita a lista sem guia");
+
 console.log("✓ mascote flutuante: ancorado dentro da tela, sem deslocamento negativo nem overshoot de entrada");

@@ -45,6 +45,8 @@ assert.match(css, /--splash-bg/, "a capa reaproveita a paleta institucional da a
 // --- Montagem: camada aditiva na porta de entrada, depois do splash ---
 assert.match(app, /EntryCover/, "o App monta a capa de entrada");
 assert.match(app, /splashComplete/, "a capa entra depois do splash, sem disputar com ele");
+// Auditoria 23/12/2026, P2: capa e aviso legal não abrem juntos.
+assert.match(app, /const coverVisible = splashComplete && legalAccepted && /, "a capa espera o aceite do aviso legal");
 assert.match(app, /enteredAtRoot/, "a capa congela a rota de ENTRADA (a raiz redireciona ao login em ~1s)");
 
 // --- Travas: nada de promessa proibida nem serviço encerrado ---

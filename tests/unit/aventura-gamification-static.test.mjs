@@ -59,9 +59,11 @@ test("Testes Cognitivos: a troca de trilha trava depois de confirmar a idade, co
   assert.match(tabs, /disabled=\{confirmed\}/);
 });
 
-test("OBS-10: barra de estrelas conta blocos com registro, sem herói (a criança não vê esta tela) e sem vazar para o relatório/dossiê", () => {
-  assert.match(obs10Page, /import \{ StarCounter \} from "@\/components\/aventura";/);
-  assert.match(obs10Page, /<StarCounter stars=\{blocksWithContent\} label="blocos com registro" \/>/);
+test("OBS-10: contador neutro de blocos com anotação, sem estrela nem herói e sem vazar para o relatório/dossiê", () => {
+  // Decisão do Dr (21/12/2026): gamificar a navegação, nunca o desempenho. A
+  // estrela do Guia virou texto fixo "n de 6 blocos com anotação".
+  assert.doesNotMatch(obs10Page, /StarCounter|components\/aventura|⭐|estrela/i);
+  assert.match(obs10Page, /\{blocksWithContent\} de \{PHASES\.length\} blocos com anotação/);
   assert.match(obs10Page, /new Set\(\s*observations\.filter\(usableObservation\)\.map\(\(o\) => o\.phase\),\s*\)\.size/);
   assert.doesNotMatch(obs10Page, /HeroGrid|DEFAULT_HERO/);
   assert.doesNotMatch(obs10Session, /her[oó]i|estrela|aventura/i);

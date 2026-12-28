@@ -40,6 +40,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
+          cache: "npm"
       - name: Verificar capítulo, índice, bibliografia, aceite e pauta
         run: node tests/unit/clinical-library-static.test.mjs && node tests/unit/clinical-library-day001.test.mjs && node tests/unit/clinical-library-day002.test.mjs && node tests/unit/clinical-library-day003.test.mjs && node tests/unit/clinical-library-day004.test.mjs && node tests/unit/clinical-library-catalog.test.mjs
       - name: Verificar sincronismo de rotas protegidas

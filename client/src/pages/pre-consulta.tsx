@@ -16,7 +16,9 @@ import {
   clearPreConsultas,
   createPreConsultaRecord,
   loadPreConsultas,
+  preConsultaContextos,
   preConsultaQueixas,
+  preConsultaRespondentes,
   recommendPreConsultaScales,
   sanitizeAgeInput,
   savePreConsultas,
@@ -26,20 +28,8 @@ import {
   type PreConsultaRespondente,
 } from "@/lib/preConsultaCore";
 
-const contextos: Array<{ id: PreConsultaContexto; label: string }> = [
-  { id: "primeira-consulta", label: "Primeira consulta" },
-  { id: "retorno", label: "Retorno" },
-  { id: "avaliacao-escolar", label: "Avaliação escolar" },
-  { id: "ajuste-medicacao", label: "Ajuste de medicação" },
-  { id: "acompanhamento", label: "Acompanhamento" },
-];
-
-const respondentes: Array<{ id: PreConsultaRespondente; label: string }> = [
-  { id: "pais", label: "Pais/cuidadores" },
-  { id: "adolescente", label: "Adolescente" },
-  { id: "professor", label: "Professor" },
-  { id: "secretaria", label: "Secretária auxiliando" },
-];
+const contextos = preConsultaContextos;
+const respondentes = preConsultaRespondentes;
 
 export default function PreConsultaPage() {
   const { accessMode, isAuthenticated } = useAuth();

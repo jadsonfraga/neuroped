@@ -147,6 +147,7 @@ const REQUIRED_SENSITIVE_ROUTES = [
   "/testes-diretos",
   "/testes-reconhecimento",
   "/testes-cognitivos",
+  "/cognitiva",
   "/epilepsia",
   "/cefaleia",
   "/diario-sono",
@@ -220,7 +221,7 @@ const operatorClinicalRoutes = new Set([
   "/recepcao", "/pre-consulta", "/exame-via-assistente", "/avaliar-direto", "/so-tablet", "/observacao-motora",
   "/guia-neurologico", "/eon-digital", "/amanda", "/alfabeto", "/numeros", "/agenda", "/super-neuropad-game",
   "/super-neuropad-nao-verbal", "/neuropad-arena", "/testes-diretos",
-  "/testes-reconhecimento", "/testes-cognitivos", "/direct5", "/por-faixa-etaria",
+  "/testes-reconhecimento", "/testes-cognitivos", "/cognitiva", "/direct5", "/por-faixa-etaria",
   "/avaliacao-pre-consulta-faixa-etaria",
   // Versão para os pais da Sonda 10/OBS-10: mesmo acesso das versões da equipe.
   "/jogos-familia",

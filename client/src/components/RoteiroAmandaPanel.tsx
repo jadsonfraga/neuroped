@@ -3,10 +3,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 
 /**
- * Roteiro da Amanda (v2) — guia fixo de condução exibido no topo do Filtro de
- * Escalas ao iniciar o filtro da criança. É material de condução para a equipe:
- * NÃO pontua, NÃO interpreta, NÃO diagnostica e não toca na lógica, na
- * polaridade nem nos resultados do Filtro.
+ * Roteiro da Amanda (v2) — guia de condução recolhível exibido no topo do
+ * Filtro de Escalas. Nasce RECOLHIDO por padrão (a ferramenta vem primeiro;
+ * Lote B da Missão Visual V2, item H2 da Régua V2) e abre inteiro por um
+ * toque em "Mostrar roteiro", sem perder nenhuma seção. É material de
+ * condução para a equipe: NÃO pontua, NÃO interpreta, NÃO diagnostica e não
+ * toca na lógica, na polaridade nem nos resultados do Filtro.
  *
  * Portão de perfil DENTRO do componente (a rota /filtro também abre para
  * reader/visitor): visível apenas para os papéis que conduzem ferramentas
@@ -47,7 +49,7 @@ function Item({ lead, children }: { lead?: string; children: ReactNode }) {
 
 export function RoteiroAmandaPanel() {
   const { user, accessMode } = useAuth();
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
 
   const roleAllowed =
     user?.role !== undefined &&

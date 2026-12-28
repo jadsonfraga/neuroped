@@ -314,17 +314,29 @@ export default function AreaFamiliaPage() {
 
   if (!token) {
     return (
-      <main className="np-escola mx-auto max-w-md space-y-4 p-4">
+      <div className="np-escola mx-auto max-w-md space-y-4 p-4">
+        {/* div, não outro landmark main: a página já vive dentro do main do app. */}
         <Card>
           <CardHeader>
-            <CardTitle>Área da família</CardTitle>
+            {/* h1 real (Régua Visual V2, A2): o CardTitle é um div e a tela de
+                login da família ficava sem título de nível 1 no DOM. Classes
+                idênticas às do CardTitle — nenhuma mudança visual. */}
+            <h1 className="text-xl font-semibold leading-tight tracking-[-0.02em]">Área da família</h1>
             <p className="text-sm text-muted-foreground">
               Entre com o login e o código que a clínica entregou na consulta. O
               acesso vale por 6 meses a partir da consulta; depois disso, um
               novo acesso é gerado na próxima consulta.
             </p>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent>
+            {/* <form> para o Enter enviar, como em qualquer login. */}
+            <form
+              className="space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (login.trim() && code.trim()) void doLogin();
+              }}
+            >
             <label className="block space-y-1 text-sm">
               <span>Login</span>
               <Input
@@ -343,12 +355,11 @@ export default function AreaFamiliaPage() {
                 autoComplete="one-time-code"
               />
             </label>
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <Button
-              type="button"
+              type="submit"
               className="w-full"
               disabled={!login.trim() || !code.trim()}
-              onClick={() => void doLogin()}
             >
               Entrar
             </Button>
@@ -357,14 +368,21 @@ export default function AreaFamiliaPage() {
               com a recepção da clínica pelo WhatsApp. Em emergência, ligue 192
               (SAMU).
             </p>
+            <a
+              href="#/portal-familia"
+              className="inline-flex min-h-10 items-center text-sm font-semibold text-primary underline-offset-2 hover:underline"
+            >
+              Voltar ao Portal da família
+            </a>
+            </form>
           </CardContent>
         </Card>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="np-escola mx-auto max-w-3xl space-y-4 p-4">
+    <div className="np-escola mx-auto max-w-3xl space-y-4 p-4">
       <SchoolSectionHeader kicker="Espaço da família" title="Área da família" />
       <Card>
         <CardContent className="space-y-2 p-4">
@@ -700,6 +718,6 @@ export default function AreaFamiliaPage() {
           </CardContent>
         </Card>
       )}
-    </main>
+    </div>
   );
 }

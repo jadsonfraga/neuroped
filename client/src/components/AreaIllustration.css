@@ -41,3 +41,18 @@
   height: 100%;
   object-fit: cover;
 }
+
+/* Variante "inteira": a arte tem título e legendas (Marcos do
+   Desenvolvimento, 27/12/2026), então não pode ser recortada. A faixa segue
+   a proporção da imagem (960 × 536) e fica limitada em telas largas. */
+.np-area-illustration.np-area-illustration--full {
+  height: auto;
+  aspect-ratio: 960 / 536;
+  max-width: 52rem;
+  margin-inline: auto;
+  background: hsl(var(--card));
+}
+
+.np-area-illustration--full .np-area-illustration-img {
+  object-fit: contain;
+}

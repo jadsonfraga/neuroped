@@ -131,6 +131,7 @@ const DyslexiaRiskPage = lazy(() => import("@/pages/dyslexia-risk"));
 const TestesDiretosPage = lazy(() => import("@/pages/sonda-dez-daily"));
 const TestesReconhecimentoPage = lazy(() => import("@/pages/teste-reconhecimento-visual"));
 const TestesCognitivosPage = lazy(() => import("@/pages/testes-cognitivos-faixa-etaria"));
+const CognitivaPage = lazy(() => import("@/pages/cognitiva"));
 const AmandaPage = lazy(() => import("@/features/amanda/Amanda"));
 const SuperpowersPage = lazy(() => import("@/features/superpowers/SuperpowersPage"));
 const SuperpowersToolPage = lazy(() => import("@/features/superpowers/SuperpowersToolPage"));
@@ -266,8 +267,15 @@ const CommandPalette = lazy(() =>
 );
 
 function LoadingSpinner() {
+  // O esqueleto é decorativo (aria-hidden) e muito claro sobre o fundo creme:
+  // na carga de uma tela pesada (escalas, laudo) parecia tela em branco por
+  // vários segundos. O aviso textual diz que a página está a caminho e é
+  // anunciado por leitores de tela (auditoria 23/12/2026, P2).
   return (
     <div className="py-2">
+      <p role="status" aria-live="polite" className="mb-3 text-sm text-muted-foreground">
+        Carregando a página…
+      </p>
       <SkeletonShimmer variant="page" />
     </div>
   );
@@ -433,6 +441,7 @@ function AppRouter({ professionalLogoutLanding }: { professionalLogoutLanding: b
             <Route path="/testes-diretos" component={TestesDiretosPage} />
             <Route path="/testes-reconhecimento" component={TestesReconhecimentoPage} />
             <Route path="/testes-cognitivos" component={TestesCognitivosPage} />
+            <Route path="/cognitiva" component={CognitivaPage} />
             <Route path="/atividades-guiadas/:atividade" component={AtividadesGuiadas} />
             <Route path="/atividades-guiadas" component={AtividadesGuiadas} />
             <Route path="/amanda" component={AmandaPage} />
@@ -696,6 +705,12 @@ function getCurrentHashPath(): string {
 function canSkipSplash(): boolean {
   if (typeof window === "undefined") return false;
   if (getCurrentHashPath() !== "/") return true;
+  // Aviso legal pendente: o portão cobre a tela inteira assim que o App
+  // monta (fica acima do splash na pilha visual). Esperar a duração
+  // mínima do splash (~1,1s) para só então revelar o aviso atrasava o
+  // LCP da primeira visita sem mostrar nada a mais ao visitante — com o
+  // aviso pendente, o splash é pulado e o aviso entra no primeiro render.
+  if (!hasAcceptedLegalNotice()) return true;
   try {
     return localStorage.getItem("neuroped:onboarding-seen") === "1";
   } catch {
@@ -784,9 +799,13 @@ function App() {
   // Capa de entrada obrigatória: só para quem entra pela porta da frente
   // (raiz), uma vez por sessão, depois do splash — links profundos nunca
   // passam por ela.
-  const coverVisible = splashComplete && enteredAtRoot && !coverDismissed;
+  // Uma janela por vez: com o aviso legal pendente, a capa espera o aceite
+  // (antes as duas abriam juntas como diálogos modais sobrepostos).
+  const coverVisible = splashComplete && legalAccepted && enteredAtRoot && !coverDismissed;
+  // O tour "Bem-vindo" espera a capa fechar: antes os dois abriam juntos,
+  // um por trás do outro.
   const onboardingVisible =
-    splashComplete && legalAccepted && showOnboarding && isRootRoute;
+    splashComplete && legalAccepted && showOnboarding && isRootRoute && !coverVisible;
   const auxiliarySurfacesVisible =
     splashComplete && legalAccepted && !onboardingVisible;
 

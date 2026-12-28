@@ -375,6 +375,13 @@ const baseNavSections: NavSection[] = [
         description: "Visual, fala/leitura, letras/escrita e números · 1–19 anos",
       },
       {
+        href: "/cognitiva",
+        label: "NeuroPed COGNITIVA",
+        icon: Brain,
+        tone: "priority",
+        description: "Bateria lúdica por idade · em revisão clínica · liga por clínica",
+      },
+      {
         href: "/por-faixa-etaria",
         label: "Leitura e ditado",
         icon: PenLine,

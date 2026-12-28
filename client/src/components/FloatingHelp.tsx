@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
   Accessibility,
@@ -17,7 +17,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 
 /**
@@ -37,8 +36,16 @@ import {
  * Preferências e tour continuam sendo componentes próprios — o handoff por
  * evento preserva foco e Escape —, mas do ponto de vista de quem usa é um
  * sistema só.
+ *
+ * O gatilho NÃO mora mais aqui (Missão Visual V2, Lote A, causa S1): como
+ * botão flutuante `fixed` no canto inferior, ele repousava sobre texto do
+ * corpo em qualquer página rolável. Quem abre esta superfície são os
+ * gatilhos do chrome do shell (cabeçalho móvel e rodapé da sidebar, em
+ * `Layout.tsx`), que têm espaço reservado e nunca cobrem conteúdo — o
+ * diálogo é aberto pelo evento abaixo e devolve o foco ao gatilho usado.
  */
 
+const OPEN_ASSISTANCE_EVENT = "neuroped:open-assistance";
 const OPEN_TOUR_EVENT = "neuroped:open-tour";
 const OPEN_PREFERENCES_EVENT = "neuroped:open-preferences";
 
@@ -120,10 +127,25 @@ function Section({
 
 export function FloatingHelp() {
   const [open, setOpen] = useState(false);
-  const helpTriggerRef = useRef<HTMLButtonElement>(null);
+  const helpTriggerRef = useRef<HTMLElement | null>(null);
   const pendingSurfaceRef = useRef<string | null>(null);
   const [location] = useLocation();
   const contextual = contextualHelpFor(location);
+
+  // Abertura a partir dos gatilhos do shell (Layout): o evento carrega o
+  // elemento que abriu para o foco voltar exatamente a ele no fechamento.
+  useEffect(() => {
+    const onOpenAssistance = (event: Event) => {
+      const trigger = (event as CustomEvent<{ trigger?: HTMLElement }>).detail
+        ?.trigger;
+      helpTriggerRef.current =
+        trigger ?? (document.activeElement as HTMLElement | null);
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_ASSISTANCE_EVENT, onOpenAssistance);
+    return () =>
+      window.removeEventListener(OPEN_ASSISTANCE_EVENT, onOpenAssistance);
+  }, []);
 
   function openAuxiliarySurface(eventName: string) {
     pendingSurfaceRef.current = eventName;
@@ -132,29 +154,23 @@ export function FloatingHelp() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <button
-          type="button"
-          ref={helpTriggerRef}
-          className="fixed bottom-6 right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-border/80 bg-card/95 text-foreground shadow-[0_12px_30px_-16px_hsl(var(--foreground)/0.5)] backdrop-blur transition hover:-translate-y-0.5 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:right-5 print:hidden"
-          aria-label="Abrir a central de assistência do NeuroPed"
-          data-testid="button-floating-help"
-        >
-          <HelpCircle className="h-5 w-5" aria-hidden="true" />
-        </button>
-      </DialogTrigger>
       <DialogContent
         className="max-h-[85vh] max-w-md overflow-y-auto rounded-2xl"
         data-testid="help-dialog"
         onCloseAutoFocus={(event) => {
           const eventName = pendingSurfaceRef.current;
-          if (!eventName) return;
-
-          pendingSurfaceRef.current = null;
-          event.preventDefault();
-          // O gatilho vira o ponto de retorno da próxima superfície.
-          helpTriggerRef.current?.focus();
-          window.dispatchEvent(new Event(eventName));
+          if (eventName) {
+            pendingSurfaceRef.current = null;
+            event.preventDefault();
+            // O gatilho vira o ponto de retorno da próxima superfície.
+            helpTriggerRef.current?.focus();
+            window.dispatchEvent(new Event(eventName));
+            return;
+          }
+          if (helpTriggerRef.current) {
+            event.preventDefault();
+            helpTriggerRef.current.focus();
+          }
         }}
       >
         <DialogHeader>

@@ -5,6 +5,7 @@ import {
   COGNITIVA_SCREEN_MIN_MONTHS,
   COGNITIVA_VALIDATION,
   COGNITIVA_VERSION,
+  cognitivaActivitiesForMonths,
   cognitivaBandForMonths,
   cognitivaBands,
   cognitivaCatalog,
@@ -19,6 +20,7 @@ import {
 } from "../../shared/cognitiva";
 import { clinicFeatureDefault } from "../../shared/clinicFeatures";
 import { clinicalEventInputSchema } from "../../shared/clinical-core";
+import { buildActivityPlan } from "../../client/src/features/cognitiva/plans";
 
 const read = (path: string) => readFileSync(path, "utf8");
 
@@ -44,6 +46,66 @@ test("as 17 faixas do Circuito Amanda 60 cobrem 0 a 239 meses sem lacuna", () =>
   assert.equal(cognitivaScreenLevel(35), -1);
   assert.equal(cognitivaScreenLevel(36), 0);
   assert.equal(cognitivaScreenLevel(239), 7);
+});
+
+test("toda faixa tem atividade e todo plano é jogável e coerente", () => {
+  for (const band of cognitivaBands) {
+    for (const months of [band.min, band.max]) {
+      const list = cognitivaActivitiesForMonths(months);
+      assert.ok(list.length > 0, `faixa ${band.label} sem atividade`);
+      if (months < COGNITIVA_SCREEN_MIN_MONTHS) assert.ok(list.every((entry) => entry.mechanic === "observe"), `${months} meses: só observação`);
+      for (const entry of list) {
+        const level = cognitivaScreenLevel(months);
+        for (const seed of [1, 42, 9999]) {
+          const built = buildActivityPlan(entry.id, months, level, seed);
+          assert.ok(built.instruction.length > 10 && built.adultNote.includes("Interrompa"), `${entry.id}: instrução e critério de interrupção`);
+          const plan = built.plan;
+          assert.equal(plan.mechanic, entry.mechanic, `${entry.id}: mecânica do catálogo`);
+          switch (plan.mechanic) {
+            case "observe":
+              assert.ok(plan.items.length >= 3, `${entry.id} ${band.label}: itens de observação`);
+              break;
+            case "choice":
+              assert.ok(plan.items.length >= 4, entry.id);
+              for (const item of plan.items) {
+                const ids = item.options.map((option) => option.id);
+                assert.ok(ids.length >= 2, `${entry.id}/${item.id}: alternativas`);
+                assert.equal(new Set(ids).size, ids.length, `${entry.id}/${item.id}: alternativas únicas`);
+                assert.equal(ids.filter((id) => id === item.answer).length, 1, `${entry.id}/${item.id}: uma única resposta esperada`);
+              }
+              break;
+            case "stream":
+              assert.ok(plan.stimuli.some((stimulus) => stimulus.target), entry.id);
+              break;
+            case "search":
+              for (const round of plan.rounds) assert.ok(round.cells.some((cell) => cell.target) && round.cells.some((cell) => !cell.target), entry.id);
+              break;
+            case "switch":
+              assert.ok(plan.phases.length >= 2 && plan.phases[0].rule !== plan.phases[1].rule, `${entry.id}: há mudança de regra`);
+              break;
+            case "span":
+              assert.ok(plan.startLength >= 2 && plan.maxLength <= plan.positions, entry.id);
+              break;
+            case "recall":
+              assert.equal(plan.blocks, 3, `${entry.id}: três tentativas para a curva`);
+              assert.equal(new Set([...plan.list, ...plan.distractors].map((item) => item.label)).size, plan.list.length * 2);
+              break;
+            case "sequence":
+              for (const puzzle of plan.puzzles) assert.ok(puzzle.steps.length >= 3, entry.id);
+              break;
+            case "shelves":
+              assert.ok(plan.shelves.some((shelf) => shelf.coupon), `${entry.id}: memória prospectiva`);
+              for (const item of plan.list) assert.ok(plan.shelves.some((shelf) => shelf.items.some((value) => value.label === item.label)), `${entry.id}: item da lista em algum corredor`);
+              break;
+          }
+        }
+      }
+    }
+  }
+});
+
+test("mesma semente gera o mesmo plano", () => {
+  assert.deepEqual(buildActivityPlan("ilha-numeros", 96, cognitivaScreenLevel(96), 7), buildActivityPlan("ilha-numeros", 96, cognitivaScreenLevel(96), 7));
 });
 
 const trial = (overrides: Partial<CognitivaTrial>): CognitivaTrial => ({
@@ -138,4 +200,13 @@ test("servidor: chave por clínica desligada por padrão e conferida depois da m
   assert.match(events, /COGNITIVA_DISABLED/);
   assert.match(read("functions/api/clinical-core/index.ts"), /COGNITIVA_LIVE_ONLY/);
   assert.match(read("functions/api/live/intelligence.ts"), /delete summaryPayload\.cognitiva/);
+});
+
+test("telas e conteúdo não citam baterias protegidas nem prometem escore", () => {
+  const sources = ["client/src/features/cognitiva/plans.ts", "client/src/features/cognitiva/Runner.tsx", "client/src/features/cognitiva/Cognitiva.tsx"].map(read).join("\n");
+  for (const name of ["CANTAB", "NIH Toolbox", "NEPSY", "KiTAP", "WISC", "WPPSI", "Raven", "CogState", "Penn CNB", "TEA-Ch", "NEUPSILIN", "BENCI", "EPELI"]) {
+    assert.ok(!sources.includes(name), `nome de bateria protegida no app: ${name}`);
+  }
+  assert.ok(!/\bQI\b|percentil\s+\d|idade equivalente de/i.test(sources.replace(/sem escore, percentil ou diagnóstico/g, "")), "nenhuma saída normativa");
+  assert.match(read("client/src/features/cognitiva/Cognitiva.tsx"), /COGNITIVA_STATUS_LABEL/);
 });

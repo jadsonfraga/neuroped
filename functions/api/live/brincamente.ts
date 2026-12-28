@@ -1,6 +1,8 @@
 import {
   allBrincaActivities,
   brincaActivityById,
+  brincaAgeMonths,
+  releasedBrincaActivities,
   type BrincaOutcome,
 } from "../../../shared/brincamente";
 import { getContextUser } from "../auth/_authorization";
@@ -69,6 +71,33 @@ async function scope(
   return { db, user, clinicId, patientId };
 }
 
+/**
+ * Idade da criança em meses completos, do perfil do prontuário — a mesma
+ * fonte que o lado da família usa para filtrar as brincadeiras liberadas.
+ * Sem data de nascimento legível, devolve null (a família não veria nada).
+ */
+async function loadPatientAgeMonths(
+  db: D1Database,
+  env: BrincamenteEnv,
+  clinicId: string,
+  patientId: string,
+): Promise<number | null> {
+  const patient = await db
+    .prepare(`SELECT profile_encrypted FROM live_patients WHERE id = ? AND clinic_id = ? LIMIT 1`)
+    .bind(patientId, clinicId)
+    .first<{ profile_encrypted: string }>()
+    .catch(() => null);
+  if (!patient) return null;
+  const profile = await decryptClinicalJson<{ birthDate?: string | null }>(
+    env,
+    clinicId,
+    `patient-profile:${patientId}`,
+    patient.profile_encrypted,
+  ).catch(() => null);
+  if (!profile?.birthDate) return null;
+  return brincaAgeMonths(profile.birthDate, new Date());
+}
+
 interface ReleaseRow {
   id: string;
   activity_id: string;
@@ -107,8 +136,10 @@ export const onRequestGet: PagesFunction<BrincamenteEnv> = async (ctx) => {
         )
         .bind(s.clinicId, s.patientId)
         .all<ReleaseRow>();
+      const ageMonths = await loadPatientAgeMonths(s.db, ctx.env, s.clinicId, s.patientId);
       return tenantJson({
         data: {
+          ageMonths,
           activities: catalogSummary(),
           releases: (rows.results ?? []).map((r) => ({
             id: r.id,
@@ -179,6 +210,28 @@ export const onRequestPost: PagesFunction<BrincamenteEnv> = async (ctx) => {
   try {
     const s = await scope(ctx, b.clinicId, b.patientId, "release");
     if (s instanceof Response) return s;
+    // Escrita e leitura concordam: o lado da família só mostra e aceita
+    // relato das brincadeiras dentro da faixa etária da criança (predicado
+    // único de shared/brincamente). Liberar fora da faixa criava uma
+    // liberação morta — o painel confirmava "liberada" e a família via
+    // "nenhuma brincadeira liberada" (reproduzido em produção, 21/12/2026).
+    // A recusa é atômica: com qualquer item fora da faixa, nada é gravado.
+    const ageMonths = await loadPatientAgeMonths(s.db, ctx.env, s.clinicId, s.patientId);
+    if (ageMonths === null) {
+      return brincamenteInvalid(
+        "Cadastre a data de nascimento da criança no prontuário para liberar brincadeiras: sem a idade, a família não veria a liberação.",
+      );
+    }
+    const visibleIds = new Set(
+      releasedBrincaActivities(ageMonths, activityIds as string[]).map((a) => a.id),
+    );
+    const outOfBand = (activityIds as string[]).filter((id) => !visibleIds.has(id));
+    if (outOfBand.length > 0) {
+      const titles = outOfBand.map((id) => brincaActivityById(id)?.title ?? id).join(", ");
+      return brincamenteInvalid(
+        `Fora da faixa etária desta criança: ${titles}. A família não veria essa liberação; escolha brincadeiras da faixa dela.`,
+      );
+    }
     const now = new Date().toISOString();
     const existing = await s.db
       .prepare(

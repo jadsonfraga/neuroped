@@ -1,7 +1,9 @@
 // Contrato estático do Roteiro da Amanda (v2) no Filtro de Escalas:
 // (a) o painel está montado no topo da página do Filtro, logo após o header e
 //     antes das métricas, com as 9 seções do roteiro e o portão de perfil
-//     dentro do componente;
+//     dentro do componente; nasce recolhido por padrão (Lote B da Missão
+//     Visual V2 — a ferramenta vem primeiro, item H2 da Régua V2) e abre
+//     inteiro pelo botão "Mostrar roteiro";
 // (b) varredura de client/src: só a página do Filtro importa o painel —
 //     nenhuma tela de criança, família ou pública o referencia;
 // (c) os marcos do motor do Filtro seguem intactos e o teste está encadeado
@@ -58,8 +60,9 @@ for (const phrase of guidePhrases) {
 }
 
 // (a) Portão de perfil dentro do componente: papéis de condução + modo local,
-//     abre visível a cada entrada (useState(true)) e some por completo fora do
-//     portão (return null) — reader/visitor nunca veem.
+//     nasce recolhido a cada entrada (useState(false) — Lote B da Missão
+//     Visual V2: a ferramenta vem primeiro e o guia abre por um toque) e some
+//     por completo fora do portão (return null) — reader/visitor nunca veem.
 assert.ok(panel.includes('from "@/contexts/AuthContext"'), "painel deve usar useAuth");
 assert.ok(panel.includes("useAuth()"), "painel deve ler a sessão via useAuth()");
 assert.ok(
@@ -68,7 +71,8 @@ assert.ok(
 );
 assert.ok(panel.includes('accessMode !== "local"'), "portão deve considerar o modo local da clínica");
 assert.ok(panel.includes("return null"), "fora do portão o painel não renderiza nada");
-assert.ok(panel.includes("useState(true)"), "painel abre visível a cada entrada na tela");
+assert.ok(panel.includes("useState(false)"), "painel nasce recolhido a cada entrada na tela (guia a um toque, ferramenta primeiro)");
+assert.ok(!panel.includes("useState(true)"), "painel não pode voltar a nascer aberto (empurra a ferramenta para fora do 1º viewport)");
 assert.ok(
   panel.includes('data-testid="roteiro-amanda-panel"'),
   "painel deve expor data-testid estável",

@@ -50,4 +50,39 @@ const popEnd = css.indexOf("}", css.indexOf("}", popStart) + 1);
 const popBlock = css.slice(popStart, popEnd);
 assert.ok(!/opacity/.test(popBlock), "pt-pop-in não pode animar opacity — entrada é só movimento (transform)");
 
+// Regressão 23/12/2026 — passo 2 (growth) sem os SUJEITOS que a cena anuncia.
+// A aria-label da cena promete "bebê, criança pequena, criança maior e
+// adolescente", mas o desenho só tinha a escadinha abstrata (barras, pontos,
+// caminho tracejado e nuvem): nenhuma figura de criança existia na cena, em
+// nenhum estado, claro ou escuro — provado nos bytes servidos em produção
+// (build 2d999765) e em renderização com animações congeladas no frame 0.
+// As demais cenas têm sujeitos figurativos estáticos (mascote nos passos 1
+// e 6, prancheta no 3, pasta no 4, gráfico no 5); só a do passo 2 não tinha.
+// Contrato: a cena "growth" desenha as 4 figuras (.pt-kid) como elementos
+// estáticos, visíveis no estado-base — sem animação de entrada e sem
+// qualquer portão de visibilidade (opacity/dash) sobre elas.
+const growthStart = tsx.indexOf('case "growth"');
+assert.notEqual(growthStart, -1, 'a cena "growth" precisa existir');
+const growthEnd = tsx.indexOf('case "checklist"', growthStart);
+assert.ok(growthEnd > growthStart, 'a cena "growth" precisa terminar antes da "checklist"');
+const growthScene = tsx.slice(growthStart, growthEnd);
+const kidCount = (growthScene.match(/className="pt-kid"/g) || []).length;
+assert.equal(
+  kidCount,
+  4,
+  "a cena do passo 2 precisa desenhar as 4 figuras de criança (.pt-kid): bebê engatinhando, criança pequena, criança maior e adolescente",
+);
+assert.ok(
+  !/className="pt-kid[^"]*(pt-heart|pt-step-dot|pt-chart-dot|pt-check|pt-bubble)/.test(growthScene),
+  "as figuras .pt-kid não podem herdar classe de animação/portão de outra classe de cena",
+);
+if (css.includes(".pt-kid")) {
+  const kidRule = baseRule(".pt-kid");
+  assert.ok(
+    !/opacity\s*:|animation\s*:/.test(kidRule),
+    ".pt-kid precisa ser estática no estado-base (sem opacity/animation na regra-base)",
+  );
+}
+
 console.log("✓ Tour dos Pais: sujeitos das cenas visíveis no estado-base; entrada sem portão de visibilidade");
+console.log("✓ Tour dos Pais: passo 2 desenha as 4 figuras de criança (.pt-kid) estáticas e visíveis no estado-base");

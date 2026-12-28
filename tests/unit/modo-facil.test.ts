@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { EASY_OUTCOME_LABEL, MANUAL_TAP_MIN_GAP_MS, acceptManualTap, buildEasyReport, easyCounts, localIsoDate, type EasyRecord } from "../../client/src/components/jogo-facil/easyReport";
+import { EASY_OUTCOME_LABEL, MANUAL_TAP_MIN_GAP_MS, acceptManualTap, buildDescriptiveReport, buildEasyReport, easyCounts, localIsoDate, type EasyRecord } from "../../client/src/components/jogo-facil/easyReport";
 
 const read = (path: string) => readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 const engine = read("client/src/components/jogo-facil/EasyGame.tsx");
@@ -64,6 +64,41 @@ test("Sonda 10: aba Modo Fácil usa o banco objetivo (1 a 19 anos), sem a trilha
   assert.ok(easyBlock, "ramo objetivo isolado da aplicação guiada");
   assert.doesNotMatch(easyBlock, /band\.missions|SondaDigitalActivity|s\.activity/);
   assert.doesNotMatch(sondaActivity, /jogo-facil|EasyGame|Acertou/);
+});
+
+test("registro descritivo: toque e resposta prevista por item, sem Certo/Errado nem soma de acertos", () => {
+  const objectiveRecords: EasyRecord[] = [
+    { id: "x1", group: "Figuras", title: "Onde está o gato?", outcome: "acertou", auto: true, chosen: "🐱", correct: "🐱" },
+    { id: "x2", group: "Números", title: "Quanto é 2 + 1?", outcome: "nao", auto: true, chosen: "4", correct: "3" },
+    { id: "x3", group: "Leitura", title: "Qual palavra?", outcome: "pulou", auto: false },
+  ];
+  const report = buildDescriptiveReport({ title: "OBS-10", ageLabel: "7 anos", nature: "Natureza.", records: objectiveRecords, totalSteps: 10, date: "2026-12-21" });
+  assert.equal(report, buildEasyReport({ title: "OBS-10", ageLabel: "7 anos", nature: "Natureza.", records: objectiveRecords, totalSteps: 10, objective: true, audience: "descritivo", date: "2026-12-21" }));
+  assert.match(report, /^OBS-10 · Modo Fácil \(registro descritivo\)/);
+  assert.match(report, /NÃO É ESCORE, PERCENTIL NEM DIAGNÓSTICO/);
+  assert.match(report, /Itens previstos: 10 · Com resposta: 2 · Sem resposta: 1/);
+  assert.match(report, /1\. \[Figuras\] Onde está o gato\? — tocou: 🐱 · resposta do item: 🐱/);
+  assert.match(report, /2\. \[Números\] Quanto é 2 \+ 1\? — tocou: 4 · resposta do item: 3/);
+  assert.match(report, /3\. \[Leitura\] Qual palavra\? — sem resposta/);
+  assert.doesNotMatch(report, /\bCerto\b|\bErrado\b|Acertou|Não acertou|certo: |acertos?\b/i);
+});
+
+test("motor: ramo descritivo sem cores de desempenho, contagem de acertos nem estrela", () => {
+  const start = engine.indexOf("function DescriptiveResults(");
+  const end = engine.indexOf("export default function EasyGame(", start);
+  assert.ok(start > 0 && end > start, "componente descritivo ausente");
+  const branch = engine.slice(start, end);
+  assert.doesNotMatch(branch, /emerald|rose|count-acertou|count-nao|label\[|Certo|Errado|StarCounter/);
+  assert.match(engine, /\{!descriptive && <StarCounter /);
+  assert.match(engine, /descriptive \? "Registrado\. Toque em Próximo\." : NEUTRAL_CHEERS/);
+});
+
+test("OBS-10: Modo Fácil é registro descritivo, sem certo/errado, joguinho nem estrela", () => {
+  assert.match(obs10, /audience="descritivo"/);
+  assert.match(obs10, /objectiveNature\("obs10", "descritivo"\)/);
+  const tabs = obs10.slice(obs10.indexOf('data-testid="obs10-track-tabs"'), obs10.indexOf("if (fases) {"));
+  assert.doesNotMatch(tabs, /joguinho|[Cc]erto\/errado no fim|registra certo ou errado/);
+  assert.match(tabs, /sem certo\/errado nem soma/);
 });
 
 test("OBS-10: aba Modo Fácil usa o banco objetivo, sem tarefas práticas, kit, câmera ou prono", () => {

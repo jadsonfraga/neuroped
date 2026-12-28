@@ -263,8 +263,10 @@ export function AssinaturaIcpPanel({ buildPdf, filename, signerName, location, r
         setOkMsg("PDF gerado (sem assinatura).");
       }
       await gerarComprovante(bytes);
-    } catch {
-      setErro("Falha ao gerar o PDF do documento.");
+    } catch (error) {
+      // O gerador recusa com motivo claro (texto não aprovado, QA, registro
+      // profissional ausente): mostrar o motivo em vez da falha genérica.
+      setErro(error instanceof Error && error.message ? error.message : "Falha ao gerar o PDF do documento.");
     } finally { setBusy(""); }
   }
 

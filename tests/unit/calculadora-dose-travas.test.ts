@@ -13,6 +13,8 @@ import {
   calcResult,
   doseCalculationSummary,
   doseKindLabel,
+  formatAgeYears,
+  medicationReviewStatus,
   maxDosePerKg,
   medications,
   parseAge,
@@ -71,6 +73,26 @@ const fingerprint = medications
 const baseline = readFileSync(new URL("./fixtures/calculadora-dose-base-2026-12-12.txt", import.meta.url), "utf8").trim();
 assert.equal(fingerprint, baseline, "valor de dose mudou: só com revisão assinada do Dr. Jadson");
 
+// Auditoria 23/12/2026, P0: fonte e revisão por fármaco. Nenhum fármaco pode
+// aparecer com fonte ou revisão inventada; só a revisão assinada as preenche.
+for (const m of medications) {
+  assert.equal(m.review, undefined, `${m.name}: fonte/revisão só entra pela revisão assinada`);
+  const st = medicationReviewStatus(m);
+  assert.equal(st.reviewed, false, `${m.name} não pode constar como revisado`);
+  assert.equal(st.sourceLabel, "Fonte deste fármaco: não registrada");
+}
+assert.equal(medicationReviewStatus(valproato).openFlags, 3);
+assert.equal(medicationReviewStatus(valproato).reviewLabel, "Revisão médica pendente · 3 pendências abertas");
+assert.equal(medicationReviewStatus(med("Levetiracetam")).reviewLabel, "Revisão médica pendente");
+// Fonte, revisor e data completos e sem pendência: só aí conta como revisado.
+const revisado = { ...med("Levetiracetam"), review: { source: "S", reviewedBy: "R", reviewedAt: "2027-01-01" } };
+assert.equal(medicationReviewStatus(revisado).reviewed, true);
+assert.equal(medicationReviewStatus({ ...revisado, review: { ...revisado.review, reviewedAt: null } }).reviewed, false);
+assert.equal(medicationReviewStatus({ ...valproato, review: revisado.review }).reviewed, false, "pendência aberta impede revisado");
+assert.equal(formatAgeYears(1), "1 ano");
+assert.equal(formatAgeYears(1 / 12), "1 mês");
+assert.equal(formatAgeYears(8), "8 anos");
+
 // A página exige a idade e mostra a trava.
 const page = readFileSync(new URL("../../client/src/pages/calculadora-dose.tsx", import.meta.url), "utf8");
 assert.match(page, /data-testid="input-age"/);
@@ -78,5 +100,7 @@ assert.match(page, /!ageInput\.ok\) return null/);
 assert.match(page, /data-testid="dose-age-lock"/);
 assert.match(page, /data-testid="dose-base-meta"/);
 assert.match(page, /roundVolumeForDisplay\(intake\.volumePerIntake/);
+assert.match(page, /data-testid="med-review-status"/);
+assert.match(page, /data-testid="dose-review-status"/);
 
 console.log("calculadora-dose-travas: idade obrigatória, trava por idade da base, mg/kg do teto, volume 0,1 mL, base versionada e valores intactos OK");

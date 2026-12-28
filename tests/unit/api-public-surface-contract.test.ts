@@ -31,6 +31,8 @@ const APPROVED_PUBLIC = [
   "/api/auth/forgot-password",
   "/api/auth/login",
   "/api/auth/logout",
+  // Segunda etapa do login com segundo fator: exige o desafio de uso único do login.
+  "/api/auth/mfa/verify",
   "/api/auth/refresh",
   "/api/auth/resend-verification",
   "/api/auth/reset-password",

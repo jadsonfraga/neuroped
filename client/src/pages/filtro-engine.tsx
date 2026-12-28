@@ -453,18 +453,29 @@ const INTENT_LABEL: Record<FilterQueryRespondent, string> = {
   clinico: "Observação do clínico",
 };
 
+// Nome acessível dos chips com contador. Começa pelo texto visível (rótulo +
+// número), como pede a WCAG 2.5.3, e termina com a descrição completa.
+function chipName(visible: string, n: number | undefined, detail: string) {
+  const count = n === undefined ? "" : ` ${n} ${n === 1 ? "escala" : "escalas"}`;
+  return `${visible}${count} · ${detail}`;
+}
+
 // Contador discreto dentro dos botões de faceta ("quantos resultados se eu
 // escolher isto?"). Padrão Baymard: contagem viva por opção, opção zerada
 // continua clicável mas avisa visualmente.
 function CountBadge({ n }: { n: number | undefined }) {
   if (n === undefined) return null;
+  // O espaço separa o número do rótulo como palavra própria no texto visível.
   return (
-    <span
-      aria-label={`${n} ${n === 1 ? "escala" : "escalas"}`}
-      className={`ml-1 inline-flex min-w-[1.35rem] items-center justify-center rounded-full px-1 text-[9px] font-black tabular-nums ${n === 0 ? "bg-muted text-muted-foreground/60" : "bg-primary/10 text-primary"}`}
-    >
-      {n}
-    </span>
+    <>
+      {" "}
+      <span
+        aria-label={`${n} ${n === 1 ? "escala" : "escalas"}`}
+        className={`ml-1 inline-flex min-w-[1.35rem] items-center justify-center rounded-full px-1 text-[9px] font-black tabular-nums ${n === 0 ? "bg-muted text-muted-foreground/60" : "bg-primary/10 text-primary"}`}
+      >
+        {n}
+      </span>
+    </>
   );
 }
 
@@ -2427,7 +2438,7 @@ export default function FiltroPage() {
                     key={age.id}
                     type="button"
                     aria-pressed={selectedAge === age.id}
-                    aria-label={`Faixa etária ${age.label}`}
+                    aria-label={chipName(age.label, facetCounts?.faixa[age.id], `Faixa etária ${age.label}`)}
                     onClick={() => {
                       setExactAge({ years: "", months: "" });
                       setSelectedAge((v) => (v === age.id ? null : age.id));
@@ -2553,7 +2564,7 @@ export default function FiltroPage() {
                   key="crianca"
                   type="button"
                   aria-pressed={selectedRespondente === "teste_direto_crianca"}
-                  aria-label="Direto — respondente: criança (teste direto preenchível)"
+                  aria-label={chipName("Direto", facetCounts?.respondente.teste_direto_crianca, "Direto — respondente: criança (teste direto preenchível)")}
                   onClick={() =>
                     setSelectedRespondente((v) =>
                       v === "teste_direto_crianca"
@@ -2571,7 +2582,7 @@ export default function FiltroPage() {
                   key="pais"
                   type="button"
                   aria-pressed={selectedRespondente === "pais"}
-                  aria-label="Respondente: pais ou cuidador"
+                  aria-label={chipName("Pais", facetCounts?.respondente.pais, "Respondente: pais ou cuidador")}
                   onClick={() =>
                     setSelectedRespondente((v) =>
                       v === "pais" ? null : "pais",
@@ -2587,7 +2598,7 @@ export default function FiltroPage() {
                   key="professor"
                   type="button"
                   aria-pressed={selectedRespondente === "professor"}
-                  aria-label="Respondente: professor ou escola"
+                  aria-label={chipName("Escola", facetCounts?.respondente.professor, "Respondente: professor ou escola")}
                   onClick={() =>
                     setSelectedRespondente((v) =>
                       v === "professor" ? null : "professor",
@@ -2603,7 +2614,7 @@ export default function FiltroPage() {
                   key="clinico"
                   type="button"
                   aria-pressed={selectedRespondente === "clinico"}
-                  aria-label="Respondente: clínico (observação direta)"
+                  aria-label={chipName("Clínico", facetCounts?.respondente.clinico, "Respondente: clínico (observação direta)")}
                   onClick={() =>
                     setSelectedRespondente((v) =>
                       v === "clinico" ? null : "clinico",
@@ -2627,7 +2638,7 @@ export default function FiltroPage() {
                   key="verbal"
                   type="button"
                   aria-pressed={selectedCommunication === "verbal"}
-                  aria-label="Fala — comunicação: criança verbal"
+                  aria-label={chipName("Fala", facetCounts?.comunicacao.verbal, "Fala — comunicação: criança verbal")}
                   onClick={() =>
                     setSelectedCommunication((v) =>
                       v === "verbal" ? null : "verbal",
@@ -2643,7 +2654,7 @@ export default function FiltroPage() {
                   key="nonverbal"
                   type="button"
                   aria-pressed={selectedCommunication === "nonverbal"}
-                  aria-label="Comunicação: criança não-verbal"
+                  aria-label={chipName("Não-Verbal", facetCounts?.comunicacao.nonverbal, "Comunicação: criança não-verbal")}
                   onClick={() =>
                     setSelectedCommunication((v) =>
                       v === "nonverbal" ? null : "nonverbal",
@@ -2667,7 +2678,7 @@ export default function FiltroPage() {
                   key="literate"
                   type="button"
                   aria-pressed={selectedLiteracy === "literate"}
-                  aria-label="Alfabetização: criança alfabetizada"
+                  aria-label={chipName("Alfabetizada", facetCounts?.alfabetizacao.literate, "Alfabetização: criança alfabetizada")}
                   onClick={() =>
                     setSelectedLiteracy((v) =>
                       v === "literate" ? null : "literate",
@@ -2683,7 +2694,7 @@ export default function FiltroPage() {
                   key="preliterate"
                   type="button"
                   aria-pressed={selectedLiteracy === "preliterate"}
-                  aria-label="Pré-Alfab. — alfabetização: criança pré-alfabetizada"
+                  aria-label={chipName("Pré-Alfab.", facetCounts?.alfabetizacao.preliterate, "Pré-Alfab. — alfabetização: criança pré-alfabetizada")}
                   onClick={() =>
                     setSelectedLiteracy((v) =>
                       v === "preliterate" ? null : "preliterate",
@@ -2707,7 +2718,7 @@ export default function FiltroPage() {
                   key="diagnostic"
                   type="button"
                   aria-pressed={selectedAssessmentType === "diagnostic"}
-                  aria-label="Tipo de avaliação: diagnóstico"
+                  aria-label={chipName("Diagnóstico", facetCounts?.finalidade.diagnostic, "Tipo de avaliação: diagnóstico")}
                   onClick={() =>
                     setSelectedAssessmentType((v) =>
                       v === "diagnostic" ? null : "diagnostic",
@@ -2723,7 +2734,7 @@ export default function FiltroPage() {
                   key="monitoring"
                   type="button"
                   aria-pressed={selectedAssessmentType === "monitoring"}
-                  aria-label="Tipo de avaliação: monitorização"
+                  aria-label={chipName("Monitorização", facetCounts?.finalidade.monitoring, "Tipo de avaliação: monitorização")}
                   onClick={() =>
                     setSelectedAssessmentType((v) =>
                       v === "monitoring" ? null : "monitoring",
@@ -2753,7 +2764,7 @@ export default function FiltroPage() {
                     key={bucket.id}
                     type="button"
                     aria-pressed={timeBudget === bucket.minutes}
-                    aria-label={`Tempo disponível: ${bucket.label}`}
+                    aria-label={chipName(bucket.label, facetCounts?.tempo[bucket.id], `Tempo disponível: ${bucket.label}`)}
                     onClick={() => {
                       softTick();
                       setTimeBudget((v) => (v === bucket.minutes ? null : bucket.minutes));
