@@ -1,0 +1,152 @@
+name: Family access D1
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "db/migrations/0053_family_access.sql"
+      - "shared/family-access.ts"
+      - "tests/unit/family-access.test.ts"
+      - "tests/unit/family-access-handlers.test.ts"
+      - "tests/unit/family-access-sql.test.py"
+      - ".github/workflows/family-access-d1.yml"
+  push:
+    branches: [main]
+    paths:
+      - "db/migrations/0053_family_access.sql"
+      - "shared/family-access.ts"
+      - "tests/unit/family-access.test.ts"
+      - "tests/unit/family-access-handlers.test.ts"
+      - "tests/unit/family-access-sql.test.py"
+      - ".github/workflows/family-access-d1.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  # Inclui a ref: execução de pull_request (só valida) não pode ocupar o
+  # único slot pendente e cancelar a migração pendente do main.
+  group: d1-family-access-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-family-access:
+    name: Validate family access
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Configure Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+          npm_config_ignore_scripts: false
+      # Não existe script npm dedicado (test:family-access); estes são os
+      # arquivos exatos que cobrem a 0053 dentro da cadeia test:clinical.
+      - name: Login da Família — testes da área e do contrato SQL
+        run: |
+          node --import tsx --test tests/unit/family-access.test.ts tests/unit/family-evolution.test.ts
+          node --import tsx --test tests/unit/family-access-handlers.test.ts
+          python3 tests/unit/family-access-sql.test.py
+      - name: Bootstrap do schema com todas as migrações
+        run: node tests/unit/schema-bootstrap-contract.test.mjs
+      - name: TypeScript
+        run: npm run check
+
+  migrate-family-access:
+    name: Apply family access migration 0053 to D1
+    needs: validate-family-access
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55 # inclui até 45 min de espera na fila D1
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Configure Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Validate Cloudflare credentials
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          [ -n "$CF_TOKEN" ] || { echo "::error::CLOUDFLARE_API_TOKEN ausente"; exit 1; }
+          [ -n "$CF_ACCOUNT" ] || { echo "::error::CLOUDFLARE_ACCOUNT_ID ausente"; exit 1; }
+      # Fila das escritas D1 sem pending slot: ver scripts/ci/wait-d1-writers.mjs.
+      - name: Aguardar fila de escritas D1 (migration)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MODE: migration
+        run: node scripts/ci/wait-d1-writers.mjs
+      # A 0053 referencia clinics, users e live_patients por FK; sem as três,
+      # aplicar criaria fundação apontando para tabelas inexistentes.
+      - name: Pré-requisitos — clinics, users e live_patients presentes
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx wrangler@4 d1 execute neuroped-db --remote \
+            --command "SELECT COUNT(*) AS prerequisitos FROM sqlite_master WHERE type='table' AND name IN ('clinics','users','live_patients');" \
+            > /tmp/family-access-prereq.txt 2>&1
+          cat /tmp/family-access-prereq.txt
+          if ! grep -qE '(prerequisitos[^0-9]*3[^0-9]|"prerequisitos":\s*3)' /tmp/family-access-prereq.txt; then
+            echo "::error::clinics, users e live_patients precisam existir antes da 0053."
+            exit 1
+          fi
+          echo "Pré-requisitos da 0053 presentes."
+      - name: Preflight — verificar se a 0053 já está aplicada
+        id: preflight
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx wrangler@4 d1 execute neuroped-db --remote \
+            --command "SELECT COUNT(*) AS ja_aplicada FROM sqlite_master WHERE type = 'table' AND name = 'family_access_credentials';" \
+            > /tmp/family-access-preflight.txt 2>&1
+          cat /tmp/family-access-preflight.txt
+          if grep -qE '(ja_aplicada[^0-9]*1[^0-9]|"ja_aplicada":\s*1)' /tmp/family-access-preflight.txt; then
+            echo "aplicada=true" >> "$GITHUB_OUTPUT"
+            echo "0053 já aplicada."
+          else
+            echo "aplicada=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Apply migration 0053
+        if: steps.preflight.outputs.aplicada == 'false'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx wrangler@4 d1 execute neuroped-db --remote --yes \
+            --file=./db/migrations/0053_family_access.sql
+      - name: Verify tables and indexes without reading clinic data
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx wrangler@4 d1 execute neuroped-db --remote \
+            --command "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('family_access_credentials','family_access_reveals','family_access_sessions','family_contact_messages','family_diary_entries','family_uploads','family_access_audit_log')) AS tabelas, (SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name IN ('idx_family_access_patient','idx_family_access_expiry','idx_family_access_session_credential','idx_family_contact_thread','idx_family_diary_patient','idx_family_uploads_patient','idx_family_access_audit_credential')) AS indices;" \
+            > /tmp/family-access-verify.txt 2>&1
+          cat /tmp/family-access-verify.txt
+          if ! grep -qE '(tabelas[^0-9]*7[^0-9]|"tabelas":\s*7)' /tmp/family-access-verify.txt; then
+            echo "::error::tabelas do Login da Família ausentes após a 0053."
+            exit 1
+          fi
+          if ! grep -qE '(indices[^0-9]*7[^0-9]|"indices":\s*7)' /tmp/family-access-verify.txt; then
+            echo "::error::esperados 7 índices da 0053."
+            exit 1
+          fi
+          echo "0053 verificada: tabelas e índices do Login da Família presentes."

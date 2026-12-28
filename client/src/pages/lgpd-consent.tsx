@@ -41,7 +41,7 @@ const CONSENT_BLOCKS = [
     icon: Lock,
     title: "Privacidade",
     short: "Dados informados devem ser usados apenas para finalidade clínica e operacional.",
-    text: "Dados clínicos e respostas de escalas devem ser tratados com sigilo, controle de acesso e finalidade definida. Quando houver backend disponível, os registros seguem o fluxo seguro da plataforma.",
+    text: "Dados clínicos e respostas de escalas devem ser tratados com sigilo, controle de acesso e finalidade definida. Quando o servidor estiver disponível, os registros seguem o fluxo seguro da plataforma.",
     legalBasis: "Art. 7º, II — obrigação legal / Art. 7º, V",
     purpose: "Operação do serviço e direitos do titular",
   },
@@ -268,7 +268,7 @@ export default function LgpdConsentPage() {
       <Card className="border-amber-200/70 bg-amber-50/70 dark:border-amber-900/40 dark:bg-amber-950/20">
         <CardContent className="space-y-4 p-4">
           <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-100">
-            <strong>Importante:</strong> este fluxo não deve travar o app. Caso o backend esteja offline, o aceite é salvo localmente neste dispositivo e o usuário continua navegando. Áreas sensíveis continuam protegidas pelo bloqueio clínico local.
+            <strong>Importante:</strong> este fluxo não deve travar o app. Caso o servidor esteja fora do ar, o aceite é salvo localmente neste dispositivo e o usuário continua navegando. Áreas sensíveis continuam protegidas pelo bloqueio clínico local.
           </p>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <Button variant="ghost" onClick={postpone} className="gap-2">

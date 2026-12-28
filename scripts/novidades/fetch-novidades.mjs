@@ -3,13 +3,13 @@
  * Coletor diário — Novidades em Neuropediatria.
  *
  * Busca artigos recentes no PubMed (NCBI E-utilities, gratuito, sem chave),
- * traduz título e resumo para pt-BR por provedores gratuitos em cadeia
+ * traduz títulos para pt-BR por provedores gratuitos em cadeia
  * (Argos offline → Google Translate → MyMemory) e grava o resultado em
  * client/public/data/novidades.json, mesclado ao acervo já publicado
  * (máx. 30 itens, mais recentes primeiro, sem duplicar PMID).
  *
  * Nenhum texto clínico é criado: só se traduz a fonte, com atribuição.
- * Se todos os tradutores falharem, o item entra com o texto original e
+ * Se todos os tradutores falharem, o título entra no original e
  * `traduzido: false` — a página exibe o selo correspondente.
  *
  * Uso: node scripts/novidades/fetch-novidades.mjs
@@ -41,9 +41,6 @@ const SAIDA = process.env.NOVIDADES_SAIDA
 const DIAS = Number(process.env.NOVIDADES_DIAS ?? 14) || 14;
 const MAX_NOVOS = Number(process.env.NOVIDADES_MAX ?? 40) || 40;
 const EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils";
-const RESUMO_MAX = 2000;
-/** Trecho do resumo enviado à tradução (o cartão exibe resumo curto). */
-const TRADUCAO_RESUMO_MAX = 1200;
 
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -154,7 +151,7 @@ function criarProvedorArgos() {
 
 async function traduzirArtigos(artigos) {
   if (process.env.NOVIDADES_SEM_TRADUCAO === "1") {
-    return artigos.map((a) => ({ ...a, titulo: a.tituloOriginal, resumo: a.resumoOriginal, traduzido: false }));
+    return artigos.map((a) => ({ ...a, titulo: a.tituloOriginal, traduzido: false }));
   }
   const argos = criarProvedorArgos();
   const providers = [argos, { nome: "google", traduzir: googleTranslate }, { nome: "mymemory", traduzir: myMemoryTranslate }];
@@ -164,7 +161,6 @@ async function traduzirArtigos(artigos) {
     const textos = [];
     for (const a of artigos) {
       textos.push(a.tituloOriginal);
-      if (a.resumoOriginal) textos.push(a.resumoOriginal.slice(0, RESUMO_MAX));
     }
     await argos.preparar(textos);
   } else {
@@ -175,10 +171,6 @@ async function traduzirArtigos(artigos) {
   const prontos = [];
   for (const a of artigos) {
     const titulo = await translateWithChain(a.tituloOriginal, providers);
-    let resumo = { texto: a.resumoOriginal, traduzido: false };
-    if (a.resumoOriginal) {
-      resumo = await translateWithChain(a.resumoOriginal.slice(0, TRADUCAO_RESUMO_MAX), providers);
-    }
     prontos.push({
       pmid: a.pmid,
       titulo: titulo.texto,
@@ -186,12 +178,13 @@ async function traduzirArtigos(artigos) {
       autores: a.autores.slice(0, 8),
       periodico: a.periodico,
       dataPublicacao: a.dataPublicacao,
-      resumo: resumo.texto,
-      resumoOriginal: a.resumoOriginal.slice(0, RESUMO_MAX),
       traduzido: titulo.traduzido,
       doi: a.doi,
       url: a.url,
       coletadoEm: hoje,
+      // Marcação de idade da fonte (MeSH → faixas do filtro da família);
+      // sem descritor classificável, o campo nem é emitido (fail-closed).
+      ...(a.faixasEtarias?.length ? { faixasEtarias: a.faixasEtarias } : {}),
     });
     console.log(`• PMID ${a.pmid} — ${titulo.traduzido ? `traduzido (${titulo.provedor})` : "original (sem tradutor disponível)"}`);
     await espera(120);

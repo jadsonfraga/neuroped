@@ -241,6 +241,7 @@ export const onRequestPost: PagesFunction<
     context.env,
     clinicId,
     {
+      includeFamilyReports: true,
       enforceSyncLimits: false,
     },
   );

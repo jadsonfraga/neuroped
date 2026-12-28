@@ -23,7 +23,6 @@ import { useWorkClock } from "@/features/obs10/useWorkClock";
 import { DossierPanel, JourneyMap, Readiness, type ReadinessItem } from "@/features/obs10/Journey";
 import { AgeFromBirthDate, FirstTimeGuide, LiveHelp, NextSteps, OpeningScripts, nextSteps, videoDeliveryDone } from "@/features/obs10/Orientation";
 import { makeDossier, makeScript } from "@/features/obs10/dossier";
-import { StarCounter } from "@/components/aventura";
 import EasyGame, { type EasyStep } from "@/components/jogo-facil/EasyGame";
 import { buildObjectiveSteps, objectiveNature } from "@/components/jogo-facil/ObjectiveStep";
 import { OBJECTIVE_MAX_YEARS, OBJECTIVE_MIN_YEARS, objectiveBandForYears } from "@/components/jogo-facil/objectiveBank";
@@ -291,10 +290,9 @@ export default function PreConsultaObs10Page() {
     if (!printPlainTextDocument({ title: `OBS-10 — roteiro ${selectedBand.label}`, text })) setMessage("Impressão bloqueada pelo navegador. Permita a janela ou use a exportação TXT.");
   }
   const stepObservations = observations.filter((o) => o.phase === step);
-  // Camada de aventura: contagem de blocos com algo registrado. Não é dado
-  // clínico, não entra no registro/dossiê e não mede desempenho — apenas
-  // participação (a criança não vê esta tela, então o herói fica de fora;
-  // só a barra de estrelas acompanha o profissional).
+  // Indicador de navegação: quantos blocos já têm anotação. Não é dado
+  // clínico, não entra no registro/dossiê e não mede desempenho. Texto fixo,
+  // sem estrela nem animação (gamificar a navegação, nunca o desempenho).
   const blocksWithContent = new Set(
     observations.filter(usableObservation).map((o) => o.phase),
   ).size;
@@ -319,7 +317,7 @@ export default function PreConsultaObs10Page() {
   const trackTabs = (
     <div className="obs10-tracks obs10-no-print" role="tablist" aria-label="Modo de aplicação" data-testid="obs10-track-tabs">
       <button type="button" role="tab" aria-selected={fases} className={fases ? "" : "obs10-track-fases"} data-testid="obs10-fases-tab" disabled={tabsLocked} onClick={() => { setTrack("fases"); setMessage(""); }}><strong>🗺️ Fases · mais simples</strong><small>Sem câmera. Cartão por cartão, um toque por resposta; o resultado sai do registro da aplicadora.</small></button>
-      <button type="button" role="tab" aria-selected={easy} className={easy ? "" : "obs10-track-easy"} data-testid="obs10-easy-tab" disabled={tabsLocked} onClick={() => { setTrack("easy"); setMessage("Modo Fácil: informe a idade em anos, leia o enunciado e deixe a criança tocar na tela. O aplicativo registra certo ou errado; toque em Próximo para liberar cada novo item e veja o resultado no fim."); }}><strong>🎮 Modo Fácil · joguinho</strong><small>Tudo na tela, de 1 a 19 anos. A criança toca, o jogo registra e Próximo libera o item seguinte. Certo/errado no fim.</small></button>
+      <button type="button" role="tab" aria-selected={easy} className={easy ? "" : "obs10-track-easy"} data-testid="obs10-easy-tab" disabled={tabsLocked} onClick={() => { setTrack("easy"); setMessage("Modo Fácil: informe a idade em anos, leia o enunciado e deixe a criança tocar na tela. O aplicativo anota o que ela tocou; toque em Próximo para liberar cada novo item. No fim, a lista mostra o toque e a resposta prevista de cada item, sem certo/errado nem soma."); }}><strong>🧩 Modo Fácil · na tela</strong><small>Tudo na tela, de 1 a 19 anos. A criança toca, o aplicativo anota e Próximo libera o item seguinte. Registro descritivo no fim.</small></button>
       <button type="button" role="tab" aria-selected={track === "guided"} disabled={tabsLocked} onClick={() => { setTrack("guided"); setMessage(""); }}><strong>Guia da assistente</strong><small>Primeira aplicação: preparar, ensaiar, aplicar, revisar e entregar, do acolhimento à entrega.</small></button>
       <button type="button" role="tab" aria-selected={direct} disabled={tabsLocked} onClick={() => { setTrack("direct"); setMessage("Modo direto: sem guia, kit item a item, checklist ou ensaio. Informe a idade e inicie. O registro declara que o preparo guiado foi dispensado."); }}><strong>Direto ao teste</strong><small>Aplicadora experiente: idade, câmera opcional e início imediato.</small></button>
     </div>
@@ -344,9 +342,12 @@ export default function PreConsultaObs10Page() {
     );
   }
   if (easy) {
-    // Modo Fácil objetivo: dez itens do banco graduado (1 a 19 anos), todos na
-    // tela. Sem câmera, kit, checklist ou tarefa com objeto: a criança toca,
-    // o aplicativo registra certo/errado e só libera o item seguinte após Próximo. Nada entra no dossiê guiado.
+    // Modo Fácil: dez itens do banco graduado (1 a 19 anos), todos na tela.
+    // Sem câmera, kit, checklist ou tarefa com objeto: a criança toca, o
+    // aplicativo anota o toque e só libera o item seguinte após Próximo.
+    // Registro descritivo (decisão do Dr em 21/12/2026): toque e resposta
+    // prevista por item, sem certo/errado, soma de acertos nem estrela.
+    // Nada entra no dossiê guiado.
     const easyYears = /^\d+$/.test(years) ? Number(years) : NaN;
     const easyBand = objectiveBandForYears(easyYears);
     const easySteps: EasyStep[] = easyBand ? buildObjectiveSteps("obs10", easyYears, "obs10-easy") : [];
@@ -378,9 +379,10 @@ export default function PreConsultaObs10Page() {
           testid="obs10-easy"
           title="OBS-10"
           ageLabel={`${easyYears} anos · faixa ${easyBand.label}`}
-          nature={`${objectiveNature("obs10")} Modo Fácil: sem filmagem integrada nem kit conferido item a item.`}
+          nature={`${objectiveNature("obs10", "descritivo")} Modo Fácil: sem filmagem integrada nem kit conferido item a item.`}
           steps={easySteps}
           objective
+          audience="descritivo"
           onProgress={setEasyProgress}
         />}
         <footer className="obs10-footer obs10-no-print">{signature} · OBS-10 v{OBS10_VERSION}</footer>
@@ -504,7 +506,7 @@ export default function PreConsultaObs10Page() {
       {stage !== "setup" && band && <div className="obs10-no-print">
         <div className="obs10-toolbar">
           <div className={`obs10-clock ${elapsed >= 510 ? "is-ending" : ""}`}><Timer size={21} /><span aria-label="Tempo de aplicação" data-testid="obs10-clock">{clock(elapsed)}</span><small>/ 10:00</small></div>
-          <StarCounter stars={blocksWithContent} label="blocos com registro" />
+          <div className="obs10-blocks-count" role="status" aria-label={`${blocksWithContent} de ${PHASES.length} blocos com anotação`}><ClipboardList size={18} aria-hidden="true" /><span>{blocksWithContent} de {PHASES.length} blocos com anotação</span></div>
           <div><strong>{band.icon} {band.label}</strong><span className="obs10-muted"> {finished ? "· encerrada; revise os registros" : "· observação em andamento"}</span></div>
           {running && <button type="button" className="obs10-secondary" onClick={() => finish("Encerramento antecipado pela aplicadora; conferir tarefas não realizadas.")}><Square size={16} />Encerrar antes</button>}
           <button type="button" className="obs10-danger" onClick={emergencyStop}>Interromper e chamar médico</button>

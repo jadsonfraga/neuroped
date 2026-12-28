@@ -32,14 +32,48 @@
 .obs10 .fases-clock>span{font-size:1.6rem;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 .obs10 .fases-clock.is-ending{color:var(--o-danger);background:var(--o-danger-bg)}
 .obs10 .fases-band{font-weight:700;font-size:.9rem}
-.obs10 .fases-path ol{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;list-style:none;padding:0!important;margin:14px 0;position:relative}
-.obs10 .fases-path li{margin:0;min-width:0}
-.obs10 .fases-path :is(button,div){display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;padding:8px 4px;border:1px solid var(--o-line);border-radius:16px;background:var(--o-paper);font-size:.8rem;text-align:center}
-.obs10 .fases-node{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--o-bg);border:2px solid var(--o-line);font-size:1.3rem;font-weight:800}
-.obs10 .fases-path small{color:var(--o-muted);font-variant-numeric:tabular-nums}
-.obs10 .fases-path .is-current :is(button,div){border:2px solid var(--o-primary);background:var(--o-lilac)}
-.obs10 .fases-path .is-current .fases-node{border-color:var(--o-primary);animation:fases-pulse 1.6s ease-in-out infinite}
-.obs10 .fases-path .is-done .fases-node{background:var(--o-primary);border-color:var(--o-primary);color:hsl(var(--primary-foreground))}
+/* Mapa de estações (apresentação apenas): trilha Preparo → Fases 1–6 → Entrega, como no Tablet experimental.
+   Estados por data-station-state; a contagem x/y conta cartões marcados em qualquer categoria. */
+.obs10 .fases-journey{position:relative;margin:14px 0;padding:14px 16px 10px;border:1px solid var(--o-line);border-radius:20px;background:linear-gradient(145deg,var(--o-paper),var(--o-mint));overflow:hidden}
+.obs10 .fases-journey::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--o-primary)}
+.obs10 .fases-journey-head{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;padding-left:4px}
+.obs10 .fases-journey-head>div{display:grid;min-width:0}
+.obs10 .fases-kicker{font-size:.68rem;letter-spacing:.12em;font-weight:850;color:var(--o-primary)}
+.obs10 .fases-journey-head strong{font-size:1.05rem;line-height:1.3}
+.obs10 .fases-journey-head p{margin:0;font-size:.8rem;color:var(--o-muted);max-width:44ch}
+.obs10 .fases-track{--fases-inset:6.25%;position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;list-style:none;padding:0!important;margin:12px 0 0}
+.obs10 .fases-track::before,.obs10 .fases-track::after{content:"";position:absolute;top:21px;left:var(--fases-inset);height:4px;border-radius:4px}
+.obs10 .fases-track::before{right:var(--fases-inset);background:var(--o-line)}
+.obs10 .fases-track::after{width:calc((100% - 2 * var(--fases-inset)) * var(--fases-trail,0%) / 100%);background:var(--o-primary)}
+.obs10 .fases-track>li{position:relative;z-index:1;margin:0;min-width:0}
+.obs10 .fases-track :is(button,div){display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;min-height:52px;padding:0 2px 4px;border:0;border-radius:14px;background:transparent;box-shadow:none;font-size:.76rem;line-height:1.2;text-align:center}
+.obs10 .fases-track button:hover:not(:disabled){background:transparent;box-shadow:none}
+.obs10 .fases-track button:hover .fases-node{border-color:var(--o-primary)}
+.obs10 .fases-node{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--o-paper);border:2px solid var(--o-line);font-size:1.2rem;font-weight:850}
+.obs10 .fases-node-label{font-weight:800}
+.obs10 .fases-track small{color:var(--o-muted);font-size:.7rem;font-variant-numeric:tabular-nums}
+.obs10 .fases-track [data-station-state=done] .fases-node{background:var(--o-primary);border-color:var(--o-primary);color:hsl(var(--primary-foreground))}
+.obs10 .fases-track [data-station-state=partial] .fases-node{border-style:dashed;border-color:var(--o-muted)}
+.obs10 .fases-track [data-station-state=current] .fases-node{border:3px solid var(--o-primary);background:var(--o-lilac);animation:fases-pulse 1.6s ease-in-out infinite}
+.obs10 .fases-track [data-station-state=next] .fases-node{border-style:dashed;border-color:var(--o-primary)}
+.obs10 .fases-track [data-station-state=idle]{opacity:.72}
+.obs10 .fases-checkpoint{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;margin-bottom:12px;padding:10px 12px;border:2px solid var(--o-primary);border-radius:16px;background:linear-gradient(135deg,var(--o-lilac),var(--o-paper))}
+.obs10 .fases-checkpoint-number{display:grid;place-items:center;align-content:center;width:64px;height:64px;border-radius:18px;border:2px solid var(--o-primary);background:var(--o-paper);line-height:1.05}
+.obs10 .fases-checkpoint-number span{font-size:.58rem;letter-spacing:.08em;font-weight:850}
+.obs10 .fases-checkpoint-number strong{font-size:1.5rem;font-variant-numeric:tabular-nums}
+.obs10 .fases-checkpoint-number small{font-size:.66rem;color:var(--o-muted)}
+.obs10 .fases-checkpoint-copy{min-width:0}
+.obs10 .fases-checkpoint-copy>span{font-size:.66rem;letter-spacing:.1em;font-weight:850;color:var(--o-primary)}
+.obs10 .fases-checkpoint-copy>strong{display:block;font-size:.95rem;line-height:1.3}
+.obs10 .fases-checkpoint-copy p{margin:2px 0 0;font-size:.86rem;color:var(--o-muted)}
+.obs10 .fases-route{list-style:none;padding:0!important;margin:14px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:8px;text-align:left}
+.obs10 .fases-route>li{display:flex;align-items:center;gap:10px;margin:0;padding:9px 12px;border:1px solid var(--o-line);border-radius:13px;background:var(--o-paper);min-width:0}
+.obs10 .fases-route-node{display:grid;place-items:center;flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:2px solid var(--o-line);font-weight:850;font-size:.8rem;font-variant-numeric:tabular-nums}
+.obs10 .fases-route [data-station-state=done] .fases-route-node{background:var(--o-primary);border-color:var(--o-primary);color:hsl(var(--primary-foreground))}
+.obs10 .fases-route [data-station-state=partial]{border-style:dashed}
+.obs10 .fases-route [data-station-state=next]{border-style:dashed;border-color:var(--o-primary)}
+.obs10 .fases-route [data-station-state=idle]{opacity:.72}
+.obs10 .fases-route-copy{display:grid;min-width:0}.obs10 .fases-route-copy strong{font-size:.88rem;line-height:1.25}.obs10 .fases-route-copy small{color:var(--o-muted)}
 .obs10 .fases-hint{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 14px;border-radius:14px;background:var(--o-cream);border:1px solid var(--o-line);font-size:.92rem;margin-bottom:12px}
 .obs10 .fases-hint button{margin-left:auto}
 .obs10 .fases-card,.obs10 .fases-interlude{padding:20px;border:1px solid var(--o-line);border-radius:24px;background:var(--o-paper);box-shadow:0 6px 24px hsl(var(--foreground)/.03);animation:fases-in .22s ease-out}
@@ -99,10 +133,14 @@
 @media(max-width:640px){
   .obs10 .fases-howto{grid-template-columns:1fr}
   .obs10 .fases-choices{grid-template-columns:1fr}
-  .obs10 .fases-path ol{gap:4px}
-  .obs10 .fases-path :is(button,div){padding:6px 2px;border-radius:12px}
-  .obs10 .fases-node{width:32px;height:32px;font-size:1.05rem}
-  .obs10 .fases-node-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .obs10 .fases-journey{padding:12px 10px 8px 14px}
+  .obs10 .fases-journey-head p{font-size:.74rem}
+  .obs10 .fases-track{gap:2px}
+  .obs10 .fases-track::before,.obs10 .fases-track::after{top:16px}
+  .obs10 .fases-node{width:34px;height:34px;font-size:.95rem}
+  .obs10 .fases-track :not([data-station-state=current]) :is(.fases-node-label,small){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .obs10 .fases-track [data-station-state=current] .fases-node-label{white-space:nowrap}
+  .obs10 .fases-checkpoint-number{width:56px;height:56px}
   .obs10 .fases-hud{gap:8px;padding:8px 10px}
   .obs10 .fases-hud>button{flex:1 1 auto}
   .obs10 .fases-card,.obs10 .fases-interlude{padding:14px;border-radius:18px}

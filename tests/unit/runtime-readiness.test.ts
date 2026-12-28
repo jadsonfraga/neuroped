@@ -484,12 +484,16 @@ test("synthetic fixture receipt is never produced for ordinary or mixed clinical
     documentVersions: [], intakeInvitations: [], intakeSubmissions: [],
     scaleInvitations: [], scaleResponses: [], aiUseRecords: [], retentionRules: [],
     diaryEntries: [], followupAgreements: [], followupTimelineChanges: [],
+    brincamenteReleases: [], brincamenteSessions: [], followupPrograms: [], followupCheckins: [],
     clinicSettings: null, retentionPolicy: null,
   };
   assert.equal(syntheticFixtureProof(data, clinicId, actor), "red:fixture123");
   assert.equal(syntheticFixtureProof(data, crypto.randomUUID(), actor), undefined);
   assert.equal(syntheticFixtureProof({ ...data, clinicalEvents: [{}] }, clinicId, actor), undefined);
   assert.equal(syntheticFixtureProof({ ...data, followupAgreements: [{}] }, clinicId, actor), undefined);
+  for (const field of ["brincamenteReleases", "brincamenteSessions", "followupPrograms", "followupCheckins"]) {
+    assert.equal(syntheticFixtureProof({ ...data, [field]: [{}] }, clinicId, actor), undefined);
+  }
   assert.equal(syntheticFixtureProof({ ...data, followupTimelineChanges: [{}] }, clinicId, actor), undefined);
   assert.equal(syntheticFixtureProof({ ...data, extra: "LGPD-SMOKE-BLUE-fixture123" }, clinicId, actor), undefined);
   assert.equal(syntheticFixtureProof({ ...data, clinic: { id: clinicId, slug: "real" } }, clinicId, actor), undefined);

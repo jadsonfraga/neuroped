@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex,nofollow,noarchive" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'" />
+  <title>Seguimento online · NeuroPed</title>
+  <link rel="stylesheet" href="/intake.css" />
+</head>
+<body>
+<main class="shell">
+  <header class="brand"><div class="brand-mark" aria-hidden="true">N</div><div><p class="eyebrow">NeuroPed SDG</p><h1>Seguimento online</h1></div></header>
+  <section class="card" id="checkin-demo" hidden>
+    <strong>Demonstração sintética.</strong> Dados fictícios, só para conhecer a ferramenta. Nada aqui é enviado nem guardado.
+  </section>
+  <section class="card" id="checkin-urgency">
+    <strong>Este formulário não é um canal de urgência.</strong>
+    <p class="muted">Se a criança não estiver bem ou houver uma emergência, procure atendimento imediato. Este seguimento é lido pela equipe no ritmo da clínica, não na hora.</p>
+  </section>
+  <section class="card" id="checkin-status" role="status" aria-live="polite">Abrindo acesso privado…</section>
+  <section class="card" id="checkin-gate" hidden>
+    <h2>Abrir com o código separado</h2>
+    <p class="muted">Use o código que a clínica passou por outro canal. Se este acesso não é da sua família, não prossiga.</p>
+    <form id="checkin-unlock" autocomplete="off">
+      <label for="checkin-code">Código de acesso</label>
+      <input id="checkin-code" type="password" required minlength="16" maxlength="25" autocapitalize="none" spellcheck="false" />
+      <button class="primary-button" type="submit">Abrir o seguimento</button>
+    </form>
+  </section>
+  <section class="card" id="checkin-content" hidden>
+    <p class="eyebrow">Como foi o período</p>
+    <h2>Conte como a criança esteve</h2>
+    <p class="muted" id="checkin-schedule"></p>
+    <p class="muted">Responda só o que observou em casa e na escola. Leva poucos minutos. Não envie laudos, nomes de outras crianças nem dados desnecessários.</p>
+    <form id="checkin-form" autocomplete="off">
+      <fieldset>
+        <legend>Sono</legend>
+        <label for="checkin-sono">Como dormiu no período?</label>
+        <select id="checkin-sono" required>
+          <option value="">Selecione</option>
+          <option value="bem">Bem</option>
+          <option value="mais_ou_menos">Mais ou menos</option>
+          <option value="mal">Mal</option>
+        </select>
+        <label for="checkin-sono-note">Quer detalhar? (opcional)</label>
+        <input id="checkin-sono-note" type="text" maxlength="300" />
+      </fieldset>
+      <fieldset>
+        <legend>Comportamento e humor</legend>
+        <label for="checkin-comportamento">Como esteve no dia a dia?</label>
+        <select id="checkin-comportamento" required>
+          <option value="">Selecione</option>
+          <option value="bem">Bem</option>
+          <option value="mais_ou_menos">Mais ou menos</option>
+          <option value="dificil">Difícil</option>
+        </select>
+        <label for="checkin-comportamento-note">Quer detalhar? (opcional)</label>
+        <input id="checkin-comportamento-note" type="text" maxlength="300" />
+      </fieldset>
+      <fieldset>
+        <legend>Medicação</legend>
+        <label for="checkin-adesao">Tomou a medicação como orientado?</label>
+        <select id="checkin-adesao" required>
+          <option value="">Selecione</option>
+          <option value="tomou_tudo">Sim, tomou tudo</option>
+          <option value="esqueceu_doses">Esqueceu alguma dose</option>
+          <option value="nao_tomou">Não tomou</option>
+        </select>
+        <div id="checkin-missed-wrap" hidden>
+          <label for="checkin-missed">Quantas doses foram esquecidas?</label>
+          <input id="checkin-missed" type="number" min="1" max="60" inputmode="numeric" />
+        </div>
+        <label for="checkin-efeito">Percebeu algum efeito diferente depois da medicação?</label>
+        <select id="checkin-efeito" required>
+          <option value="">Selecione</option>
+          <option value="nao">Não</option>
+          <option value="sim">Sim</option>
+        </select>
+        <div id="checkin-efeito-wrap" hidden>
+          <label for="checkin-efeito-note">O que percebeu?</label>
+          <input id="checkin-efeito-note" type="text" maxlength="300" />
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Linguagem e escola</legend>
+        <label for="checkin-escola">Como foi a comunicação e a escola?</label>
+        <select id="checkin-escola" required>
+          <option value="">Selecione</option>
+          <option value="bem">Bem</option>
+          <option value="mais_ou_menos">Mais ou menos</option>
+          <option value="dificil">Difícil</option>
+        </select>
+        <label for="checkin-escola-note">Quer detalhar? (opcional)</label>
+        <input id="checkin-escola-note" type="text" maxlength="300" />
+      </fieldset>
+      <fieldset id="checkin-crises-wrap" hidden>
+        <legend>Crises</legend>
+        <label for="checkin-crises">Houve alguma crise no período?</label>
+        <select id="checkin-crises">
+          <option value="">Selecione</option>
+          <option value="nao">Não</option>
+          <option value="sim">Sim</option>
+        </select>
+        <div id="checkin-crises-detail" hidden>
+          <label for="checkin-crises-count">Quantas crises?</label>
+          <input id="checkin-crises-count" type="number" min="1" max="100" inputmode="numeric" />
+          <label for="checkin-crises-duration">Quanto tempo durou, mais ou menos? (opcional)</label>
+          <input id="checkin-crises-duration" type="text" maxlength="300" />
+        </div>
+      </fieldset>
+      <label for="checkin-observacoes">Observações livres (opcional)</label>
+      <textarea id="checkin-observacoes" rows="4" maxlength="1000"></textarea>
+      <label class="consent-row"><input type="checkbox" id="checkin-consent" required /> Concordo em enviar estas respostas para a equipe clínica acompanhar a criança.</label>
+      <button class="primary-button" type="submit">Enviar o seguimento</button>
+    </form>
+  </section>
+  <section class="card" id="checkin-done" hidden>
+    <h2>Seguimento enviado. Obrigado!</h2>
+    <p id="checkin-next"></p>
+    <p class="muted">A equipe lê as respostas no ritmo da clínica. Se algo urgente acontecer, não espere este canal: procure atendimento imediato ou fale com a clínica pelos canais de sempre.</p>
+  </section>
+</main>
+<script type="module" src="/seguimento.js"></script>
+</body>
+</html>

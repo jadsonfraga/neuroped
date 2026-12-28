@@ -202,6 +202,18 @@ try {
   assert.equal(await page.getByRole("button", { name: "Imprimir / Salvar PDF" }).count(), 0);
   assert.equal(await page.getByTestId("button-sign").isDisabled(), true);
   await page.getByTestId("signing-blocked").getByText(/rascunho privado/i).waitFor();
+  // Gate de emissão do Editor (decisão do titular, 2026-12-20): sem a
+  // aprovação explícita ligada ao hash do texto, o painel não gera PDF —
+  // o fluxo aprova o texto gerado antes de pedir o PDF sem assinar.
+  await page.getByRole("button", { name: "Aprovar este texto para PDF", exact: true }).click();
+  await page.getByText(/Texto aprovado para PDF por/).waitFor();
+  // Trava de QA (decisão do titular, 2026-12-20): a geração deste fluxo
+  // (só o motivo preenchido, sem CIDs) é REPROVADA pela doutrina, então a
+  // emissão exige também a confirmação explícita do titular — o usuário
+  // deste fluxo é o owner da clínica e confirma; a confirmação fica
+  // registrada (quem, papel, quando, hash).
+  await page.getByRole("button", { name: "Confirmar emissão com QA reprovado", exact: true }).click();
+  await page.getByText(/Emissão com QA reprovado confirmada por/).waitFor();
   const failed = page.waitForResponse(response => matches(response, "/api/live/documents", "POST"));
   await download(page, save);
   console.log("Consultório: primeiro PDF local baixado.");

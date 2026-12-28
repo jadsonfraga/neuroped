@@ -47,7 +47,7 @@ const steps = [
         </motion.div>
 
         <p className="text-sm text-center text-muted-foreground leading-relaxed max-w-sm mx-auto text-cozy">
-          Ferramenta educacional completa de neuropediatria e psiquiatria infantil,
+          Ferramenta educacional completa de neuropediatria e neurodesenvolvimento infantil,
           desenvolvida pelo <strong className="text-foreground">Dr. Jadson Fraga</strong>.
         </p>
 

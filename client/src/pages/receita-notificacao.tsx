@@ -12,6 +12,7 @@ import { escapeHtml as esc } from "@/lib/htmlEscape";
 import {
   issuerContactLine,
   issuerCredentials,
+  issuerEmissionBlockReason,
   issuerCityLine,
   useIssuer,
   type DocumentIssuer,
@@ -166,6 +167,11 @@ function PhysicalNoticePage({ type }: { type: NoticeType }) {
   }
 
   const handlePrint = () => {
+    const blockReason = issuerEmissionBlockReason(issuer);
+    if (blockReason) {
+      window.alert(blockReason);
+      return;
+    }
     const missing = validateForPrint();
     if (missing.length) {
       window.alert("Antes de imprimir, complete: " + missing.join(", ") + ".");
