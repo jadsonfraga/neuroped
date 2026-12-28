@@ -6,6 +6,8 @@ import {
   formatNovidadeData,
   type NovidadeItem,
   type NovidadesPayload,
+  coletaAtrasada,
+  coletaLegivel,
 } from "@/lib/novidades";
 
 /**
@@ -84,8 +86,12 @@ function CartaoNovidade({ item }: { item: NovidadeItem }) {
   );
 }
 
+/** Quantos artigos aparecem por vez: a lista inteira passava de 30 telas no celular. */
+const LOTE_NOVIDADES = 12;
+
 export default function NovidadesNeuropediatriaPage() {
   const [estado, setEstado] = useState<Estado>({ fase: "carregando" });
+  const [visiveis, setVisiveis] = useState(LOTE_NOVIDADES);
 
   useEffect(() => {
     let ativo = true;
@@ -114,19 +120,29 @@ export default function NovidadesNeuropediatriaPage() {
       <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-primary/15 via-chart-2/10 to-transparent p-6 pr-14 [overflow-wrap:anywhere] 2xl:pr-6">
         <div className="mb-2 flex items-center gap-2">
           <Newspaper className="h-6 w-6 text-primary" aria-hidden="true" />
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Atualizado diariamente · Ciência publicada
+          <span className="text-xs font-semibold uppercase tracking-wide text-foreground/80">
+            {estado.fase === "pronto" && coletaLegivel(estado.payload.geradoEm)
+              ? `Coleta de ${coletaLegivel(estado.payload.geradoEm)}`
+              : "Ciência publicada"}
           </span>
         </div>
         <h1 className="text-2xl font-bold">Novidades em Neuropediatria</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Artigos científicos recentes sobre neuropediatria, TEA, TDAH, epilepsia infantil,
-          linguagem, aprendizagem e neurodesenvolvimento, coletados todos os dias no{" "}
+          linguagem, aprendizagem e neurodesenvolvimento, coletados no{" "}
           <strong>PubMed</strong>, com títulos traduzidos automaticamente para português. O conteúdo é
           integralmente da fonte, com link para o artigo original — esta página não substitui a
           leitura do estudo completo nem a avaliação do profissional.
         </p>
       </div>
+
+      {estado.fase === "pronto" && coletaAtrasada(estado.payload.geradoEm) && (
+        <p role="status" data-testid="novidades-coleta-atrasada" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+          Esta lista está atrasada
+          {coletaLegivel(estado.payload.geradoEm) ? `: a última coleta foi em ${coletaLegivel(estado.payload.geradoEm)}` : ""}.
+          Estudos mais recentes podem não aparecer aqui.
+        </p>
+      )}
 
       {estado.fase === "carregando" && (
         <p className="text-sm text-muted-foreground" role="status">
@@ -141,7 +157,7 @@ export default function NovidadesNeuropediatriaPage() {
             <h2 className="text-base font-bold">Nenhuma novidade por aqui ainda</h2>
             <p className="mx-auto max-w-md text-sm text-muted-foreground">
               A coleta diária está sendo preparada ou não encontrou artigos novos nos temas
-              acompanhados. Volte amanhã: a lista é atualizada todos os dias pela manhã.
+              acompanhados. Tente novamente mais tarde.
             </p>
           </CardContent>
         </Card>
@@ -149,9 +165,19 @@ export default function NovidadesNeuropediatriaPage() {
 
       {estado.fase === "pronto" && (
         <div className="space-y-4">
-          {estado.payload.itens.map((item) => (
+          {estado.payload.itens.slice(0, visiveis).map((item) => (
             <CartaoNovidade key={item.pmid || item.url} item={item} />
           ))}
+          {visiveis < estado.payload.itens.length && (
+            <button
+              type="button"
+              onClick={() => setVisiveis((atual) => atual + LOTE_NOVIDADES)}
+              className="min-h-12 w-full rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted"
+              data-testid="novidades-mostrar-mais"
+            >
+              Mostrar mais artigos ({estado.payload.itens.length - visiveis} restantes)
+            </button>
+          )}
           <p className="pt-2 pr-14 text-center text-xs 2xl:pr-0 text-muted-foreground">
             Fonte: PubMed (NCBI E-utilities). Títulos traduzidos automaticamente;
             prevalece sempre o texto original do artigo.

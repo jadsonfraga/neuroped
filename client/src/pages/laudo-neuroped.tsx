@@ -645,6 +645,8 @@ function LaudoNeuropedForm({ patientId, sessionEpoch, userId, clinicId, papelUsu
                     value={entrada[c.key] as string}
                     onChange={handleChange(c.key)}
                     placeholder={c.placeholder}
+                    // Calendário nas datas; um rascunho antigo em outro formato segue visível como texto.
+                    type={c.placeholder === "AAAA-MM-DD" && /^(\d{4}-\d{2}-\d{2})?$/.test(entrada[c.key] as string) ? "date" : "text"}
                     data-testid={`input-${c.key}`}
                   />
                 </div>

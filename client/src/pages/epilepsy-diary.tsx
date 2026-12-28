@@ -213,7 +213,7 @@ export default function EpilepsyDiaryPage() {
           <p className="text-xs text-violet-800 dark:text-violet-300 leading-relaxed">
             {live
               ? "Registre cada crise com detalhes. O registro é relatado e observacional, salvo cifrado no prontuário da clínica e vinculado ao paciente; não confirma tipo de crise nem substitui EEG ou avaliação médica. Dados locais deste dispositivo não são lidos nem migrados."
-              : "Registre cada crise com detalhes. Este é um rascunho local cifrado e não integra o prontuário LIVE. Exporte o diário em CSV quando precisar levá-lo à consulta."}
+              : "Registre cada crise com detalhes. Este é um rascunho local cifrado e não entra no prontuário da clínica. Exporte o diário em CSV quando precisar levá-lo à consulta."}
           </p>
         </div>
       </div>

@@ -225,7 +225,7 @@ export default function HeadacheCalendarPage() {
           <p className="text-xs text-rose-800 dark:text-rose-300 leading-relaxed">
             {live
               ? "Registre cada episódio com detalhes. O registro é relatado e observacional, salvo cifrado no prontuário da clínica e vinculado ao paciente; não classifica a cefaleia nem substitui a avaliação médica. Dados locais deste dispositivo não são lidos nem migrados."
-              : "Registre cada episódio com detalhes. Este é um rascunho local cifrado e não integra o prontuário LIVE; exporte o CSV quando precisar compartilhar com a equipe clínica."}
+              : "Registre cada episódio com detalhes. Este é um rascunho local cifrado e não entra no prontuário da clínica; exporte o CSV quando precisar compartilhar com a equipe clínica."}
           </p>
         </div>
       </div>

@@ -15,8 +15,8 @@
  * prontuário da clínica (/api/live/diaries, migration 0039). O diário de
  * crises e o calendário de cefaleia saíram com a 0040.
  *
- * "/conecta" fica fora: ele também é a âncora da política de conexões do menu
- * (atalho do app externo DrJadsoneye) e já exibe o próprio aviso em LIVE.
+ * "/conecta" entrou em 28/12/2026: ele só mostrava o aviso de bloqueio. O
+ * atalho do app externo DrJadsoneye deixou de depender dele (ver Layout).
  */
 export const LIVE_UNAVAILABLE_NAV_ROUTES = [
   "/pre-consulta",
@@ -25,6 +25,7 @@ export const LIVE_UNAVAILABLE_NAV_ROUTES = [
   "/recepcao",
   "/assinatura-digital",
   "/memoria-clinica",
+  "/conecta",
 ] as const;
 
 export function isLiveUnavailableNavRoute(path: string): boolean {

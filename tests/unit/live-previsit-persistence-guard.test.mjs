@@ -58,7 +58,7 @@ for (const [name, text, testId] of [
   assert.match(text, /useAuth/);
   assert.match(text, /accessMode\s*===\s*["']remote["]\s*&&\s*isAuthenticated/);
   assert.match(text, new RegExp(testId));
-  assert.match(text, /Dados locais preexistentes permanecem intocados|não lê, migra, altera nem apaga/i);
+  assert.match(text, /não foi lido, alterado nem apagado|não lê, migra, altera nem apaga/i);
 }
 
 before(preConsultaPage, "if (!localPersistenceEnabled)", "const current = await loadPreConsultas();", "pré-consulta salvar");

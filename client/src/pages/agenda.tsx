@@ -733,7 +733,7 @@ export default function AgendaPage() {
                       {apt.patientId && <Button size="sm" variant="outline" asChild><Link href={`/prontuario?patientId=${encodeURIComponent(apt.patientId)}&appointmentId=${encodeURIComponent(apt.id)}`}><ExternalLink className="mr-1.5 h-3.5 w-3.5" />Prontuário</Link></Button>}
                       {canConfigure && !apt.patientId && (
                         <select
-                          aria-label={`Vincular ${apt.patientName || "paciente"} ao prontuário LIVE`}
+                          aria-label={`Vincular ${apt.patientName || "paciente"} ao prontuário`}
                           className="min-h-9 max-w-56 rounded-lg border bg-background px-2 text-xs"
                           defaultValue=""
                           disabled={busy || patientsQuery.isFetching}
@@ -742,7 +742,7 @@ export default function AgendaPage() {
                             if (!patientId) return;
                             const linked = await mutate(
                               { action: "appointment_link_patient", id: apt.id, patientId },
-                              "Consulta vinculada ao prontuário LIVE.",
+                              "Consulta vinculada ao prontuário.",
                             );
                             if (!linked) event.currentTarget.value = "";
                           }}

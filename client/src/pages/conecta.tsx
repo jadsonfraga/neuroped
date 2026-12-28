@@ -699,6 +699,7 @@ export default function ConectaPage() {
         <LiveLegacyBlockedNotice
           moduleName="NeuroPed Conecta"
           alternative="Use a ficha do paciente (Portal da família e convites de escalas) para trocas vinculadas à clínica."
+          action={{ href: "/pacientes", label: "Abrir pacientes" }}
         />
       </div>
     );

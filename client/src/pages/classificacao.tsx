@@ -11,9 +11,9 @@ export default function ClassificacaoPage() {
     return (
       <div className="space-y-4 py-8 text-center">
         <AlertTriangle className="mx-auto h-8 w-8 text-amber-500" />
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-sm text-muted-foreground">
           Sistema de classificação não encontrado.
-        </p>
+        </h1>
         <Link href="/filtro" className="text-sm font-semibold text-primary underline">
           Voltar ao filtro
         </Link>

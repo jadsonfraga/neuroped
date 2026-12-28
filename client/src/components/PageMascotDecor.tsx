@@ -70,8 +70,18 @@ const scaleApplicationSlugs = [
 ];
 const scaleApplicationRoutes = new Set(scaleApplicationSlugs.map((id) => `/${id}`));
 
+// Questionários com tela própria (fora de scaleReferences) e telas em que o
+// guia fixo cobria um botão no computador (auditoria 28/12/2026).
+const questionnaireRoutes = new Set([
+  "/eai", "/edi", "/ems", "/etare", "/easi", "/ecsm", "/emdi", "/eaf", "/ips", "/eaah", "/ecar-si",
+  "/pdae", "/eusm10", "/aq10", "/aq50", "/gad7", "/psc17", "/tea", "/tea-comportamentos", "/ballard",
+  "/inventarios-escola", "/inventarios-auto", "/satisfacao-medicacao", "/renderizador",
+  "/diario-sono", "/diario-alimentar", "/diario-aderencia", "/diario-desregulacao", "/diario-dieta-sensorial",
+  "/diario-escola", "/epilepsia", "/cefaleia", "/espasticidade", "/eye-lab",
+]);
+
 function isScaleApplicationRoute(path: string): boolean {
-  return scaleApplicationRoutes.has(path) || path.startsWith("/generic-scale/");
+  return scaleApplicationRoutes.has(path) || questionnaireRoutes.has(path) || path.startsWith("/generic-scale/");
 }
 
 function stablePathHash(path: string): number {

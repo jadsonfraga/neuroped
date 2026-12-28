@@ -148,7 +148,7 @@ try {
     if (req.method() === "POST") {
       created.push(JSON.parse(req.postData() || "{}"));
       const body = created.at(-1);
-      if (JSON.stringify(body.content).match(/TDAH/)) return route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ error: "Orientação: o texto contém \"tdah\"." }) });
+      if (JSON.stringify(body.content).match(/recusa sintética/)) return route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ error: "Orientação: recusado pelo servidor." }) });
       return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ id: "portal-sintetico-1", token: TOKEN, expiresAt: "2026-11-01T15:00:00.000Z", maxViews: body.maxViews }) });
     }
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: [{ id: "s-old", status: "active", expiresAt: "2099-01-01T00:00:00.000Z", maxViews: 3, viewCount: 1, consentedAt: "2026-10-10T12:00:00.000Z", createdAt: "2026-10-10T11:00:00.000Z" }] }) });
@@ -190,12 +190,23 @@ try {
   assert.deepEqual(Object.keys(payload.content.avaliacoesProprias[0]).sort(), ["comoRespondeu", "data", "instrumento"]);
   await doc.screenshot({ path: `${dir}/medico.png`, fullPage: true });
 
-  // erro do servidor (diagnóstico) aparece para o médico
+  // diagnóstico na orientação livre é barrado antes do envio, mesmo com a revisão marcada
+  const enviados = created.length;
   await doc.getByTestId("portal-orient-titulo").fill("TDAH");
   await doc.getByTestId("portal-orient-texto").fill("x");
+  await doc.getByTestId("portal-revisado").check();
+  await doc.getByTestId("portal-orient-violacao").getByText(/diagnóstico/).waitFor();
+  assert.equal(await doc.getByTestId("portal-gerar").isDisabled(), true);
+  assert.equal(created.length, enviados, "conteúdo barrado não chega ao servidor");
+
+  // recusa do servidor aparece para o médico; mudar o texto exige nova revisão
+  await doc.getByTestId("portal-orient-titulo").fill("Rotina");
+  await doc.getByTestId("portal-orient-texto").fill("recusa sintética");
+  assert.equal(await doc.getByTestId("portal-revisado").isChecked(), false);
+  await doc.getByTestId("portal-revisado").check();
   await doc.getByTestId("portal-gerar").click();
   await doc.getByTestId("portal-erro").waitFor();
-  assert.match(await doc.getByTestId("portal-erro").innerText(), /tdah/i);
+  assert.match(await doc.getByTestId("portal-erro").innerText(), /recusado pelo servidor/i);
 
   assert.deepEqual(outbound, [], "nenhuma chamada externa");
   assert.deepEqual(errors, [], "sem erros de página");

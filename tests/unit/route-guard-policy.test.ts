@@ -674,7 +674,6 @@ for (const path of ["/avaliacao-pre-consulta-faixa-etaria/interno", "/avaliacao-
   assert.equal(isLiveUnavailableNavRoute("/recepcao?x=1"), true);
   assert.equal(canRenderNavigationItem({ ...live, path: "/pacientes" }), true);
   assert.equal(canRenderNavigationItem({ ...live, path: "/neuroacompanhamento" }), true, "página-guia continua no menu");
-  assert.equal(canRenderNavigationItem({ ...live, path: "/conecta" }), true, "Conecta ancora o atalho DrJadsoneye e segue no menu");
   assert.equal(decideRouteAccess({ ...live, path: "/recepcao" }), "allow", "a rota mostra o aviso, não é negada");
   // Os seis diários do DiarioClinico gravam no prontuário da clínica (0039) e
   // voltam ao menu LIVE; a política não pode voltar a escondê-los.

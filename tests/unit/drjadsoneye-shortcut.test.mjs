@@ -144,7 +144,7 @@ test("the shortcut is mounted once in the shared desktop/mobile sidebar behind e
   const end = layoutSource.indexOf("{/* Main content */}");
   assert.ok(start >= 0 && end > start);
   assert.ok(occurrences[0].index > start && occurrences[0].index < end);
-  assert.match(layoutSource, /!isLoading && !IS_PUBLIC_ZONE && canRenderNavItem\("\/conecta"\) && \(\s*<DrJadsoneyeShortcut\s+collapsed=\{collapsed\}\s+onNavigate=\{\(\) => setMobileOpen\(false\)\}/);
+  assert.match(layoutSource, /!isLoading && !IS_PUBLIC_ZONE && canRenderNavItem\("\/pacientes"\) && \(\s*<DrJadsoneyeShortcut\s+collapsed=\{collapsed\}\s+onNavigate=\{\(\) => setMobileOpen\(false\)\}/);
   assert.match(layoutSource, /const canRenderNavItem = \(path: string\) =>\s*canRenderNavigationItem\(/);
 });
 

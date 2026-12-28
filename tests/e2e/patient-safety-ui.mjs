@@ -33,7 +33,7 @@ try {
   const future = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
   await birth.fill(future);
   await form.getByTestId("button-save-patient").click();
-  await page.getByText("Data de nascimento inválida ou no futuro.").waitFor();
+  await page.getByText("Data de nascimento não pode estar no futuro.").waitFor();
   assert.equal(writes.length, 0, "o navegador não envia cadastro com nascimento futuro");
   await form.getByRole("button", { name: "Fechar" }).click();
 

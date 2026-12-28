@@ -200,9 +200,9 @@ function ClinicalSchoolCorrelation({ localDraftsEnabled }: { localDraftsEnabled:
         <CardContent className="flex items-start gap-3 p-5 text-sm leading-6 text-amber-950 dark:text-amber-100">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div>
-            <p className="font-semibold">Correlação com rascunhos locais desativada em LIVE.</p>
+            <p className="font-semibold">Comparação com rascunhos deste aparelho desativada.</p>
             <p className="mt-1">
-              A sessão remota não lê históricos clínicos armazenados apenas neste dispositivo. A correlação deve usar dados tenant-aware vinculados ao paciente quando esse fluxo estiver disponível.
+              Com a sua conta aberta, o app não lê históricos guardados só neste aparelho. Use os registros do prontuário do paciente.
             </p>
           </div>
         </CardContent>
@@ -296,7 +296,7 @@ export default function NeuropedAcompanhamentoPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Badge className="bg-sky-700 text-white hover:bg-sky-700">Neuroped · versão brasileira</Badge>
             <Badge variant="outline" className="border-sky-300 text-sky-800 dark:border-sky-800 dark:text-sky-200">Acompanhamento longitudinal</Badge>
-            {isRemoteClinical && <Badge variant="outline" className="border-amber-400 text-amber-800 dark:border-amber-700 dark:text-amber-200">LIVE · sem prontuário local paralelo</Badge>}
+            {isRemoteClinical && <Badge variant="outline" className="border-amber-400 text-amber-800 dark:border-amber-700 dark:text-amber-200">Registre no prontuário da clínica</Badge>}
           </div>
           <div className="flex items-start gap-4">
             <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sky-600 text-white shadow-sm sm:flex">
@@ -306,7 +306,7 @@ export default function NeuropedAcompanhamentoPage() {
               <h1 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">NeuroAcompanhamento</h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground md:text-base">
                 {isRemoteClinical
-                  ? "Centro de controle clínico com persistência local de diários bloqueada durante a sessão LIVE."
+                  ? "Um centro de controle para registrar desenvolvimento, crises e evolução. Faça os registros no prontuário do paciente."
                   : "Um centro de controle para registrar desenvolvimento, crises e evolução clínica com linguagem brasileira, rascunhos locais protegidos e próximos passos claros."}
               </p>
             </div>
@@ -324,7 +324,7 @@ export default function NeuropedAcompanhamentoPage() {
             </p>
             {isRemoteClinical && (
               <p className="font-medium">
-                Em LIVE, diários locais são bloqueados para evitar divergência entre o dispositivo e o prontuário tenant-aware.
+                Com a sua conta aberta, nada fica guardado só neste aparelho. Assim o prontuário não diverge.
               </p>
             )}
           </div>
@@ -375,13 +375,13 @@ export default function NeuropedAcompanhamentoPage() {
             <h2 id="development-title" className="mt-1 text-xl font-bold text-foreground">Linha do tempo brasileira do desenvolvimento</h2>
             <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
               {isRemoteClinical
-                ? "No modo LIVE, a persistência local deste diário permanece bloqueada até existir um fluxo tenant-aware próprio. Nenhum dado local é lido, apagado ou migrado automaticamente."
+                ? "Este diário ainda não é salvo na sua conta. Nenhum dado local é lido, apagado ou migrado automaticamente."
                 : "Rascunho longitudinal protegido neste dispositivo. Use uma entrada por observação relevante e leve o histórico exportado para a consulta quando necessário."}
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             {isRemoteClinical ? <ShieldAlert className="h-4 w-4 text-amber-600" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />}
-            {isRemoteClinical ? "Persistência local desativada" : "Cofre local cifrado · rascunho"}
+            {isRemoteClinical ? "Não fica salvo neste aparelho" : "Cofre local cifrado · rascunho"}
           </div>
         </div>
         <DiarioClinico config={developmentConfig} />
@@ -392,8 +392,8 @@ export default function NeuropedAcompanhamentoPage() {
           <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm"><CheckCircle2 className="h-4 w-4 text-emerald-600" /> Separação de dados</CardTitle></CardHeader>
           <CardContent className="text-sm leading-6 text-muted-foreground">
             {isRemoteClinical
-              ? "A sessão LIVE não lê nem cria diários clínicos no cofre local; dados persistidos devem seguir os fluxos tenant-aware."
-              : "Os diários são rascunhos locais cifrados, restritos a este dispositivo, e não equivalem ao prontuário LIVE."}
+              ? "Com a sua conta aberta, estes diários não ficam salvos neste aparelho. Registre no prontuário do paciente."
+              : "Os diários são rascunhos locais cifrados, restritos a este dispositivo, e não equivalem ao prontuário da clínica."}
           </CardContent>
         </Card>
         <Card>

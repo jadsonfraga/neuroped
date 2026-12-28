@@ -432,7 +432,7 @@ function InventoryQuestions({
                       />
                       <Label
                         htmlFor={`${inv.id}-q${i}-v${opt.value}`}
-                        className={`np-neutral-press peer-focus-visible:ring-2 peer-focus-visible:ring-ring cursor-pointer px-3 py-1.5 rounded-lg border text-xs font-medium transition-all select-none
+                        className={`np-neutral-press peer-focus-visible:ring-2 peer-focus-visible:ring-ring inline-flex min-h-12 items-center cursor-pointer px-4 py-1.5 rounded-lg border text-xs font-medium transition-all select-none
                           ${
                             val === opt.value
                               ? "bg-primary text-primary-foreground border-primary shadow-sm"
@@ -609,7 +609,7 @@ export default function InventariosAutoPage() {
                 <button
                   key={inv.id}
                   onClick={() => setActiveTab(inv.id)}
-                  className={`np-neutral-press flex items-center gap-1 text-xs px-2 py-1 rounded-full border transition-all
+                  className={`np-neutral-press flex min-h-11 items-center gap-1 text-xs px-3 py-1 rounded-full border transition-all
                     ${
                       done
                         ? "border-emerald-400 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-300"
@@ -644,7 +644,7 @@ export default function InventariosAutoPage() {
               <TabsTrigger
                 key={inv.id}
                 value={inv.id}
-                className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg data-[state=active]:shadow-sm"
+                className="flex min-h-11 items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg data-[state=active]:shadow-sm"
               >
                 <Icon className="w-3.5 h-3.5" />
                 <span className="sr-only sm:not-sr-only">{inv.tabLabel}</span>

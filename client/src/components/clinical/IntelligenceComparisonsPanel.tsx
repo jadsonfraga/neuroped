@@ -72,7 +72,7 @@ export function IntelligenceComparisonsPanel({ clinicId, patientId }: { clinicId
         {(state.status === "ready" || state.status === "loading") &&
           <Button type="button" variant="ghost" onClick={clear}>Fechar comparações</Button>}
       </div>
-      {state.status === "loading" && <p role="status" className="text-sm">Consultando registros LIVE…</p>}
+      {state.status === "loading" && <p role="status" className="text-sm">Consultando registros do prontuário…</p>}
       {state.status === "error" &&
         <p role="alert" className="text-sm">Comparações indisponíveis. Nenhum resultado foi exibido.</p>}
       {state.status === "ready" && (
@@ -82,8 +82,8 @@ export function IntelligenceComparisonsPanel({ clinicId, patientId }: { clinicId
           </p>
           <p className="text-sm text-muted-foreground">
             {state.data.coverage.sourceWindowComplete
-              ? "A consulta cobre apenas eventos LIVE retornados, não o histórico integral."
-              : "Janela LIVE limitada; uma comparação ausente não indica ausência de dados."}
+              ? "A consulta cobre apenas os registros retornados, não o histórico integral."
+              : "Período consultado limitado; uma comparação ausente não indica ausência de dados."}
             {state.data.divergencePairsTruncated && " Nem todos os pares de fontes cabem na janela de revisão."}
           </p>
           {state.data.comparisons.length === 0 &&

@@ -76,14 +76,16 @@ function PhotoCarousel() {
       >
         <ChevronRight className="h-5 w-5" />
       </button>
-      <div className="mt-3 flex justify-center gap-1.5">
+      <div className="mt-3 flex flex-wrap justify-center">
         {photos.map((_, i) => (
           <button
             key={i}
             onClick={() => setCurrent(i)}
             aria-label={`Ir para a foto ${i + 1}`}
-            className={`h-1.5 rounded-full transition-all ${i === current ? "w-6 bg-primary" : "w-2 bg-muted-foreground/30"}`}
-          />
+            className="inline-flex h-7 min-w-7 items-center justify-center"
+          >
+            <span aria-hidden="true" className={`h-1.5 rounded-full transition-all ${i === current ? "w-6 bg-primary" : "w-2 bg-muted-foreground/30"}`} />
+          </button>
         ))}
       </div>
     </div>

@@ -95,7 +95,7 @@ export function PrevisitLiveSources(scope: Scope) {
   });
   const last = diary.data?.data;
   return (
-    <section aria-label="Fontes do prontuário LIVE" data-testid="previsit-live-metadata" className="space-y-3 rounded-2xl border bg-card/80 p-4">
+    <section aria-label="Fontes do prontuário" data-testid="previsit-live-metadata" className="space-y-3 rounded-2xl border bg-card/80 p-4">
       <h2 className="text-sm font-bold">Respostas remotas e último diário</h2>
       <p className="text-xs text-muted-foreground">Indicadores de origem e data. Relatos não revisados não entram no resumo copiado nem são achados clínicos.</p>
       <section data-testid="previsit-intake" aria-label="Respostas aguardando revisão" className="space-y-2">

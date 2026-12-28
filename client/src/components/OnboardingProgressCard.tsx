@@ -254,6 +254,8 @@ export function OnboardingProgressSummary({
   const isComplete =
     soloOnboarding.progress.completed === soloOnboarding.progress.total;
 
+  const nextStep = soloOnboarding.milestones.find((milestone) => milestone.status !== "completed");
+
   return (
     <section
       className="overflow-hidden rounded-3xl border border-primary/20 bg-card/85 shadow-[0_18px_55px_-42px_hsl(var(--foreground)/0.45)]"
@@ -283,8 +285,7 @@ export function OnboardingProgressSummary({
                   : "Prepare seu consultório para operar"}
               </h2>
               <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
-                Progresso calculado pelo servidor a partir de registros reais da
-                clínica ativa; a tela resume os cinco passos do Solo.
+                {nextStep ? `Falta: ${nextStep.label.toLowerCase()}.` : "Todos os passos foram feitos."}
               </p>
             </div>
           </div>
@@ -309,6 +310,12 @@ export function OnboardingProgressSummary({
         </div>
       </div>
 
+      {/* Recolhido: na home o atendimento vem primeiro; os passos abrem com um toque. */}
+      <details className="group">
+      <summary className="flex min-h-11 cursor-pointer items-center px-4 text-[13px] font-semibold text-primary sm:px-5">
+        <span className="group-open:hidden">Ver os passos</span>
+        <span className="hidden group-open:inline">Recolher os passos</span>
+      </summary>
       <ol className="grid gap-px bg-border/50 sm:grid-cols-2">
         {soloOnboarding.milestones.map((milestone) => {
           const action = milestoneActions[milestone.key];
@@ -361,6 +368,7 @@ export function OnboardingProgressSummary({
           </a>
         )}
       </div>
+      </details>
     </section>
   );
 }

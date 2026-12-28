@@ -30,8 +30,8 @@ const persistedWrite = diary.indexOf("secureSet(secureKey, snapshot)");
 assert.ok(writeGuard >= 0 && writeGuard < persistedWrite, "guard remoto deve anteceder escrita persistente");
 
 assert.match(diary, /data-testid="diario-local-persistence-disabled"/);
-assert.match(diary, /não lê, migra nem grava dados clínicos no dispositivo/);
-assert.match(diary, /Dados locais preexistentes não foram apagados nem enviados automaticamente/);
+assert.match(diary, /não lê, migra nem grava dados clínicos neste aparelho/);
+assert.match(diary, /O que já estava guardado aqui não foi apagado nem enviado/);
 assert.doesNotMatch(
   diary,
   /Registro adicionado à sessão/,
@@ -52,7 +52,7 @@ assert.ok(
   "painel de correlação não pode ler rascunhos locais antes de validar o modo LIVE",
 );
 assert.match(acompanhamento, /data-testid="clinical-school-correlation-live-blocked"/);
-assert.match(acompanhamento, /LIVE · sem prontuário local paralelo/);
+assert.match(acompanhamento, /Registre no prontuário da clínica/);
 assert.match(acompanhamento, /Nenhum dado local é lido, apagado ou migrado automaticamente/);
 
 function assertStandaloneDiaryGuard(source, { name, entryType, disabledTestId }) {

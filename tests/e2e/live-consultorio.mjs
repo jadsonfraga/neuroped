@@ -304,7 +304,7 @@ try {
   await fresh.page.goto(new URL("/#/paciente/" + otherPatient, base).href);
   await fresh.page.getByTestId("button-open-prontuario").click();
   await fresh.page.getByRole("tab", { name: "Documentos" }).click();
-  await fresh.page.getByText("Nenhum documento clínico LIVE arquivado para este paciente.", { exact: true }).waitFor();
+  await fresh.page.getByText("Nenhum documento clínico arquivado para este paciente.", { exact: true }).waitFor();
   assert.equal(await fresh.page.getByText(note, { exact: false }).count(), 0);
   assert.equal(await fresh.page.getByText(unsaved, { exact: false }).count(), 0);
   const { data: otherDocuments } = await getData(fresh, "/api/live/documents", { clinicId: otherClinic, patientId: otherPatient });

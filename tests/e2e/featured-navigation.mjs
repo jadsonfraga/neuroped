@@ -65,8 +65,8 @@ async function assertExpandedNavigation() {
   assert.equal((await sonda().textContent())?.includes("Sonda Dez · Avaliação Direta"), true);
   assert.equal((await obs().textContent())?.includes("OBS-10 · Pré-Consulta"), true);
   assert.deepEqual(await hrefs(sidebar.locator(".np-side-connection:visible")), [
-    "/marcacao", "/conecta",
-  ], "Secretaria e Conecta aparecem exclusivamente no bloco Conexões");
+    "/marcacao",
+  ], "Secretaria aparece em Conexões; Conecta, indisponível na conta da clínica, não é oferecida");
   assert.equal(await sidebar.getByText("Conexões", { exact: true }).count(), 1);
   await assertRetiredLinksNotInSidebar();
   const clinicalHrefs = await hrefs(sidebar.locator(".np-side-hero:visible, .np-side-tile:visible"));
@@ -147,8 +147,8 @@ try {
   assert.deepEqual((await hrefs(rail)).slice(0, 3), [
     "/super-neuropad-game", "/testes-diretos", "/avaliacao-pre-consulta-faixa-etaria",
   ], "menu recolhido preserva Super NeuroPad Game, Sonda e OBS no topo");
-  assert.deepEqual((await hrefs(rail)).slice(-2), ["/marcacao", "/conecta"],
-    "menu recolhido preserva Secretaria e Conecta");
+  assert.deepEqual((await hrefs(rail)).slice(-1), ["/marcacao"], "menu recolhido preserva Secretaria");
+  assert.equal((await hrefs(rail)).includes("/conecta"), false, "menu recolhido não oferece tela bloqueada");
   await assertRetiredLinksNotInSidebar();
   await rail.first().scrollIntoViewIfNeeded();
   await screenshot("04-desktop-recolhido");

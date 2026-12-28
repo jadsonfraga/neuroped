@@ -291,7 +291,7 @@ export default function YgtssPage() {
                   />
                   <Label
                     htmlFor={`motor-${i}-${j}`}
-                    className={`text-xs px-3 py-1.5 rounded-full border cursor-pointer transition-colors ${motorAnswers[i] === j ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground border-border hover:bg-muted"}`}
+                    className={`inline-flex min-h-12 items-center text-xs px-4 py-1.5 rounded-full border cursor-pointer transition-colors ${motorAnswers[i] === j ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground border-border hover:bg-muted"}`}
                   >
                     {label}
                   </Label>
@@ -339,7 +339,7 @@ export default function YgtssPage() {
                   />
                   <Label
                     htmlFor={`vocal-${i}-${j}`}
-                    className={`text-xs px-3 py-1.5 rounded-full border cursor-pointer transition-colors ${vocalAnswers[i] === j ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground border-border hover:bg-muted"}`}
+                    className={`inline-flex min-h-12 items-center text-xs px-4 py-1.5 rounded-full border cursor-pointer transition-colors ${vocalAnswers[i] === j ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground border-border hover:bg-muted"}`}
                   >
                     {label}
                   </Label>
