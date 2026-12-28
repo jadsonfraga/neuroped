@@ -505,7 +505,8 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
       }
       // Consulta que já começou (ou passou) não se cancela pelo link: vira
       // falta/atendimento na recepção, nunca "cancelada" retroativamente.
-      if (appointment.starts_at_local <= nowInTimezone(appointment.timezone)) {
+      const nowLocal = nowInTimezone(appointment.timezone);
+      if (appointment.starts_at_local <= nowLocal) {
         return errorResponse("Esta consulta já começou ou já passou. Fale com a recepção.", "INVALID_TRANSITION", 409);
       }
       const reason = cleanOptionalText(body.reason, 160);
@@ -513,7 +514,8 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
         env.DB.prepare(
           `UPDATE appointments
               SET status = 'cancelled', cancelled_at = ?, cancel_reason = ?, updated_at = ?
-            WHERE id = ? AND clinic_id IS ? AND status = ? AND starts_at_local = ? AND ends_at_local = ?`,
+            WHERE id = ? AND clinic_id IS ? AND status = ? AND starts_at_local = ? AND ends_at_local = ?
+              AND starts_at_local > ?`,
         ).bind(
           now,
           reason,
@@ -523,6 +525,9 @@ export const onRequestPost: PagesFunction<OperationsEnv> = async ({ env, request
           appointment.status,
           appointment.starts_at_local,
           appointment.ends_at_local,
+          // Repetido no predicado final: se o horário chegar entre a leitura
+          // e a gravação, nada é cancelado (409 STALE_APPOINTMENT).
+          nowLocal,
         ),
         releaseSlotLocksAfterSuccessfulMutationStatement(env.DB, appointment.id),
       ]);

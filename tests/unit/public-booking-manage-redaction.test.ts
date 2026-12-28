@@ -177,6 +177,6 @@ assert.equal(
   "cancelled",
 );
 const source = readFileSync("functions/api/public-booking.ts", "utf8");
-assert.match(source, /WHERE id = \? AND clinic_id IS \? AND status = \? AND starts_at_local = \?/, "cancelamento repete a clínica no predicado final");
+assert.match(source, /WHERE id = \? AND clinic_id IS \? AND status = \? AND starts_at_local = \? AND ends_at_local = \?\s+AND starts_at_local > \?`/, "cancelamento repete a clínica e o horário futuro no predicado final");
 
 console.log("✓ POST /api/public-booking action=manage: identificadores internos e detalhe financeiro granular não são mais expostos a quem só tem o token (OPS-19)");
