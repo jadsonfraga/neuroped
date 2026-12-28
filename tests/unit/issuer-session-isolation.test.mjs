@@ -14,6 +14,7 @@ const bundled = await build({
     import { renderToString } from "react-dom/server";
     import { useIssuer } from "./client/src/lib/issuer.ts";
     export { loadIssuer, invalidateIssuerCache } from "./client/src/lib/issuer.ts";
+    export { emissionBlockReasonNow, EMISSION_BLOCKED_PROFILE_UNAVAILABLE } from "./client/src/lib/issuerEmission.ts";
     export function renderIssuer() {
       return renderToString(createElement(function View() {
         return createElement("span", null, useIssuer().issuer.doctorName);
@@ -34,7 +35,7 @@ const bundled = await build({
       };` }));
   } }],
 });
-const { loadIssuer, invalidateIssuerCache, renderIssuer } = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString("base64")}`);
+const { loadIssuer, invalidateIssuerCache, renderIssuer, emissionBlockReasonNow, EMISSION_BLOCKED_PROFILE_UNAVAILABLE } = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString("base64")}`);
 const json = (body) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
 const profile = (name) => json({ displayName: name, credentialsLine: "SYNTHETIC", specialty: "", documentEmail: "", configured: true });
 const tenant = (name) => json({ name });
@@ -131,4 +132,18 @@ await test("first render after account change cannot display the cached professi
   assert.equal(renderIssuer(), "<span></span>");
   harness.token = null;
   assert.equal(renderIssuer(), "<span></span>");
+});
+
+await test("an HTML server error on the profile blocks emission instead of disabling the lock", async () => {
+  reset();
+  const html = (status) => new Response("<html>erro</html>", { status, headers: { "content-type": "text/html" } });
+  harness.fetch = async (url) => url.includes("/me/") ? html(502) : tenant("Clinic A");
+  await loadIssuer();
+  assert.equal(emissionBlockReasonNow(), EMISSION_BLOCKED_PROFILE_UNAVAILABLE);
+});
+await test("a 200 HTML fallback (static host without API) keeps the lock off", async () => {
+  reset();
+  harness.fetch = async (url) => new Response("<html>spa</html>", { status: 200, headers: { "content-type": "text/html" } });
+  await loadIssuer();
+  assert.equal(emissionBlockReasonNow(), null);
 });

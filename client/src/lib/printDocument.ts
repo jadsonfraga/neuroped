@@ -1,4 +1,4 @@
-import { assertNoUnconfiguredCredentials } from "./issuerEmission";
+import { assertEmissionAllowed, assertNoUnconfiguredCredentials } from "./issuerEmission";
 import { captureOwnerPdfScope, loadOwnerFacsimileDataUrl, ownerFacsimilePrintMarkup, waitForOwnerFacsimileImage } from "./ownerPdfFacsimile";
 
 export function printPlainTextDocument(options: { title: string; text: string; includeOwnerFacsimile?: boolean }): boolean {
@@ -11,6 +11,7 @@ export function printPlainTextDocument(options: { title: string; text: string; i
   void (async () => {
     const document = printWindow.document;
     try {
+      await assertEmissionAllowed();
       assertNoUnconfiguredCredentials(options.title, options.text);
       const image = options.includeOwnerFacsimile === false ? null : await loadOwnerFacsimileDataUrl();
       assertSameScope();
@@ -57,6 +58,7 @@ export function printAppHtmlWithOwnerFacsimile(popup: Window, html: string): voi
   const assertSameScope = captureOwnerPdfScope();
   void (async () => {
     try {
+      await assertEmissionAllowed();
       assertNoUnconfiguredCredentials(html);
       const image = await loadOwnerFacsimileDataUrl();
       assertSameScope();
@@ -95,6 +97,9 @@ export async function printCurrentPageWithOwnerFacsimile(selector = "main"): Pro
   const assertSameScope = captureOwnerPdfScope();
   let remove = () => { printPending = false; };
   try {
+    // Impressão da tela também é emissão: sem registro profissional, não sai.
+    await assertEmissionAllowed();
+    assertSameScope();
     const image = await loadOwnerFacsimileDataUrl();
     assertSameScope();
     if (!image) { window.print(); remove(); return; }
