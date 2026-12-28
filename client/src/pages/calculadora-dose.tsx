@@ -13,6 +13,7 @@ import {
   doseKindLabel,
   formatAgeYears,
   medicationReviewStatus,
+  medicationSuspension,
   parseAge,
   roundVolumeForDisplay,
   type AgeUnit,
@@ -35,6 +36,7 @@ export default function CalculadoraDosePage() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const med = useMemo(() => medications.find(m => m.name === selectedMed) || null, [selectedMed]);
+  const suspension = med ? medicationSuspension(med) : null;
   const weightInput = useMemo(() => parseWeight(weight), [weight]);
   const ageInput = useMemo(() => parseAge(age, ageUnit), [age, ageUnit]);
   const result = useMemo(() => {
@@ -201,7 +203,10 @@ export default function CalculadoraDosePage() {
                       onClick={() => selectMed(m.name)}
                       data-testid={`option-med-${m.name}`}
                     >
-                      <div className="text-sm font-medium">{m.name}</div>
+                      <div className="text-sm font-medium">
+                        {m.name}
+                        {medicationSuspension(m) && <span className="ml-2 text-xs font-semibold text-red-700 dark:text-red-400">cálculo suspenso</span>}
+                      </div>
                       <div className="text-xs text-muted-foreground">{m.indication}</div>
                     </button>
                   ))}
@@ -229,7 +234,7 @@ export default function CalculadoraDosePage() {
                 {med.liquid && <Badge variant="outline" className="text-blue-600 border-blue-300">Líquido: {formatDose(med.liquid.mgPer)} mg/{med.liquid.unit}</Badge>}
               </div>
               <p className="text-muted-foreground pt-1"><span className="font-medium text-foreground">Indicação:</span> {med.indication}</p>
-              {!med.fixedDose && (
+              {!med.fixedDose && !suspension && (
                 <p className="text-muted-foreground">
                   <span className="font-medium text-foreground">Dose de referência:</span>{" "}
                   {formatDose(med.dosePerKg)} mg/kg/dia · teto de {formatDose(med.maxDose)} mg/dia
@@ -261,7 +266,20 @@ export default function CalculadoraDosePage() {
       {/* Results */}
       {med && (
         <>
-          {med.fixedDose ? (
+          {suspension ? (
+            <Card className="border-2 border-red-500 bg-red-50 dark:bg-red-950/20" data-testid="dose-suspended">
+              <CardContent className="p-5 space-y-3">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="w-5 h-5 text-red-600" />
+                  <h2 className="font-bold text-red-800 dark:text-red-300">Cálculo suspenso até a revisão do Dr. Jadson</h2>
+                </div>
+                <p className="text-sm text-foreground">{suspension}</p>
+                <p className="text-xs text-muted-foreground">
+                  Nenhuma dose foi alterada. A calculadora não calcula a dose deste fármaco até a revisão médica da base.
+                </p>
+              </CardContent>
+            </Card>
+          ) : med.fixedDose ? (
             <Card className="border-blue-400 bg-blue-50 dark:bg-blue-950/20">
               <CardContent className="p-5 space-y-3">
                 <div className="flex items-center gap-2">
