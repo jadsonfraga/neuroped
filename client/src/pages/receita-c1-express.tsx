@@ -159,7 +159,7 @@ export async function buildC1TemplatePdfBytes(f: FormFields, issuer: DocumentIss
     page.drawRectangle({ x: A5.w - 155, y: top - 55, width: 141, height: 31, color: bordo });
     page.drawText(pdfSafe(issuer.clinicName), { x: m + 36, y: top - 39, size: 11, font: serif, color: rgb(1, 1, 1) });
     page.drawText(pdfSafe(issuer.specialty).toUpperCase(), { x: m + 36, y: top - 48, size: 4.4, font: bold, color: rgb(0.85, 0.88, 1) });
-    page.drawText(`${via} VIA - ${destino}`, { x: A5.w - 83, y: top - 35, size: 4.8, font: bold, color: rgb(0.95, 0.9, 0.85) });
+    page.drawText(`${via === "1a" ? "1ª" : "2ª"} VIA - ${destino}`, { x: A5.w - 83, y: top - 35, size: 4.8, font: bold, color: rgb(0.95, 0.9, 0.85) });
     // O título estourava a faixa bordô e era cortado na borda da página.
     const tituloC1 = "RECEITA DE CONTROLE ESPECIAL";
     let tituloSize = 8;
@@ -189,7 +189,7 @@ export async function buildC1TemplatePdfBytes(f: FormFields, issuer: DocumentIss
     drawFitted(page, f.idadePaciente, m + 74, tableY + 28, 150, 6.2, bold);
     page.drawText("DOSES/DIA", { x: m + 242, y: tableY + 29, size: 4.5, font: helv, color: muted });
     drawFitted(page, f.dosesPorDia, m + 346, tableY + 28, 60, 6.2, bold);
-    page.drawText("ENDERECO", { x: m + 6, y: tableY + 16, size: 4.5, font: helv, color: muted });
+    page.drawText("ENDEREÇO", { x: m + 6, y: tableY + 16, size: 4.5, font: helv, color: muted });
     drawFitted(page, f.endereco, m + 74, tableY + 15, 150, 6.2, bold);
     page.drawText("MUNICIPIO/UF", { x: m + 242, y: tableY + 16, size: 4.5, font: helv, color: muted });
     drawFitted(page, f.municipio, m + 346, tableY + 15, 60, 6.2, bold);
@@ -236,23 +236,23 @@ export async function buildC1TemplatePdfBytes(f: FormFields, issuer: DocumentIss
     if (imageRef) {
       const stamp = imageRef.scale(Math.min(140 / imageRef.width, 17 / imageRef.height));
       page.drawImage(imageRef, { x: 306 - stamp.width / 2, y: 85, width: stamp.width, height: stamp.height });
-      page.drawText("Imagem manuscrita - nao e assinatura digital", { x: 236, y: 79, size: 4.2, font: helv, color: muted });
+      page.drawText("Imagem manuscrita - não é assinatura digital", { x: 236, y: 79, size: 4.2, font: helv, color: muted });
     }
     page.drawLine({ start: { x: 228, y: 76 }, end: { x: 384, y: 76 }, thickness: 0.25, color: rgb(0.18, 0.22, 0.2) });
     drawFitted(page, issuer.doctorName, 238, 66, 148, 6.2, bold);
     drawFitted(page, issuerCredentials(issuer), 238, 58, 148, 5.2, helv);
     page.drawText("Rascunho sem assinatura digital", { x: 236, y: 50, size: 5.2, font: helv, color: rgb(0.05, 0.34, 0.22) });
-    if (pageIndex === 0) page.drawText("PDF para revisao. Nao dispensar.", { x: 222, y: 35, size: 4.4, font: helv, color: muted });
+    if (pageIndex === 0) page.drawText("PDF para revisão. Não dispensar.", { x: 222, y: 35, size: 4.4, font: helv, color: muted });
 
     page.drawRectangle({ x: m, y: 20, width: 190, height: 58, borderWidth: 0.4, borderColor: gold, color: rgb(1, 0.98, 0.92) });
-    page.drawText("VALIDACAO DIGITAL", { x: m + 8, y: 64, size: 6.2, font: bold, color: ink });
+    page.drawText("VALIDAÇÃO DIGITAL", { x: m + 8, y: 64, size: 6.2, font: bold, color: ink });
     page.drawText("Abra no Adobe Acrobat ou no validador ICP-Brasil/ITI.", { x: m + 8, y: 52, size: 4.8, font: helv, color: ink });
-    page.drawText("Escaneie o QR para abrir a pagina de verificacao.", { x: m + 8, y: 43, size: 4.8, font: helv, color: ink });
-    page.drawText("Este PDF nao e uma receita eletronica valida.", { x: m + 8, y: 32, size: 4.3, font: helv, color: rgb(0.04, 0.19, 0.48) });
+    page.drawText("Escaneie o QR para abrir a página de verificação.", { x: m + 8, y: 43, size: 4.8, font: helv, color: ink });
+    page.drawText("Este PDF não é uma receita eletrônica válida.", { x: m + 8, y: 32, size: 4.3, font: helv, color: rgb(0.04, 0.19, 0.48) });
     page.drawImage(qrPng, { x: m + 152, y: 30, width: 34, height: 34 });
   };
 
-  drawVia("1a", "FARMACIA", 0);
+  drawVia("1a", "FARMÁCIA", 0);
   drawVia("2a", "PACIENTE", 1);
   const bytes = await pdf.save({ useObjectStreams: false });
   assertSameScope();
