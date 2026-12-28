@@ -154,6 +154,23 @@ async function worker(shard) {
     await page.locator('[data-testid="login-form"] button[type="submit"]').click();
     await page.locator("#login-email").waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
   };
+  // Máquina lenta não pode parecer tela pior: mede só depois de título na tela
+  // e altura, controles e animações parados por três leituras seguidas.
+  const settle = async (page) => {
+    let last = "";
+    let same = 0;
+    for (const start = Date.now(); Date.now() - start < 10000 && same < 3;) {
+      await page.waitForTimeout(150);
+      const now = await page.evaluate(() => {
+        const main = document.querySelector("main") || document.body;
+        const moving = document.getAnimations().filter((animation) => animation.playState === "running" && Number.isFinite(animation.effect?.getComputedTiming().endTime)).length;
+        const faded = [...main.querySelectorAll("[style*=opacity]")].filter((element) => Number(getComputedStyle(element).opacity) < 0.99).length;
+        return [Boolean(document.querySelector("h1")), document.documentElement.scrollHeight, main.querySelectorAll("button,a[href],input").length, moving, faded].join("|");
+      }).catch(() => "");
+      same = now && now === last && (now.startsWith("true") || Date.now() - start > 4000) ? same + 1 : 0;
+      last = now;
+    }
+  };
   const out = {};
   try {
     for (const [name, viewport] of Object.entries(VIEWPORTS)) {
@@ -178,7 +195,7 @@ async function worker(shard) {
       await page.goto(`${server.origin}/#${route}`, { waitUntil: "domcontentloaded" });
       await page.waitForLoadState("networkidle", { timeout: 2500 }).catch(() => {});
       await login(page);
-      await page.waitForTimeout(450);
+      await settle(page);
       const row = await page.evaluate(measure);
       const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
       row.axe = axe.violations.reduce((sum, violation) => sum + violation.nodes.length, 0);
