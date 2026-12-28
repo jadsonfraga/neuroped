@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useClinic } from "@/contexts/ClinicContext";
 import { authFetch } from "@/lib/authClient";
+import { localIsoDate } from "@/lib/clinicalDate";
 import type { EvolutionChart } from "@shared/family-evolution";
 import { FamilyEvolutionChart } from "./FamilyEvolutionChart";
 
@@ -81,8 +82,9 @@ function fmtDay(iso: string): string {
 export function FamilyAccessPanel({ patientId }: { patientId: string }) {
   const { activeClinicId } = useClinic();
   const queryClient = useQueryClient();
+  // Dia local da consulta (a validade de 6 meses conta a partir dele).
   const [consultationDate, setConsultationDate] = useState(() =>
-    new Date().toISOString().slice(0, 10),
+    localIsoDate(),
   );
   const [revealed, setRevealed] = useState<{
     login: string;
@@ -526,6 +528,10 @@ export function FamilyAccessPanel({ patientId }: { patientId: string }) {
           <p className="text-sm font-semibold">Gráfico da criança</p>
           {evolutionQuery.data ? (
             <FamilyEvolutionChart chart={evolutionQuery.data.data} />
+          ) : evolutionQuery.isError ? (
+            <p className="text-sm text-muted-foreground">
+              Gráfico indisponível agora.
+            </p>
           ) : (
             <p className="text-sm text-muted-foreground">
               Carregando o gráfico…
