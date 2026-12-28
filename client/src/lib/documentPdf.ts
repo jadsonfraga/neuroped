@@ -17,7 +17,7 @@ import { buildAppHashUrl } from "@/lib/appUrl";
 import { wrapPdfText } from "@/lib/pdfTextWrap";
 import { decodeLogoDataUri, hexToUnit, type ClinicBranding } from "@shared/clinic-branding";
 import { loadIssuer } from "@/lib/issuer";
-import { assertNoUnconfiguredCredentials } from "@/lib/issuerEmission";
+import { assertEmissionAllowed, assertNoUnconfiguredCredentials } from "@/lib/issuerEmission";
 import { captureOwnerPdfScope, loadOwnerPdfFacsimile } from "@/lib/ownerPdfFacsimile";
 
 /** Linha com destaque opcional: negrito e/ou tom de resposta (azul = certo, vermelho = errado, cinza = neutro). */
@@ -181,6 +181,9 @@ export function brandColors(brand: PdfBrand | null) {
 }
 export async function buildDocumentPdf(rawSpecIn: DocSpec): Promise<Uint8Array> {
   // Auditoria 23/12/2026, P0: sem registro profissional, nenhum PDF clínico.
+  // Confere o perfil da conta (não só o texto): geradores que montam o próprio
+  // cabeçalho, como o arquivamento no prontuário, também ficam travados.
+  await assertEmissionAllowed();
   assertNoUnconfiguredCredentials(
     rawSpecIn.title,
     rawSpecIn.subtitle ?? "",

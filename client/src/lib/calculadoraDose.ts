@@ -182,8 +182,44 @@ export interface DoseResult {
   intakes: IntakeResult[];
 }
 
+/**
+ * Cálculo suspenso até a revisão do Dr. Jadson (decisão dele em 28/12/2026).
+ * A conferência contra bula de 28/12 achou concentração, faixa etária ou teto
+ * que não conferem com a bula nestes fármacos. Nenhuma dose, concentração ou
+ * teto foi alterado: o cálculo só deixa de ser exibido. Para liberar um
+ * fármaco depois da revisão, basta tirar o nome desta lista.
+ */
+export const CALCULO_SUSPENSO_ATE_REVISAO_DO_DR: Readonly<Record<string, string>> = {
+  Periciazina:
+    "A concentração do líquido na base (1 mg/mL) não confere com a bula do Neuleptil (1% = 10 mg/mL; 4% = 40 mg/mL).",
+  Fenobarbital:
+    "A concentração do líquido na base (4 mg/mL) não confere com a bula do Gardenal gotas (40 mg/mL; 1 gota = 1 mg).",
+  "Diazepam Retal":
+    "A base usa 0,5 mg/kg em qualquer idade; a bula dá 0,5 mg/kg de 2 a 5 anos, 0,3 mg/kg de 6 a 11 e 0,2 mg/kg a partir de 12, com segunda dose 4 a 12 h depois.",
+  Carbamazepina:
+    "O teto da base (1200 mg/dia) passa do limite da bula: 1000 mg/dia dos 6 aos 15 anos e 35 mg/kg/dia abaixo de 6 anos.",
+  Imipramina:
+    "O teto da base (200 mg/dia) passa do limite da bula na enurese: 50 mg abaixo de 12 anos, 75 mg a partir de 12 e no máximo 2,5 mg/kg/dia.",
+  Amantadina:
+    "O teto da base (300 mg/dia) passa do limite da bula de 1 a 9 anos (150 mg/dia).",
+  Clobazam:
+    "O teto da base (40 mg/dia) passa do limite da bula até 30 kg (20 mg/dia).",
+  Lamotrigina:
+    "A base não separa o uso com valproato; a bula limita a 1 a 5 mg/kg/dia (máximo 200 mg/dia) com valproato.",
+  Nitrazepam:
+    "A bula brasileira contraindica o uso em pediatria.",
+};
+
+/** Motivo da suspensão do cálculo, ou null quando o fármaco está liberado. */
+export function medicationSuspension(med: MedDose): string | null {
+  return Object.prototype.hasOwnProperty.call(CALCULO_SUSPENSO_ATE_REVISAO_DO_DR, med.name)
+    ? CALCULO_SUSPENSO_ATE_REVISAO_DO_DR[med.name]
+    : null;
+}
+
 export function calcResult(weight: number, med: MedDose): DoseResult | null {
   if (med.fixedDose) return null;
+  if (medicationSuspension(med)) return null;
   const dailyDose = weight * med.dosePerKg;
   const cappedDailyDose = Math.min(dailyDose, med.maxDose);
   const intakes = intakeSchedules(med.frequency).map((schedule) => {

@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   allScales,
   allScalesComFichas,
+  J26_SAIDA_DECIDIDA_PELO_DR,
   queixas,
   type ScaleEntry,
 } from "@/data/scaleFilter";
@@ -358,6 +359,10 @@ export default function GenericScalePage() {
   const authorialAlternatives = (AUTHORIAL_ALTERNATIVES[scaleId ?? ""] ?? [])
     .map((id) => allScalesComFichas.find((s) => s.id === id))
     .filter((s): s is NonNullable<typeof s> => Boolean(s));
+  const saidaJ26 = J26_SAIDA_DECIDIDA_PELO_DR[scaleId ?? ""];
+  const substitutasJ26 = (saidaJ26?.saida === "substituida" ? saidaJ26.substitutas : [])
+    .map((id) => allScalesComFichas.find((s) => s.id === id))
+    .filter((s): s is NonNullable<typeof s> => Boolean(s));
 
   // Escalas interativas "runner" (acervo novo: dor/FPS-R, Q-CHAT, Viking, MACS…)
   // — renderizadas pelo InteractiveScaleRunner. Conjunto à parte do acervo de
@@ -463,6 +468,25 @@ export default function GenericScalePage() {
                   Pendência: {scale.pendencia}
                 </span>
               )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* J26 substituída por decisão do Dr. (28/12/2026): aponta a substituta. */}
+        {substitutasJ26.length > 0 && (
+          <Card className="border-card-border mb-6" data-testid="j26-substitutas">
+            <CardContent className="pt-6 text-sm">
+              <p className="font-semibold text-foreground">Esta escala foi substituída. Use no lugar:</p>
+              <ul className="mt-2 space-y-1">
+                {substitutasJ26.map((alt) => (
+                  <li key={alt.id}>
+                    <Link href={routeFor(alt)} className="font-semibold text-blue-700 underline underline-offset-2 dark:text-blue-300">
+                      {alt.name}
+                    </Link>
+                    <span className="text-muted-foreground"> · {alt.respondente.join(" · ")} · {formatScaleAgeRange(alt.ageMin, alt.ageMax)}</span>
+                  </li>
+                ))}
+              </ul>
             </CardContent>
           </Card>
         )}
