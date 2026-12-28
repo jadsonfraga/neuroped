@@ -398,6 +398,12 @@ async function main() {
     const preLogoutTimeOrigin = await page.evaluate(() => performance.timeOrigin);
     await page.getByTestId("button-session-exit").click();
     await waitForNewDocument(page, preLogoutTimeOrigin);
+    // A raiz volta a mostrar a escolha de entrada em uma nova sessão. Verifica
+    // que RED já foi removido antes de escolher o caminho profissional.
+    const entryCover = page.getByTestId("entry-cover");
+    await entryCover.waitFor({ state: "visible", timeout: 15_000 });
+    requireNoHits(await scanForNeedle(page, RED_SENTINEL), "post-logout cover RED");
+    await page.getByTestId("entry-cover-professional").click();
     await page.getByRole("heading", { name: "Entrar na área profissional" }).waitFor({ state: "visible", timeout: 15_000 });
     requireNoHits(await scanForNeedle(page, RED_SENTINEL), "post-logout RED");
 

@@ -1,11 +1,12 @@
 /**
  * GET /api/auth/me — retorna o usuário do access token (Authorization: Bearer).
  */
-import { type Env, json, publicUser, getUserById } from "./_shared";
+import { json, publicUser, getUserById } from "./_shared";
 import { verifyJwt } from "./_crypto";
 import { isSessionFamilyActive } from "./_sessions";
+import { hasActiveFactor, mfaExempt, mfaRequiredForStaff, type MfaEnv } from "./_mfa";
 
-export const onRequestGet: PagesFunction<Env> = async (context) => {
+export const onRequestGet: PagesFunction<MfaEnv> = async (context) => {
   const { env, request } = context;
 
   const secret = env.NEUROPED_JWT_SECRET;
@@ -28,5 +29,23 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     return json({ error: "Sessão revogada.", code: "INVALID_SESSION" }, 401);
   }
 
-  return json(publicUser(user, env), 200);
+  // Estado do segundo fator para a UI. Falha de leitura não derruba o /me:
+  // a exigência real é aplicada pelo middleware, que falha fechado.
+  let mfaEnabled = false;
+  const exempt = mfaExempt(user, env);
+  if (!exempt) {
+    try {
+      mfaEnabled = await hasActiveFactor(env.DB, user.id);
+    } catch {
+      mfaEnabled = false;
+    }
+  }
+  return json(
+    {
+      ...publicUser(user, env),
+      mfaEnabled,
+      mfaEnrollmentRequired: !exempt && mfaRequiredForStaff(env) && !mfaEnabled,
+    },
+    200,
+  );
 };

@@ -28,14 +28,15 @@ const preencher = async (med, dose, vezes, peso, anos, meses = "0") => {
 
 try {
   await page.goto(`${server.origin}/#/checagem-dose`);
-  await page.waitForLoadState("networkidle");
   const login = page.locator("#login-email");
-  if (await login.count()) {
+  const dosePage = page.getByTestId("page-checagem-dose");
+  await login.or(dosePage).first().waitFor({ timeout: 20000 });
+  if (await login.isVisible()) {
     await login.fill(SYNTHETIC_CREDENTIALS.email);
     await page.locator("#login-password").fill(SYNTHETIC_CREDENTIALS.password);
     await page.locator('[data-testid="login-form"] button[type="submit"]').click();
   }
-  await page.getByTestId("page-checagem-dose").waitFor({ timeout: 20000 });
+  await dosePage.waitFor({ timeout: 20000 });
   assert.match(await page.getByTestId("dose-aviso-apoio").innerText(), /Não é prescrição.*não sugere conduta/s);
   await page.getByTestId("dose-aguardando-dados").waitFor();
 

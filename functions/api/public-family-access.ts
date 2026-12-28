@@ -686,10 +686,12 @@ export const onRequestGet: PagesFunction<TenantEnv> = async (context) => {
     return tenantJson({
       enabled,
       ageBand: band,
+      // Sem fonte de temas por família: o filtro das Novidades é SÓ por
+      // faixa etária (decisão registrada na PR do metadata MeSH, 19/12/2026).
       themes: [] as string[],
       feedUrl: "/data/novidades.json",
       notice: enabled
-        ? "Novidades em Neuropediatria filtradas para a faixa etária da criança quando a fonte traz essa marcação."
+        ? "Novidades em Neuropediatria filtradas para a faixa etária da criança: só aparecem os itens cuja fonte (PubMed) traz marcação de idade compatível com a faixa dela."
         : "As novidades ainda não foram ligadas para esta clínica.",
     });
   }

@@ -413,6 +413,8 @@ export default function HomePage() {
                 src={brandAssets.photography.consultorioCapa}
                 alt="Dr. Jadson Fraga de jaleco vermelho com capa, sorrindo no consultório"
                 className="np-hero-photo__img"
+                width={720}
+                height={1051}
                 priority
               />
               <figcaption className="np-hero-photo__caption">

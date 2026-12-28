@@ -71,7 +71,7 @@ export default function FiltroPage() {
           event.preventDefault();
           const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (index + (event.key === "ArrowLeft" ? -1 : 1) + tabs.length) % tabs.length;
           selectTab(tabs[nextIndex].key); document.getElementById(`${tabs[nextIndex].id}-tab`)?.focus();
-        }} className={`min-h-12 rounded-2xl border px-4 py-3 text-left text-sm font-semibold ${active === tab.key ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground"}`}>{tab.title}</button>)}
+        }} className={`flex min-h-12 items-center rounded-2xl border px-3 py-2 text-left text-sm font-semibold leading-tight ${active === tab.key ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground"}`}>{tab.title}</button>)}
     </div>
     {tabs.map((tab) => <div key={tab.key} id={`${tab.id}-panel`} role="tabpanel" aria-labelledby={`${tab.id}-tab`} hidden={active !== tab.key} className="min-w-0 break-words [overflow-wrap:anywhere]">
       {(active === tab.key || (tab.key !== "parentais" && visited.includes(tab.key))) && <Suspense fallback={<FiltroSkeleton />}>

@@ -65,6 +65,7 @@ export function buildObjectiveSteps(tool: ObjectiveTool, years: number, testid: 
   }));
 }
 
-export function objectiveNature(tool: ObjectiveTool): string {
+export function objectiveNature(tool: ObjectiveTool, mode: "certo-errado" | "descritivo" = "certo-errado"): string {
+  if (mode === "descritivo") return `${OBJECTIVE_TOOL_TITLE[tool]} · Modo Fácil descritivo: itens de figuras, letras, leitura, escrita e números graduados por idade, todos na tela; a resposta é o toque da criança. Registro por item do que foi tocado e da resposta prevista do item, sem classificação de certo/errado, soma de acertos, escore, percentil, ponto de corte ou equivalência a instrumento licenciado. Quem lê e conclui é o médico.`;
   return `${OBJECTIVE_TOOL_TITLE[tool]} · Modo Fácil objetivo: itens de figuras, letras, leitura, escrita e números graduados por idade, todos na tela; a resposta é o toque da criança, julgado pelo aplicativo. Registro descritivo de certo/errado por item, sem escore, percentil, ponto de corte ou equivalência a instrumento licenciado. Quem lê e conclui é o médico.`;
 }

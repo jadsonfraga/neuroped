@@ -89,7 +89,7 @@ async function openResultsAsAdult(prefix) {
 }
 
 /** Modo objetivo: toca na primeira opção e aperta Próximo; pula o 2º item pelo adulto. */
-async function playObjective(prefix, { maxSteps = 20 } = {}) {
+async function playObjective(prefix, { maxSteps = 20, descriptive = false } = {}) {
   let i = 0;
   while (await page.getByTestId(`${prefix}-step`).count()) {
     assert.ok(i < maxSteps, "o jogo termina");
@@ -118,6 +118,12 @@ async function playObjective(prefix, { maxSteps = 20 } = {}) {
   }
   await page.getByTestId(`${prefix}-results`).waitFor();
   const n = async (k) => Number(await page.getByTestId(`${prefix}-count-${k}`).innerText());
+  if (descriptive) {
+    // Registro descritivo: sem contagem de certo/errado na tela.
+    assert.equal(await page.getByTestId(`${prefix}-count-acertou`).count(), 0, "descritivo sem contagem de certo");
+    assert.equal(await page.getByTestId(`${prefix}-count-nao`).count(), 0, "descritivo sem contagem de errado");
+    return { steps: i, respondidos: await n("respondidos"), pulou: await n("pulou") };
+  }
   return { steps: i, certo: await n("acertou"), errado: await n("nao"), pulou: await n("pulou") };
 }
 
@@ -202,13 +208,20 @@ try {
   assert.equal(await page.getByTestId("obs10-easy-option").count(), 4, "12 anos: quatro opções");
   assert.equal(await page.getByTestId("obs10-easy-acertou").count(), 0, "sem julgamento manual");
   await screen("obs10-facil-passo", ".obs10");
-  const obs = await playObjective("obs10-easy");
+  assert.equal(await page.locator('[data-testid="obs10-easy"]').getByText("⭐").count(), 0, "OBS-10 descritivo sem estrela");
+  const obs = await playObjective("obs10-easy", { descriptive: true });
   assert.equal(obs.steps, 10, "OBS-10 tem dez itens");
-  assert.equal(obs.certo + obs.errado + obs.pulou, 10);
+  assert.equal(obs.respondidos + obs.pulou, 10);
+  assert.equal(obs.pulou, 1);
+  const obsResults = await page.getByTestId("obs10-easy-results").innerText();
+  assert.doesNotMatch(obsResults, /\bCerto\b|\bErrado\b|Acertou|Não acertou|Jogo concluído/, "resultado do OBS-10 sem veredito");
+  assert.match(obsResults, /resposta do item: /, "toque e resposta prevista por item");
   const obsReport = await page.getByLabel("Resultado do jogo").inputValue();
-  assert.match(obsReport, /OBS-10 · Modo Fácil/);
+  assert.match(obsReport, /OBS-10 · Modo Fácil \(registro descritivo\)/);
   assert.match(obsReport, /Modo Fácil: sem filmagem integrada/);
-  assert.match(obsReport, /Certo: \d+ · Errado: \d+ · Pulou: 1/);
+  assert.match(obsReport, /Itens previstos: 10 · Com resposta: 9 · Sem resposta: 1/);
+  assert.doesNotMatch(obsReport, /Certo: |Errado: |certo: /, "TXT do OBS-10 sem certo/errado");
+  assert.match(obsReport, /tocou: .+ · resposta do item: /);
   await screen("obs10-facil-resultado", ".obs10");
 
   // Reconhecimento Visual: a criança toca e o jogo passa sozinho

@@ -34,7 +34,7 @@ export default function DesatencaoImaturidadeChapter() {
         <h2 id="desatencao-imaturidade-title" className="mt-3 max-w-3xl font-serif text-3xl font-bold leading-tight sm:text-4xl">Dia 02/365 — {question}</h2>
         <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-200">Uma decisão clínica antes do rótulo: idade em meses, prejuízo funcional, contexto escolar e alternativas explicativas.</p>
         <div className="mt-5 rounded-xl border border-amber-300/35 bg-amber-300/10 p-4 text-sm leading-6 text-amber-100">
-          <ShieldAlert className="mr-2 inline h-4 w-4" aria-hidden="true" /> MATERIAL EDUCACIONAL EM REVISÃO MÉDICA. Sem aceite ou assinatura médica. Consensus indisponível por cota; síntese provisória de fontes públicas verificadas em 31/10/2026.
+          <ShieldAlert className="mr-2 inline h-4 w-4" aria-hidden="true" /> MATERIAL EDUCACIONAL EM REVISÃO MÉDICA. Sem aceite ou assinatura médica. Consensus indisponível por cota em 31/10/2026, data desta versão; síntese provisória de fontes públicas verificadas nesse dia.
         </div>
       </header>
       <section className="rounded-2xl border-l-4 border-teal-600 bg-teal-50 p-5 dark:bg-teal-950/30">
@@ -82,7 +82,7 @@ export default function DesatencaoImaturidadeChapter() {
       </section>
       <section><Heading n="11" title="Bibliografia auditável" /><p className="mb-3 text-xs text-slate-500 dark:text-slate-400">Fontes verificadas em 31/10/2026; nenhum estudo Consensus foi recuperado nesta execução.</p>
         <ul className="space-y-2">{refs.map(ref=><li key={ref.url} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"><a href={ref.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-start gap-2 text-sm font-semibold text-teal-800 underline underline-offset-4 dark:text-teal-200">{ref.name}<ExternalLink className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /></a><p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300">{ref.note}</p></li>)}</ul>
-        <p className="mt-4 flex items-start gap-2 text-xs leading-6 text-slate-500 dark:text-slate-400"><ClipboardCheck className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" /> PCDRJADSON offline; Consensus oficial bloqueado por cota de 500 buscas (reinício anunciado 01/11/2026). Sem aceite ou assinatura médica. Versão 0.1.0.</p>
+        <p className="mt-4 flex items-start gap-2 text-xs leading-6 text-slate-500 dark:text-slate-400"><ClipboardCheck className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" /> Em 31/10/2026, PCDRJADSON estava offline e o Consensus oficial estava bloqueado por cota de 500 buscas (reinício então anunciado para 01/11/2026); a pesquisa não foi refeita desde então. Sem aceite ou assinatura médica. Versão 0.1.0.</p>
       </section>
       <footer className="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-5 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400"><BookOpenCheck className="h-4 w-4" aria-hidden="true" /> Biblioteca Clínica NeuroPed 365 <CalendarClock className="h-4 w-4" aria-hidden="true" /> 31/10/2026 · revisão médica pendente</footer>
     </article>

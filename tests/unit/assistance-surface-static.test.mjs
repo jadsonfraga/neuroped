@@ -3,15 +3,30 @@ import fs from "node:fs";
 
 const read = (path) => fs.readFileSync(path, "utf8");
 const floatingHelp = read("client/src/components/FloatingHelp.tsx");
+const layout = read("client/src/components/Layout.tsx");
 const preferencesPanel = read("client/src/components/PreferencesPanel.tsx");
 const welcomeTour = read("client/src/components/WelcomeTour.tsx");
 const app = read("client/src/App.tsx");
 const assistanceAudit = read("scripts/audit-assistance-states.mjs");
 
+// Lote A/S1 (Missão Visual V2): o gatilho saiu do botão flutuante de
+// FloatingHelp para o chrome do shell (Layout) — cabeçalho móvel e rodapé
+// da sidebar, um só no DOM por vez. O diálogo continua único, em
+// FloatingHelp, aberto pelo evento do shell.
 assert.equal(
   [...floatingHelp.matchAll(/data-testid="button-floating-help"/g)].length,
-  1,
-  "o shell deve expor exatamente um botão persistente de assistência",
+  0,
+  "FloatingHelp não pode voltar a expor o gatilho flutuante de assistência",
+);
+assert.equal(
+  [...layout.matchAll(/data-testid="button-floating-help"/g)].length,
+  2,
+  "o shell deve declarar os gatilhos de assistência (cabeçalho móvel e sidebar)",
+);
+assert.match(
+  floatingHelp,
+  /addEventListener\(OPEN_ASSISTANCE_EVENT,/,
+  "o diálogo de assistência deve abrir pelo evento disparado no shell",
 );
 assert.match(
   floatingHelp,

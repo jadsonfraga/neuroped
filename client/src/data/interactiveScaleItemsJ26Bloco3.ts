@@ -389,83 +389,11 @@ export const j26Bloco3Items: Record<string, InteractiveScaleDef> = {
     ],
   },
 
-  "j26-189": {
-    instruction: "Para cada função, marque o nível de funcionalidade da criança com paralisia cerebral.",
-    labels: ["Sem função / Dependência total", "Função muito limitada", "Função moderada com adaptações", "Função adequada para o nível"],
-    optionPoints: [0, 1, 2, 3],
-    scoreDirection: "higher_better",
-    totalLabel: "Escore funcional global na paralisia cerebral",
-    domains: [
-      {
-        name: "Motor e Mobilidade",
-        items: [
-          { text: "Motor grosso — mobilidade e deambulação (nível GMFCS)", emoji: "🚶", example: "Ex.: observe se anda sozinha, com apoio, ou usa cadeira de rodas." },
-          { text: "Motor fino — uso das mãos e manipulação (nível MACS)", emoji: "✋", example: "Ex.: observe como manuseia objetos: pega, solta e manipula com as mãos." },
-          { text: "Controle postural — sentado, em pé e transferências", emoji: "🪑", example: "Ex.: observe se mantém o tronco firme sentada e ao mudar de posição." },
-          { text: "Alimentação — mastigação e deglutição (nível EDACS)", emoji: "🍽️", example: "Ex.: observe se mastiga e engole com segurança, sem engasgos." },
-          { text: "Comunicação — expressão e compreensão (nível CFCS)", emoji: "💬", example: "Ex.: observe como se expressa e se entende o que dizem a ela." },
-        ],
-      },
-      {
-        name: "Cognitivo e Participação",
-        items: [
-          { text: "Cognição e aprendizagem — nível de desempenho escolar ou funcional", emoji: "🧠", example: "Ex.: observe como aprende e acompanha as tarefas para a idade." },
-          { text: "Comunicação alternativa — usa CAA ou recursos de apoio se necessário", emoji: "🔤", example: "Ex.: observe se usa pranchas, figuras ou dispositivos para se comunicar." },
-          { text: "AVDs — nível de independência nas atividades de vida diária", emoji: "🧼", example: "Ex.: observe quanto faz sozinha ao comer, vestir e se higienizar." },
-          { text: "Participação — frequência e qualidade da participação em atividades", emoji: "🙋", example: "Ex.: observe o quanto se envolve em brincadeiras e atividades do grupo." },
-          { text: "Qualidade de vida — nível de satisfação e bem-estar percebido", emoji: "😊", example: "Ex.: observe sinais de bem-estar e satisfação no dia a dia." },
-          { text: "Saúde — controle de comorbidades (epilepsia, dor, nutrição, sono)", emoji: "🩺", example: "Ex.: observe se crises, dor, alimentação e sono estão controlados." },
-        ],
-      },
-    ],
-    bands: [
-      { minPct: 85, classification: "Boa funcionalidade para o nível de PC", color: "emerald", description: "Criança funcionando bem para o nível de comprometimento. Mantenha intervenções e monitore." },
-      { minPct: 65, classification: "Funcionalidade moderada — manter e otimizar", color: "amber", description: "Boa funcionalidade em algumas áreas. Identifique domínios prioritários de intervenção." },
-      { minPct: 45, classification: "Funcionalidade comprometida — intensificar terapias", color: "orange", description: "Funcionalidade abaixo do potencial. Reavalie plano terapêutico e estabeleça metas prioritárias." },
-      { minPct: 0, classification: "Funcionalidade muito comprometida — revisão completa", color: "red", description: "Grande comprometimento funcional. Revisão completa do plano de habilitação e equipe multidisciplinar." },
-    ],
-  },
 
   // =====================================================================
   // CATEGORIA 17 — NEONATAL E PREMATURIDADE (J26-190 a J26-195)
   // =====================================================================
 
-  "j26-191": {
-    instruction: "Para cada indicador, marque o que melhor descreve a prontidão alimentar do prematuro.",
-    labels: ["Ausente / Não avaliado", "Presente mas inconsistente", "Presente na maioria das tentativas", "Presente e consistente"],
-    optionPoints: [0, 1, 2, 3],
-    scoreDirection: "higher_better",
-    totalLabel: "Escore de prontidão alimentar oral do prematuro",
-    domains: [
-      {
-        name: "Estado e Reflexos",
-        items: [
-          { text: "Estado de alerta ativo no momento da tentativa alimentar", emoji: "👀", example: "Ex.: observe se o bebê está acordado e desperto na hora de mamar." },
-          { text: "Reflexo de busca presente e ativo", emoji: "🔍", example: "Ex.: ao tocar a bochecha, o bebê vira a cabeça procurando o bico." },
-          { text: "Reflexo de sucção presente com boa amplitude", emoji: "🍼", example: "Ex.: observe se o bebê suga com força ao encostar algo nos lábios." },
-          { text: "Reflexo de deglutição funcional", emoji: "💧", example: "Ex.: observe se engole o leite de forma coordenada, sem acúmulo." },
-          { text: "Resposta ao estímulo perioral adequada", emoji: "👄", example: "Ex.: observe se reage bem ao toque ao redor da boca." },
-        ],
-      },
-      {
-        name: "Coordinação e Tolerância",
-        items: [
-          { text: "Coordenação sucção-deglutição-respiração mantida por pelo menos 10 sugadas", emoji: "🔗", example: "Ex.: observe se suga, engole e respira em ritmo por cerca de 10 sugadas seguidas." },
-          { text: "Não apresenta dessaturação durante a tentativa oral", emoji: "🩸", example: "Ex.: observe se a saturação de oxigênio se mantém estável ao mamar." },
-          { text: "Não apresenta bradicardia durante a alimentação", emoji: "💓", example: "Ex.: observe se os batimentos não caem durante a mamada." },
-          { text: "Não apresenta apneia durante a alimentação", emoji: "🫁", example: "Ex.: observe se o bebê não faz pausas respiratórias ao mamar." },
-          { text: "Tolerou pelo menos 5 ml de leite por via oral sem intercorrências", emoji: "🥛", example: "Ex.: verifique se aceitou ao menos 5 ml pela boca sem engasgo ou vômito." },
-          { text: "Família participou de ao menos 1 sessão de treinamento de alimentação", emoji: "👨‍👩‍👧", example: "Ex.: verifique se os pais já acompanharam uma orientação de como alimentar." },
-        ],
-      },
-    ],
-    bands: [
-      { minPct: 85, classification: "Pronto para via oral exclusiva", color: "emerald", description: "Prematuro com prontidão alimentar. Inicie transição para via oral exclusiva com supervisão." },
-      { minPct: 65, classification: "Prontidão parcial — transição gradual", color: "amber", description: "Prontidão em desenvolvimento. Continue com alimentação mista (oral + sonda) e reavalie." },
-      { minPct: 45, classification: "Prontidão limitada — manter sonda predominante", color: "orange", description: "Prontidão insuficiente. Mantenha sonda como via principal e continue estímulo oral." },
-      { minPct: 0, classification: "Sem prontidão — aguardar maturação", color: "red", description: "Prematuro sem prontidão alimentar oral. Mantenha nutrição enteral e adie tentativas orais." },
-    ],
-  },
 
   "j26-192": {
     instruction: "Para cada aspecto do Método Canguru, marque o que melhor descreve a situação no follow-up.",
@@ -504,43 +432,6 @@ export const j26Bloco3Items: Record<string, InteractiveScaleDef> = {
     ],
   },
 
-  "j26-194": {
-    instruction: "Para cada critério de alta da UTIN, marque se está plenamente atingido.",
-    labels: ["Não atingido", "Atingido parcialmente", "Atingido com reservas", "Atingido plenamente"],
-    optionPoints: [0, 1, 2, 3],
-    scoreDirection: "higher_better",
-    totalLabel: "Escore de prontidão para alta da UTIN",
-    domains: [
-      {
-        name: "Estabilidade Clínica do Bebê",
-        items: [
-          { text: "Peso adequado para alta (> 1800 g ou conforme protocolo institucional)", emoji: "⚖️", example: "Ex.: verifique se o bebê atingiu o peso mínimo previsto no protocolo." },
-          { text: "Temperatura estável em berço comum há mais de 24 horas", emoji: "🌡️", example: "Ex.: verifique se mantém a temperatura fora da incubadora por mais de um dia." },
-          { text: "Via oral exclusiva há mais de 48 horas com ganho de peso", emoji: "🍼", example: "Ex.: verifique se mama tudo pela boca há mais de 2 dias, ganhando peso." },
-          { text: "Ausência de apneia ou bradicardia significativa há mais de 5 dias", emoji: "💓", example: "Ex.: verifique se não teve pausa respiratória ou queda de batimentos há 5 dias." },
-          { text: "Ausência de necessidade de oxigênio suplementar", emoji: "🫁", example: "Ex.: verifique se respira bem sozinho, sem precisar de oxigênio." },
-          { text: "Exames laboratoriais de alta dentro dos limites aceitáveis", emoji: "🧪", example: "Ex.: confira se os exames de sangue de alta estão dentro do esperado." },
-        ],
-      },
-      {
-        name: "Preparo da Família",
-        items: [
-          { text: "Mãe e/ou pai treinados para amamentação ou preparação do leite", emoji: "🍼", example: "Ex.: os pais sabem amamentar ou preparar a mamadeira corretamente." },
-          { text: "Família treinada para identificar sinais de alerta do bebê", emoji: "🚨", example: "Ex.: os pais reconhecem sinais como cor arroxeada ou dificuldade para respirar." },
-          { text: "Família sabe quando e como procurar atendimento de urgência", emoji: "🏥", example: "Ex.: os pais sabem para onde levar o bebê e quando ir com urgência." },
-          { text: "Família tem rede de apoio adequada em casa", emoji: "🫂", example: "Ex.: há parentes ou amigos para ajudar nos cuidados em casa." },
-          { text: "Consulta de follow-up agendada para até 7 dias após a alta", emoji: "📅", example: "Ex.: já existe uma consulta marcada na primeira semana após a alta." },
-          { text: "Família demonstrou confiança no cuidado do bebê em simulação", emoji: "🤲", example: "Ex.: os pais treinaram os cuidados e se saíram bem antes da alta." },
-        ],
-      },
-    ],
-    bands: [
-      { minPct: 85, classification: "Pronto para alta da UTIN", color: "emerald", description: "Critérios de alta atingidos. Oriente sobre seguimento e sinais de alerta." },
-      { minPct: 65, classification: "Alta iminente — concluir preparo", color: "amber", description: "Quase pronto. Conclua os critérios pendentes e o preparo familiar." },
-      { minPct: 45, classification: "Alta ainda não indicada — continuar internação", color: "orange", description: "Critérios importantes ainda não atingidos. Continue cuidados e reavalie em 24–48 h." },
-      { minPct: 0, classification: "Alta não indicada — situação crítica", color: "red", description: "Instabilidade ou preparo familiar inadequado. Mantenha internação e suporte intensivo." },
-    ],
-  },
 
   "j26-195": {
     instruction: "Para cada domínio do desenvolvimento, marque o desempenho do prematuro aos 2 anos de idade corrigida.",

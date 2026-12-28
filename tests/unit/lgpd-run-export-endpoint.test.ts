@@ -624,6 +624,75 @@ async function semearDominiosS12b(clinicId: string, patientId: string, ownerId: 
   }
 }
 
+// Exportação dos relatos familiares pelo gestor e pelo worker.
+{
+  for (const [clinic, patient, owner, tag] of [
+    [RED, RED_PATIENT, RED_OWNER.id, "alfa"],
+    [BLUE, BLUE_PATIENT, BLUE_OWNER.id, "beta"],
+  ]) {
+    sqlite.prepare(`INSERT INTO live_followup_programs
+      (id,clinic_id,patient_id,physician_id,frequency,access_proof,created_at,next_due_at)
+      VALUES (?,?,?,?,'weekly','segredo-acesso',?,?)`).run(tag,clinic,patient,owner,NOW,NOW);
+    const answers = await encryptClinicalJson(baseEnv as never, clinic, `followup-checkin:${tag}:${tag}`, { observacoes: "Semana " + tag });
+    sqlite.prepare(`INSERT INTO live_followup_checkins
+      (id,program_id,clinic_id,patient_id,period_key,answers_encrypted,submitted_at)
+      VALUES (?,?,?,?,?,?,?)`).run(tag,tag,clinic,patient,NOW,answers,NOW);
+    sqlite.prepare(`INSERT INTO live_brincamente_releases
+      (id,clinic_id,patient_id,released_by_user_id,activity_id,created_at)
+      VALUES (?,?,?,?,'iguais-da-sala',?)`).run(tag,clinic,patient,owner,NOW);
+    const observation = await encryptClinicalJson(baseEnv as never, clinic, "brincamente-session:" + tag, "Brincadeira " + tag);
+    sqlite.prepare(`INSERT INTO live_brincamente_sessions
+      (id,clinic_id,patient_id,release_id,activity_id,client_request_id,outcome,observation_encrypted,encryption_version,created_at)
+      VALUES (?,?,?,?,'iguais-da-sala','chave-interna','fez com apoio',?,'v1',?)`).run(tag,clinic,patient,tag,observation,NOW);
+  }
+  const ctx = () => ({
+    env: baseEnv, params: { id: RED }, data: { authUser: RED_OWNER },
+    request: new Request(`https://app.neuroped.test/api/tenants/${RED}/export`),
+  } as never);
+  const sync = await syncExport(ctx());
+  assert.equal(sync.status, 200);
+  const { manifest, data } = await sync.json();
+  assert.equal(manifest.complete, true, "o gestor deve receber os quatro domínios familiares");
+  assert.equal(data.followupPrograms[0].patientId, RED_PATIENT);
+  assert.equal(data.followupCheckins[0].answers.observacoes, "Semana alfa");
+  assert.equal(data.brincamenteReleases[0].activityId, "iguais-da-sala");
+  assert.equal(data.brincamenteSessions[0].outcome, "fez com apoio");
+  assert.equal(data.brincamenteSessions[0].observation, "Brincadeira alfa");
+  assert.doesNotMatch(JSON.stringify(data), /beta|segredo-acesso|chave-interna|credentialId|accessProof/);
+  const requestId = "exp-familia";
+  criarRequest(requestId, RED, "clinic", null, "approved", RED_OWNER.id);
+  const response = await runExport(contexto(RED_OWNER, { clinicId: RED, requestId }));
+  assert.equal(response.status, 200);
+  const { artifactKey } = await response.json();
+  const encrypted = new TextDecoder().decode(bucket.objects.get(artifactKey));
+  assert.doesNotMatch(encrypted, /Semana alfa|Brincadeira alfa/);
+  const stored = await decryptClinicalJson<{data: Record<string, unknown>}>(baseEnv as never, RED, `lgpd-export:${requestId}`, encrypted);
+  for (const field of ["followupPrograms", "followupCheckins", "brincamenteReleases", "brincamenteSessions"]) {
+    assert.deepEqual(stored.data[field], data[field]);
+  }
+  // Se o snapshot perder uma resposta não se pode certificar o manifesto.
+  const partial = {
+    prepare: baseEnv.DB.prepare.bind(baseEnv.DB),
+    async batch(statements: D1PreparedStatement[]) {
+      const result = await baseEnv.DB.batch(statements);
+      const checkins = result.find(r => r.results?.some(row => "answers_encrypted" in row));
+      assert.ok(checkins);
+      checkins.results = [];
+      return result;
+    },
+  } as unknown as D1Database;
+  const missing = await collectTenantExportPayload(partial, baseEnv as never, RED, {
+    enforceSyncLimits: false, includeFamilyReports: true,
+  });
+  assert.ok(!missing.ok && missing.code === "TENANT_EXPORT_COVERAGE_FAILED");
+  sqlite.prepare("UPDATE live_brincamente_sessions SET observation_encrypted='corrompido' WHERE clinic_id=?").run(RED);
+  assert.equal((await syncExport(ctx())).status, 500);
+  sqlite.prepare("UPDATE live_followup_checkins SET answers_encrypted=zeroblob(?) WHERE clinic_id=?")
+    .run(TENANT_SYNC_EXPORT_LIMITS.encryptedBytes + 1, RED);
+  assert.equal((await syncExport(ctx())).status, 413);
+  sqlite.exec("DELETE FROM live_brincamente_sessions; DELETE FROM live_brincamente_releases; DELETE FROM live_followup_checkins; DELETE FROM live_followup_programs;");
+}
+
 // Combinados entram mesmo com a funcionalidade desativada para novos registros.
 async function semearCombinados(clinicId: string, patientId: string, physicianId: string, tag: string) {
   const id = `combinado-${tag}`;

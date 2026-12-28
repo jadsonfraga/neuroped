@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PremiumVisualPanel } from "@/components/PremiumVisualPanel";
+import { PageHero } from "@/components/PageHero";
+import { EmptyState } from "@/components/ui/VisualStates";
 import { brandAssets } from "@/components/BrandAssets";
 import { FollowupReceiptPanel } from "@/components/followup/FollowupReceiptPanel";
 import { useClinic } from "@/contexts/ClinicContext";
@@ -109,22 +111,12 @@ export default function RecepcaoPage() {
 
   return (
     <div className="page-enter space-y-5 pb-8">
-      <header className="rounded-3xl border border-border/70 bg-card/90 p-5 shadow-sm backdrop-blur">
-        <div className="flex items-start gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-chart-2 text-white shadow-md">
-            <Users className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <Badge className="mb-2 rounded-full bg-primary/10 text-primary hover:bg-primary/10">
-              {localPersistenceEnabled ? "recepção · rascunhos locais" : "recepção LIVE · sem fila local"}
-            </Badge>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">Painel da recepção</h1>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-              Organize pré-consultas e fluxo de chegada e acesse a Agenda & Gestão compartilhada sem abrir prontuário, prescrição ou áreas clínicas sensíveis.
-            </p>
-          </div>
-        </div>
-      </header>
+      <PageHero
+        icon={Users}
+        eyebrow={localPersistenceEnabled ? "recepção · rascunhos locais" : "recepção LIVE · sem fila local"}
+        title="Painel da recepção"
+        subtitle="Organize pré-consultas e fluxo de chegada e acesse a Agenda & Gestão compartilhada sem abrir prontuário, prescrição ou áreas clínicas sensíveis."
+      />
 
       {assistantGuideAvailable && <Card className="border-primary/20">
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -193,7 +185,9 @@ export default function RecepcaoPage() {
               {isLoading ? (
                 <div className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground" role="status">Carregando pré-consultas protegidas…</div>
               ) : items.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">Nenhuma pré-consulta salva neste dispositivo. Clique em “Pré-consulta”.</div>
+                <div className="rounded-2xl border border-dashed border-border">
+                  <EmptyState mascot="vazio" title="Nenhuma pré-consulta salva neste dispositivo." description="Clique em “Pré-consulta”." />
+                </div>
               ) : (
                 <div className="space-y-2">
                   {items.map((record) => (

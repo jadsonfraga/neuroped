@@ -15,6 +15,7 @@ export const KID_ACTIVITY_ROUTES = [
   "/testes-diretos",
   "/testes-reconhecimento",
   "/testes-cognitivos",
+  "/cognitiva",
   "/por-faixa-etaria",
   "/avaliar-direto",
   "/eon-digital",

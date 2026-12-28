@@ -1,0 +1,977 @@
+{
+  "id": "NPTEA",
+  "versao": "1.0",
+  "data": "2026-12-21",
+  "titulo": "NeuroPed • Inventário observacional de TEA",
+  "status": "Roteiro clínico autoral em avaliação. Sem validação psicométrica, pontuação, ponto de corte ou diagnóstico automático.",
+  "guia": [
+    [
+      "Escolha a faixa",
+      "Use meses completos até 23 meses e anos completos depois. Considere a idade corrigida em prematuros quando aplicável. Registre o nível de desenvolvimento, as línguas usadas e a forma habitual de comunicação. Adapte o material à idade e aos interesses."
+    ],
+    [
+      "Escute antes de sugerir",
+      "Peça um episódio recente e um contraexemplo em contextos diferentes. Anote quem viu, o que aconteceu antes e depois e o apoio necessário. Explore também habilidades, prazer, autonomia e estratégias que funcionam."
+    ],
+    [
+      "Observe com liberdade",
+      "Comece por uma atividade preferida. Aguarde uma iniciativa, ofereça um convite e só então uma pista ou modelo, se necessário. Observe a resposta a cada condição. Use comunicação aumentativa e alternativa (CAA), Libras ou recursos visuais conforme a pessoa."
+    ],
+    [
+      "Proteja a participação",
+      "Aceite recusa e pausa. Respeite a forma de olhar. Mantenha recursos de comunicação e itens essenciais acessíveis. Use materiais íntegros, grandes, sem peças soltas, com supervisão. Não provoque sobrecarga para avaliar sensorialidade."
+    ],
+    [
+      "Integre as fontes",
+      "Para TEA, investigue reciprocidade, comunicação não verbal integrada e relações, além de pelo menos dois dos quatro grupos de padrões restritos ou repetitivos, atuais ou históricos. Considere início precoce, repercussão e desenvolvimento global. Não converta respostas em contagem de critérios. [C, E, I]"
+    ]
+  ],
+  "regressao": "Perda de habilidade adquirida exige avaliação sem esperar o fim do inventário. Antes dos 3 anos, regressão social ou de linguagem requer avaliação especializada em TEA. Priorize pediatria ou neuropediatria diante de perda de linguagem a partir dos 3 anos ou perda motora em qualquer idade. Se houver alteração aguda de consciência ou crise convulsiva em curso, acione a urgência (SAMU 192). [C, J, K]",
+  "transversais": [
+    {
+      "id": "NPTEA-T1",
+      "tema": "História e início",
+      "texto": "Quando surgiu a primeira preocupação? O que já acontecia antes? O que evoluiu ou ficou mais difícil com novas demandas?"
+    },
+    {
+      "id": "NPTEA-T2",
+      "tema": "Perda de habilidades",
+      "texto": "Deixou de fazer algo que já fazia de forma consistente, como usar gestos, palavras, interagir ou andar? O que mudou, quando e com que rapidez?"
+    },
+    {
+      "id": "NPTEA-T3",
+      "tema": "Comunicação e acesso",
+      "texto": "Como indica sim, não, desconforto e vontade de continuar? Em que idioma ou recurso se comunica melhor? Há dúvidas sobre audição, visão ou movimentos?"
+    },
+    {
+      "id": "NPTEA-T4",
+      "tema": "Repetições",
+      "texto": "Que movimentos, sons, frases ou formas de usar objetos se repetem? Em que situação aparecem e qual parece ser sua função?"
+    },
+    {
+      "id": "NPTEA-T5",
+      "tema": "Rotinas e mudanças",
+      "texto": "Há uma ordem que precisa ser seguida? Conte uma mudança recente, a reação e o que ajudou a seguir adiante."
+    },
+    {
+      "id": "NPTEA-T6",
+      "tema": "Interesses",
+      "texto": "O que mais prende sua atenção? Quanto espaço isso ocupa no dia? Como compartilha esse interesse e participa de outros assuntos?"
+    },
+    {
+      "id": "NPTEA-T7",
+      "tema": "Experiências sensoriais",
+      "texto": "Que sons, texturas, luzes, movimentos ou outras sensações busca, evita ou parece perceber pouco? O que isso muda na rotina?"
+    },
+    {
+      "id": "NPTEA-T8",
+      "tema": "Participação e apoios",
+      "texto": "Onde participa melhor e com quem? O que fica difícil em casa, na escola ou na comunidade? Que apoio faz diferença?"
+    }
+  ],
+  "faixas": [
+    {
+      "id": "NPTEA-01",
+      "meses_min": 0,
+      "meses_max": 5,
+      "faixa": "0 a 5 meses",
+      "foco": "Trocas com o cuidador",
+      "base": "Vigilância geral",
+      "fontes": [
+        "B",
+        "C",
+        "D"
+      ],
+      "alerta_faixa": "Acompanhe a diminuição persistente das trocas que já ocorriam com o cuidador.",
+      "sinais": "Nesta fase, nenhum comportamento isolado distingue TEA com segurança. Acompanhe a evolução da disponibilidade para trocas, dos sorrisos dirigidos e dos sons em resposta a alguém, conforme a maturação.",
+      "perguntas": [
+        {
+          "id": "NPTEA-01-P1",
+          "texto": "Como o bebê mostra que está disponível para interagir? E quando quer uma pausa?"
+        },
+        {
+          "id": "NPTEA-01-P2",
+          "texto": "Ao ouvir sua voz durante um cuidado, o que muda no rosto, na postura ou nos sons dele?"
+        },
+        {
+          "id": "NPTEA-01-P3",
+          "texto": "Quando vocês sorriem um para o outro, como costuma continuar essa troca?"
+        },
+        {
+          "id": "NPTEA-01-P4",
+          "texto": "Como são as pequenas conversas de sons com vocês, se já começaram?"
+        },
+        {
+          "id": "NPTEA-01-P5",
+          "texto": "Em que momentos ele participa mais? O que acontece quando está cansado ou com fome?"
+        },
+        {
+          "id": "NPTEA-01-P6",
+          "texto": "Que mudanças vocês perceberam nessas trocas desde o mês passado?"
+        }
+      ],
+      "atividades": [
+        {
+          "id": "NPTEA-01-J1",
+          "titulo": "Voz conhecida",
+          "convite": "Com o bebê acordado e amparado, convide o cuidador a falar suavemente e fazer uma pausa.",
+          "observar": "Mudança de expressão, orientação ou movimento. Registre o estado de alerta.",
+          "adaptar": "Repita em outra rotina calma, sem elevar o volume."
+        },
+        {
+          "id": "NPTEA-01-J2",
+          "titulo": "Eco de sons",
+          "convite": "Se o bebê vocalizar, o cuidador pode devolver o som uma vez e aguardar.",
+          "observar": "Se retoma a troca por som, movimento ou expressão. Não espere turnos formais.",
+          "adaptar": "Se ainda não vocaliza, siga uma expressão facial."
+        },
+        {
+          "id": "NPTEA-01-J3",
+          "titulo": "Cantiga breve",
+          "convite": "O cuidador canta um trecho familiar no ritmo habitual. Faça uma pausa natural.",
+          "observar": "Se o bebê se regula, se orienta, participa ou pede descanso.",
+          "adaptar": "Troque o canto por fala tranquila. Encerre se houver incômodo."
+        }
+      ],
+      "cautela": "Sono, fome, dor, prematuridade e acesso visual ou auditivo influenciam a resposta. Não cobre sorriso recíproco de um recém-nascido. Compare com a trajetória do próprio bebê."
+    },
+    {
+      "id": "NPTEA-02",
+      "meses_min": 6,
+      "meses_max": 11,
+      "faixa": "6 a 11 meses",
+      "foco": "Ritmo da interação",
+      "base": "Vigilância longitudinal",
+      "fontes": [
+        "B",
+        "C",
+        "D"
+      ],
+      "alerta_faixa": "Investigue se gestos, sons dirigidos e prazer nas trocas deixam de progredir em conjunto.",
+      "sinais": "Explore mudanças nas trocas de som e expressão, na participação em rotinas e na orientação à voz. Perto dos 9 meses, observe a resposta ao nome em ambiente calmo. Gestos ainda estão emergindo.",
+      "perguntas": [
+        {
+          "id": "NPTEA-02-P1",
+          "texto": "Que brincadeira com vocês o bebê parece querer repetir? Como demonstra isso?"
+        },
+        {
+          "id": "NPTEA-02-P2",
+          "texto": "O que faz quando vocês param por um instante no meio de uma cantiga conhecida?"
+        },
+        {
+          "id": "NPTEA-02-P3",
+          "texto": "Quando alguém responde aos sons dele, o que costuma acontecer em seguida?"
+        },
+        {
+          "id": "NPTEA-02-P4",
+          "texto": "Quando ouve o próprio nome sem estar entretido, como reage? E a outros sons?"
+        },
+        {
+          "id": "NPTEA-02-P5",
+          "texto": "Que movimentos ou gestos ele começou a usar para chamar alguém ou pedir colo?"
+        },
+        {
+          "id": "NPTEA-02-P6",
+          "texto": "Alguma troca que acontecia com frequência ficou mais rara? Desde quando e em quais situações?"
+        }
+      ],
+      "atividades": [
+        {
+          "id": "NPTEA-02-J1",
+          "titulo": "Cadê meu sorriso?",
+          "convite": "O cuidador cobre apenas o próprio rosto com as mãos e reaparece devagar, se for uma brincadeira familiar.",
+          "observar": "Antecipação, prazer compartilhado e retomada da troca, inclusive por movimento.",
+          "adaptar": "Comece só com uma mudança suave de expressão."
+        },
+        {
+          "id": "NPTEA-02-J2",
+          "titulo": "Duas vozes",
+          "convite": "Siga o ritmo de uma vocalização ou batida de mão do bebê. Pare e dê tempo para outra iniciativa.",
+          "observar": "Se a ação se dirige ao parceiro ou continua com o mesmo ritmo independentemente dele.",
+          "adaptar": "Deixe o cuidador participar primeiro."
+        },
+        {
+          "id": "NPTEA-02-J3",
+          "titulo": "Quem chamou?",
+          "convite": "Em uma pausa natural, o cuidador chama pelo nome em tom usual, uma vez. Compare com outro momento espontâneo.",
+          "observar": "Orientação do corpo, pausa ou som dirigido. Anote distrações e respostas a outras vozes.",
+          "adaptar": "Reduza o ruído. Sem condição auditiva adequada, registre limitação."
+        }
+      ],
+      "cautela": "A ausência de uma resposta ao nome é inespecífica. Verifique audição, atenção, posição e familiaridade. Não exija apontar declarativo nesta etapa."
+    },
+    {
+      "id": "NPTEA-03",
+      "meses_min": 12,
+      "meses_max": 17,
+      "faixa": "12 a 17 meses",
+      "foco": "Mostrar uma descoberta",
+      "base": "Evidência comparativa inicial",
+      "fontes": [
+        "[2]",
+        "[3]",
+        "A",
+        "D"
+      ],
+      "alerta_faixa": "Atenção à pouca variedade de gestos e à rara iniciativa de mostrar algo já acessível.",
+      "sinais": "Observe como surgem os gestos dirigidos, o mostrar e a coordenação entre a descoberta e o parceiro. Diferencie pedir ajuda de convidar alguém a prestar atenção. Perto dos 15 meses, explore especialmente o mostrar.",
+      "perguntas": [
+        {
+          "id": "NPTEA-03-P1",
+          "texto": "Quando encontra algo de que gosta, o que faz para que outra pessoa também perceba?"
+        },
+        {
+          "id": "NPTEA-03-P2",
+          "texto": "Quando leva algo até você, em que situações quer ajuda e em quais quer apenas mostrar?"
+        },
+        {
+          "id": "NPTEA-03-P3",
+          "texto": "O que faz depois que você comenta o que ela trouxe ou mostrou?"
+        },
+        {
+          "id": "NPTEA-03-P4",
+          "texto": "Quando você aponta para algo do outro lado do cômodo, para onde a criança se orienta?"
+        },
+        {
+          "id": "NPTEA-03-P5",
+          "texto": "Como ela combina sons, movimentos, olhares ou gestos para se fazer entender?"
+        },
+        {
+          "id": "NPTEA-03-P6",
+          "texto": "Que gesto ou ação de outra pessoa ela repetiu por iniciativa própria nos últimos dias?"
+        }
+      ],
+      "atividades": [
+        {
+          "id": "NPTEA-03-J1",
+          "titulo": "Figura surpresa",
+          "convite": "Abra um livro resistente com uma figura incomum voltada à criança. Aguarde antes de comentar.",
+          "observar": "Se dirige sua descoberta ao acompanhante por gesto, som, expressão ou outra via.",
+          "adaptar": "Comente “Achei uma coisa!” e diferencie a resposta da iniciativa."
+        },
+        {
+          "id": "NPTEA-03-J2",
+          "titulo": "Olha ali",
+          "convite": "Em ambiente tranquilo, aponte para um brinquedo grande visível a certa distância e aguarde.",
+          "observar": "Se acompanha a indicação até o alvo, além da mão, e se volta a incluir o parceiro.",
+          "adaptar": "Aproxime o alvo ou nomeie-o, registrando a pista."
+        },
+        {
+          "id": "NPTEA-03-J3",
+          "titulo": "Entrega especial",
+          "convite": "Ofereça dois brinquedos grandes de fácil uso. O familiar fica disponível, sem pedir que a criança entregue algo.",
+          "observar": "Se ela mostra um objeto já acessível, o oferece para brincar ou solicita ajuda. Descreva a função.",
+          "adaptar": "O adulto pode mostrar o próprio brinquedo e esperar."
+        }
+      ],
+      "cautela": "Considere desenvolvimento motor, visão e gestos alternativos. Não exigir apontar com o indicador no início da faixa. Uma resposta a convite não equivale a iniciativa espontânea."
+    },
+    {
+      "id": "NPTEA-04",
+      "meses_min": 18,
+      "meses_max": 23,
+      "faixa": "18 a 23 meses",
+      "foco": "Compartilhar uma novidade",
+      "base": "Evidência comparativa",
+      "fontes": [
+        "[1]",
+        "[2]",
+        "[3]",
+        "A",
+        "D"
+      ],
+      "alerta_faixa": "Investigue se pede objetos, mas raramente compartilha descobertas ou acompanha indicações.",
+      "sinais": "Priorize mostrar ou apontar por interesse, acompanhar a indicação de outra pessoa e coordenar gestos, expressões e sons. Investigue também o início do faz de conta e a repetição pouco flexível de ações.",
+      "perguntas": [
+        {
+          "id": "NPTEA-04-P1",
+          "texto": "Quando vê algo interessante que não quer pegar, como chama alguém para ver junto?"
+        },
+        {
+          "id": "NPTEA-04-P2",
+          "texto": "Como verifica se a outra pessoa percebeu o que quis mostrar?"
+        },
+        {
+          "id": "NPTEA-04-P3",
+          "texto": "Quando vocês apontam algo distante, como ela encontra o que vocês estão mostrando?"
+        },
+        {
+          "id": "NPTEA-04-P4",
+          "texto": "Que brincadeira de cuidar de alguém ou imitar a rotina ela começa sozinha?"
+        },
+        {
+          "id": "NPTEA-04-P5",
+          "texto": "Se você faz algo diferente com um brinquedo conhecido, como ela participa?"
+        },
+        {
+          "id": "NPTEA-04-P6",
+          "texto": "Que ações repete com os objetos? O que acontece quando alguém entra na brincadeira?"
+        }
+      ],
+      "atividades": [
+        {
+          "id": "NPTEA-04-J1",
+          "titulo": "A visita do bicho",
+          "convite": "Faça um boneco grande aparecer silenciosamente ao lado de um livro. Deixe o familiar disponível e aguarde.",
+          "observar": "Se a criança envolve outra pessoa na descoberta. Diferencie surpresa individual de compartilhamento.",
+          "adaptar": "O familiar pode comentar a novidade uma vez."
+        },
+        {
+          "id": "NPTEA-04-J2",
+          "titulo": "O passeio",
+          "convite": "Mostre um desenho amplo com dois lugares e aponte um personagem. Depois deixe a criança conduzir a exploração.",
+          "observar": "Seguir a indicação e, separadamente, iniciar outra troca sobre a cena.",
+          "adaptar": "Use objetos reais grandes e familiares."
+        },
+        {
+          "id": "NPTEA-04-J3",
+          "titulo": "Hora do lanche",
+          "convite": "Disponha boneco, copo vazio e colher grande de brinquedo. Aguarde. Depois simule oferecer algo ao boneco.",
+          "observar": "Uso funcional, faz de conta iniciado ou imitado e inclusão de um parceiro.",
+          "adaptar": "Substitua por rotina conhecida, sem usar alimentos."
+        }
+      ],
+      "cautela": "A fala pode ser escassa. Compare a riqueza de gestos compensatórios, a iniciativa de mostrar e a resposta social com o nível global de desenvolvimento."
+    },
+    {
+      "id": "NPTEA-05",
+      "meses_min": 24,
+      "meses_max": 35,
+      "faixa": "2 anos",
+      "foco": "Para que a criança se comunica?",
+      "base": "Evidência comparativa",
+      "fontes": [
+        "[3]",
+        "[4]",
+        "A",
+        "E"
+      ],
+      "alerta_faixa": "Explore a combinação de poucas iniciativas para comentar, pouca troca e brincar muito repetitivo.",
+      "sinais": "Investigue variedade de funções comunicativas, reparação de mal-entendidos, participação do outro no brincar e repetição rígida. Uma fala extensa pode coexistir com pouca troca espontânea.",
+      "perguntas": [
+        {
+          "id": "NPTEA-05-P1",
+          "texto": "Além de pedir, como ela conta uma novidade, comenta algo ou chama você para brincar?"
+        },
+        {
+          "id": "NPTEA-05-P2",
+          "texto": "Quando você entende errado, o que ela tenta fazer para explicar de outro jeito?"
+        },
+        {
+          "id": "NPTEA-05-P3",
+          "texto": "O que acontece quando outra criança se aproxima com um brinquedo?"
+        },
+        {
+          "id": "NPTEA-05-P4",
+          "texto": "Que cenas do dia a dia ela inventa com objetos ou bonecos? Quem pode participar?"
+        },
+        {
+          "id": "NPTEA-05-P5",
+          "texto": "Quando repete uma frase, em que situação usa essas palavras e o que parece comunicar?"
+        },
+        {
+          "id": "NPTEA-05-P6",
+          "texto": "Existe uma sequência que precisa acontecer sempre igual? Como reage a uma alternativa?"
+        }
+      ],
+      "atividades": [
+        {
+          "id": "NPTEA-05-J1",
+          "titulo": "Mercadinho",
+          "convite": "Com embalagens grandes e limpas, monte uma loja. Deixe a criança escolher o que fazer e ofereça-se para participar.",
+          "observar": "Se inclui o parceiro, inicia ações de faz de conta e varia o uso dos objetos.",
+          "adaptar": "Modele uma compra simples e volte a esperar."
+        },
+        {
+          "id": "NPTEA-05-J2",
+          "titulo": "Qual dos dois?",
+          "convite": "Com dois objetos acessíveis, siga uma escolha. Se a indicação estiver ambígua, pergunte “Qual deles?”.",
+          "observar": "Se esclarece a intenção por gesto, aproximação, figura, palavra ou demonstração.",
+          "adaptar": "Ofereça uma escolha visual. Se já foi claro, não simule erro."
+        },
+        {
+          "id": "NPTEA-05-J3",
+          "titulo": "Pista de bichos",
+          "convite": "Brinque ao lado com dois animais grandes. Acompanhe a ação da criança e proponha uma parada para descansar.",
+          "observar": "Troca de ações, repetição de uma sequência e resposta à sugestão de um parceiro.",
+          "adaptar": "Ofereça um papel paralelo. Aceite a recusa."
+        }
+      ],
+      "cautela": "Brincar em paralelo é esperado nesta idade. Ecolalia pode comunicar pedido, comentário ou autorregulação. Registre sua função antes de interpretar."
+    },
+    {
+      "id": "NPTEA-06",
+      "meses_min": 36,
+      "meses_max": 47,
+      "faixa": "3 anos",
+      "foco": "Inventar junto",
+      "base": "Evidência indireta por idade",
+      "fontes": [
+        "[4]",
+        "C",
+        "E"
+      ],
+      "alerta_faixa": "Observe se repete uma cena, mas tem dificuldade para incluir as ações propostas pelo parceiro.",
+      "sinais": "Explore a construção de uma cena com outra pessoa, a flexibilidade do roteiro e como a criança convida ou responde aos pares. Observe se a repetição enriquece ou limita a brincadeira.",
+      "perguntas": [
+        {
+          "id": "NPTEA-06-P1",
+          "texto": "Quando inventa uma história, como chama outra pessoa para participar?"
+        },
+        {
+          "id": "NPTEA-06-P2",
+          "texto": "Se alguém muda um detalhe da história, como ela reage? O que faz depois?"
+        },
+        {
+          "id": "NPTEA-06-P3",
+          "texto": "Como se aproxima das crianças em um lugar que já conhece?"
+        },
+        {
+          "id": "NPTEA-06-P4",
+          "texto": "Que parte da brincadeira é inventada e que parte costuma repetir de vídeos ou rotinas?"
+        },
+        {
+          "id": "NPTEA-06-P5",
+          "texto": "Quando você demonstra surpresa ou dúvida, como a criança responde?"
+        },
+        {
+          "id": "NPTEA-06-P6",
+          "texto": "O que acontece quando chega o momento de passar da brincadeira para outra rotina?"
+        }
+      ],
+      "atividades": [
+        {
+          "id": "NPTEA-06-J1",
+          "titulo": "Pousada dos bichos",
+          "convite": "Ofereça animais grandes e uma caixa aberta. Pergunte onde vão dormir e deixe a criança criar a cena.",
+          "observar": "Se distribui ações, inclui o interlocutor e mantém uma ideia comum.",
+          "adaptar": "Demonstre uma única ação de dormir e aguarde."
+        },
+        {
+          "id": "NPTEA-06-J2",
+          "titulo": "A caixa virou…",
+          "convite": "Deixe uma caixa vazia à disposição. Depois de explorar, proponha usá-la como barco ou casa.",
+          "observar": "Uso simbólico espontâneo, aceitação de outra representação e novas propostas.",
+          "adaptar": "Use um objeto mais parecido com a ideia sugerida."
+        },
+        {
+          "id": "NPTEA-06-J3",
+          "titulo": "História a dois",
+          "convite": "Desenhe um caminho e deixe a criança escolher quem passa por ele. Acrescente um elemento com sua permissão.",
+          "observar": "Se considera a contribuição do outro, a modifica ou propõe uma alternativa.",
+          "adaptar": "Use figuras para apontar ou mover, sem exigir narrativa oral."
+        }
+      ],
+      "cautela": "Pouca experiência com bonecos ou dificuldade de linguagem podem limitar a tarefa. Repita com o tema preferido. Não interpretar recusa isolada como rigidez."
+    },
+    {
+      "id": "NPTEA-07",
+      "meses_min": 48,
+      "meses_max": 71,
+      "faixa": "4 a 5 anos",
+      "foco": "Negociar o faz de conta",
+      "base": "Evidência indireta por idade",
+      "fontes": [
+        "[4]",
+        "C",
+        "E"
+      ],
+      "alerta_faixa": "Investigue se só consegue brincar junto quando todos reproduzem o mesmo roteiro.",
+      "sinais": "Explore como a criança distribui papéis, sustenta uma ideia compartilhada, considera sugestões e comunica mudanças. Investigue a insistência em roteiros e o efeito das transições na participação.",
+      "perguntas": [
+        {
+          "id": "NPTEA-07-P1",
+          "texto": "Quando brinca com outra criança, quem decide a história e como dividem os papéis?"
+        },
+        {
+          "id": "NPTEA-07-P2",
+          "texto": "Quando um colega tem uma ideia diferente, o que acontece até voltarem a brincar?"
+        },
+        {
+          "id": "NPTEA-07-P3",
+          "texto": "Como conta algo para quem não estava presente e não conhece a história?"
+        },
+        {
+          "id": "NPTEA-07-P4",
+          "texto": "Como percebe que outra pessoa quer brincar de outra coisa? O que faz em seguida?"
+        },
+        {
+          "id": "NPTEA-07-P5",
+          "texto": "Que temas, falas ou movimentos aparecem repetidamente? Em que situações ajudam ou atrapalham?"
+        },
+        {
+          "id": "NPTEA-07-P6",
+          "texto": "Conte uma mudança de rotina recente. Como foi a preparação e de que apoio precisou?"
+        }
+      ],
+      "atividades": [
+        {
+          "id": "NPTEA-07-J1",
+          "titulo": "Restaurante maluco",
+          "convite": "Com papel e pratos de brinquedo, proponha criar um restaurante. Deixe a criança escolher os papéis. Peça uma troca opcional.",
+          "observar": "Se inicia a cena, responde às ideias do parceiro e ajusta os papéis.",
+          "adaptar": "Ofereça duas funções representadas por desenhos."
+        },
+        {
+          "id": "NPTEA-07-J2",
+          "titulo": "Cidade de papel",
+          "convite": "Desenhem uma cidade em turnos. Pergunte onde caberia uma praça perto de algo que ela criou.",
+          "observar": "Se acompanha o plano comum, negocia espaço ou justifica uma alternativa.",
+          "adaptar": "Use figuras grandes que possam ser reposicionadas."
+        },
+        {
+          "id": "NPTEA-07-J3",
+          "titulo": "Recado ao boneco",
+          "convite": "Faça uma cena curta. Um boneco que estava fora chega e pergunta o que aconteceu.",
+          "observar": "Que contexto fornece espontaneamente e como esclarece uma dúvida do personagem.",
+          "adaptar": "Permita reencenar em vez de narrar."
+        }
+      ],
+      "cautela": "A brincadeira imaginativa pode ser rica e pouco compartilhada. Investigue com pares familiares. Pondere compreensão verbal e experiência em grupo."
+    },
+    {
+      "id": "NPTEA-08",
+      "meses_min": 72,
+      "meses_max": 95,
+      "faixa": "6 a 7 anos",
+      "foco": "Ajustar a conversa",
+      "base": "Evidência contextual",
+      "fontes": [
+        "[13]",
+        "C",
+        "E",
+        "F",
+        "G"
+      ],
+      "alerta_faixa": "Explore monólogos persistentes, pouca reparação de mal-entendidos e regras inflexíveis.",
+      "sinais": "Observe se a criança percebe o que o parceiro já sabe, mantém uma conversa de ida e volta e ajusta explicações. Busque a relação dessas dificuldades com interesses intensos, regras e mudanças.",
+      "perguntas": [
+        {
+          "id": "NPTEA-08-P1",
+          "texto": "Como ela ensina uma brincadeira a alguém que nunca jogou?"
+        },
+        {
+          "id": "NPTEA-08-P2",
+          "texto": "O que faz quando percebe que o colega está confuso ou quer falar?"
+        },
+        {
+          "id": "NPTEA-08-P3",
+          "texto": "Quando outra pessoa escolhe o assunto, como a conversa continua?"
+        },
+        {
+          "id": "NPTEA-08-P4",
+          "texto": "No recreio livre, como entra em uma brincadeira que já começou?"
+        },
+        {
+          "id": "NPTEA-08-P5",
+          "texto": "Quando os colegas combinam uma regra diferente, o que ela propõe?"
+        },
+        {
+          "id": "NPTEA-08-P6",
+          "texto": "Que assunto ou atividade ocupa muito tempo? Como é interromper e retomar depois?"
+        }
+      ],
+      "atividades": [
+        {
+          "id": "NPTEA-08-J1",
+          "titulo": "Desenho por pistas",
+          "convite": "Cada um tem papel. A criança orienta o adulto a desenhar uma figura simples que ele não viu. Compare os desenhos juntos.",
+          "observar": "Se dá contexto, percebe a dúvida e acrescenta informação útil.",
+          "adaptar": "Permita apontar símbolos ou demonstrar uma etapa."
+        },
+        {
+          "id": "NPTEA-08-J2",
+          "titulo": "Jogo inventado",
+          "convite": "Com três cartões coloridos, criem juntos uma regra para ganhar uma rodada. Convide a criança a propor outra opção.",
+          "observar": "Se verifica o acordo, divide decisões e consegue explicar uma discordância.",
+          "adaptar": "Use formas além das cores. Faça um exemplo."
+        },
+        {
+          "id": "NPTEA-08-J3",
+          "titulo": "Entrevista dupla",
+          "convite": "Escolham juntos dois temas, um de cada pessoa. Conversem primeiro sobre um e depois sobre o outro.",
+          "observar": "Comentários ligados à fala anterior, alternância e retomada após uma pausa.",
+          "adaptar": "Ofereça cartões de tema ou perguntas escritas."
+        }
+      ],
+      "cautela": "No TDAH, interrupções podem refletir impulsividade. Compare situações de boa regulação, com menos distração, e peça um episódio do recreio. Considere coexistência."
+    },
+    {
+      "id": "NPTEA-09",
+      "meses_min": 96,
+      "meses_max": 143,
+      "faixa": "8 a 11 anos",
+      "foco": "Pistas e vínculos entre pares",
+      "base": "Evidência contextual",
+      "fontes": [
+        "[13]",
+        "C",
+        "E",
+        "F",
+        "G"
+      ],
+      "alerta_faixa": "Investigue mal-entendidos recorrentes e dificuldade para renegociar vínculos mesmo com pares conhecidos.",
+      "sinais": "Investigue como combina fala, contexto e expressão para entender ambiguidades e manter amizades. Compare regras explícitas e situações livres. Interesses intensos importam pela flexibilidade e repercussão.",
+      "perguntas": [
+        {
+          "id": "NPTEA-09-P1",
+          "texto": "Conte a última vez que ela procurou um amigo e a última vez que o amigo a procurou. O que fizeram?"
+        },
+        {
+          "id": "NPTEA-09-P2",
+          "texto": "Quando não sabe se um colega está brincando ou falando sério, como esclarece a dúvida?"
+        },
+        {
+          "id": "NPTEA-09-P3",
+          "texto": "Se um amigo muda os planos, como combinam uma alternativa?"
+        },
+        {
+          "id": "NPTEA-09-P4",
+          "texto": "O que acontece depois de um desentendimento? Como cada um tenta reparar a situação?"
+        },
+        {
+          "id": "NPTEA-09-P5",
+          "texto": "Em quais grupos ela participa com facilidade? Em quais precisa observar ou copiar os colegas?"
+        },
+        {
+          "id": "NPTEA-09-P6",
+          "texto": "Que rotinas, temas ou sensações interferem na convivência? Que ajustes funcionam?"
+        }
+      ],
+      "atividades": [
+        {
+          "id": "NPTEA-09-J1",
+          "titulo": "Detetive de pistas",
+          "convite": "Diga “Que ótimo, começou a chover!” em duas cenas, uma horta seca e um piquenique. Convide a imaginar quem falou.",
+          "observar": "Como combina contexto, entonação e alternativas. Aceite interpretações plausíveis.",
+          "adaptar": "Desenhe as duas cenas ou explique o vocabulário."
+        },
+        {
+          "id": "NPTEA-09-J2",
+          "titulo": "Passeio em dupla",
+          "convite": "Um personagem quer movimento e outro prefere silêncio. Planejem uma tarde que contemple os dois.",
+          "observar": "Se pergunta preferências, negocia, mantém a ideia do parceiro e propõe ajustes.",
+          "adaptar": "Mostre opções visuais de lugares e pausas."
+        },
+        {
+          "id": "NPTEA-09-J3",
+          "titulo": "Quadrinho incompleto",
+          "convite": "Desenhe dois colegas iniciando um jogo e um terceiro que se aproxima. Inventem duas continuações juntos.",
+          "observar": "Se considera intenções diferentes e propõe como verificar o que cada um deseja.",
+          "adaptar": "Ofereça balões de fala para escolher ou modificar."
+        }
+      ],
+      "cautela": "Humor e inferência dependem de linguagem e cultura. Explore exclusão ou bullying. Estar perto dos colegas pode esconder dificuldades para participar."
+    },
+    {
+      "id": "NPTEA-10",
+      "meses_min": 144,
+      "meses_max": 179,
+      "faixa": "12 a 14 anos",
+      "foco": "Pertencer ao grupo",
+      "base": "Evidência indireta por idade",
+      "fontes": [
+        "[5]",
+        "[13]",
+        "C",
+        "E",
+        "G",
+        "H"
+      ],
+      "alerta_faixa": "Explore dependência de roteiros para participar, com dificuldades recíprocas persistentes desde cedo.",
+      "sinais": "Compare o desempenho em conversas estruturadas com situações sociais espontâneas. Investigue mal-entendidos persistentes, estratégias de compensação e necessidade de previsibilidade desde a infância.",
+      "perguntas": [
+        {
+          "id": "NPTEA-10-P1",
+          "texto": "Em que situações as amizades se mantêm sem organização de um adulto?"
+        },
+        {
+          "id": "NPTEA-10-P2",
+          "texto": "O que acontece quando o grupo muda de assunto ou combina algo de última hora?"
+        },
+        {
+          "id": "NPTEA-10-P3",
+          "texto": "Como costuma esclarecer mensagens ambíguas ou brincadeiras entre amigos?"
+        },
+        {
+          "id": "NPTEA-10-P4",
+          "texto": "O que já contou sobre ensaiar falas, copiar pessoas ou precisar observar antes de entrar no grupo?"
+        },
+        {
+          "id": "NPTEA-10-P5",
+          "texto": "Como fica depois de um dia socialmente exigente? O que ajuda a recuperar energia?"
+        },
+        {
+          "id": "NPTEA-10-P6",
+          "texto": "Que padrões de rotina, interesses ou sensibilidades de hoje já apareciam na infância?"
+        }
+      ],
+      "atividades": [
+        {
+          "id": "NPTEA-10-J1",
+          "titulo": "Mensagem sem tom",
+          "convite": "Apresente uma conversa fictícia. Após um atraso, alguém escreve “Chegou cedo, hein?”. Imaginem leituras diferentes.",
+          "observar": "Como usa a relação entre as pessoas e busca informação para reduzir a ambiguidade.",
+          "adaptar": "Leia em voz alta ou use outra frase conhecida."
+        },
+        {
+          "id": "NPTEA-10-J2",
+          "titulo": "Festival da turma",
+          "convite": "Criem uma programação curta para colegas com preferências diferentes. Com permissão, acrescente uma restrição de horário.",
+          "observar": "Se compartilha decisões, pede esclarecimentos e adapta o plano sem perder o objetivo.",
+          "adaptar": "Organize as opções em cartões. Aceite manter o plano com justificativa."
+        },
+        {
+          "id": "NPTEA-10-J3",
+          "titulo": "Cenas de intervalo",
+          "convite": "Escolham uma cena fictícia de entrada em grupo. Cada um propõe uma forma de participar ou sair. Pergunte quanto esforço exigiria.",
+          "observar": "Diferencie o que demonstrou na cena do esforço que descreve na vida real.",
+          "adaptar": "Permita responder por escrito ou analisar um personagem."
+        }
+      ],
+      "cautela": "Ouça o adolescente separadamente quando apropriado. Investigue ansiedade por avaliação, exclusão, humor e sono. Camuflagem e exaustão isoladas são inespecíficas."
+    },
+    {
+      "id": "NPTEA-11",
+      "meses_min": 180,
+      "meses_max": 227,
+      "faixa": "15 a 18 anos",
+      "foco": "Reciprocidade e autonomia",
+      "base": "Evidência indireta por idade",
+      "fontes": [
+        "[5]",
+        "[13]",
+        "C",
+        "E",
+        "G",
+        "H"
+      ],
+      "alerta_faixa": "Investigue dificuldade duradoura para ajustar acordos e relações, mesmo com boa fluência verbal.",
+      "sinais": "Explore a adaptação entre grupos, a negociação de limites e a manutenção de vínculos com demandas crescentes. Reconstrua a história de padrões repetitivos e sensoriais mesmo quando pouco visíveis hoje.",
+      "perguntas": [
+        {
+          "id": "NPTEA-11-P1",
+          "texto": "Como organiza encontros e mantém contato com pessoas importantes por iniciativa própria?"
+        },
+        {
+          "id": "NPTEA-11-P2",
+          "texto": "Que tipo de mal-entendido se repete em amizades, estudos ou trabalho? Como tenta resolvê-lo?"
+        },
+        {
+          "id": "NPTEA-11-P3",
+          "texto": "Quando alguém sinaliza que precisa de espaço, como os dois combinam limites?"
+        },
+        {
+          "id": "NPTEA-11-P4",
+          "texto": "Quais situações parecem fáceis por fora, mas exigem muita preparação ou recuperação?"
+        },
+        {
+          "id": "NPTEA-11-P5",
+          "texto": "Qual mudança recente exigiu apoio? Que estratégias a pessoa escolheu para lidar com ela?"
+        },
+        {
+          "id": "NPTEA-11-P6",
+          "texto": "Quais rotinas, interesses ou formas de se regular acompanham a pessoa desde pequena?"
+        }
+      ],
+      "atividades": [
+        {
+          "id": "NPTEA-11-J1",
+          "titulo": "Projeto em parceria",
+          "convite": "Escolham um projeto fictício, como produzir um podcast. Negociem funções, prioridades e um prazo realista.",
+          "observar": "Como explicita necessidades, integra propostas e revê o acordo ao receber nova informação.",
+          "adaptar": "Use uma lista compartilhada ou escolha um projeto familiar."
+        },
+        {
+          "id": "NPTEA-11-J2",
+          "titulo": "Duas versões",
+          "convite": "Um amigo cancela duas saídas e diz que está cansado. Imaginem explicações e construam uma resposta respeitosa.",
+          "observar": "Como lida com incerteza, diferencia suposição de fato e verifica preferências.",
+          "adaptar": "Aceite mensagem escrita, desenho ou resposta por comunicação alternativa."
+        },
+        {
+          "id": "NPTEA-11-J3",
+          "titulo": "Plano de encontro",
+          "convite": "Cada participante escolhe uma prioridade para um encontro. Proponha uma mudança negociável de local e combinem uma alternativa.",
+          "observar": "Se comunica limites, pede apoio e busca solução conjunta. Observe o processo, sem premiar concordância.",
+          "adaptar": "Ofereça uma agenda visual e a opção de adiar."
+        }
+      ],
+      "cautela": "Priorize o relato do jovem. Aos 18 anos, envolva familiares com sua concordância, respeitando capacidade e contexto. Autonomia depende das oportunidades, dos apoios e do ambiente."
+    }
+  ],
+  "voz_do_jovem": [
+    "Quando você se sente à vontade para participar de um grupo? O que muda nos outros lugares?",
+    "Em que situações você precisa preparar o que vai dizer ou fazer? Como se sente depois?",
+    "O que as pessoas poderiam mudar para facilitar sua participação sem você precisar se forçar?"
+  ],
+  "condicoes_observacao": [
+    "Sem registro",
+    "Espontâneo",
+    "Após convite",
+    "Após modelo ou apoio",
+    "Não observado com oportunidade",
+    "Sem oportunidade ou inconclusivo",
+    "Recusa ou pausa"
+  ],
+  "campos_sintese": [
+    [
+      "contexto",
+      "Contexto e acesso",
+      "Faixa usada, comunicação, apoios, idioma, condições sensoriais e oportunidades."
+    ],
+    [
+      "jovem",
+      "Relato da criança ou do jovem",
+      "Registre as próprias palavras ou a forma de comunicação utilizada."
+    ],
+    [
+      "escola",
+      "Escola ou outro ambiente",
+      "Fonte e episódio concreto, incluindo recreio, transições ou atividade em grupo."
+    ],
+    [
+      "recursos",
+      "Habilidades e apoios",
+      "O que ocorreu espontaneamente? Qual ajuste facilitou a participação?"
+    ],
+    [
+      "impacto",
+      "Trajetória e repercussão",
+      "Início, diferenças entre ambientes, frequência, barreiras e impacto na vida diária."
+    ],
+    [
+      "analise",
+      "Interpretação médica",
+      "Convergências, divergências, explicações alternativas e limitações da amostra."
+    ],
+    [
+      "pendencias",
+      "Plano definido pelo médico",
+      "Dados a obter, avaliação de perdas, apoios e reavaliação individualizada."
+    ]
+  ],
+  "referencias": [
+    {
+      "id": "[1]",
+      "autores": "Saeid Sadeghi et al.",
+      "ano": 2026,
+      "titulo": "Mapping the landscape of joint attention assessment in autism spectrum disorder: a systematic review of tools, techniques, and gaps",
+      "link": "https://doi.org/10.1080/20473869.2026.2690623",
+      "consensus": "https://consensus.app/papers/sadeghi-rahimi-mapping-the-landscape-of-joint-attention/w:a0e88906-9825-4557-a7e9-1eee68197ba9/",
+      "apoio": "Revisão sobre atenção compartilhada. Os métodos variam entre estudos."
+    },
+    {
+      "id": "[2]",
+      "autores": "Dennis J. Wu et al.",
+      "ano": 2024,
+      "titulo": "Infants who develop autism show smaller inventories of deictic and symbolic gestures at 12 months of age",
+      "link": "https://doi.org/10.1002/aur.3092",
+      "consensus": "https://consensus.app/papers/wu-wolff-infants-who-develop-autism-show-smaller/w:e0c4c413-10c0-4c89-b6b8-2c5ed820a5af/",
+      "apoio": "Coorte de 467 bebês, com grupos de maior probabilidade familiar. Menor expansão dos gestos entre 12 e 24 meses no grupo posteriormente diagnosticado."
+    },
+    {
+      "id": "[3]",
+      "autores": "Kirsty L. Coulter et al.",
+      "ano": 2021,
+      "titulo": "DSM-5 symptom expression in toddlers",
+      "link": "https://doi.org/10.1177/13623613211000160",
+      "consensus": "https://consensus.app/papers/coulter-barton-dsm5-symptom-expression-in-toddlers/w:14839b14-e043-4e8b-bf85-c291df32f134/",
+      "apoio": "Comparação por relato de cuidadores aos 12–36 meses. Mostrar, verificar a reação do outro e padrões repetitivos ajudaram a diferenciar grupos."
+    },
+    {
+      "id": "[4]",
+      "autores": "Veronica Sperandini et al.",
+      "ano": 2025,
+      "titulo": "Differentiating autism spectrum disorder and global developmental delay in preschoolers: overlapping profiles and diagnostic challenges",
+      "link": "https://doi.org/10.3389/fpsyg.2025.1690272",
+      "consensus": "https://consensus.app/papers/sperandini-fucà-differentiating-autism-spectrum-disorder-and/w:55084bf1-294d-4aab-848d-16743216a2d8/",
+      "apoio": "Na comparação com atraso global, imitação, adaptação à mudança e resposta sensorial, entre outros itens, não diferenciaram bem os grupos isoladamente."
+    },
+    {
+      "id": "[5]",
+      "autores": "Nazlı Burcu Özbaran et al.",
+      "ano": 2026,
+      "titulo": "Clinical characteristics and camouflaging behaviors in children and adolescents with late-diagnosed autism spectrum disorder: a retrospective descriptive study",
+      "link": "https://doi.org/10.3389/frcha.2026.1910194",
+      "consensus": "https://consensus.app/papers/özbaran-şener-clinical-characteristics-and-camouflaging/w:54a47fbe-bb36-400f-80d0-ad2e0a760613/",
+      "apoio": "Estudo retrospectivo pequeno de diagnóstico tardio. Camuflagem é uma hipótese contextual e não um indicador específico."
+    },
+    {
+      "id": "[13]",
+      "autores": "Qing Zhong e Melanie A. Porter",
+      "ano": 2024,
+      "titulo": "Autism Spectrum Disorder Symptoms in Individuals with a Primary Diagnosis of Attention-Deficit/Hyperactivity Disorder: A Systematic Review",
+      "link": "https://doi.org/10.1007/s40489-024-00443-4",
+      "consensus": "https://consensus.app/papers/zhong-porter-autism-spectrum-disorder-symptoms-in-individuals/w:67f75b9f-801d-43fc-ad86-5af045e7e1fa/",
+      "apoio": "Revisão sistemática sobre a sobreposição com TDAH. Um relato positivo requer análise das causas da dificuldade social."
+    },
+    {
+      "id": "A",
+      "titulo": "Barbaro e Dissanayake · 2013",
+      "link": "https://pubmed.ncbi.nlm.nih.gov/22735682/",
+      "apoio": "Estudo prospectivo aos 12, 18 e 24 meses, com grupo de atraso de linguagem ou desenvolvimento. Aos 24 meses, combinar gestos, uso do olhar, mostrar e faz de conta foi mais informativo que um sinal isolado."
+    },
+    {
+      "id": "B",
+      "titulo": "Ozonoff et al. · 2010",
+      "link": "https://pubmed.ncbi.nlm.nih.gov/20410715/",
+      "apoio": "Trajetória de sinais precoces. Em 25 bebês posteriormente diagnosticados e 25 controles, os grupos eram semelhantes aos seis meses em várias trocas sociais."
+    },
+    {
+      "id": "C",
+      "titulo": "NICE · CG128, recomendações e apêndice",
+      "link": "https://www.nice.org.uk/guidance/cg128/chapter/Recommendations",
+      "apoio": "Reconhecimento em menores de 19 anos, diversidade de apresentação, avaliação em contextos distintos e encaminhamento por regressão."
+    },
+    {
+      "id": "D",
+      "titulo": "CDC · Sinais e sintomas do TEA",
+      "link": "https://www.cdc.gov/autism/signs-symptoms/index.html",
+      "apoio": "Referências etárias para orientar a vigilância. Marcos populacionais não determinam diagnóstico individual."
+    },
+    {
+      "id": "E",
+      "titulo": "Olson et al. · Diagnóstico diferencial",
+      "link": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10904885/",
+      "apoio": "Linguagem, desenvolvimento intelectual, TDAH e ansiedade. Examinar a comunicação não verbal em relação ao desenvolvimento global."
+    },
+    {
+      "id": "F",
+      "titulo": "Guttentag et al. · TEA e TDAH na escola",
+      "link": "https://pubmed.ncbi.nlm.nih.gov/34219504/",
+      "apoio": "Acurácia moderada de três questionários parentais em escolares verbais. Integrar diferentes fontes."
+    },
+    {
+      "id": "G",
+      "titulo": "Dean, Harwood e Kasari · Recreio escolar",
+      "link": "https://pubmed.ncbi.nlm.nih.gov/27899709/",
+      "apoio": "Observação de 96 escolares. A proximidade física do grupo pode encobrir dificuldades de participação, inclusive em meninas."
+    },
+    {
+      "id": "H",
+      "titulo": "Jedrzejewska e Dewey · 2022",
+      "link": "https://pubmed.ncbi.nlm.nih.gov/33748903/",
+      "apoio": "Camuflagem em adolescentes autistas e não autistas, presencialmente e em ambientes digitais. Investigar contexto e esforço."
+    },
+    {
+      "id": "I",
+      "titulo": "CDC · Critérios diagnósticos",
+      "link": "https://www.cdc.gov/autism/hcp/diagnosis/",
+      "apoio": "Domínios sociocomunicativos, padrões restritos e repetitivos, início no desenvolvimento, impacto e explicações alternativas."
+    },
+    {
+      "id": "J",
+      "titulo": "Ministério da Saúde · Autismo",
+      "link": "https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/autismo",
+      "apoio": "Referência brasileira para sinais de alerta, acompanhamento e cuidado em rede."
+    },
+    {
+      "id": "K",
+      "titulo": "SAMU 192 · Ministério da Saúde",
+      "link": "https://www.gov.br/saude/pt-br/composicao/saes/samu-192/samu-192/",
+      "apoio": "Atendimento móvel de urgência e indicações para acionar a equipe."
+    }
+  ],
+  "consensus": "https://consensus.app/search/fundamente-em-portugues-um-inventario-clinico-obse/07QAr2k9RQK07qcfnkzm9g/"
+}

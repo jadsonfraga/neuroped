@@ -72,6 +72,79 @@ function normalizaData(ano, mes, dia) {
 }
 
 /**
+ * Classificação etária para a área da família — SOMENTE a partir dos
+ * descritores MeSH de idade do próprio registro no PubMed (marcação da
+ * fonte). Nada de inferir idade de título ou resumo: registro sem
+ * descritor de idade classificável fica SEM `faixasEtarias` e, pelo
+ * filtro fail-closed da família (shared/family-access.ts), não aparece
+ * na área da família — continua visível na Novidades pública.
+ *
+ * Faixas do filtro (FamilyAgeBand, em anos completos):
+ *   "0-1" [0,2) · "2-3" [2,4) · "4-5" [4,6) · "6-9" [6,10) ·
+ *   "10-13" [10,14) · "14-17" [14,18) · "18+" [18,∞)
+ * Cada descritor MeSH entra com todas as faixas cuja amplitude INTERSECTA
+ * a amplitude etária que a NLM define para o descritor:
+ *   Infant, Newborn — nascimento a 1 mês   → 0-1
+ *   Infant — 1 a 23 meses                  → 0-1
+ *   Child, Preschool — 2 a 5 anos          → 2-3, 4-5
+ *   Child — 6 a 12 anos                    → 6-9, 10-13
+ *   Adolescent — 13 a 18 anos              → 10-13, 14-17, 18+
+ *   Young Adult — 19 a 24 anos             → 18+
+ *   Adult — 19 a 44 anos                   → 18+
+ *   Middle Aged — 45 a 64 anos             → 18+
+ *   Aged — 65 anos ou mais                 → 18+
+ *   Aged, 80 and over — 80 anos ou mais    → 18+
+ */
+export const FAIXAS_ETARIAS_ORDEM = Object.freeze([
+  "0-1",
+  "2-3",
+  "4-5",
+  "6-9",
+  "10-13",
+  "14-17",
+  "18+",
+]);
+
+export const MESH_AGE_TO_FAIXAS = Object.freeze({
+  "Infant, Newborn": ["0-1"],
+  Infant: ["0-1"],
+  "Child, Preschool": ["2-3", "4-5"],
+  Child: ["6-9", "10-13"],
+  Adolescent: ["10-13", "14-17", "18+"],
+  "Young Adult": ["18+"],
+  Adult: ["18+"],
+  "Middle Aged": ["18+"],
+  Aged: ["18+"],
+  "Aged, 80 and over": ["18+"],
+});
+
+/** Descritores MeSH de idade presentes no bloco do artigo (só da MeshHeadingList). */
+export function extractAgeDescriptors(bloco) {
+  const lista = firstMatch(
+    String(bloco ?? ""),
+    /<MeshHeadingList>([\s\S]*?)<\/MeshHeadingList>/,
+  );
+  if (!lista) return [];
+  const encontrados = [];
+  for (const m of lista.matchAll(/<DescriptorName[^>]*>([\s\S]*?)<\/DescriptorName>/g)) {
+    const nome = stripTags(m[1]);
+    if (Object.hasOwn(MESH_AGE_TO_FAIXAS, nome) && !encontrados.includes(nome)) {
+      encontrados.push(nome);
+    }
+  }
+  return encontrados;
+}
+
+/** União ordenada das faixas dos descritores; [] quando nada é classificável. */
+export function classifyAgeBands(descritores) {
+  const set = new Set();
+  for (const d of descritores ?? []) {
+    for (const faixa of MESH_AGE_TO_FAIXAS[d] ?? []) set.add(faixa);
+  }
+  return FAIXAS_ETARIAS_ORDEM.filter((f) => set.has(f));
+}
+
+/**
  * Extrai artigos do XML devolvido pelo efetch do PubMed.
  * Campos em inglês (originais da fonte); a tradução é etapa posterior.
  */
@@ -122,6 +195,10 @@ export function parsePubmedXml(xml) {
 
     const doi = stripTags(firstMatch(bloco, /<ELocationID EIdType="doi"[^>]*>([\s\S]*?)<\/ELocationID>/));
 
+    // Marcação de idade da fonte (MeSH): só entra no item quando há
+    // descritor classificável — sem campo, nunca campo vazio ou chute.
+    const faixasEtarias = classifyAgeBands(extractAgeDescriptors(bloco));
+
     artigos.push({
       pmid,
       tituloOriginal,
@@ -131,6 +208,7 @@ export function parsePubmedXml(xml) {
       resumoOriginal: resumoPartes.join(" "),
       doi,
       url: `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`,
+      ...(faixasEtarias.length ? { faixasEtarias } : {}),
     });
   }
   return artigos;
@@ -155,7 +233,7 @@ export function dedupeArtigos(lista) {
 export function mergeNovidades(existentes, novos, limite = NOVIDADES_LIMIT) {
   const uniao = dedupeArtigos([...(novos ?? []), ...(existentes ?? [])]);
   uniao.sort((a, b) => String(b.dataPublicacao ?? "").localeCompare(String(a.dataPublicacao ?? "")));
-  return uniao.slice(0, Math.max(0, limite));
+  return uniao.slice(0, Math.max(0, limite)).map(({ resumo, resumoOriginal, ...referencia }) => referencia);
 }
 
 /**

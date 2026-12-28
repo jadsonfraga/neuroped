@@ -1,5 +1,10 @@
 /* Cenas animadas da Tour dos Pais — animações leves (transform/opacity),
-   no espírito das cenas do app, sempre desligadas em reduced-motion. */
+   no espírito das cenas do app, sempre desligadas em reduced-motion.
+   Contrato (Rodada 3 da Missão 9,0): o estado-base de todo elemento de
+   conteúdo das cenas é o estado final VISÍVEL. Animação de entrada é só
+   movimento (transform) — nunca portão de visibilidade (opacity/dash):
+   com a animação pausada no frame inicial (página ocluída, captura
+   precoce, aparelho lento), a cena continua inteira. */
 
 .pt-stage {
   position: relative;
@@ -42,19 +47,17 @@
 }
 
 .pt-step-dot {
-  opacity: 0.25;
   animation: pt-pop-in 0.7s ease forwards;
 }
 .pt-step-dot--2 { animation-delay: 0.25s; }
 .pt-step-dot--3 { animation-delay: 0.5s; }
 .pt-step-dot--4 { animation-delay: 0.75s; }
 @keyframes pt-pop-in {
-  from { opacity: 0.25; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { transform: translateY(6px); }
+  to { transform: translateY(0); }
 }
 
 .pt-check {
-  opacity: 0;
   animation: pt-pop-in 0.5s ease forwards;
 }
 .pt-check--2 { animation-delay: 0.45s; }
@@ -69,16 +72,7 @@
   50% { transform: translateY(-5px); }
 }
 
-.pt-line {
-  stroke-dasharray: 320;
-  stroke-dashoffset: 320;
-  animation: pt-draw 2.6s ease forwards;
-}
-@keyframes pt-draw {
-  to { stroke-dashoffset: 0; }
-}
 .pt-chart-dot {
-  opacity: 0;
   animation: pt-pop-in 0.4s ease forwards;
 }
 .pt-chart-dot--2 { animation-delay: 0.7s; }
@@ -86,7 +80,6 @@
 .pt-chart-dot--4 { animation-delay: 2.1s; }
 
 .pt-bubble {
-  opacity: 0;
   animation: pt-pop-in 0.5s ease forwards;
 }
 .pt-bubble--2 { animation-delay: 0.6s; }
@@ -102,9 +95,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pt-cloud, .pt-arm-wave, .pt-heart, .pt-step-dot, .pt-check,
-  .pt-paper, .pt-line, .pt-chart-dot, .pt-bubble, .pt-sun {
+  .pt-paper, .pt-chart-dot, .pt-bubble, .pt-sun {
     animation: none;
     opacity: 1;
-    stroke-dashoffset: 0;
   }
 }

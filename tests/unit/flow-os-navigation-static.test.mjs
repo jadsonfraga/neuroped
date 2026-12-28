@@ -351,10 +351,18 @@ assert.doesNotMatch(
   "o CSS do Flow OS não pode manter regras da barra inferior removida",
 );
 
-assert.match(
+// Lote A/S1 (Missão Visual V2): a ajuda não tem mais posição-base flutuante
+// — o gatilho vive no chrome do shell (Layout), com espaço reservado, e o
+// diálogo de FloatingHelp abre pelo evento do shell.
+assert.doesNotMatch(
   floatingHelp,
-  /bottom-6/,
-  "ajuda deve ter posição-base única fora do shell compacto",
+  /className="fixed/,
+  "ajuda não pode voltar a ter gatilho flutuante sobre o conteúdo",
+);
+assert.match(
+  layout,
+  /data-testid="button-floating-help"/,
+  "o gatilho único de assistência deve viver no shell (cabeçalho móvel/sidebar)",
 );
 assert.match(
   floatingHelp,

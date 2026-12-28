@@ -189,12 +189,11 @@ await check("módulo de PIN não cria nem persiste segredo", () => {
 });
 
 const genericScaleSrc = read("client/src/pages/generic-scale.tsx");
-await check("prompt legado de escala permanece inalcançável", () => {
-  assert.match(
-    genericScaleSrc,
-    /useState\(\(\) => isMasterPinUnlocked\(\)\)/,
-    "a escala genérica deve iniciar pelo estado central, que é sempre aberto",
-  );
+// Decisão do Dr. Jadson (23/12/2026): "deixe só login". O prompt de PIN
+// master saiu da escala genérica; ele não pode voltar.
+await check("escala genérica não pede PIN master", () => {
+  assert.doesNotMatch(genericScaleSrc, /@\/lib\/masterPin/, "a escala genérica não usa mais o PIN master");
+  assert.doesNotMatch(genericScaleSrc, /type\s*=\s*["']password["']/i, "a escala genérica não tem campo de senha");
 });
 
 const clientSourceRoot = resolve(repoRoot, "client", "src");
@@ -213,6 +212,11 @@ const EXPECTED_PASSWORD_INPUT_FILES = [
   "client/src/components/PreferencesPanel.tsx",
   "client/src/components/PrivateGate.tsx",
   "client/src/components/RequiredPasswordChangeGate.tsx",
+  // Verificação em duas etapas (revisado 2026-12-17): a senha atual reconfirma
+  // a identidade de quem já está autenticado e vai SOMENTE para
+  // POST /api/auth/mfa/setup|disable (authFetch, sessão vigente); nunca é
+  // persistida. Check dedicado abaixo.
+  "client/src/components/TwoFactorSection.tsx",
   // Funil SaaS self-service (revisado 2026-09): a senha vai direto para
   // POST /api/auth/signup (cadastro) e POST /api/billing/accept (aceite de
   // convite), nunca é persistida no client e segue a mesma política de
@@ -223,7 +227,6 @@ const EXPECTED_PASSWORD_INPUT_FILES = [
   // POST /api/auth/account-deletion-request (authFetch, sessão vigente);
   // nunca é persistida no client. Asserções dedicadas abaixo travam isso.
   "client/src/pages/exclusao-de-conta.tsx",
-  "client/src/pages/generic-scale.tsx",
   "client/src/pages/invite.tsx",
   "client/src/pages/login.tsx",
   // Redefinição self-service: consome o token de uso único enviado por e-mail
@@ -311,6 +314,18 @@ await check("senha da exclusão de conta confirma identidade sem persistir nem v
     "exclusão de conta não pode persistir senha em localStorage");
   assert.doesNotMatch(accountDeletionPageSrc, /sessionStorage\.(?:setItem|getItem)\([^\n]*[Pp]assword/,
     "exclusão de conta não pode persistir senha em sessionStorage");
+});
+
+const twoFactorSrc = read("client/src/components/TwoFactorSection.tsx");
+await check("senha da verificação em duas etapas reconfirma a sessão sem persistir nem virar login", () => {
+  assert.match(twoFactorSrc, /autoComplete="current-password"/);
+  assert.match(twoFactorSrc, /authFetch\(path, \{ method: "POST"/);
+  assert.match(twoFactorSrc, /"\/api\/auth\/mfa\/setup"/);
+  assert.match(twoFactorSrc, /"\/api\/auth\/mfa\/disable"/);
+  assert.doesNotMatch(twoFactorSrc, /loginRequest\s*\(|\/api\/auth\/login/,
+    "a verificação em duas etapas não pode chamar o login nominal");
+  assert.doesNotMatch(twoFactorSrc, /\b(?:localStorage|sessionStorage|indexedDB)\b/,
+    "a verificação em duas etapas não pode persistir senha, segredo ou códigos");
 });
 
 const pageAndComponentFiles = walk(clientSourceRoot)

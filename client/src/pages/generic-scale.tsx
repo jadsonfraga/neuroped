@@ -2,9 +2,8 @@ import { printCurrentPageWithOwnerFacsimile } from "@/lib/printDocument";
 import { useParams, useLocation, Link } from "wouter";
 import { copyText } from "@/lib/shareText";
 import { useState } from "react";
-import { ArrowLeft, Copy, Download, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Copy, Download, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -31,11 +30,6 @@ import {
   getLiteracyRequirement,
   getVerbalRequirement,
 } from "@/data/advancedFilterLogic";
-import {
-  getMasterPinLockSeconds,
-  isMasterPinUnlocked,
-  verifyMasterPin,
-} from "@/lib/masterPin";
 import { formatScaleAgeRange } from "@/lib/scaleAgeRange";
 import { getScaleScoringDisplay } from "@/lib/scaleScoringDisplay";
 import { AUTHORIAL_ALTERNATIVES } from "@/data/authorialScalesSubstitutos";
@@ -228,10 +222,6 @@ function buildAdaptedItems(scale: ScaleEntry): string[] {
 }
 
 function InternalScaleApplication({ scale }: { scale: ScaleEntry }) {
-  const [unlocked, setUnlocked] = useState(() => isMasterPinUnlocked());
-  const [pin, setPin] = useState("");
-  const [pinError, setPinError] = useState("");
-  const [busy, setBusy] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState("");
   const [showResponses, setShowResponses] = useState(false);
@@ -251,73 +241,6 @@ function InternalScaleApplication({ scale }: { scale: ScaleEntry }) {
       answer: notes.trim() || "Não informadas",
     },
   ];
-
-  async function unlockInternal(e: React.FormEvent) {
-    e.preventDefault();
-    if (!pin.trim()) return;
-    const lockSeconds = getMasterPinLockSeconds();
-    if (lockSeconds > 0) {
-      setPinError(`Muitas tentativas. Aguarde ${lockSeconds}s.`);
-      return;
-    }
-    setBusy(true);
-    setPinError("");
-    try {
-      const ok = await verifyMasterPin(pin);
-      if (!ok) {
-        setPinError("PIN master incorreto.");
-        setPin("");
-        return;
-      }
-      setUnlocked(true);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (!unlocked) {
-    return (
-      <Card className="border-violet-500/40 mb-6">
-        <CardHeader className="border-b border-border">
-          <CardTitle className="text-foreground flex items-center gap-2">
-            <Lock className="w-5 h-5 text-violet-600 dark:text-violet-300" />
-            Uso interno da escala
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-6">
-          <p className="text-sm text-muted-foreground mb-4">
-            Esta escala pode ser registrada internamente após PIN master. O PIN
-            não fica visível nem salvo em texto.
-          </p>
-          <form
-            onSubmit={unlockInternal}
-            className="flex flex-col sm:flex-row gap-3"
-          >
-            <Input
-              type="password"
-              value={pin}
-              onChange={(e) => setPin(e.target.value)}
-              placeholder="PIN master"
-              className=""
-              autoComplete="off"
-            />
-            <Button
-              type="submit"
-              disabled={busy || !pin.trim()}
-              className="bg-violet-600 hover:bg-violet-700"
-            >
-              {busy ? "Verificando..." : "Desbloquear"}
-            </Button>
-          </form>
-          {pinError && (
-            <p className="mt-2 text-sm font-semibold text-red-300">
-              {pinError}
-            </p>
-          )}
-        </CardContent>
-      </Card>
-    );
-  }
 
   if (showResponses) {
     return (
@@ -785,7 +708,8 @@ export default function GenericScalePage() {
           </CardContent>
         </Card>
 
-        {/* Registro autoral interno (PIN master). Suprimido quando o catálogo
+        {/* Registro autoral interno (protegido pelo login da rota; o PIN
+            master saiu por decisão do Dr. Jadson em 23/12/2026). Suprimido quando o catálogo
             declara external_only: instrumento licenciado cuja aplicação
             acontece FORA do app — oferecer um registro pontuável sob o nome
             do instrumento contradiria o banner acima e a política de nunca

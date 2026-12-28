@@ -21,10 +21,15 @@ const buttonVariants = cva(
           "border border-transparent bg-transparent text-foreground/80 hover:bg-muted/60 hover:text-foreground active:scale-[0.992]",
       },
       size: {
-        default: "min-h-10 px-4 py-2.5",
-        sm: "min-h-9 rounded-[0.78rem] px-3 text-xs",
+        // Missão Visual V2 (causa sistêmica A3): o piso de alvo da régua
+        // é 44 px nas ações principais — os tamanhos de texto nascem em
+        // min-h-11 e o ícone em 44×44. O sm compensa a densidade com
+        // respiro horizontal e gap menores (px-2.5/gap-1.5), sem mudar
+        // rótulos, ordem ou variantes.
+        default: "min-h-11 px-4 py-2",
+        sm: "min-h-11 gap-1.5 rounded-[0.78rem] px-2.5 text-xs",
         lg: "min-h-11 rounded-[1rem] px-6 text-sm",
-        icon: "h-10 w-10 rounded-[0.85rem]",
+        icon: "h-11 w-11 rounded-[0.85rem]",
       },
     },
     defaultVariants: {

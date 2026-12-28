@@ -15,6 +15,7 @@
  * a rota /generic-scale/:id passa a abrir a aplicação interativa.
  */
 import { driveRunner2026 } from "./interactiveScalesDrive2026";
+import { comExemplosPaisA } from "./escalaExemplosPais";
 
 export interface InteractiveOption {
   /** Texto da opção mostrada ao respondente. */
@@ -607,5 +608,10 @@ export const interactiveScales: Record<string, InteractiveScaleDef> = {
 
 export function getInteractiveScale(id: string | undefined): InteractiveScaleDef | null {
   if (!id) return null;
-  return interactiveScales[id] ?? null;
+  const def = interactiveScales[id] ?? null;
+  // Camada aditiva de exemplos para pais (escalaExemplosPais.ts):
+  // preenche o `example` dos itens que ainda não têm, sem tocar no
+  // instrumento. Vale para o runner no app e para o questionário
+  // remoto da família (shared/remoteScaleCatalog usa este getter).
+  return def ? comExemplosPaisA(def) : null;
 }

@@ -83,6 +83,29 @@ try {
   await tour.waitFor({ state: "detached", timeout: 5000 });
   console.log("PASS 5 — botão 'Rever a tour' reabre e 'Pular' fecha");
 
+  // 6) Escape em abertura pelo teclado devolve o foco ao botão de origem.
+  const reopen = page.getByTestId("familia-rever-tour");
+  await reopen.press("Enter");
+  await tour.waitFor({ state: "visible" });
+  await tour.getByRole("button", { name: "Fechar a tour" }).evaluate((button) =>
+    new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("foco inicial não entrou na tour")), 2000);
+      const check = () => {
+        if (document.activeElement === button) {
+          clearTimeout(timer);
+          resolve(true);
+        } else if (button.isConnected) requestAnimationFrame(check);
+      };
+      check();
+    }),
+  );
+  await page.keyboard.press("Escape");
+  await tour.waitFor({ state: "detached" });
+  if (!(await reopen.evaluate((button) => document.activeElement === button))) {
+    throw new Error("Escape fechou a tour, mas não devolveu o foco ao botão de origem");
+  }
+  console.log("PASS 6 — Escape devolve o foco ao botão 'Rever a tour'");
+
   console.log("parent-tour-preview: TODAS AS PROVAS PASSARAM");
 } finally {
   await browser.close();
