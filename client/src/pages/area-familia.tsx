@@ -13,6 +13,7 @@ import {
 } from "@shared/family-access";
 import type { EvolutionChart } from "@shared/family-evolution";
 import { prepareFamilyUpload } from "@/lib/familyUploadPrep";
+import { localIsoDate } from "@/lib/clinicalDate";
 
 /**
  * Área da família — login de 6 meses gerado na consulta.
@@ -102,11 +103,14 @@ export default function AreaFamiliaPage() {
   const [newsEnabled, setNewsEnabled] = useState(false);
   const [newMessage, setNewMessage] = useState("");
   const [diaryForm, setDiaryForm] = useState({
-    entryDate: new Date().toISOString().slice(0, 10),
+    // Dia local (UTC-3): depois das 21h o ISO em UTC já é o dia seguinte, e é
+    // à noite que a família registra sono e medicação.
+    entryDate: localIsoDate(),
     medicationName: "",
     doseText: "",
     takenAt: "",
-    medicationTaken: "sim",
+    // Sem resposta, sem dado: "não informado" nunca vira "tomou".
+    medicationTaken: "",
     sleepNotes: "",
     behaviorNotes: "",
   });
@@ -114,6 +118,11 @@ export default function AreaFamiliaPage() {
     "exame",
   );
   const [uploadBusy, setUploadBusy] = useState(false);
+  const [messageBusy, setMessageBusy] = useState(false);
+  const [diaryBusy, setDiaryBusy] = useState(false);
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [diaryStatus, setDiaryStatus] = useState("");
+  const [chartState, setChartState] = useState<"loading" | "ready" | "unavailable">("loading");
   const [uploadStatus, setUploadStatus] = useState("");
 
   const call = useCallback(
@@ -188,6 +197,9 @@ export default function AreaFamiliaPage() {
       if (chartData) {
         setChart((chartData as { data: EvolutionChart }).data);
         setChartNote((chartData as { note: string }).note ?? "");
+        setChartState("ready");
+      } else {
+        setChartState("unavailable");
       }
       if (newsData) {
         const info = newsData as {
@@ -240,7 +252,9 @@ export default function AreaFamiliaPage() {
   }, [token, loadAll]);
 
   async function doLogin() {
+    if (loginBusy) return;
     setError("");
+    setLoginBusy(true);
     try {
       const data = (await call(
         "/api/public-family-access",
@@ -254,6 +268,8 @@ export default function AreaFamiliaPage() {
       setToken(data.sessionToken);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível entrar.");
+    } finally {
+      setLoginBusy(false);
     }
   }
 
@@ -268,31 +284,66 @@ export default function AreaFamiliaPage() {
   }
 
   async function sendMessage() {
-    if (!newMessage.trim()) return;
-    await call("/api/public-family-access?view=messages", {
-      method: "POST",
-      body: JSON.stringify({ body: newMessage }),
-    });
-    setNewMessage("");
-    await loadAll(token);
+    if (!newMessage.trim() || messageBusy) return;
+    setError("");
+    setMessageBusy(true);
+    try {
+      await call("/api/public-family-access?view=messages", {
+        method: "POST",
+        body: JSON.stringify({ body: newMessage }),
+      });
+      setNewMessage("");
+      await loadAll(token);
+    } catch (e) {
+      // A mensagem continua no campo para a família tentar de novo.
+      setError(
+        e instanceof Error ? e.message : "Não foi possível enviar a mensagem.",
+      );
+    } finally {
+      setMessageBusy(false);
+    }
   }
 
   async function saveDiary() {
-    await call("/api/public-family-access?view=diary", {
-      method: "POST",
-      body: JSON.stringify({
-        entryDate: diaryForm.entryDate,
-        medicationName: diaryForm.medicationName || undefined,
-        doseText: diaryForm.doseText || undefined,
-        takenAt: diaryForm.takenAt || undefined,
-        medicationTaken: diaryForm.medicationName
-          ? diaryForm.medicationTaken === "sim"
-          : undefined,
-        sleepNotes: diaryForm.sleepNotes || undefined,
-        behaviorNotes: diaryForm.behaviorNotes || undefined,
-      }),
-    });
-    await loadAll(token);
+    if (diaryBusy) return;
+    setError("");
+    setDiaryStatus("");
+    setDiaryBusy(true);
+    try {
+      await call("/api/public-family-access?view=diary", {
+        method: "POST",
+        body: JSON.stringify({
+          entryDate: diaryForm.entryDate,
+          medicationName: diaryForm.medicationName || undefined,
+          doseText: diaryForm.doseText || undefined,
+          takenAt: diaryForm.takenAt || undefined,
+          medicationTaken:
+            diaryForm.medicationName && diaryForm.medicationTaken
+              ? diaryForm.medicationTaken === "sim"
+              : undefined,
+          sleepNotes: diaryForm.sleepNotes || undefined,
+          behaviorNotes: diaryForm.behaviorNotes || undefined,
+        }),
+      });
+      // Limpa o registro (mantém a data): um segundo toque não duplica.
+      setDiaryForm((current) => ({
+        entryDate: current.entryDate,
+        medicationName: "",
+        doseText: "",
+        takenAt: "",
+        medicationTaken: "",
+        sleepNotes: "",
+        behaviorNotes: "",
+      }));
+      setDiaryStatus("Registro salvo. A clínica vê no próximo acesso.");
+      await loadAll(token);
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Não foi possível salvar o registro.",
+      );
+    } finally {
+      setDiaryBusy(false);
+    }
   }
 
   async function onUploadFile(input: HTMLInputElement) {
@@ -379,9 +430,9 @@ export default function AreaFamiliaPage() {
             <Button
               type="submit"
               className="w-full"
-              disabled={!login.trim() || !code.trim()}
+              disabled={!login.trim() || !code.trim() || loginBusy}
             >
-              Entrar
+              {loginBusy ? "Entrando…" : "Entrar"}
             </Button>
             <p className="text-xs text-muted-foreground">
               Este espaço não marca consultas. Para agendar ou remarcar, fale
@@ -472,6 +523,7 @@ export default function AreaFamiliaPage() {
           </div>
           <div className="flex gap-2">
             <Textarea
+              aria-label="Mensagem para a clínica"
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
               rows={2}
@@ -480,10 +532,10 @@ export default function AreaFamiliaPage() {
             />
             <Button
               type="button"
-              disabled={!newMessage.trim()}
+              disabled={!newMessage.trim() || messageBusy}
               onClick={() => void sendMessage()}
             >
-              Enviar
+              {messageBusy ? "Enviando…" : "Enviar"}
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
@@ -549,6 +601,7 @@ export default function AreaFamiliaPage() {
                   })
                 }
               >
+                <option value="">Não informado</option>
                 <option value="sim">Sim</option>
                 <option value="nao">Não</option>
               </select>
@@ -574,9 +627,16 @@ export default function AreaFamiliaPage() {
               rows={2}
             />
           </label>
-          <Button type="button" onClick={() => void saveDiary()}>
-            Salvar registro
+          <Button
+            type="button"
+            disabled={diaryBusy}
+            onClick={() => void saveDiary()}
+          >
+            {diaryBusy ? "Salvando…" : "Salvar registro"}
           </Button>
+          <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+            {diaryStatus}
+          </p>
           <ul className="space-y-1 text-sm">
             {diary.map((d) => (
               <li key={d.id} className="rounded-md bg-muted/50 p-2">
@@ -709,6 +769,10 @@ export default function AreaFamiliaPage() {
         <CardContent>
           {chart ? (
             <FamilyEvolutionChart chart={chart} />
+          ) : chartState === "unavailable" ? (
+            <p className="text-sm text-muted-foreground">
+              Gráfico indisponível agora. Tente de novo mais tarde.
+            </p>
           ) : (
             <p className="text-sm text-muted-foreground">Carregando…</p>
           )}
