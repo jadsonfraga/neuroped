@@ -18,6 +18,10 @@ assert.doesNotMatch(page, /localStorage|sessionStorage|fetch\(/, "Missão Saúde
 assert.match(page, /movimento-brincar\.jpg/, "cartaz autorizado de movimento deve ser local");
 assert.match(page, /linguagem-comunicacao\.jpg/, "cartaz autorizado de linguagem deve ser local");
 assert.match(page, /rotina-sono\.jpg/, "cartaz autorizado de rotina deve ser local");
+// Produção 29/12/2026: os cartazes são retrato (1080x1350) com texto; o
+// recorte em faixa cortava as frases ("em pura ...tividade!"). Cartaz inteiro.
+assert.match(styles, /missao-station-card__visual img \{[^}]*object-fit: contain/, "cartaz da estação deve aparecer inteiro, sem cortar o texto");
+assert.match(styles, /missao-workspace__aside img \{[^}]*object-fit: contain/, "cartaz da estação aberta deve aparecer inteiro, sem cortar o texto");
 assert.doesNotMatch(page, /manus\.space|VITE_MANUS_/i, "Missão Saúde nativa não pode depender de publicação Manus");
 assert.doesNotMatch(app, /pages\/manus-integracoes|path="\/manus"|ManusIntegracoesPage/, "hub Manus aposentado não pode voltar ao roteador");
 assert.doesNotMatch(navigation, /href:\s*"\/manus"|Integrações Manus/i, "hub Manus aposentado não pode voltar à navegação");
