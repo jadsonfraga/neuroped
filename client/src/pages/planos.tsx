@@ -47,6 +47,11 @@ const priceFormatter = new Intl.NumberFormat("pt-BR", {
 /** Preço mensal por profissional, derivado do domínio de billing. */
 const MONTHLY_PRICE = priceFormatter.format(CANONICAL_PRICE_CENTS / 100);
 
+// Decisão do Dr. Jadson em 29/12/2026: preço e "Criar conta" ficam fora da
+// vitrine até os termos de uso finais (hoje em rascunho). Para reabrir a
+// venda, basta voltar esta constante para true.
+const VENDA_ABERTA = false;
+
 /** Capacidades que o produto realmente executa hoje. */
 const INCLUDED = [
   {
@@ -133,6 +138,7 @@ export default function PlanosPage() {
               <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                 {CANONICAL_PLAN_DISPLAY_NAME}
               </h2>
+              {VENDA_ABERTA ? (<>
               <p className="mt-1 flex flex-wrap items-baseline gap-2">
                 <span className="text-3xl font-bold text-foreground" data-testid="plan-price">
                   {MONTHLY_PRICE}
@@ -146,14 +152,23 @@ export default function PlanosPage() {
                 cobrança. A assinatura Solo cobre um profissional; a oferta
                 para clínicas com equipe fica para uma etapa posterior.
               </p>
+              </>) : (
+                <p className="mt-2 max-w-xl text-sm text-muted-foreground" data-testid="plan-coming-soon">
+                  A assinatura está em preparação. Preço e cadastro pelo site
+                  voltam a aparecer quando os termos de uso forem finalizados.
+                  Quem recebeu convite da clínica entra por Já tenho conta.
+                </p>
+              )}
             </div>
             <div className="flex flex-col gap-2">
+              {VENDA_ABERTA && (
               <Button asChild size="lg">
                 <Link href="/cadastro" data-testid="link-signup">
                   Criar conta e avaliar
                   <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
                 </Link>
               </Button>
+              )}
               <Button asChild variant="outline">
                 <Link href="/login">Já tenho conta</Link>
               </Button>
