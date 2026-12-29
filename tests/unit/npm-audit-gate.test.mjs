@@ -2,7 +2,8 @@
 // (`scripts/guards/npm-audit-gate.mjs`).
 //
 // O advisory GHSA-86w9-cpqp-85rv (node-forge <= 1.4.0) foi resolvido
-// atualizando a dependência para 1.4.2. O gate mantém o comportamento original:
+// atualizando a dependência para 1.4.2; GHSA-9qhm-wq3j-j774 (>=1.4.3, <1.5.0)
+// foi corrigido na 1.5.0. O gate mantém o comportamento original:
 // falhar por qualquer high/critical e exigir exceções explícitas quando uma
 // dependência ainda não tiver correção upstream.
 import assert from "node:assert/strict";
@@ -42,14 +43,14 @@ test("gate: allowlist vazia — exceção vencida de picomatch removida, encerra
   assert.match(record, /## Encerramento/, "encerramento da exceção registrado em docs/audits");
 });
 
-test("gate: node-forge corrigido permanece travado no lockfile (>= 1.4.2)", () => {
+test("gate: node-forge corrigido permanece travado no lockfile (>= 1.5.0)", () => {
   const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
   const entry = lock.packages?.["node_modules/node-forge"];
   assert.ok(entry?.version, "node-forge presente no lockfile");
-  const [major, minor, patch] = entry.version.split(".").map(Number);
+  const [major, minor] = entry.version.split(".").map(Number);
   assert.ok(
-    major > 1 || (major === 1 && (minor > 4 || (minor === 4 && patch >= 2))),
-    `node-forge ${entry.version} precisa ser >= 1.4.2 (GHSA-86w9-cpqp-85rv)`,
+    major > 1 || (major === 1 && minor >= 5),
+    `node-forge ${entry.version} precisa ser >= 1.5.0 (GHSA-9qhm-wq3j-j774)`,
   );
 });
 
