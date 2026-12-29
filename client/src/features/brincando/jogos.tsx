@@ -213,11 +213,13 @@ export function CacaAosErros({
   );
 }
 
+type EstadoRespiracao = { rodada: number; passo: number; restante: number };
+
 /** Respira, herói: balão que enche e esvazia, cinco rodadas. */
 export function RespiraHeroi({ cor, onFim }: { cor: string; onFim: (fim: FimDeJogo) => void }) {
   const [rodando, setRodando] = useState(false);
-  const [estado, setEstado] = useState({ rodada: 1, passo: 0, restante: PASSOS_RESPIRACAO[0].segundos });
-  const estadoRef = useRef(estado);
+  const [estado, setEstado] = useState<EstadoRespiracao>({ rodada: 1, passo: 0, restante: PASSOS_RESPIRACAO[0].segundos });
+  const estadoRef = useRef<EstadoRespiracao>(estado);
   const passo = PASSOS_RESPIRACAO[estado.passo];
 
   useEffect(() => {
