@@ -11,10 +11,13 @@ import {
   GRADE_DIFERENCAS,
   COLUNAS_MEMORIA,
   PARES_POR_FAIXA,
+  PASSOS_RESPIRACAO,
+  RODADAS_RESPIRACAO,
   embaralhar,
   formamPar,
   montarBaralho,
   montarParDeCenas,
+  proximoTique,
   type FaixaBrincando,
 } from "../../client/src/features/brincando/jogosLogica";
 
@@ -77,11 +80,25 @@ test("caça aos erros: diferenças cabem na grade, mudam a figura e a cena 1 é 
   }
 });
 
+test("respira: cinco rodadas de 4 s entrando e 4 s saindo, sem prender o ar", () => {
+  assert.deepEqual(PASSOS_RESPIRACAO.map((p) => [p.id, p.segundos]), [["inspira", 4], ["solta", 4]]);
+  let estado = { rodada: 1, passo: 0, restante: PASSOS_RESPIRACAO[0].segundos };
+  let tiques = 0;
+  for (;;) {
+    const seguinte = proximoTique(estado);
+    tiques += 1;
+    if (seguinte.terminou) break;
+    estado = { rodada: seguinte.rodada, passo: seguinte.passo, restante: seguinte.restante };
+    assert.ok(tiques < 1000, "não termina");
+  }
+  assert.equal(tiques, RODADAS_RESPIRACAO * 8, "5 rodadas × 8 segundos");
+});
+
 test("página: jogos de verdade ligados e perguntas sem cena inexistente", () => {
   const page = read("client/src/pages/brincando-e-aprendendo.tsx");
   assert.match(page, /<JogoDaMemoria /);
   assert.match(page, /<CacaAosErros /);
-  assert.doesNotMatch(page, /RespiraHeroi|id: "calma"/, "conteúdo novo fica fora desta correção");
+  assert.match(page, /<RespiraHeroi /);
   assert.match(page, /data-testid="brincando-estimulo"/, "figuras da pergunta aparecem separadas das respostas");
   assert.doesNotMatch(page, /currentQuestion\.visual\[index\]/, "estímulo voltou a ser desenhado dentro de cada resposta");
   for (const frase of [
@@ -129,7 +146,9 @@ test("jogos: atividade livre, sem guardar nem enviar dados (direto ou por import
 test("jogos: animações respeitam redução de movimento e não usam transição inline", () => {
   const jogos = read("client/src/features/brincando/jogos.tsx");
   // Estilo inline vence a classe motion-reduce:*; toda transição fica em classe.
-  assert.doesNotMatch(jogos, /style=\{\{[^}]*\btransition\s*:/s, "transição inline anula a redução de movimento");
+  assert.doesNotMatch(jogos, /\btransition\s*:/, "transição inline anula a redução de movimento");
+  // O balão do Respira, Herói tinha `transition` inline e ignorava a preferência.
+  assert.match(jogos, /transition-transform ease-in-out motion-reduce:transition-none/);
   for (const animacao of jogos.matchAll(/\b(transition-transform|animate-pulse)\b/g)) {
     const linha = jogos.slice(jogos.lastIndexOf("\n", animacao.index), jogos.indexOf("\n", animacao.index));
     assert.match(linha, /motion-reduce:(transition|animate)-none/, `sem variante de movimento reduzido: ${linha.trim()}`);

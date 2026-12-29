@@ -4,7 +4,7 @@
 //   B · Caça aos Erros com duas cenas nas três faixas (3, 5 e 7 diferenças), com dica.
 //   C · Pergunta com figuras: as figuras aparecem acima e cada resposta mostra só a si mesma.
 //   D · Durante as partidas, nenhuma leitura ou gravação em armazenamento e nenhuma chamada de rede.
-//   E · Redução de movimento: cartas sem transição e dica sem piscar.
+//   E · Redução de movimento: cartas sem transição, dica sem piscar e balão do Respira, Herói parado.
 //   F · 404 → outra página: a aba fica com o título da página nova (CAA → 404 → Marcos).
 //   G · Missão Saúde: o cartaz do fim do percurso aparece inteiro.
 import assert from "node:assert/strict";
@@ -255,6 +255,22 @@ await scenario("C · Pergunta com figuras mostra as figuras acima e respostas li
     ["⭐", "🌙", "☀️"],
     "cada resposta mostra a própria figura (antes a terceira desenhava estrela e respondia sol)",
   );
+});
+
+await scenario("E · Respira, Herói: balão não anima com movimento reduzido e nada é guardado", PHONE, async ({ page, watch, assertNothingKept }) => {
+  await openBrincando(page, "6-8");
+  await watch(true);
+  await page.getByRole("button", { name: "Respirar" }).click();
+  const respira = page.getByTestId("brincando-respira");
+  await respira.waitFor();
+  await respira.getByRole("button", { name: "Começar" }).click();
+  await respira.getByText("Cheire a flor").waitFor();
+  const balao = page.getByTestId("respira-balao");
+  assert.equal(await balao.evaluate(el => getComputedStyle(el).transitionProperty), "none", "balão sem transição com movimento reduzido");
+  await page.waitForTimeout(1500);
+  await respira.getByRole("button", { name: "Pausar" }).click();
+  await assertNothingKept("respira");
+  await watch(false);
 });
 
 await scenario("F · 404 → Marcos: a aba fica com o título da página nova", DESKTOP, async ({ page }) => {

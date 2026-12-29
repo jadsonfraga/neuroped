@@ -16,11 +16,11 @@ import attentionArt from "@assets/images/dr-fraga-kids/categoria-atencional.webp
 import pedagogicalArt from "@assets/images/dr-fraga-kids/categoria-pedagogico.webp";
 import generalArt from "@assets/images/dr-fraga-kids/categoria-gerais.webp";
 import errorsArt from "@assets/images/dr-fraga-kids/categoria-erros.webp";
-import { CacaAosErros, JogoDaMemoria, type FimDeJogo } from "@/features/brincando/jogos";
+import { CacaAosErros, JogoDaMemoria, RespiraHeroi, type FimDeJogo } from "@/features/brincando/jogos";
 
 type PhaseId = "3-5" | "6-8" | "9-12";
-type ArenaId = "intelectual" | "atencional" | "pedagogico" | "gerais" | "erros" | "sensorial";
-type ModoAtividade = "quiz" | "memoria" | "diferencas";
+type ArenaId = "intelectual" | "atencional" | "pedagogico" | "gerais" | "erros" | "sensorial" | "calma";
+type ModoAtividade = "quiz" | "memoria" | "diferencas" | "respira";
 type ActivityView = "home" | "activity" | "complete";
 
 type Question = {
@@ -159,21 +159,34 @@ const arenas: Arena[] = [
     mascotLine: "O que você percebe nas figuras?",
     actions: [{ id: "descobrir", label: "Descobrir" }],
   },
+  {
+    id: "calma",
+    title: "Respira, Herói",
+    tagline: "Uma pausa para acalmar o corpo",
+    description: "Cheire a flor, sopre a vela e veja o balão encher e esvaziar.",
+    color: "var(--kids-green)",
+    softColor: "var(--kids-soft-green)",
+    icon: "🎈",
+    art: mascot,
+    mascotLine: "Vamos respirar juntos?",
+    actions: [{ id: "respirar", label: "Respirar" }],
+  },
 ];
 
 /**
- * Jogo da memória e Caça aos Erros são jogos de verdade (features/brincando).
- * Antes eram perguntas que citavam uma cena ou um cartão que nunca aparecia
- * na tela.
+ * Jogo da memória, Caça aos Erros e Respira, Herói são jogos de verdade
+ * (features/brincando). Antes eram perguntas que citavam uma cena ou um
+ * cartão que nunca aparecia na tela.
  */
 function modoDaAtividade(arenaId: ArenaId, actionId: string): ModoAtividade {
   if (arenaId === "atencional" && actionId === "memoria") return "memoria";
   if (arenaId === "erros") return "diferencas";
+  if (arenaId === "calma") return "respira";
   return "quiz";
 }
 
 function arenaTemConteudo(phaseId: PhaseId, arenaId: ArenaId): boolean {
-  return arenaId === "erros" || questions[phaseId][arenaId].length > 0;
+  return arenaId === "erros" || arenaId === "calma" || questions[phaseId][arenaId].length > 0;
 }
 
 const questions: Record<PhaseId, Record<ArenaId, Question[]>> = {
@@ -214,6 +227,7 @@ const questions: Record<PhaseId, Record<ArenaId, Question[]>> = {
       { question: "Qual destes é um inseto?", visual: ["🦋", "🐘", "🐳"], options: ["🦋", "🐘", "🐳"], answer: 0, explain: "A borboleta é um inseto." },
     ],
     erros: [],
+    calma: [],
   },
   "6-8": {
     sensorial: [],
@@ -246,6 +260,7 @@ const questions: Record<PhaseId, Record<ArenaId, Question[]>> = {
       { question: "Qual material é reciclável?", visual: ["🧴", "🍌", "🪨"], options: ["🧴", "🍌", "🪨"], answer: 0, explain: "A garrafa plástica pode ser encaminhada para reciclagem." },
     ],
     erros: [],
+    calma: [],
   },
   "9-12": {
     sensorial: [],
@@ -278,6 +293,7 @@ const questions: Record<PhaseId, Record<ArenaId, Question[]>> = {
       { question: "Qual bioma tem pouca chuva?", visual: ["🏜️", "🌳", "🌊"], options: ["🏜️", "🌳", "🌊"], answer: 0, explain: "O deserto é um ambiente com pouca chuva." },
     ],
     erros: [],
+    calma: [],
   },
 };
 
@@ -506,6 +522,7 @@ export default function BrincandoAprendendoPage() {
               </div>
               {modo === "memoria" && <JogoDaMemoria key={partida} faixa={phaseId} cor={arena.color} onFim={terminarJogo} />}
               {modo === "diferencas" && <CacaAosErros key={partida} faixa={phaseId} cenaId={selectedAction} cor={arena.color} onFim={terminarJogo} />}
+              {modo === "respira" && <RespiraHeroi key={partida} cor={arena.color} onFim={terminarJogo} />}
             </section>
           ) : (
             <section className="kids-activity-card mx-auto max-w-3xl">

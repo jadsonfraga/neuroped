@@ -4,8 +4,9 @@
  * Antes, "Jogo da memória" e "Caça aos Erros" eram perguntas de múltipla
  * escolha que citavam uma cena ou um cartão que nunca aparecia na tela
  * ("Na cena, qual objeto mudou de lugar?"). Aqui ficam as regras puras, sem
- * React, para o jogo da memória e as duas cenas com diferenças. Atividade
- * livre: não registra nada, não mede desempenho e não envia dados.
+ * React, para o jogo da memória, as duas cenas com diferenças e a pausa de
+ * respiração. Atividade livre: não registra nada, não mede desempenho e não
+ * envia dados.
  */
 
 export type FaixaBrincando = "3-5" | "6-8" | "9-12";
@@ -119,4 +120,33 @@ export function montarParDeCenas(cenaId: string, faixa: FaixaBrincando): ParDeCe
     mudada,
     posicoes: escolhidas.map((d) => d.posicao),
   };
+}
+
+// ── Respira, herói ──────────────────────────────────────────────────────────
+
+/** Ritmo simples e igual para todas as idades: entra 4 s, sai 4 s, sem prender o ar. */
+export const PASSOS_RESPIRACAO = [
+  { id: "inspira", segundos: 4, texto: "Cheire a flor", detalhe: "Puxe o ar devagar pelo nariz", figura: "🌸" },
+  { id: "solta", segundos: 4, texto: "Sopre a vela", detalhe: "Solte o ar devagar pela boca", figura: "🕯️" },
+] as const;
+
+export const RODADAS_RESPIRACAO = 5;
+
+/** Avança um segundo. Devolve o estado seguinte e se a pausa terminou. */
+export function proximoTique(estado: { rodada: number; passo: number; restante: number }): {
+  rodada: number;
+  passo: number;
+  restante: number;
+  terminou: boolean;
+} {
+  if (estado.restante > 1) return { ...estado, restante: estado.restante - 1, terminou: false };
+  const proximoPasso = estado.passo + 1;
+  if (proximoPasso < PASSOS_RESPIRACAO.length) {
+    return { rodada: estado.rodada, passo: proximoPasso, restante: PASSOS_RESPIRACAO[proximoPasso].segundos, terminou: false };
+  }
+  const proximaRodada = estado.rodada + 1;
+  if (proximaRodada > RODADAS_RESPIRACAO) {
+    return { rodada: RODADAS_RESPIRACAO, passo: PASSOS_RESPIRACAO.length - 1, restante: 0, terminou: true };
+  }
+  return { rodada: proximaRodada, passo: 0, restante: PASSOS_RESPIRACAO[0].segundos, terminou: false };
 }

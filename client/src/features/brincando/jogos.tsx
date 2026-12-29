@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
-import { Lightbulb, RotateCcw } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Lightbulb, Pause, Play, RotateCcw } from "lucide-react";
 import {
   COLUNAS_MEMORIA,
   PARES_POR_FAIXA,
+  PASSOS_RESPIRACAO,
+  RODADAS_RESPIRACAO,
   formamPar,
   montarBaralho,
   montarParDeCenas,
+  proximoTique,
   type FaixaBrincando,
 } from "./jogosLogica";
 
@@ -206,6 +209,71 @@ export function CacaAosErros({
         {grade(par.mudada, "Cena 2")}
       </div>
       <p className="mt-5 text-center text-sm font-extrabold text-[var(--kids-muted)]" aria-live="polite">{recado}</p>
+    </section>
+  );
+}
+
+type EstadoRespiracao = { rodada: number; passo: number; restante: number };
+
+/** Respira, herói: balão que enche e esvazia, cinco rodadas. */
+export function RespiraHeroi({ cor, onFim }: { cor: string; onFim: (fim: FimDeJogo) => void }) {
+  const [rodando, setRodando] = useState(false);
+  const [estado, setEstado] = useState<EstadoRespiracao>({ rodada: 1, passo: 0, restante: PASSOS_RESPIRACAO[0].segundos });
+  const estadoRef = useRef<EstadoRespiracao>(estado);
+  const passo = PASSOS_RESPIRACAO[estado.passo];
+
+  useEffect(() => {
+    if (!rodando) return;
+    const t = window.setInterval(() => {
+      const seguinte = proximoTique(estadoRef.current);
+      const novo = { rodada: seguinte.rodada, passo: seguinte.passo, restante: seguinte.restante };
+      estadoRef.current = novo;
+      setEstado(novo);
+      if (seguinte.terminou) {
+        window.clearInterval(t);
+        setRodando(false);
+        onFim({ titulo: "Pausa concluída!", frase: "O corpo agradece. Volte aqui sempre que quiser uma pausa." });
+      }
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [rodando, onFim]);
+
+  const cheio = rodando && passo.id === "inspira";
+
+  return (
+    <section className={`${cartao} text-center`} data-testid="brincando-respira">
+      <p className="text-sm font-extrabold text-[var(--kids-muted)]">
+        Rodada {estado.rodada} de {RODADAS_RESPIRACAO} · faça junto com um adulto
+      </p>
+      <div className="my-6 flex h-64 items-center justify-center" aria-hidden="true">
+        <div
+          data-testid="respira-balao"
+          className="flex items-center justify-center rounded-full border-[4px] border-[var(--kids-ink)] text-6xl shadow-[5px_5px_0_var(--kids-ink)] transition-transform ease-in-out motion-reduce:transition-none"
+          style={{
+            width: 150,
+            height: 150,
+            backgroundColor: cor,
+            transform: `scale(${cheio ? 1.45 : 1})`,
+            // Só a duração fica inline: a propriedade da transição vem da classe,
+            // para motion-reduce:transition-none valer (estilo inline vence classe).
+            transitionDuration: `${passo.segundos}s`,
+          }}
+        >
+          {passo.figura}
+        </div>
+      </div>
+      <div aria-live="polite">
+        <p className="font-[Fredoka,sans-serif] text-3xl font-extrabold">{rodando ? passo.texto : "Pronto para uma pausa?"}</p>
+        <p className="mt-1 text-base font-bold text-[var(--kids-muted)]">
+          {rodando ? `${passo.detalhe} · ${estado.restante}` : "O balão enche quando o ar entra e esvazia quando o ar sai."}
+        </p>
+      </div>
+      <div className="mt-6 flex justify-center">
+        <button type="button" onClick={() => setRodando((r) => !r)} className={pilula}>
+          {rodando ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
+          {rodando ? "Pausar" : estado.rodada === 1 && estado.passo === 0 && estado.restante === PASSOS_RESPIRACAO[0].segundos ? "Começar" : "Continuar"}
+        </button>
+      </div>
     </section>
   );
 }
