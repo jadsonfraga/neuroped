@@ -1,0 +1,211 @@
+import { useEffect, useMemo, useState } from "react";
+import { Lightbulb, RotateCcw } from "lucide-react";
+import {
+  COLUNAS_MEMORIA,
+  PARES_POR_FAIXA,
+  formamPar,
+  montarBaralho,
+  montarParDeCenas,
+  type FaixaBrincando,
+} from "./jogosLogica";
+
+export type FimDeJogo = { titulo: string; frase: string };
+
+const cartao =
+  "rounded-[28px] border-[4px] border-[var(--kids-ink)] bg-white p-5 shadow-[7px_7px_0_var(--kids-ink)] md:p-8";
+const pilula =
+  "inline-flex min-h-11 items-center gap-2 rounded-full border-[3px] border-[var(--kids-ink)] bg-white px-4 py-2 text-sm font-extrabold shadow-[3px_3px_0_var(--kids-ink)] transition-transform hover:-translate-y-0.5 motion-reduce:transition-none disabled:opacity-60";
+
+/** Jogo da memória de verdade: cartas viradas para baixo, achar os pares. */
+export function JogoDaMemoria({
+  faixa,
+  cor,
+  onFim,
+}: {
+  faixa: FaixaBrincando;
+  cor: string;
+  onFim: (fim: FimDeJogo) => void;
+}) {
+  const pares = PARES_POR_FAIXA[faixa];
+  const [rodada, setRodada] = useState(0);
+  const [baralho, setBaralho] = useState(() => montarBaralho(faixa));
+  const [abertas, setAbertas] = useState<number[]>([]);
+  const [achadas, setAchadas] = useState<Set<string>>(() => new Set());
+  const [jogadas, setJogadas] = useState(0);
+  const [recado, setRecado] = useState("Toque em duas cartas para encontrar um par.");
+
+  useEffect(() => {
+    if (abertas.length !== 2) return;
+    const [a, b] = abertas;
+    if (formamPar(baralho, a, b)) {
+      const figura = baralho[a].figura;
+      setAchadas((atual) => new Set(atual).add(figura));
+      setRecado(`Achou o par ${figura}!`);
+      setAbertas([]);
+      return;
+    }
+    setRecado("Não formou par. Tente lembrar onde cada figura estava!");
+    const t = window.setTimeout(() => setAbertas([]), 1000);
+    return () => window.clearTimeout(t);
+  }, [abertas, baralho]);
+
+  useEffect(() => {
+    if (achadas.size !== pares) return;
+    const t = window.setTimeout(
+      () => onFim({ titulo: "Você encontrou todos os pares!", frase: `Foram ${pares} pares em ${jogadas} tentativas. Quer jogar de novo?` }),
+      700,
+    );
+    return () => window.clearTimeout(t);
+  }, [achadas, pares, jogadas, onFim]);
+
+  const virar = (indice: number) => {
+    if (abertas.length === 2 || abertas.includes(indice) || achadas.has(baralho[indice].figura)) return;
+    if (abertas.length === 1) setJogadas((n) => n + 1);
+    setAbertas((atual) => [...atual, indice]);
+  };
+
+  const recomecar = () => {
+    setRodada((n) => n + 1);
+    setBaralho(montarBaralho(faixa));
+    setAbertas([]);
+    setAchadas(new Set());
+    setJogadas(0);
+    setRecado("Cartas embaralhadas. Toque em duas para começar!");
+  };
+
+  return (
+    <section className={cartao} data-testid="brincando-memoria">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-base font-extrabold">Pares encontrados: {achadas.size} de {pares}</p>
+        <button type="button" onClick={recomecar} className={pilula}>
+          <RotateCcw className="h-4 w-4" aria-hidden="true" /> Embaralhar
+        </button>
+      </div>
+      <div
+        className="mx-auto grid max-w-md gap-3"
+        style={{ gridTemplateColumns: `repeat(${COLUNAS_MEMORIA[faixa]}, minmax(0, 1fr))` }}
+      >
+        {baralho.map((carta, indice) => {
+          const visivel = abertas.includes(indice) || achadas.has(carta.figura);
+          const achada = achadas.has(carta.figura);
+          return (
+            <button
+              key={`${rodada}-${carta.id}`}
+              type="button"
+              onClick={() => virar(indice)}
+              aria-label={visivel ? `Carta ${indice + 1}: ${carta.figura}${achada ? ", par encontrado" : ""}` : `Carta ${indice + 1}, virada para baixo`}
+              aria-pressed={visivel}
+              className="flex aspect-square items-center justify-center rounded-2xl border-[3px] border-[var(--kids-ink)] text-4xl font-extrabold shadow-[3px_3px_0_var(--kids-ink)] transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none md:text-5xl"
+              style={{
+                backgroundColor: achada ? "var(--kids-soft-green)" : visivel ? "var(--kids-white)" : cor,
+                color: visivel ? "var(--kids-ink)" : "var(--kids-white)",
+              }}
+            >
+              <span aria-hidden="true">{visivel ? carta.figura : "?"}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-5 text-center text-sm font-extrabold text-[var(--kids-muted)]" aria-live="polite">{recado}</p>
+    </section>
+  );
+}
+
+/** Caça aos Erros: duas cenas iguais com algumas figuras trocadas. */
+export function CacaAosErros({
+  faixa,
+  cenaId,
+  cor,
+  onFim,
+}: {
+  faixa: FaixaBrincando;
+  cenaId: string;
+  cor: string;
+  onFim: (fim: FimDeJogo) => void;
+}) {
+  const par = useMemo(() => montarParDeCenas(cenaId, faixa), [cenaId, faixa]);
+  const [achadas, setAchadas] = useState<Set<number>>(() => new Set());
+  const [dica, setDica] = useState<number | null>(null);
+  const [recado, setRecado] = useState("Compare as duas cenas e toque no que mudou.");
+  useEffect(() => {
+    if (dica === null) return;
+    const t = window.setTimeout(() => setDica(null), 2000);
+    return () => window.clearTimeout(t);
+  }, [dica]);
+
+  useEffect(() => {
+    if (achadas.size !== par.posicoes.length) return;
+    const t = window.setTimeout(
+      () => onFim({ titulo: "Você achou todas as diferenças!", frase: `${par.titulo}: ${par.posicoes.length} diferenças encontradas. Experimente a outra cena!` }),
+      700,
+    );
+    return () => window.clearTimeout(t);
+  }, [achadas, par, onFim]);
+
+  const tocar = (posicao: number) => {
+    if (achadas.has(posicao)) return;
+    if (par.posicoes.includes(posicao)) {
+      setAchadas((atual) => new Set(atual).add(posicao));
+      setRecado(`Isso! ${par.original[posicao]} virou ${par.mudada[posicao]}.`);
+      if (dica === posicao) setDica(null);
+      return;
+    }
+    setRecado("Essa figura está igual nas duas cenas. Olhe de novo!");
+  };
+
+  const pedirDica = () => {
+    const proxima = par.posicoes.find((p) => !achadas.has(p));
+    if (proxima === undefined) return;
+    setDica(proxima);
+    setRecado("Olhe a figura que está piscando nas duas cenas.");
+  };
+
+  const grade = (figuras: string[], nome: string) => (
+    <div>
+      <p className="mb-2 text-center text-sm font-extrabold uppercase tracking-[0.12em] text-[var(--kids-muted)]">{nome}</p>
+      <div
+        className="grid gap-2 rounded-2xl border-[3px] border-[var(--kids-ink)] bg-[var(--kids-cream)] p-3"
+        style={{ gridTemplateColumns: `repeat(${par.colunas}, minmax(0, 1fr))` }}
+      >
+        {figuras.map((figura, posicao) => {
+          const achada = achadas.has(posicao);
+          const piscando = dica === posicao;
+          return (
+            <button
+              key={`${nome}-${posicao}`}
+              type="button"
+              onClick={() => tocar(posicao)}
+              aria-label={`${nome}, posição ${posicao + 1}: ${figura}${achada ? ", diferença encontrada" : ""}`}
+              className={`flex aspect-square items-center justify-center rounded-xl border-[3px] bg-white text-3xl md:text-4xl ${piscando ? "animate-pulse motion-reduce:animate-none" : ""}`}
+              style={{
+                borderColor: achada ? "var(--kids-green-deep)" : piscando ? cor : "transparent",
+                backgroundColor: achada ? "var(--kids-soft-green)" : "var(--kids-white)",
+                boxShadow: piscando ? `0 0 0 4px ${cor}` : undefined,
+              }}
+            >
+              <span aria-hidden="true">{figura}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <section className={cartao} data-testid="brincando-diferencas">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-base font-extrabold">
+          {par.titulo} · Diferenças: {achadas.size} de {par.posicoes.length}
+        </p>
+        <button type="button" onClick={pedirDica} className={pilula} disabled={achadas.size === par.posicoes.length}>
+          <Lightbulb className="h-4 w-4" aria-hidden="true" /> Uma dica
+        </button>
+      </div>
+      <div className="grid gap-5 md:grid-cols-2">
+        {grade(par.original, "Cena 1")}
+        {grade(par.mudada, "Cena 2")}
+      </div>
+      <p className="mt-5 text-center text-sm font-extrabold text-[var(--kids-muted)]" aria-live="polite">{recado}</p>
+    </section>
+  );
+}
