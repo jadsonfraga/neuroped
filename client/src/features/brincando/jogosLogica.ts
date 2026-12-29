@@ -150,3 +150,50 @@ export function proximoTique(estado: { rodada: number; passo: number; restante: 
   }
   return { rodada: proximaRodada, passo: 0, restante: PASSOS_RESPIRACAO[0].segundos, terminou: false };
 }
+
+// ── Siga a sequência (NOVO, 29/12/2026) ─────────────────────────────────────
+// A criança olha uma fileira de figuras, avisa quando guardou e repete a
+// ordem tocando nos botões. Sem cronômetro e sem animação: quem decide a hora
+// de esconder é a criança (ou o adulto ao lado). A fileira cresce uma figura
+// a cada acerto, até o teto da faixa. Nada é registrado.
+
+export const FIGURAS_SEQUENCIA = ["🍎", "⭐", "🚗", "🐟", "🎈", "🌙"] as const;
+
+export const SEQUENCIA_POR_FAIXA: Record<FaixaBrincando, { inicio: number; teto: number; opcoes: number }> = {
+  "3-5": { inicio: 2, teto: 4, opcoes: 4 },
+  "6-8": { inicio: 3, teto: 5, opcoes: 5 },
+  "9-12": { inicio: 4, teto: 7, opcoes: 6 },
+};
+
+/** Rodadas certas para terminar a partida. */
+export const ACERTOS_PARA_TERMINAR = 4;
+
+export function opcoesDaSequencia(faixa: FaixaBrincando): string[] {
+  return FIGURAS_SEQUENCIA.slice(0, SEQUENCIA_POR_FAIXA[faixa].opcoes);
+}
+
+/** Tamanho da fileira depois de `acertos` rodadas certas. */
+export function tamanhoDaSequencia(faixa: FaixaBrincando, acertos: number): number {
+  const { inicio, teto } = SEQUENCIA_POR_FAIXA[faixa];
+  return Math.min(inicio + Math.max(0, acertos), teto);
+}
+
+/** Sorteia a fileira sem repetir a mesma figura duas vezes seguidas. */
+export function sortearSequencia(faixa: FaixaBrincando, tamanho: number, acaso: () => number = Math.random): string[] {
+  const opcoes = opcoesDaSequencia(faixa);
+  const fileira: string[] = [];
+  while (fileira.length < tamanho) {
+    const candidata = opcoes[Math.floor(acaso() * opcoes.length)];
+    if (candidata !== fileira[fileira.length - 1]) fileira.push(candidata);
+  }
+  return fileira;
+}
+
+export type ResultadoToque = "certo" | "errado" | "completo";
+
+/** Confere o toque seguinte contra a fileira, dado o que já foi tocado. */
+export function conferirToque(fileira: readonly string[], tocadas: readonly string[], figura: string): ResultadoToque {
+  const posicao = tocadas.length;
+  if (fileira[posicao] !== figura) return "errado";
+  return posicao + 1 === fileira.length ? "completo" : "certo";
+}
