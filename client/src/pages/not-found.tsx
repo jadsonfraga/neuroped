@@ -25,6 +25,7 @@ const EspecialidadesPremiumPage = lazy(() => import("./especialidades-premium"))
  * enquanto está montada, para buscadores não indexarem endereços inválidos.
  */
 export const NOT_FOUND_ROBOTS_META_ID = "neuroped-not-found-robots";
+export const NOT_FOUND_TITLE = "Página não encontrada · NeuroPed";
 
 function NoIndexWhileMounted() {
   useEffect(() => {
@@ -38,10 +39,14 @@ function NoIndexWhileMounted() {
       document.head.appendChild(meta);
     }
     meta.content = "noindex";
-    document.title = "Página não encontrada · NeuroPed";
+    document.title = NOT_FOUND_TITLE;
     return () => {
       document.getElementById(NOT_FOUND_ROBOTS_META_ID)?.remove();
-      document.title = previousTitle;
+      // A tela seguinte pode já ter trocado o título (o App atualiza o título
+      // a cada rota antes de a 404 desmontar, quando a próxima página carrega
+      // sob demanda). Restaurar às cegas devolvia o título da página anterior
+      // à 404 — ex.: "CAA · Vou Falar" aparecendo em Marcos do desenvolvimento.
+      if (document.title === NOT_FOUND_TITLE) document.title = previousTitle;
     };
   }, []);
   return null;
@@ -87,7 +92,8 @@ export default function NotFound() {
           </div>
 
           <p className="mt-4 text-sm text-muted-foreground">
-            Esta rota ainda não possui tela dedicada no NeuroPed.
+            Não encontramos esta página. O endereço pode estar incompleto ou ter
+            mudado. Use os botões abaixo para voltar ou recomeçar pelo início.
           </p>
 
           <div className="mt-6 flex flex-wrap gap-2">
