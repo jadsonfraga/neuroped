@@ -144,12 +144,15 @@ const CASES = [
   {
     id: "planos-desktop-light", group: "Comercial", anonymous: true,
     route: "/planos", viewport: "desktop", theme: "light",
-    expect: ['[data-testid="plan-price"]', '[data-testid="solo-availability-note"]'],
+    // 29/12/2026: venda fechada até os termos finais (VENDA_ABERTA em planos.tsx).
+    expect: ['[data-testid="plan-coming-soon"]', '[data-testid="solo-availability-note"]'],
+    forbid: ['[data-testid="plan-price"]', '[data-testid="link-signup"]'],
   },
   {
     id: "planos-mobile-dark", group: "Comercial", anonymous: true,
     route: "/planos", viewport: "mobile", theme: "dark",
-    expect: ['[data-testid="plan-price"]', '[data-testid="link-signup"]'],
+    expect: ['[data-testid="plan-coming-soon"]'],
+    forbid: ['[data-testid="plan-price"]', '[data-testid="link-signup"]'],
   },
   {
     id: "onboarding-desktop-light", group: "Ativação Solo",
