@@ -69,4 +69,10 @@ assert.match(presenca, /Se ele chegou incompleto, peça um novo à recepção\./
 const app = read("client/src/App.tsx");
 assert.match(app, /showOnboarding && isRootRoute && !coverVisible;/, "entrada: tour espera a capa fechar");
 
+// 29/12/2026, decisão dele ("Esconder preço"): /planos sem preço nem Criar conta até os termos finais.
+const planos = read("client/src/pages/planos.tsx");
+assert.match(planos, /const VENDA_ABERTA = false;/, "planos: venda fechada até os termos finais");
+assert.match(planos, /\{VENDA_ABERTA \? \(<>[\s\S]*data-testid="plan-price"[\s\S]*data-testid="plan-coming-soon"/, "planos: preço só com venda aberta");
+assert.match(planos, /\{VENDA_ABERTA && \([\s\S]{0,80}<Link href="\/cadastro" data-testid="link-signup">/, "planos: Criar conta só com venda aberta");
+
 console.log("✓ auditoria visual 26/12: pré-retorno em branco, bloco de equipe protegido, acentos, checkbox login da família, sem main aninhado e selo livre");
