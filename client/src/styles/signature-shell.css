@@ -1800,6 +1800,16 @@ a[class*="inline-flex"]:active {
   }
 }
 
+/* Drawer fechado no celular: a sombra do casco (app-store-finish.css) vazava
+   ~22px para dentro da tela pela borda esquerda e deixava uma faixa cinza
+   em todas as páginas (auditoria 29/12/2026). Fechado, o drawer não projeta
+   sombra; aberto, a sombra inline do Layout continua valendo. */
+@media (max-width: 1023.98px) {
+  .np-app-sidebar[aria-hidden="true"] {
+    box-shadow: none !important;
+  }
+}
+
 @media (min-width: 1024px) {
   .np-app-sidebar {
     box-shadow:
@@ -2028,9 +2038,9 @@ a[class*="inline-flex"]:active {
 }
 
 /* ─────────────────────── Conexões institucionais ─────────────────────── */
-/* Linha compacta com um traço dourado fino à esquerda: preserva a identidade
- * Nesplora/EEG e a descoberta das ferramentas sem transformar duas parcerias
- * no elemento mais pesado do menu. */
+/* Linha compacta com um traço dourado fino à esquerda: mantém os atalhos
+ * institucionais (contato e lista de espera) visíveis sem transformá-los no
+ * elemento mais pesado do menu. */
 
 .np-side-connection {
   position: relative;
