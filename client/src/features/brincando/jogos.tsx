@@ -166,9 +166,14 @@ export function CacaAosErros({
   const grade = (figuras: string[], nome: string) => (
     <div>
       <p className="mb-2 text-center text-sm font-extrabold uppercase tracking-[0.12em] text-[var(--kids-muted)]">{nome}</p>
+      {/* Largura limitada pelo número de colunas (~4,75rem por coluna): no
+          celular as duas cenas ficavam com casas de ~130px e a Cena 2 só
+          aparecia rolando a tela, o que desmonta a comparação. Assim as duas
+          cenas cabem juntas na tela e cada casa continua com mais de 44px. */}
       <div
-        className="grid gap-2 rounded-2xl border-[3px] border-[var(--kids-ink)] bg-[var(--kids-cream)] p-3"
-        style={{ gridTemplateColumns: `repeat(${par.colunas}, minmax(0, 1fr))` }}
+        className="mx-auto grid w-full gap-2 rounded-2xl border-[3px] border-[var(--kids-ink)] bg-[var(--kids-cream)] p-3"
+        style={{ gridTemplateColumns: `repeat(${par.colunas}, minmax(0, 1fr))`, maxWidth: `${par.colunas * 4.75}rem` }}
+        data-testid="brincando-diferencas-grade"
       >
         {figuras.map((figura, posicao) => {
           const achada = achadas.has(posicao);
@@ -204,7 +209,7 @@ export function CacaAosErros({
           <Lightbulb className="h-4 w-4" aria-hidden="true" /> Uma dica
         </button>
       </div>
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2 md:gap-5">
         {grade(par.original, "Cena 1")}
         {grade(par.mudada, "Cena 2")}
       </div>
