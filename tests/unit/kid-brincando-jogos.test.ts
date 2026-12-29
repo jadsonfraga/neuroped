@@ -118,3 +118,11 @@ test("jogos: atividade livre, sem guardar nem enviar dados", () => {
   assert.match(jogos, /motion-reduce/, "animações respeitam redução de movimento");
   assert.match(jogos, /aria-live="polite"/);
 });
+
+test("botões das missões têm alvo de toque de pelo menos 44 px", () => {
+  // Catraca de telas (audit:rotas) acusou um alvo pequeno a mais com a arena nova.
+  const page = read("client/src/pages/brincando-e-aprendendo.tsx");
+  assert.match(page, /className="kids-button inline-flex min-h-11 /);
+  const jogos = read("client/src/features/brincando/jogos.tsx");
+  assert.match(jogos, /"inline-flex min-h-11 items-center gap-2 rounded-full/);
+});

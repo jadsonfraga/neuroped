@@ -17,7 +17,7 @@ export type FimDeJogo = { titulo: string; frase: string };
 const cartao =
   "rounded-[28px] border-[4px] border-[var(--kids-ink)] bg-white p-5 shadow-[7px_7px_0_var(--kids-ink)] md:p-8";
 const pilula =
-  "inline-flex items-center gap-2 rounded-full border-[3px] border-[var(--kids-ink)] bg-white px-4 py-2 text-sm font-extrabold shadow-[3px_3px_0_var(--kids-ink)] transition-transform hover:-translate-y-0.5 disabled:opacity-60";
+  "inline-flex min-h-11 items-center gap-2 rounded-full border-[3px] border-[var(--kids-ink)] bg-white px-4 py-2 text-sm font-extrabold shadow-[3px_3px_0_var(--kids-ink)] transition-transform hover:-translate-y-0.5 disabled:opacity-60";
 
 /** Jogo da memória de verdade: cartas viradas para baixo, achar os pares. */
 export function JogoDaMemoria({
