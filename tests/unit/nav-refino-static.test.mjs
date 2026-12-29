@@ -17,7 +17,7 @@ assert.ok(!app.includes("MobilePrimaryDock"), "o app não pode montar a barra in
 const finish = readFileSync("client/src/styles/app-store-finish.css", "utf8");
 
 assert.match(layout, /min-w-0 truncate whitespace-nowrap text-xs">Buscar escala/);
-assert.match(layout, /shrink-0 whitespace-nowrap[^"]*">\s*Ctrl K/);
+assert.match(layout, /shrink-0 whitespace-nowrap[^"]*">\s*Ctrl\+?\s?K/);
 // Herói, tile, conexão e rail usam o mesmo Link; aria-current pertence
 // somente ao link, e não também ao cartão aninhado. A E2E cobre unicidade.
 assert.match(layout, /<Link\s+key=\{item.href\}\s+href=\{item.href\}[^>]+aria-current=\{activeHref === item.href \? "page" : undefined\}/);

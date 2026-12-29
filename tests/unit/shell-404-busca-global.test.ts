@@ -86,6 +86,17 @@ test("404 marca a página como noindex só enquanto está na tela", () => {
   assert.doesNotMatch(headers, /X-Robots-Tag:\s*noindex/i, "o site público não pode ficar inteiro noindex");
 });
 
+test("404 não devolve o título da página anterior por cima da página nova", () => {
+  // Produção 29/12/2026: abrir /rota-inexistente vindo da CAA e ir para
+  // Marcos do desenvolvimento deixava a aba com o título "CAA · Vou Falar".
+  // A limpeza da 404 só pode restaurar o título se ele ainda for o dela.
+  const page = read("client/src/pages/not-found.tsx");
+  assert.match(page, /document\.title = NOT_FOUND_TITLE;/);
+  assert.match(page, /if \(document\.title === NOT_FOUND_TITLE\) document\.title = previousTitle;/);
+  assert.doesNotMatch(page, /^\s*document\.title = previousTitle;\s*$/m, "restauração incondicional voltou");
+  assert.doesNotMatch(page, /ainda não possui tela dedicada/, "texto técnico para a família voltou");
+});
+
 test("paleta exibe escopo, dica inicial e nota de limite sem quebrar gates", () => {
   const palette = read("client/src/components/CommandPalette.tsx");
   assert.match(palette, /commandPaletteScopeText/);
