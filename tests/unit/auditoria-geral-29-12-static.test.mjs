@@ -125,7 +125,8 @@ assert.match(area, /href=\{PUBLIC_IDENTITY\.whatsappHref\}[\s\S]{0,400}WhatsApp 
 // ── 6. Página sem conexão sem jargão ────────────────────────────────────────
 const offline = read("client/public/offline.html");
 assert.match(offline, /<title>NeuroPed — Sem conexão<\/title>/);
-const offlineText = offline.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ");
+// Só o corpo e o título, que a família lê (o <style> fica de fora pelo corte, sem limpar HTML).
+const offlineText = offline.slice(offline.indexOf("<body")) + (offline.match(/<title>([^<]*)<\/title>/)?.[1] ?? "");
 for (const jargao of [/\boffline\b/i, /\bshell\b/i, /\bcache/i, /\bAPIs?\b/, /\bLGPD\b/]) {
   assert.doesNotMatch(offlineText, jargao, `página sem conexão ainda mostra jargão: ${jargao}`);
 }
@@ -147,7 +148,8 @@ assert.equal((html.match(/<meta charset=/g) || []).length, 1);
 
 // ── 9. Ícones distintos no menu ─────────────────────────────────────────────
 const nav = read("client/src/data/navigation.ts");
-const icone = (href) => nav.match(new RegExp(`href: "${href.replace(/\//g, "\\/")}"[^}]*icon: (\\w+)`))?.[1];
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+const icone = (href) => nav.match(new RegExp(`href: "${escapeRegExp(href)}"[^}]*icon: (\\w+)`))?.[1];
 assert.ok(icone("/acessibilidade") && icone("/portal-familia/acesso"));
 assert.notEqual(icone("/acessibilidade"), icone("/portal-familia/acesso"), "Acessibilidade e Política de acesso com o mesmo ícone");
 
