@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Lightbulb, Pause, Play, RotateCcw } from "lucide-react";
 import {
+  ACERTOS_PARA_TERMINAR,
   COLUNAS_MEMORIA,
   PARES_POR_FAIXA,
   PASSOS_RESPIRACAO,
@@ -8,7 +9,11 @@ import {
   formamPar,
   montarBaralho,
   montarParDeCenas,
+  conferirToque,
+  opcoesDaSequencia,
   proximoTique,
+  sortearSequencia,
+  tamanhoDaSequencia,
   type FaixaBrincando,
 } from "./jogosLogica";
 
@@ -271,6 +276,115 @@ export function RespiraHeroi({ cor, onFim }: { cor: string; onFim: (fim: FimDeJo
           {rodando ? "Pausar" : estado.rodada === 1 && estado.passo === 0 && estado.restante === PASSOS_RESPIRACAO[0].segundos ? "Começar" : "Continuar"}
         </button>
       </div>
+    </section>
+  );
+}
+
+type FaseSequencia = "olhar" | "repetir";
+
+/**
+ * Siga a sequência (NOVO): olhar a fileira, esconder quando estiver pronto e
+ * repetir a ordem. Sem cronômetro, sem animação obrigatória, sem registro.
+ */
+export function SigaASequencia({
+  faixa,
+  cor,
+  onFim,
+}: {
+  faixa: FaixaBrincando;
+  cor: string;
+  onFim: (fim: FimDeJogo) => void;
+}) {
+  const opcoes = useMemo(() => opcoesDaSequencia(faixa), [faixa]);
+  const [acertos, setAcertos] = useState(0);
+  const [fileira, setFileira] = useState(() => sortearSequencia(faixa, tamanhoDaSequencia(faixa, 0)));
+  const [fase, setFase] = useState<FaseSequencia>("olhar");
+  const [tocadas, setTocadas] = useState<string[]>([]);
+  const [recado, setRecado] = useState("Olhe as figuras com calma. Quando guardar a ordem, toque em Já guardei.");
+
+  const novaRodada = (acertosAgora: number) => {
+    setFileira(sortearSequencia(faixa, tamanhoDaSequencia(faixa, acertosAgora)));
+    setTocadas([]);
+    setFase("olhar");
+  };
+
+  const tocar = (figura: string) => {
+    if (fase !== "repetir") return;
+    const resultado = conferirToque(fileira, tocadas, figura);
+    if (resultado === "errado") {
+      setTocadas([]);
+      setFase("olhar");
+      setRecado("Quase! Olhe a fileira de novo e tente outra vez.");
+      return;
+    }
+    const proximas = [...tocadas, figura];
+    setTocadas(proximas);
+    if (resultado === "certo") {
+      setRecado(`Isso! Agora a figura ${proximas.length + 1}.`);
+      return;
+    }
+    const acertosAgora = acertos + 1;
+    setAcertos(acertosAgora);
+    if (acertosAgora >= ACERTOS_PARA_TERMINAR) {
+      onFim({ titulo: "Memória de herói!", frase: `Você repetiu ${acertosAgora} fileiras na ordem certa. Quer jogar de novo?` });
+      return;
+    }
+    setRecado("Muito bem! A próxima fileira pode ficar um pouco maior.");
+    novaRodada(acertosAgora);
+  };
+
+  return (
+    <section className={cartao} data-testid="brincando-sequencia">
+      <p className="mb-4 text-base font-extrabold">Fileiras certas: {acertos} de {ACERTOS_PARA_TERMINAR}</p>
+      <div
+        className="mb-5 flex min-h-[5.5rem] flex-wrap items-center justify-center gap-2 rounded-2xl border-[3px] border-[var(--kids-ink)] bg-[var(--kids-cream)] p-3"
+        aria-live="polite"
+        data-testid="brincando-sequencia-fileira"
+      >
+        {fileira.map((figura, posicao) => {
+          const visivel = fase === "olhar" || posicao < tocadas.length;
+          return (
+            <span
+              key={`${posicao}-${figura}`}
+              className="flex h-14 w-14 items-center justify-center rounded-xl border-[3px] bg-white text-3xl"
+              style={{ borderColor: posicao < tocadas.length ? "var(--kids-green-deep)" : cor }}
+              aria-label={visivel ? `Figura ${posicao + 1}: ${figura}` : `Figura ${posicao + 1}: escondida`}
+              role="img"
+            >
+              <span aria-hidden="true">{visivel ? figura : "❔"}</span>
+            </span>
+          );
+        })}
+      </div>
+      {fase === "olhar" ? (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            className={pilula}
+            onClick={() => {
+              setFase("repetir");
+              setRecado("Agora toque nas figuras na mesma ordem.");
+            }}
+          >
+            <Play className="h-4 w-4" aria-hidden="true" /> Já guardei
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-6" role="group" aria-label="Figuras para repetir a ordem">
+          {opcoes.map((figura) => (
+            <button
+              key={figura}
+              type="button"
+              onClick={() => tocar(figura)}
+              aria-label={`Tocar ${figura}`}
+              className="flex min-h-16 items-center justify-center rounded-2xl border-[3px] border-[var(--kids-ink)] bg-white text-4xl shadow-[3px_3px_0_var(--kids-ink)] transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
+            >
+              <span aria-hidden="true">{figura}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="mt-5 text-center text-sm font-extrabold text-[var(--kids-muted)]" aria-live="polite">{recado}</p>
     </section>
   );
 }

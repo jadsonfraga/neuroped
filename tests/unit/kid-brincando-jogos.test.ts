@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
+  ACERTOS_PARA_TERMINAR,
   CENAS_DIFERENCAS,
   GRADE_DIFERENCAS,
   PARES_POR_FAIXA,
@@ -17,6 +18,11 @@ import {
   montarBaralho,
   montarParDeCenas,
   proximoTique,
+  SEQUENCIA_POR_FAIXA,
+  conferirToque,
+  opcoesDaSequencia,
+  sortearSequencia,
+  tamanhoDaSequencia,
   type FaixaBrincando,
 } from "../../client/src/features/brincando/jogosLogica";
 
@@ -125,4 +131,46 @@ test("botões das missões têm alvo de toque de pelo menos 44 px", () => {
   assert.match(page, /className="kids-button inline-flex min-h-11 /);
   const jogos = read("client/src/features/brincando/jogos.tsx");
   assert.match(jogos, /"inline-flex min-h-11 items-center gap-2 rounded-full/);
+});
+
+// ── Siga a sequência (NOVO, 29/12/2026) ─────────────────────────────────────
+
+test("sequência: fileira cresce por faixa até o teto e nunca repete figura vizinha", () => {
+  for (const faixa of FAIXAS) {
+    const { inicio, teto, opcoes } = SEQUENCIA_POR_FAIXA[faixa];
+    assert.equal(tamanhoDaSequencia(faixa, 0), inicio);
+    assert.equal(tamanhoDaSequencia(faixa, 99), teto);
+    assert.equal(opcoesDaSequencia(faixa).length, opcoes);
+    const acaso = acasoFixo(11);
+    for (let acertos = 0; acertos <= ACERTOS_PARA_TERMINAR; acertos += 1) {
+      const fileira = sortearSequencia(faixa, tamanhoDaSequencia(faixa, acertos), acaso);
+      assert.equal(fileira.length, tamanhoDaSequencia(faixa, acertos));
+      for (let i = 1; i < fileira.length; i += 1) assert.notEqual(fileira[i], fileira[i - 1]);
+      for (const figura of fileira) assert.ok(opcoesDaSequencia(faixa).includes(figura));
+    }
+  }
+  // Teto cresce com a idade: 3–5 nunca passa de 4 figuras.
+  assert.ok(SEQUENCIA_POR_FAIXA["3-5"].teto <= 4);
+  assert.ok(SEQUENCIA_POR_FAIXA["3-5"].teto < SEQUENCIA_POR_FAIXA["9-12"].teto);
+});
+
+test("sequência: confere a ordem toque a toque", () => {
+  const fileira = ["🍎", "⭐", "🚗"];
+  assert.equal(conferirToque(fileira, [], "🍎"), "certo");
+  assert.equal(conferirToque(fileira, [], "⭐"), "errado");
+  assert.equal(conferirToque(fileira, ["🍎"], "⭐"), "certo");
+  assert.equal(conferirToque(fileira, ["🍎", "⭐"], "🚗"), "completo");
+  assert.equal(conferirToque(fileira, ["🍎", "⭐"], "🍎"), "errado");
+});
+
+test("sequência: ligada na arena Olhos de Águia, sem cronômetro e sem guardar dados", () => {
+  const page = read("client/src/pages/brincando-e-aprendendo.tsx");
+  assert.match(page, /\{ id: "sequencia", label: "Siga a sequência" \}/);
+  assert.match(page, /actionId === "sequencia"\) return "sequencia"/);
+  assert.match(page, /modo === "sequencia" && <SigaASequencia/);
+  const jogos = read("client/src/features/brincando/jogos.tsx");
+  const bloco = jogos.slice(jogos.indexOf("export function SigaASequencia"));
+  assert.ok(bloco.length > 0, "componente presente");
+  assert.doesNotMatch(bloco, /setTimeout|setInterval|localStorage|sessionStorage|fetch\(|indexedDB|navigator\.sendBeacon/);
+  assert.match(bloco, /min-h-16/, "botões de resposta com alvo grande");
 });

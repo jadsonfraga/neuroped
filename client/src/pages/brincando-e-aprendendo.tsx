@@ -16,11 +16,11 @@ import attentionArt from "@assets/images/dr-fraga-kids/categoria-atencional.webp
 import pedagogicalArt from "@assets/images/dr-fraga-kids/categoria-pedagogico.webp";
 import generalArt from "@assets/images/dr-fraga-kids/categoria-gerais.webp";
 import errorsArt from "@assets/images/dr-fraga-kids/categoria-erros.webp";
-import { CacaAosErros, JogoDaMemoria, RespiraHeroi, type FimDeJogo } from "@/features/brincando/jogos";
+import { CacaAosErros, JogoDaMemoria, RespiraHeroi, SigaASequencia, type FimDeJogo } from "@/features/brincando/jogos";
 
 type PhaseId = "3-5" | "6-8" | "9-12";
 type ArenaId = "intelectual" | "atencional" | "pedagogico" | "gerais" | "erros" | "sensorial" | "calma";
-type ModoAtividade = "quiz" | "memoria" | "diferencas" | "respira";
+type ModoAtividade = "quiz" | "memoria" | "diferencas" | "respira" | "sequencia";
 type ActivityView = "home" | "activity" | "complete";
 
 type Question = {
@@ -105,6 +105,7 @@ const arenas: Arena[] = [
     mascotLine: "Abra bem os olhos!",
     actions: [
       { id: "memoria", label: "Jogo da memória" },
+      { id: "sequencia", label: "Siga a sequência" },
       { id: "detetive", label: "Encontre o diferente" },
     ],
   },
@@ -180,6 +181,7 @@ const arenas: Arena[] = [
  */
 function modoDaAtividade(arenaId: ArenaId, actionId: string): ModoAtividade {
   if (arenaId === "atencional" && actionId === "memoria") return "memoria";
+  if (arenaId === "atencional" && actionId === "sequencia") return "sequencia";
   if (arenaId === "erros") return "diferencas";
   if (arenaId === "calma") return "respira";
   return "quiz";
@@ -516,13 +518,14 @@ export default function BrincandoAprendendoPage() {
               <div className="mb-5 text-center">
                 <div className="mx-auto inline-flex items-center gap-2 rounded-full border-[3px] border-[var(--kids-ink)] bg-white px-5 py-2 shadow-[3px_3px_0_var(--kids-ink)]">
                   <span className="text-lg" aria-hidden="true">{arena.icon}</span>
-                  <h1 className="font-[Fredoka,sans-serif] text-2xl font-extrabold md:text-3xl">{modo === "memoria" ? "Jogo da memória" : arena.title}</h1>
+                  <h1 className="font-[Fredoka,sans-serif] text-2xl font-extrabold md:text-3xl">{modo === "memoria" ? "Jogo da memória" : modo === "sequencia" ? "Siga a sequência" : arena.title}</h1>
                 </div>
                 <p className="mt-3 text-sm font-bold text-[var(--kids-muted)]">{arena.tagline} · {phase.label}</p>
               </div>
               {modo === "memoria" && <JogoDaMemoria key={partida} faixa={phaseId} cor={arena.color} onFim={terminarJogo} />}
               {modo === "diferencas" && <CacaAosErros key={partida} faixa={phaseId} cenaId={selectedAction} cor={arena.color} onFim={terminarJogo} />}
               {modo === "respira" && <RespiraHeroi key={partida} cor={arena.color} onFim={terminarJogo} />}
+              {modo === "sequencia" && <SigaASequencia key={partida} faixa={phaseId} cor={arena.color} onFim={terminarJogo} />}
             </section>
           ) : (
             <section className="kids-activity-card mx-auto max-w-3xl">
