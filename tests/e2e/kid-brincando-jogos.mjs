@@ -97,7 +97,7 @@ async function scenario(name, viewport, body) {
     assert.deepEqual(handle.writes, [], "nenhuma gravação clínica");
     results.push({ name, ok: true, ms: Date.now() - started });
   } catch (error) {
-    results.push({ name, ok: false, message: String(error.message).split("\n").slice(0, 4).join(" "), ms: Date.now() - started });
+    results.push({ name, ok: false, message: String(error.message).split("\n").slice(0, 12).join(" "), ms: Date.now() - started });
   } finally {
     await handle.context.close();
   }
@@ -109,6 +109,11 @@ async function openBrincando(page, faixa) {
   const label = { "3-5": "3 a 5 anos", "6-8": "6 a 8 anos", "9-12": "9 a 12 anos" }[faixa];
   await page.getByRole("button", { name: `Selecionar faixa etária ${label}` }).click();
   await page.getByText(`Fase de herói:`).filter({ hasText: label }).waitFor();
+  // O app ainda termina tarefas de abertura (chunks, preferências) logo após
+  // carregar. A vigilância da partida só começa com a página em repouso, para
+  // medir o jogo e não a inicialização do app.
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1500);
 }
 
 async function waitLabel(locator, predicate, what) {
