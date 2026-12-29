@@ -25,7 +25,7 @@ for (const [categoryName, category] of categoryEntries) {
 // mesma figura (Sensorial e Natureza mostravam 🌿) confundem quem escolhe
 // pela imagem antes de ler (auditoria 29/12/2026).
 const categoryIcons = categoryEntries.map(([name, category]) => [name, category.icon.trim()] as const);
-for (const [name, icon] of categoryIcons) {
+for (const [, icon] of categoryIcons) {
   const same = categoryIcons.filter(([, other]) => other === icon).map(([other]) => other);
   assert.equal(same.length, 1, `ícone ${icon} repetido nas categorias: ${same.join(", ")}`);
 }
