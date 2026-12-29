@@ -17,7 +17,7 @@ export type FimDeJogo = { titulo: string; frase: string };
 const cartao =
   "rounded-[28px] border-[4px] border-[var(--kids-ink)] bg-white p-5 shadow-[7px_7px_0_var(--kids-ink)] md:p-8";
 const pilula =
-  "inline-flex min-h-11 items-center gap-2 rounded-full border-[3px] border-[var(--kids-ink)] bg-white px-4 py-2 text-sm font-extrabold shadow-[3px_3px_0_var(--kids-ink)] transition-transform hover:-translate-y-0.5 disabled:opacity-60";
+  "inline-flex min-h-11 items-center gap-2 rounded-full border-[3px] border-[var(--kids-ink)] bg-white px-4 py-2 text-sm font-extrabold shadow-[3px_3px_0_var(--kids-ink)] transition-transform hover:-translate-y-0.5 motion-reduce:transition-none disabled:opacity-60";
 
 /** Jogo da memória de verdade: cartas viradas para baixo, achar os pares. */
 export function JogoDaMemoria({
@@ -252,13 +252,16 @@ export function RespiraHeroi({ cor, onFim }: { cor: string; onFim: (fim: FimDeJo
       </p>
       <div className="my-6 flex h-64 items-center justify-center" aria-hidden="true">
         <div
-          className="flex items-center justify-center rounded-full border-[4px] border-[var(--kids-ink)] text-6xl shadow-[5px_5px_0_var(--kids-ink)] motion-reduce:transition-none"
+          data-testid="respira-balao"
+          className="flex items-center justify-center rounded-full border-[4px] border-[var(--kids-ink)] text-6xl shadow-[5px_5px_0_var(--kids-ink)] transition-transform ease-in-out motion-reduce:transition-none"
           style={{
             width: 150,
             height: 150,
             backgroundColor: cor,
             transform: `scale(${cheio ? 1.45 : 1})`,
-            transition: `transform ${passo.segundos}s ease-in-out`,
+            // Só a duração fica inline: a propriedade da transição vem da classe,
+            // para motion-reduce:transition-none valer (estilo inline vence classe).
+            transitionDuration: `${passo.segundos}s`,
           }}
         >
           {passo.figura}
