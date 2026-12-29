@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -16,9 +16,11 @@ import attentionArt from "@assets/images/dr-fraga-kids/categoria-atencional.webp
 import pedagogicalArt from "@assets/images/dr-fraga-kids/categoria-pedagogico.webp";
 import generalArt from "@assets/images/dr-fraga-kids/categoria-gerais.webp";
 import errorsArt from "@assets/images/dr-fraga-kids/categoria-erros.webp";
+import { CacaAosErros, JogoDaMemoria, RespiraHeroi, type FimDeJogo } from "@/features/brincando/jogos";
 
 type PhaseId = "3-5" | "6-8" | "9-12";
-type ArenaId = "intelectual" | "atencional" | "pedagogico" | "gerais" | "erros" | "sensorial";
+type ArenaId = "intelectual" | "atencional" | "pedagogico" | "gerais" | "erros" | "sensorial" | "calma";
+type ModoAtividade = "quiz" | "memoria" | "diferencas" | "respira";
 type ActivityView = "home" | "activity" | "complete";
 
 type Question = {
@@ -132,8 +134,8 @@ const arenas: Arena[] = [
   },
   {
     id: "erros",
-    title: "Caça aos 7 Erros",
-    tagline: "Encontre as 7 diferenças",
+    title: "Caça aos Erros",
+    tagline: "Ache o que mudou entre duas cenas",
     description: "Sua atenção é o seu superpoder!",
     color: "var(--kids-purple)",
     softColor: "var(--kids-soft-purple)",
@@ -141,8 +143,8 @@ const arenas: Arena[] = [
     art: errorsArt,
     mascotLine: "Você consegue encontrar todos?",
     actions: [
-      { id: "cena-1", label: "O quarto do herói", difficulty: "Fácil" },
-      { id: "cena-2", label: "Diversão no parque", difficulty: "Fácil" },
+      { id: "cena-1", label: "O quarto do herói" },
+      { id: "cena-2", label: "Diversão no parque" },
     ],
   },
   {
@@ -157,7 +159,35 @@ const arenas: Arena[] = [
     mascotLine: "O que você percebe nas figuras?",
     actions: [{ id: "descobrir", label: "Descobrir" }],
   },
+  {
+    id: "calma",
+    title: "Respira, Herói",
+    tagline: "Uma pausa para acalmar o corpo",
+    description: "Cheire a flor, sopre a vela e veja o balão encher e esvaziar.",
+    color: "var(--kids-green)",
+    softColor: "var(--kids-soft-green)",
+    icon: "🎈",
+    art: mascot,
+    mascotLine: "Vamos respirar juntos?",
+    actions: [{ id: "respirar", label: "Respirar" }],
+  },
 ];
+
+/**
+ * Jogo da memória, Caça aos Erros e Respira, Herói são jogos de verdade
+ * (features/brincando). Antes eram perguntas que citavam uma cena ou um
+ * cartão que nunca aparecia na tela.
+ */
+function modoDaAtividade(arenaId: ArenaId, actionId: string): ModoAtividade {
+  if (arenaId === "atencional" && actionId === "memoria") return "memoria";
+  if (arenaId === "erros") return "diferencas";
+  if (arenaId === "calma") return "respira";
+  return "quiz";
+}
+
+function arenaTemConteudo(phaseId: PhaseId, arenaId: ArenaId): boolean {
+  return arenaId === "erros" || arenaId === "calma" || questions[phaseId][arenaId].length > 0;
+}
 
 const questions: Record<PhaseId, Record<ArenaId, Question[]>> = {
   "3-5": {
@@ -178,7 +208,7 @@ const questions: Record<PhaseId, Record<ArenaId, Question[]>> = {
     atencional: [
       { question: "Qual figura apareceu duas vezes?", visual: ["⭐", "🌙", "⭐"], options: ["⭐", "🌙", "☀️"], answer: 0, explain: "A estrela apareceu duas vezes!" },
       { question: "Qual é diferente dos animais?", visual: ["🐶", "🐱", "🚗"], options: ["🐶", "🐱", "🚗"], answer: 2, explain: "O carro não é um animal." },
-      { question: "Qual cor estava no cartão?", visual: ["🔴", "🟡", "🔵"], options: ["🔴", "🟡", "🔵"], answer: 1, explain: "A cor amarela estava no cartão." },
+      { question: "Qual cor aparece mais vezes?", visual: ["🟡", "🔴", "🟡", "🔵", "🟡"], options: ["🔴", "🟡", "🔵"], answer: 1, explain: "O amarelo aparece três vezes!" },
       { question: "Qual símbolo está repetido?", visual: ["💚", "💛", "💚"], options: ["💚", "💛", "💙"], answer: 0, explain: "O coração verde se repetiu." },
       { question: "Qual objeto não pertence à cozinha?", visual: ["🍽️", "🥄", "⚽"], options: ["🍽️", "🥄", "⚽"], answer: 2, explain: "A bola é usada para brincar." },
     ],
@@ -193,16 +223,11 @@ const questions: Record<PhaseId, Record<ArenaId, Question[]>> = {
       { question: "Qual animal vive na água?", visual: ["🐟", "🐱", "🐶"], options: ["🐟", "🐱", "🐶"], answer: 0, explain: "O peixe vive na água." },
       { question: "O que usamos para ouvir?", visual: ["👂", "👁️", "👃"], options: ["👂", "👁️", "👃"], answer: 0, explain: "O ouvido ajuda a escutar os sons." },
       { question: "Qual estação é mais quente?", visual: ["❄️", "☀️", "🍂"], options: ["❄️", "☀️", "🍂"], answer: 1, explain: "O verão costuma ser a estação mais quente." },
-      { question: "Qual parte da planta fica no chão?", visual: ["🌸", "🌿", "🌱"], options: ["🌸", "🌿", "🌱"], answer: 2, explain: "A raiz fica no solo e ajuda a planta." },
+      { question: "Do que a plantinha precisa para crescer?", visual: ["💧", "🍭", "🧸"], options: ["💧", "🍭", "🧸"], answer: 0, explain: "A planta precisa de água (e de sol) para crescer." },
       { question: "Qual destes é um inseto?", visual: ["🦋", "🐘", "🐳"], options: ["🦋", "🐘", "🐳"], answer: 0, explain: "A borboleta é um inseto." },
     ],
-    erros: [
-      { question: "Na cena, qual objeto mudou de lugar?", visual: ["🧸", "🚂", "📚"], options: ["🧸", "🚂", "📚"], answer: 1, explain: "O trenzinho é a diferença desta rodada." },
-      { question: "Qual cor apareceu diferente?", visual: ["🔴", "🔵", "🟢"], options: ["🔴", "🔵", "🟢"], answer: 2, explain: "O verde mudou na cena." },
-      { question: "Qual item não estava no quarto?", visual: ["🛏️", "🪥", "🚲"], options: ["🛏️", "🪥", "🚲"], answer: 2, explain: "A bicicleta apareceu por engano." },
-      { question: "Qual estrela é diferente?", visual: ["⭐", "⭐", "🌟"], options: ["⭐", "⭐", "🌟"], answer: 2, explain: "A estrela brilhante tem outro formato." },
-      { question: "Qual detalhe você encontrou?", visual: ["🧢", "👟", "🎈"], options: ["🧢", "👟", "🎈"], answer: 0, explain: "O boné é o detalhe escondido." },
-    ],
+    erros: [],
+    calma: [],
   },
   "6-8": {
     sensorial: [],
@@ -234,13 +259,8 @@ const questions: Record<PhaseId, Record<ArenaId, Question[]>> = {
       { question: "Qual animal é mamífero?", visual: ["🐬", "🐊", "🦎"], options: ["🐬", "🐊", "🦎"], answer: 0, explain: "O golfinho é um mamífero." },
       { question: "Qual material é reciclável?", visual: ["🧴", "🍌", "🪨"], options: ["🧴", "🍌", "🪨"], answer: 0, explain: "A garrafa plástica pode ser encaminhada para reciclagem." },
     ],
-    erros: [
-      { question: "Qual detalhe não combina com a sala de aula?", visual: ["📚", "✏️", "🏄"], options: ["📚", "✏️", "🏄"], answer: 2, explain: "A prancha é o detalhe diferente." },
-      { question: "Qual objeto mudou de cor?", visual: ["🟡", "🔵", "🟡"], options: ["🟡", "🔵", "🟢"], answer: 1, explain: "O azul é o detalhe que mudou." },
-      { question: "Qual item apareceu a mais?", visual: ["🪑", "📐", "🛸"], options: ["🪑", "📐", "🛸"], answer: 2, explain: "A nave não pertence à sala de aula." },
-      { question: "Qual caminho é diferente?", visual: ["⬆️➡️", "⬆️➡️", "⬅️⬇️"], options: ["⬆️➡️", "⬅️⬇️", "➡️⬆️"], answer: 1, explain: "A terceira rota muda de direção." },
-      { question: "Qual desenho não se repete?", visual: ["🌴", "🌴", "🌵"], options: ["🌴", "🌵", "🌻"], answer: 1, explain: "O cacto aparece apenas uma vez." },
-    ],
+    erros: [],
+    calma: [],
   },
   "9-12": {
     sensorial: [],
@@ -272,22 +292,17 @@ const questions: Record<PhaseId, Record<ArenaId, Question[]>> = {
       { question: "Qual fonte é renovável?", visual: ["☀️", "🛢️", "⛏️"], options: ["☀️", "🛢️", "⛏️"], answer: 0, explain: "A energia solar é uma fonte renovável." },
       { question: "Qual bioma tem pouca chuva?", visual: ["🏜️", "🌳", "🌊"], options: ["🏜️", "🌳", "🌊"], answer: 0, explain: "O deserto é um ambiente com pouca chuva." },
     ],
-    erros: [
-      { question: "Qual elemento não pertence à base espacial?", visual: ["🚀", "🛰️", "🏰"], options: ["🚀", "🛰️", "🏰"], answer: 2, explain: "O castelo é o detalhe diferente." },
-      { question: "Qual sequência de estrelas está invertida?", visual: ["⭐🔷", "🔷⭐", "⭐🔷"], options: ["⭐🔷", "🔷⭐", "🌙⭐"], answer: 1, explain: "A segunda opção inverte a ordem." },
-      { question: "Qual sombra não combina com o objeto?", visual: ["🚀", "🌲", "🛸"], options: ["🚀", "🌲", "🛸"], answer: 2, explain: "O disco voador não aparece na cena original." },
-      { question: "Qual item está duplicado?", visual: ["🧭", "🧭", "🔭"], options: ["🧭", "🔭", "🪐"], answer: 0, explain: "A bússola é o item que se repete." },
-      { question: "Qual detalhe mudou de posição?", visual: ["🌲", "🌌", "🪨"], options: ["🌲", "🌌", "🪨"], answer: 2, explain: "A pedra é o detalhe deslocado." },
-    ],
+    erros: [],
+    calma: [],
   },
 };
 
 const arenaById = Object.fromEntries(arenas.map((arena) => [arena.id, arena])) as Record<ArenaId, Arena>;
 const phaseById = Object.fromEntries(phases.map((phase) => [phase.id, phase])) as Record<PhaseId, Phase>;
 
-function Stars({ active = 0, total = 5 }: { active?: number; total?: number }) {
+function Stars({ active = 0, total = 5, label }: { active?: number; total?: number; label?: string }) {
   return (
-    <div className="flex items-center gap-1" aria-label={`${active} de ${total} estrelas`}>
+    <div className="flex items-center gap-1" role="img" aria-label={label ?? `${active} de ${total} estrelas`}>
       {Array.from({ length: total }).map((_, index) => (
         <Star
           key={index}
@@ -321,7 +336,7 @@ function KidsButton({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className="kids-button inline-flex items-center justify-center gap-2 rounded-full border-[3px] px-4 py-2 text-sm font-extrabold tracking-tight shadow-[3px_3px_0_var(--kids-ink)] transition-transform hover:-translate-y-0.5 active:translate-y-0 active:shadow-[1px_1px_0_var(--kids-ink)]"
+      className="kids-button inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-[3px] px-4 py-2 text-sm font-extrabold tracking-tight shadow-[3px_3px_0_var(--kids-ink)] transition-transform hover:-translate-y-0.5 active:translate-y-0 active:shadow-[1px_1px_0_var(--kids-ink)]"
       style={{
         // O coral padrão com texto escuro não atinge o contraste mínimo.
         // Nos botões, usar o tom escuro da paleta; nas demais superfícies, manter coral.
@@ -385,16 +400,27 @@ export default function BrincandoAprendendoPage() {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [score, setScore] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
+  const [fim, setFim] = useState<FimDeJogo | null>(null);
+  const [partida, setPartida] = useState(0);
 
   const phase = phaseById[phaseId];
   const arena = arenaById[selectedArena];
   const bank = questions[phaseId][selectedArena];
   const currentQuestion = bank[questionIndex];
   const answeredCorrectly = selectedAnswer === currentQuestion?.answer;
+  const modo = modoDaAtividade(selectedArena, selectedAction);
+  const showsStimulus =
+    currentQuestion !== undefined && currentQuestion.visual.join("|") !== currentQuestion.options.join("|");
+  const terminarJogo = useCallback((resultado: FimDeJogo) => {
+    setFim(resultado);
+    setView("complete");
+  }, []);
 
   const startActivity = (arenaId: ArenaId, actionId: string) => {
-    if (questions[phaseId][arenaId].length === 0) return;
+    if (!arenaTemConteudo(phaseId, arenaId)) return;
     setSelectedArena(arenaId);
+    setFim(null);
+    setPartida((n) => n + 1);
     setSelectedAction(actionId);
     setQuestionIndex(0);
     setScore(0);
@@ -470,14 +496,33 @@ export default function BrincandoAprendendoPage() {
                 <Trophy className="h-10 w-10 text-[var(--kids-orange)]" />
               </div>
               <p className="mb-2 text-sm font-extrabold uppercase tracking-[0.16em] text-[var(--kids-orange-strong)]">Missão concluída</p>
-              <h1 className="font-[Fredoka,sans-serif] text-3xl font-extrabold md:text-5xl">Você foi incrível!</h1>
-              <p className="mx-auto mt-3 max-w-md text-base font-semibold text-[var(--kids-muted)]">Seu cérebro treinou como um verdadeiro superpoder em {currentActionLabel?.toLowerCase()}.</p>
-              <div className="my-7 flex justify-center"><Stars active={score} /></div>
-              <p className="text-lg font-extrabold">Você acertou {score} de {bank.length} desafios.</p>
+              <h1 className="font-[Fredoka,sans-serif] text-3xl font-extrabold md:text-5xl">{fim ? fim.titulo : "Você foi incrível!"}</h1>
+              {fim ? (
+                <p className="mx-auto mt-3 max-w-md text-base font-semibold text-[var(--kids-muted)]">{fim.frase}</p>
+              ) : (
+                <>
+                  <p className="mx-auto mt-3 max-w-md text-base font-semibold text-[var(--kids-muted)]">Seu cérebro treinou como um verdadeiro superpoder em {currentActionLabel?.toLowerCase()}.</p>
+                  <div className="my-7 flex justify-center"><Stars active={score} /></div>
+                  <p className="text-lg font-extrabold">Você acertou {score} de {bank.length} desafios.</p>
+                </>
+              )}
               <div className="mt-8 flex flex-wrap justify-center gap-3">
                 <KidsButton color="var(--kids-sun)" onClick={() => startActivity(selectedArena, selectedAction)}><RotateCcw className="h-4 w-4" /> Jogar novamente</KidsButton>
                 <KidsButton color="var(--kids-green)" variant="soft" onClick={restart}><Home className="h-4 w-4" /> Escolher missão</KidsButton>
               </div>
+            </section>
+          ) : modo !== "quiz" ? (
+            <section className="kids-activity-card mx-auto max-w-3xl">
+              <div className="mb-5 text-center">
+                <div className="mx-auto inline-flex items-center gap-2 rounded-full border-[3px] border-[var(--kids-ink)] bg-white px-5 py-2 shadow-[3px_3px_0_var(--kids-ink)]">
+                  <span className="text-lg" aria-hidden="true">{arena.icon}</span>
+                  <h1 className="font-[Fredoka,sans-serif] text-2xl font-extrabold md:text-3xl">{modo === "memoria" ? "Jogo da memória" : arena.title}</h1>
+                </div>
+                <p className="mt-3 text-sm font-bold text-[var(--kids-muted)]">{arena.tagline} · {phase.label}</p>
+              </div>
+              {modo === "memoria" && <JogoDaMemoria key={partida} faixa={phaseId} cor={arena.color} onFim={terminarJogo} />}
+              {modo === "diferencas" && <CacaAosErros key={partida} faixa={phaseId} cenaId={selectedAction} cor={arena.color} onFim={terminarJogo} />}
+              {modo === "respira" && <RespiraHeroi key={partida} cor={arena.color} onFim={terminarJogo} />}
             </section>
           ) : (
             <section className="kids-activity-card mx-auto max-w-3xl">
@@ -487,7 +532,7 @@ export default function BrincandoAprendendoPage() {
                   <h1 className="font-[Fredoka,sans-serif] text-2xl font-extrabold md:text-3xl">{arena.title}</h1>
                 </div>
                 <p className="mt-3 text-sm font-bold text-[var(--kids-muted)]">{arena.tagline} · Pergunta {questionIndex + 1} de {bank.length}</p>
-                <div className="mt-3 flex justify-center"><Stars active={questionIndex} /></div>
+                <div className="mt-3 flex justify-center"><Stars active={questionIndex} total={bank.length} label={`Progresso: ${questionIndex} de ${bank.length} perguntas respondidas`} /></div>
               </div>
 
               <div className="relative rounded-[28px] border-[4px] border-[var(--kids-ink)] bg-white p-5 shadow-[7px_7px_0_var(--kids-ink)] md:p-8">
@@ -497,6 +542,16 @@ export default function BrincandoAprendendoPage() {
                 </div>
                 <div className="rounded-2xl border-[3px] border-[var(--kids-ink)] bg-[var(--kids-cream)] p-5 text-center md:p-7">
                   <h2 className="font-[Fredoka,sans-serif] text-2xl font-extrabold md:text-3xl">{currentQuestion.question}</h2>
+                  {showsStimulus && (
+                    <div className="mt-4" data-testid="brincando-estimulo">
+                      <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-[var(--kids-muted)]">Olhe com atenção</p>
+                      <p className="mt-2 flex flex-wrap justify-center gap-3 text-4xl" aria-label={`Figuras: ${currentQuestion.visual.join(", ")}`}>
+                        {currentQuestion.visual.map((item, index) => (
+                          <span key={`${item}-${index}`} className="rounded-xl border-[2px] border-[var(--kids-ink)] bg-white px-3 py-1" aria-hidden="true">{item}</span>
+                        ))}
+                      </p>
+                    </div>
+                  )}
                   <div className="mt-6 flex flex-wrap justify-center gap-3">
                     {currentQuestion.options.map((option, index) => {
                       const isSelected = selectedAnswer === index;
@@ -511,8 +566,7 @@ export default function BrincandoAprendendoPage() {
                           disabled={selectedAnswer !== null}
                           aria-label={`Opção ${index + 1}: ${option}`}
                         >
-                          <span>{currentQuestion.visual[index] ?? option}</span>
-                          <span className="mt-1 text-xs font-extrabold text-[var(--kids-muted)]">{option}</span>
+                          <span>{option}</span>
                         </button>
                       );
                     })}
@@ -595,7 +649,7 @@ export default function BrincandoAprendendoPage() {
         </div>
 
         <div className="kids-missions-grid grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {arenas.filter((arena) => questions[phaseId][arena.id].length > 0).map((arena) => (
+          {arenas.filter((arena) => arenaTemConteudo(phaseId, arena.id)).map((arena) => (
             <MissionCard key={arena.id} arena={arena} phase={phase} onStart={startActivity} />
           ))}
         </div>
@@ -604,7 +658,7 @@ export default function BrincandoAprendendoPage() {
           <span aria-hidden="true" className="absolute left-8 top-5 text-xl text-[var(--kids-green)]">✦</span>
           <span aria-hidden="true" className="absolute right-8 top-8 text-xl text-[var(--kids-coral)]">✦</span>
           <img src={mascot} alt="Dr. Jadson Fraga" className="mx-auto h-24 w-16 object-contain object-top" />
-          <p className="mt-3 font-[Fredoka,sans-serif] text-xl font-extrabold md:text-2xl">“Você escolheu muito bem! Que comece o treino, herói!”</p>
+          <p className="mt-3 font-[Fredoka,sans-serif] text-xl font-extrabold md:text-2xl">“Escolha uma arena e bom treino, herói!”</p>
           <div className="mt-5 flex flex-wrap justify-center gap-3 text-xs font-extrabold text-[var(--kids-muted)]">
             <span className="rounded-full bg-[var(--kids-cream)] px-3 py-1">🌟 Missões lúdicas</span>
             <span className="rounded-full bg-[var(--kids-soft-blue)] px-3 py-1">🧠 Raciocínio</span>
