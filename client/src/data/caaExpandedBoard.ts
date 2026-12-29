@@ -104,7 +104,7 @@ export const CAA_EXPANSION: Record<string, CaaCategory> = {
     ],
   },
   Natureza: {
-    icon: "🌿",
+    icon: "🏞️",
     hint: "animais e ambiente",
     items: [
       ["☀️", "Sol", "está com sol"],

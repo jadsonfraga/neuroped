@@ -21,6 +21,15 @@ for (const [categoryName, category] of categoryEntries) {
   }
 }
 
+// Cada categoria precisa de um ícone próprio: dois botões de categoria com a
+// mesma figura (Sensorial e Natureza mostravam 🌿) confundem quem escolhe
+// pela imagem antes de ler (auditoria 29/12/2026).
+const categoryIcons = categoryEntries.map(([name, category]) => [name, category.icon.trim()] as const);
+for (const [, icon] of categoryIcons) {
+  const same = categoryIcons.filter(([, other]) => other === icon).map(([other]) => other);
+  assert.equal(same.length, 1, `ícone ${icon} repetido nas categorias: ${same.join(", ")}`);
+}
+
 for (const [icon, message] of CAA_FULL_QUICK) {
   assert.ok(icon.trim().length > 0, "mensagem rápida sem figura/emoji");
   assert.ok(message.trim().length > 0, "mensagem rápida sem fala");

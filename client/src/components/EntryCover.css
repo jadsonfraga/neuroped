@@ -85,8 +85,10 @@
 }
 
 /* Telas baixas: a placa encolhe para título, créditos e botão caberem
-   sem rolagem nem corte (a capa é overflow hidden). */
-@media (max-height: 760px) {
+   sem rolagem nem corte (a capa é overflow hidden). O limite era 760px e
+   um notebook comum (1280×800) cortava o topo do brasão (auditoria
+   29/12/2026): a pilha inteira pede ~850px na medida cheia. */
+@media (max-height: 880px) {
   .entry-cover__card {
     gap: 1.1rem;
     padding: 1.25rem 1.5rem;

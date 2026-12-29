@@ -22,6 +22,11 @@ assert.match(page, /rotina-sono\.jpg/, "cartaz autorizado de rotina deve ser loc
 // recorte em faixa cortava as frases ("em pura ...tividade!"). Cartaz inteiro.
 assert.match(styles, /missao-station-card__visual img \{[^}]*object-fit: contain/, "cartaz da estação deve aparecer inteiro, sem cortar o texto");
 assert.match(styles, /missao-workspace__aside img \{[^}]*object-fit: contain/, "cartaz da estação aberta deve aparecer inteiro, sem cortar o texto");
+// O cartaz do fim do percurso (marcos-desenvolvimento.jpg, também 1080x1350)
+// ficou de fora da correção anterior: em 4:3 com cover, perdia o cabeçalho e o
+// rodapé com nome e registro do médico.
+assert.match(styles, /\.missao-finish img \{[^}]*aspect-ratio: 4\/5;[^}]*object-fit: contain/, "cartaz final deve aparecer inteiro, sem cortar o texto");
+assert.doesNotMatch(styles, /\.missao-finish img \{[^}]*object-fit: cover/, "recorte do cartaz final voltou");
 assert.doesNotMatch(page, /manus\.space|VITE_MANUS_/i, "Missão Saúde nativa não pode depender de publicação Manus");
 assert.doesNotMatch(app, /pages\/manus-integracoes|path="\/manus"|ManusIntegracoesPage/, "hub Manus aposentado não pode voltar ao roteador");
 assert.doesNotMatch(navigation, /href:\s*"\/manus"|Integrações Manus/i, "hub Manus aposentado não pode voltar à navegação");

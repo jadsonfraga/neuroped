@@ -18,6 +18,11 @@ on:
       - 'client/src/pages/por-faixa-etaria.tsx'
       - 'client/src/pages/expressoes-idiomaticas.tsx'
       - 'client/src/pages/neuropad-arena.tsx'
+      - 'client/src/features/brincando/**'
+      - 'client/src/pages/brincando-e-aprendendo.tsx'
+      - 'client/src/pages/not-found.tsx'
+      - 'client/src/pages/missao-saude.tsx'
+      - 'client/src/styles/missao-saude.css'
       - 'tests/unit/kid-*.test.ts'
       - 'tests/e2e/kid-*.mjs'
       - '.github/workflows/kid-activity-frame.yml'
@@ -41,6 +46,11 @@ on:
       - 'client/src/pages/por-faixa-etaria.tsx'
       - 'client/src/pages/expressoes-idiomaticas.tsx'
       - 'client/src/pages/neuropad-arena.tsx'
+      - 'client/src/features/brincando/**'
+      - 'client/src/pages/brincando-e-aprendendo.tsx'
+      - 'client/src/pages/not-found.tsx'
+      - 'client/src/pages/missao-saude.tsx'
+      - 'client/src/styles/missao-saude.css'
       - 'tests/unit/kid-*.test.ts'
       - 'tests/e2e/kid-*.mjs'
       - '.github/workflows/kid-activity-frame.yml'
@@ -75,3 +85,5 @@ jobs:
         run: node tests/e2e/kid-voz-e-progresso.mjs
       - name: E2E trilhas de Alfabeto, Expressões e Arena
         run: node tests/e2e/kid-trilhas.mjs
+      - name: E2E Brincando e Aprendendo, 404 e cartaz da Missão Saúde
+        run: node tests/e2e/kid-brincando-jogos.mjs

@@ -475,7 +475,7 @@ export default function BrincandoAprendendoPage() {
             <button
               type="button"
               onClick={restart}
-              className="inline-flex items-center gap-2 rounded-full border-[3px] border-[var(--kids-ink)] bg-white px-4 py-2 text-sm font-extrabold shadow-[3px_3px_0_var(--kids-ink)] transition-transform hover:-translate-y-0.5"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border-[3px] border-[var(--kids-ink)] bg-white px-4 py-2 text-sm font-extrabold shadow-[3px_3px_0_var(--kids-ink)] transition-transform hover:-translate-y-0.5"
             >
               <ArrowLeft className="h-4 w-4" /> Sair
             </button>
@@ -625,7 +625,7 @@ export default function BrincandoAprendendoPage() {
                   key={option.id}
                   type="button"
                   onClick={() => choosePhase(option.id)}
-                  className={`kids-button rounded-full border-[3px] border-[var(--kids-ink)] px-4 py-2 text-sm font-extrabold shadow-[2px_2px_0_var(--kids-ink)] transition-transform hover:-translate-y-0.5 ${option.id === phaseId ? "bg-[var(--kids-sun)]" : "bg-white"}`}
+                  className={`kids-button min-h-11 rounded-full border-[3px] border-[var(--kids-ink)] px-4 py-2 text-sm font-extrabold shadow-[2px_2px_0_var(--kids-ink)] transition-transform hover:-translate-y-0.5 ${option.id === phaseId ? "bg-[var(--kids-sun)]" : "bg-white"}`}
                   aria-pressed={option.id === phaseId}
                   aria-label={`Selecionar faixa etária ${option.label}`}
                 >
@@ -635,7 +635,7 @@ export default function BrincandoAprendendoPage() {
             </div>
           </div>
           <Link href="/" className="self-center md:self-start">
-            <span className="inline-flex items-center gap-2 rounded-full border-[3px] border-[var(--kids-ink)] bg-white px-4 py-2 text-sm font-extrabold shadow-[3px_3px_0_var(--kids-ink)] transition-transform hover:-translate-y-0.5">
+            <span className="inline-flex min-h-11 items-center gap-2 rounded-full border-[3px] border-[var(--kids-ink)] bg-white px-4 py-2 text-sm font-extrabold shadow-[3px_3px_0_var(--kids-ink)] transition-transform hover:-translate-y-0.5">
               <Home className="h-4 w-4" /> Início
             </span>
           </Link>
