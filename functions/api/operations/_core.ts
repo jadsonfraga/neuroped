@@ -225,9 +225,10 @@ const SCHEMA_STATEMENTS = [
 ] as const;
 
 export async function ensureOperationsSchema(db: D1Database): Promise<void> {
-  await db.batch(SCHEMA_STATEMENTS.map((sql) => db.prepare(sql)));
+  await retryIdempotentD1(() => db.batch(SCHEMA_STATEMENTS.map((sql) => db.prepare(sql))));
 }
 
+import { retryIdempotentD1 } from "../_d1Retry";
 import { json as jsonResponse, isPlainObject } from "../_request";
 export { jsonResponse };
 

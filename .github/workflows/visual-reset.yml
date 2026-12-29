@@ -48,6 +48,7 @@ on:
       - "tests/unit/visual-reset-static.test.mjs"
       - "tests/unit/premium-polish-10-static.test.mjs"
       - "tests/unit/flow-os-navigation-static.test.mjs"
+      - "tests/unit/nav-refino-static.test.mjs"
       - "tests/unit/assistance-surface-static.test.mjs"
       - ".github/workflows/visual-reset.yml"
 
@@ -82,6 +83,8 @@ jobs:
         run: node tests/unit/premium-polish-10-static.test.mjs
       - name: Flow OS navigation contract
         run: node tests/unit/flow-os-navigation-static.test.mjs
+      - name: Sidebar reading contract
+        run: node tests/unit/nav-refino-static.test.mjs
       - name: Single assistance surface contract
         run: node tests/unit/assistance-surface-static.test.mjs
       - name: TypeScript
