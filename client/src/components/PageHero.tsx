@@ -90,7 +90,7 @@ export function PageHero({
             <p className="text-[11px] font-semibold tracking-tight text-foreground">
               NeuroPed SDG
             </p>
-            <p className="mt-0.5 text-[9px] text-muted-foreground">
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
               Dr. Jadson Fraga · Neuropediatra
             </p>
           </div>

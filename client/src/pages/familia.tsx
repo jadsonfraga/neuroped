@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "wouter";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -34,22 +34,18 @@ const LINKS: FamilyLink[] = [
 ];
 
 export default function FamiliaPage() {
-  // Tour dos pais: abre sozinha só na primeira visita; fechar, pular ou
-  // concluir marca como vista (markParentTourSeen, dentro da tour) e ela
-  // não volta a abrir — reabrir é sempre escolha da família, no botão abaixo.
+  // Tour dos pais: só abre quando a família pede, no botão abaixo
+  // (decisão do autor, 30/12/2026: menos telas antes do conteúdo na primeira
+  // visita). Fechar, pular ou concluir marca como vista (markParentTourSeen,
+  // dentro da tour); hasSeenParentTour só escolhe o rótulo do botão.
   const [tourOpen, setTourOpen] = useState(false);
+  const [tourSeen] = useState(hasSeenParentTour);
   const tourTriggerRef = useRef<HTMLButtonElement>(null);
 
   function closeTour() {
     setTourOpen(false);
     tourTriggerRef.current?.focus();
   }
-
-  useEffect(() => {
-    if (hasSeenParentTour()) return;
-    const t = window.setTimeout(() => setTourOpen(true), 700);
-    return () => window.clearTimeout(t);
-  }, []);
 
   return (
     <div className="space-y-6 pb-10">
@@ -78,7 +74,7 @@ export default function FamiliaPage() {
             data-testid="familia-rever-tour"
             className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
-            <PlayCircle className="h-4 w-4" aria-hidden="true" /> Rever o tour do app
+            <PlayCircle className="h-4 w-4" aria-hidden="true" /> {tourSeen ? "Rever o tour do app" : "Ver o tour do app"}
           </button>
           </div>
           {/* Camada Brasão (2026-12-17): a peça vertical creme recebe a

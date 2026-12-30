@@ -37,6 +37,8 @@ try {
     assert.equal(hits, 0, "Título sob a ajuda em " + width);
     await page.goto(base + "#/familia");
     const tour = page.getByTestId("parent-tour");
+    // Desde 30/12/2026 a tour só abre pelo botão (não abre sozinha).
+    await page.getByTestId("familia-rever-tour").click();
     await tour.waitFor();
     for (let i = 1; i <= 6; i++) {
       await tour.getByText(new RegExp("passo " + i + " de 6", "i")).waitFor();

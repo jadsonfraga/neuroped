@@ -39,16 +39,22 @@ const tour = page.locator('[data-testid="parent-tour"]');
 
 try {
   // 1) Primeira visita: o aviso legal do app vem primeiro (fluxo já
-  // existente); aceito ele, a tour abre sozinha em seguida.
+  // existente); aceito ele, a tour NÃO abre sozinha (decisão de 30/12/2026):
+  // a família abre pelo botão "Ver o tour do app".
   await page.goto(base, { waitUntil: "networkidle" });
   const aviso = page.getByTestId("button-aviso-aceitar");
   if (await aviso.count()) {
     await aviso.click();
     console.log("INFO — aviso legal da primeira visita aceito (fluxo pré-existente do app)");
   }
+  const trigger = page.getByTestId("familia-rever-tour");
+  await trigger.waitFor({ state: "visible", timeout: 15000 });
+  await page.waitForTimeout(1200);
+  if (await tour.count()) throw new Error("a tour abriu sozinha na primeira visita");
+  await trigger.click();
   await tour.waitFor({ state: "visible", timeout: 15000 });
   await page.getByRole("heading", { name: "Bem-vindo ao NeuroPed!" }).waitFor();
-  console.log("PASS 1 — primeira visita abre a tour no passo 1");
+  console.log("PASS 1 — primeira visita não abre a tour sozinha; o botão abre no passo 1");
   await page.screenshot({ path: join(SHOTS, "01-passo-boas-vindas.png") });
 
   // 2) Avançar: passo 2.

@@ -61,7 +61,10 @@ assert.match(component, /Começar a explorar/, "o último passo fecha explorando
 assert.match(component, /aria-label/, "controles com rótulo acessível");
 assert.match(css, /prefers-reduced-motion/, "animação precisa respeitar prefers-reduced-motion");
 assert.match(familia, /ParentTour/, "a página das famílias precisa montar a tour");
-assert.match(familia, /hasSeenParentTour/, "a abertura automática depende de ainda não ter visto");
+// Decisão do autor (30/12/2026): a tour só abre quando a família pede.
+assert.doesNotMatch(familia, /setTimeout\(\(\) => setTourOpen\(true\)/, "a tour não abre sozinha na primeira visita");
+assert.match(familia, /hasSeenParentTour/, "o rótulo do botão depende de já ter visto");
+assert.match(familia, /Ver o tour do app/, "quem nunca viu tem o botão para ver a tour");
 assert.match(familia, /Rever o tour/, "precisa existir o botão de rever a tour");
 assert.match(familia, /markParentTourSeen/, "fechar/pular/concluir marca como vista");
 
