@@ -2,7 +2,7 @@
 // estático dos guardas anti-extravasamento das superfícies públicas em telas
 // estreitas (~360px), achados na prova visual do app no ar:
 //
-// 1. Sobre: o selo do herói ("Neuropediatria infantil em Petrolina") tem
+// 1. Sobre: o selo do herói ("Neuropediatria em Petrolina") tem
 //    whitespace-nowrap por padrão (ui/badge) e a coluna ao lado do escudo
 //    não podia encolher — o selo estourava e era cortado na borda direita.
 //    Na linha do endereço, o conjunto texto + selo "Principal" também não
@@ -37,7 +37,7 @@ const tour = read("client/src/components/ParentTour.tsx");
 
 // --- 1) Sobre: selo do herói pode quebrar dentro da coluna -------------------
 const heroBadge = sobre.match(
-  /<Badge className="([^"]*)"[^>]*>\s*<Star[^>]*\/>\s*Neuropediatria infantil em Petrolina/s,
+  /<Badge className="([^"]*)"[^>]*>\s*<Star[^>]*\/>\s*Neuropediatria em Petrolina/s,
 );
 assert.ok(heroBadge, "o selo do herói do Sobre precisa existir");
 assert.match(heroBadge[1], /max-w-full/, "o selo do herói precisa caber na coluna (max-w-full)");
