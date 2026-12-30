@@ -17,6 +17,7 @@ import pedagogicalArt from "@assets/images/dr-fraga-kids/categoria-pedagogico.we
 import generalArt from "@assets/images/dr-fraga-kids/categoria-gerais.webp";
 import errorsArt from "@assets/images/dr-fraga-kids/categoria-erros.webp";
 import { CacaAosErros, JogoDaMemoria, RespiraHeroi, SigaASequencia, type FimDeJogo } from "@/features/brincando/jogos";
+import { OuvirPergunta } from "@/features/brincando/OuvirPergunta";
 
 type PhaseId = "3-5" | "6-8" | "9-12";
 type ArenaId = "intelectual" | "atencional" | "pedagogico" | "gerais" | "erros" | "sensorial" | "calma";
@@ -545,6 +546,7 @@ export default function BrincandoAprendendoPage() {
                 </div>
                 <div className="rounded-2xl border-[3px] border-[var(--kids-ink)] bg-[var(--kids-cream)] p-5 text-center md:p-7">
                   <h2 className="font-[Fredoka,sans-serif] text-2xl font-extrabold md:text-3xl">{currentQuestion.question}</h2>
+                  <OuvirPergunta pergunta={currentQuestion.question} opcoes={currentQuestion.options} />
                   {showsStimulus && (
                     <div className="mt-4" data-testid="brincando-estimulo">
                       <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-[var(--kids-muted)]">Olhe com atenção</p>
