@@ -25,11 +25,11 @@ const STATEMENTS: Record<AuthMode, StorageStatement> = {
     mode: "remote",
     title: "Dados clínicos no servidor da clínica",
     storage:
-      "Na área profissional, pacientes, avaliações e documentos ficam no servidor da clínica e não são gravados neste navegador. Ferramentas usadas sem login, como CAA e diários, guardam o que você registra só neste aparelho.",
+      "Na área profissional, pacientes, avaliações e documentos ficam no servidor da clínica e não são gravados neste navegador. A CAA, que funciona sem login, não guarda nada sozinha: para manter uma prancha, use Exportar. Os diários exigem login.",
     access:
       "A área clínica exige login profissional com e-mail e senha. Sem sessão válida, o conteúdo clínico não é exibido.",
     backup:
-      "Os registros clínicos ficam no servidor da clínica. O que foi feito sem login fica só neste aparelho: exporte antes de trocar de aparelho ou limpar o navegador.",
+      "Os registros clínicos ficam no servidor da clínica. Na CAA, sem login, só fica guardado o que você exportar.",
   },
   local: {
     mode: "local",

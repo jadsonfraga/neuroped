@@ -405,7 +405,7 @@ const baseNavSections: NavSection[] = [
       { href: "/pac", label: "PAC", icon: Brain },
       { href: "/inventarios-auto", label: "Autoavaliação", icon: ClipboardList },
       { href: "/ahsd-tea", label: "AH/SD × TEA", icon: Sparkles },
-      { href: "/psiquiatria", label: "Guia psiquiátrico", icon: BrainCog },
+      { href: "/psiquiatria", label: "Guia de saúde mental", icon: BrainCog },
       { href: "/caa", label: "CAA · Vou Falar", icon: MessageCircle, description: "Comunicação alternativa · recurso de comunicação, não é teste" },
     ],
   },
