@@ -200,6 +200,7 @@ const AgendaPage = lazy(() => import("@/pages/agenda"));
 const MemoriaClinicaPage = lazy(() => import("@/pages/memoria-clinica"));
 const AgendarPage = lazy(() => import("@/pages/agendar"));
 const MarcacaoPage = lazy(() => import("@/pages/marcacao"));
+const EspecialidadesPremiumPage = lazy(() => import("@/pages/especialidades-premium"));
 const EyeLabPage = lazy(() => import("@/pages/eye-lab"));
 const RecepcaoPage = lazy(() => import("@/pages/recepcao"));
 const ExamePorIdade = lazy(() => import("@/pages/exame-por-idade"));
@@ -341,6 +342,20 @@ function AppRouter({ professionalLogoutLanding }: { professionalLogoutLanding: b
     );
   }
 
+  // Especialidades é vitrine institucional pública: header, landmark <main>
+  // e rodapé próprios, sem dado clínico. Fora do Layout (como /marcacao), em
+  // vez de portada por cima dele pela tela de rota inexistente, para não
+  // deixar a navegação clínica montada e focável por baixo.
+  if (location === "/especialidades") {
+    return (
+      <Suspense fallback={<LoadingSpinner />}>
+        <div className="min-h-screen bg-background" data-testid="especialidades-premium-surface">
+          <EspecialidadesPremiumPage />
+        </div>
+      </Suspense>
+    );
+  }
+
   // A animação inicial continua uma vez por sessão. Ao voltar à raiz,
   // quem está sem sessão pode escolher sem montar a página clínica da raiz.
   if (location === "/" && accessMode === "remote" && !isLoading && !isAuthenticated &&
@@ -431,8 +446,9 @@ function AppRouter({ professionalLogoutLanding }: { professionalLogoutLanding: b
             <Route path="/diario-dieta-sensorial" component={DiarioDietaSensorialPage} />
             <Route path="/sobre" component={SobrePage} />
             <Route path="/servicos-clinica" component={ServicosClinicaPage} />
-            {/* Especialidades pública: a superfície fullscreen é resolvida em not-found.tsx. */}
-            <Route path="/especialidades" component={NotFound} />
+            {/* Montada antes do Layout (bloco /especialidades acima); a rota fica
+                registrada aqui também, como /marcacao, para os guardas de rota. */}
+            <Route path="/especialidades" component={EspecialidadesPremiumPage} />
             <Route path="/termos" component={TermosPage} />
             <Route path="/termos-de-uso" component={TermosDeUsoPage} />
             <Route path="/privacidade" component={PrivacidadePage} />
