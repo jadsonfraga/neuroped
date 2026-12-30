@@ -28,6 +28,7 @@ import {
   type ServiceRow,
 } from "./operations/_core";
 import { ensureOperationsHardeningSchema } from "./operations/_access";
+import { retryIdempotentD1 } from "./_d1Retry";
 import { enforcePublicAttemptLimit } from "./auth/_rateLimit";
 import { insertGuardedWaitlistEntry, waitlistGuardKeys } from "./_publicWaitlistGuard";
 import { requireBillingEntitlement } from "./billing/_guard";
@@ -245,6 +246,7 @@ async function publicProviders(db: D1Database, clinicSlug: string | null) {
 
 export const onRequestGet: PagesFunction<OperationsEnv> = async ({ env, request }) => {
   if (!env.DB) return errorResponse("Agendamento online indisponível.", "DB_REQUIRED", 503);
+  const db = env.DB;
   const url = new URL(request.url);
   const action = cleanText(url.searchParams.get("action"), 30) || "profile";
   const slug = cleanText(url.searchParams.get("provider"), 60);
@@ -261,14 +263,14 @@ export const onRequestGet: PagesFunction<OperationsEnv> = async ({ env, request 
     await ensureOperationsHardeningSchema(env.DB);
 
     if (action === "providers") {
-      return jsonResponse({ providers: await publicProviders(env.DB, clinicSlug) });
+      return jsonResponse({ providers: await retryIdempotentD1(() => publicProviders(db, clinicSlug)) });
     }
 
     if (!slug) return errorResponse("Profissional não informado.", "VALIDATION_ERROR", 400);
-    const provider = await getProviderBySlug(env.DB, slug);
+    const provider = await retryIdempotentD1(() => getProviderBySlug(db, slug));
     if (!provider) return errorResponse("Perfil não encontrado.", "NOT_FOUND", 404);
 
-    return jsonResponse(await publicProfile(env.DB, env, slug, clinicSlug));
+    return jsonResponse(await retryIdempotentD1(() => publicProfile(db, env, slug, clinicSlug)));
   } catch (error) {
     console.error("[public-booking.GET]", error);
     return errorResponse("Não foi possível carregar o agendamento.", "BOOKING_LOAD_FAILED", 500);
