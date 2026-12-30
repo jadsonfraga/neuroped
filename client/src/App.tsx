@@ -431,6 +431,8 @@ function AppRouter({ professionalLogoutLanding }: { professionalLogoutLanding: b
             <Route path="/diario-dieta-sensorial" component={DiarioDietaSensorialPage} />
             <Route path="/sobre" component={SobrePage} />
             <Route path="/servicos-clinica" component={ServicosClinicaPage} />
+            {/* Especialidades pública: a superfície fullscreen é resolvida em not-found.tsx. */}
+            <Route path="/especialidades" component={NotFound} />
             <Route path="/termos" component={TermosPage} />
             <Route path="/termos-de-uso" component={TermosDeUsoPage} />
             <Route path="/privacidade" component={PrivacidadePage} />
