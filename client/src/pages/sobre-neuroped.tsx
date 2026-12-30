@@ -50,7 +50,7 @@ export default function SobreNeuropedPage() {
             <CheckCircle2 className="w-4 h-4" /> O que é
           </h2>
           <p className="text-sm text-muted-foreground mb-2">
-            O NeuroPed é uma <strong>ferramenta educacional de apoio</strong> à observação do
+            O NeuroPed é uma <strong>ferramenta clínica de apoio</strong> à observação do
             desenvolvimento infantil: organiza queixas, sugere quais instrumentos observar por
             idade e contexto, reúne perguntas-guia em linguagem de pais e ajuda a registrar a
             evolução.

@@ -47,7 +47,7 @@ export default function AcessibilidadePage() {
         </div>
         <h1 className="text-2xl font-bold">Declaração de Acessibilidade</h1>
         <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-          NeuroPed — Aplicativo Clínico de Neuropediatria. Compromisso de tornar o app acessível
+          NeuroPed — ferramenta clínica de apoio em neuropediatria. Compromisso de tornar o app acessível
           a profissionais, pacientes e familiares com deficiência ou limitação funcional.
         </p>
       </div>
