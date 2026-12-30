@@ -116,10 +116,10 @@ function BrandHeader() {
             >
               Dr. Jadson Fraga
             </p>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-amber-300">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.28em] text-amber-300">
               Neuropediatra
             </p>
-            <p className="mt-1 text-[11px] text-white/70">{PUBLIC_IDENTITY.credentials}</p>
+            <p className="mt-1 text-[12px] text-white/70">{PUBLIC_IDENTITY.credentials}</p>
           </div>
         </a>
 
@@ -215,7 +215,7 @@ function SpecialtyCard({ specialty }: { specialty: Specialty }) {
           {/* `/80` sobre o degradê pastel do cartão media 3,7–3,9:1 nos cinco
               tons — abaixo do mínimo AA para texto de 9px. Cor cheia do
               primary resolve nos cinco sem precisar calibrar tom a tom. */}
-          <p className="mt-0.5 text-[11px] font-semibold leading-snug text-primary">
+          <p className="mt-0.5 text-[12px] font-semibold leading-snug text-primary">
             {specialty.subtitle}
           </p>
         </div>
@@ -256,7 +256,7 @@ export default function EspecialidadesPremiumPage() {
               conteúdo da coluna direita (ver abaixo) sem avisar ninguém. */}
           <div className="mx-auto grid max-w-[1600px] gap-5 px-4 pb-12 pt-5 sm:px-6 lg:min-h-[25rem] lg:grid-cols-[0.86fr_1.02fr_0.72fr] lg:items-stretch lg:px-8 lg:pb-9 lg:pt-6">
             <div className="relative z-10 flex flex-col justify-center py-2">
-              <div className="mb-3 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.23em] text-amber-700 dark:text-amber-300">
+              <div className="mb-3 flex items-center gap-3 text-[12px] font-semibold uppercase tracking-[0.23em] text-amber-700 dark:text-amber-300">
                 <span>Cuidando de cada fase do desenvolvimento</span>
                 <span className="hidden h-px w-10 bg-amber-500/60 sm:block" aria-hidden="true" />
               </div>
@@ -277,12 +277,23 @@ export default function EspecialidadesPremiumPage() {
                   >
                     Dr. Jadson Fraga
                   </p>
-                  <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+                  <p className="mt-0.5 text-[12px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
                     Neuropediatra · {PUBLIC_IDENTITY.credentials}
                   </p>
                 </div>
                 <span className="mb-2 hidden h-px w-8 bg-amber-500/60 sm:block" aria-hidden="true" />
               </div>
+              {/* Próximo passo logo na abertura: no celular o cartão de contato
+                  fica depois das fotos e das cinco especialidades. */}
+              <a
+                href={RECEPTION_CONTACT_HREF}
+                data-testid="especialidades-hero-contato"
+                className="mt-5 inline-flex min-h-11 w-fit items-center gap-2 rounded-xl bg-gradient-to-b from-rose-600 to-rose-800 px-4 py-2 text-sm font-semibold text-white shadow-lg"
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                Pedir contato da recepção
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
             </div>
 
             {/* Antes: a mesma selfie renderizada duas vezes (uma ampliada e
@@ -309,7 +320,7 @@ export default function EspecialidadesPremiumPage() {
                   uma legenda em `bottom-3` nunca chegava a aparecer. */}
               <div className="absolute left-3 top-3 rounded-xl border border-white/30 bg-[hsl(214_76%_11%/0.68)] px-3 py-2 text-white backdrop-blur-md">
                 <p className="text-[13px] font-semibold">Dr. Jadson Fraga</p>
-                <p className="text-[11px] uppercase tracking-[0.13em] text-amber-200">Neuropediatra · Petrolina-PE</p>
+                <p className="text-[12px] uppercase tracking-[0.13em] text-amber-200">Neuropediatra · Petrolina-PE</p>
               </div>
             </div>
 
@@ -341,7 +352,7 @@ export default function EspecialidadesPremiumPage() {
                 <div className="flex items-center gap-2.5 rounded-2xl border border-amber-500/30 bg-[hsl(214_76%_11%)] px-3 py-3 text-white shadow-lg">
                   <MapPin className="h-6 w-6 shrink-0 text-amber-300" />
                   <div>
-                    <p className="text-[11px] uppercase tracking-[0.14em] text-amber-100/80">Atendimento em</p>
+                    <p className="text-[12px] uppercase tracking-[0.14em] text-amber-100/80">Atendimento em</p>
                     <p className="text-base font-semibold" style={{ fontFamily: "var(--font-display)" }}>Petrolina-PE</p>
                   </div>
                 </div>
@@ -367,7 +378,7 @@ export default function EspecialidadesPremiumPage() {
           <div className="rounded-[1.8rem] border border-amber-500/25 bg-[hsl(43_100%_99%/0.97)] p-4 shadow-[0_30px_80px_-50px_hsl(214_76%_11%/0.65)] backdrop-blur-xl dark:bg-card/95">
             <div className="mb-3 flex flex-wrap items-end justify-between gap-3 px-1">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-300">Cuidado por necessidades reais</p>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-300">Cuidado por necessidades reais</p>
                 <h2 id="especialidades-premium-title" className="mt-0.5 text-xl font-semibold tracking-[-0.03em]" style={{ fontFamily: "var(--font-display)" }}>
                   Nossas Especialidades
                 </h2>
@@ -384,7 +395,7 @@ export default function EspecialidadesPremiumPage() {
 
               <aside className="relative min-h-[14.6rem] overflow-hidden rounded-[1.55rem] border border-amber-400/40 bg-[radial-gradient(22rem_15rem_at_100%_0%,hsl(41_85%_58%/0.18),transparent_65%),linear-gradient(145deg,hsl(214_76%_11%),hsl(212_70%_17%))] p-4 text-white shadow-lg">
                 <div className="relative z-10 max-w-[14.5rem]">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-amber-300">Próximo passo</p>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.15em] text-amber-300">Próximo passo</p>
                   <h2 className="mt-1.5 text-xl font-semibold leading-tight" style={{ fontFamily: "var(--font-display)" }}>
                     Fale com a recepção
                   </h2>
@@ -408,7 +419,7 @@ export default function EspecialidadesPremiumPage() {
                     <ArrowRight className="h-3.5 w-3.5" />
                   </a>
                 </div>
-                <div className="relative z-10 mt-3 flex flex-col gap-1 text-[11px] text-white/70">
+                <div className="relative z-10 mt-3 flex flex-col gap-1 text-[12px] text-white/70">
                   <span className="inline-flex items-center gap-1"><MessageCircle className="h-3 w-3 text-emerald-300" />{phoneShort}</span>
                   <span className="inline-flex items-center gap-1"><AtSign className="h-3 w-3 text-fuchsia-300" />{PUBLIC_IDENTITY.instagramHandle}</span>
                 </div>
@@ -424,8 +435,8 @@ export default function EspecialidadesPremiumPage() {
               <div key={title} className="flex items-center gap-2.5 border-white/10 px-2 py-1 lg:border-r lg:last:border-r-0">
                 <Icon className="h-5 w-5 shrink-0 text-amber-300" aria-hidden="true" />
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.11em]">{title}</p>
-                  <p className="mt-0.5 text-[11px] text-white/60">{text}</p>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.11em]">{title}</p>
+                  <p className="mt-0.5 text-[12px] text-white/60">{text}</p>
                 </div>
               </div>
             ))}
@@ -434,7 +445,7 @@ export default function EspecialidadesPremiumPage() {
       </main>
 
       <footer className="border-t border-amber-400/20 bg-[hsl(214_76%_9%)] text-white">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 px-4 py-3 text-[11px] sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 px-4 py-3 text-[12px] sm:px-6 lg:px-8">
           <div className="flex flex-wrap gap-5 text-white/70">
             <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-amber-300" />Petrolina-PE</span>
             <a href={whatsAppHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5"><MessageCircle className="h-3.5 w-3.5 text-emerald-300" />{phoneShort}</a>

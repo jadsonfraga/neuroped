@@ -69,12 +69,12 @@ try {
           .map((el) => ({ text: (el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 30), h: Math.round(el.getBoundingClientRect().height) }))
           .filter((item) => item.h > 0 && item.h < 44)
         : [];
-      // Texto legível: nenhum texto visível abaixo de 11 px.
+      // Texto legível: nenhum texto visível abaixo de 12 px.
       const tinyText = rootElement
         ? [...rootElement.querySelectorAll("p, span, a, h1, h2, h3")]
           .filter((el) => el instanceof HTMLElement && el.offsetParent !== null && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
           .map((el) => Number.parseFloat(getComputedStyle(el).fontSize))
-          .filter((size) => size < 11).length
+          .filter((size) => size < 12).length
         : 0;
       const mains = document.querySelectorAll("main").length;
       const whatsapp = rootElement ? [...rootElement.querySelectorAll('a[href^="https://wa.me/"]')].length : 0;
@@ -99,7 +99,7 @@ try {
       ...(audit.ctas < 1 ? ["cta-agendamento-ausente"] : []),
       ...(audit.unscopedContact ? [`contato-sem-clinica:${audit.unscopedContact}`] : []),
       ...(audit.smallTargets.length ? [`alvo-menor-que-44px:${JSON.stringify(audit.smallTargets)}`] : []),
-      ...(audit.tinyText ? [`texto-menor-que-11px:${audit.tinyText}`] : []),
+      ...(audit.tinyText ? [`texto-menor-que-12px:${audit.tinyText}`] : []),
       ...(audit.mains !== 1 ? [`main-invalido:${audit.mains}`] : []),
       ...(audit.whatsapp < 1 ? ["cta-whatsapp-ausente"] : []),
       ...(audit.headingCount !== 1 ? [`h1-invalido:${audit.headingCount}`] : []),

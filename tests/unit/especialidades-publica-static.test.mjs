@@ -64,13 +64,13 @@ assert.match(app, /lazy\(\(\) => import\("@\/pages\/especialidades-premium"\)\)/
 assert.match(page, /<main id="main-content"/, "landmark principal próprio");
 assert.doesNotMatch(page, /role="region" aria-label="Especialidades/);
 
-// 7. Celular: rótulo visível, navegação própria, alvos de 44 px, texto >= 11 px.
+// 7. Celular: rótulo visível, navegação própria, alvos de 44 px, texto >= 12 px.
 assert.match(page, /<span className="sm:hidden">Recepção<\/span>/);
 assert.doesNotMatch(page, /sr-only sm:not-sr-only/);
 assert.match(page, /data-testid="especialidades-nav-celular"/);
 assert.doesNotMatch(page, /min-h-(?:9|10)\b/, "alvo de toque abaixo de 44 px");
 for (const [, px] of page.matchAll(/text-\[(\d+)px\]/g)) {
-  assert.ok(Number(px) >= 11, `texto de ${px}px é pequeno demais`);
+  assert.ok(Number(px) >= 12, `texto de ${px}px é pequeno demais`);
 }
 
 console.log("✓ /especialidades pública, contato pela recepção, cartões só para telas públicas");
