@@ -1318,10 +1318,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     ? "Apoio à prática clínica — revise resultados e condutas antes de registrar."
                     : "Ferramenta clínica de apoio — não substitui avaliação, diagnóstico ou conduta profissional."}
                 </span>
-                <span className="rounded-full border border-amber-400/45 bg-white/55 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.08em] text-amber-900 transition group-open:hidden dark:bg-white/5 dark:text-amber-100">
+                <span className="rounded-full border border-amber-400/45 bg-white/55 px-2 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-amber-900 transition group-open:hidden dark:bg-white/5 dark:text-amber-100">
                   Detalhes
                 </span>
-                <span className="hidden rounded-full border border-amber-400/45 bg-white/55 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.08em] text-amber-900 group-open:inline-flex dark:bg-white/5 dark:text-amber-100">
+                <span className="hidden rounded-full border border-amber-400/45 bg-white/55 px-2 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-amber-900 group-open:inline-flex dark:bg-white/5 dark:text-amber-100">
                   Recolher
                 </span>
               </summary>

@@ -88,7 +88,7 @@ export function PremiumVisualPanel({
           {action ? (
             <div className="mt-4 flex flex-wrap items-center gap-2">{action}</div>
           ) : null}
-          <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px] font-semibold uppercase tracking-[0.11em] text-muted-foreground">
+          <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold uppercase tracking-[0.11em] text-muted-foreground">
             <span
               className="h-1.5 w-1.5 rounded-full bg-amber-500"
               aria-hidden="true"
@@ -113,8 +113,8 @@ export function PremiumVisualPanel({
             aria-hidden="true"
           />
           <div className="absolute bottom-3 left-3 right-3 rounded-xl border border-white/30 bg-[hsl(214_76%_11%/0.76)] px-3 py-2 text-white shadow-lg backdrop-blur-md">
-            <p className="text-[10px] font-semibold">Dr. Jadson Fraga</p>
-            <p className="mt-0.5 text-[8px] uppercase tracking-[0.12em] text-amber-200">
+            <p className="text-[12px] font-semibold">Dr. Jadson Fraga</p>
+            <p className="mt-0.5 text-[11px] uppercase tracking-[0.12em] text-amber-200">
               Neuropediatra
             </p>
           </div>

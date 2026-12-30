@@ -82,7 +82,7 @@ export function Mascote({
             className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-l border-t border-white/70 bg-card/[0.85] dark:border-white/10"
             aria-hidden="true"
           />
-          <span className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-primary/10 bg-primary/[0.065] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.11em] text-primary">
+          <span className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-primary/10 bg-primary/[0.065] px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.11em] text-primary">
             <span className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--np-brand-gold))]" aria-hidden="true" />
             Dr. Jadson · guia do NeuroPed
           </span>
