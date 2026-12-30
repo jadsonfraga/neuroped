@@ -1,3 +1,4 @@
+import { retryIdempotentD1 } from "../_d1Retry";
 import type { PublicUser } from "../auth/_shared";
 import type { OperationsProviderChoice } from "../../../shared/operations";
 
@@ -154,7 +155,7 @@ const HARDENING_SCHEMA = [
 ] as const;
 
 export async function ensureOperationsHardeningSchema(db: D1Database): Promise<void> {
-  await db.batch(HARDENING_SCHEMA.map((sql) => db.prepare(sql)));
+  await retryIdempotentD1(() => db.batch(HARDENING_SCHEMA.map((sql) => db.prepare(sql))));
 }
 
 export type { OperationsProviderChoice };
