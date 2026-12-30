@@ -25,6 +25,7 @@ import {
   PRE_RETORNO_PRONTUARIO_ITEM_IDS,
   PRE_RETORNO_PRONTUARIO_TITLE,
 } from "@/lib/preRetornoProntuario";
+import { buildResumo } from "@/lib/preRetornoResumo";
 import { SaveToPatient } from "@/components/SaveToPatient";
 import { PreRetornoIllustration } from "@/components/illustrations/PreRetornoIllustration";
 
@@ -121,34 +122,6 @@ async function clearRecords(): Promise<void> {
 
 function buildRecord(data: Omit<PreRetornoRecord, "id" | "createdAt">): PreRetornoRecord {
   return { ...data, id: `pr-${crypto.randomUUID()}`, createdAt: new Date().toISOString() };
-}
-
-function listAlertas(record: PreRetornoRecord) {
-  const sintomasTratamento = record.sintomasTratamento || "";
-  const alertas = [
-    record.evolucao === "piorou" ? "Evolução geral relatada como piora." : "",
-    record.comportamento === "piorou" || record.comportamento === "oscilando" ? "Oscilação ou piora comportamental relatada." : "",
-    record.crises === "aumentou" || record.crises === "mudou padrão" ? "Mudança no padrão de crises relatada." : "",
-    record.medicacao.includes("suspendeu") || record.medicacao.includes("mudou") || record.medicacao.includes("efeitos") ? "Há ponto de atenção envolvendo uso de medicação." : "",
-    sintomasTratamento.trim() ? "Família descreveu sintomas ou efeitos percebidos durante o tratamento." : "",
-  ].filter(Boolean);
-  return alertas.length ? alertas.slice(0, 3) : ["Sem alerta crítico informado no formulário.", "Confirmar contexto escolar/terapêutico.", "Correlacionar relato com avaliação clínica."];
-}
-
-function listPositivos(record: PreRetornoRecord) {
-  const positivos = [
-    record.evolucao === "melhorou" ? "Família percebe melhora geral desde a última consulta." : "",
-    record.sono === "melhorou" ? "Sono relatado como melhor." : "",
-    record.escola === "melhorou" ? "Escola relatada como melhor." : "",
-    record.comunicacao === "melhorou" ? "Comunicação relatada como melhor." : "",
-  ].filter(Boolean);
-  return positivos.length ? positivos.slice(0, 3) : ["Família trouxe informações organizadas para o retorno.", "Há prioridade objetiva para a consulta.", "O registro facilita triagem pela recepção."];
-}
-
-function buildResumo(record: PreRetornoRecord) {
-  const alertas = listAlertas(record);
-  const positivos = listPositivos(record);
-  return `RESUMO PRÉ-RETORNO\n\nPaciente: ${record.paciente || "Não informado"}\nIdade: ${record.idade || "Não informada"}\nÚltima consulta: ${record.ultimaConsulta || "Não informada"}\nMotivo do retorno: ${record.motivo || "Não informado"}\n\nEvolução geral: ${record.evolucao || "Não informada"}\nSono: ${record.sono || "Não informado"}\nComportamento: ${record.comportamento || "Não informado"}\nEscola: ${record.escola || "Não informada"}\nAlimentação: ${record.alimentacao || "Não informada"}\nComunicação: ${record.comunicacao || "Não informada"}\nCrises, se aplicável: ${record.crises || "Não informado"}\nMedicação: ${record.medicacao || "Não informado"}\nSintomas/efeitos percebidos pela família: ${record.sintomasTratamento || "Não informado"}\n\nDúvida principal da família: ${record.duvida || "Não informada"}\nPrioridade da consulta de hoje: ${record.prioridade || "Não informada"}\n\nPontos de alerta:\n1. ${alertas[0] || "Revisar relato."}\n2. ${alertas[1] || "Correlacionar com contexto escolar/terapêutico."}\n3. ${alertas[2] || "Confirmar em consulta."}\n\nPontos positivos:\n1. ${positivos[0] || "Registro familiar organizado."}\n2. ${positivos[1] || "Família engajada."}\n3. ${positivos[2] || "Consulta pode iniciar com prioridade clara."}\n\nPerguntas estratégicas para o médico:\n1. Qual é a maior preocupação da família hoje?\n2. O que mais atrapalha a rotina em casa, escola ou terapias?\n\nInterpretação prudente:\n- relato familiar pré-consulta;\n- não substitui avaliação médica;\n- não define causalidade de sintomas relatados;\n- não orienta ajuste de dose sem avaliação médica;\n- correlacionar com exame clínico e contexto escolar/terapêutico.\n\nObservações livres:\n${record.observacoes || "- Sem observações adicionais."}`;
 }
 
 function FieldSelect({ label, value, onChange, options, id }: { label: string; value: string; onChange: (value: string) => void; options: string[]; id: string }) {
