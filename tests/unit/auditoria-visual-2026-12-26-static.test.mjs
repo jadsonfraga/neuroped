@@ -75,4 +75,15 @@ assert.match(planos, /const VENDA_ABERTA = false;/, "planos: venda fechada até 
 assert.match(planos, /\{VENDA_ABERTA \? \(<>[\s\S]*data-testid="plan-price"[\s\S]*data-testid="plan-coming-soon"/, "planos: preço só com venda aberta");
 assert.match(planos, /\{VENDA_ABERTA && \([\s\S]{0,80}<Link href="\/cadastro" data-testid="link-signup">/, "planos: Criar conta só com venda aberta");
 
+// 30/12/2026, decisão dele (opção 2): definição única "ferramenta clínica de apoio" nas telas do app.
+// Textos jurídicos (termos, termos de uso versionados) não foram reescritos aqui.
+const gate = read("client/src/components/AvisoLegalGate.tsx");
+assert.match(gate, /ferramenta clínica de apoio/, "aviso de entrada: definição única");
+assert.doesNotMatch(gate, /exclusivamente educativa\n\s*<\/strong>/, "aviso de entrada: sem 'exclusivamente educativa'");
+const layoutSrc = read("client/src/components/Layout.tsx");
+assert.match(layoutSrc, /"Ferramenta clínica de apoio — não substitui avaliação, diagnóstico ou conduta profissional\."/, "aviso do rodapé: definição única");
+assert.doesNotMatch(layoutSrc, /"Uso educativo — /, "aviso do rodapé: sem 'Uso educativo'");
+assert.match(read("client/src/pages/acessibilidade.tsx"), /NeuroPed — ferramenta clínica de apoio em neuropediatria\./, "acessibilidade: definição única");
+assert.match(read("client/src/pages/sobre-neuroped.tsx"), /<strong>ferramenta clínica de apoio<\/strong>/, "como funciona: definição única");
+
 console.log("✓ auditoria visual 26/12: pré-retorno em branco, bloco de equipe protegido, acentos, checkbox login da família, sem main aninhado e selo livre");

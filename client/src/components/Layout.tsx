@@ -1303,7 +1303,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           {/* O aviso segue a área aberta ou profissional, sem chamar prontuário de uso educativo. */}
           <aside
             role="note"
-            aria-label={isClinicalNotice ? "Aviso de apoio à prática clínica" : "Aviso de finalidade educativa"}
+            aria-label={isClinicalNotice ? "Aviso de apoio à prática clínica" : "Aviso de ferramenta clínica de apoio"}
             className="np-legal-disclosure mt-8 rounded-2xl border border-amber-300/55 bg-amber-50/75 px-3.5 py-3 text-amber-950 shadow-sm dark:border-amber-800/45 dark:bg-amber-950/25 dark:text-amber-100"
           >
             <details className="group">
@@ -1314,7 +1314,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <span className="flex-1">
                   {isClinicalNotice
                     ? "Apoio à prática clínica — revise resultados e condutas antes de registrar."
-                    : "Uso educativo — não substitui avaliação, diagnóstico ou conduta profissional."}
+                    : "Ferramenta clínica de apoio — não substitui avaliação, diagnóstico ou conduta profissional."}
                 </span>
                 <span className="rounded-full border border-amber-400/45 bg-white/55 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.08em] text-amber-900 transition group-open:hidden dark:bg-white/5 dark:text-amber-100">
                   Detalhes
@@ -1333,8 +1333,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   </>
                 ) : (
                   <>
-                    O NeuroPed é uma ferramenta de{" "}
-                    <strong className="font-semibold">informação e educação</strong>.
+                    O NeuroPed é uma{" "}
+                    <strong className="font-semibold">ferramenta clínica de apoio</strong>.
                     Não é dispositivo médico e não realiza diagnóstico, prescrição
                     ou tratamento. O conteúdo não estabelece relação médico-paciente
                     e não substitui consulta, avaliação ou conduta de profissional
