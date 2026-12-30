@@ -142,10 +142,19 @@ test("jogos: atividade livre, sem guardar nem enviar dados (direto ou por import
   for (const origem of importsDe(arquivos.pagina)) {
     assert.ok(
       origem === "react" || origem === "lucide-react" || origem === "wouter" || origem.startsWith("@assets/images/")
-        || origem === "@/features/brincando/jogos",
+        || origem === "@/features/brincando/jogos" || origem === "@/features/brincando/OuvirPergunta",
       `página importou módulo que pode guardar ou enviar dados: ${origem}`,
     );
   }
+  // "Ouvir a pergunta" (NOVO): o botão só pode importar React, ícones e as regras puras.
+  const ouvirTela = read("client/src/features/brincando/OuvirPergunta.tsx");
+  const ouvirRegras = read("client/src/features/brincando/ouvir.ts");
+  for (const padrao of PROIBIDAS) {
+    assert.doesNotMatch(ouvirTela, padrao, `OuvirPergunta: ${padrao}`);
+    assert.doesNotMatch(ouvirRegras, padrao, `ouvir: ${padrao}`);
+  }
+  assert.deepEqual(importsDe(ouvirTela).sort(), ["@/features/brincando/ouvir", "lucide-react", "react"]);
+  assert.deepEqual(importsDe(ouvirRegras), [], "regras da voz não importam nada");
   assert.match(arquivos.jogos, /aria-live="polite"/);
 });
 
