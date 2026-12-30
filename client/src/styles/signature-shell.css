@@ -82,6 +82,17 @@ img {
   transform: none !important;
 }
 
+/* Assinatura decorativa da Sobre: a imagem foi reduzida para 480x123 px para
+   não servir de fac-símile, e a página pede no máximo 320px. A regra acima
+   (max-width: 100%) vencia o utilitário max-w-[320px] e esticava a
+   assinatura até a largura do cartão (~900px no desktop). Seletor duplo
+   para vencer a regra genérica em qualquer ordem (auditoria geral 29/12). */
+.no-zoom-media.np-signature-decorative {
+  max-width: 320px;
+  height: auto;
+  max-height: none;
+}
+
 .asset-proportion-box.cover-soft img,
 .cover-soft.no-zoom-media {
   object-fit: cover;

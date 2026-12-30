@@ -191,7 +191,12 @@ export default function MissaoSaudePage() {
                     <div className="missao-station-card__visual"><img src={station.image} alt={station.imageAlt} /><span>0{index + 1}</span></div>
                     <div className="missao-station-card__body">
                       <p>{station.eyebrow}</p><h3>{station.title}</h3><span>{station.description}</span>
-                      <button type="button" className="missao-station-card__button" onClick={() => selectStation(station.id)}>
+                      <button
+                        type="button"
+                        className="missao-station-card__button"
+                        onClick={() => selectStation(station.id)}
+                        aria-label={`${done ? "Revisitar" : "Entrar na"} estação ${index + 1}: ${station.title}`}
+                      >
                         {done ? <><CheckCircle2 aria-hidden="true" /> Revisitar estação</> : <>Entrar na estação <ArrowRight aria-hidden="true" /></>}
                       </button>
                     </div>

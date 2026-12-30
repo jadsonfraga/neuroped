@@ -2,6 +2,7 @@ import { GUIDED_ACTIVITY_ROUTE, guidedActivities, guidedActivityHref, supplement
 import type { LucideIcon } from "lucide-react";
 import { LEGACY_DIRECT_TEST_REDIRECTS } from "@/data/legacyInstrumentRoutes";
 import {
+  Accessibility,
   Activity,
   Baby,
   Gamepad2,
@@ -454,7 +455,7 @@ const baseNavSections: NavSection[] = [
       { href: "/missao-saude", label: "Missão Saúde", icon: HeartPulse },
       { href: "/portal-familia/acesso", label: "Política de acesso", icon: KeyRound },
       { href: "/ajuda", label: "Ajuda", icon: HelpCircle },
-      { href: "/acessibilidade", label: "Acessibilidade", icon: KeyRound },
+      { href: "/acessibilidade", label: "Acessibilidade", icon: Accessibility },
       { href: "/sobre", label: "Sobre", icon: ShieldCheck },
       { href: "/sobre-neuroped", label: "Sobre o NeuroPed", icon: ShieldCheck },
       { href: "/qualidade", label: "Qualidade", icon: ShieldCheck },

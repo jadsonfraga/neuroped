@@ -65,7 +65,7 @@ export default function AcessibilidadePage() {
 
       <Card>
         <CardContent className="p-5">
-          <h2 className="text-sm font-bold mb-3">Status de conformidade</h2>
+          <h2 className="text-sm font-bold mb-3">Situação de conformidade</h2>
           <div className="space-y-2">
             {CONFORMIDADE.map((c) => (
               <div key={c.label} className="flex items-start gap-2.5">
