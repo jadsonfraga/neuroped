@@ -47,7 +47,7 @@ assert.match(css, /\.dark\s*\{[\s\S]*?--primary:\s*172\s+44%\s+57%/, "dark mode 
 
 assert.match(css, /#main-content > \.sticky\s*\{[\s\S]*?display:\s*none\s*!important;/,
   "barra visual duplicada de fluxo deve permanecer removida");
-const legalRootMatch = css.match(/#main-content aside\[aria-label="Aviso de finalidade educativa"\]\s*\{([^}]*)\}/);
+const legalRootMatch = css.match(/#main-content aside\[aria-label="Aviso de ferramenta clínica de apoio"\]\s*\{([^}]*)\}/);
 assert.ok(legalRootMatch, "aviso legal deve continuar presente, apenas reestilizado como rodapé");
 assert.doesNotMatch(legalRootMatch[1], /display:\s*none/i,
   "aviso legal raiz não pode ser escondido");

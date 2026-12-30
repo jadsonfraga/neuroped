@@ -12,7 +12,8 @@ export function hasAcceptedLegalNotice(): boolean {
 
 /**
  * Aceite único de ciência na PRIMEIRA visita: registra que o usuário viu e
- * entendeu que o app tem finalidade exclusivamente educativa. Guarda a ciência
+ * entendeu que o app é uma ferramenta clínica de apoio (definição única
+ * escolhida pelo Dr. Jadson em 30/12/2026). Guarda a ciência
  * (com data) no navegador. Não é imunidade legal — é uma camada de comunicação
  * e registro de ciência do usuário.
  */
@@ -119,10 +120,10 @@ export function AvisoLegalGate({ onAccepted }: AvisoLegalGateProps) {
         </h1>
         <p className="mt-2 text-center text-[13px] leading-relaxed text-muted-foreground">
           O <strong className="font-semibold text-foreground">NeuroPed</strong>{" "}
-          tem finalidade
+          é uma
           <strong className="font-semibold text-foreground">
             {" "}
-            exclusivamente educativa
+            ferramenta clínica de apoio
           </strong>
           . Não é dispositivo médico e{" "}
           <strong className="font-semibold text-foreground">
