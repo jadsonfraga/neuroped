@@ -179,7 +179,9 @@ function localDaysAgo(days: number): string {
   const nowLocal = nowInProviderTimezone("America/Recife");
   const base = new Date(`${nowLocal}:00Z`);
   base.setUTCDate(base.getUTCDate() - days);
-  return base.toISOString().slice(0, 16);
+  // Hora fixa: com a hora atual, um teste rodado às 23:59 de Recife criava
+  // início igual ao fim (23:59) e a tabela recusava a consulta.
+  return `${base.toISOString().slice(0, 10)}T10:00`;
 }
 
 // ── Código da reserva perde a validade 30 dias depois do horário ──
