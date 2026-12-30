@@ -47,6 +47,7 @@ export const PUBLIC_ROUTES = [
   "/qualidade", // Qualidade e segurança: página institucional (princípios e fotos aprovadas); o painel interno de auditoria de assets segue restrito ao admin na própria página
   "/sobre", // Sobre
   "/servicos-clinica", // Serviços institucionais do NeuroPed SDG
+  "/especialidades", // Especialidades atendidas (decisão do autor, 30/12/2026): página institucional, contato pela recepção, sem autoagendamento nem dado clínico
   "/termos", // Termos de uso e aviso legal público
   "/termos-de-uso", // Termos de Uso da assinatura (versionados, aceitos no cadastro)
   "/privacidade", // Política de Privacidade (versionada, aceita no cadastro)

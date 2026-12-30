@@ -65,6 +65,10 @@ const MUST_BE_PUBLIC = [
   // institucional de princípios e fotos aprovadas; o painel interno de
   // auditoria de assets segue restrito ao admin dentro da própria página.
   "/qualidade",
+  // Especialidades (decisão do autor, 30/12/2026): página institucional das
+  // áreas atendidas. Nenhum dado clínico; o próximo passo é o contato com a
+  // recepção, que é quem agenda (paciente nunca se autoagenda).
+  "/especialidades",
   // Termos de Uso da assinatura e Política de Privacidade: quem vai se cadastrar
   // precisa lê-los antes de existir uma conta. Texto institucional, sem dado clínico.
   "/termos-de-uso", "/privacidade",

@@ -14,7 +14,8 @@ import {
  * se App.tsx ganhar uma rota que não esteja nesta lista.
  *
  * "/documentos" e "/especialidades" são resolvidas dentro de not-found.tsx
- * (com guarda própria) e por isso constam aqui.
+ * ("/documentos" com guarda própria; "/especialidades" é pública desde
+ * 30/12/2026 e tem rota explícita em App.tsx que aponta para not-found.tsx).
  */
 export const KNOWN_ROUTE_PATTERNS: readonly string[] = [
   "/",

@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { brandAssets } from "@/components/BrandAssets";
+import { isPublicRoute } from "@/lib/publicRoutes";
 import kidsMascot from "@assets/images/dr-fraga-kids/mascote-640.webp";
 
 interface Specialty {
@@ -163,8 +164,8 @@ function BrandHeader() {
           href="#/agendar"
           className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-2xl border border-amber-200/55 bg-gradient-to-b from-amber-300 to-amber-500 px-4 py-2 text-[12px] font-bold text-[hsl(214_76%_11%)] shadow-lg lg:ml-1"
         >
-          <CalendarDays className="h-4 w-4" />
-          <span className="sr-only sm:not-sr-only">Agendar consulta</span>
+          <MessageCircle className="h-4 w-4" />
+          <span className="sr-only sm:not-sr-only">Falar com a recepção</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </a>
       </div>
@@ -200,11 +201,15 @@ function SpecialtyCard({ specialty }: { specialty: Specialty }) {
       <p className="mt-3 flex-1 text-[11px] leading-relaxed text-muted-foreground">
         {specialty.description}
       </p>
+      {/* Página pública: o cartão só leva a uma tela que a família consegue
+          abrir. Telas da equipe (com login) viram contato com a recepção. */}
       <a
-        href={specialty.href}
+        href={isPublicRoute(specialty.href) ? specialty.href : "#/agendar"}
+        data-testid="especialidade-saiba-mais"
         className={`mt-3 inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-[11px] font-semibold transition hover:bg-background/65 ${specialty.button}`}
       >
-        Saiba mais <ArrowRight className="h-3.5 w-3.5" />
+        {isPublicRoute(specialty.href) ? "Saiba mais" : "Tirar dúvidas com a recepção"}{" "}
+        <ArrowRight className="h-3.5 w-3.5" />
       </a>
     </article>
   );
@@ -362,20 +367,23 @@ export default function EspecialidadesPremiumPage() {
                 <div className="relative z-10 max-w-[14.5rem]">
                   <p className="text-[8px] font-semibold uppercase tracking-[0.15em] text-amber-300">Próximo passo</p>
                   <h2 className="mt-1.5 text-xl font-semibold leading-tight" style={{ fontFamily: "var(--font-display)" }}>
-                    Agende a consulta do seu filho
+                    Fale com a recepção
                   </h2>
                   <p className="mt-1.5 text-[10px] leading-relaxed text-white/70">
                     Tempo para escuta, avaliação clínica e definição responsável dos próximos passos.
                   </p>
+                  <p className="mt-1 text-[10px] leading-relaxed text-white/70">
+                    Deixe seu contato: a recepção retorna e combina o horário com você.
+                  </p>
                 </div>
                 <div className="relative z-10 mt-3 space-y-2 pr-4">
                   <a href="#/agendar" className="flex min-h-10 items-center justify-between rounded-xl bg-gradient-to-b from-rose-600 to-rose-800 px-3 py-2 text-xs font-semibold shadow-lg">
-                    <span className="inline-flex items-center gap-2"><CalendarDays className="h-3.5 w-3.5" />Agendar consulta</span>
+                    <span className="inline-flex items-center gap-2"><CalendarDays className="h-3.5 w-3.5" />Pedir contato da recepção</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </a>
                   {/* emerald-500→700 media ~3,67:1 com texto branco (abaixo do
                       mínimo AA 4,5:1) — o mesmo tom mais escuro que o botão
-                      "Agendar consulta" já usa (rose-600→800) ao lado. */}
+                      botão de contato da recepção já usa (rose-600→800) ao lado. */}
                   <a href={whatsAppHref} target="_blank" rel="noreferrer" className="flex min-h-10 items-center justify-between rounded-xl bg-gradient-to-b from-emerald-600 to-emerald-800 px-3 py-2 text-xs font-semibold shadow-lg">
                     <span className="inline-flex items-center gap-2"><MessageCircle className="h-3.5 w-3.5" />Falar no WhatsApp</span>
                     <ArrowRight className="h-3.5 w-3.5" />
