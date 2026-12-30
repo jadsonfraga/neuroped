@@ -14,6 +14,7 @@ import {
 import type { EvolutionChart } from "@shared/family-evolution";
 import { prepareFamilyUpload } from "@/lib/familyUploadPrep";
 import { localIsoDate } from "@/lib/clinicalDate";
+import { PUBLIC_IDENTITY } from "@shared/public-identity";
 
 /**
  * Área da família — login de 6 meses gerado na consulta.
@@ -436,8 +437,17 @@ export default function AreaFamiliaPage() {
             </Button>
             <p className="text-xs text-muted-foreground">
               Este espaço não marca consultas. Para agendar ou remarcar, fale
-              com a recepção da clínica pelo WhatsApp. Em emergência, ligue 192
-              (SAMU).
+              com a recepção da clínica pelo{" "}
+              <a
+                href={PUBLIC_IDENTITY.whatsappHref}
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-primary underline underline-offset-2"
+                data-testid="area-familia-whatsapp"
+              >
+                WhatsApp {PUBLIC_IDENTITY.whatsappDisplay}
+              </a>
+              . Em emergência, ligue 192 (SAMU).
             </p>
             <a
               href="#/portal-familia"

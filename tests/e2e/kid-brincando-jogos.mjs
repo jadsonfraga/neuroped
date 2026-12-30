@@ -7,6 +7,7 @@
 //   E · Redução de movimento: cartas sem transição, dica sem piscar e balão do Respira, Herói parado.
 //   F · 404 → outra página: a aba fica com o título da página nova (CAA → 404 → Marcos).
 //   G · Missão Saúde: o cartaz do fim do percurso aparece inteiro.
+//   H · Missão Saúde: percorrer as três estações não lê nem grava armazenamento e não chama a rede (auditoria geral 29/12).
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
@@ -320,6 +321,28 @@ await scenario("G · Missão Saúde: cartaz do fim do percurso inteiro", PHONE, 
   for (const fit of await page.locator(".missao-station-card__visual img").evaluateAll(els => els.map(el => getComputedStyle(el).objectFit))) {
     assert.equal(fit, "contain", "cartaz da estação sem recorte");
   }
+});
+
+await scenario("H · Missão Saúde: as três estações sem armazenamento nem rede", PHONE, async ({ page, watch, assertNothingKept }) => {
+  await page.goto(`${server.origin}/#/missao-saude`);
+  await page.getByRole("heading", { name: /pequenas explorações/i }).waitFor();
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1500);
+  await watch(true);
+  await page.getByRole("button", { name: "Entrar na estação 1: Corpo em descoberta" }).click();
+  await page.getByRole("button", { name: /passos curiosos/i }).click();
+  await page.getByRole("button", { name: /voltar ao mapa/i }).click();
+  await page.getByRole("button", { name: /estação 2: Uma conversa por vez/ }).click();
+  await page.getByRole("button", { name: /mover .* para baixo/i }).first().click();
+  await page.getByRole("button", { name: /marcar minha exploração/i }).click();
+  await page.getByRole("button", { name: /voltar ao mapa/i }).click();
+  await page.getByRole("button", { name: /estação 3: Ritmo que acolhe/ }).click();
+  await page.getByRole("button", { name: /guardar esta ideia/i }).click();
+  await page.getByRole("button", { name: /voltar ao mapa/i }).click();
+  await page.getByRole("heading", { name: /toda descoberta merece espaço/i }).waitFor();
+  await page.waitForTimeout(300);
+  await assertNothingKept("Missão Saúde");
+  await watch(false);
 });
 
 await browser.close();
