@@ -56,7 +56,7 @@ const specialties: Specialty[] = [
     title: "Epilepsia",
     subtitle: "Diagnóstico e acompanhamento",
     description:
-      "Seguimento neuropediátrico integrando história clínica, semiologia das crises, EEG e evolução funcional.",
+      "Seguimento neuropediátrico integrando história clínica, semiologia das crises e evolução funcional.",
     href: "#/epilepsia",
     icon: Activity,
     tone: "from-rose-50 to-card dark:from-rose-950/20",

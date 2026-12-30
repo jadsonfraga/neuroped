@@ -43,6 +43,9 @@ assert.doesNotMatch(page, /wa\.me\/|9109|25227|instagram\.com/,
 assert.doesNotMatch(page, /fetch\(|apiRequest|useQuery|localStorage|sessionStorage/,
   "página pública não busca nem guarda dado");
 assert.doesNotMatch(page, /nesplora/i);
+// EEG não é serviço da clínica (decisão do autor, 30/12/2026): a página pública não o cita.
+assert.doesNotMatch(page, /\bEEG\b/, "a página pública de Especialidades não cita EEG");
+assert.match(page, /semiologia das crises e evolução funcional\./, "cartão de Epilepsia mantém o resto do texto");
 
 // 5. Contato preso à recepção do NeuroPed SDG (auditoria da #2132): nenhum
 //    link leva ao diretório geral de profissionais.
