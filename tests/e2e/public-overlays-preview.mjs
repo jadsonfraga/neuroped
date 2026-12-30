@@ -42,7 +42,7 @@ try {
       await tour.getByText(new RegExp("passo " + i + " de 6", "i")).waitFor();
       const rect = await tour.boundingBox();
       assert.ok(rect && rect.y >= 0 && rect.y + rect.height <= height + 0.5, "Tour fora da janela em " + width);
-      await tour.getByRole("button", { name: "Fechar a tour" }).click({ trial: true });
+      await tour.getByRole("button", { name: "Fechar o tour" }).click({ trial: true });
       if (i === 2 || i === 5) {
         const scene = tour.locator(".pt-stage");
         const result = await scene.evaluate(stage => {

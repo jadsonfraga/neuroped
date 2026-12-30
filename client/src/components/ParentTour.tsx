@@ -245,7 +245,7 @@ export function ParentTour({ open, onClose }: ParentTourProps) {
             ref={closeRef}
             type="button"
             onClick={finish}
-            aria-label="Fechar a tour"
+            aria-label="Fechar o tour"
             className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -273,7 +273,7 @@ export function ParentTour({ open, onClose }: ParentTourProps) {
             <button
               type="button"
               onClick={finish}
-              aria-label="Pular a tour"
+              aria-label="Pular o tour"
               className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-muted-foreground transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Pular

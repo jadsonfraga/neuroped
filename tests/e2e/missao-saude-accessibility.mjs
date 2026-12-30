@@ -56,8 +56,8 @@ try {
   await page.getByRole("button", { name: /voltar ao mapa/i }).click();
 
   await page.getByRole("heading", { name: /toda descoberta merece espaço/i }).waitFor();
-  assert.equal(await page.getByRole("link", { name: /falar com a secretaria ia/i }).count(), 1, "resultado deve oferecer encaminhamento administrativo");
-  assert.equal(await page.getByRole("link", { name: /ver horários/i }).count(), 1, "resultado deve oferecer acesso à agenda pública");
+  assert.equal(await page.getByRole("link", { name: /falar com a recepção/i }).count(), 1, "resultado deve oferecer encaminhamento administrativo");
+  assert.equal(await page.getByRole("link", { name: /entrar na lista de espera/i }).count(), 1, "resultado deve levar à lista de espera, sem prometer horário");
 
   const axe = await new AxeBuilder({ page }).analyze();
   assert.deepEqual(axe.violations, [], `violações axe: ${axe.violations.map((item) => item.id).join(", ")}`);

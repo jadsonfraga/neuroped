@@ -2,7 +2,7 @@
  * Estilo Missão Saúde: editorial infantil calmo, com cartões orgânicos em petróleo,
  * lavanda e menta. A interação é sempre educativa, local e sem coleta clínica.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -124,8 +124,26 @@ export default function MissaoSaudePage() {
     () => STATIONS.find((station) => station.id === activeStation) ?? null,
     [activeStation],
   );
+  const mainRef = useRef<HTMLElement>(null);
+  const openedOnce = useRef(false);
   const stars = completed.length;
   const isComplete = completed.length === STATIONS.length;
+
+  // Entrar ou sair de uma estação troca a tela inteira. Sem isto, a rolagem e o
+  // foco ficavam onde estava o botão, e o começo da estação ou o fim do
+  // percurso aparecia fora da tela.
+  useEffect(() => {
+    if (!openedOnce.current) {
+      if (activeStation) openedOnce.current = true;
+      else return;
+    }
+    const target = activeStation ? "missao-estacao-title" : isComplete ? "missao-finish-title" : "missao-estacoes-title";
+    const heading = mainRef.current?.querySelector<HTMLElement>(`#${target}`);
+    heading?.focus({ preventScroll: true });
+    (activeStation ? heading?.closest("section") : heading?.closest("section, .missao-section-heading"))?.scrollIntoView({ block: "start" });
+    // Só a troca de tela move o foco; concluir dentro da estação não move.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeStation]);
 
   function completeStation(station: StationId, message: string) {
     setCompleted((current) => current.includes(station) ? current : [...current, station]);
@@ -158,7 +176,7 @@ export default function MissaoSaudePage() {
         <a className="missao-header__back" href="#/familia"><Home aria-hidden="true" />Famílias</a>
       </header>
 
-      <main id="missao-conteudo" className="missao-main" tabIndex={-1}>
+      <main ref={mainRef} id="missao-conteudo" className="missao-main" tabIndex={-1}>
         <section className="missao-hero" aria-labelledby="missao-title">
           <div className="missao-hero__copy">
             <p className="missao-eyebrow"><Sparkles aria-hidden="true" /> Percurso educativo</p>
@@ -180,7 +198,7 @@ export default function MissaoSaudePage() {
         {!active && (
           <section className="missao-stations" aria-labelledby="missao-estacoes-title">
             <div className="missao-section-heading">
-              <div><p className="missao-kicker">Três estações</p><h2 id="missao-estacoes-title">Escolha um ponto de partida</h2></div>
+              <div><p className="missao-kicker">Três estações</p><h2 id="missao-estacoes-title" tabIndex={-1}>Escolha um ponto de partida</h2></div>
               <p>Você pode entrar, sair e retornar a qualquer estação. Cada passo é apenas um convite para experimentar.</p>
             </div>
             <div className="missao-station-grid">
@@ -211,7 +229,7 @@ export default function MissaoSaudePage() {
           <section className={`missao-workspace missao-workspace--${active.color}`} aria-labelledby="missao-estacao-title">
             <button type="button" className="missao-back" onClick={() => { setActiveStation(null); setAnnouncement("Você voltou ao mapa de estações."); }}><ArrowLeft aria-hidden="true" /> Voltar ao mapa</button>
             <div className="missao-workspace__grid">
-              <aside className="missao-workspace__aside"><img src={active.image} alt={active.imageAlt} /><p>{active.eyebrow}</p><h2 id="missao-estacao-title">{active.title}</h2><span>{active.description}</span></aside>
+              <aside className="missao-workspace__aside"><img src={active.image} alt={active.imageAlt} /><p>{active.eyebrow}</p><h2 id="missao-estacao-title" tabIndex={-1}>{active.title}</h2><span>{active.description}</span></aside>
               <div className="missao-workspace__activity">
                 <p className="missao-kicker">Seu experimento</p><h3>{active.prompt}</h3>
                 {active.id === "movimento" && (
@@ -219,7 +237,7 @@ export default function MissaoSaudePage() {
                     {MOVEMENT_CHOICES.map((choice) => <button key={choice.id} type="button" aria-pressed={movementChoice === choice.id} className={movementChoice === choice.id ? "is-selected" : ""} onClick={() => { setMovementChoice(choice.id); completeStation("movimento", `Você escolheu ${choice.title}. Uma estrela de exploração foi adicionada.`); }}><strong>{choice.title}</strong><span>{choice.detail}</span></button>)}
                   </div>
                 )}
-                {active.id === "comunicacao" && <><StationSequence items={conversation} label="Sequência de comunicação" onMove={(index, direction) => setConversation((items) => moveItem(items, index, direction))} /><button type="button" className="missao-confirm" onClick={() => completeStation("comunicacao", "Seu roteiro de conversa foi registrado somente nesta sessão. Uma estrela de exploração foi adicionada.")}>Marcar minha exploração <Star aria-hidden="true" /></button></>}
+                {active.id === "comunicacao" && <><StationSequence items={conversation} label="Sequência de comunicação" onMove={(index, direction) => setConversation((items) => moveItem(items, index, direction))} /><button type="button" className="missao-confirm" onClick={() => completeStation("comunicacao", "Seu roteiro de conversa fica somente nesta tela. Uma estrela de exploração foi adicionada.")}>Marcar minha exploração <Star aria-hidden="true" /></button></>}
                 {active.id === "rotina" && <><StationSequence items={routine} label="Sequência de rotina" onMove={(index, direction) => setRoutine((items) => moveItem(items, index, direction))} /><button type="button" className="missao-confirm" onClick={() => completeStation("rotina", "Seu ritual de encerramento está pronto para inspirar uma conversa. Uma estrela de exploração foi adicionada.")}>Guardar esta ideia <HeartHandshake aria-hidden="true" /></button></>}
                 {completed.includes(active.id) && <p className="missao-complete-note"><CheckCircle2 aria-hidden="true" /> Estação explorada. Você pode ajustar suas escolhas ou seguir para outra.</p>}
               </div>
@@ -230,7 +248,7 @@ export default function MissaoSaudePage() {
         {isComplete && !active && (
           <section className="missao-finish" aria-labelledby="missao-finish-title">
             <img src="/missao-saude/media/marcos-desenvolvimento.jpg" alt="Cartaz educativo sobre marcos do desenvolvimento." />
-            <div><p className="missao-kicker">Mapa concluído</p><h2 id="missao-finish-title">Toda descoberta merece espaço.</h2><p>Este percurso não substitui acompanhamento profissional nem interpreta habilidades. Se quiser conversar sobre cuidado, desenvolvimento ou uma necessidade da família, a equipe pode orientar os próximos passos.</p><div className="missao-finish__actions"><a href="#/marcacao"><CircleHelp aria-hidden="true" /> Falar com a Secretaria IA</a><a href="#/marcacao"><CalendarDays aria-hidden="true" /> Ver horários</a><button type="button" onClick={restartMission}><RotateCcw aria-hidden="true" /> Recomeçar</button></div></div>
+            <div><p className="missao-kicker">Mapa concluído</p><h2 id="missao-finish-title" tabIndex={-1}>Toda descoberta merece espaço.</h2><p>Este percurso não substitui acompanhamento profissional nem interpreta habilidades. Se quiser conversar sobre cuidado, desenvolvimento ou uma necessidade da família, a equipe pode orientar os próximos passos.</p><div className="missao-finish__actions"><a href="#/marcacao"><CircleHelp aria-hidden="true" /> Falar com a recepção</a><a href="#/marcacao"><CalendarDays aria-hidden="true" /> Entrar na lista de espera</a><button type="button" onClick={restartMission}><RotateCcw aria-hidden="true" /> Recomeçar</button></div></div>
           </section>
         )}
 

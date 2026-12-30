@@ -28,8 +28,12 @@ function currentHashTarget(path: string): string {
   const queryIndex = raw.indexOf("?");
   const hashQuery = queryIndex >= 0 ? raw.slice(queryIndex) : "";
   if (hashQuery) return `${path}${hashQuery}`;
-  const search = window.location.search;
-  return search ? `${path}${search}` : path;
+  // O `next` de um login anterior fica na URL enquanto a pessoa navega sem
+  // entrar. Reaproveitá-lo aninhava um destino dentro do outro a cada rota.
+  const params = new URLSearchParams(window.location.search);
+  params.delete("next");
+  const search = params.toString();
+  return search ? `${path}?${search}` : path;
 }
 
 /**

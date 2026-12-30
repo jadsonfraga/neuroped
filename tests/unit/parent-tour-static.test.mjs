@@ -62,7 +62,7 @@ assert.match(component, /aria-label/, "controles com rótulo acessível");
 assert.match(css, /prefers-reduced-motion/, "animação precisa respeitar prefers-reduced-motion");
 assert.match(familia, /ParentTour/, "a página das famílias precisa montar a tour");
 assert.match(familia, /hasSeenParentTour/, "a abertura automática depende de ainda não ter visto");
-assert.match(familia, /Rever a tour/, "precisa existir o botão de rever a tour");
+assert.match(familia, /Rever o tour/, "precisa existir o botão de rever a tour");
 assert.match(familia, /markParentTourSeen/, "fechar/pular/concluir marca como vista");
 
 // --- Vídeo/cena: cada passo tem cena animada própria e a marca do Dr. Jadson aparece ---
