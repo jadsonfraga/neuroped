@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 
 // 1. Pré-retorno: nada pré-preenchido vira relato da família no resumo.
-const pre = read("client/src/pages/pre-retorno.tsx");
+// O texto do resumo mora em lib/preRetornoResumo.ts desde 30/12/2026; a página continua sendo lida.
+const pre = read("client/src/pages/pre-retorno.tsx") + "\n" + read("client/src/lib/preRetornoResumo.ts");
 for (const setter of ["Anos", "Meses", "Evolucao", "Sono", "Comportamento", "Escola", "Alimentacao", "Comunicacao", "Crises", "Medicacao"]) {
   assert.match(pre, new RegExp(`set${setter}\\] = useState\\(""\\)`), `pré-retorno: ${setter} deve começar em branco`);
 }
