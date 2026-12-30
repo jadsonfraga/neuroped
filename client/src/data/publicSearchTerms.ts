@@ -22,6 +22,9 @@ export const PUBLIC_SEARCH_TERMS: Readonly<Record<string, readonly string[]>> = 
     "Orientação aos pais", "TDAH", "Autismo", "TEA", "Ansiedade", "Depressão", "Epilepsia", "Atraso de linguagem",
     "Fala", "Dificuldade de aprendizagem", "Escola", "TOD", "Tiques", "Tourette", "Sono", "Seletividade alimentar",
     "Alimentação", "Enurese", "Xixi na cama",
+    // Decisão de 30/12/2026: as duas palavras levam aos temas já publicados
+    // nesta página (comportamento/TOD e epilepsia, com a orientação de crise).
+    "Birra", "Comportamento", "Convulsão", "Crise convulsiva",
   ],
   "/marcos-desenvolvimento": ["Marcos", "Desenvolvimento do bebê", "Idade corrigida", "Prematuro"],
   "/caa": ["Fala", "Comunicação alternativa", "Pictogramas", "Prancha de comunicação"],

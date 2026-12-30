@@ -95,7 +95,7 @@ export function PremiumVisualPanel({
             />
             <span className="text-amber-700 dark:text-amber-300">NeuroPed SDG</span>
             <span aria-hidden="true">·</span>
-            <span>Neuropediatria infantil</span>
+            <span>Neuropediatria</span>
           </div>
         </div>
 
