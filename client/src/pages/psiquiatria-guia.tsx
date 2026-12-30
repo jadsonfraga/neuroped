@@ -172,7 +172,7 @@ export default function PsiquiatriaGuiaPage() {
           </div>
         </div>
         <h1 className="text-xl font-bold text-foreground" data-testid="text-page-title">
-          Guia de Psiquiatria Infantil
+          Guia de Saúde Mental Infantil
         </h1>
         <p className="text-sm text-muted-foreground max-w-lg mx-auto leading-relaxed">
           Resumos clínicos de {totalTopics} transtornos psiquiátricos pediátricos: critérios DSM-5, diagnóstico diferencial, tratamento e pérolas clínicas.

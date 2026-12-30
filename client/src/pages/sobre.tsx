@@ -103,7 +103,7 @@ export default function SobrePage() {
           </div>
           <div className="min-w-0">
             <Badge className="mb-1 max-w-full whitespace-normal border-amber-500/30 bg-amber-500/20 text-amber-600 dark:text-amber-400">
-              <Star className="mr-1 h-3 w-3" /> Neuropediatria infantil em Petrolina
+              <Star className="mr-1 h-3 w-3" /> Neuropediatria em Petrolina
             </Badge>
             <h1 className="text-xl font-bold text-foreground">{PUBLIC_IDENTITY.doctorName}</h1>
           </div>
