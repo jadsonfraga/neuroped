@@ -16,7 +16,10 @@ const app = readFileSync("client/src/App.tsx", "utf8");
 assert.ok(!app.includes("MobilePrimaryDock"), "o app não pode montar a barra inferior");
 const finish = readFileSync("client/src/styles/app-store-finish.css", "utf8");
 
-assert.match(layout, /min-w-0 truncate whitespace-nowrap text-xs">Buscar escala/);
+// O rótulo agora varia (área clínica x páginas das famílias, auditoria 29/12);
+// o que não pode voltar é a quebra em duas linhas.
+assert.match(layout, /min-w-0 truncate whitespace-nowrap text-xs">\{searchLabel\}/);
+assert.match(layout, /searchLabel = isPublicRoute\(location\) \? "Buscar no NeuroPed" : "Buscar escala, teste ou módulo"/);
 assert.match(layout, /shrink-0 whitespace-nowrap[^"]*">\s*Ctrl\+?\s?K/);
 // Herói, tile, conexão e rail usam o mesmo Link; aria-current pertence
 // somente ao link, e não também ao cartão aninhado. A E2E cobre unicidade.
