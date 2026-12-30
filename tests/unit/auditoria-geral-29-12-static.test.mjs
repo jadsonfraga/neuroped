@@ -97,13 +97,11 @@ for (const file of seen) {
 }
 assert.ok(seen.size >= KID_ENTRIES.length, "a varredura precisa passar pelas páginas infantis");
 
-// ── 2. Assinatura decorativa no tamanho pedido pela página ──────────────────
+// ── 2. Assinatura: saiu da Sobre por decisão do Dr. (30/12/2026) ─────────────
+// Em 29/12 a regra limitava a assinatura a 320px; agora ela não existe mais.
 const shell = read("client/src/styles/signature-shell.css");
-const sig = shell.match(/\.no-zoom-media\.np-signature-decorative\s*\{([^}]*)\}/);
-assert.ok(sig, "regra que limita a assinatura decorativa precisa existir");
-assert.match(sig[1], /max-width:\s*320px/, "assinatura decorativa até 320px");
-assert.doesNotMatch(sig[1], /invert|mix-blend-mode/, "o modo claro não ganha filtro");
-assert.match(read("client/src/pages/sobre.tsx"), /no-zoom-media np-signature-decorative[^"]*max-w-\[320px\]/);
+assert.doesNotMatch(shell, /np-signature-decorative/, "sem regra de assinatura decorativa");
+assert.doesNotMatch(read("client/src/pages/sobre.tsx"), /np-signature-decorative|drJadsonSignatureDecorative/, "Sobre sem assinatura");
 
 // ── 3. Missão Saúde: botões de estação distinguíveis ────────────────────────
 const missao = read("client/src/pages/missao-saude.tsx");
