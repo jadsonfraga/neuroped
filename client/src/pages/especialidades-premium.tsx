@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { brandAssets } from "@/components/BrandAssets";
 import { isPublicRoute } from "@/lib/publicRoutes";
+import { PUBLIC_IDENTITY, RECEPTION_CONTACT_HREF } from "@shared/public-identity";
 import kidsMascot from "@assets/images/dr-fraga-kids/mascote-640.webp";
 
 interface Specialty {
@@ -91,8 +92,9 @@ const trust = [
   { icon: Star, title: "Mais possibilidades", text: "Desenvolvimento como trajetória" },
 ];
 
-const whatsAppHref =
-  "https://wa.me/5587991097371?text=Olá%2C%20gostaria%20de%20informações%20sobre%20consulta%20em%20neuropediatria.";
+// Contatos vêm só de shared/public-identity.ts (fonte única da vitrine).
+const whatsAppHref = PUBLIC_IDENTITY.whatsappConsultaHref;
+const phoneShort = PUBLIC_IDENTITY.whatsappDisplay.replace(/[()]/g, "");
 
 function BrandHeader() {
   return (
@@ -114,10 +116,10 @@ function BrandHeader() {
             >
               Dr. Jadson Fraga
             </p>
-            <p className="text-[9px] font-semibold uppercase tracking-[0.28em] text-amber-300">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.28em] text-amber-300">
               Neuropediatra
             </p>
-            <p className="mt-1 text-[9px] text-white/70">CRM-PE 25227 · RQE 17756</p>
+            <p className="mt-1 text-[12px] text-white/70">{PUBLIC_IDENTITY.credentials}</p>
           </div>
         </a>
 
@@ -125,17 +127,17 @@ function BrandHeader() {
           className="ml-auto hidden items-center gap-5 text-[12px] font-medium text-white/80 lg:flex"
           aria-label="Navegação institucional"
         >
-          <a href="#/" className="transition-colors hover:text-amber-300">Início</a>
-          <a href="#/especialidades" className="border-b-2 border-amber-400 pb-2 text-white">
+          <a href="#/" className="inline-flex min-h-11 items-center transition-colors hover:text-amber-300">Início</a>
+          <a href="#/especialidades" aria-current="page" className="inline-flex min-h-11 items-center border-b-2 border-amber-400 text-white">
             Especialidades
           </a>
-          <a href="#/portal-familia" className="transition-colors hover:text-amber-300">
+          <a href="#/portal-familia" className="inline-flex min-h-11 items-center transition-colors hover:text-amber-300">
             App da Família
           </a>
-          <a href="#/" className="transition-colors hover:text-amber-300">Portal Profissional</a>
-          <a href="#/sobre" className="transition-colors hover:text-amber-300">Sobre</a>
+          <a href="#/" className="inline-flex min-h-11 items-center transition-colors hover:text-amber-300">Portal Profissional</a>
+          <a href="#/sobre" className="inline-flex min-h-11 items-center transition-colors hover:text-amber-300">Sobre</a>
           {/* "Contato" é o WhatsApp — não uma página própria. */}
-          <a href={whatsAppHref} target="_blank" rel="noreferrer" className="transition-colors hover:text-amber-300">
+          <a href={whatsAppHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center transition-colors hover:text-amber-300">
             Contato
           </a>
         </nav>
@@ -145,30 +147,50 @@ function BrandHeader() {
             href={whatsAppHref}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 text-[11px] font-semibold"
+            className="inline-flex min-h-11 items-center gap-2 text-[13px] font-semibold"
           >
             <MessageCircle className="h-5 w-5 text-emerald-400" />
-            87 9 9109-7371
+            {phoneShort}
           </a>
           <a
-            href="https://instagram.com/drjadsonfraganeuroped"
+            href={PUBLIC_IDENTITY.instagramHref}
             target="_blank"
             rel="noreferrer"
             aria-label="Instagram do Dr. Jadson Fraga"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center"
           >
             <AtSign className="h-5 w-5 text-fuchsia-300" />
           </a>
         </div>
 
         <a
-          href="#/agendar"
-          className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-2xl border border-amber-200/55 bg-gradient-to-b from-amber-300 to-amber-500 px-4 py-2 text-[12px] font-bold text-[hsl(214_76%_11%)] shadow-lg lg:ml-1"
+          href={RECEPTION_CONTACT_HREF}
+          className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-2xl border border-amber-200/55 bg-gradient-to-b from-amber-300 to-amber-500 px-4 py-2 text-sm font-bold text-[hsl(214_76%_11%)] shadow-lg lg:ml-1"
         >
-          <MessageCircle className="h-4 w-4" />
-          <span className="sr-only sm:not-sr-only">Falar com a recepção</span>
-          <ArrowRight className="h-3.5 w-3.5" />
+          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+          {/* Rótulo sempre visível: no celular, só o ícone não dizia o que o botão faz. */}
+          <span className="sm:hidden">Recepção</span>
+          <span className="hidden sm:inline">Falar com a recepção</span>
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
       </div>
+      {/* No celular e no tablet o menu institucional acima some (lg:flex);
+          esta faixa rolável mantém os mesmos destinos, com alvo de 44 px. */}
+      <nav
+        className="border-t border-white/10 lg:hidden"
+        aria-label="Navegação institucional no celular"
+        data-testid="especialidades-nav-celular"
+      >
+        <div className="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto px-2 text-sm font-medium text-white/85 sm:px-4">
+          <a href="#/" className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 hover:text-amber-300">Início</a>
+          <a href="#/especialidades" aria-current="page" className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 text-amber-300">Especialidades</a>
+          <a href="#/portal-familia" className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 hover:text-amber-300">App da Família</a>
+          <a href="#/sobre" className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 hover:text-amber-300">Sobre</a>
+          <a href={whatsAppHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 hover:text-amber-300">
+            <MessageCircle className="h-4 w-4 text-emerald-400" aria-hidden="true" />WhatsApp
+          </a>
+        </div>
+      </nav>
     </div>
   );
 }
@@ -193,22 +215,22 @@ function SpecialtyCard({ specialty }: { specialty: Specialty }) {
           {/* `/80` sobre o degradê pastel do cartão media 3,7–3,9:1 nos cinco
               tons — abaixo do mínimo AA para texto de 9px. Cor cheia do
               primary resolve nos cinco sem precisar calibrar tom a tom. */}
-          <p className="mt-0.5 text-[9px] font-semibold leading-snug text-primary">
+          <p className="mt-0.5 text-[12px] font-semibold leading-snug text-primary">
             {specialty.subtitle}
           </p>
         </div>
       </div>
-      <p className="mt-3 flex-1 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="mt-3 flex-1 text-[13px] leading-relaxed text-muted-foreground">
         {specialty.description}
       </p>
       {/* Página pública: o cartão só leva a uma tela que a família consegue
           abrir. Telas da equipe (com login) viram contato com a recepção. */}
       <a
-        href={isPublicRoute(specialty.href) ? specialty.href : "#/agendar"}
+        href={isPublicRoute(specialty.href) ? specialty.href : RECEPTION_CONTACT_HREF}
         data-testid="especialidade-saiba-mais"
-        className={`mt-3 inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-[11px] font-semibold transition hover:bg-background/65 ${specialty.button}`}
+        className={`mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-[13px] font-semibold transition hover:bg-background/65 ${specialty.button}`}
       >
-        {isPublicRoute(specialty.href) ? "Saiba mais" : "Tirar dúvidas com a recepção"}{" "}
+        {isPublicRoute(specialty.href) ? "Saiba mais" : "Falar com a recepção"}{" "}
         <ArrowRight className="h-3.5 w-3.5" />
       </a>
     </article>
@@ -220,15 +242,12 @@ export default function EspecialidadesPremiumPage() {
     <div className="min-h-screen overflow-x-hidden bg-[hsl(42_44%_96%)] text-[hsl(214_58%_15%)] dark:bg-background dark:text-foreground">
       <BrandHeader />
 
-      {/* `role="region"`, não `<main>`: esta página é portada por cima do app
-          inteiro (ver not-found.tsx), mas o `<main id="main-content">` do
-          Layout clínico continua no DOM por baixo, só visualmente coberto —
-          dois `<main>` simultâneos violam `landmark-no-duplicate-main` (axe,
-          moderate). Uma `<div>` sem role, por sua vez, tira as 14 seções daqui
-          de dentro de qualquer landmark e viola a regra `region` (axe,
-          moderate) — o oposto do problema, mesma severidade. `region` com
-          nome próprio resolve os dois: landmark único, sem duplicar `main`. */}
-      <div role="region" aria-label="Especialidades em Neurologia Infantil">
+      {/* Rota pública própria, montada fora do Layout clínico (App.tsx, como
+          /marcacao): não há outro `<main>` no DOM, então o conteúdo usa o
+          landmark principal de verdade. Antes a página era portada por cima do
+          app pela tela de rota inexistente, com o Layout clínico montado por
+          baixo (auditoria da PR 2132). */}
+      <main id="main-content" tabIndex={-1} aria-label="Especialidades em Neurologia Infantil" className="outline-none">
         <section className="relative overflow-hidden border-b border-amber-500/20 bg-[radial-gradient(48rem_24rem_at_68%_18%,hsl(41_82%_72%/0.28),transparent_70%),linear-gradient(135deg,hsl(43_100%_98%),hsl(38_70%_94%))] dark:bg-[linear-gradient(145deg,hsl(214_76%_11%),hsl(212_70%_17%))]">
           <div className="pointer-events-none absolute -left-20 top-10 h-64 w-64 rounded-full border border-amber-500/10" aria-hidden="true" />
           {/* `min-h`, não `h`: com `h-[25rem]` fixo, o texto do H1 (4 linhas no
@@ -237,7 +256,7 @@ export default function EspecialidadesPremiumPage() {
               conteúdo da coluna direita (ver abaixo) sem avisar ninguém. */}
           <div className="mx-auto grid max-w-[1600px] gap-5 px-4 pb-12 pt-5 sm:px-6 lg:min-h-[25rem] lg:grid-cols-[0.86fr_1.02fr_0.72fr] lg:items-stretch lg:px-8 lg:pb-9 lg:pt-6">
             <div className="relative z-10 flex flex-col justify-center py-2">
-              <div className="mb-3 flex items-center gap-3 text-[9px] font-semibold uppercase tracking-[0.23em] text-amber-700 dark:text-amber-300">
+              <div className="mb-3 flex items-center gap-3 text-[12px] font-semibold uppercase tracking-[0.23em] text-amber-700 dark:text-amber-300">
                 <span>Cuidando de cada fase do desenvolvimento</span>
                 <span className="hidden h-px w-10 bg-amber-500/60 sm:block" aria-hidden="true" />
               </div>
@@ -258,12 +277,23 @@ export default function EspecialidadesPremiumPage() {
                   >
                     Dr. Jadson Fraga
                   </p>
-                  <p className="mt-0.5 text-[8px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
-                    Neuropediatra · CRM-PE 25227 · RQE 17756
+                  <p className="mt-0.5 text-[12px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+                    Neuropediatra · {PUBLIC_IDENTITY.credentials}
                   </p>
                 </div>
                 <span className="mb-2 hidden h-px w-8 bg-amber-500/60 sm:block" aria-hidden="true" />
               </div>
+              {/* Próximo passo logo na abertura: no celular o cartão de contato
+                  fica depois das fotos e das cinco especialidades. */}
+              <a
+                href={RECEPTION_CONTACT_HREF}
+                data-testid="especialidades-hero-contato"
+                className="mt-5 inline-flex min-h-11 w-fit items-center gap-2 rounded-xl bg-gradient-to-b from-rose-600 to-rose-800 px-4 py-2 text-sm font-semibold text-white shadow-lg"
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                Pedir contato da recepção
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
             </div>
 
             {/* Antes: a mesma selfie renderizada duas vezes (uma ampliada e
@@ -289,8 +319,8 @@ export default function EspecialidadesPremiumPage() {
                   coluna de texto ao lado), então o canto inferior fica coberto —
                   uma legenda em `bottom-3` nunca chegava a aparecer. */}
               <div className="absolute left-3 top-3 rounded-xl border border-white/30 bg-[hsl(214_76%_11%/0.68)] px-3 py-2 text-white backdrop-blur-md">
-                <p className="text-[11px] font-semibold">Dr. Jadson Fraga</p>
-                <p className="text-[8px] uppercase tracking-[0.13em] text-amber-200">Neuropediatra · Petrolina-PE</p>
+                <p className="text-[13px] font-semibold">Dr. Jadson Fraga</p>
+                <p className="text-[12px] uppercase tracking-[0.13em] text-amber-200">Neuropediatra · Petrolina-PE</p>
               </div>
             </div>
 
@@ -314,7 +344,7 @@ export default function EspecialidadesPremiumPage() {
                     por trás. Cartão com fundo quase opaco e `backdrop-blur`,
                     igual à legenda da primeira foto: contraste garantido
                     independente da foto. */}
-                <div className="absolute bottom-3 left-3 right-3 rounded-lg bg-[hsl(214_76%_11%/0.82)] px-3 py-2 text-[11px] font-semibold text-white backdrop-blur-md">
+                <div className="absolute bottom-3 left-3 right-3 rounded-lg bg-[hsl(214_76%_11%/0.82)] px-3 py-2 text-[13px] font-semibold text-white backdrop-blur-md">
                   Escuta, vínculo e acompanhamento
                 </div>
               </div>
@@ -322,12 +352,12 @@ export default function EspecialidadesPremiumPage() {
                 <div className="flex items-center gap-2.5 rounded-2xl border border-amber-500/30 bg-[hsl(214_76%_11%)] px-3 py-3 text-white shadow-lg">
                   <MapPin className="h-6 w-6 shrink-0 text-amber-300" />
                   <div>
-                    <p className="text-[7px] uppercase tracking-[0.14em] text-amber-100/80">Atendimento em</p>
+                    <p className="text-[12px] uppercase tracking-[0.14em] text-amber-100/80">Atendimento em</p>
                     <p className="text-base font-semibold" style={{ fontFamily: "var(--font-display)" }}>Petrolina-PE</p>
                   </div>
                 </div>
                 <div className="relative overflow-hidden rounded-2xl border border-amber-500/25 bg-white/75 p-3 pr-16 shadow-sm dark:bg-white/5">
-                  <p className="text-[10px] font-semibold italic leading-snug text-[hsl(214_65%_24%)] dark:text-amber-200" style={{ fontFamily: "var(--font-display)" }}>
+                  <p className="text-[12px] font-semibold italic leading-snug text-[hsl(214_65%_24%)] dark:text-amber-200" style={{ fontFamily: "var(--font-display)" }}>
                     Juntos por um futuro com mais possibilidades.
                   </p>
                   <img src={kidsMascot} alt="Mascote NeuroPed" className="absolute -bottom-2 -right-2 h-20 w-16 object-contain" />
@@ -348,12 +378,12 @@ export default function EspecialidadesPremiumPage() {
           <div className="rounded-[1.8rem] border border-amber-500/25 bg-[hsl(43_100%_99%/0.97)] p-4 shadow-[0_30px_80px_-50px_hsl(214_76%_11%/0.65)] backdrop-blur-xl dark:bg-card/95">
             <div className="mb-3 flex flex-wrap items-end justify-between gap-3 px-1">
               <div>
-                <p className="text-[8px] font-semibold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-300">Cuidado por necessidades reais</p>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-amber-700 dark:text-amber-300">Cuidado por necessidades reais</p>
                 <h2 id="especialidades-premium-title" className="mt-0.5 text-xl font-semibold tracking-[-0.03em]" style={{ fontFamily: "var(--font-display)" }}>
                   Nossas Especialidades
                 </h2>
               </div>
-              <p className="text-[10px] text-muted-foreground">Avaliação clínica · acompanhamento · orientação familiar</p>
+              <p className="text-[12px] text-muted-foreground">Avaliação clínica · acompanhamento · orientação familiar</p>
             </div>
 
             <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -365,33 +395,33 @@ export default function EspecialidadesPremiumPage() {
 
               <aside className="relative min-h-[14.6rem] overflow-hidden rounded-[1.55rem] border border-amber-400/40 bg-[radial-gradient(22rem_15rem_at_100%_0%,hsl(41_85%_58%/0.18),transparent_65%),linear-gradient(145deg,hsl(214_76%_11%),hsl(212_70%_17%))] p-4 text-white shadow-lg">
                 <div className="relative z-10 max-w-[14.5rem]">
-                  <p className="text-[8px] font-semibold uppercase tracking-[0.15em] text-amber-300">Próximo passo</p>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.15em] text-amber-300">Próximo passo</p>
                   <h2 className="mt-1.5 text-xl font-semibold leading-tight" style={{ fontFamily: "var(--font-display)" }}>
                     Fale com a recepção
                   </h2>
-                  <p className="mt-1.5 text-[10px] leading-relaxed text-white/70">
+                  <p className="mt-1.5 text-[12px] leading-relaxed text-white/70">
                     Tempo para escuta, avaliação clínica e definição responsável dos próximos passos.
                   </p>
-                  <p className="mt-1 text-[10px] leading-relaxed text-white/70">
+                  <p className="mt-1 text-[12px] leading-relaxed text-white/70">
                     Deixe seu contato: a recepção retorna e combina o horário com você.
                   </p>
                 </div>
                 <div className="relative z-10 mt-3 space-y-2 pr-4">
-                  <a href="#/agendar" className="flex min-h-10 items-center justify-between rounded-xl bg-gradient-to-b from-rose-600 to-rose-800 px-3 py-2 text-xs font-semibold shadow-lg">
+                  <a href={RECEPTION_CONTACT_HREF} className="flex min-h-11 items-center justify-between rounded-xl bg-gradient-to-b from-rose-600 to-rose-800 px-3 py-2 text-xs font-semibold shadow-lg">
                     <span className="inline-flex items-center gap-2"><CalendarDays className="h-3.5 w-3.5" />Pedir contato da recepção</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </a>
                   {/* emerald-500→700 media ~3,67:1 com texto branco (abaixo do
                       mínimo AA 4,5:1) — o mesmo tom mais escuro que o botão
                       botão de contato da recepção já usa (rose-600→800) ao lado. */}
-                  <a href={whatsAppHref} target="_blank" rel="noreferrer" className="flex min-h-10 items-center justify-between rounded-xl bg-gradient-to-b from-emerald-600 to-emerald-800 px-3 py-2 text-xs font-semibold shadow-lg">
+                  <a href={whatsAppHref} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-between rounded-xl bg-gradient-to-b from-emerald-600 to-emerald-800 px-3 py-2 text-xs font-semibold shadow-lg">
                     <span className="inline-flex items-center gap-2"><MessageCircle className="h-3.5 w-3.5" />Falar no WhatsApp</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </a>
                 </div>
-                <div className="relative z-10 mt-3 flex flex-col gap-1 text-[8px] text-white/70">
-                  <span className="inline-flex items-center gap-1"><MessageCircle className="h-3 w-3 text-emerald-300" />87 9 9109-7371</span>
-                  <span className="inline-flex items-center gap-1"><AtSign className="h-3 w-3 text-fuchsia-300" />@drjadsonfraganeuroped</span>
+                <div className="relative z-10 mt-3 flex flex-col gap-1 text-[12px] text-white/70">
+                  <span className="inline-flex items-center gap-1"><MessageCircle className="h-3 w-3 text-emerald-300" />{phoneShort}</span>
+                  <span className="inline-flex items-center gap-1"><AtSign className="h-3 w-3 text-fuchsia-300" />{PUBLIC_IDENTITY.instagramHandle}</span>
                 </div>
                 <img src={kidsMascot} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-4 -right-3 h-32 w-24 object-contain opacity-95" />
               </aside>
@@ -405,21 +435,21 @@ export default function EspecialidadesPremiumPage() {
               <div key={title} className="flex items-center gap-2.5 border-white/10 px-2 py-1 lg:border-r lg:last:border-r-0">
                 <Icon className="h-5 w-5 shrink-0 text-amber-300" aria-hidden="true" />
                 <div>
-                  <p className="text-[8px] font-semibold uppercase tracking-[0.11em]">{title}</p>
-                  <p className="mt-0.5 text-[8px] text-white/60">{text}</p>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.11em]">{title}</p>
+                  <p className="mt-0.5 text-[12px] text-white/60">{text}</p>
                 </div>
               </div>
             ))}
           </div>
         </section>
-      </div>
+      </main>
 
       <footer className="border-t border-amber-400/20 bg-[hsl(214_76%_9%)] text-white">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 px-4 py-3 text-[8px] sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 px-4 py-3 text-[12px] sm:px-6 lg:px-8">
           <div className="flex flex-wrap gap-5 text-white/70">
             <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-amber-300" />Petrolina-PE</span>
-            <a href={whatsAppHref} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5"><MessageCircle className="h-3.5 w-3.5 text-emerald-300" />87 9 9109-7371</a>
-            <span className="inline-flex items-center gap-1.5"><AtSign className="h-3.5 w-3.5 text-fuchsia-300" />@drjadsonfraganeuroped</span>
+            <a href={whatsAppHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5"><MessageCircle className="h-3.5 w-3.5 text-emerald-300" />{phoneShort}</a>
+            <span className="inline-flex items-center gap-1.5"><AtSign className="h-3.5 w-3.5 text-fuchsia-300" />{PUBLIC_IDENTITY.instagramHandle}</span>
           </div>
           <p className="inline-flex items-center gap-1.5 text-amber-200"><Sparkles className="h-3.5 w-3.5" />Mais desenvolvimento. Mais futuros possíveis.</p>
         </div>

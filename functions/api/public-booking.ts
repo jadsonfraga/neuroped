@@ -34,6 +34,7 @@ import { insertGuardedWaitlistEntry, waitlistGuardKeys } from "./_publicWaitlist
 import { requireBillingEntitlement } from "./billing/_guard";
 import { buildPatientMessage, loadNotificationContext, publicManageUrl } from "./operations/_notificationDelivery";
 import { isValidLocalDate } from "../../shared/operations";
+import { PUBLIC_IDENTITY } from "../../shared/public-identity";
 import { readJsonBody as readBody, nowInProviderTimezone as nowInTimezone } from "./operations/_core";
 
 /**
@@ -148,9 +149,49 @@ async function resolveClinicId(
   providerUserId: string,
   clinicSlug: string | null,
 ): Promise<string | null> {
-  return clinicSlug
-    ? resolveProviderClinicBySlug(db, providerUserId, clinicSlug)
+  const resolvedSlug = await resolvePublicClinicRef(db, clinicSlug);
+  return resolvedSlug
+    ? resolveProviderClinicBySlug(db, providerUserId, resolvedSlug)
     : resolveProviderSoleClinicId(db, providerUserId);
+}
+
+/**
+ * Referência pública da clínica institucional (`?clinic=@neuroped-sdg`,
+ * PUBLIC_IDENTITY.receptionClinicRef), usada pela vitrine de especialidades
+ * para o pedido de contato nunca listar profissional de outra clínica
+ * (auditoria da #2132, 30/12/2026). O slug real da clínica institucional é
+ * derivado de um hash e não é conhecido pelo frontend; ela é reconhecida
+ * pelo mesmo rastro que scripts/operations/provision-institutional-agenda.mjs
+ * grava: id `institutional-<sufixo>`, ativa, com a linha de auditoria
+ * `institutional-agenda-v1-<sufixo>` do dono, que segue com membership de
+ * owner ativa nela. Exatamente uma clínica assim → o slug dela. Zero ou duas
+ * ou mais → a própria referência, que não é slug válido de nenhuma clínica
+ * (shared/tenant.ts), e tudo falha fechado: diretório vazio, perfil e lista
+ * de espera indisponíveis. Nunca cai no diretório sem clínica.
+ */
+export async function resolvePublicClinicRef(db: D1Database, clinicSlug: string | null): Promise<string | null> {
+  if (clinicSlug !== PUBLIC_IDENTITY.receptionClinicRef) return clinicSlug;
+  const rows = await db
+    .prepare(
+      `SELECT c.slug
+         FROM clinics c
+        WHERE c.status = 'active'
+          AND substr(c.id, 1, 14) = 'institutional-'
+          AND EXISTS (
+            SELECT 1
+              FROM saas_audit_log a
+              JOIN clinic_memberships cm
+                ON cm.clinic_id = c.id AND cm.user_id = a.actor_user_id
+               AND cm.role = 'owner' AND cm.active = 1
+             WHERE a.id = 'institutional-agenda-v1-' || substr(c.id, 15)
+               AND a.clinic_id = c.id
+               AND a.action = 'institutional_internal_access_granted'
+          )
+        LIMIT 2`,
+    )
+    .all<{ slug: string }>();
+  const found = rows.results ?? [];
+  return found.length === 1 ? found[0].slug : clinicSlug;
 }
 
 async function publicProfile(db: D1Database, env: OperationsEnv, slug: string, clinicSlug: string | null) {
@@ -205,7 +246,8 @@ async function publicProfile(db: D1Database, env: OperationsEnv, slug: string, c
 // vez de misturar serviços de mais de uma clínica. Com `clinic` presente
 // (S13), o diretório passa a listar só quem tem membership ativa NAQUELA
 // clínica, mesmo que o profissional também atenda em outra.
-async function publicProviders(db: D1Database, clinicSlug: string | null) {
+async function publicProviders(db: D1Database, requestedClinicSlug: string | null) {
+  const clinicSlug = await resolvePublicClinicRef(db, requestedClinicSlug);
   // Serviço público, membership e clínica precisam coincidir no SELECT final.
   // Um serviço de B (ou sem clinic_id) nunca habilita o diretório de A.
   // Sem slug, mantém a recusa de múltiplas memberships, mesmo em clínica suspensa.

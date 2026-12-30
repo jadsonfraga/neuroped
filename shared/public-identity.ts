@@ -20,8 +20,24 @@ export const PUBLIC_IDENTITY = Object.freeze({
   phoneHref: "tel:+5587991097371",
   whatsappDisplay: "(87) 9 9109-7371",
   whatsappHref: "https://wa.me/5587991097371",
+  // Mesma recepção, com a primeira frase já escrita (vitrine de especialidades).
+  whatsappConsultaHref:
+    "https://wa.me/5587991097371?text=Ol%C3%A1%2C%20gostaria%20de%20informa%C3%A7%C3%B5es%20sobre%20consulta%20em%20neuropediatria.",
   instagramHandle: "@drjadsonfraganeuroped",
   instagramHref: "https://www.instagram.com/drjadsonfraganeuroped/",
   email: "drjadsonfraga@proton.me",
   emailHref: "mailto:drjadsonfraga@proton.me",
+  /**
+   * Referência pública da clínica institucional no pedido de contato
+   * (`#/agendar?clinic=@neuroped-sdg`). O `@` nunca é slug válido de clínica
+   * (shared/tenant.ts isValidClinicSlug), então nenhuma clínica cadastrada
+   * pode tomar este nome. O backend (functions/api/public-booking.ts)
+   * resolve a referência para a única clínica institucional auditada e falha
+   * fechado (lista vazia) se ela não existir ou não for única: a família que
+   * chega pela vitrine nunca vê profissional de outra clínica.
+   */
+  receptionClinicRef: "@neuroped-sdg",
 });
+
+/** Link do pedido de contato preso à recepção do NeuroPed SDG. */
+export const RECEPTION_CONTACT_HREF = `#/agendar?clinic=${encodeURIComponent(PUBLIC_IDENTITY.receptionClinicRef)}`;
