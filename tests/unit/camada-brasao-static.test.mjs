@@ -2,8 +2,8 @@
 // Garante: as sete peças aprovadas existem otimizadas em client/public/brand,
 // cada uma ligada no seu destino (capa, sidebar, famílias, Sobre, Sobre o
 // NeuroPed, login, estados vazios), os ícones PWA gerados da peça 1 têm as
-// dimensões exatas do manifesto, e a assinatura (peça 7) segue isolada na
-// página Sobre — nunca em laudo, receita, PDF ou fluxo de assinatura.
+// dimensões exatas do manifesto. A assinatura (peça 7) saiu do site por
+// decisão do Dr. Jadson em 30/12/2026 e não pode voltar a nenhum módulo.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -76,9 +76,9 @@ assert.match(login, /BRASAO\.monolineMarca/, "selo monoline fora do login");
 const visualStates = read("client/src/components/ui/VisualStates.tsx");
 assert.match(visualStates, /BRASAO\.monolineMarca/, "marca d'água fora dos estados vazios");
 
-// --- Peça 7 (assinatura): isolada no Sobre, longe de qualquer documento ---
+// --- Peça 7 (assinatura): fora do site desde 30/12/2026 (decisão do Dr.) ---
 assert.doesNotMatch(lib, /SignatureDecorative/, "o ativo da assinatura não pode ser referenciado no módulo do brasão");
-assert.match(sobre, /drJadsonSignatureDecorative/, "assinatura decorativa presente no Sobre");
+assert.doesNotMatch(sobre, /drJadsonSignatureDecorative/, "a Sobre não mostra mais a assinatura");
 function walk(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = join(dir, e.name);
@@ -87,7 +87,6 @@ function walk(dir) {
 }
 const offenders = walk(join(root, "client/src"))
   .filter((p) => /\.(ts|tsx)$/.test(p))
-  .filter((p) => !p.endsWith("drJadsonSignatureDecorative.ts") && !p.endsWith("pages/sobre.tsx"))
   .filter((p) => readFileSync(p, "utf8").includes("drJadsonSignatureDecorative"));
 assert.deepEqual(offenders, [], `assinatura decorativa vazou para: ${offenders.join(", ")}`);
 
@@ -96,4 +95,4 @@ for (const [name, src] of Object.entries({ entryCover, familia, sobre, sobreNeur
   assert.ok(!/\bEEG\b|Nesplora/i.test(src), `${name}: serviço encerrado citado`);
 }
 
-console.log("camada-brasao-static: OK (7 peças ligadas, ícones exatos, assinatura isolada)");
+console.log("camada-brasao-static: OK (7 peças ligadas, ícones exatos, assinatura fora do site)");

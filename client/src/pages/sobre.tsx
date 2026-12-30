@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PUBLIC_IDENTITY } from "@shared/public-identity";
 import { drJadsonMasterShieldLogo } from "@/assets/drJadsonMasterShieldLogo";
-import { drJadsonSignatureDecorative } from "@/assets/drJadsonSignatureDecorative";
 import { BRASAO } from "@/lib/brasaoAssets";
 import neuralAbstractImg from "@assets/images/neural-abstract.webp";
 import drSelfie from "@assets/images/dr-jadson-selfie.jpeg";
@@ -128,22 +127,9 @@ export default function SobrePage() {
             </div>
           </div>
 
-          {/* Assinatura apenas decorativa, em baixa resolução: identidade
-              visual da página, nunca assinatura de documento. */}
-          <figure className="m-0 space-y-1 text-center sm:text-left">
-            <img
-              src={drJadsonSignatureDecorative}
-              alt=""
-              aria-hidden="true"
-              draggable={false}
-              loading="lazy"
-              decoding="async"
-              className="no-zoom-media np-signature-decorative pointer-events-none mx-auto w-full max-w-[320px] select-none rounded-lg sm:mx-0"
-            />
-            <figcaption className="text-[10px] text-muted-foreground">
-              Assinatura decorativa, sem validade para documentos.
-            </figcaption>
-          </figure>
+          {/* Assinatura manuscrita retirada da página por decisão do Dr. Jadson
+              (30/12/2026): numa página aberta ela podia ser copiada. Nome,
+              CRM e RQE seguem abaixo. Não volte a publicar a assinatura. */}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex items-center gap-2 rounded-xl border border-primary/10 bg-primary/5 p-3">
@@ -167,7 +153,7 @@ export default function SobrePage() {
       {/* Fotos profissionais (19/12/2026): retrato de jaleco branco com o
           laço do autismo no bolso — retrato de credibilidade clínica logo
           após o cartão de credenciais. Aditivo: não substitui o retrato do
-          cartão, a assinatura decorativa nem a placa do brasão. */}
+          cartão nem a placa do brasão. */}
       <figure className="m-0 mx-auto w-full max-w-sm overflow-hidden rounded-3xl border border-primary/20 bg-card shadow-lg">
         <div className="asset-proportion-box cover-soft np-photo-frame np-photo-frame--portrait aspect-[3/4] overflow-hidden bg-muted">
           <img
@@ -187,8 +173,8 @@ export default function SobrePage() {
 
       {/* Camada Brasão (2026-12-17): placa institucional creme com moldura
           dourada logo após o cartão de credenciais (CRM/RQE) — a seção de
-          credibilidade da página, sem competir com o herói nem com a
-          assinatura decorativa do cartão principal. */}
+          credibilidade da página, sem competir com o herói nem com o
+          cartão principal. */}
       <figure className="overflow-hidden rounded-3xl border border-amber-500/20 shadow-lg">
         <img
           src={BRASAO.largoCreme}
