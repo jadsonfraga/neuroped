@@ -12,6 +12,12 @@ on:
       - "scripts/audit-navigation-routes.mjs"
       - "scripts/audit-especialidades-premium.mjs"
       - ".github/workflows/especialidades-premium.yml"
+      - "client/src/App.tsx"
+      - "client/src/pages/agendar.tsx"
+      - "shared/public-identity.ts"
+      - "functions/api/public-booking.ts"
+      - "tests/e2e/especialidades-jornada-publica.mjs"
+      - "tests/fixtures/public-booking-two-clinics.ts"
   push:
     branches:
       - main
@@ -21,6 +27,12 @@ on:
       - "client/src/data/navigation.ts"
       - "client/src/lib/publicRoutes.ts"
       - "scripts/audit-especialidades-premium.mjs"
+      - "client/src/App.tsx"
+      - "client/src/pages/agendar.tsx"
+      - "shared/public-identity.ts"
+      - "functions/api/public-booking.ts"
+      - "tests/e2e/especialidades-jornada-publica.mjs"
+      - "tests/fixtures/public-booking-two-clinics.ts"
 
 permissions:
   contents: read
@@ -53,6 +65,8 @@ jobs:
         run: npm run build:client
       - name: Render and inspect Especialidades
         run: node scripts/audit-especialidades-premium.mjs
+      - name: Public journey with remote authentication (anonymous family)
+        run: node --import tsx tests/e2e/especialidades-jornada-publica.mjs
       - name: Publish real screenshots
         if: always()
         uses: actions/upload-artifact@v7
