@@ -246,7 +246,7 @@ export default function EspecialidadesPremiumPage() {
           /marcacao): não há outro `<main>` no DOM, então o conteúdo usa o
           landmark principal de verdade. Antes a página era portada por cima do
           app pela tela de rota inexistente, com o Layout clínico montado por
-          baixo (auditoria da #2132). */}
+          baixo (auditoria da PR 2132). */}
       <main id="main-content" tabIndex={-1} aria-label="Especialidades em Neurologia Infantil" className="outline-none">
         <section className="relative overflow-hidden border-b border-amber-500/20 bg-[radial-gradient(48rem_24rem_at_68%_18%,hsl(41_82%_72%/0.28),transparent_70%),linear-gradient(135deg,hsl(43_100%_98%),hsl(38_70%_94%))] dark:bg-[linear-gradient(145deg,hsl(214_76%_11%),hsl(212_70%_17%))]">
           <div className="pointer-events-none absolute -left-20 top-10 h-64 w-64 rounded-full border border-amber-500/10" aria-hidden="true" />
