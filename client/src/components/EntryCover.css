@@ -203,6 +203,15 @@
   min-width: 0;
   padding-inline: 1rem;
 }
+/* "PROFISSIONAL" é uma palavra só: com o espaçamento cheio ela saía da pílula
+   em telas de até 411px. Reduz só o respiro, sem mudar forma, cor ou ordem. */
+@media (max-width: 420px) {
+  .entry-cover__choices .entry-cover__enter {
+    padding-inline: 0.5rem;
+    font-size: clamp(0.8rem, 3.9vw, 1.05rem);
+    letter-spacing: 0.08em;
+  }
+}
 .entry-cover__enter:hover {
   background: var(--splash-button-bg-hover);
   box-shadow: var(--splash-button-shadow);

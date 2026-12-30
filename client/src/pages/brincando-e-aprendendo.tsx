@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -204,7 +204,7 @@ const questions: Record<PhaseId, Record<ArenaId, Question[]>> = {
     intelectual: [
       { question: "Qual destes voa?", visual: ["🐟", "🦋", "🐢"], options: ["🐟", "🦋", "🐢"], answer: 1, explain: "A borboleta voa com suas asas coloridas!" },
       { question: "Qual é o maior?", visual: ["🐘", "🐭"], options: ["🐘", "🐭"], answer: 0, explain: "O elefante é bem maior que o ratinho." },
-      { question: "O que vem depois do 2?", visual: ["1", "2", "3"], options: ["1", "2", "3"], answer: 2, explain: "Depois do 2 vem o número 3!" },
+      { question: "Que número vem logo depois do 2?", visual: ["1", "2", "3"], options: ["1", "2", "3"], answer: 2, explain: "Depois do 2 vem o número 3!" },
       { question: "Qual forma tem três lados?", visual: ["🔵", "🔺", "⬛"], options: ["🔵", "🔺", "⬛"], answer: 1, explain: "O triângulo tem três lados." },
       { question: "Qual combina com a chuva?", visual: ["☂️", "☀️", "🍦"], options: ["☂️", "☀️", "🍦"], answer: 0, explain: "Usamos o guarda-chuva quando chove." },
     ],
@@ -219,7 +219,7 @@ const questions: Record<PhaseId, Record<ArenaId, Question[]>> = {
       { question: "Com qual letra começa a palavra BOLA?", visual: ["B", "C", "D"], options: ["B", "C", "D"], answer: 0, explain: "BOLA começa com a letra B." },
       { question: "Quanto é 1 + 1?", visual: ["1", "2", "3"], options: ["1", "2", "3"], answer: 1, explain: "Uma coisa mais uma coisa são duas!" },
       { question: "Qual é a forma redonda?", visual: ["🔺", "🔵", "⬛"], options: ["🔺", "🔵", "⬛"], answer: 1, explain: "O círculo é redondo." },
-      { question: "Qual número vem antes do 3?", visual: ["1", "2", "4"], options: ["1", "2", "4"], answer: 1, explain: "O número 2 vem antes do 3." },
+      { question: "Qual número vem logo antes do 3?", visual: ["1", "2", "4"], options: ["1", "2", "4"], answer: 1, explain: "O número 2 vem logo antes do 3." },
       { question: "Qual palavra rima com GATO?", visual: ["RATO", "BOLA", "MESA"], options: ["RATO", "BOLA", "MESA"], answer: 0, explain: "GATO e RATO terminam com o mesmo som." },
     ],
     gerais: [
@@ -239,7 +239,7 @@ const questions: Record<PhaseId, Record<ArenaId, Question[]>> = {
       { question: "Qual figura continua o padrão?", visual: ["🔵🔺", "🔺🔵", "🔵🔺"], options: ["🔵🔺", "🔺🔵", "🟡🟡"], answer: 1, explain: "O próximo cartão alterna para triângulo e círculo." },
       { question: "Qual é o intruso na sequência?", visual: ["2", "4", "7", "8"], options: ["2", "4", "7", "8"], answer: 2, explain: "O 7 quebra a sequência de números pares." },
       { question: "Se hoje é terça, que dia será amanhã?", visual: ["segunda", "quarta", "sexta"], options: ["segunda", "quarta", "sexta"], answer: 1, explain: "Depois de terça vem quarta-feira." },
-      { question: "Qual objeto tem simetria?", visual: ["🦋", "🍌", "⚡"], options: ["🦋", "🍌", "⚡"], answer: 0, explain: "As asas da borboleta formam um par simétrico." },
+      { question: "Qual figura tem dois lados iguais, como num espelho?", visual: ["🦋", "🍌", "⚡"], options: ["🦋", "🍌", "⚡"], answer: 0, explain: "As asas da borboleta são iguais dos dois lados. Isso se chama simetria." },
     ],
     atencional: [
       { question: "Qual símbolo mudou na sequência?", visual: ["🔺", "🔺", "🔵", "🔺"], options: ["🔺", "🔵", "🟢"], answer: 1, explain: "O círculo azul é o símbolo diferente." },
@@ -270,9 +270,9 @@ const questions: Record<PhaseId, Record<ArenaId, Question[]>> = {
     intelectual: [
       { question: "Qual número completa a sequência 3, 6, 12, ...?", visual: ["15", "18", "24"], options: ["15", "18", "24"], answer: 2, explain: "Cada número é o dobro do anterior." },
       { question: "Se A é maior que B e B é maior que C, quem é o menor?", visual: ["A", "B", "C"], options: ["A", "B", "C"], answer: 2, explain: "C está abaixo de B e A na comparação." },
-      { question: "Qual forma completa a matriz?", visual: ["🔴🔵", "🔵🔴", "🔴🔵"], options: ["🔴🔵", "🔵🔴", "🟢🟢"], answer: 1, explain: "A alternância indica azul e vermelho na ordem inversa." },
+      { question: "Qual cartão continua o padrão?", visual: ["🔴🔵", "🔵🔴", "🔴🔵"], options: ["🔴🔵", "🔵🔴", "🟢🟢"], answer: 1, explain: "A alternância indica azul e vermelho na ordem inversa." },
       { question: "Qual palavra não pertence ao grupo?", visual: ["QUADRADO", "CÍRCULO", "AZUL"], options: ["QUADRADO", "CÍRCULO", "AZUL"], answer: 2, explain: "Azul é uma cor, os outros são formas." },
-      { question: "Se 4 máquinas fazem 4 peças em 4 minutos, quanto fazem 8 máquinas em 4 minutos?", visual: ["4", "8", "16"], options: ["4", "8", "16"], answer: 1, explain: "Dobrar as máquinas dobra a produção no mesmo tempo." },
+      { question: "Se 4 máquinas fazem 4 peças em 4 minutos, quantas peças fazem 8 máquinas em 4 minutos?", visual: ["4", "8", "16"], options: ["4", "8", "16"], answer: 1, explain: "Dobrar as máquinas dobra a produção no mesmo tempo." },
     ],
     atencional: [
       { question: "Qual sequência é exatamente igual à primeira?", visual: ["◆ ● ▲", "◆ ● ▲", "◆ ▲ ●"], options: ["◆ ● ▲", "◆ ▲ ●", "● ◆ ▲"], answer: 0, explain: "A primeira opção preserva a ordem original." },
@@ -289,9 +289,9 @@ const questions: Record<PhaseId, Record<ArenaId, Question[]>> = {
       { question: "Qual frase está no futuro?", visual: ["Eu estudo", "Eu estudei", "Eu estudarei"], options: ["Eu estudo", "Eu estudei", "Eu estudarei"], answer: 2, explain: "Estudarei indica uma ação que ainda vai acontecer." },
     ],
     gerais: [
-      { question: "Qual é o maior planeta do Sistema Solar?", visual: ["🌍", "🪐", "🔴"], options: ["🌍", "🪐", "🔴"], answer: 1, explain: "Júpiter é o maior planeta do Sistema Solar." },
+      { question: "Qual é o maior planeta do Sistema Solar?", visual: ["Terra", "Júpiter", "Marte"], options: ["Terra", "Júpiter", "Marte"], answer: 1, explain: "Júpiter é o maior planeta do Sistema Solar." },
       { question: "Qual sistema permite a respiração?", visual: ["🫁", "🦴", "💪"], options: ["🫁", "🦴", "💪"], answer: 0, explain: "O sistema respiratório permite a entrada e saída de ar." },
-      { question: "O que causa as estações do ano?", visual: ["🌎", "☀️", "🌙"], options: ["A inclinação da Terra", "As nuvens", "A Lua"], answer: 0, explain: "A inclinação do eixo da Terra participa das estações." },
+      { question: "O que causa as estações do ano?", visual: ["A inclinação da Terra", "As nuvens", "A Lua"], options: ["A inclinação da Terra", "As nuvens", "A Lua"], answer: 0, explain: "A inclinação do eixo da Terra participa das estações." },
       { question: "Qual fonte é renovável?", visual: ["☀️", "🛢️", "⛏️"], options: ["☀️", "🛢️", "⛏️"], answer: 0, explain: "A energia solar é uma fonte renovável." },
       { question: "Qual bioma tem pouca chuva?", visual: ["🏜️", "🌳", "🌊"], options: ["🏜️", "🌳", "🌊"], answer: 0, explain: "O deserto é um ambiente com pouca chuva." },
     ],
@@ -463,10 +463,19 @@ export default function BrincandoAprendendoPage() {
     window.setTimeout(() => document.getElementById("kids-missions")?.scrollIntoView({ behavior: "smooth", block: "start" }), 20);
   };
 
-  const currentActionLabel = useMemo(
-    () => arena.actions.find((action) => action.id === selectedAction)?.label ?? arena.actions[0]?.label,
-    [arena.actions, selectedAction],
-  );
+  // Quem joga pelo teclado ou com leitor de tela perdia o lugar a cada toque:
+  // o botão usado some ou é desativado. O foco segue a partida.
+  const perguntaRef = useRef<HTMLHeadingElement>(null);
+  const retornoRef = useRef<HTMLDivElement>(null);
+  const fimRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (view === "complete") fimRef.current?.focus({ preventScroll: true });
+    else if (view === "activity" && selectedAnswer === null) perguntaRef.current?.focus({ preventScroll: true });
+    else if (view === "activity") {
+      retornoRef.current?.focus({ preventScroll: true });
+      retornoRef.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [view, questionIndex, selectedAnswer, partida]);
 
   if (view === "activity" || view === "complete") {
     return (
@@ -499,12 +508,12 @@ export default function BrincandoAprendendoPage() {
                 <Trophy className="h-10 w-10 text-[var(--kids-orange)]" />
               </div>
               <p className="mb-2 text-sm font-extrabold uppercase tracking-[0.16em] text-[var(--kids-orange-strong)]">Missão concluída</p>
-              <h1 className="font-[Fredoka,sans-serif] text-3xl font-extrabold md:text-5xl">{fim ? fim.titulo : "Você foi incrível!"}</h1>
+              <h1 ref={fimRef} tabIndex={-1} className="font-[Fredoka,sans-serif] text-3xl font-extrabold outline-none md:text-5xl">{fim ? fim.titulo : "Você foi incrível!"}</h1>
               {fim ? (
                 <p className="mx-auto mt-3 max-w-md text-base font-semibold text-[var(--kids-muted)]">{fim.frase}</p>
               ) : (
                 <>
-                  <p className="mx-auto mt-3 max-w-md text-base font-semibold text-[var(--kids-muted)]">Seu cérebro treinou como um verdadeiro superpoder em {currentActionLabel?.toLowerCase()}.</p>
+                  <p className="mx-auto mt-3 max-w-md text-base font-semibold text-[var(--kids-muted)]">Você terminou a missão {arena.title} e treinou seu superpoder.</p>
                   <div className="my-7 flex justify-center"><Stars active={score} /></div>
                   <p className="text-lg font-extrabold">Você acertou {score} de {bank.length} desafios.</p>
                 </>
@@ -545,7 +554,7 @@ export default function BrincandoAprendendoPage() {
                   <div className="rounded-2xl border-[3px] border-[var(--kids-ink)] bg-[var(--kids-soft-blue)] px-4 py-3 text-sm font-extrabold shadow-[3px_3px_0_var(--kids-ink)]">{arena.mascotLine}</div>
                 </div>
                 <div className="rounded-2xl border-[3px] border-[var(--kids-ink)] bg-[var(--kids-cream)] p-5 text-center md:p-7">
-                  <h2 className="font-[Fredoka,sans-serif] text-2xl font-extrabold md:text-3xl">{currentQuestion.question}</h2>
+                  <h2 ref={perguntaRef} tabIndex={-1} className="font-[Fredoka,sans-serif] text-2xl font-extrabold outline-none md:text-3xl">{currentQuestion.question}</h2>
                   <OuvirPergunta pergunta={currentQuestion.question} opcoes={currentQuestion.options} />
                   {showsStimulus && (
                     <div className="mt-4" data-testid="brincando-estimulo">
@@ -578,7 +587,7 @@ export default function BrincandoAprendendoPage() {
                   </div>
                 </div>
                 {selectedAnswer !== null && (
-                  <div className={`kids-feedback mt-5 flex items-start gap-3 rounded-2xl border-[3px] p-4 text-sm font-extrabold ${answeredCorrectly ? "border-[var(--kids-green-deep)] bg-[var(--kids-soft-green)]" : "border-[var(--kids-red)] bg-[var(--kids-soft-red)]"}`} aria-live="polite">
+                  <div ref={retornoRef} tabIndex={-1} className={`kids-feedback outline-none mt-5 flex items-start gap-3 rounded-2xl border-[3px] p-4 text-sm font-extrabold ${answeredCorrectly ? "border-[var(--kids-green-deep)] bg-[var(--kids-soft-green)]" : "border-[var(--kids-red)] bg-[var(--kids-soft-red)]"}`} aria-live="polite">
                     <span className="text-xl">{answeredCorrectly ? "🌟" : "💡"}</span>
                     <p>{answeredCorrectly ? "Muito bem! " : "Quase! "}{currentQuestion.explain}</p>
                   </div>

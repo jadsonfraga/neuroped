@@ -278,6 +278,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   // desktop, medido na Missão 9,0 — frente performance/desktop). O shell
   // já nasce no estado final; a regra CSS segue como rede de segurança.
   const isLoginSurface = location === "/login";
+  // Nas páginas das famílias a busca só alcança conteúdo público: o rótulo diz isso.
+  const searchLabel = isPublicRoute(location) ? "Buscar no NeuroPed" : "Buscar escala, teste ou módulo";
   const isClinicalNotice = !isPublicRoute(location) && !isVisitor &&
     (isAuthenticated || (accessMode === "local" && isMasterPinUnlocked()));
   const { soundOn, toggleSound } = useUiPreferences();
@@ -670,7 +672,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               openCommandPalette();
             }}
             data-testid="button-command-palette-mobile"
-            aria-label="Buscar escala, teste ou módulo"
+            aria-label={searchLabel}
           >
             <Search className="w-4 h-4" aria-hidden="true" />
           </Button>
@@ -863,7 +865,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             }}
             data-testid="button-command-palette"
             aria-label={
-              collapsed ? "Buscar escala, teste ou módulo" : undefined
+              collapsed ? searchLabel : undefined
             }
             className={`flex items-center gap-2 w-full min-h-[40px] rounded-lg border border-sidebar-border bg-sidebar-accent/40 text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-colors ${
               collapsed ? "lg:justify-center lg:px-0 px-3" : "px-3"
@@ -872,7 +874,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Search className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
             {!collapsed && (
               <>
-                <span className="min-w-0 truncate whitespace-nowrap text-xs">Buscar escala, teste ou módulo</span>
+                <span className="min-w-0 truncate whitespace-nowrap text-xs">{searchLabel}</span>
                 <kbd className="ml-auto hidden shrink-0 whitespace-nowrap text-[10px] font-mono px-1.5 py-0.5 rounded border border-sidebar-border bg-background/50 lg:inline-flex">
                   Ctrl+K
                 </kbd>
@@ -880,7 +882,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             )}
             {collapsed && (
               <span className="text-xs lg:hidden">
-                Buscar escala, teste ou módulo
+                {searchLabel}
               </span>
             )}
           </button>

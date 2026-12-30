@@ -72,7 +72,7 @@ const EXTRA_TITLES: Readonly<Record<string, string>> = {
   "/receita-c1-express": "Preparo rápido da receita C1",
   "/verificar": "Verificação de documento",
   "/inventarios-escola": "Inventários para escola",
-  "/agendar": "Agendar consulta",
+  "/agendar": "Contato e lista de espera",
   "/portal-familia": "Portal da família",
   "/portal-familia/brincamente": "BrincaMente",
   "/portal-familia/inventario-tea": "Inventário TEA",

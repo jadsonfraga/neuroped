@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { COMMAND_PALETTE_OPEN_EVENT } from "@/lib/commandPaletteBus";
 import { currentHashPath, isPublicRoute } from "@/lib/publicRoutes";
+import { withPublicSearchTerms } from "@/data/publicSearchTerms";
 import { IS_PUBLIC_ZONE } from "@/lib/zone";
 import { useAuth } from "@/contexts/AuthContext";
 import { canRenderNavigationItem } from "@/security/routeGuardPolicy";
@@ -164,7 +165,7 @@ export function CommandPalette() {
   const visiblePages = useMemo(
     () =>
       IS_PUBLIC_ZONE || onPublicRoute
-        ? navigablePages.filter((page) => isPublicRoute(page.href))
+        ? withPublicSearchTerms(navigablePages.filter((page) => isPublicRoute(page.href)))
         : navigablePages.filter((page) => canRenderClinicalItem(page.href)),
     [canRenderClinicalItem, onPublicRoute],
   );

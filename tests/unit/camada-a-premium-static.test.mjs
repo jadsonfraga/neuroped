@@ -81,10 +81,13 @@ assert.ok(
   !/from-(rose|amber|indigo|violet|cyan|orange|pink|purple|blue|green)-\d/.test(familia),
   "A3: familia.tsx sem gradientes arco-íris nos cartões",
 );
-assert.equal(
-  (familia.match(/from-primary to-chart-2/g) || []).length,
-  5,
-  "A3: os 5 cartões da família usam o tratamento único (primária → vinho)",
+// Auditoria 29/12: Brincando, Missão Saúde e contato entraram como cartões
+// (8 ao todo); a regra é que todos sigam o tratamento único.
+const familyGradients = familia.match(/gradient: "[^"]*"/g) || [];
+assert.ok(familyGradients.length >= 5, "A3: a família mantém ao menos os 5 cartões originais");
+assert.ok(
+  familyGradients.every((g) => g === 'gradient: "from-primary to-chart-2"'),
+  "A3: todos os cartões da família usam o tratamento único (primária → vinho)",
 );
 for (const [token, value] of [
   ["--tour-pink", "#9d174d"],

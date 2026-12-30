@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import type { LucideIcon } from "lucide-react";
 import {
-  Heart, Baby, BookText, MessageCircle, FileText, ShieldCheck, ArrowRight, Sparkles, PlayCircle,
+  Heart, Baby, BookText, MessageCircle, FileText, ShieldCheck, ArrowRight, Sparkles, PlayCircle, Gamepad2, HeartPulse, CalendarDays,
 } from "lucide-react";
 import { ParentTour } from "@/components/ParentTour";
 import { AreaIllustration } from "@/components/AreaIllustration";
@@ -28,6 +28,9 @@ const LINKS: FamilyLink[] = [
   { href: "/glossario", title: "Glossário", desc: "Termos da neuropediatria explicados sem jargão.", icon: BookText, gradient: "from-primary to-chart-2" },
   { href: "/caa", title: "CAA · Vou Falar", desc: "Comunicação alternativa para apoiar a fala.", icon: MessageCircle, gradient: "from-primary to-chart-2" },
   { href: "/portal-familia", title: "Portal e orientações", desc: "Conteúdos para a família; documentos individuais seguem por canal seguro.", icon: FileText, gradient: "from-primary to-chart-2" },
+  { href: "/brincando-e-aprendendo", title: "Brincando e Aprendendo", desc: "Jogos curtos por idade, sem registro de respostas.", icon: Gamepad2, gradient: "from-primary to-chart-2" },
+  { href: "/missao-saude", title: "Missão Saúde", desc: "Três estações para conversar e brincar em família.", icon: HeartPulse, gradient: "from-primary to-chart-2" },
+  { href: "/marcacao", title: "Contato e lista de espera", desc: "Fale com a recepção. O pedido não reserva horário.", icon: CalendarDays, gradient: "from-primary to-chart-2" },
 ];
 
 export default function FamiliaPage() {
@@ -75,7 +78,7 @@ export default function FamiliaPage() {
             data-testid="familia-rever-tour"
             className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
-            <PlayCircle className="h-4 w-4" aria-hidden="true" /> Rever a tour do app
+            <PlayCircle className="h-4 w-4" aria-hidden="true" /> Rever o tour do app
           </button>
           </div>
           {/* Camada Brasão (2026-12-17): a peça vertical creme recebe a
