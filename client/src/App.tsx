@@ -752,8 +752,24 @@ function shouldShowOnboarding(): boolean {
   }
 }
 
+/**
+ * Leva ao App (que fica fora do AuthProvider) se há sessão profissional.
+ * O tour "Bem-vindo" anuncia escalas e fármacos: é da área profissional e
+ * não abre para visitante sem login na raiz (auditoria de 31/12/2026, A4).
+ * Fora do modo remoto (instalação local, sem login) segue como antes.
+ */
+function ProfessionalSessionBridge({ onChange }: { onChange: (signedIn: boolean) => void }) {
+  const { accessMode, isAuthenticated, isLoading } = useAuth();
+  const signedIn = !isLoading && (accessMode !== "remote" || isAuthenticated);
+  useEffect(() => {
+    onChange(signedIn);
+  }, [signedIn, onChange]);
+  return null;
+}
+
 function App() {
   const [showOnboarding, setShowOnboarding] = useState(shouldShowOnboarding);
+  const [professionalSignedIn, setProfessionalSignedIn] = useState(false);
   const [splashComplete, setSplashComplete] = useState(canSkipSplash);
   const [professionalLogoutLanding, setProfessionalLogoutLanding] = useState(professionalLogoutRootPending);
   const [coverDismissed, setCoverDismissed] = useState(hasDismissedEntryCover);
@@ -828,7 +844,8 @@ function App() {
   // O tour "Bem-vindo" espera a capa fechar: antes os dois abriam juntos,
   // um por trás do outro.
   const onboardingVisible =
-    splashComplete && legalAccepted && showOnboarding && isRootRoute && !coverVisible;
+    splashComplete && legalAccepted && showOnboarding && isRootRoute && !coverVisible &&
+    professionalSignedIn;
   const auxiliarySurfacesVisible =
     splashComplete && legalAccepted && !onboardingVisible;
 
@@ -838,6 +855,7 @@ function App() {
         <MotionPreferences>
           <QueryClientProvider client={queryClient}>
           <AuthProvider>
+            <ProfessionalSessionBridge onChange={setProfessionalSignedIn} />
             <ClinicProvider>
             <TooltipProvider>
               <ToastProvider>

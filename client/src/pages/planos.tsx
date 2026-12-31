@@ -19,6 +19,7 @@ import {
   CANONICAL_TRIAL_DAYS,
   POST_CANCEL_RETENTION_DAYS,
 } from "@shared/billing";
+import { VENDA_ABERTA } from "@/lib/vendaAberta";
 
 /**
  * Página comercial pública do NeuroPed (Fase 6 — experiência SaaS).
@@ -48,9 +49,7 @@ const priceFormatter = new Intl.NumberFormat("pt-BR", {
 const MONTHLY_PRICE = priceFormatter.format(CANONICAL_PRICE_CENTS / 100);
 
 // Decisão do Dr. Jadson em 29/12/2026: preço e "Criar conta" ficam fora da
-// vitrine até os termos de uso finais (hoje em rascunho). Para reabrir a
-// venda, basta voltar esta constante para true.
-const VENDA_ABERTA = false;
+// vitrine até os termos de uso finais. A chave é única (lib/vendaAberta).
 
 /** Capacidades que o produto realmente executa hoje. */
 const INCLUDED = [
