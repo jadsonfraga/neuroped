@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import path from "path";
 import { readFile, writeFile } from "node:fs/promises";
 import { resolveOfflineShellRoots } from "./scripts/guards/lib/offline-shell-roots.mjs";
+import { writePublicShells } from "./scripts/seo/gen-public-shells.mjs";
 
 const publicOutDir = path.resolve(import.meta.dirname, "dist/public");
 
@@ -110,6 +111,25 @@ function serviceWorkerPrecacheManifest() {
   };
 }
 
+function publicSeoShells() {
+  return {
+    name: "neuroped-public-seo-shells",
+    apply: "build" as const,
+    // Cascas estáticas das páginas públicas (SEO): um HTML por rota pública
+    // com título, descrição, canonical e texto legível próprios, gerado do
+    // index.html final — depois do preload da foto da capa, para partir do
+    // HTML definitivo. Sem casca, buscadores só enxergam a página inicial,
+    // porque o app é uma SPA de rotas por hash. Lista e regras em
+    // scripts/seo/public-pages.mjs; gerador em gen-public-shells.mjs.
+    // Falha fechada: âncora ausente no index.html quebra o build.
+    async writeBundle() {
+      const indexPath = path.join(publicOutDir, "index.html");
+      const indexHtml = await readFile(indexPath, "utf8");
+      writePublicShells({ indexHtml, outDir: publicOutDir });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
   const openAccess = env.VITE_OPEN_ACCESS === "true";
@@ -118,6 +138,7 @@ export default defineConfig(({ mode }) => {
     react(),
     serviceWorkerPrecacheManifest(),
     entryCoverPhotoPreload(),
+    publicSeoShells(),
   ],
   resolve: {
     alias: {
