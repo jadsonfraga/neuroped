@@ -25,6 +25,7 @@ import { ToastProvider } from "@/components/Toast";
 import { SkeletonShimmer } from "@/components/SkeletonShimmer";
 
 import { PrivateGate } from "@/components/PrivateGate";
+import { BRASAO } from "@/lib/brasaoAssets";
 import { RouteGuard } from "@/components/RouteGuard";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { ServiceWorkerManager } from "@/components/ServiceWorkerManager";
@@ -361,10 +362,28 @@ function AppRouter({ professionalLogoutLanding }: { professionalLogoutLanding: b
   if (location === "/" && accessMode === "remote" && !isLoading && !isAuthenticated &&
       !isAndroidApp() && !professionalLogoutLanding) {
     return (
-      <main className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-col justify-center gap-5 px-5 py-8">
-        <h1 className="text-2xl font-semibold">NeuroPed SDG</h1>
+      <main className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-col items-center justify-center gap-5 px-5 py-8 text-center">
+        {/* Auditoria visual 31/12/2026, item 1: quem volta à raiz sem sessão
+            vê a mesma marca da capa (brasão creme, nome em Cormorant e lema),
+            estática e sem animação. Destinos e lógica dos botões inalterados. */}
+        <img
+          src={BRASAO.familiasClara}
+          alt="Brasão do Dr. Jadson Fraga — Neurologia Infantil"
+          width="640"
+          height="640"
+          decoding="async"
+          className="h-32 w-32 rounded-2xl object-cover shadow-md ring-1 ring-black/5 sm:h-36 sm:w-36"
+        />
+        <div className="space-y-1">
+          <h1 className="text-4xl font-semibold tracking-[-0.02em]" style={{ fontFamily: "var(--font-display)" }}>
+            NeuroPed SDG
+          </h1>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            Neuropediatria e desenvolvimento infantil
+          </p>
+        </div>
         <p className="text-muted-foreground">Como você quer entrar?</p>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid w-full gap-3 sm:grid-cols-2">
           <button
             type="button"
             className="min-h-12 rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -380,6 +399,9 @@ function AppRouter({ professionalLogoutLanding }: { professionalLogoutLanding: b
             Sou profissional
           </button>
         </div>
+        <p className="text-sm italic text-muted-foreground" style={{ fontFamily: "var(--font-display)" }}>
+          Soli Deo Gloria
+        </p>
       </main>
     );
   }
