@@ -42,9 +42,12 @@ for (const page of PUBLIC_PAGES) {
 //    (client/src/lib/publicRoutes.ts) — nada clínico/autenticado entra no SEO.
 const app = read("client/src/App.tsx");
 const publicRoutes = read("client/src/lib/publicRoutes.ts");
+const rotasApp = new Set(
+  [...app.matchAll(/<Route\s+path="([^"]+)"/g)].map((m) => m[1]),
+);
 for (const page of PUBLIC_PAGES) {
   assert.ok(
-    new RegExp(`<Route\\s+path="${page.path.replace(/\//g, "\\/")}"`).test(app),
+    rotasApp.has(page.path),
     `rota da lista pública não existe em App.tsx: ${page.path}`,
   );
   assert.ok(
