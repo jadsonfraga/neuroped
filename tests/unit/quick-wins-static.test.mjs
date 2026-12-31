@@ -522,9 +522,15 @@ assert.match(documentHead, /property="og:title"/);
 assert.match(documentHead, /projeto autoral do Dr\. Jadson Fraga/);
 
 const publicTerms = read("client/public/terms-of-use.html");
-assert.match(publicTerms, /disponibilizado gratuitamente como projeto educativo e institucional/);
+// 31/12/2026: as páginas estáticas antigas (27/03/2026) viraram aviso que
+// leva aos documentos vigentes do app; o texto antigo não pode voltar.
+assert.match(publicTerms, /href="\/#\/termos"/);
 assert.doesNotMatch(publicTerms, /pagamento da licença \(R\$ 20,00\)/);
 assert.doesNotMatch(publicTerms, /Pagamento e Reembolso/);
+const publicPrivacy = read("client/public/privacy-policy.html");
+assert.match(publicPrivacy, /href="\/#\/privacidade"/);
+assert.doesNotMatch(publicPrivacy, /armazenada localmente, não transmitida/);
+assert.doesNotMatch(read("client/public/sitemap.xml"), /privacy-policy\.html|terms-of-use\.html/);
 
 const familyPortal = read("client/src/pages/portal-familia.tsx");
 assert.match(familyPortal, /const canPreviewDocuments/);

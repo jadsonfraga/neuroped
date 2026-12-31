@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { PUBLIC_HOME } from "@/lib/publicRoutes";
 import { MEDICAL_URL } from "@/lib/zone";
 import { VISITOR_HOME } from "@/security/routeGuardPolicy";
+import { VENDA_ABERTA } from "@/lib/vendaAberta";
 
 /**
  * Destino pós-login pedido pelo RouteGuard (`/login?next=...`).
@@ -250,9 +251,12 @@ export default function LoginPage() {
         <a href="#/esqueci-senha" className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-primary hover:underline" data-testid="forgot-password-link">
           <KeyRound className="h-4 w-4" aria-hidden="true" /> Esqueci minha senha
         </a>
+        {/* Criar conta só com a venda aberta (decisão de 29/12/2026). */}
+        {VENDA_ABERTA && (
         <a href="#/cadastro" className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-primary hover:underline">
           Criar conta profissional
         </a>
+        )}
         <div className="mx-auto my-2 h-px w-24 bg-border" aria-hidden="true" />
         {/* Quem chegou aqui sem conhecer o produto precisa de um caminho que
             não comece pedindo senha. */}

@@ -68,11 +68,13 @@ assert.match(portalHtml, /id="error-help"[^>]*>Se o link chegou incompleto ou ex
 const presenca = read("client/public/presenca.js");
 assert.match(presenca, /Se ele chegou incompleto, peça um novo à recepção\./, "presença: link incompleto orienta pedir novo");
 const app = read("client/src/App.tsx");
-assert.match(app, /showOnboarding && isRootRoute && !coverVisible;/, "entrada: tour espera a capa fechar");
+assert.match(app, /showOnboarding && isRootRoute && !coverVisible &&\s*professionalSignedIn;/, "entrada: tour espera a capa fechar e só abre com sessão profissional (31/12)");
+assert.match(app, /<AuthProvider>\s*<ProfessionalSessionBridge onChange=\{setProfessionalSignedIn\} \/>/, "entrada: a sessão profissional chega ao App pela ponte");
 
 // 29/12/2026, decisão dele ("Esconder preço"): /planos sem preço nem Criar conta até os termos finais.
 const planos = read("client/src/pages/planos.tsx");
-assert.match(planos, /const VENDA_ABERTA = false;/, "planos: venda fechada até os termos finais");
+assert.match(read("client/src/lib/vendaAberta.ts"), /export const VENDA_ABERTA = false;/, "venda fechada até os termos finais");
+assert.match(planos, /import \{ VENDA_ABERTA \} from "@\/lib\/vendaAberta";/, "planos: usa a chave única da venda");
 assert.match(planos, /\{VENDA_ABERTA \? \(<>[\s\S]*data-testid="plan-price"[\s\S]*data-testid="plan-coming-soon"/, "planos: preço só com venda aberta");
 assert.match(planos, /\{VENDA_ABERTA && \([\s\S]{0,80}<Link href="\/cadastro" data-testid="link-signup">/, "planos: Criar conta só com venda aberta");
 

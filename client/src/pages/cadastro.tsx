@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { LEGAL_DOCUMENTS, currentLegalVersions } from "@shared/legal";
 import { CANONICAL_TRIAL_DAYS } from "@shared/billing";
+import { VENDA_ABERTA } from "@/lib/vendaAberta";
 
 function readableSignupError(error: unknown): string {
   const code = (error as { code?: string })?.code ?? "";
@@ -63,6 +64,27 @@ export default function CadastroPage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  // Venda fechada até os termos finais (decisão de 29/12/2026): quem chega
+  // por link direto vê o aviso, sem formulário nem aceite de termos em rascunho.
+  if (!VENDA_ABERTA) {
+    return (
+      <section className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-col items-center justify-center px-4 py-10" data-testid="signup-closed">
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-chart-2 shadow-lg shadow-primary/25">
+          <ShieldCheck className="h-7 w-7 text-primary-foreground" strokeWidth={1.75} />
+        </div>
+        <h1 className="text-xl font-bold text-foreground">Assinatura em preparação</h1>
+        <p className="mt-2 max-w-md text-center text-sm leading-relaxed text-muted-foreground">
+          O cadastro pelo site volta quando os termos de uso forem finalizados. Quem recebeu convite da clínica entra pelo login.
+        </p>
+        <div className="mt-6 flex w-full max-w-sm flex-col gap-2 text-center">
+          <a href="#/login" className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-primary hover:underline">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Já tenho conta — entrar
+          </a>
+        </div>
+      </section>
+    );
   }
 
   return (
