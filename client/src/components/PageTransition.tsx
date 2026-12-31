@@ -1,8 +1,17 @@
 // Design: transição global discreta com foco interativo, conectando cada aba ao mesmo sistema clínico sem bloquear o conteúdo.
-import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
+import { motion, useMotionValue, useReducedMotion, useSpring, type Variants } from "framer-motion";
 import type { ReactNode } from "react";
 import { useLocation } from "wouter";
-import { slideUpFadeIn, easing, duration } from "@/lib/motion";
+import { easing, duration } from "@/lib/motion";
+
+// Auditoria visual 31/12/2026, item 6: a rota nova começava em opacidade 0
+// (slideUpFadeIn) e a tela ficava creme e vazia até a animação andar. Agora a
+// entrada parte quase opaca, como a classe .np-route-in de signature-shell.css:
+// o movimento continua, mas o conteúdo nunca some.
+const routeEnter: Variants = {
+  hidden: { opacity: 0.94, y: 4 },
+  visible: { opacity: 1, y: 0 },
+};
 
 /**
  * Wrapper que aplica transicao suave em toda mudanca de rota.
@@ -25,7 +34,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
       key={location}
       initial="hidden"
       animate="visible"
-      variants={slideUpFadeIn}
+      variants={reduceMotion ? undefined : routeEnter}
       transition={{ duration: duration.normal, ease: easing.smooth }}
       onPointerMove={(event) => {
         if (reduceMotion || event.pointerType !== "mouse") return;
