@@ -303,14 +303,17 @@ export default function EspecialidadesPremiumPage() {
                 ao lado do real. Fotografia profissional cobre o contêiner
                 inteiro sem precisar do truque. */}
             <div className="relative min-h-[24rem] overflow-hidden rounded-[2rem] border border-white/70 shadow-[0_32px_70px_-44px_hsl(214_76%_11%/0.72)] lg:min-h-0">
+              {/* Auditoria visual 31/12/2026, item 2: no celular a caixa é mais
+                  baixa que larga e o enquadramento do computador tirava o rosto
+                  do quadro (o selo do topo cobria a testa). Abaixo de lg o rosto
+                  sobe para baixo do selo; no computador, valores de antes. */}
               <img
                 src={brandAssets.photography.consultorioCapa}
                 alt="Dr. Jadson Fraga no consultório"
                 loading="eager"
                 fetchPriority="high"
                 decoding="async"
-                className="absolute inset-0 h-full w-full object-cover"
-                style={{ objectPosition: "18% 32%" }}
+                className="absolute inset-0 h-full w-full object-cover object-[50%_6%] lg:object-[18%_32%]"
               />
               <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[hsl(214_76%_11%/0.58)] via-transparent to-transparent" aria-hidden="true" />
               {/* No topo, não embaixo: a seção "Nossas Especialidades" logo abaixo
@@ -329,14 +332,13 @@ export default function EspecialidadesPremiumPage() {
                   presente. Retrato de jaleco no lugar: o mesmo tratamento de
                   enquadramento do PremiumVisualPanel (`center 18%`), porque a
                   foto é vertical e a caixa é mais larga que alta. */}
-              <div className="relative min-h-[15rem] flex-1 overflow-hidden rounded-[1.8rem] border-4 border-white bg-white shadow-[0_24px_55px_-38px_hsl(214_76%_11%/0.7)]">
+              <div className="relative min-h-[18rem] flex-1 overflow-hidden rounded-[1.8rem] border-4 lg:min-h-[15rem] border-white bg-white shadow-[0_24px_55px_-38px_hsl(214_76%_11%/0.7)]">
                 <img
                   src={brandAssets.photography.retratoJaleco}
                   alt="Dr. Jadson Fraga, neuropediatra"
                   loading="eager"
                   decoding="async"
-                  className="absolute inset-0 h-full w-full object-cover"
-                  style={{ objectPosition: "center 18%" }}
+                  className="absolute inset-0 h-full w-full object-cover object-[50%_45%] lg:object-[50%_18%]"
                 />
                 {/* Era um degradê difuso (`from-.../0.78 to-transparent`) medido a
                     3,90:1 — a opacidade real no ponto exato do texto depende de

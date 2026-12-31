@@ -50,12 +50,16 @@ export function PremiumVisualPanel({
     <section
       className={`np-brand-visual-panel relative overflow-hidden rounded-[1.85rem] border border-border/70 bg-card/90 shadow-sm backdrop-blur ${className}`}
     >
+      {/* Auditoria visual 31/12/2026, item 5: no celular a ilustração de fundo
+          (com textos próprios) aparecia atrás do título, porque a coluna do
+          retrato some e o degradê deixa a direita mais aberta. Abaixo de sm o
+          painel fica só no papel; de sm para cima, como antes. */}
       <SafeImage
         src={src}
         alt=""
         aria-hidden="true"
         loading="lazy"
-        className={`absolute inset-0 h-full w-full object-cover opacity-[0.15] saturate-[0.82] contrast-[1.03] dark:opacity-[0.12] ${imageClassName}`}
+        className={`absolute inset-0 hidden h-full w-full object-cover opacity-[0.15] sm:block saturate-[0.82] contrast-[1.03] dark:opacity-[0.12] ${imageClassName}`}
       />
       <div
         className="absolute inset-0 bg-[linear-gradient(100deg,hsl(var(--background)/0.98)_0%,hsl(var(--background)/0.94)_48%,hsl(var(--background)/0.72)_78%,hsl(var(--background)/0.55)_100%)]"
