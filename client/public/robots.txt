@@ -1,6 +1,9 @@
 # NeuroPed — https://neuroped.pages.dev
-# O app é uma SPA com rotas por hash (#/...). Crawlers só enxergam a raiz e as
-# páginas estáticas abaixo. Áreas autenticadas/clínicas e a API ficam fora.
+# O app é uma SPA com rotas por hash (#/...). As páginas públicas têm cascas
+# estáticas próprias (uma por rota, geradas no build a partir de
+# scripts/seo/public-pages.mjs), listadas no sitemap abaixo — é por elas que
+# os buscadores encontram cada página. Áreas autenticadas/clínicas e a API
+# ficam fora.
 User-agent: *
 Allow: /
 Disallow: /api/
