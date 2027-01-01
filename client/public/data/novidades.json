@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-29T17:01:00.178Z",
+  "geradoEm": "2027-01-01T17:12:03.848Z",
   "fonte": "PubMed (NCBI E-utilities)",
   "itens": [
     {
@@ -23,6 +23,31 @@
         "10-13",
         "14-17",
         "18+"
+      ]
+    },
+    {
+      "pmid": "43258909",
+      "titulo": "Associação e mediação entre o tempo de tela e os transtornos do neurodesenvolvimento infantil: um estudo mendeliano de randomização.",
+      "tituloOriginal": "Association and Mediation Between Screen Time and Childhood Neurodevelopmental Disorders: A Mendelian Randomization Study.",
+      "autores": [
+        "Xiaoyun Hu",
+        "Xinyu Long",
+        "Shaowa Sun",
+        "Wei Fang",
+        "Jian Wu",
+        "Tao Huang",
+        "Ying Wu",
+        "Yudi Wang"
+      ],
+      "periodico": "Genes, brain, and behavior",
+      "dataPublicacao": "2027-02-01",
+      "traduzido": true,
+      "doi": "10.1111/gbb.70092",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43258909/",
+      "coletadoEm": "2027-01-01",
+      "faixasEtarias": [
+        "6-9",
+        "10-13"
       ]
     },
     {
@@ -69,6 +94,187 @@
         "6-9",
         "10-13",
         "14-17",
+        "18+"
+      ]
+    },
+    {
+      "pmid": "43263944",
+      "titulo": "Absorção de vacinas recomendadas em mulheres com problemas de saúde mental: um estudo de base populacional abrangendo a gravidez e a idade adulta.",
+      "tituloOriginal": "Uptake of recommended vaccines in women with mental health conditions: a population-based study covering pregnancy, and older adulthood.",
+      "autores": [
+        "Mahmoud Zidan",
+        "Signe Sørup",
+        "Nhung T H Trinh",
+        "Malin Eberhard-Gran",
+        "Hedvig Nordeng"
+      ],
+      "periodico": "International journal of epidemiology",
+      "dataPublicacao": "2027-01-01",
+      "traduzido": true,
+      "doi": "10.1093/ije/dyag278",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43263944/",
+      "coletadoEm": "2027-01-01",
+      "faixasEtarias": [
+        "18+"
+      ]
+    },
+    {
+      "pmid": "43263125",
+      "titulo": "Perfil de saúde de uma grande coorte de pacientes adultos com DMD.",
+      "tituloOriginal": "Health profile of a large cohort of adult DMD patients.",
+      "autores": [
+        "Clara Gontijo Camelo",
+        "Joemir Jábson da Conceição Brito",
+        "Cristiane Araujo Martins Moreno",
+        "Bruno Moreira Dos Santos",
+        "Sarah Leonardo Dias",
+        "Karlla Danielle Ferreira Lima",
+        "Marco Antônio Veloso Albuquerque",
+        "Edmar Zanoteli"
+      ],
+      "periodico": "Arquivos de neuro-psiquiatria",
+      "dataPublicacao": "2027-01-01",
+      "traduzido": true,
+      "doi": "10.1055/s-0046-1830087",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43263125/",
+      "coletadoEm": "2027-01-01",
+      "faixasEtarias": [
+        "6-9",
+        "10-13",
+        "14-17",
+        "18+"
+      ]
+    },
+    {
+      "pmid": "43263121",
+      "titulo": "Evidências bioquímicas e de ancoragem de desregulação de neurotransmissores em transtornos específicos de aprendizagem.",
+      "tituloOriginal": "Biochemical and docking evidence of neurotransmitter dysregulation in specific learning disorder.",
+      "autores": [
+        "Dilara Ülger Özbek",
+        "Burak Tüzün",
+        "Cansu Mercan Işik",
+        "Seda Aybüke Sari",
+        "Ayla Uzun Çiçek"
+      ],
+      "periodico": "Arquivos de neuro-psiquiatria",
+      "dataPublicacao": "2027-01-01",
+      "traduzido": true,
+      "doi": "10.1055/s-0046-1829161",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43263121/",
+      "coletadoEm": "2027-01-01",
+      "faixasEtarias": [
+        "6-9",
+        "10-13"
+      ]
+    },
+    {
+      "pmid": "43252957",
+      "titulo": "Centanafadina - um estimulante de ação tripla recentemente aprovado que promete melhorar a regulação emocional e a disfunção executiva associada ao transtorno de déficit de atenção/hiperatividade.",
+      "tituloOriginal": "Centanafadine-A Newly Approved Triple Action Stimulant That Holds Promise for Improving Emotional Regulation and Executive Dysfunction Associated With Attention-Deficit/Hyperactivity Disorder.",
+      "autores": [
+        "Karan Kverno",
+        "Fatima Ramos-Marcuse"
+      ],
+      "periodico": "Journal of psychosocial nursing and mental health services",
+      "dataPublicacao": "2027-01-01",
+      "traduzido": true,
+      "doi": "10.3928/02793695-20261210-01",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43252957/",
+      "coletadoEm": "2027-01-01",
+      "faixasEtarias": [
+        "6-9",
+        "10-13"
+      ]
+    },
+    {
+      "pmid": "43252616",
+      "titulo": "Precisamos encontrar novos caminhos juntos: um estudo qualitativo que explora as experiências de mães de crianças com paralisia cerebral com mobilidade limitada.",
+      "tituloOriginal": "We Need to Find New Paths Together: A Qualitative Study Exploring the Experiences of Mothers of Children With Cerebral Palsy With Limited Self-Mobility.",
+      "autores": [
+        "Rejane Vale Gonçalves",
+        "Claudia Maria Monteiro de Freitas Teixeira",
+        "Caroline Carvalho Lopes",
+        "Deborah Chalfun",
+        "Marina Barone Dantas",
+        "Katia Maria Penido Bueno",
+        "Marina de Brito Brandão"
+      ],
+      "periodico": "Child: care, health and development",
+      "dataPublicacao": "2027-01-01",
+      "traduzido": true,
+      "doi": "10.1111/cch.70405",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43252616/",
+      "coletadoEm": "2027-01-01",
+      "faixasEtarias": [
+        "2-3",
+        "4-5",
+        "6-9",
+        "10-13",
+        "18+"
+      ]
+    },
+    {
+      "pmid": "43251606",
+      "titulo": "Os primeiros 2 anos: utilização de serviços hospitalares por crianças com paralisia cerebral secundária à encefalopatia isquêmica hipóxica grave.",
+      "tituloOriginal": "The First 2 Years: Hospital Service Utilisation of Children With Cerebral Palsy Secondary to Severe Hypoxic Ischaemic Encephalopathy.",
+      "autores": [
+        "Ingrid Sutherland",
+        "Giuliana Antolovich",
+        "Jenny O Neill",
+        "Sarah Loveday",
+        "Fiona Newall",
+        "Monica S Cooper"
+      ],
+      "periodico": "Child: care, health and development",
+      "dataPublicacao": "2027-01-01",
+      "traduzido": true,
+      "doi": "10.1111/cch.70403",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43251606/",
+      "coletadoEm": "2027-01-01",
+      "faixasEtarias": [
+        "0-1",
+        "2-3",
+        "4-5"
+      ]
+    },
+    {
+      "pmid": "43251577",
+      "titulo": "Mecanismos cerebelares no transtorno do espectro do autismo: dos circuitos de desenvolvimento à tradução clínica.",
+      "tituloOriginal": "Cerebellar Mechanisms in Autism Spectrum Disorder: From Developmental Circuits to Clinical Translation.",
+      "autores": [
+        "Merve Cikili-Uytun",
+        "Emine Eren-Kocak"
+      ],
+      "periodico": "Developmental neurobiology",
+      "dataPublicacao": "2027-01-01",
+      "traduzido": true,
+      "doi": "10.1002/neu.70076",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43251577/",
+      "coletadoEm": "2027-01-01"
+    },
+    {
+      "pmid": "43250720",
+      "titulo": "Cuidado Materno e Tensão Crônica no Apoio ao Autismo: Uma Exploração Qualitativa.",
+      "tituloOriginal": "Maternal Caregiving and Chronic Strain in Autism Support: A Qualitative Exploration.",
+      "autores": [
+        "Mst Sabrina Moonajilin",
+        "Tanjina Farhana Upoma",
+        "Rajib Ul Islam",
+        "Fariha Noshin",
+        "Labina Taher",
+        "Sabkat Kamal"
+      ],
+      "periodico": "Child: care, health and development",
+      "dataPublicacao": "2027-01-01",
+      "traduzido": true,
+      "doi": "10.1111/cch.70413",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/43250720/",
+      "coletadoEm": "2027-01-01",
+      "faixasEtarias": [
+        "2-3",
+        "4-5",
+        "6-9",
+        "10-13",
         "18+"
       ]
     },
@@ -481,215 +687,6 @@
         "10-13",
         "14-17",
         "18+"
-      ]
-    },
-    {
-      "pmid": "43191227",
-      "titulo": "Ingredientes principais e princípios de treinamento de uma intervenção na extremidade superior baseada na mobilidade usando brinquedos de montar.",
-      "tituloOriginal": "Key Ingredients and Training Principles of a Mobility-Based Upper Extremity Intervention Using Ride-on Toys.",
-      "autores": [
-        "Madeline Jakubowski",
-        "Sudha Madhav Srinivasan"
-      ],
-      "periodico": "Pediatric physical therapy : the official publication of the Section on Pediatrics of the American Physical Therapy Association",
-      "dataPublicacao": "2027-01-01",
-      "traduzido": true,
-      "doi": "10.1097/PEP.0000000000001323",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/43191227/",
-      "coletadoEm": "2026-12-27",
-      "faixasEtarias": [
-        "6-9",
-        "10-13"
-      ]
-    },
-    {
-      "pmid": "43190594",
-      "titulo": "MAN1B1-CDG: 20 novos casos e uma revisão abrangente da literatura.",
-      "tituloOriginal": "MAN1B1-CDG: 20 New Cases and a Comprehensive Literature Review.",
-      "autores": [
-        "Nicole M Engelhardt",
-        "Parith Wongkittichote",
-        "Queenie K-G Tan",
-        "Bryce Kuschel",
-        "Bobby G Ng",
-        "Naseeb Ullah",
-        "Lindsey Sawyer",
-        "Jonathan Marquez"
-      ],
-      "periodico": "Journal of inherited metabolic disease",
-      "dataPublicacao": "2027-01-01",
-      "traduzido": true,
-      "doi": "10.1002/jimd.70281",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/43190594/",
-      "coletadoEm": "2026-12-27",
-      "faixasEtarias": [
-        "0-1",
-        "2-3",
-        "4-5",
-        "6-9",
-        "10-13"
-      ]
-    },
-    {
-      "pmid": "43172114",
-      "titulo": "As propriedades passivas e ativas das miofibrilas semitendíneas de pacientes com paralisia cerebral espástica: resultados preliminares.",
-      "tituloOriginal": "The passive and active properties of semitendinosus myofibrils from patients with spastic cerebral palsy: Preliminary results.",
-      "autores": [
-        "Heinrich Leon Souza Viera",
-        "Faizan Syed",
-        "Timothy R Leonard",
-        "Jason J Howard",
-        "M Wade Shrader",
-        "Venus Joumaa",
-        "Walter Herzog"
-      ],
-      "periodico": "Journal of biomechanics",
-      "dataPublicacao": "2027-01-01",
-      "traduzido": true,
-      "doi": "10.1016/j.jbiomech.2026.113733",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/43172114/",
-      "coletadoEm": "2026-12-27",
-      "faixasEtarias": [
-        "2-3",
-        "4-5",
-        "6-9",
-        "10-13",
-        "14-17",
-        "18+"
-      ]
-    },
-    {
-      "pmid": "43162189",
-      "titulo": "'Não posso me dar ao luxo de quebrar': uma análise fenomenológica interpretativa das experiências emocionais dos pais durante o processo de diagnóstico de seus filhos com distúrbios de linguagem e aprendizagem.",
-      "tituloOriginal": "'I Can't Afford to Break Down': An Interpretative Phenomenological Analysis of Parents' Emotional Experiences During the Diagnostic Process of Their Children With Language and Learning Disorders.",
-      "autores": [
-        "Oriol Verdaguer-Ribas",
-        "Nadia Ahufinger",
-        "Sergi Fàbregues",
-        "Maria Clara de Moraes Prata Gaspar",
-        "Jordi Sanyes-Costa",
-        "Mari Aguilera"
-      ],
-      "periodico": "International journal of language & communication disorders",
-      "dataPublicacao": "2027-01-01",
-      "traduzido": true,
-      "doi": "10.1111/1460-6984.70374",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/43162189/",
-      "coletadoEm": "2026-12-27",
-      "faixasEtarias": [
-        "6-9",
-        "10-13",
-        "18+"
-      ]
-    },
-    {
-      "pmid": "43154169",
-      "titulo": "Diagnóstico e tratamento da enxaqueca em crianças e adolescentes.",
-      "tituloOriginal": "Diagnosis and management of migraine in children and adolescents.",
-      "autores": [
-        "Laura Papetti",
-        "Ishaq Abu-Arafeh",
-        "Mona A F Nada",
-        "Serena L Orr",
-        "Aynur Ozge",
-        "Andrew D Hershey",
-        "Massimiliano Valeriani"
-      ],
-      "periodico": "The Lancet. Neurology",
-      "dataPublicacao": "2027-01-01",
-      "traduzido": true,
-      "doi": "10.1016/S1474-4422(26)00320-0",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/43154169/",
-      "coletadoEm": "2026-12-27",
-      "faixasEtarias": [
-        "6-9",
-        "10-13",
-        "14-17",
-        "18+"
-      ]
-    },
-    {
-      "pmid": "43244890",
-      "titulo": "Aumento do tratamento de saúde mental, mas taxas de prevalência estáveis: para uma melhor compreensão da diferença entre a prevalência de distúrbios epidemiológicos e a prevalência do tratamento.",
-      "tituloOriginal": "Increasing mental health treatment but stable prevalence rates: towards a better understanding of the difference between epidemiological disorder prevalence and treatment prevalence.",
-      "autores": [
-        "Dirk Richter",
-        "Simeon Joel Zürcher",
-        "Kristina Adorjan"
-      ],
-      "periodico": "Epidemiology and psychiatric sciences",
-      "dataPublicacao": "2026-12-28",
-      "traduzido": true,
-      "doi": "10.1017/S2045796026101292",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/43244890/",
-      "coletadoEm": "2026-12-29",
-      "faixasEtarias": [
-        "10-13",
-        "14-17",
-        "18+"
-      ]
-    },
-    {
-      "pmid": "43244814",
-      "titulo": "Uma comparação de padrões de erros narrativos em crianças bilíngues com desenvolvimento típico e transtorno de desenvolvimento da linguagem.",
-      "tituloOriginal": "A Comparison of Narrative Error Patterns in Bilingual Children with Typical Development and Developmental Language Disorder.",
-      "autores": [
-        "Lotte Van den Eynde",
-        "Maaike Vandermosten",
-        "Ellen Rombouts",
-        "Inge Zink"
-      ],
-      "periodico": "Journal of child language",
-      "dataPublicacao": "2026-12-28",
-      "traduzido": true,
-      "doi": "10.1017/S0305000926100993",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/43244814/",
-      "coletadoEm": "2026-12-29",
-      "faixasEtarias": [
-        "2-3",
-        "4-5",
-        "6-9",
-        "10-13"
-      ]
-    },
-    {
-      "pmid": "43240545",
-      "titulo": "Arquiteturas de terapia genética: Inovação em epilepsia.",
-      "tituloOriginal": "Architectures of genetic therapy: Innovation in epilepsy.",
-      "autores": [
-        "Olivia Kim-McManus"
-      ],
-      "periodico": "Cell",
-      "dataPublicacao": "2026-12-24",
-      "traduzido": true,
-      "doi": "10.1016/j.cell.2026.11.042",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/43240545/",
-      "coletadoEm": "2026-12-27"
-    },
-    {
-      "pmid": "43240942",
-      "titulo": "Trajetórias gerais de movimentos de bebês prematuros e resultados do neurodesenvolvimento na primeira idade escolar.",
-      "tituloOriginal": "Preterm infants' general movements trajectories and neurodevelopmental outcomes at early school age.",
-      "autores": [
-        "Camilla Fontana",
-        "Matteo Porro",
-        "Nicola Pesenti",
-        "Chiara Bonfanti",
-        "Laura Gardon",
-        "Laura Messina",
-        "Silvana Gangi",
-        "Odoardo Picciolini"
-      ],
-      "periodico": "BMJ paediatrics open",
-      "dataPublicacao": "2026-12-23",
-      "traduzido": true,
-      "doi": "10.1136/bmjpo-2026-004859",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/43240942/",
-      "coletadoEm": "2026-12-27",
-      "faixasEtarias": [
-        "0-1",
-        "2-3",
-        "4-5"
       ]
     }
   ]
